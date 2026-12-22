@@ -16,8 +16,8 @@ Commands:
   get     Show a registered tenant without its secret; the selected one unless named
   add     Register a tenant; asks for the client secret unless a flag gives it
   update  Change the given settings of a registered tenant
-  remove  Forget a registered tenant and its secret
-  switch  Select the tenant that commands use
+  remove  Forget a registered tenant and its secret [alias: rm]
+  use     Select the tenant that commands use
   path    Show where a registered tenant is saved; the selected one unless named
 
 Options:
@@ -144,12 +144,12 @@ Options:
 The ID of a registered tenant is its TSG ID.
 ```
 
-## `scm tenant switch`
+## `scm tenant use`
 
 ```text
 Select the tenant that commands use
 
-Usage: scm tenant switch [OPTIONS] <NAME_OR_ID>
+Usage: scm tenant use [OPTIONS] <NAME_OR_ID>
 
 Arguments:
   <NAME_OR_ID>  Name or ID of the item

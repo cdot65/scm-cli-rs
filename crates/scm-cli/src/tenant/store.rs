@@ -177,7 +177,7 @@ impl Store {
         };
         Err(Error::Operational(format!(
             "{problem}; select one with `{}`, or name one with `--tenant`",
-            program.spell("tenant switch <name>")
+            program.spell("tenant use <name>")
         )))
     }
 
@@ -192,7 +192,7 @@ impl Store {
             Error::Operational(format!(
                 "{}; select a tenant again with `{}`",
                 unreadable(error),
-                program.spell("tenant switch <name>")
+                program.spell("tenant use <name>")
             ))
         })
     }

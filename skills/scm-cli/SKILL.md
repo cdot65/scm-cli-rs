@@ -21,7 +21,7 @@ scm tenant get --output json            # the selected one; add a name for anoth
 scm tenant add <name> --tsg-id <id> --client-id <id> --client-secret-file <path>
 scm tenant update <name> --client-id <id>
 scm tenant update <name> --reset sase-endpoint
-scm tenant switch <name>
+scm tenant use <name>
 scm tenant path <name> --output json
 scm tenant remove <name> --force        # only after the user agreed
 ```
@@ -29,7 +29,7 @@ scm tenant remove <name> --force        # only after the user agreed
 - Let the user run `scm tenant add` without a secret flag in their own terminal: it asks for the
   secret and hides it. Otherwise use `--client-secret-file` or `--client-secret-stdin`.
 - Never open a tenant file. It holds the secret as plain text. `get` shows the rest.
-- The first tenant is selected when it is added. After that, only `switch` changes the selection.
+- The first tenant is selected when it is added. After that, only `use` changes the selection.
 - `--tenant <name>` uses another tenant for one command: `iam`, `doctor`, or `get` or `path` without a name.
 
 ### Copy them from prisma-airs-cli
@@ -40,7 +40,7 @@ scm workflows migrate-to-scm-cli --dry-run --output json   # show the user, then
 
 - It only reads the old folder, `~/.config/airs-cli` or `--from <dir>`. Never open or change it yourself.
 - A name that is registered already is skipped. `--force` replaces it: only after the user agreed.
-- `not_copied` names settings that scm has no place for, such as scanner keys. Tell the user to keep
+- `not_copied` names settings that scm has no place for, such as scanner keys or MCP connections. Tell the user to keep
   the old folder because of them.
 - If one tenant is refused, nothing is copied. The error says why and what to do.
 - Afterwards, check each copied tenant as below. The workflow does not try the credentials.

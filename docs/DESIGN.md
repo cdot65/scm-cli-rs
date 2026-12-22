@@ -34,17 +34,17 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
 
 - **Shape:** `scm <domain> <area> <resource> <verb> [<item>] [flags]`. A domain with a single resource leaves out the area and the resource: `scm tenant list`.
 - **The item** is the first argument and may be a name or an ID. A name that matches more than one item fails with exit 1 and lists the matches. A singleton, a resource that always has exactly one item, takes no item: `get` and `update` act on the one there is. Only registered tenants have a selected item, so `scm tenant get` and `path` may leave the item out.
-- **Verbs:** `list`, `get`, `create`, `update` (only the fields given), `replace` (a whole definition from `--file`), `delete`, `export`, `import`. Things on this machine use `add` and `remove`. Actions such as `scan`, `commit`, `wait` and, for registered tenants, `switch` and `path` are verbs in the same position.
+- **Verbs:** `list`, `get`, `create`, `update` (only the fields given), `replace` (a whole definition from `--file`), `delete`, `export`, `import`. Things on this machine use `add` and `remove`. Actions such as `scan`, `commit`, `wait` and, for registered tenants, `use` and `path` are verbs in the same position.
 - **Common flags** are defined once and mean the same everywhere:
   - `--file <path|->` for any input definition (`-` reads standard input).
   - `--name` filters a list by exact name; `--search` by partial match. On `create` and `update`, `--name` is the name that the item gets.
   - `--limit N` is a total (default 100); `--all` fetches everything; `--offset` or `--cursor` only where the API offers them.
-  - Scope: `--workspace`, `--folder`, `--snippet`, `--device`, `--region`, written after the command. Rules also need `--position pre|post`, the rulebase they are in. It is never assumed.
+  - Scope: `--workspace`, `--folder`, `--snippet`, `--device`, `--region`, written after the command. Rules also need `--rulebase pre|post`. It is never assumed.
   - `--to-file <path>` is the file that `export` writes, standard output unless given.
   - `--secret-output <path>` is the new file for a secret that the service makes and shows only once. Each command that gets such a secret requires it.
   - Global: `--output pretty|table|json`, `--quiet`, `--debug`, `--tenant <name>`, written before or after the command.
 - **Output:** `json` is the data itself, with every field and sorted keys: an array for a list, an object for one item. `table` prints a row per item. `pretty`, the default, prints a block per item. These two leave out what is too much to read there.
-- **Short names** stay where they help (`ls`, `rm`, `obj`, `sec`, `net`, `seb`), and `firewalls` also answers to `ngfw`.
+- **Short names** stay where they help (`ls`, `rm`, `obj`, `sec`, `net`, `seb`). `rm` stands for `delete` and for `remove`, and `firewalls` also answers to `ngfw`.
 - **Everyday commands** come from one shared implementation driven by a description of each resource; only what actions and workflows do is hand-written ([ADR 0005](adr/0005-one-implementation-for-everyday-commands.md), [ADR 0006](adr/0006-a-resource-is-described-by-its-sdk-calls.md)).
 - **A test walks the whole command tree** and fails on any command that breaks these rules. Actions, singletons and short names are lists in that test, so adding one is a visible change.
 
@@ -148,6 +148,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs tenant create` / `delete` | `scm tenant add` / `remove` |
 | `airs tenant read` | `scm tenant get` |
 | `airs tenant set` / `unset` | `scm tenant update` |
+| `airs tenant switch`, also `scm tenant switch` in earlier builds of `scm` | `scm tenant use` |
 | `airs workflows strata-deploy` | `scm workflows deploy` |
 | AIRS item, update and file commands | the common grammar in section 3 |
 
@@ -178,15 +179,15 @@ prisma-airs-cli 9.x has these, and `scm` 1.0 will not:
 | `add <name>` | Registers one. The secret comes from `--client-secret-stdin`, `--client-secret-file` or a hidden prompt. A name that is taken is an error |
 | `update <item>` | Changes only the settings given. `--client-secret-prompt` asks for a new secret, and `--reset <setting>` sets an endpoint back to its default |
 | `remove <item>` | Forgets one, after a prompt unless `--force` |
-| `switch <item>` | Selects one, if its file is valid |
+| `use <item>` | Selects one, if its file is valid |
 | `path [<item>]` | Shows where its file is, even if the file is broken |
 
 - The item is a name or a TSG ID. A TSG ID that several registered tenants have is an error that lists them. `--tenant` takes a name only.
 - `get` and `path` without an item use the tenant that `--tenant` names, or else the selected one. A command that names a tenant refuses `--tenant` with exit 2. `list` ignores it.
-- Adding the first tenant selects it. After that, only `switch` selects one. Removing the selected tenant leaves none selected, and a command that needs one fails until `switch` or `--tenant` names it. If the file of the selected tenant was deleted by hand, a new tenant of that name is not selected either.
-- If `selected-tenant` cannot be read, `list`, `get`, `add`, `update` and `remove` fail before they change anything, and name `switch`, which writes it again. It does not matter while no tenant is registered.
+- Adding the first tenant selects it. After that, only `use` selects one. Removing the selected tenant leaves none selected, and a command that needs one fails until `use` or `--tenant` names it. If the file of the selected tenant was deleted by hand, a new tenant of that name is not selected either.
+- If `selected-tenant` cannot be read, `list`, `get`, `add`, `update` and `remove` fail before they change anything, and name `use`, which writes it again. It does not matter while no tenant is registered.
 - An error about a tenant that is not registered lists the registered names, never the one that was typed.
-- `add`, `update` and `switch` print the tenant as `get` does. `remove` prints no data.
+- `add`, `update` and `use` print the tenant as `get` does. `remove` prints no data.
 
 ### Files
 
@@ -269,9 +270,10 @@ It checks that this machine can use the selected tenant, or the one that `--tena
 - **All or nothing:** every tenant that would be copied is checked before the first is written. If one is refused, nothing is copied, exit 1, and the error gives the reason for each, and its new name if that differs. The way on is to correct it in prisma-airs-cli, or to register it under the new name with `scm tenant add`: a name that is already registered is skipped, and its old settings are not checked.
 - **A registered name** is skipped with a message. `--force` replaces the whole registered tenant, without a prompt.
 - **Names** that do not fit the rule above are changed: lower case, `-` for each run of other characters, no `-` at the ends. Each change is shown as `old name -> new name`. If two tenants would get the same name, or one has no valid name, nothing is copied and the error names them. This rule is an assumption that the maintainer may change.
-- **The selection:** the tenant that is selected in prisma-airs-cli becomes the selected one only if none is selected yet. If it was skipped, it is selected only if the registered tenant of that name has the same TSG ID. If another one stays selected, a message names both and the `switch` command.
-- **Settings without a place** in `scm`, such as the AIRS scanner credentials, are not copied. The output names them for each tenant in `not_copied`, skipped ones included, and a message says to keep the old folder. It is `null` for a skipped tenant whose file cannot be read. Tenant files that prisma-airs-cli does not list are not copied, and a message names them.
-- **Secrets:** all files are read first, and every secret in them is hidden from then on, those that are not copied included.
+- **The selection:** the tenant that is selected in prisma-airs-cli becomes the selected one only if none is selected yet. If it was skipped, it is selected only if the registered tenant of that name has the same TSG ID. If another one stays selected, a message names both and the `use` command.
+- **Settings without a place** in `scm`, such as the AIRS scanner credentials and the MCP connections (`mcp`), are not copied. The output names them for each tenant in `not_copied`, skipped ones included, and a message says to keep the old folder. It is `null` for a skipped tenant whose file cannot be read. Tenant files that prisma-airs-cli does not list are not copied, and a message names them.
+- **Secrets:** all files are read first, and every secret in them is hidden from then on, those that are not copied included. That covers the user name, password, query and fragment of an address. MCP connections should have no secret, so in them every text is hidden that is not a known public setting. In such a text, and in the values of an address, each word of 8 or more characters is hidden by itself too, such as the token in a header line.
+  - **Limit:** in MCP connections, numbers, the names of settings and the path of an address are not hidden. `scm` never prints them from there.
 - **A dry run** makes the same checks and prints the same data, and creates nothing.
 - **After copying,** if a tenant is selected, a message names `doctor`, because the workflow does not check that the credentials work.
 - **After an interruption** some tenants may be copied and none selected. Running it again skips those, copies the rest and then selects.

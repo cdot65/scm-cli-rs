@@ -26,10 +26,10 @@ A name has 1 to 64 lower-case letters, digits, `-` and `_`. It starts with a let
 The first tenant you add is selected. To select another one:
 
 ```sh
-scm tenant switch lab
+scm tenant use lab
 ```
 
-To use another one for a single command, add `--tenant <name>`. `scm tenant list` marks the selected tenant. If you remove it, no tenant is selected until you run `switch`; `scm` never picks one for you.
+To use another one for a single command, add `--tenant <name>`. `scm tenant list` marks the selected tenant. If you remove it, no tenant is selected until you run `use`; `scm` never picks one for you.
 
 ## Look, change and remove
 
@@ -40,7 +40,7 @@ scm tenant update lab --client-id new-id        # changes nothing else
 scm tenant remove lab                           # asks first
 ```
 
-You can also give the TSG ID in place of the name, if only one registered tenant has it. `remove` needs `--force` when there is no terminal to ask on.
+You can also give the TSG ID in place of the name, if only one registered tenant has it. `scm tenant rm` is short for `remove`, which needs `--force` when there is no terminal to ask on.
 
 ## Endpoints
 
@@ -72,5 +72,5 @@ sase = "https://api.example.com"
 
 - `scm` takes credentials and endpoints from these files only, never from environment variables.
 - You can edit a file yourself, but `scm` refuses one with a setting it does not know. `scm tenant update` does not keep comments.
-- If `scm` says that it cannot read `selected-tenant`, run `scm tenant switch <name>`, which writes it again.
+- If `scm` says that it cannot read `selected-tenant`, run `scm tenant use <name>`, which writes it again.
 - The folders must have mode `0700` and the files `0600`, belong to you, and not be symbolic links. If `scm` refuses one, the error names it.

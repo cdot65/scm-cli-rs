@@ -78,7 +78,7 @@ DESIGN sections 3, 6 and 7 apply to every command. On top of them:
 | D4 | The four HTML reports of a whole environment are out. Another approach will be found, possibly through the MCP server. |
 | D5 | The maintainer's tenant is a dev tenant. Ask each time before running anything against it, with the exact commands. |
 | D6 | Merge each `airs` pull request once it is reviewed and CI is green. |
-| D7 | `scm` does not manage tenants in the cloud: it never creates, updates or deletes one. `scm tenancy` is removed (#34). `scm tenant` is the only tenant command, and its `switch` becomes `use` (#35). |
+| D7 | `scm` does not manage tenants in the cloud: it never creates, updates or deletes one. `scm tenancy` is removed (#34). `scm tenant` is the only tenant command, and its `switch` is now `use` (#35). |
 | D8 | The flag for rules is `--rulebase pre\|post`, not `--position` (#35). |
 | D9 | `rm` also stands for `remove`, as in `scm tenant rm` (#35). |
 | D10 | Each SDK gap has an issue in scm-sdk-rs (section 9). Do not change that repository. |
@@ -118,7 +118,7 @@ The issues of the Forgejo milestone, in order:
 
 1. **#33: record the decisions** in these documents.
 2. **#34: remove `scm tenancy`,** and give old wordings that were dropped an error with the reason.
-3. **#35: small changes to shipped commands:** `tenant use`, `rm` for `remove`, `--rulebase`, and migration of an old tenant file that has an `[mcp]` table. Such a file blocks the whole migration today, because `mcp` is missing from `NO_PLACE` in `tenant/old.rs`.
+3. **#35: small changes to shipped commands:** `tenant use`, `rm` for `remove`, `--rulebase`, and migration of an old tenant file that has an `[mcp]` table. Such a file blocked the whole migration.
 4. **#36: the `airs` command tree,** with "not available yet" for each area, and hand-written commands inside an `Area`.
 5. **#37: the service's own next offset.** In the AIRS management API, `next_offset: 0` means the end. Correct the `customer_apps` sketch, which gets this wrong.
 6. **#38: `airs workspaces`,** the first real area.

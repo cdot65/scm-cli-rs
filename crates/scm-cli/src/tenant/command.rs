@@ -108,9 +108,10 @@ pub(crate) fn command() -> Command {
                         .help("Set this setting back to its default; can be repeated"),
                 ),
             leaf("remove", "Forget a registered tenant and its secret")
+                .visible_alias("rm")
                 .args([flags::item(), flags::force()])
                 .after_help(WHICH_ID),
-            leaf("switch", "Select the tenant that commands use")
+            leaf("use", "Select the tenant that commands use")
                 .arg(flags::item())
                 .after_help(WHICH_ID),
             leaf(
@@ -196,7 +197,7 @@ pub(crate) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         "add" => call.add(),
         "update" => call.update(),
         "remove" => call.remove(),
-        "switch" => call.switch(),
+        "use" => call.select(),
         _ => call.path(),
     }
 }
@@ -275,7 +276,7 @@ impl Call<'_> {
         let first = self.store.names()?.is_empty();
         let mut selected = self.store.marked(self.program)?;
         if selected.as_ref() == Some(&tenant.name) {
-            // The user deleted the file of an older tenant. Only `switch` selects the new one.
+            // The user deleted the file of an older tenant. Only `use` selects the new one.
             change.deselect()?;
             selected = None;
         }
@@ -291,8 +292,7 @@ impl Call<'_> {
             format!(
                 "added the tenant {}; to use it, run `{}`",
                 tenant.name(),
-                self.program
-                    .spell(&format!("tenant switch {}", tenant.name()))
+                self.program.spell(&format!("tenant use {}", tenant.name()))
             )
         });
         self.show(&tenant, selected.as_ref())
@@ -391,14 +391,14 @@ impl Call<'_> {
         if selected && !is_last {
             message.push_str(&format!(
                 "; no tenant is selected now, select one with `{}`",
-                self.program.spell("tenant switch <name>")
+                self.program.spell("tenant use <name>")
             ));
         }
         self.output.status(&message);
         Ok(())
     }
 
-    fn switch(&self) -> Result<(), Error> {
+    fn select(&self) -> Result<(), Error> {
         self.refuse_tenant_flag()?;
         let name = self.item()?;
         let change = self.store.change()?;

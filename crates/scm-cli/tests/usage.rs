@@ -309,6 +309,7 @@ fn an_old_wording_names_its_new_form() {
         (&["tenant", "read"], &["`scm tenant get`"]),
         (&["tenant", "set", "x"], &["`scm tenant update`"]),
         (&["tenant", "unset", "x"], &["`scm tenant update`"]),
+        (&["tenant", "switch", "x"], &["`scm tenant use`"]),
         (&["workflows", "strata-deploy"], &["`scm workflows deploy`"]),
         // Flags around the words do not hide them.
         (

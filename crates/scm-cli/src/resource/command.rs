@@ -29,7 +29,7 @@ pub(super) fn common_flags() -> Vec<Arg> {
         flags::snippet(),
         flags::device(),
         flags::region(),
-        flags::position(),
+        flags::rulebase(),
     ];
     common.extend(flags::global());
     common

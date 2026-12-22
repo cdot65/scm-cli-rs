@@ -98,7 +98,7 @@ fn a_rule_is_changed_in_the_rulebase_that_was_typed() {
         .query("limit", "200")
         .query("offset", "0")
         .query("position", "post");
-    let words = "firewalls security rules update web --folder Texas --position post --to dmz";
+    let words = "firewalls security rules update web --folder Texas --rulebase post --to dmz";
     let shown = run(
         &words.split(' ').collect::<Vec<_>>(),
         vec![
@@ -121,7 +121,7 @@ fn a_rule_is_changed_in_the_rulebase_that_was_typed() {
 #[test]
 fn a_rule_is_moved_by_its_name() {
     let rules = "/config/security/v1/security-rules";
-    let words = "firewalls security rules move web --folder Texas --position post --end top";
+    let words = "firewalls security rules move web --folder Texas --rulebase post --end top";
     let list = Expect::get(rules)
         .query("folder", "Texas")
         .query("name", "web")
@@ -161,7 +161,7 @@ fn a_rulebase_is_never_assumed() {
     let run = ok(Runner::new(&sandbox, SKETCHES).args(words).run());
     assert_eq!(run.code(), Some(2));
     assert!(
-        run.stderr_text().contains("`--position"),
+        run.stderr_text().contains("`--rulebase"),
         "{}",
         run.stderr_text()
     );

@@ -198,7 +198,7 @@ fn no_command_prints_the_secret() {
             &["get"],
             &["get", "lab"],
             &["path"],
-            &["switch", "lab"],
+            &["use", "lab"],
             &["update", "lab", "--tsg-id", "5"],
             &["remove", "lab", "--force"],
         ] {
@@ -247,29 +247,29 @@ fn only_the_first_tenant_is_selected_by_adding_it() {
     let sandbox = Sandbox::new().unwrap();
     add(&sandbox, "one", &[]);
     let added = adding(&sandbox, "two", &[]).run().unwrap();
-    assert!(added.stderr_text().contains("`scm tenant switch two`"));
+    assert!(added.stderr_text().contains("`scm tenant use two`"));
     assert_eq!(names(&sandbox), ["one", "two"]);
     assert_eq!(selected(&sandbox), ["one"]);
 
     // After the selected one is gone, scm does not pick another one, not even a new one.
     let run = run(&sandbox, &["remove", "one", "--force"]).unwrap();
     assert_eq!(run.code(), Some(0));
-    assert!(run.stderr_text().contains("`scm tenant switch <name>`"));
+    assert!(run.stderr_text().contains("`scm tenant use <name>`"));
     assert!(selected(&sandbox).is_empty());
     add(&sandbox, "three", &[]);
     assert!(selected(&sandbox).is_empty());
     let stderr = fails(&sandbox, &["get"]);
     assert!(stderr.contains("no tenant is selected"), "{stderr}");
-    assert!(stderr.contains("`scm tenant switch <name>`"), "{stderr}");
+    assert!(stderr.contains("`scm tenant use <name>`"), "{stderr}");
 }
 
 #[test]
-fn switching_changes_what_commands_use() {
+fn use_changes_what_commands_use() {
     let sandbox = Sandbox::new().unwrap();
     add(&sandbox, "one", &[]);
     add(&sandbox, "two", &[]);
     assert_eq!(json(&sandbox, &["get"])["name"], "one");
-    assert_eq!(json(&sandbox, &["switch", "two"])["selected"], true);
+    assert_eq!(json(&sandbox, &["use", "two"])["selected"], true);
     assert_eq!(json(&sandbox, &["get"])["name"], "two");
     assert_eq!(json(&sandbox, &["path"])["name"], "two");
 
@@ -288,6 +288,20 @@ fn switching_changes_what_commands_use() {
     assert_eq!(selected(&sandbox), ["two"]);
 }
 
+/// prisma-airs-cli has `switch`, and so did earlier builds of `scm`.
+#[test]
+fn switch_names_use_and_selects_nothing() {
+    let sandbox = Sandbox::new().unwrap();
+    add(&sandbox, "one", &[]);
+    add(&sandbox, "lab", &[]);
+    for args in [&["switch", "lab"][..], &["switch", "lab", "--help"]] {
+        let stderr = failing(runner(&sandbox, args), 2);
+        assert!(stderr.contains("`scm tenant use`"), "{stderr}");
+        assert!(!stderr.contains("lab"), "{stderr}");
+    }
+    assert_eq!(selected(&sandbox), ["one"]);
+}
+
 #[test]
 fn a_tenant_that_is_not_there_is_an_error_that_does_not_repeat_the_name() {
     let sandbox = Sandbox::new().unwrap();
@@ -297,7 +311,7 @@ fn a_tenant_that_is_not_there_is_an_error_that_does_not_repeat_the_name() {
         &["get", "Typed/../x"],
         &["get", "99"],
         &["path", "typed"],
-        &["switch", "typed"],
+        &["use", "typed"],
         &["update", "typed", "--tsg-id", "5"],
         &["remove", "typed", "--force"],
         &["remove", "../selected-tenant", "--force"],
@@ -328,7 +342,7 @@ fn a_tenant_can_be_named_by_its_tsg_id_if_that_is_clear() {
 #[test]
 fn help_says_which_id_names_a_tenant() {
     let sandbox = Sandbox::new().unwrap();
-    for verb in ["get", "update", "remove", "switch", "path"] {
+    for verb in ["get", "update", "remove", "use", "path"] {
         let run = run(&sandbox, &[verb, "--help"]).unwrap();
         let help = run.stdout_text();
         assert!(help.contains("is its TSG ID"), "{verb}: {help}");
@@ -342,7 +356,7 @@ fn a_name_and_the_tenant_flag_do_not_go_together() {
     for args in [
         &["get", "lab"][..],
         &["path", "lab"],
-        &["switch", "lab"],
+        &["use", "lab"],
         &["update", "lab", "--tsg-id", "5"],
         &["remove", "lab", "--force"],
         &["add", "two", "--tsg-id", "5", "--client-id", "svc"],
@@ -671,7 +685,7 @@ fn a_broken_file_is_refused_without_showing_what_is_in_it() {
         for args in [
             &["get", "lab"][..],
             &["list"],
-            &["switch", "lab"],
+            &["use", "lab"],
             &["update", "lab", "--tsg-id", "5"],
         ] {
             let stderr = fails(&sandbox, args);
@@ -738,7 +752,7 @@ fn removing_a_link_leaves_what_it_points_to() {
 }
 
 #[test]
-fn a_selection_that_makes_no_sense_is_an_error_until_switch() {
+fn a_selection_that_makes_no_sense_is_an_error_until_use() {
     let sandbox = Sandbox::new().unwrap();
     add(&sandbox, "lab", &[]);
     add(&sandbox, "two", &[]);
@@ -751,7 +765,7 @@ fn a_selection_that_makes_no_sense_is_an_error_until_switch() {
         sandbox.write_config("selected-tenant", text).unwrap();
         let stderr = fails(&sandbox, &["get"]);
         assert!(stderr.contains(why), "{stderr}");
-        assert!(stderr.contains("`scm tenant switch <name>`"), "{stderr}");
+        assert!(stderr.contains("`scm tenant use <name>`"), "{stderr}");
         assert!(!stderr.contains("typed"), "{stderr}");
         // `--tenant` does not need the selection.
         assert_eq!(
@@ -761,7 +775,7 @@ fn a_selection_that_makes_no_sense_is_an_error_until_switch() {
                 .code(),
             Some(0)
         );
-        json(&sandbox, &["switch", "two"]);
+        json(&sandbox, &["use", "two"]);
         assert_eq!(json(&sandbox, &["get"])["name"], "two");
     }
 }
@@ -800,15 +814,15 @@ fn a_selection_that_cannot_be_read_changes_nothing_and_names_the_way_out() {
         ] {
             let stderr = failing(runner, 1);
             assert!(stderr.contains("selected-tenant"), "{stderr}");
-            assert!(stderr.contains("`scm tenant switch <name>`"), "{stderr}");
+            assert!(stderr.contains("`scm tenant use <name>`"), "{stderr}");
             assert_eq!(stderr.lines().count(), 1, "{stderr}");
         }
         assert_eq!(fs::read(file(&sandbox, "lab")).unwrap(), before);
-        json(&sandbox, &["switch", "lab"]);
+        json(&sandbox, &["use", "lab"]);
         assert_eq!(names(&sandbox), ["lab", "two"]);
     }
 
-    // Without a tenant there is nothing to switch to, and the first one replaces the selection.
+    // Without a tenant there is nothing to select, and the first one replaces the selection.
     let sandbox = Sandbox::new().unwrap();
     sandbox.write_config("selected-tenant", "BAD x").unwrap();
     assert!(names(&sandbox).is_empty());
@@ -846,7 +860,7 @@ fn a_crash_between_two_writes_leaves_a_state_that_can_go_on() {
 
     json(&sandbox, &["update", "lab", "--tsg-id", "5"]);
     assert!(!left.exists());
-    json(&sandbox, &["switch", "lab"]);
+    json(&sandbox, &["use", "lab"]);
     assert_eq!(json(&sandbox, &["get"])["tsg_id"], "5");
 }
 
@@ -996,7 +1010,7 @@ fn a_folder_that_cannot_be_written_can_still_be_read() {
     failing(adding(&sandbox, "typed", &[]), 1);
     for args in [
         &["update", "lab", "--tsg-id", "5"][..],
-        &["switch", "two"],
+        &["use", "two"],
         &["remove", "two", "--force"],
         &["remove", "lab", "--force"],
     ] {

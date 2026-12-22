@@ -135,7 +135,9 @@ fn shared_setup() -> [Command; 1] {
 /// Things on this machine: `add` and `remove`, not `create` and `delete`.
 fn tenant() -> Command {
     let add = leaf("add").arg(Arg::new("name").value_name("NAME").required(true));
-    let remove = leaf("remove").args([flags::item(), flags::force()]);
+    let remove = leaf("remove")
+        .visible_alias("rm")
+        .args([flags::item(), flags::force()]);
     let get = leaf("get").arg(flags::item().required(false));
     group("tenant", [leaf("list"), get, add, remove])
 }

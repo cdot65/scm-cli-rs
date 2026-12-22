@@ -29,7 +29,7 @@ const CLIENT_ID: &str = "mgmtClientId";
 const CLIENT_SECRET: &str = "mgmtClientSecret";
 
 /// Settings that `scm` has no place for.
-const NO_PLACE: [&str; 14] = [
+const NO_PLACE: [&str; 15] = [
     "airsApiEndpoint",
     "airsApiKey",
     "airsApiToken",
@@ -39,11 +39,31 @@ const NO_PLACE: [&str; 14] = [
     "gatewayInferenceApiKey",
     "gatewayInferenceEndpoint",
     "gatewayInferenceModel",
+    MCP,
     "scanConcurrency",
     "scanners",
     "strataBearerToken",
     "strataDefaultFolder",
     "strataRegion",
+];
+
+/// The connections of the tenant to the MCP service.
+const MCP: &str = "mcp";
+
+/// How deep the settings of a connection are, as in `mcp.connections.<name>.url`.
+const MCP_DEPTH: usize = 3;
+
+/// The addresses directly in an MCP connection.
+const MCP_ADDRESSES: [&str; 2] = ["url", "discoveryOrigins"];
+
+/// What else is directly in an MCP connection. The old CLI shows all of it.
+const MCP_PUBLIC: [&str; 6] = [
+    "cache",
+    "clientId",
+    "expectedTsg",
+    "revision",
+    "role",
+    "serviceTenant",
 ];
 
 /// The old endpoints that one endpoint of ours stands for: each is ours followed by a path. For
@@ -257,13 +277,17 @@ fn read_settings(files: Option<&Folder>, name: &str) -> Result<Table, String> {
     };
     let settings = table(&contents)?;
     for (key, value) in &settings {
-        hide_secrets(key, value);
+        if key == MCP {
+            hide_in_mcp(key, value, 0);
+        } else {
+            hide_secrets(key, value);
+        }
     }
     Ok(settings)
 }
 
-/// Hides every value whose key says that it is a secret, at any depth and in settings that nobody
-/// knows too.
+/// Hides every text whose key says that it is a secret, at any depth and in settings that nobody
+/// knows too, and the credentials in every address.
 fn hide_secrets(key: &str, value: &Value) {
     match value {
         Value::Table(table) => table
@@ -271,6 +295,9 @@ fn hide_secrets(key: &str, value: &Value) {
             .for_each(|(key, value)| hide_secrets(key, value)),
         Value::Array(values) => values.iter().for_each(|value| hide_secrets(key, value)),
         Value::String(text) => {
+            if text.contains("://") {
+                redact::learn_address(text);
+            }
             let key = key.to_ascii_lowercase();
             if ["key", "secret", "token", "password"]
                 .iter()
@@ -279,6 +306,36 @@ fn hide_secrets(key: &str, value: &Value) {
                 // One that is too short to hide is refused if it would be copied, and is never
                 // printed.
                 let _ = redact::learn(text);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The MCP connections should have no secret, so this hides every text that is not a known public
+/// setting, its longer words too, and the credentials in every address. Numbers, the names of
+/// settings and the path of an address stay.
+fn hide_in_mcp(key: &str, value: &Value, depth: usize) {
+    match value {
+        Value::Table(table) => table
+            .iter()
+            .for_each(|(key, value)| hide_in_mcp(key, value, depth + 1)),
+        Value::Array(values) => values
+            .iter()
+            .for_each(|value| hide_in_mcp(key, value, depth)),
+        Value::String(text) => {
+            let is_address = depth == MCP_DEPTH && MCP_ADDRESSES.contains(&key);
+            let is_public = depth == MCP_DEPTH && MCP_PUBLIC.contains(&key);
+            if is_address || text.contains("://") {
+                redact::learn_address(text);
+            }
+            if !is_address && !is_public {
+                let _ = redact::learn(text);
+                redact::learn_words(text);
+                // As in `Bearer <token>`, where the token may be a short one.
+                if let Some((_, rest)) = text.split_once(char::is_whitespace) {
+                    let _ = redact::learn(rest);
+                }
             }
         }
         _ => {}

@@ -294,7 +294,7 @@ fn a_second_run_changes_nothing_that_the_user_changed() {
     Old::with(&sandbox, &[("lab", "100"), ("prod", "200")]);
     migrate(&sandbox, &[]);
     tenant(&sandbox, &["update", "lab", "--client-id", "changed"]);
-    tenant(&sandbox, &["switch", "prod"]);
+    tenant(&sandbox, &["use", "prod"]);
     let before = own_state(&sandbox);
 
     let (data, stderr) = migrate(&sandbox, &[]);
@@ -399,7 +399,7 @@ fn a_tenant_registered_by_hand_can_keep_the_selection_and_the_user_is_told() {
         assert!(
             stderr.contains(
                 "lab-x stays selected, not prod as in prisma-airs-cli; to change that, use \
-                 `scm tenant switch prod`\n"
+                 `scm tenant use prod`\n"
             ),
             "{stderr}"
         );
@@ -409,7 +409,7 @@ fn a_tenant_registered_by_hand_can_keep_the_selection_and_the_user_is_told() {
         [entry("lab-x", "100", true), entry("prod", "200", false)]
     );
 
-    tenant(&sandbox, &["switch", "prod"]);
+    tenant(&sandbox, &["use", "prod"]);
     let (_, stderr) = migrate(&sandbox, &[]);
     assert!(!stderr.contains("stays selected"), "{stderr}");
 }
@@ -492,6 +492,7 @@ fn a_setting_without_a_place_is_named_and_its_value_never_shown() {
          gatewayEmbeddingModel = \"typed\"\nstrataRegion = \"typed\"\n\
          strataDefaultFolder = \"typed\"\nstrataBearerToken = \"s3cret-bearer\"\n\
          scanConcurrency = 7\ndefaultOutput = \"json\"\n\
+         [mcp.connections.typed]\nurl = \"https://typed.example\"\n\
          [scanners.monitor]\napplicationId = \"typed\"\napiKey = \"s3cret-scanner\"\n",
     );
     let all = [
@@ -504,6 +505,7 @@ fn a_setting_without_a_place_is_named_and_its_value_never_shown() {
         "gatewayInferenceApiKey",
         "gatewayInferenceEndpoint",
         "gatewayInferenceModel",
+        "mcp",
         "scanConcurrency",
         "scanners",
         "strataBearerToken",
@@ -555,6 +557,130 @@ fn a_secret_of_an_old_file_is_hidden_wherever_it_turns_up() {
     );
     old.tenant("s3cret-mgmt", "3", "airsApiToken = \"s3cret-key\"\n");
     refused(&sandbox, &[]);
+}
+
+/// The MCP connections of a tenant, as prisma-airs-cli writes them. They are no reason to stop, and
+/// what they share with the tenant itself is still shown.
+#[test]
+fn a_tenant_with_mcp_connections_is_copied_without_them() {
+    let connections = "[mcp]\n[mcp.connections.first]\n\
+         url = \"https://typed.example/ws/airs/mcp\"\nclientId = \"typed-client\"\n\
+         serviceTenant = \"lab-typed\"\nexpectedTsg = \"1234567890\"\n\
+         discoveryOrigins = [\"https://typed.example\", \"https://idp.typed.example\"]\n\
+         role = \"ordinary\"\ncache = \"private\"\n\
+         revision = \"00000000-0000-4000-8000-0000000typed\"\n";
+    for (text, args) in [
+        (connections, &["--dry-run"][..]),
+        (connections, &[]),
+        (connections, &["--debug"]),
+        ("[mcp]\n", &[]),
+        // Not what prisma-airs-cli writes, but nothing of it is copied.
+        ("mcp = \"typed\"\n", &[]),
+        ("[mcp]\ntyped = [1, { typed = true }]\n", &[]),
+    ] {
+        let sandbox = Sandbox::new().unwrap();
+        let old = Old::with(&sandbox, &[("plain", "200"), ("lab", "1234567890")]);
+        old.tenant("lab", "1234567890", text);
+        let before = state(&old.0);
+
+        let (data, stderr) = migrate(&sandbox, args);
+
+        assert_eq!(actions(&data), [("lab", "copy"), ("plain", "copy")]);
+        assert_eq!(data[0]["not_copied"], json!(["mcp"]));
+        assert_eq!(data[0]["tsg_id"], "1234567890");
+        assert_eq!(data[1]["not_copied"], json!([]));
+        assert!(stderr.contains("keep the old folder"), "{stderr}");
+        assert!(!data.to_string().contains("typed"), "{data}");
+        assert!(!stderr.contains("typed"), "{stderr}");
+        assert_eq!(state(&old.0), before);
+        if args == ["--dry-run"] {
+            continue;
+        }
+        let saved = fs::read_to_string(own(&sandbox).join("tenants/lab.toml")).unwrap();
+        assert!(!saved.contains("typed") && !saved.contains("mcp"));
+        let traces = sandbox.home().join(".local/state/scm-cli/traces");
+        for trace in fs::read_dir(traces).into_iter().flatten() {
+            let text = fs::read_to_string(trace.unwrap().path()).unwrap();
+            assert!(!text.contains("typed"), "{text}");
+        }
+    }
+}
+
+/// prisma-airs-cli allows no secret among the MCP connections, but a file can be edited by hand. As
+/// above, the name of a tenant is the secret itself, so that it would be shown.
+#[test]
+fn whatever_may_be_a_secret_in_mcp_connections_is_hidden() {
+    for setting in [
+        "url = \"https://user:s3cret-value@mcp.example/mcp\"",
+        "url = \"https://s3cret-value:x-oauth@mcp.example/mcp\"",
+        "url = \"https://s3cret-value@mcp.example/mcp\"",
+        "url = \"https://user:s3cret%2Dvalue@mcp.example/mcp\"",
+        "url = \"user:s3cret-value@mcp.example/mcp\"",
+        "url = \"https://mcp.example/mcp?a=b&sig=s3cret-value\"",
+        "url = \"https://mcp.example/mcp?mail=a@b.example&sig=s3cret-value#end\"",
+        "url = \"https://mcp.example/mcp?s3cret-value\"",
+        "url = \"https://mcp.example/mcp#access_token=s3cret-value\"",
+        "discoveryOrigins = [\"https://a.example\", \"https://user:s3cret-value@b.example\"]",
+        "revision = \"https://user:s3cret-value@mcp.example\"",
+        "clientSecret = \"s3cret-value\"",
+        // Nobody knows what these are.
+        "credential = \"s3cret-value\"",
+        "headers = { Authorization = \"Bearer s3cret-value\" }",
+        "extra = [[\"s3cret-value\"]]",
+        // The secret is only a part of the text.
+        "headers = { Authorization = \"Bearer\\ts3cret-value\" }",
+        "headers = [\"Authorization: Bearer s3cret-value\"]",
+        "headers = [\"Authorization:s3cret-value\"]",
+        "headers = { X = \"Custom realm s3cret-value\" }",
+        "headers = { Cookie = \"a=b; session=s3cret-value; path=/\" }",
+        "url = \"https://mcp.example/mcp?auth=Bearer%20s3cret-value\"",
+        "url = \"https://mcp.example/mcp?a=b;sig=s3cret-value\"",
+        "url = \"https://mcp.example/mcp?next=https://user:s3cret-value@b.example/\"",
+        // Public only directly in a connection.
+        "headers = { role = \"s3cret-value\" }",
+    ] {
+        let sandbox = Sandbox::new().unwrap();
+        let old = Old::with(&sandbox, &[("lab", "100"), ("s3cret-value", "200")]);
+        old.tenant("lab", "100", &format!("[mcp.connections.a]\n{setting}\n"));
+        old.write("tenants/x-s3cret-value.toml", "");
+
+        for args in [&["--dry-run"][..], &["--debug"], &["--force"]] {
+            let (data, _) = migrate(&sandbox, args);
+            assert_eq!(data[0]["not_copied"], json!(["mcp"]), "{setting}");
+            assert_eq!(data[1]["name"], "[redacted]", "{setting}");
+        }
+        let traces = sandbox.home().join(".local/state/scm-cli/traces");
+        let trace = fs::read_dir(traces).unwrap().next().unwrap().unwrap();
+        let text = fs::read_to_string(trace.path()).unwrap();
+        assert!(!text.contains("s3cret"), "{setting}: {text}");
+
+        // Also if another tenant is refused.
+        old.tenant("s3cret-value", "200", "typed = 1\n");
+        let stderr = refused(&sandbox, &["--force"]);
+        assert!(stderr.contains("[redacted]: has a setting"), "{stderr}");
+    }
+}
+
+/// The client ID of a service account has an `@`, but is no address with a user name in it.
+#[test]
+fn a_public_setting_of_an_mcp_connection_hides_nothing() {
+    let sandbox = Sandbox::new().unwrap();
+    let old = Old::with(&sandbox, &[("lab", "100"), ("typed-name", "200")]);
+    let setting = "clientId = \"typed-name@100.iam.example\"";
+    old.tenant("lab", "100", &format!("[mcp.connections.a]\n{setting}\n"));
+    let (data, _) = migrate(&sandbox, &["--dry-run"]);
+    assert_eq!(data[1]["name"], "typed-name");
+}
+
+/// The same in an address outside the MCP connections.
+#[test]
+fn credentials_in_an_old_endpoint_are_hidden() {
+    let sandbox = Sandbox::new().unwrap();
+    let old = Old::with(&sandbox, &[("lab", "100"), ("s3cret-value", "200")]);
+    let setting = "airsApiEndpoint = \"https://user:s3cret-value@typed.example\"\n";
+    old.tenant("lab", "100", setting);
+    let (data, _) = migrate(&sandbox, &["--dry-run"]);
+    assert_eq!(data[1]["name"], "[redacted]");
 }
 
 #[test]

@@ -373,13 +373,13 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self.scope("region", flags::region(), need, select)
     }
 
-    /// Adds a required `--position pre|post` to every command, for rules. `select` makes the client
+    /// Adds a required `--rulebase pre|post` to every command, for rules. `select` makes the client
     /// act on that rulebase, and `C` can be the SDK client together with its [`Rulebase`].
     #[must_use]
-    pub fn position(self, select: impl Fn(C, Rulebase) -> SdkResult<C> + 'static) -> Self {
-        let select = move |client, position: String| {
+    pub fn rulebase(self, select: impl Fn(C, Rulebase) -> SdkResult<C> + 'static) -> Self {
+        let select = move |client, rulebase: String| {
             // Clap accepts only the two.
-            let is_post = position == "post";
+            let is_post = rulebase == "post";
             select(
                 client,
                 if is_post {
@@ -389,7 +389,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 },
             )
         };
-        self.scope("position", flags::position(), Need::Required, select)
+        self.scope("rulebase", flags::rulebase(), Need::Required, select)
     }
 
     /// Another flag that the calls need belongs in `flags.rs`, with a method like those above.

@@ -55,6 +55,22 @@ fn remove_asks_first_and_names_the_tenant() {
     }
 }
 
+/// The short name has the same question.
+#[test]
+fn rm_asks_first_as_remove_does() {
+    for (typed, code) in [("n\n", 1), ("y\n", 0)] {
+        let sandbox = sandbox();
+        let run = answer(&sandbox, &[], &["rm", "lab"], typed);
+        let shown = run.stdout_text();
+        assert_eq!(run.code(), Some(code), "{shown}");
+        assert!(
+            shown.contains("Remove the registered tenant lab"),
+            "{shown}"
+        );
+        assert_eq!(is_registered(&sandbox, "lab"), code == 1, "{shown}");
+    }
+}
+
 #[test]
 fn anything_but_yes_changes_nothing() {
     // The last one is Ctrl-D, the end of the input.

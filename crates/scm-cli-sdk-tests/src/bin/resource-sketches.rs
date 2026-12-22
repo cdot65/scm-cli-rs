@@ -122,7 +122,7 @@ fn security_rules() -> Resource<(SecurityRuleClient, SdkRulebase)> {
         |client| Ok((SecurityRuleClient::new(client)?, SdkRulebase::Pre)),
     )
     .containers(ContainerKind::ALL)
-    .position(|(client, _), rulebase| {
+    .rulebase(|(client, _), rulebase| {
         let rulebase = match rulebase {
             Rulebase::Pre => SdkRulebase::Pre,
             Rulebase::Post => SdkRulebase::Post,

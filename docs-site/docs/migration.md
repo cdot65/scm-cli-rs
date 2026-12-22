@@ -34,6 +34,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs tenant create`, `airs tenant delete` | `scm tenant add`, `scm tenant remove` |
 | `airs tenant read` | `scm tenant get` |
 | `airs tenant set`, `airs tenant unset` | `scm tenant update` |
+| `airs tenant switch` | `scm tenant use` |
 | `airs workflows strata-deploy` | `scm workflows deploy` |
 
 AIRS commands that name an item, update something or use files change to the [common grammar](command-grammar.md).
@@ -62,11 +63,11 @@ It reads `~/.config/airs-cli`, or `airs-cli` under `$XDG_CONFIG_HOME`. If you mo
 
 - **A name that is already registered is skipped**, so you can run it again without losing changes. `--force` replaces those tenants instead, without asking.
 - **Names may change.** scm allows only lower-case letters, digits, `-` and `_`, so `My-Lab` becomes `my-lab`. Each change is shown.
-- **The tenant selected in prisma-airs-cli** is selected in scm too, unless one is selected already. The first tenant you register with `scm tenant add` is selected automatically, so it stays selected. A message then names both, and the `scm tenant switch` command that changes it.
+- **The tenant selected in prisma-airs-cli** is selected in scm too, unless one is selected already. The first tenant you register with `scm tenant add` is selected automatically, so it stays selected. A message then names both, and the `scm tenant use` command that changes it.
 
 :::warning[Keep the old folder]
 
-Some settings have no place in scm yet, and are not copied: the credentials for scanning (`airsApiKey`, `airsApiToken` and `scanners`), those for AI Gateway inference, `strataBearerToken`, and preferences such as `defaultOutput`. `Not copied` in the output names them for each tenant, never with a value. If you delete the old folder, they are gone.
+Some settings have no place in scm yet, and are not copied: the credentials for scanning (`airsApiKey`, `airsApiToken` and `scanners`), those for AI Gateway inference, `strataBearerToken`, the MCP connections (`mcp`), and preferences such as `defaultOutput`. `Not copied` in the output names them for each tenant, never with a value. If you delete the old folder, they are gone.
 
 :::
 

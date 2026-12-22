@@ -196,7 +196,7 @@ None moves to another domain. Each issue adds its rows to `crates/scm-cli/src/ol
 
 Checked against `crates/scm-cli/src/resource/{mod,describe,command,check,run}.rs`.
 
-1. **A parent item as a scope.** `scope()` is private (`mod.rs:391`); only workspace, folder and its kin, region and position exist. Needed: a required parent flag on every call. Its closure is synchronous, so a parent **name** cannot be looked up today; it has to be, as an item is.
+1. **A parent item as a scope.** `scope()` is private (`mod.rs:391`); only workspace, folder and its kin, region and rulebase exist. Needed: a required parent flag on every call. Its closure is synchronous, so a parent **name** cannot be looked up today; it has to be, as an item is.
 2. **A parent that only `list` needs.** Evaluations, violations and model versions need the parent to list but not to get. A filter must be optional (`check.rs:60-73`), so it cannot be the way.
 3. **Filters with several values.** `check.rs` allows one value and no separator.
 4. **List without get.** `command.rs` adds `get` to anything with a list. For `scan-files`, label values and AgentGuard resources that is noise, or a whole list read for one item. Needed: a way to switch it off.

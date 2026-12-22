@@ -108,7 +108,7 @@ pub const REGISTERED: Registry = Registry {
         ("commit", Item::No),
         // Waits for one job.
         ("wait", Item::Required),
-        ("switch", Item::Required),
+        ("use", Item::Required),
         // Shows where the item is saved on this machine.
         ("path", Item::Optional),
         // Of IAM scopes.
@@ -132,6 +132,7 @@ pub const REGISTERED: Registry = Registry {
     short_names: &[
         ("list", "ls"),
         ("delete", "rm"),
+        ("remove", "rm"),
         ("objects", "obj"),
         ("security", "sec"),
         ("network", "net"),

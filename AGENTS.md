@@ -59,7 +59,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 
 ### Describing a resource
 
-Every list, get, create, update, replace, delete, export and import comes from a `scm_cli::resource::Resource` ([ADR 0006](docs/adr/0006-a-resource-is-described-by-its-sdk-calls.md)). Its documentation has an example, `iam.rs` has shipped ones, `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs` has some for SDK clients that no domain uses yet, and `resource-probe` uses every option but `.list_with_total`, `.position` and `.untyped`.
+Every list, get, create, update, replace, delete, export and import comes from a `scm_cli::resource::Resource` ([ADR 0006](docs/adr/0006-a-resource-is-described-by-its-sdk-calls.md)). Its documentation has an example, `iam.rs` has shipped ones, `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs` has some for SDK clients that no domain uses yet, and `resource-probe` uses every option but `.list_with_total`, `.rulebase` and `.untyped`.
 
 - Read the SDK client first: how it lists, what `get` and `update` take, and what the API does with a field that is left out. Use `.replace` if it forgets the field and `.update` if it keeps it. The wrong one loses data. If nobody says which, use `.update` and send what the item has in the other fields too, with `keep_texts` in `.prepare`, as the service accounts in `iam.rs` do.
 - Name every secret in the item, with `Field::secret` or `.secret_at`, and look up what the API does when it is left out (`WhenUnchanged`). `resource/guess.rs` also hides a text whose name looks like that of a secret, but it is a safety net: it can miss, and does not know what the API does. A typo in a pointer is not always noticed, so test each secret, and each version, with an answer of the service.
@@ -79,7 +79,7 @@ Every list, get, create, update, replace, delete, export and import comes from a
 - A resource whose items have a name beside their ID needs a list call to find them by it. Without one, leave out `.named`.
 - If the user should know more than its name before an item is deleted, such as what goes with it, add `.delete_warning`.
 - What the service sets is a `Field::read_only`, so it is never sent. Add `.only_in_json` if few people need it.
-- Rules need `.position`. Another argument that every call takes becomes a common flag in `flags.rs` and a method next to `.position`.
+- Rules need `.rulebase`. Another argument that every call takes becomes a common flag in `flags.rs` and a method next to `.rulebase`.
 - Put the resources in an `Area`. Shared configuration is one function that returns areas, called for `firewalls` and for `sase`.
 - A family of SDK clients with equal calls can share a small macro that adds the calls.
 - Do not test what the shared implementation does again for each resource. Test one `list` and one change, to see that the paths and fields are right.

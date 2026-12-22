@@ -244,7 +244,7 @@ impl<'a> Plan<'a> {
         } else if selected.is_none() && !self.steps.is_empty() {
             output.status(&format!(
                 "no tenant is selected; select one with `{}`",
-                program.spell("tenant switch <name>")
+                program.spell("tenant use <name>")
             ));
         } else if let (Some(selected), Some(wanted)) = (selected, &old.selected)
             && selected != wanted
@@ -253,7 +253,7 @@ impl<'a> Plan<'a> {
             output.status(&format!(
                 "{selected} stays selected, not {wanted} as in prisma-airs-cli; to change that, use \
                  `{}`",
-                program.spell(&format!("tenant switch {wanted}"))
+                program.spell(&format!("tenant use {wanted}"))
             ));
         }
         if !dry_run && copy + replace > 0 && selected.is_some() {

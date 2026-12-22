@@ -51,6 +51,24 @@ pub(crate) fn learn(secret: &str) -> Result<(), TooShort> {
         .learn(secret)
 }
 
+/// Hides what may be a secret in an address: the user name, the password, and every value in the query
+/// and the fragment, with the words in them. What is too short to hide is left out.
+pub(crate) fn learn_address(address: &str) {
+    for secret in secrets_of_address(address) {
+        let _ = learn(&secret);
+        learn_words(&secret);
+    }
+}
+
+/// Hides every word of `text` with [`LONG`] or more characters, for a text that may have a secret
+/// somewhere in it, such as a header line. Shorter words are mostly ordinary ones.
+pub(crate) fn learn_words(text: &str) {
+    let words = text.split(|c: char| c.is_whitespace() || ":=;,&?#@\"'".contains(c));
+    for word in words.filter(|word| visible(word) >= LONG) {
+        let _ = learn(word);
+    }
+}
+
 /// `text` without any known secret. Do this before [`terminal::escape`].
 pub(crate) fn text(text: &str) -> String {
     let known = KNOWN.read().unwrap_or_else(PoisonError::into_inner);
@@ -176,6 +194,30 @@ impl Redactor {
             }
         }
     }
+}
+
+/// The address may be one that no parser takes, such as one with a `/` in its password. So this rather
+/// finds too much. A secret in the path is not found, because nothing tells it from other paths.
+fn secrets_of_address(address: &str) -> Vec<String> {
+    let rest = address.split_once("://").map_or(address, |(_, rest)| rest);
+    let user_info = rest.rsplit_once('@').map(|(user_info, _)| user_info);
+    let mut found: Vec<&str> = user_info.into_iter().collect();
+    if let Some((user, password)) = user_info.and_then(|both| both.split_once(':')) {
+        found.extend([user, password]);
+    }
+    // Before the first of these are the host and the path.
+    let values = rest.split(['?', '#', '&']).skip(1);
+    found.extend(values.map(|value| value.split_once('=').map_or(value, |(_, value)| value)));
+    let decoded = found.iter().filter_map(|text| {
+        let decoded = View::of(text)?.decode(percent_escape)?;
+        String::from_utf8(decoded.bytes).ok()
+    });
+    let decoded: Vec<String> = decoded.collect();
+    found
+        .into_iter()
+        .map(str::to_owned)
+        .chain(decoded)
+        .collect()
 }
 
 /// Adds the place in `text` of every match, overlapping ones included, unless the place before it
@@ -884,6 +926,30 @@ mod tests {
         ] {
             assert!(memory(&View::of(&text).unwrap(), LAYERS) <= 30 * text.len());
             assert_eq!(knowing(&["s3cret-value"]).text(&text), text);
+        }
+    }
+
+    #[test]
+    fn the_secrets_of_an_address_are_found_and_its_host_and_path_are_not() {
+        for (address, secrets) in [
+            ("https://mcp.example:8080/path", &[][..]),
+            ("mcp.example", &[]),
+            ("", &[]),
+            ("https://user@a.example", &["user"]),
+            (
+                "https://user:pass@a.example/b",
+                &["user:pass", "user", "pass"],
+            ),
+            ("user:pass@a.example", &["user:pass", "user", "pass"]),
+            (
+                "https://u:a/b?c@d@a.example",
+                &["u:a/b?c@d", "u", "a/b?c@d", "c@d@a.example"],
+            ),
+            ("https://%61b@a.example", &["%61b", "ab"]),
+            ("https://a.example/b?c=d&e#f=g=", &["d", "e", "g="]),
+            ("https://a.example?c=d%2Be", &["d%2Be", "d+e"]),
+        ] {
+            assert_eq!(secrets_of_address(address), secrets, "{address}");
         }
     }
 

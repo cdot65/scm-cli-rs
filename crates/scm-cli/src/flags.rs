@@ -133,8 +133,8 @@ pub fn region() -> Arg {
 
 /// Rules come in two rulebases, and only the user knows which one is meant.
 #[must_use]
-pub fn position() -> Arg {
-    value("position", "POSITION")
+pub fn rulebase() -> Arg {
+    value("rulebase", "RULEBASE")
         .value_parser([
             PossibleValue::new("pre").help("The rules before those of the containers below"),
             PossibleValue::new("post").help("The rules after those of the containers below"),

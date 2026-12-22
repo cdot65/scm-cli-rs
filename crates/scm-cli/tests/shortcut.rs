@@ -237,6 +237,7 @@ fn an_old_wording_names_a_form_that_works_from_airs() {
         (&["tenant", "delete", "s3cret"], &["`airs tenant remove`"]),
         (&["tenant", "read", "s3cret"], &["`airs tenant get`"]),
         (&["tenant", "set", "s3cret"], &["`airs tenant update`"]),
+        (&["tenant", "switch", "s3cret"], &["`airs tenant use`"]),
         (
             &["workflows", "strata-deploy"],
             &["`airs workflows deploy`"],

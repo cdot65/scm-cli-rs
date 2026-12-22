@@ -13,7 +13,7 @@ Path shorthand: `sdk:` = `scm-sdk-rs/crates/scm-sdk/src/`, `scm:` = `scm-cli-rs/
 - **`connection.rs` can only make OAuth clients.** That is enough for every AIRS management API, but not for scanning or inference.
 - **The shared resource implementation already has `--workspace`, `--region`, offsets, page numbers and cursors, and the service's own `next_offset` (#37).** Hand-written commands inside an area came with #36. The main gaps are workspace names and paged lists that belong to one item.
 - **Two defects to fix early:**
-  1. An old tenant file with an `[mcp]` table blocks the whole migration (section 5).
+  1. Done in #35: an old tenant file with an `[mcp]` table blocked the whole migration (section 5).
   2. Done in #37: the `customer-apps` sketch treated `next_offset: 0` as "more follows". The old CLI found that 0 means the end (section 5).
 
 ### SDK clients, hosts and authentication
@@ -92,7 +92,7 @@ A command that needs a missing setting should fail before any request, and name 
 ### `workflows migrate-to-scm-cli`
 
 - Copy the five flat scanner and inference settings. A bad value refuses that tenant, as other bad values do now.
-- Keep listing everything that has no place in `not_copied`, and add `mcp`.
+- Keep listing everything that has no place in `not_copied`. `mcp` is there since #35.
 - Fill in tenants that are already registered (below).
 
 **Tenants migrated before this change** keep working, but have no scanner or inference settings. Running the workflow again skips them. `--force` replaces the whole tenant and loses later edits. Recommended: a new action, for example `fill`, that:
@@ -143,7 +143,7 @@ Traps:
 
 ## 5. Quirks that lose data or mislead
 
-1. **`[mcp]` blocks migration.** `mcp` is not in `NO_PLACE` (`scm:tenant/old.rs:32-47`), so `convert` (from `:331`) refuses the tenant as having an unknown setting. Migration is all-or-nothing, so one such tenant stops all of them. `tests/migrate.rs:482-524` covers `scanners` but not `mcp`.
+1. **An `[mcp]` table blocked migration.** Done in #35: `scm` names `mcp` in `not_copied`, and hides what may be a secret in it.
 2. **`next_offset: 0` means the end.**
    - Evidence: the old CLI (`old:src/commands/profiles.rs:40`, `old:src/runtime/list.rs:98`) and the SDK's own paging (`sdk:airs/management/mod.rs:323-335`).
    - Done in #37: the `customer_apps` sketch returns the value as `More::NextOffset`, and its test ends a list with 0. Do the same in every management list. `More::Yes` for any present value would ask for one more page after the last.
@@ -266,7 +266,7 @@ For the next session: AGENTS.md forbids an AI co-author trailer on commits. Clau
 ## 10. Suggested issues, in order
 
 1. **Record the decisions** (#33).
-2. **Migration accepts an `[mcp]` table** and reports it. Small, and useful now.
+2. **Migration accepts an `[mcp]` table** and reports it. Done in #35.
 3. **Scanner and inference settings** in the tenant file and `scm tenant`, with docs.
 4. **Migration copies them and fills in registered tenants.** After 3.
 5. **`connection.rs`: scanner and inference clients**, late sign-in, limits. After 3. If CI rejects unused code, combine it with the first scan command.

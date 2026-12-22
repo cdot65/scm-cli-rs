@@ -41,7 +41,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 | `--to-file <path>` | Export to this file instead of standard output |
 | `--secret-output <path>` | Write a secret that the service makes and shows only once to this new file; commands that get one require it |
 | `--workspace`, `--folder`, `--snippet`, `--device`, `--region` | Choose the scope |
-| `--position pre` or `post` | Choose the rulebase; every command for rules needs it |
+| `--rulebase pre` or `post` | Choose the rulebase; every command for rules needs it |
 | `--output pretty`, `table` or `json` | Choose the output format |
 | `--tenant <name>` | Choose the registered tenant |
 | `--quiet` | Print only data and errors |
