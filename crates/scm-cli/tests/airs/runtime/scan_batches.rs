@@ -989,14 +989,12 @@ fn a_connection_that_cannot_be_made_counts_as_a_lost_answer() {
     let hosts = Hosts::new(BOTH).unwrap();
     let file = hosts.sandbox.config_home().join("scm-cli/tenants/lab.toml");
     let text = fs::read_to_string(&file).unwrap();
-    // Nothing listens on a port that was just given back.
-    let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let closed = format!("http://{}", free.local_addr().unwrap());
-    drop(free);
+    // Nothing listens there. The system never gives this port to a test that asks for a free one.
+    let closed = "http://127.0.0.1:1";
     assert!(text.contains(&hosts.scanner.url().to_string()), "{text}");
     fs::write(
         &file,
-        text.replace(&hosts.scanner.url().to_string(), &closed),
+        text.replace(&hosts.scanner.url().to_string(), closed),
     )
     .unwrap();
     let stderr = failure(&hosts.run(start(&hosts, 2)), 1);

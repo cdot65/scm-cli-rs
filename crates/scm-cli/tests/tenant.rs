@@ -903,7 +903,8 @@ fn writers_at_the_same_time_lose_nothing() {
         })
         .collect();
     for writer in writers {
-        assert_eq!(writer.finish().unwrap().code(), Some(0));
+        let run = writer.finish().unwrap();
+        assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
     }
     let endpoints = &json(&sandbox, &["get", "t0"])["endpoints"];
     for name in ["token", "apps", "sase", "dlp"] {

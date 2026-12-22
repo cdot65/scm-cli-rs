@@ -1,7 +1,8 @@
 //! Where registered tenants are kept: `tenants/<name>.toml` for each, `selected-tenant` with the name
 //! of the selected one, and `lock`, which a program holds while it changes something.
 //!
-//! Every file changes in one step, so a reader needs no lock.
+//! Every file changes in one step, so a reader needs no lock. Only a listing of the folder can lack a file that
+//! is replaced at that moment.
 
 use std::fs::{File, TryLockError};
 use std::io;
@@ -92,19 +93,43 @@ impl Store {
         };
         let mut names = Vec::new();
         for entry in folder.names().map_err(unreadable)? {
-            let Some(name) = entry
-                .strip_suffix(EXTENSION)
-                .filter(|_| is_tenant_file(&entry))
-            else {
+            if !is_tenant_file(&entry) {
                 continue;
-            };
-            names.push(Name::new(name).ok_or_else(|| {
-                let problem = format!("is not named after a tenant; a name has {}", Name::RULE);
+            }
+            let name = entry.strip_suffix(EXTENSION).and_then(Name::new);
+            names.push(name.ok_or_else(|| {
+                let problem = format!(
+                    "is not named after a tenant; it must end in `{EXTENSION}`, and a name has {}",
+                    Name::RULE
+                );
                 unreadable(at(&folder.path().join(&entry), problem))
             })?);
         }
         names.sort();
         Ok(names)
+    }
+
+    /// Whether `name` is registered, where `names` is what a listing had. That can lack a tenant whose file is
+    /// replaced at that moment, so the file itself decides.
+    fn has(&self, names: &[Name], name: &Name) -> Result<bool, Error> {
+        if names.contains(name) {
+            return Ok(true);
+        }
+        let read = || {
+            let folder = Folder::open(&self.base, &[FOLDER, TENANTS])?;
+            let file = folder.map(|folder| folder.read(&file_name(name), LONGEST_FILE));
+            Ok(file.transpose()?.flatten().is_some())
+        };
+        read().map_err(unreadable)
+    }
+
+    /// Whether no tenant is registered, where `names` is what a listing had. As for [`has`](Self::has), a file
+    /// decides: that of the selected tenant. A broken selection says nothing here.
+    fn is_empty(&self, names: &[Name]) -> Result<bool, Error> {
+        match self.selected() {
+            Ok(Some(selected)) if names.is_empty() => Ok(!self.has(names, &selected)?),
+            _ => Ok(names.is_empty()),
+        }
     }
 
     /// Reads a tenant that has just been found.
@@ -138,7 +163,10 @@ impl Store {
 
     /// Finds a registered tenant by its name or its TSG ID.
     pub(super) fn find(&self, program: Program, item: &str) -> Result<Name, Error> {
-        if let Some(name) = self.names()?.into_iter().find(|name| name.as_str() == item) {
+        let names = self.names()?;
+        if let Some(name) = Name::new(item)
+            && self.has(&names, &name)?
+        {
             return Ok(name);
         }
         // No name looks like a TSG ID, and only for one do all files have to be read.
@@ -164,14 +192,16 @@ impl Store {
     pub(super) fn active(&self, program: Program, globals: &Globals) -> Result<Name, Error> {
         let names = self.names()?;
         if let Some(typed) = &globals.tenant {
-            let found = names.into_iter().find(|name| name.as_str() == typed);
-            return found.ok_or_else(|| self.not_registered(program, "name"));
+            return match Name::new(typed) {
+                Some(name) if self.has(&names, &name)? => Ok(name),
+                _ => Err(self.not_registered(program, "name")),
+            };
         }
-        if names.is_empty() {
+        if self.is_empty(&names)? {
             return Err(self.not_registered(program, "name"));
         }
         let problem = match self.marked(program)? {
-            Some(name) if names.contains(&name) => return Ok(name),
+            Some(name) if self.has(&names, &name)? => return Ok(name),
             Some(_) => "the selected tenant is no longer registered",
             None => "no tenant is selected",
         };
@@ -185,7 +215,7 @@ impl Store {
     /// selected, whatever the file says. A command that writes calls this first, so that a broken
     /// selection stops it before it changes anything.
     pub(super) fn marked(&self, program: Program) -> Result<Option<Name>, Error> {
-        if self.names()?.is_empty() {
+        if self.is_empty(&self.names()?)? {
             return Ok(None);
         }
         self.selected().map_err(|error| {
@@ -309,9 +339,11 @@ impl Change {
     }
 }
 
-/// Hidden files are ours while we write, or an editor's.
+/// Hidden files are ours while we write, or an editor's. Where the file system ignores case, `lab.TOML` is the
+/// file of `lab`, so it counts, and is an error like any other wrong name.
 fn is_tenant_file(name: &str) -> bool {
-    name.ends_with(EXTENSION) && !name.starts_with('.')
+    let is_toml = name.to_ascii_lowercase().ends_with(EXTENSION);
+    is_toml && !name.starts_with('.')
 }
 
 fn file_name(name: &Name) -> String {
@@ -329,4 +361,90 @@ fn unreadable(error: io::Error) -> Error {
 
 fn unwritable(error: io::Error) -> Error {
     Error::Operational(format!("cannot change the registered tenants: {error}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs::{self, Permissions};
+    use std::os::unix::fs::PermissionsExt;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use scm_cli_test_harness::Sandbox;
+
+    use super::*;
+
+    /// A listing can skip a file that is replaced at that moment, although it is there all the time.
+    #[test]
+    fn a_tenant_that_is_being_changed_is_always_there() {
+        let sandbox = Sandbox::new().unwrap();
+        let store = Store {
+            base: sandbox.config_home().to_owned(),
+        };
+        drop(store.change().unwrap());
+        let tenants = store.folder().join(TENANTS);
+        let files = ["lab", "t1", "t2", "t3"].map(|name| tenants.join(format!("{name}.toml")));
+        for file in &files {
+            fs::write(file, "").unwrap();
+            fs::set_permissions(file, Permissions::from_mode(0o600)).unwrap();
+        }
+        let is_done = AtomicBool::new(false);
+        let missed = thread::scope(|threads| {
+            threads.spawn(|| {
+                let change = store.change().unwrap();
+                // The time is for a reader that fails and says nothing.
+                let started = Instant::now();
+                while !is_done.load(Ordering::Relaxed) && started.elapsed() < PATIENCE {
+                    change.tenants.replace("lab.toml", "").unwrap();
+                    // No two changes follow each other faster than this, because each is a program of its own.
+                    thread::sleep(Duration::from_millis(1));
+                }
+            });
+            let started = Instant::now();
+            let (mut listed, mut found) = (0, 0);
+            while started.elapsed() < Duration::from_secs(1) {
+                listed += usize::from(store.names().unwrap().len() != files.len());
+                found += usize::from(store.find(Program::Scm, "lab").is_err());
+            }
+            is_done.store(true, Ordering::Relaxed);
+            (listed, found)
+        });
+        assert_eq!(missed, (0, 0));
+        fs::remove_file(&files[0]).unwrap();
+        assert!(store.find(Program::Scm, "lab").is_err());
+    }
+
+    /// The same without chance: the listing had nothing, but the file is there.
+    #[test]
+    fn the_file_decides_where_a_listing_has_nothing() {
+        let sandbox = Sandbox::new().unwrap();
+        let store = Store {
+            base: sandbox.config_home().to_owned(),
+        };
+        let lab = Name::new("lab").unwrap();
+        let change = store.change().unwrap();
+        assert!(store.is_empty(&[]).unwrap());
+        change.tenants.replace("lab.toml", "").unwrap();
+        assert!(store.has(&[], &lab).unwrap());
+        // Nothing says that the listing is wrong.
+        assert!(store.is_empty(&[]).unwrap());
+        change.select(&lab).unwrap();
+        assert!(!store.is_empty(&[]).unwrap());
+        change.tenants.remove("lab.toml").unwrap();
+        assert!(!store.has(&[], &lab).unwrap());
+        assert!(store.is_empty(&[]).unwrap());
+        change.folder.replace(SELECTED, "no name").unwrap();
+        assert!(store.is_empty(&[]).unwrap());
+    }
+
+    #[test]
+    fn an_extension_in_capitals_is_an_error() {
+        let sandbox = Sandbox::new().unwrap();
+        let store = Store {
+            base: sandbox.config_home().to_owned(),
+        };
+        let change = store.change().unwrap();
+        change.tenants.replace("lab.TOML", "").unwrap();
+        let error = store.names().err().unwrap().to_string();
+        assert!(error.contains("must end in `.toml`"), "{error}");
+    }
 }

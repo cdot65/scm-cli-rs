@@ -3,6 +3,7 @@
 //! Each step starts from the folder opened before it and refuses a symbolic link, so nobody can swap
 //! in another place in between. An error names the folder or file at fault.
 
+use std::collections::BTreeSet;
 use std::env;
 use std::fs::{DirBuilder, File};
 use std::io::{self, Read, Write};
@@ -33,6 +34,21 @@ pub(crate) fn user_folder(name: &str, fallback: &str) -> io::Result<PathBuf> {
     folder(name)
         .or_else(|| Some(folder("HOME")?.join(fallback)))
         .ok_or_else(|| io::Error::other("there is no home folder; set HOME"))
+}
+
+/// Reads a listing until it is the same twice in a row. Gives up after some tries, with what any of them had.
+fn settled(read: impl Fn() -> Result<BTreeSet<String>, Errno>) -> Result<Vec<String>, Errno> {
+    let mut last = read()?;
+    let mut all = last.clone();
+    for _ in 0..20 {
+        let next = read()?;
+        if next == last {
+            return Ok(next.into_iter().collect());
+        }
+        all.extend(next.iter().cloned());
+        last = next;
+    }
+    Ok(all.into_iter().collect())
 }
 
 /// An open folder that only the user may enter.
@@ -156,6 +172,9 @@ impl Folder {
     }
 
     /// The names of everything in the folder. One that is not UTF-8 gets replacement characters.
+    ///
+    /// A listing can skip a file that another program replaces at that moment, so this reads until two
+    /// listings are the same.
     pub(crate) fn names(&self) -> io::Result<Vec<String>> {
         let read = || {
             Dir::read_from(&self.handle)?
@@ -163,7 +182,7 @@ impl Folder {
                 .filter(|name| !matches!(name.as_deref(), Ok("." | "..")))
                 .collect::<Result<_, Errno>>()
         };
-        read().map_err(|error| at(&self.path, error))
+        settled(read).map_err(|error| at(&self.path, error))
     }
 
     /// Creates a file, or returns nothing if the name is taken, even by a broken symbolic link.
@@ -351,8 +370,32 @@ pub(crate) fn at(path: &Path, problem: impl std::fmt::Display) -> io::Error {
 mod tests {
     use super::*;
     use scm_cli_test_harness::Sandbox;
+    use std::cell::RefCell;
     use std::sync::Barrier;
     use std::thread;
+
+    #[test]
+    fn a_listing_that_lacks_a_file_is_read_again() {
+        let read = |listings: &[&[&str]]| {
+            let mut listings = listings.iter();
+            let next = RefCell::new(|| {
+                listings
+                    .next()
+                    .unwrap()
+                    .iter()
+                    .map(|name| (*name).to_owned())
+                    .collect()
+            });
+            settled(|| Ok((next.borrow_mut())())).unwrap()
+        };
+        assert_eq!(read(&[&["b", "a"], &["a", "b"]]), ["a", "b"]);
+        assert_eq!(read(&[&["b"], &["a", "b"], &["a", "b"]]), ["a", "b"]);
+        // One that was removed is gone.
+        assert_eq!(read(&[&["a", "b"], &["a"], &["a"]]), ["a"]);
+        // It ends, also if something always changes.
+        let restless: Vec<&[&str]> = [&["a"][..], &["b"]].repeat(11);
+        assert_eq!(read(&restless), ["a", "b"]);
+    }
 
     #[test]
     fn a_folder_of_another_user_is_not_private() {
