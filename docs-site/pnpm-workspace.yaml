@@ -1,0 +1,7 @@
+# Exact versions only. `pnpm add` then writes them without a range.
+savePrefix: ""
+# Fail when another pnpm version runs, instead of downloading the pinned one.
+pmOnFail: error
+# No dependency runs an install script. core-js only prints a message in its script.
+allowBuilds:
+  core-js: false

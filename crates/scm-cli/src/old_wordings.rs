@@ -7,8 +7,9 @@ use clap::Command;
 
 use crate::error::Error;
 
-/// Where the migration guide is until the docs site is published (DESIGN section 8).
-const MIGRATION_GUIDE: &str = "https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/DESIGN.md#5-moving-from-prisma-airs-cli";
+/// The migration guide in the repository, until the docs site is published (DESIGN section 8).
+const MIGRATION_GUIDE: &str =
+    "https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/docs/migration.md";
 
 struct Moved {
     /// The first words of a prisma-airs-cli command, without the program name. The longest match wins.
@@ -162,6 +163,15 @@ mod tests {
                 assert!(longest_match(&words).is_none(), "{new} is itself old");
             }
         }
+    }
+
+    #[test]
+    fn the_migration_guide_is_a_page_of_the_docs_site() {
+        let page = MIGRATION_GUIDE
+            .strip_prefix("https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/")
+            .unwrap();
+        let site = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs-site");
+        assert!(site.join(page).is_file(), "{page}");
     }
 
     #[test]

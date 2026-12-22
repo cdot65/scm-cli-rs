@@ -1,0 +1,44 @@
+---
+title: What scm is
+description: What the scm command line is for, and how much of it works today.
+---
+
+# What scm is
+
+`scm` is one command line for everything managed through Strata Cloud Manager: Prisma AIRS, Prisma Access, firewalls, Prisma Access Browser, Enterprise DLP and the platform services they share. It is written in Rust on top of `scm-sdk`.
+
+## Status
+
+:::warning[Under construction]
+
+`scm` prints its version and help, and names the new form when you type an old wording. No domain works yet: it cannot sign in to Strata Cloud Manager, and no packages are available.
+
+:::
+
+The rest of this site describes the design the work follows. Each page says what is planned, and a plan can still change.
+
+Domains arrive one group at a time, in 0.x previews:
+
+1. The foundation: registered tenants, `doctor`, output and errors, `iam` and `tenancy`.
+2. `airs`.
+3. Shared configuration, with `firewalls` and `sase`.
+4. `browser`, `dlp`, `subscription` and `incidents`.
+
+Version 1.0 ships when scm-cli does everything prisma-airs-cli 9.x does. Until then, keep using prisma-airs-cli.
+
+## Try the build
+
+With Rust 1.89 or newer, in a checkout of the [repository](https://git.cdot.io/cdot.io/scm-cli-rs):
+
+```sh
+cargo build --release
+target/release/scm --version
+```
+
+## Next
+
+- [Concepts](concepts.md): the words this site uses.
+- [Command grammar](command-grammar.md): how commands will be put together.
+- [Command reference](commands/index.md): every command there is, and which ones work.
+- [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
+- [Contributing](contributing.md): where to start in the repository.

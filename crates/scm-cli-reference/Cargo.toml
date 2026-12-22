@@ -1,0 +1,17 @@
+[package]
+name = "scm-cli-reference"
+description = "Development tool that writes the command reference on the docs site"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+clap.workspace = true
+scm-cli = { path = "../scm-cli" }
+
+[lints]
+workspace = true

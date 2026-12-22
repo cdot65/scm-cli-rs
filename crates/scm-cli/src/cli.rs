@@ -110,6 +110,17 @@ fn placeholder(domain: &Domain) -> Command {
         .allow_external_subcommands(true)
 }
 
+/// Whether `command`, or any command under it, does something yet.
+///
+/// Only a placeholder accepts commands it does not know, so that setting identifies one.
+#[must_use]
+pub fn is_available(command: &Command) -> bool {
+    if command.is_allow_external_subcommands_set() {
+        return false;
+    }
+    !command.has_subcommands() || command.get_subcommands().any(is_available)
+}
+
 pub(crate) fn dispatch(matches: &ArgMatches) -> Result<(), Error> {
     // Clap requires a command and reports its full name, never what was typed.
     let name = matches.subcommand_name().unwrap_or_default();
@@ -157,6 +168,17 @@ mod tests {
     #[test]
     fn the_tree_is_well_formed() {
         command().debug_assert();
+    }
+
+    #[test]
+    fn only_domains_that_have_not_landed_are_unavailable() {
+        for domain in command().get_subcommands() {
+            let planned = NOT_AVAILABLE_YET
+                .iter()
+                .any(|planned| planned.name == domain.get_name());
+            assert_eq!(is_available(domain), !planned, "{}", domain.get_name());
+        }
+        assert!(is_available(&Command::new("landed")));
     }
 
     #[test]

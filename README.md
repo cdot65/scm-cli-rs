@@ -20,6 +20,16 @@ rustup target add x86_64-unknown-linux-musl
 cargo build --release --package scm-cli --target x86_64-unknown-linux-musl
 ```
 
+## Docs
+
+The docs site is in [docs-site/](docs-site/) and is not published yet. The agent skill is in [skills/scm-cli/](skills/scm-cli/SKILL.md). To read the site locally, with Node.js and pnpm:
+
+```sh
+cd docs-site
+pnpm install --frozen-lockfile
+pnpm start
+```
+
 ## Contribute
 
 Start with [AGENTS.md](AGENTS.md): the invariants, the required checks and how issues are tracked. The behaviour is specified in [docs/DESIGN.md](docs/DESIGN.md), and the project's words are defined in [GLOSSARY.md](GLOSSARY.md).

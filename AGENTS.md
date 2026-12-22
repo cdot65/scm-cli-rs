@@ -29,7 +29,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 ## Making a change
 
 1. Write a failing test, then the code. Test what a user sees by running the built binary, as `crates/scm-cli/tests/version.rs` does.
-2. Update the docs in the same change.
+2. Update the docs in the same change: DESIGN, the site in `docs-site/` and the skill in `skills/scm-cli/`. Never describe a planned command as working. After changing a command, a flag or help text, run `cargo run --package scm-cli-reference` and commit the pages it writes; never edit `docs-site/docs/commands/` by hand. `cargo test` fails while they are out of date.
 3. Run the required checks.
 
 `scm-sdk` is pinned to an exact version in the root `Cargo.toml`, with default features off. Turn on an SDK feature only in the change that first calls it. Commit `Cargo.lock`.
@@ -41,6 +41,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - Never print clap's own error text, because it repeats arguments. `usage.rs` rewrites it.
 - `old_wordings.rs` maps prisma-airs-cli wordings to new ones. A domain adds its entries when it lands.
 - `crates/scm-cli-probe` is a test-only program for behaviour no shipped command has yet; its tests are in the same crate. Never add a hidden test command to `scm`.
+- `crates/scm-cli-reference` is a development tool, not shipped, that writes the command reference. It asks `scm_cli::is_available` which commands work.
 
 In test code, Clippy allows `unwrap()` and `expect()` only inside `#[test]` functions and `#[cfg(test)]` modules. Helper functions in `tests/` return a `Result` instead.
 
@@ -56,12 +57,15 @@ cargo +1.89.0 check --workspace --all-targets --locked
 cargo deny --locked --all-features check
 cargo build --release --locked --package scm-cli --target x86_64-unknown-linux-musl
 scripts/ci/check-static-binary.sh target/x86_64-unknown-linux-musl/release/scm
+node --test scripts/ci/check-skill.test.mjs
+node scripts/ci/check-skill.mjs skills/scm-cli
+(cd docs-site && pnpm install --frozen-lockfile && pnpm build)
 ```
 
-CI uses Rust 1.99.0 and cargo-deny 0.22.3. The minimum supported Rust version is 1.89, the same as the SDK's.
+CI uses Rust 1.99.0 and cargo-deny 0.22.3. The minimum supported Rust version is 1.89, the same as the SDK's. The docs job uses the Node.js and pnpm versions in `scripts/ci/install-node.sh`.
 
 - Actions are pinned to commit SHAs, and downloads to versions and checksums. Workflows get no secrets.
-- `main` is to require the `linux` and `musl` jobs by name, so rename one only together with the branch protection rule.
+- `main` requires the `linux`, `musl` and `docs` jobs by name, so rename one only together with the branch protection rule.
 - A new licence or an ignored advisory in `deny.toml` needs a reason in the pull request.
 
 ## Issues, branches and commits

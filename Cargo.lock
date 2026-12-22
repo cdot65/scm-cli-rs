@@ -468,6 +468,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "scm-cli-reference"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "scm-cli",
+]
+
+[[package]]
 name = "scm-sdk"
 version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -18,7 +18,7 @@ use std::process::ExitCode;
 
 use clap::{ArgMatches, Command};
 
-pub use cli::{Globals, command};
+pub use cli::{Globals, command, is_available};
 pub use error::{Error, Signal};
 
 /// Runs `scm` with the program's arguments, the program name first, and returns its exit code.

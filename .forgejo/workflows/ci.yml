@@ -19,7 +19,7 @@ env:
   RUST_VERSION: "1.99.0"
   MSRV: "1.89.0"
 
-# `main` is to require these jobs by name, so rename one only together with the branch protection rule.
+# Branch protection on `main` requires these jobs by name, so rename one only together with the branch protection rule.
 jobs:
   linux:
     name: linux
@@ -69,3 +69,27 @@ jobs:
         run: cargo build --release --locked --package scm-cli --target "$TARGET"
       - name: Check the binary
         run: scripts/ci/check-static-binary.sh "target/$TARGET/release/scm"
+
+  docs:
+    name: docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: https://github.com/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Install system packages
+        run: scripts/ci/install-packages.sh ca-certificates curl libatomic1
+      - name: Install Node.js and pnpm
+        run: scripts/ci/install-node.sh
+      - name: Test the skill check
+        run: node --test scripts/ci/check-skill.test.mjs
+      - name: Check the agent skill
+        run: node scripts/ci/check-skill.mjs skills/scm-cli
+      - name: Install the docs site's dependencies
+        working-directory: docs-site
+        run: pnpm install --frozen-lockfile
+      - name: Build the docs site
+        working-directory: docs-site
+        run: pnpm build
