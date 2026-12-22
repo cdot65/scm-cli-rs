@@ -165,12 +165,18 @@ impl Folder {
 
     /// Creates a file, or returns nothing if the name is taken, even by a broken symbolic link.
     pub(crate) fn create_file(&self, name: &str) -> io::Result<Option<File>> {
-        let new = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW;
-        match self.open_file(name, new) {
+        match self.new_file(name) {
             Ok(file) => Ok(Some(file)),
             Err(Errno::EXIST) => Ok(None),
             Err(error) => Err(at(&self.path.join(name), error)),
         }
+    }
+
+    /// Creates a file that only the user may read. Whatever has the name already, even a broken
+    /// symbolic link, is an error.
+    pub(crate) fn new_file(&self, name: &str) -> Result<File, Errno> {
+        let new = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW;
+        self.open_file(name, new)
     }
 
     fn open_file(&self, name: &str, flags: OFlags) -> Result<File, Errno> {
@@ -223,8 +229,7 @@ impl Folder {
     pub(crate) fn replace(&self, name: &str, contents: &str) -> io::Result<()> {
         let write = || {
             self.unlink(UNFINISHED)?;
-            let new = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW;
-            let mut file = self.open_file(UNFINISHED, new)?;
+            let mut file = self.new_file(UNFINISHED)?;
             file.write_all(contents.as_bytes())?;
             file.sync_all()?;
             renameat(&self.handle, UNFINISHED, &self.handle, name)?;
@@ -234,6 +239,26 @@ impl Folder {
             // It may hold a secret. The first error is the one to report.
             let _ = self.unlink(UNFINISHED);
             at(&self.path, error)
+        })
+    }
+
+    /// Writes a new file for the user into a folder of theirs, or replaces the one of that name if
+    /// `exists`. A failed write leaves no part of the new file, and an old one stays as it was.
+    pub(crate) fn write_new(&self, name: &str, contents: &str, exists: bool) -> io::Result<()> {
+        // Another program may do the same here, so the hidden file is for this one only.
+        let hidden = format!(".{name}.{}{UNFINISHED}", std::process::id());
+        let first = if exists { &hidden } else { name };
+        let mut file = self.new_file(first)?;
+        let written = file
+            .write_all(contents.as_bytes())
+            .and_then(|()| file.sync_all())
+            .and_then(|()| match exists {
+                true => Ok(renameat(&self.handle, first, &self.handle, name)?),
+                false => Ok(()),
+            });
+        written.inspect_err(|_| {
+            // The first error is the one to report.
+            let _ = self.unlink(first);
         })
     }
 

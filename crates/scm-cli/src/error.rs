@@ -7,8 +7,12 @@ use scm_sdk::{ErrorKind, RemoteOutcome};
 
 use crate::{redact, terminal};
 
+/// The end of the message when nobody knows whether the service did what it was asked.
+const MAY_HAVE_ACTED: &str = "; the service may already have acted on it";
+
 /// Why a command failed. Messages never contain an argument the user typed. A known secret in one is
 /// hidden whenever the error is shown, with `{:?}` too, as a failed test does.
+#[derive(Clone)]
 pub enum Error {
     /// The command was typed wrongly. Exit 2. The message is our own text and may have several lines.
     Usage(String),
@@ -55,6 +59,16 @@ impl Error {
         }
     }
 
+    /// The same error for a request whose answer would have had a secret that is shown only once.
+    pub(crate) fn with_lost_secret(self) -> Self {
+        match self {
+            Self::Operational(message) if message.ends_with(MAY_HAVE_ACTED) => Self::Operational(
+                format!("{message}, and then the secret that it made is lost"),
+            ),
+            other => other,
+        }
+    }
+
     fn message(&self) -> String {
         match self {
             Self::Usage(message) => redact::text(message),
@@ -88,7 +102,7 @@ impl From<scm_sdk::Error> for Error {
     fn from(error: scm_sdk::Error) -> Self {
         let mut message = explain(&error);
         if error.remote_outcome() == RemoteOutcome::Unknown {
-            message.push_str("; the service may already have acted on it");
+            message.push_str(MAY_HAVE_ACTED);
         }
         Self::Operational(message)
     }

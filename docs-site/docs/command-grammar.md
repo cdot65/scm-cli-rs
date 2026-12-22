@@ -32,15 +32,30 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 | Flag | Meaning |
 |---|---|
 | `--file <path>` | Read the input definition from a file, or from standard input with `-` |
-| `--name` | Filter a list by exact name |
+| `--name` | Filter a list by exact name; with `create` and `update`, the name that the item gets |
 | `--search` | Filter a list by partial match |
 | `--limit N` | Return at most N items in total (100 unless given) |
 | `--all` | Return everything |
+| `--to-file <path>` | Export to this file instead of standard output |
+| `--secret-output <path>` | Write a secret that the service makes and shows only once to this new file; commands that get one require it |
 | `--workspace`, `--folder`, `--snippet`, `--device`, `--region` | Choose the scope |
+| `--position pre` or `post` | Choose the rulebase; every command for rules needs it |
 | `--output pretty`, `table` or `json` | Choose the output format |
 | `--tenant <name>` | Choose the registered tenant |
 | `--quiet` | Print only data and errors |
 | `--debug` | Write a [debug trace](#debug-traces) |
+
+## Files
+
+`create`, `replace` and `import` read a definition in YAML or JSON. `export` writes YAML, or JSON with `--output json`.
+
+- `update` keeps every field you do not give. `replace` removes what the file leaves out.
+- `export` creates a file that only you can read. It asks before it replaces an existing one.
+- A secret is exported as `[redacted]`. Put in the secret or remove the field before you use the file, or the command refuses it. It also refuses a mask, such as `****`, in place of a secret.
+- If the service would lose a secret that a file leaves out, the command refuses the file. Null says that there is no secret.
+- `import` creates the items that are missing and updates the ones that differ. It checks the whole file first, reports each item, and exits 1 if any failed. Try it with `--dry-run`.
+- A field that is in an item twice is an error.
+- Put a name that looks like a number in quotes, such as `"1.10"`.
 
 ## Safety
 
@@ -51,6 +66,10 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 ## Secrets
 
 A command that needs a secret takes it from standard input, from a file, or from a prompt that does not show what you type. One line ending at the end is ignored. A secret needs at least 4 characters. The prompt takes one line, so give a key of several lines on standard input or in a file. Ctrl-Z does not work at the prompt; use Ctrl-C to stop.
+
+Some services make a secret themselves and show it only once, such as the client secret of a new service account. The command that asks for it requires `--secret-output <path>`. It creates that file, which only you can read, and never writes over an existing one. If the secret cannot be written after the service made it, the error says that it is lost. `import` does not create such items.
+
+A field whose name looks like that of a secret, such as `api_key`, is hidden too, even if `scm` does not know it.
 
 Wherever a known secret would appear in output, you see `[redacted]` instead, also with `--output json` and also when the service sent it in another encoding, such as base64.
 

@@ -39,8 +39,9 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - `cli.rs` holds the command tree, which `scm_cli::command()` returns. A domain that lands replaces its placeholder there. `workflows.rs` does the same for each workflow.
 - `flags.rs` defines the item argument and the common flags. Take them from there; never write another copy.
 - Commands write through `output.rs`, never with `println!`, and do network work inside `runtime::block_on` with the `Session` it gives them.
+- `resource/` makes the everyday commands of a resource from its description. See [Describing a resource](#describing-a-resource).
 - `secret.rs` takes in secrets: `Secret::from_stdin`, `from_file` and `from_prompt`, or `Secret::new` for a value read from our own files. Make the `Secret` before anything else can fail or print. A key inside a larger document needs a `Secret` of its own.
-- `connection.rs` builds every SDK client. Inside `runtime::block_on`, make one `Connection` from the tenant and the `Session`, and take a client from it for each host; never use `Client::builder` in a command. Turn a `scm_sdk::Error` into ours with `?`, or use `error::explain` to add to it.
+- `connection.rs` builds every SDK client. Inside `runtime::block_on`, make one `Connection` from the tenant and the `Session`, and take a client from it for each host; never use `Client::builder` in a command. `connection::under` adds a path that an SDK client expects in its endpoint. Turn a `scm_sdk::Error` into ours with `?`, or use `error::explain` to add to it.
 - `transport::guarded`, which `connection.rs` puts around the SDK's transport, hides the credentials of each request, access tokens included, and writes the request to the debug trace.
 - `doctor.rs` is `scm doctor`. A check never repairs anything, and one that needs a failed check is skipped.
 - `tenant/` holds registered tenants. A command that calls an API starts with `Tenant::for_command`, which gives it the tenant with its settings checked and its secret hidden. Never read credentials or endpoints from anywhere else. `store.rs` is the only code that touches the files, and `file.rs` knows their format. `old.rs` reads the folder of prisma-airs-cli, for `migrate.rs` only, and never writes there.
@@ -50,9 +51,30 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - Never print clap's own error text, because it repeats arguments. `usage.rs` rewrites it.
 - `old_wordings.rs` maps prisma-airs-cli wordings to new ones. A domain adds its entries when it lands.
 - `shortcut.rs` makes the root of `airs` from the `scm` tree and turns what was typed into the `scm` command it stands for, so a domain never handles the shortcut itself. An error of ours that names a command spells it with `Program::spell`.
-- `crates/scm-cli-probe` is a test-only program for behaviour no shipped command has yet; its tests are in the same crate. `shortcut-probe`, next to it, stands in for `scm` with a `tenant` and an `airs` domain that have test commands, and `whole-scm` is `scm` as it is, for tests of its prompts. Never add a hidden test command to `scm`.
+- `crates/scm-cli-probe` is a test-only program for behaviour no shipped command has yet; its tests are in the same crate. `shortcut-probe`, next to it, stands in for `scm` with a `tenant` and an `airs` domain that have test commands, `resource-probe` is `scm` with made-up resources, and `whole-scm` is `scm` as it is, for tests of its prompts. Never add a hidden test command to `scm`.
 - `tests/debug_formatting.rs` reads the source of every shipped crate and fails on debug formatting. Outside tests, implement `Display` or name the safe fields. A new crate that is not shipped goes in its list.
 - `crates/scm-cli-reference` is a development tool, not shipped, that writes the command reference. It asks `scm_cli::is_available` which commands work.
+
+### Describing a resource
+
+Every list, get, create, update, replace, delete, export and import comes from a `scm_cli::resource::Resource` ([ADR 0006](docs/adr/0006-a-resource-is-described-by-its-sdk-calls.md)). Its documentation has an example, `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs` has eight for real SDK clients, and `resource-probe` uses every option.
+
+- Read the SDK client first: how it lists, what `get` and `update` take, and what the API does with a field that is left out. Use `.replace` if it forgets the field and `.update` if it keeps it. The wrong one loses data.
+- Name every secret in the item, with `Field::secret` or `.secret_at`, and look up what the API does when it is left out (`WhenUnchanged`). `resource/guess.rs` also hides a text whose name looks like that of a secret, but it is a safety net: it can miss, and does not know what the API does. A typo in a pointer is not always noticed, so test each secret, and each version, with an answer of the service.
+- If a field looks like a secret and is none, add `.public_at`. Look up what is in it first.
+- If the service makes a secret and shows it only in the answer to `create` or to an action, add `.shown_once` with that command and the pointer in its answer. The command then requires `--secret-output` (DESIGN section 3). Never print such a secret or write it yourself.
+- Read the SDK's type for a change too. What it does not take, only `create` can set: use `Field::only_on_create`, and `Identity::name_is_fixed` for the name. Not every type tells, so a debug build may not notice.
+- Give `.version` if items have a revision or an etag that the API checks.
+- Use `.list_leaves_out_fields()` if `get` returns more than `list`, or `export` loses the difference.
+- If a debug build says that the SDK does not know a field, look for a typo. If the service really has it, add `.untyped`.
+- A resource can have nothing but `create`. Only then can the name be a `Field`, for a flag such as `--email`. A call such as `verify`, which takes no existing item, is a hand-written `Command`.
+- Give the API's own filters of a list to `.filters`, each a `clap` flag, and pass each on in the list call with `query.filter("role")`. Test each one: a filter that is not passed on shows everything. Only `list` ever has them, so finding an item, `export` and `import` see every item.
+- A resource whose items have a name beside their ID needs a list call to find them by it. Without one, leave out `.named`.
+- Rules need `.position`. Another argument that every call takes becomes a common flag in `flags.rs` and a method next to `.position`.
+- Put the resources in an `Area`. Shared configuration is one function that returns areas, called for `firewalls` and for `sase`.
+- A family of SDK clients with equal calls can share a small macro that adds the calls.
+- Do not test what the shared implementation does again for each resource. Test one `list` and one change, to see that the paths and fields are right.
+- An action on one item is a `Command` with only its own flags, given to `.action` with what it answers with (`Shows`: the item, a list of items, or something else with its own columns) and its call. If it destroys something, give it `flags::force()`, and it asks first. Any other action is a hand-written `Command` that the domain adds to the one from `Area::command`, and runs itself.
 
 ### The grammar test
 

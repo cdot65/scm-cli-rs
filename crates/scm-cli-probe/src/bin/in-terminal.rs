@@ -1,13 +1,14 @@
 //! Test-only: runs a program on a terminal of its own and plays the user.
 //!
-//! Usage: `in-terminal [--terminate | --hang-up | --resume | --slowly]
-//! <program> [<argument>...]`. Once the terminal shows a text that ends in `: `, this types
+//! Usage: `in-terminal [--terminate | --hang-up | --resume | --slowly |
+//! --renaming <from> <to>] <program> [<argument>...]`. Once the terminal shows a text that ends in `: `, this types
 //! its own standard input. Standard output gets everything the terminal showed. Standard error says
 //! whether the terminal shows typed characters after the program ended, and how many typed bytes the
 //! next program would read.
 //!
 //! With `--terminate`, the program gets SIGTERM after the typing, and with `--hang-up` SIGHUP. With
-//! `--slowly`, the lines arrive one after the other, as in a large paste. With `--resume`, this
+//! `--slowly`, the lines arrive one after the other, as in a large paste. With `--renaming`, this
+//! renames a file while the question is open, before it types. With `--resume`, this
 //! first types a part of an answer and then does what a shell does with a program that was stopped: it
 //! puts its own settings on the terminal and sends SIGCONT. Then it types at the next `: `. The program is not really stopped, because the network
 //! guard traces it and does not let a stop last.
@@ -15,7 +16,7 @@
 
 use std::error::Error;
 use std::ffi::OsStr;
-use std::fs::{File, OpenOptions};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::unix::ffi::OsStrExt;
 use std::process::{Command, ExitCode};
@@ -43,6 +44,12 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let slowly = program == "--slowly";
     if end.is_some() || resume || slowly {
         program = args.next().ok_or("no program")?;
+    }
+    let mut renaming = None;
+    if program == "--renaming" {
+        let mut next = || args.next().ok_or("needs two files and a program");
+        renaming = Some((next()?, next()?));
+        program = next()?;
     }
     let mut typed = Vec::new();
     io::stdin().read_to_end(&mut typed)?;
@@ -102,6 +109,11 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                 let _ = tcsetattr(&user, OptionalActions::Now, &settings);
                 let _ = kill_process(pid, Signal::CONT);
             } else if let Some(typed) = typed.take() {
+                if let Some((from, to)) = &renaming
+                    && let Err(error) = fs::rename(from, to)
+                {
+                    eprintln!("cannot rename the file: {error}");
+                }
                 let lines = typed.split_inclusive(|byte| slowly && *byte == b'\n');
                 for line in lines {
                     let _ = user.write_all(line);

@@ -36,14 +36,80 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
 - **Verbs:** `list`, `get`, `create`, `update` (only the fields given), `replace` (a whole definition from `--file`), `delete`, `export`, `import`. Things on this machine use `add` and `remove`. Actions such as `scan`, `commit`, `wait` and, for registered tenants, `switch` and `path` are verbs in the same position.
 - **Common flags** are defined once and mean the same everywhere:
   - `--file <path|->` for any input definition (`-` reads standard input).
-  - `--name` filters a list by exact name; `--search` by partial match.
+  - `--name` filters a list by exact name; `--search` by partial match. On `create` and `update`, `--name` is the name that the item gets.
   - `--limit N` is a total (default 100); `--all` fetches everything; `--offset` or `--cursor` only where the API offers them.
-  - Scope: `--workspace`, `--folder`, `--snippet`, `--device`, `--region`, written after the command.
+  - Scope: `--workspace`, `--folder`, `--snippet`, `--device`, `--region`, written after the command. Rules also need `--position pre|post`, the rulebase they are in. It is never assumed.
+  - `--to-file <path>` is the file that `export` writes, standard output unless given.
+  - `--secret-output <path>` is the new file for a secret that the service makes and shows only once. Each command that gets such a secret requires it.
   - Global: `--output pretty|table|json`, `--quiet`, `--debug`, `--tenant <name>`, written before or after the command.
 - **Output:** `json` is the data itself, with every field and sorted keys: an array for a list, an object for one item. `table` prints a row per item. `pretty`, the default, prints a block per item.
 - **Short names** stay where they help (`ls`, `rm`, `obj`, `sec`, `net`, `seb`), and `firewalls` also answers to `ngfw`.
-- **Everyday commands** come from one shared implementation driven by a description of each resource; only actions and workflows are hand-written ([ADR 0005](adr/0005-one-implementation-for-everyday-commands.md)).
+- **Everyday commands** come from one shared implementation driven by a description of each resource; only what actions and workflows do is hand-written ([ADR 0005](adr/0005-one-implementation-for-everyday-commands.md), [ADR 0006](adr/0006-a-resource-is-described-by-its-sdk-calls.md)).
 - **A test walks the whole command tree** and fails on any command that breaks these rules. Actions, singletons and short names are lists in that test, so adding one is a visible change.
+
+### Everyday commands
+
+No shipped resource uses these rules yet. They hold for every one that the shared implementation makes. A resource has the verbs its API can do, and `export` and `import` only together.
+
+**Finding an item**
+
+- Every page is read before a name counts as unique or missing. The errors list up to 20 matches with their IDs, and never repeat what was typed.
+- A word that is the ID of one item and the name of another is an error too.
+- Where items live in a container (a folder, snippet or device), a name needs one of those flags. An ID does not, if its form tells it from a name. An item that the container only inherits does not count: the error says to name the container it lives in. An item for which the service names two containers, such as a folder and a snippet, lives in both.
+- If the service answers a request for one ID with another item, or without an ID, nothing is done to it.
+- A command stays with the tenant it started with, also if somebody selects another one while it asks a question.
+
+**`list`**
+
+- It asks for no more than the limit needs. Filters are applied by `scm`, so `--name` and `--search` may read many pages. `--search` ignores case and looks at the fields that `table` shows, never at a secret. `--offset` counts the items that pass the filter. An API's own filters, such as the service of a permission or the role of an access policy, are flags of that `list` only, with names that are not those of common flags. The service applies them, and an empty value is an error. No other command uses them, so a filter never makes a name look unique or missing.
+- If the limit ended the list, a status message says so, with the next `--cursor` if there is one.
+- A service that sends the same page or cursor twice, or fewer items than it announced, is an error. An item that comes twice counts once. So is a list whose total becomes smaller while it is read, because an item may then be missing. A part of a list is never shown as the whole.
+
+**`create`, `update` and `replace`**
+
+- They print the item. Fields have flags, and `create` also takes `--file`, but not both. Every field has a place in a file, also those without a flag.
+- What an API lets only `create` set, such as the name of a service account, has no flag in `update`. A file with another value for it is an error, and `replace` keeps it if the file leaves it out, also where `create` requires it. A name of this kind is not sent with a change.
+- `update` reads the item, changes the fields given and keeps the rest, also fields and values that `scm` does not know. If the API takes only changes, only those are sent. If nothing would change, nothing is sent. It cannot remove a field; `replace` can.
+- `replace` forgets what the file leaves out. A file for another item, or for another container, is an error.
+- Where items have a version, a change that somebody else made in the meantime is an error and nothing changes. That includes a file with an older version in it. Without a version, the last change wins.
+- Some APIs do not return a secret and lose it if it is left out. Then `update`, `replace` and `import` insist on it, for each header or server that has one. In a file, null says that there is none.
+- An API may return a secret in a list of servers. A file that leaves it out is refused, unless there is a server exactly like that already.
+- A change is sent once. If the answer is lost, the error says that the service may have acted on it.
+
+**Secrets that are shown once**
+
+Some services make a secret themselves, such as the client secret of a new service account, and show it only in that answer. The description of the resource says so, for `create` or for an action.
+
+- The command then requires `--secret-output <path>` and writes the secret to that file, as it is and without a line ending. Output shows `[redacted]`, and a status message names the file.
+- The file is new and has mode `0600`. A name that is taken, also by a symbolic link, is an error. So is `-`. The folder has to exist, and may be a link.
+- The file is created before the request is sent, so a path that does not work costs nothing. If the request fails, the empty file is removed. A program that is killed may leave it.
+- If the service made the item but the secret cannot be written, or is not in the answer, the command exits 1. The error names the item and says that its secret is lost. If nobody knows whether the service acted, the error says that a secret it made is lost.
+- `--dry-run` needs no file and writes none.
+- `import` changes such items but creates none: one that is not there yet fails, and the others go on.
+- Any other secret that the service makes itself is `[redacted]`, with a status message.
+
+**Secrets that nobody declared**
+
+A description names the secrets of a resource, but it may have a mistake, and a service may add a field. So a text is also hidden, in output, exports and traces, if the name of its field looks like that of a secret.
+
+- The name ends in a word such as `secret`, `password`, `passphrase`, `token` or `credentials`, is one such as `psk`, or names a key that is not public, such as `private_key`, `api_key` or `pre_shared_key`. `clientSecret`, `password_hash` and `X-Api-Key` count too. `token_url`, `secret_name`, `public_key` and `key_id` do not.
+- A field called `key`, `value`, `data`, `text` or `content` counts as the field around it, as in `pre_shared_key.key`.
+- A description can say that such a field is public.
+- As with a declared secret, a file with `[redacted]` or a mask in it is refused. A flag for a secret takes any text. The value that the service gave goes back unchanged with an `update`, but a mask, such as `****` or `sk-****12`, never does: the change is refused until the secret is given or set to null. `replace` refuses a file that leaves the secret out.
+- **Limit:** a secret in a field whose name says nothing, such as `key` at the top of an item, and one that is not text, are not recognised.
+
+**`delete`** finds the item first, and its question names it with its ID and container. An action on one item, such as `move`, finds it in the same way. It asks first if it has `--force`. It prints what the service answers: the item, a list of items as `list` shows them, or something else with its own columns. If the service answers with anything else, the command says that the action is done, and exits 1.
+
+**`export` and `import`**
+
+- `export` writes one item, or a list of all that live in the container. The format is YAML, or JSON with `--output json`. Inherited items are left out, with a status message.
+- The file has mode `0600`. An existing file is replaced only after a prompt or with `--force`, in one step, and only if it is an ordinary file.
+- A secret is exported as `[redacted]`, and no command takes a file with that in it. Put in the secret, or remove the field.
+- `import` matches items by name, or by ID where there are no names. It creates what is missing, updates what differs as `update` does, and leaves alone what is equal. An unknown ID is an error, not a new item. Items that share a name, in the file or in the service, are matched by their IDs, and one that has no match then fails.
+- The whole file is checked before anything is sent. After that, an item that fails does not stop the others, unless the next would fail in the same way: no sign-in, no connection, too many requests or a service that is not available. The report has every item: `created`, `updated`, `unchanged`, `failed` or `not tried`. If any failed, the exit code is 1.
+- `import` does not ask, because it deletes nothing. `--dry-run` reads what is there and says what would happen to each item.
+
+**Definition files** are YAML 1.2 or JSON, of at most 64 MiB. Anchors, aliases and merge keys work. A field that is there twice is an error. The name and the container have to be text, because YAML reads `1.10` as the number 1.1; an ID may also be a whole number. `import` takes several documents, each an item or a list; the other commands take one item. An error names the line and column, and quotes nothing. `--file -` refuses a terminal.
 
 ## 4. The `airs` shortcut
 
@@ -215,7 +281,7 @@ These are requirements prisma-airs-cli learned the hard way, written fresh here:
 - The prompt is one shared question on the terminal, which names what will be gone. Only `y` or `yes` goes on; anything else exits 1 and changes nothing. If standard input is not a terminal, the command does not read an answer from it: it exits 1 and suggests `--force`.
 - Usage errors never repeat what was typed, because any argument may be a secret. They name only known commands, flags and accepted values.
 - Exit codes: `0` ok, `1` operational error, `2` usage error, `130`, `143`, `129` and `131` for SIGINT, SIGTERM, SIGHUP and SIGQUIT. Standard output carries data only; status and errors go to standard error.
-- Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. Only `scm doctor` prints its report and then exits 1. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
+- Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. Two commands print a report and then fail: `scm doctor`, and `import`, whose report also says what was done before a failure or an interruption. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
 - A closed standard output pipe (`scm … | head`) is not an error. Any other failed write to standard output exits 1.
 - `pretty` and `table` output, status and errors show control characters from API data as visible escapes, such as `\u{1b}`, so data cannot control the terminal. Characters that reorder text or show nothing, such as bidirectional controls and tag characters, are shown the same way.
 - SIGINT and SIGTERM cancel requests in flight. A second signal, or three seconds without the command stopping, ends the program at once. So does the first signal when no request can be in flight, such as at a prompt or while output is written.

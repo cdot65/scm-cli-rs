@@ -3,6 +3,7 @@
 //! [`command`] is the whole command tree and [`run`] runs it. The rest is what commands are built
 //! from: [`flags`] defines the item argument and the common flags, [`output`] writes data and status,
 //! [`Error`] carries a failure to its exit code, and [`runtime`] runs work that a signal can cancel.
+//! [`resource`] makes the everyday commands of a resource from its description.
 //! [`tenant`] gives a command the registered tenant to act on, [`connection`] builds the SDK clients for
 //! it, [`secret`] takes in secrets, [`confirm`] asks before something is destroyed, and [`transport`]
 //! is what every SDK client sends its requests through.
@@ -20,6 +21,7 @@ pub mod output;
 mod private;
 mod prompt;
 mod redact;
+pub mod resource;
 pub mod runtime;
 pub mod secret;
 mod shortcut;

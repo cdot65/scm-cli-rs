@@ -236,7 +236,7 @@ fn endpoint(value: &str) -> Result<Url, Invalid> {
     ))
 }
 
-fn parse_endpoint(url: &str) -> scm_sdk::Result<Endpoint> {
+pub(crate) fn parse_endpoint(url: &str) -> scm_sdk::Result<Endpoint> {
     if url.starts_with("https:") {
         Endpoint::parse(url)
     } else {

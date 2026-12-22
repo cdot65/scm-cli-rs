@@ -1,0 +1,221 @@
+//! Reads a list page by page until it has what was asked for.
+
+use std::collections::HashSet;
+
+use clap::ArgMatches;
+use serde_json::Value;
+
+use super::api::{Api, FirstPage, Link, More, Next, Paging, Position, Query};
+use super::describe::Container;
+use super::item;
+use crate::error::Error;
+
+/// An API may answer with a few empty pages before the next item, but not for ever.
+const MOST_EMPTY_PAGES: u32 = 100;
+
+/// What to read.
+pub(super) struct Want<'a> {
+    pub(super) container: Option<Container>,
+    /// Passed on to the API, which may ignore it.
+    pub(super) name: Option<String>,
+    /// What was typed after `list`, for the API's own filters. Only that command gives it: whatever
+    /// else reads a list must see every item.
+    pub(super) typed: Option<&'a ArgMatches>,
+    /// Where to start.
+    pub(super) offset: u64,
+    pub(super) cursor: Option<String>,
+    /// How many items to return, or nothing for all of them.
+    pub(super) limit: Option<u64>,
+    /// Which items count. None for every item.
+    pub(super) filter: Option<&'a dyn Fn(&Value) -> bool>,
+}
+
+impl Want<'_> {
+    /// Everything in the container.
+    pub(super) fn all(container: Option<Container>) -> Self {
+        Self {
+            container,
+            name: None,
+            typed: None,
+            offset: 0,
+            cursor: None,
+            limit: None,
+            filter: None,
+        }
+    }
+}
+
+pub(super) struct Listed {
+    pub(super) items: Vec<Value>,
+    /// The limit ended the list, not the API.
+    pub(super) cut_off: bool,
+    /// Where the list goes on. Only if the last page was used up.
+    pub(super) cursor: Option<String>,
+}
+
+/// Reads until the API has no more items or the limit is reached. `key` is where the ID or the unique
+/// name of an item is.
+///
+/// An item that comes twice counts once: when somebody adds an item during the walk, the last ones of
+/// a page move to the next. A page with nothing new on it is an error, because the API is not going
+/// on. So is a list that ends with fewer different items than the total it gave, and one whose total
+/// becomes smaller during the walk, because then items move to pages that were read already: never take
+/// a part for the whole.
+pub(super) async fn read(
+    api: &dyn Api,
+    link: &Link,
+    key: &str,
+    want: Want<'_>,
+) -> Result<Listed, Error> {
+    let mut listed = Listed {
+        items: Vec::new(),
+        cut_off: false,
+        cursor: None,
+    };
+    let limit = want.limit.unwrap_or(u64::MAX);
+    if limit == 0 {
+        return Ok(listed);
+    }
+    // With a filter nobody knows how many items it takes to find enough, and the offset counts the
+    // items that pass.
+    let (mut skip, mut offset) = match want.filter {
+        Some(_) => (want.offset, 0),
+        None => (0, want.offset),
+    };
+    let enough = match want.filter {
+        Some(_) => u64::MAX,
+        None => limit,
+    };
+    let paging = api.offers().list.unwrap_or(Paging::Whole);
+    let mut position = match paging {
+        Paging::Offset { .. } => Position::Offset(offset),
+        Paging::Number { first, .. } => Position::Offset(match first {
+            FirstPage::Zero => 0,
+            FirstPage::One => 1,
+        }),
+        Paging::Whole | Paging::Cursor { .. } => Position::Cursor(want.cursor.clone()),
+    };
+    let start = offset;
+    let mut seen = HashSet::new();
+    let mut cursors: HashSet<String> = want.cursor.into_iter().collect();
+    let mut empty_pages = 0;
+    let mut least_total = 0;
+    // The last request was small, and had only items that moved there from the page before.
+    let mut only_moved = false;
+    loop {
+        let size = match paging {
+            Paging::Whole => u32::MAX,
+            // Each request says where it starts, so the last one can be small.
+            Paging::Offset { size } if !only_moved => {
+                at_most(size, enough - listed.items.len() as u64)
+            }
+            Paging::Offset { size } => size,
+            // The size also decides where a page starts, so it stays the same.
+            Paging::Number { size, .. } | Paging::Cursor { size } => at_most(size, enough),
+        };
+        let query = Query {
+            container: want.container.clone(),
+            name: want.name.clone(),
+            size,
+            typed: want.typed.cloned(),
+        };
+        let page = api.list(link, query, position.clone()).await?;
+        if let Next::More(More::Total(total)) = page.next {
+            if total < least_total {
+                return Err(Error::Operational(
+                    "the list became shorter while it was read, so an item may be missing; try again"
+                        .into(),
+                ));
+            }
+            least_total = total;
+        }
+        let received = page.items.len() as u64;
+        let mut fresh = 0;
+        for found in page.items {
+            let id = item::text(&found, key).unwrap_or_else(|| found.to_string());
+            if !seen.insert(id) {
+                continue;
+            }
+            fresh += 1;
+            if want.filter.is_some_and(|filter| !filter(&found)) {
+                continue;
+            }
+            if skip > 0 {
+                skip -= 1;
+                continue;
+            }
+            if listed.items.len() as u64 == limit {
+                listed.cut_off = true;
+                return Ok(listed);
+            }
+            listed.items.push(found);
+        }
+        only_moved = received > 0 && fresh == 0;
+        if only_moved && !matches!(paging, Paging::Offset { size: whole } if size < whole) {
+            return Err(broken("sent the same page twice"));
+        }
+        empty_pages = if received == 0 { empty_pages + 1 } else { 0 };
+        offset = offset.saturating_add(received);
+
+        position = match (page.next, position) {
+            (Next::Cursor(None), _) => return Ok(listed),
+            (Next::Cursor(Some(next)), _) => {
+                if !cursors.insert(next.clone()) {
+                    return Err(broken("sent the same cursor twice"));
+                }
+                if empty_pages == MOST_EMPTY_PAGES {
+                    return Err(broken("keeps sending empty pages"));
+                }
+                listed.cursor = Some(next.clone());
+                Position::Cursor(Some(next))
+            }
+            (Next::More(more), last) => {
+                let ends = match more {
+                    More::No => true,
+                    More::Total(total) => offset >= total,
+                    More::Unknown => received == 0,
+                    More::Yes => false,
+                };
+                // An item that came twice may have taken the place of one that never came.
+                let is_complete = match more {
+                    More::Total(total) => start.saturating_add(seen.len() as u64) >= total,
+                    _ => true,
+                };
+                if ends && is_complete {
+                    return Ok(listed);
+                }
+                if ends && (listed.items.len() as u64) < limit {
+                    return Err(Error::Operational(
+                        "the service sent an item twice and fewer items than it announced, so an \
+                         item may be missing; try again"
+                            .into(),
+                    ));
+                }
+                if received == 0 {
+                    return Err(broken("ended the list before its own count of the items"));
+                }
+                match (paging, last) {
+                    (Paging::Number { .. }, Position::Offset(number)) => {
+                        Position::Offset(number.saturating_add(1))
+                    }
+                    _ => Position::Offset(offset),
+                }
+            }
+        };
+        if listed.items.len() as u64 == limit {
+            listed.cut_off = true;
+            return Ok(listed);
+        }
+        listed.cursor = None;
+    }
+}
+
+fn at_most(size: u32, wanted: u64) -> u32 {
+    u32::try_from(wanted).map_or(size, |wanted| wanted.min(size))
+}
+
+fn broken(what: &str) -> Error {
+    Error::Operational(format!(
+        "the service {what}, so the list cannot be read to its end"
+    ))
+}

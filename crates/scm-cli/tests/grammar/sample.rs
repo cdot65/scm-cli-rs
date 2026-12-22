@@ -150,13 +150,17 @@ fn everyday(scope: &[Arg]) -> Vec<Command> {
     [
         leaf("list").visible_alias("ls").args(list_flags()),
         get(),
-        leaf("create").args([flags::file().required(true), flags::dry_run()]),
+        leaf("create").args([flags::file(), flags::new_name(), flags::dry_run()]),
         leaf("update").args([flags::item(), flags::file(), flags::dry_run()]),
         leaf("replace").args([flags::item(), flags::file().required(true)]),
         leaf("delete")
             .visible_alias("rm")
             .args([flags::item(), flags::force(), flags::dry_run()]),
-        leaf("export").args([flags::item().required(false), flags::all()]),
+        leaf("export").args([
+            flags::item().required(false),
+            flags::to_file(),
+            flags::force(),
+        ]),
         leaf("import").args([flags::file().required(true), flags::dry_run()]),
     ]
     .map(|command| command.args(scope))

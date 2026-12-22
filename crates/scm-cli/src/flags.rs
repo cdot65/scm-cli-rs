@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use clap::builder::PossibleValue;
+use clap::builder::{NonEmptyStringValueParser, PossibleValue};
 use clap::{Arg, ArgAction, value_parser};
 
 pub(crate) const OUTPUT: &str = "output";
@@ -35,6 +35,14 @@ pub fn file() -> Arg {
 #[must_use]
 pub fn name() -> Arg {
     value("name", "NAME").help("Show only items with exactly this name")
+}
+
+/// The name that an item gets. Only `create` and `update` have it, where nothing is filtered.
+#[must_use]
+pub fn new_name() -> Arg {
+    value("name", "NAME")
+        .value_parser(NonEmptyStringValueParser::new())
+        .help("Give the item this name")
 }
 
 /// Filters a list by partial match.
@@ -71,6 +79,22 @@ pub fn cursor() -> Arg {
     value("cursor", "CURSOR").help("Continue a list from this cursor")
 }
 
+/// Where `export` writes. Not `--to`, which rules need for the zones that traffic goes to.
+#[must_use]
+pub fn to_file() -> Arg {
+    value("to-file", "PATH")
+        .value_parser(value_parser!(PathBuf))
+        .help("Write to this file, which only you can read, instead of standard output")
+}
+
+/// Where a command writes a secret that the service makes and shows only once. Never standard output.
+#[must_use]
+pub fn secret_output() -> Arg {
+    value("secret-output", "PATH")
+        .value_parser(value_parser!(PathBuf))
+        .help("Write the secret, which is shown only once, to this new file that only you can read")
+}
+
 /// Runs a destructive command without its prompt.
 #[must_use]
 pub fn force() -> Arg {
@@ -105,6 +129,17 @@ pub fn device() -> Arg {
 #[must_use]
 pub fn region() -> Arg {
     value("region", "REGION").help("Act in this region")
+}
+
+/// Rules come in two rulebases, and only the user knows which one is meant.
+#[must_use]
+pub fn position() -> Arg {
+    value("position", "POSITION")
+        .value_parser([
+            PossibleValue::new("pre").help("The rules before those of the containers below"),
+            PossibleValue::new("post").help("The rules after those of the containers below"),
+        ])
+        .help("Act on the rules in this rulebase")
 }
 
 /// The flags that may be written before or after the command. Only the root defines them;

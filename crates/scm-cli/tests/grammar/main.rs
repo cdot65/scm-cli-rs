@@ -9,6 +9,12 @@ mod sample;
 
 use clap::{Arg, ArgAction, Command};
 use scm_cli::flags;
+use scm_cli::resource::{
+    Area, ContainerKind, Field, IdForm, Identity, Names, Need, Resource, WhenUnchanged,
+};
+use scm_cli::tenant::Service;
+use scm_sdk::Client;
+use serde_json::Value;
 
 use checker::{Rule, Violation, check};
 use registry::{REGISTERED, Registry};
@@ -429,6 +435,86 @@ fn every_common_flag_is_compared() {
     }
 }
 
+#[test]
+fn name_is_a_filter_on_a_list_and_the_name_of_the_item_elsewhere() {
+    for (verb, right, wrong) in [
+        ("list", flags::name(), flags::new_name()),
+        ("create", flags::new_name(), flags::name()),
+        ("update", flags::new_name(), flags::name()),
+    ] {
+        let path = format!("iam roles {verb}");
+        let with_flag = |flag: Arg| {
+            with(&path, |_| match verb {
+                "update" => sample::leaf(verb).args([flags::item(), flag]),
+                _ => sample::leaf(verb).arg(flag),
+            })
+        };
+        assert_breaks(&with_flag(right), &[]);
+        let broken = format!("scm {path}");
+        assert_breaks(&with_flag(wrong), &[(&broken, Rule::CommonFlag)]);
+    }
+}
+
+/// Every command that `scm_cli::resource` can make, in the domains of the sample.
+#[test]
+fn the_shared_resource_commands_follow_the_common_grammar() {
+    let shared = || {
+        let rules = resource("rules", Identity::id(IdForm::Uuid, "/id").named("/name"))
+            .containers(ContainerKind::ALL)
+            .filters([Arg::new("unused").long("unused").action(ArgAction::SetTrue)])
+            .list_by_offset(9, async |_, _, _| Ok((Vec::<Value>::new(), None)));
+        Area::new("security", "Security").resource(rules)
+    };
+    let roles = resource("roles", Identity::name("/name"))
+        .shown_once("create", "/made")
+        .region(Need::Optional, |client, _| Ok(client))
+        .list_by_cursor(9, async |_, _, _| Ok((Vec::<Value>::new(), None)));
+    let infrastructure =
+        Resource::singleton(names("infrastructure"), Service::Sase, Ok::<Client, _>)
+            .workspace(Need::Required, |client, _| Ok(client))
+            .get(async |_, ()| Ok(Value::Null))
+            .replace(async |_, (), body: Value| Ok(body));
+    let deployment = Area::new("deployment", "Deployment").resource(infrastructure);
+
+    let mut root = with("sase deployment", |_| deployment.command());
+    for domain in ["sase", "firewalls"] {
+        root = root.mut_subcommand(domain, |domain| {
+            domain.mut_subcommand("security", |_| shared().command())
+        });
+    }
+    let iam = Area::new("iam", "IAM").resource(roles);
+    root = root.mut_subcommand("iam", |_| iam.command());
+
+    let violations = check(&root, &sample::REGISTRY);
+    assert!(violations.is_empty(), "{}", report(&violations));
+    root.debug_assert();
+}
+
+/// A resource with every verb but a way to list.
+fn resource(name: &'static str, identity: Identity) -> Resource<Client> {
+    Resource::new(names(name), identity, Service::Sase, Ok::<Client, _>)
+        .fields([
+            Field::text("note", "A note").one_of("text").required(),
+            Field::texts("line", "A line").one_of("text").required(),
+            Field::integer("size", "The size"),
+            Field::boolean("enabled", "Whether it is on"),
+            Field::choice("mode", &["a", "b"], "The mode"),
+            Field::secret("key", WhenUnchanged::Refuse, "the key"),
+        ])
+        .get(async |_, _| Ok(Value::Null))
+        .create(async |_, body: Value| Ok(body))
+        .replace(async |_, _, body: Value| Ok(body))
+        .delete(async |_, _| Ok(()))
+}
+
+fn names(name: &'static str) -> Names {
+    Names {
+        name,
+        one: "thing",
+        about: "Things",
+    }
+}
+
 /// `checker::common_flags` lists them by hand, so a new definition could be left out.
 #[test]
 fn every_flag_in_the_library_is_a_common_flag() {
@@ -443,11 +529,11 @@ fn every_flag_in_the_library_is_a_common_flag() {
         .collect();
 
     let missing: Vec<String> = defined
-        .filter(|name| name != "item" && !known.contains(name))
+        .filter(|name| !["item", "new-name"].contains(&name.as_str()) && !known.contains(name))
         .collect();
 
     assert!(missing.is_empty(), "{missing:?}");
-    assert_eq!(known.len(), 18);
+    assert_eq!(known.len(), 21);
 }
 
 #[test]

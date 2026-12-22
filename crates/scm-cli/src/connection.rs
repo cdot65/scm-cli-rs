@@ -12,7 +12,7 @@ use scm_sdk::transport::{ReqwestTransport, Transport};
 use scm_sdk::{Client, Endpoint, ErrorKind, Limits, OriginPolicy, RequestOptions, Session};
 
 use crate::error::Error;
-use crate::tenant::{Service, Tenant};
+use crate::tenant::{Service, Tenant, parse_endpoint};
 use crate::transport::guarded;
 
 /// How long one operation may take, with the sign-in and any retries. The SDK also gives up after 10
@@ -78,6 +78,12 @@ impl Connection {
             .build()?;
         Ok(client)
     }
+}
+
+/// The same client for a service whose SDK client takes the host with a path, such as `/iam/v1`.
+pub fn under(client: &Client, path: &str) -> scm_sdk::Result<Client> {
+    let host = client.endpoint().url().as_str().trim_end_matches('/');
+    client.with_endpoint(parse_endpoint(&format!("{host}{path}"))?)
 }
 
 /// Fails if a proxy would carry requests to an `http` endpoint. Those are always on this machine, and

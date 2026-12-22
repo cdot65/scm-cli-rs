@@ -14,7 +14,7 @@ publish = false
 [workspace.dependencies]
 base64 = "0.22.1"
 # Without `color`, so help and errors are plain text.
-clap = { version = "4.6", default-features = false, features = ["std", "help", "usage", "error-context", "suggestions"] }
+clap = { version = "4.6", default-features = false, features = ["std", "help", "usage", "error-context", "string", "suggestions"] }
 # Exact pin (docs/DESIGN.md section 8). Each domain turns on only the SDK features it calls.
 scm-sdk = { version = "=0.10.0", default-features = false }
 # Only to ask whether a proxy applies to a URL, as the SDK's transport does with the same code.
@@ -23,7 +23,10 @@ memchr = "2.8"
 proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
 rustix = { version = "1.1", features = ["fs", "process", "termios"] }
 scm-cli-test-harness = { path = "crates/scm-cli-test-harness" }
+serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+# Reads and writes YAML definition files. Without its default features, which read comments.
+serde-saphyr = { version = "3.1", default-features = false, features = ["deserialize", "serialize"] }
 # Only for the time in a debug trace.
 time = { version = "0.3.55", default-features = false, features = ["formatting", "std"] }
 # Reads and writes tenant files.

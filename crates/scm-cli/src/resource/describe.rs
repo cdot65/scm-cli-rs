@@ -1,0 +1,454 @@
+//! The words a resource is described with.
+
+use clap::builder::PossibleValue;
+use clap::{Arg, ArgAction, value_parser};
+use serde_json::Value;
+
+use crate::flags;
+use crate::output::Column;
+
+/// What a resource is called. Each part ends up in help text and messages.
+pub struct Names {
+    /// The word that is typed, such as `address-groups`.
+    pub name: &'static str,
+    /// One item in the middle of a sentence, such as `address group`.
+    pub one: &'static str,
+    /// The help text of the resource, such as `Address groups`.
+    pub about: &'static str,
+}
+
+/// How the API names one item, and where that is in the item. Pointers are JSON Pointers.
+#[derive(Clone, Copy)]
+pub struct Identity {
+    /// What the API's own calls take.
+    pub(super) key: &'static str,
+    /// None if the key is the name.
+    pub(super) form: Option<IdForm>,
+    /// The name of an item that also has an ID.
+    pub(super) name: Option<&'static str>,
+    /// Only `create` sends the name.
+    pub(super) has_fixed_name: bool,
+}
+
+impl Identity {
+    /// Items have an ID and no name, unless [`named`](Self::named) follows.
+    #[must_use]
+    pub const fn id(form: IdForm, pointer: &'static str) -> Self {
+        Self {
+            key: pointer,
+            form: Some(form),
+            name: None,
+            has_fixed_name: false,
+        }
+    }
+
+    /// Items also have a name, which need not be unique. An item is found by it in the list, so a
+    /// resource with `get` needs a `list` call too.
+    #[must_use]
+    pub const fn named(self, pointer: &'static str) -> Self {
+        Self {
+            name: Some(pointer),
+            ..self
+        }
+    }
+
+    /// Items have a unique name, which the API's calls take, and no ID.
+    #[must_use]
+    pub const fn name(pointer: &'static str) -> Self {
+        Self {
+            key: pointer,
+            form: None,
+            name: None,
+            has_fixed_name: false,
+        }
+    }
+
+    /// The API takes the name only when an item is created. `update` then has no `--name`, no change
+    /// sends the name, and a file with another one is refused.
+    #[must_use]
+    pub const fn name_is_fixed(self) -> Self {
+        Self {
+            has_fixed_name: true,
+            ..self
+        }
+    }
+
+    /// Where the name is, whether or not there is an ID.
+    pub(super) fn name_pointer(&self) -> Option<&'static str> {
+        self.name.or(self.form.is_none().then_some(self.key))
+    }
+}
+
+/// What an ID looks like. It decides whether a word that was typed can be one.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum IdForm {
+    Uuid,
+    Digits,
+    /// Nothing tells an ID from a name.
+    Any,
+}
+
+impl IdForm {
+    pub(super) fn fits(self, text: &str) -> bool {
+        match self {
+            Self::Uuid => {
+                text.len() == 36
+                    && text.bytes().enumerate().all(|(index, byte)| match index {
+                        8 | 13 | 18 | 23 => byte == b'-',
+                        _ => byte.is_ascii_hexdigit(),
+                    })
+            }
+            Self::Digits => !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()),
+            Self::Any => true,
+        }
+    }
+
+    pub(super) fn is_same(self, one: &str, other: &str) -> bool {
+        match self {
+            Self::Uuid => one.eq_ignore_ascii_case(other),
+            Self::Digits | Self::Any => one == other,
+        }
+    }
+}
+
+/// Where an item of shared configuration can live. An item names its container in the field of the
+/// same name.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ContainerKind {
+    Folder,
+    Snippet,
+    Device,
+}
+
+impl ContainerKind {
+    pub const ALL: &'static [Self] = &[Self::Folder, Self::Snippet, Self::Device];
+
+    /// The name of the flag and of the field.
+    #[must_use]
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Folder => "folder",
+            Self::Snippet => "snippet",
+            Self::Device => "device",
+        }
+    }
+
+    pub(super) fn pointer(self) -> &'static str {
+        match self {
+            Self::Folder => "/folder",
+            Self::Snippet => "/snippet",
+            Self::Device => "/device",
+        }
+    }
+
+    pub(super) fn flag(self) -> Arg {
+        match self {
+            Self::Folder => flags::folder(),
+            Self::Snippet => flags::snippet(),
+            Self::Device => flags::device(),
+        }
+    }
+}
+
+/// One folder, snippet or device.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Container {
+    pub(super) kind: ContainerKind,
+    pub(super) name: String,
+}
+
+impl Container {
+    #[must_use]
+    pub fn kind(&self) -> ContainerKind {
+        self.kind
+    }
+
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+}
+
+/// What the answer to an action is, which decides how it is shown.
+#[derive(Clone, Copy)]
+pub enum Shows {
+    /// The item itself, or nothing.
+    Item,
+    /// A list of items of the same resource, shown as `list` does.
+    Items,
+    /// Something else, or a list of it, with columns of its own. It may also be nothing.
+    Other(&'static [Column]),
+}
+
+/// Whether a command can do without a flag.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Need {
+    Required,
+    Optional,
+}
+
+/// What `update` does with a secret that it was not given, when the API takes a whole item. It
+/// depends on what the API returns and does, so look it up: a wrong answer destroys the secret.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum WhenUnchanged {
+    /// The API returns the secret, so send it back.
+    SendBack,
+    /// The API keeps the secret if the item leaves it out.
+    LeaveOut,
+    /// The API would lose the secret, so `update` insists on being given it.
+    Refuse,
+}
+
+pub(super) enum Kind {
+    Text,
+    Texts,
+    Integer,
+    Boolean,
+    Choice(&'static [&'static str]),
+    Secret(WhenUnchanged),
+    ReadOnly,
+}
+
+/// One field of an item: where it is, and the flag that sets it.
+///
+/// `flag` is the name of the flag without dashes, such as `ip-netmask`. The field is then
+/// `/ip_netmask`, unless [`at`](Self::at) says otherwise. Fields without a [`Field`] still show in
+/// JSON, and `--file` can set them.
+pub struct Field {
+    pub(super) flag: &'static str,
+    pub(super) pointer: String,
+    pub(super) kind: Kind,
+    pub(super) help: &'static str,
+    pub(super) required: bool,
+    pub(super) only_on_create: bool,
+    pub(super) in_list: bool,
+    pub(super) group: Option<&'static str>,
+    pub(super) heading: Option<&'static str>,
+}
+
+impl Field {
+    fn new(flag: &'static str, kind: Kind, help: &'static str) -> Self {
+        Self {
+            flag,
+            pointer: format!("/{}", flag.replace('-', "_")),
+            kind,
+            help,
+            required: false,
+            only_on_create: false,
+            in_list: false,
+            group: None,
+            heading: None,
+        }
+    }
+
+    #[must_use]
+    pub fn text(flag: &'static str, help: &'static str) -> Self {
+        Self::new(flag, Kind::Text, help)
+    }
+
+    /// A list of texts. The flag can be repeated, and what is given replaces the whole list.
+    #[must_use]
+    pub fn texts(flag: &'static str, help: &'static str) -> Self {
+        Self::new(flag, Kind::Texts, help)
+    }
+
+    #[must_use]
+    pub fn integer(flag: &'static str, help: &'static str) -> Self {
+        Self::new(flag, Kind::Integer, help)
+    }
+
+    /// The flag takes `true` or `false`, so that `update` can set either.
+    #[must_use]
+    pub fn boolean(flag: &'static str, help: &'static str) -> Self {
+        Self::new(flag, Kind::Boolean, help)
+    }
+
+    /// One of a few texts.
+    #[must_use]
+    pub fn choice(flag: &'static str, values: &'static [&'static str], help: &'static str) -> Self {
+        Self::new(flag, Kind::Choice(values), help)
+    }
+
+    /// A secret text. It gets the flags `--<flag>-stdin` and `--<flag>-file`, and is hidden wherever
+    /// it would show. `help` completes "Read ... from this file", such as `the pre-shared key`.
+    #[must_use]
+    pub fn secret(flag: &'static str, when_unchanged: WhenUnchanged, help: &'static str) -> Self {
+        Self::new(flag, Kind::Secret(when_unchanged), help)
+    }
+
+    /// What the service sets itself. It is shown, has no flag and is never sent.
+    #[must_use]
+    pub fn read_only(name: &'static str) -> Self {
+        Self::new(name, Kind::ReadOnly, "")
+    }
+
+    /// The JSON Pointer of the field in the item, such as `/owner/team`.
+    #[must_use]
+    pub fn at(mut self, pointer: &'static str) -> Self {
+        self.pointer = pointer.into();
+        self
+    }
+
+    /// Every item needs it.
+    #[must_use]
+    pub fn required(mut self) -> Self {
+        self.required = true;
+        self
+    }
+
+    /// An item has at most one of the fields of the same group, so setting one removes the others.
+    /// If they are [`required`](Self::required), it has exactly one.
+    #[must_use]
+    pub fn one_of(mut self, group: &'static str) -> Self {
+        self.group = Some(group);
+        self
+    }
+
+    /// The API does not let it change later, so `update` has no flag for it, and a file with another
+    /// value is refused.
+    #[must_use]
+    pub fn only_on_create(mut self) -> Self {
+        self.only_on_create = true;
+        self
+    }
+
+    /// `list` shows it too. `get` shows every field.
+    #[must_use]
+    pub fn in_list(mut self) -> Self {
+        self.in_list = true;
+        self
+    }
+
+    /// The heading in output, if it is not simply the name of the flag, such as `TSG ID`.
+    #[must_use]
+    pub fn heading(mut self, heading: &'static str) -> Self {
+        self.heading = Some(heading);
+        self
+    }
+
+    pub(super) fn stdin_flag(&self) -> String {
+        format!("{}-stdin", self.flag)
+    }
+
+    pub(super) fn file_flag(&self) -> String {
+        format!("{}-file", self.flag)
+    }
+
+    /// The IDs of its flags.
+    pub(super) fn flag_ids(&self) -> Vec<String> {
+        match self.kind {
+            Kind::ReadOnly => vec![],
+            Kind::Secret(_) => vec![self.stdin_flag(), self.file_flag()],
+            _ => vec![self.flag.into()],
+        }
+    }
+
+    pub(super) fn flags(&self) -> Vec<Arg> {
+        let flag = |id: String| Arg::new(id.clone()).long(id);
+        let value = |name: &'static str| flag(self.flag.into()).value_name(name).help(self.help);
+        match self.kind {
+            Kind::ReadOnly => vec![],
+            Kind::Text => vec![value("TEXT")],
+            Kind::Texts => vec![
+                value("TEXT")
+                    .action(ArgAction::Append)
+                    .help(format!("{}; can be repeated", self.help)),
+            ],
+            Kind::Integer => vec![
+                value("N")
+                    .value_parser(value_parser!(i64))
+                    .allow_negative_numbers(true),
+            ],
+            Kind::Boolean => {
+                vec![value("BOOLEAN").value_parser(["true", "false"].map(PossibleValue::new))]
+            }
+            Kind::Choice(values) => vec![value("VALUE").value_parser(values.to_vec())],
+            Kind::Secret(_) => vec![
+                flag(self.stdin_flag())
+                    .action(ArgAction::SetTrue)
+                    .conflicts_with(self.file_flag())
+                    .help(format!("Read {} from standard input", self.help)),
+                flag(self.file_flag())
+                    .value_name("PATH")
+                    .value_parser(value_parser!(std::path::PathBuf))
+                    .help(format!("Read {} from this file", self.help)),
+            ],
+        }
+    }
+
+    /// What a value of this field must be, if `value` is not it.
+    pub(super) fn problem(&self, value: &Value) -> Option<String> {
+        let (fits, needs) = match self.kind {
+            Kind::ReadOnly => (true, ""),
+            Kind::Text | Kind::Secret(_) => (value.is_string(), "text"),
+            Kind::Texts => (
+                value
+                    .as_array()
+                    .is_some_and(|list| list.iter().all(Value::is_string)),
+                "a list of texts",
+            ),
+            Kind::Integer => (value.is_i64() || value.is_u64(), "a whole number"),
+            Kind::Boolean => (value.is_boolean(), "true or false"),
+            Kind::Choice(values) => {
+                let fits = value.as_str().is_some_and(|text| values.contains(&text));
+                return (!fits).then(|| format!("must be one of {}", values.join(", ")));
+            }
+        };
+        (!fits).then(|| format!("must be {needs}"))
+    }
+
+    /// A value that fits, for checking a description.
+    pub(super) fn sample(&self) -> Value {
+        match self.kind {
+            Kind::ReadOnly | Kind::Text | Kind::Secret(_) => "sample".into(),
+            Kind::Texts => vec!["sample"].into(),
+            Kind::Integer => 1.into(),
+            Kind::Boolean => true.into(),
+            Kind::Choice(values) => values.first().copied().unwrap_or_default().into(),
+        }
+    }
+
+    pub(super) fn heading_text(&self) -> String {
+        if let Some(heading) = self.heading {
+            return heading.into();
+        }
+        let words = self.flag.split('-').enumerate().map(|(index, word)| {
+            if ["id", "ip", "url", "fqdn", "tsg", "dns", "vpn"].contains(&word) {
+                return word.to_ascii_uppercase();
+            }
+            let mut letters = word.chars();
+            match letters.next() {
+                Some(first) if index == 0 => {
+                    first.to_ascii_uppercase().to_string() + letters.as_str()
+                }
+                _ => word.into(),
+            }
+        });
+        words.collect::<Vec<_>>().join(" ")
+    }
+}
+
+/// The name of a field in a message, such as `owner.team`.
+pub(super) fn spell(pointer: &str) -> String {
+    pointer.trim_start_matches('/').replace('/', ".")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_uuid_has_its_dashes_in_their_places() {
+        let fits = |text| IdForm::Uuid.fits(text);
+        assert!(fits("ABCDEF00-0000-4000-8000-00000000000a"));
+        for text in [
+            "",
+            "ABCDEF00000000400080000000000000000a",
+            "ABCDEF0-00000-4000-8000-00000000000a",
+            "ABCDEF00-0000-4000-8000-00000000000g",
+            "ABCDEF00-0000-4000-8000-00000000000",
+        ] {
+            assert!(!fits(text), "{text}");
+        }
+    }
+}

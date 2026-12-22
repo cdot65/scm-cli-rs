@@ -3,6 +3,7 @@
 //! A command describes its data once, as JSON values and the columns people see. JSON output is the
 //! values themselves. `table` prints a row per item, and `pretty` prints a block per item.
 
+use std::borrow::Cow;
 use std::io::{self, Write};
 
 use serde_json::Value;
@@ -21,23 +22,38 @@ pub enum Format {
 }
 
 /// One field people see in `pretty` and `table` output. JSON output always has every field.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Column {
-    heading: &'static str,
-    pointer: &'static str,
+    heading: Cow<'static, str>,
+    pointer: Cow<'static, str>,
 }
 
 impl Column {
     /// `pointer` is the JSON Pointer of the field in each item, such as `/name`.
     #[must_use]
     pub const fn new(heading: &'static str, pointer: &'static str) -> Self {
-        Self { heading, pointer }
+        Self {
+            heading: Cow::Borrowed(heading),
+            pointer: Cow::Borrowed(pointer),
+        }
+    }
+
+    /// For a column that is put together while the program runs.
+    pub(crate) fn owned(heading: String, pointer: String) -> Self {
+        Self {
+            heading: Cow::Owned(heading),
+            pointer: Cow::Owned(pointer),
+        }
+    }
+
+    pub(crate) fn pointer(&self) -> &str {
+        &self.pointer
     }
 
     /// The field as one line of text that is safe on a terminal. Known secrets are hidden first,
     /// because escaping changes how they look.
     fn text(&self, item: &Value) -> String {
-        match item.pointer(self.pointer) {
+        match item.pointer(&self.pointer) {
             None | Some(Value::Null) => "-".into(),
             Some(value) => match redact::value(value) {
                 Value::String(text) => terminal::escape(&text),
@@ -103,12 +119,19 @@ pub(crate) fn write_data(text: &str) -> Result<(), Error> {
 }
 
 /// Without known secrets, and indented, with the keys of every object sorted, so the same data always gives the same text.
-fn json(value: &Value) -> String {
+pub(crate) fn json(value: &Value) -> String {
     format!("{:#}\n", redact::value(value))
 }
 
+/// The value without known secrets.
+pub(crate) fn hidden(value: &Value) -> Value {
+    redact::value(value)
+}
+
 fn table(columns: &[Column], items: &[Value]) -> String {
-    let headings = columns.iter().map(|column| column.heading.to_owned());
+    let headings = columns
+        .iter()
+        .map(|column| column.heading.clone().into_owned());
     let mut rows = vec![headings.collect::<Vec<_>>()];
     rows.extend(
         items

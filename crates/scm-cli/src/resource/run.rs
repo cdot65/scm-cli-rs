@@ -1,0 +1,1551 @@
+//! Runs the verbs of a resource.
+
+use std::path::PathBuf;
+
+use clap::ArgMatches;
+use scm_sdk::Session;
+use serde_json::{Map, Value};
+
+use super::api::{Api, Failure, Found, Link, Paging, Shape};
+use super::describe::{Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, spell};
+use super::page::{self, Listed, Want};
+use super::{Spec, command, file, guess, import, item};
+use crate::cli::Globals;
+use crate::connection::Connection;
+use crate::error::Error;
+use crate::output::{self, Column, Output};
+use crate::prompt::confirm;
+use crate::redact::{self, HIDDEN};
+use crate::runtime;
+use crate::secret::Secret;
+use crate::shortcut::Program;
+use crate::tenant::Tenant;
+
+/// How many matches an error lists.
+const MOST_MATCHES: usize = 20;
+
+pub(super) fn run(
+    program: Program,
+    spec: &Spec,
+    api: &dyn Api,
+    matches: &ArgMatches,
+) -> Result<(), Error> {
+    // Clap requires a verb.
+    let Some((verb, matches)) = matches.subcommand() else {
+        return Ok(());
+    };
+    let globals = Globals::from_matches(matches);
+    let call = Call {
+        spec,
+        api,
+        matches,
+        output: Output::new(&globals),
+        tenant: Tenant::for_command(program, &globals),
+        globals,
+    };
+    match verb {
+        "list" => call.list(),
+        "get" => call.get(),
+        "create" => call.create(),
+        "update" => call.update(),
+        "replace" => call.replace(),
+        "delete" => call.delete(),
+        "export" => call.export(),
+        "import" => import::run(&call),
+        action => call.act(action),
+    }
+}
+
+/// One run of a command.
+pub(super) struct Call<'a> {
+    pub(super) spec: &'a Spec,
+    pub(super) api: &'a dyn Api,
+    matches: &'a ArgMatches,
+    globals: Globals,
+    pub(super) output: Output,
+    /// Read once and first: somebody may select another tenant while a question is open or a file is
+    /// read. An error counts only when the tenant is needed.
+    tenant: Result<Tenant, Error>,
+}
+
+impl Call<'_> {
+    fn list(&self) -> Result<(), Error> {
+        for filter in &self.spec.filters {
+            let id = filter.get_id().as_str();
+            let mut values = self.matches.get_raw(id).into_iter().flatten();
+            // An API may take it for no filter and answer with every item.
+            if values.any(|value| value.is_empty()) {
+                return Err(Error::Usage(format!("`--{id}` needs a value")));
+            }
+        }
+        let name = self.text("name");
+        let search = self.text("search").map(str::to_lowercase);
+        let columns = self.columns(false);
+        let passes = |found: &Value| {
+            let named = name.is_none_or(|name| self.name_of(found).as_deref() == Some(name));
+            named
+                && search.as_ref().is_none_or(|text| {
+                    // What the user sees. A secret must not be found by guessing at it.
+                    self.learn(found);
+                    let shown = output::hidden(&self.hide(found));
+                    columns.iter().any(|column| {
+                        let value = shown.pointer(column.pointer());
+                        value.is_some_and(|value| has_text(value, text))
+                    })
+                })
+        };
+        let filters = name.is_some() || search.is_some();
+        let limit = self.matches.get_one::<u64>("limit").copied();
+        let all = self.matches.get_flag("all");
+        // Clap knows only the flags that the command has.
+        let paging = self.api.offers().list;
+        let offset = match paging {
+            Some(Paging::Offset { .. }) => self.matches.get_one::<u64>("offset").copied(),
+            _ => None,
+        };
+        let cursor = match paging {
+            Some(Paging::Cursor { .. }) => self.text("cursor").map(str::to_owned),
+            _ => None,
+        };
+        let want = || Want {
+            container: self.container(),
+            name: name.map(str::to_owned),
+            typed: Some(self.matches),
+            offset: offset.unwrap_or(0),
+            cursor: cursor.clone(),
+            limit: limit.filter(|_| !all),
+            filter: filters.then_some(&passes),
+        };
+        let listed = self.online(async |link| self.read(link, want()).await)?;
+        let items: Vec<Value> = listed.items.iter().map(|item| self.hide(item)).collect();
+        self.output.list(&columns, &items)?;
+        if listed.cut_off {
+            let mut message = format!(
+                "showing {} items; there may be more, which `--all` shows",
+                items.len()
+            );
+            if let Some(cursor) = listed.cursor {
+                message.push_str(&format!("; the next ones start at `--cursor {cursor}`"));
+            }
+            self.output.status(&message);
+        }
+        Ok(())
+    }
+
+    fn get(&self) -> Result<(), Error> {
+        self.check_item()?;
+        let found = self.online(async |link| {
+            let found = self.find(link).await?;
+            self.whole(link, found).await
+        })?;
+        self.show(&found.item)
+    }
+
+    fn create(&self) -> Result<(), Error> {
+        let mut item = match self.matches.get_one::<PathBuf>("file") {
+            Some(path) => {
+                let item = file::read_one(path)?;
+                self.learn_given(&item)?;
+                self.check_file(&item, Needs::Everything)?;
+                item
+            }
+            None => {
+                let item = self.typed_fields(true)?;
+                self.check(&item, Needs::Everything)?;
+                item
+            }
+        };
+        self.settle_container(&mut item)?;
+        let body = self.new_body(&item);
+        let what = self.label(&item);
+        if self.dry_run() {
+            // A command that would fail for want of a tenant should say so now.
+            self.tenant()?;
+            self.output
+                .status(&format!("dry run: would create {what}; nothing changed"));
+            return self.show(&body);
+        }
+        let once = self.secret_file("create")?;
+        let created = self.online(async |link| {
+            let created = self.api.create(link, body.clone()).await;
+            let created = created.map_err(|failure| lost_with(&once, failure))?;
+            self.learn(&created);
+            if let Some(once) = once {
+                let mut item = body.clone();
+                item::merge(&mut item, &created);
+                let done = format!("the service created {}", self.label(&item));
+                self.save_secret(once, &created, &done)?;
+            }
+            Ok(created)
+        })?;
+        self.output.status(&format!("created {what}"));
+        self.tell_made_secrets("create", &created, &body);
+        self.show(answer_or(&created, &body))
+    }
+
+    fn update(&self) -> Result<(), Error> {
+        let changes = self.typed_fields(false)?;
+        if changes.as_object().is_none_or(Map::is_empty) {
+            return Err(Error::Usage(
+                "nothing to change; give at least one field".into(),
+            ));
+        }
+        self.check(&changes, Needs::Nothing)?;
+        self.check_item()?;
+        let (changed, shown) = self.online(async |link| {
+            let found = self.find(link).await?;
+            let found = self.whole(link, found).await?;
+            match self.change(&found.item, &changes)? {
+                None => Ok((Outcome::Same(self.label(&found.item)), found.item)),
+                Some(change) if self.dry_run() => {
+                    Ok((Outcome::Dry(self.label(&found.item)), change.result))
+                }
+                Some(change) => {
+                    let label = self.label(&found.item);
+                    let answer = self.send(link, &found, &change).await?;
+                    let shown = answer_or(&answer, &change.result).clone();
+                    Ok((Outcome::Done(label), shown))
+                }
+            }
+        })?;
+        self.output.status(&match changed {
+            Outcome::Same(label) => format!("{label} is like that already; nothing changed"),
+            Outcome::Dry(label) => format!("dry run: would update {label}; nothing changed"),
+            Outcome::Done(label) => format!("updated {label}"),
+        });
+        self.show(&shown)
+    }
+
+    fn replace(&self) -> Result<(), Error> {
+        // Clap requires the file.
+        let path = self.matches.get_one::<PathBuf>("file");
+        let definition = file::read_one(path.map_or("-".as_ref(), PathBuf::as_path))?;
+        self.learn_given(&definition)?;
+        self.check_file(&definition, Needs::WhatCanChange)?;
+        self.check_item()?;
+        let (label, shown) = self.online(async |link| {
+            let found = self.find(link).await?;
+            let found = self.whole(link, found).await?;
+            let label = self.label(&found.item);
+            let change = self.replacement(&found.item, &definition)?;
+            if self.dry_run() {
+                return Ok((label, change.result));
+            }
+            let answer = self.send_whole(link, &found, &change).await?;
+            Ok((label, answer_or(&answer, &change.result).clone()))
+        })?;
+        self.output.status(&if self.dry_run() {
+            format!("dry run: would replace {label}; nothing changed")
+        } else {
+            format!("replaced {label}")
+        });
+        self.show(&shown)
+    }
+
+    fn delete(&self) -> Result<(), Error> {
+        self.check_item()?;
+        let found = self.online(async |link| self.find(link).await)?;
+        let label = self.label(&found.item);
+        if self.dry_run() {
+            self.output
+                .status(&format!("dry run: would delete {label}; nothing changed"));
+            return Ok(());
+        }
+        // No request can be in flight here, so a signal at the question ends the program at once.
+        // That is why the deletion signs in again.
+        confirm(&format!("Delete {label}?"), self.matches.get_flag("force"))?;
+        self.online(async |link| {
+            self.api.delete(link, &found).await?;
+            Ok(())
+        })?;
+        self.output.status(&format!("deleted {label}"));
+        Ok(())
+    }
+
+    fn act(&self, action: &str) -> Result<(), Error> {
+        self.check_item()?;
+        let is_on = |flag| {
+            let given = self.matches.try_get_one::<bool>(flag);
+            given.ok().flatten().copied()
+        };
+        let act = async |link: &Link, found: &Found, once: Option<Once>| {
+            let answer = self.api.act(link, action, found, self.matches).await;
+            let answer = answer.map_err(|failure| lost_with(&once, failure))?;
+            for item in each(&answer) {
+                self.learn(item);
+            }
+            if let Some(once) = once {
+                let done = format!("`{action}` is done for {}", self.label(&found.item));
+                self.save_secret(once, &answer, &done)?;
+            }
+            Ok(answer)
+        };
+        let words = action.replace('-', " ");
+        let is_dry = is_on("dry-run") == Some(true);
+        let force = is_on("force");
+        let (label, answer) = if is_dry || force.is_some() {
+            let found = self.online(async |link| self.find(link).await)?;
+            let label = self.label(&found.item);
+            if is_dry {
+                self.output
+                    .status(&format!("dry run: would {words} {label}; nothing changed"));
+                return Ok(());
+            }
+            let mut question = format!("{words} {label}?");
+            question[..1].make_ascii_uppercase();
+            confirm(&question, force == Some(true))?;
+            let once = self.secret_file(action)?;
+            let answer = self.online(async |link| act(link, &found, once).await)?;
+            (label, answer)
+        } else {
+            let once = self.secret_file(action)?;
+            self.online(async |link| {
+                let found = self.find(link).await?;
+                Ok((self.label(&found.item), act(link, &found, once).await?))
+            })?
+        };
+        let done = format!("`{action}` is done for {label}");
+        let mut actions = self.spec.actions.iter();
+        let shows = actions
+            .find(|(command, _)| command.get_name() == action)
+            .map_or(Shows::Item, |(_, shows)| *shows);
+        let columns = match shows {
+            Shows::Item => self.columns(true),
+            Shows::Items => self.columns(false),
+            Shows::Other(columns) => columns.to_vec(),
+        };
+        match (shows, &answer) {
+            (Shows::Items | Shows::Other(_), Value::Array(items)) => {
+                self.output.status(&done);
+                let items: Vec<Value> = items.iter().map(|item| self.hide(item)).collect();
+                self.output.list(&columns, &items)
+            }
+            (Shows::Item | Shows::Other(_), Value::Object(fields)) if !fields.is_empty() => {
+                self.output.status(&done);
+                self.tell_made_secrets(action, &answer, &Value::Null);
+                self.output.item(&columns, &self.hide(&answer))
+            }
+            (Shows::Item | Shows::Other(_), Value::Null | Value::Object(_)) => {
+                self.output.status(&done);
+                Ok(())
+            }
+            _ => Err(Error::Operational(format!(
+                "{done}, but the service answered with something that scm does not expect and \
+                 cannot show"
+            ))),
+        }
+    }
+
+    fn export(&self) -> Result<(), Error> {
+        let one = self.spec.identity.is_none() || self.has_item();
+        if self.has_item() {
+            self.check_item()?;
+        } else {
+            self.require_container()?;
+        }
+        let to = self.matches.get_one::<PathBuf>("to-file");
+        let target = file::Target::new(to.map(PathBuf::as_path), self.matches.get_flag("force"))?;
+        let (items, others) = self.online(async |link| {
+            if one {
+                let found = self.find(link).await?;
+                let found = self.whole(link, found).await?;
+                return Ok((vec![found.item], 0));
+            }
+            let container = self.container();
+            let listed = self.read(link, Want::all(container.clone())).await?;
+            let count = listed.items.len();
+            let own: Vec<Value> = listed
+                .items
+                .into_iter()
+                .filter(|item| self.lives_in(item, container.as_ref()))
+                .collect();
+            let others = count - own.len();
+            if !self.spec.short_list {
+                return Ok((own, others));
+            }
+            let mut whole = Vec::new();
+            for item in own {
+                let id = self.id_of(&item).unwrap_or_default();
+                // None if somebody deleted it in the meantime.
+                whole.extend(self.read_whole(link, &id).await?);
+            }
+            Ok((whole, others))
+        })?;
+        let hidden: Vec<Value> = items.iter().map(|item| self.hide(item)).collect();
+        let secrets = hidden.iter().filter(|item| item::has_hidden(item)).count();
+        let data = match hidden.as_slice() {
+            [item] if one => item.clone(),
+            _ => Value::from(hidden),
+        };
+        target.write(&data, self.globals.format)?;
+        if to.is_some() {
+            self.output
+                .status(&format!("exported {}", self.count(items.len())));
+        }
+        if others > 0 {
+            self.output.status(&format!(
+                "left out {} that the container inherits; export them from where they are",
+                self.count(others)
+            ));
+        }
+        if secrets > 0 {
+            self.output.status(&format!(
+                "{} had a secret, which is `{HIDDEN}` in the export; `import` takes the file only \
+                 after you put in the secret or remove the field",
+                self.count(secrets)
+            ));
+        }
+        Ok(())
+    }
+
+    // Secrets that are shown once.
+
+    /// Creates the file for the secret in the answer to `command`, if the service shows it only there.
+    fn secret_file(&self, command: &str) -> Result<Option<Once>, Error> {
+        let Some(pointer) = self.spec.shown_once(command) else {
+            return Ok(None);
+        };
+        // Clap requires the flag.
+        let path = self.matches.get_one::<PathBuf>("secret-output");
+        let file = file::SecretFile::create(path.map_or("-".as_ref(), PathBuf::as_path))?;
+        Ok(Some(Once { file, pointer }))
+    }
+
+    /// Writes the secret in `answer` to its file. This comes right after the answer, because nothing
+    /// that happens later may lose it. `done` says what the service did, which stays done if this
+    /// fails.
+    fn save_secret(&self, once: Once, answer: &Value, done: &str) -> Result<(), Error> {
+        let name = spell(once.pointer);
+        let secret = item::text(answer, once.pointer);
+        let saved = match secret.filter(|secret| !secret.is_empty() && !is_mask(secret)) {
+            Some(secret) => once.file.save(&secret),
+            None => Err(Error::Operational(format!(
+                "the service did not send `{name}`"
+            ))),
+        };
+        let path = saved.map_err(|error| {
+            Error::Operational(format!(
+                "{done}, but its secret is lost, because the service shows it only once: {error}"
+            ))
+        })?;
+        self.output.status(&format!(
+            "the secret `{name}`, which the service shows only once, is in {}",
+            path.display()
+        ));
+        Ok(())
+    }
+
+    // What was typed.
+
+    fn text(&self, id: &str) -> Option<&str> {
+        let value = self.matches.try_get_one::<String>(id).ok().flatten();
+        value.map(String::as_str)
+    }
+
+    pub(super) fn path(&self) -> Option<&PathBuf> {
+        self.matches.get_one::<PathBuf>("file")
+    }
+
+    pub(super) fn dry_run(&self) -> bool {
+        self.matches.get_flag("dry-run")
+    }
+
+    fn has_item(&self) -> bool {
+        self.text("item").is_some()
+    }
+
+    /// The container that the flags name.
+    pub(super) fn container(&self) -> Option<Container> {
+        self.spec.containers.iter().find_map(|kind| {
+            let name = self.text(kind.key())?.to_owned();
+            Some(Container { kind: *kind, name })
+        })
+    }
+
+    pub(super) fn require_container(&self) -> Result<(), Error> {
+        if self.spec.containers.is_empty() || self.container().is_some() {
+            return Ok(());
+        }
+        Err(Error::Usage(format!(
+            "{} is required",
+            command::container_flags(self.spec)
+        )))
+    }
+
+    /// Without a container, the item can only be an ID.
+    fn check_item(&self) -> Result<(), Error> {
+        if self.spec.containers.is_empty() || self.container().is_some() {
+            return Ok(());
+        }
+        let form = self.spec.identity.and_then(|identity| identity.form);
+        if form.is_some_and(|form| form.fits(self.text("item").unwrap_or_default()))
+            && self.api.offers().get
+        {
+            return Ok(());
+        }
+        Err(Error::Usage(format!(
+            "{} is required to find an item by its name; only an ID is enough by itself",
+            command::container_flags(self.spec)
+        )))
+    }
+
+    /// An item with only the fields that were given as flags. Asks for a required secret when
+    /// `creating`.
+    fn typed_fields(&self, creating: bool) -> Result<Value, Error> {
+        // First, before anything can fail.
+        let stdin = |field: &&Field| self.is_on(&field.stdin_flag());
+        let secrets = || {
+            let fields = self.spec.fields.iter();
+            fields.filter(|field| {
+                matches!(field.kind, Kind::Secret(_)) && (creating || !field.only_on_create)
+            })
+        };
+        if secrets().filter(stdin).count() > 1 {
+            return Err(Error::Usage(
+                "only one secret can come from standard input; use a file for the others".into(),
+            ));
+        }
+        let mut item = Value::Object(Map::new());
+        for field in secrets() {
+            let secret = if stdin(&field) {
+                Secret::from_stdin()?
+            } else if let Some(path) = self.matches.get_one::<PathBuf>(&field.file_flag()) {
+                Secret::from_file(path)?
+            } else {
+                continue;
+            };
+            item::set(&mut item, &field.pointer, secret.expose().into());
+        }
+        let name = self
+            .spec
+            .identity
+            .and_then(|identity| identity.name_pointer());
+        if let (Some(pointer), Some(name)) = (name, self.text("name")) {
+            item::set(&mut item, pointer, name.into());
+        }
+        for field in &self.spec.fields {
+            if field.only_on_create && !creating {
+                continue;
+            }
+            let value = match field.kind {
+                Kind::Secret(_) | Kind::ReadOnly => None,
+                Kind::Text | Kind::Choice(_) => self.text(field.flag).map(Value::from),
+                Kind::Boolean => self.text(field.flag).map(|text| (text == "true").into()),
+                Kind::Integer => self.matches.get_one::<i64>(field.flag).map(|n| (*n).into()),
+                Kind::Texts => self
+                    .matches
+                    .get_many::<String>(field.flag)
+                    .map(|texts| texts.cloned().collect::<Vec<_>>().into()),
+            };
+            if let Some(value) = value {
+                item::set(&mut item, &field.pointer, value);
+            }
+        }
+        if creating {
+            // Last, so that nobody types a secret for a command that cannot work.
+            self.require_container()?;
+            for field in secrets().filter(|field| field.required && field.group.is_none()) {
+                if !item::is_set(&item, &field.pointer) {
+                    let mut label = field.flag.replace('-', " ");
+                    label[..1].make_ascii_uppercase();
+                    let secret = Secret::from_prompt(&label)?;
+                    item::set(&mut item, &field.pointer, secret.expose().into());
+                }
+            }
+        }
+        Ok(item)
+    }
+
+    fn is_on(&self, flag: &str) -> bool {
+        self.matches.get_flag(flag)
+    }
+
+    // Requests.
+
+    fn tenant(&self) -> Result<&Tenant, Error> {
+        self.tenant.as_ref().map_err(Clone::clone)
+    }
+
+    /// Runs `work` with a client for the tenant.
+    pub(super) fn online<T>(
+        &self,
+        work: impl AsyncFnOnce(&Link) -> Result<T, Error>,
+    ) -> Result<T, Error> {
+        let tenant = self.tenant()?;
+        let mut result = None;
+        runtime::block_on(|session| async {
+            let link = self.link(tenant, session)?;
+            result = Some(work(&link).await?);
+            Ok(())
+        })?;
+        result.ok_or_else(|| Error::Operational("the command did not finish".into()))
+    }
+
+    fn link(&self, tenant: &Tenant, session: Session) -> Result<Link, Error> {
+        Ok(Link {
+            client: Connection::new(tenant, session)?.client(self.spec.service)?,
+            scopes: (self.spec.scopes.iter())
+                .filter_map(|flag| {
+                    let id = flag.get_id().as_str();
+                    Some((id.to_owned(), self.text(id)?.to_owned()))
+                })
+                .collect(),
+        })
+    }
+
+    /// Reads a list and makes its secrets known.
+    pub(super) async fn read(&self, link: &Link, want: Want<'_>) -> Result<Listed, Error> {
+        let key = self.spec.identity.map_or("", |identity| identity.key);
+        let listed = page::read(self.api, link, key, want).await?;
+        for item in &listed.items {
+            self.learn(item);
+        }
+        Ok(listed)
+    }
+
+    /// Reads one item by what the API's calls take, or returns nothing if there is none.
+    pub(super) async fn read_one(&self, link: &Link, id: &str) -> Result<Option<Value>, Failure> {
+        match self.api.get(link, id).await {
+            Ok(item) => {
+                self.learn(&item);
+                // What is changed or deleted next is the item in the answer.
+                if let Some(identity) = self.spec.identity {
+                    let form = identity.form.unwrap_or(IdForm::Any);
+                    let problem = match item::text(&item, identity.key) {
+                        Some(own) if form.is_same(&own, id) => return Ok(Some(item)),
+                        Some(_) => "the service answered with another item than the one asked for",
+                        None => {
+                            "the service answered without saying which item it is, so nothing can \
+                             be done with it"
+                        }
+                    };
+                    return Err(Failure::Own(Error::Operational(problem.into())));
+                }
+                Ok(Some(item))
+            }
+            Err(failure) if failure.status() == Some(404) => Ok(None),
+            Err(failure) => Err(failure),
+        }
+    }
+
+    /// The item as `get` returns it, which may have more fields than in the list.
+    pub(super) async fn read_whole(&self, link: &Link, id: &str) -> Result<Option<Value>, Error> {
+        Ok(self.read_one(link, id).await?)
+    }
+
+    async fn whole(&self, link: &Link, found: Found) -> Result<Found, Error> {
+        if found.is_whole || !self.api.offers().get {
+            return Ok(found);
+        }
+        match self.read_whole(link, &found.id).await? {
+            Some(item) => Ok(Found {
+                item,
+                is_whole: true,
+                ..found
+            }),
+            None => Err(self.missing(false)),
+        }
+    }
+
+    /// Finds the one item that was typed, by ID or name. Every page is read before a name counts as
+    /// unique or missing, and a word that is the ID of one item and the name of another is an error.
+    pub(super) async fn find(&self, link: &Link) -> Result<Found, Error> {
+        let Some(identity) = self.spec.identity else {
+            let item = self.read_one(link, "").await?.ok_or_else(|| {
+                Error::Operational(format!("the tenant has no {}", self.spec.names.one))
+            })?;
+            return Ok(Found {
+                id: String::new(),
+                item,
+                is_whole: true,
+            });
+        };
+        let typed = self.text("item").unwrap_or_default();
+        let has_get = self.api.offers().get;
+        let container = self.container();
+        let mut items = Vec::new();
+        let mut is_whole = false;
+        let mut elsewhere = false;
+
+        let is_key = identity.name.is_none();
+        let form = identity.form.unwrap_or(IdForm::Any);
+        let only_id = !self.spec.containers.is_empty() && container.is_none();
+        // An ID of any form would mean a request for every name, so the list answers for both.
+        let direct = has_get && (is_key || only_id || (form != IdForm::Any && form.fits(typed)));
+        if direct && let Some(item) = self.read_one(link, typed).await? {
+            if self.lives_in(&item, container.as_ref()) {
+                items.push(item);
+                is_whole = true;
+            } else {
+                elsewhere = true;
+            }
+        }
+        if !(direct && (is_key || only_id)) {
+            let list_has_id = !direct && form.fits(typed);
+            let fits = |item: &Value| {
+                item::text(item, identity.key).as_deref() == Some(typed)
+                    || self.name_of(item).as_deref() == Some(typed)
+            };
+            let want = Want {
+                // A list of one name would not have the item with that ID.
+                name: (!list_has_id).then(|| typed.to_owned()),
+                filter: Some(&fits),
+                ..Want::all(container.clone())
+            };
+            for item in self.read(link, want).await?.items {
+                if !self.lives_in(&item, container.as_ref()) {
+                    elsewhere = true;
+                } else if items
+                    .iter()
+                    .all(|known| item::text(known, identity.key) != item::text(&item, identity.key))
+                {
+                    items.push(item);
+                }
+            }
+        }
+        match items.len() {
+            0 => Err(self.missing(elsewhere)),
+            1 => {
+                let item = items.remove(0);
+                let id = item::text(&item, identity.key).ok_or_else(|| {
+                    Error::Operational(
+                        "the service sent an item without its ID, so nothing can be done with it"
+                            .into(),
+                    )
+                })?;
+                Ok(Found { id, item, is_whole })
+            }
+            count => {
+                let listed = items.iter().take(MOST_MATCHES);
+                let mut labels: Vec<String> = listed.map(|item| self.label(item)).collect();
+                if count > MOST_MATCHES {
+                    labels.push(format!("{} more", count - MOST_MATCHES));
+                }
+                Err(Error::Operational(format!(
+                    "{count} items match, so give an ID that only one of them has: {}",
+                    labels.join("; ")
+                )))
+            }
+        }
+    }
+
+    fn missing(&self, elsewhere: bool) -> Error {
+        let one = self.spec.names.one;
+        let by = match self.spec.identity {
+            Some(Identity { form: None, .. }) => "name",
+            Some(Identity { name: None, .. }) => "ID",
+            _ if self.container().is_none() && !self.spec.containers.is_empty() => "ID",
+            _ => "name or ID",
+        };
+        Error::Operational(if elsewhere {
+            format!(
+                "no {one} with that {by} lives in the container given; there is one in another \
+                 container, so name that one to act on it"
+            )
+        } else {
+            format!("there is no {one} with that {by}")
+        })
+    }
+
+    // Changes.
+
+    /// What `changes` make of `current`, or nothing if it is like that already. Only the changes were
+    /// checked: what the service itself has in the item is not for the user to repair.
+    pub(super) fn change(&self, current: &Value, changes: &Value) -> Result<Option<Change>, Error> {
+        let mut result = current.clone();
+        for field in &self.spec.fields {
+            if field.group.is_some() && item::is_set(changes, &field.pointer) {
+                self.drop_others(&mut result, field);
+            }
+        }
+        item::merge(&mut result, changes);
+        if result == *current {
+            return Ok(None);
+        }
+        let mut body = result.clone();
+        self.strip_change(&mut body);
+        if self.api.offers().update {
+            self.keep_changes(&mut body, current);
+        }
+        let is_whole = !self.api.offers().update;
+        for (pattern, when_unchanged) in self.secrets() {
+            if when_unchanged == WhenUnchanged::LeaveOut {
+                let given = item::find(changes, pattern);
+                for pointer in item::find(&body, pattern) {
+                    if !given.contains(&pointer) {
+                        item::remove(&mut body, &pointer);
+                    }
+                }
+            } else if loses_secret(current, &body, changes, pattern, when_unchanged, is_whole) {
+                return Err(self.needs_secret(pattern));
+            }
+        }
+        for pattern in self.undeclared_patterns([current, &body]) {
+            let when_unchanged = WhenUnchanged::SendBack;
+            if loses_secret(current, &body, changes, &pattern, when_unchanged, is_whole) {
+                return Err(self.needs_secret(&pattern));
+            }
+        }
+        Ok(Some(Change { body, result }))
+    }
+
+    /// Leaves only what differs from `current` in `body`, and adds the version. An object with a change in
+    /// it stays whole, because an API may replace it.
+    fn keep_changes(&self, body: &mut Value, current: &Value) {
+        let mut before = current.clone();
+        self.strip_change(&mut before);
+        if let (Value::Object(fields), Value::Object(before)) = (&mut *body, before) {
+            for key in before.keys() {
+                // Another field of its group took its place.
+                fields.entry(key).or_insert(Value::Null);
+            }
+            fields.retain(|key, value| before.get(key) != Some(value));
+        }
+        if let Some(pointer) = self.spec.version
+            && let Some(version) = current.pointer(pointer)
+        {
+            item::set(body, pointer, version.clone());
+        }
+    }
+
+    /// What replaces `current` by `definition`.
+    fn replacement(&self, current: &Value, definition: &Value) -> Result<Change, Error> {
+        self.refuse_fixed(current, definition)?;
+        let mut result = definition.clone();
+        let kept = self.spec.fields.iter().filter(|field| {
+            // The item keeps it. Whether it keeps a secret is asked below.
+            field.only_on_create && !matches!(field.kind, Kind::Secret(_))
+        });
+        let kept = kept.map(|field| field.pointer.as_str());
+        for pointer in kept.chain(self.fixed_name()) {
+            if let Some(now) = current.pointer(pointer) {
+                item::set(&mut result, pointer, now.clone());
+            }
+        }
+        let mut same = vec![];
+        if let Some(identity) = self.spec.identity {
+            same.push((identity.key, "it is for another item"));
+        }
+        if let Some(version) = self.spec.version {
+            same.push((version, CHANGED));
+        }
+        let mut own = self.containers_of(current);
+        if own.is_empty() {
+            own.extend(self.container());
+        }
+        let mut named = self.containers_of(definition).into_iter();
+        if let Some(other) = named.find(|named| !own.contains(named)) {
+            return Err(Error::Operational(format!(
+                "the definition has another `{}` than the item: an item cannot move to another \
+                 container",
+                other.kind.key()
+            )));
+        }
+        for container in own {
+            item::set(&mut result, container.kind.pointer(), container.name.into());
+        }
+        for (pointer, why) in same {
+            match (item::is_set(definition, pointer), current.pointer(pointer)) {
+                (true, Some(now)) if definition.pointer(pointer) != Some(now) => {
+                    return Err(Error::Operational(format!(
+                        "the definition has another `{}` than the item: {why}",
+                        spell(pointer)
+                    )));
+                }
+                (false, Some(now)) if !now.is_null() => {
+                    item::set(&mut result, pointer, now.clone())
+                }
+                _ => {}
+            }
+        }
+        let mut body = result.clone();
+        self.strip_change(&mut body);
+        let declared = self
+            .secrets()
+            .map(|(pattern, when)| (pattern.to_owned(), when));
+        let undeclared = self.undeclared_patterns([current, &body]).into_iter();
+        let undeclared = undeclared.map(|pattern| (pattern, WhenUnchanged::SendBack));
+        for (pattern, when_unchanged) in declared.chain(undeclared) {
+            if loses_secret(current, &body, definition, &pattern, when_unchanged, true) {
+                return Err(Error::Operational(format!(
+                    "the definition has no `{}`, a secret that the item would lose; put it in, or \
+                     set it to null to remove it",
+                    spell(&pattern)
+                )));
+            }
+        }
+        Ok(Change { body, result })
+    }
+
+    /// Fails if a file gives another value to what only `create` can set. `current` has to be the
+    /// whole item.
+    pub(super) fn refuse_fixed(&self, current: &Value, given: &Value) -> Result<(), Error> {
+        let fields = self.spec.fields.iter().filter(|field| field.only_on_create);
+        let fields = fields.map(|field| field.pointer.as_str());
+        for pointer in fields.chain(self.fixed_name()) {
+            let now = current.pointer(pointer).unwrap_or(&Value::Null);
+            if given.pointer(pointer).is_some_and(|value| value != now) {
+                return Err(Error::Operational(format!(
+                    "`{}` is not what the item has, and only `create` can set it; give the value \
+                     that the item has, or remove the field",
+                    spell(pointer)
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    fn fixed_name(&self) -> Option<&'static str> {
+        let identity = self.spec.identity.filter(|id| id.has_fixed_name)?;
+        identity.name_pointer()
+    }
+
+    /// Sends a change with the call that the API has for it.
+    pub(super) async fn send(
+        &self,
+        link: &Link,
+        found: &Found,
+        change: &Change,
+    ) -> Result<Value, SendError> {
+        if !self.api.offers().update {
+            return self.send_whole(link, found, change).await;
+        }
+        let answer = self.api.update(link, found, change.body.clone()).await;
+        self.sent(answer)
+    }
+
+    async fn send_whole(
+        &self,
+        link: &Link,
+        found: &Found,
+        change: &Change,
+    ) -> Result<Value, SendError> {
+        let mut body = change.body.clone();
+        if let Some(Identity {
+            key, form: Some(_), ..
+        }) = self.spec.identity
+            && !self.is_enough(&body)
+            && let Some(id) = change.result.pointer(key)
+        {
+            // Some of the SDK's types insist on the ID, and take it out themselves.
+            item::set(&mut body, key, id.clone());
+        }
+        let answer = self.api.replace(link, found, body).await;
+        self.sent(answer)
+    }
+
+    /// Whether the SDK's type for `replace` takes `body`.
+    fn is_enough(&self, body: &Value) -> bool {
+        let mut types = self.api.types().iter();
+        types.any(|(shape, probe)| *shape == Shape::Replace && probe(&body.to_string()).is_ok())
+    }
+
+    fn sent(&self, answer: Result<Value, Failure>) -> Result<Value, SendError> {
+        match answer {
+            Ok(answer) => {
+                self.learn(&answer);
+                Ok(answer)
+            }
+            Err(failure) => Err(SendError {
+                is_general: failure.is_general(),
+                error: match (failure.status(), self.spec.version) {
+                    (Some(412), _) | (Some(409), Some(_)) => {
+                        Error::Operational(format!("nothing changed: {CHANGED}"))
+                    }
+                    _ => failure.into(),
+                },
+            }),
+        }
+    }
+
+    /// Removes the other fields of the group that `field` is in.
+    fn drop_others(&self, item: &mut Value, field: &Field) {
+        for other in &self.spec.fields {
+            if other.group == field.group && other.flag != field.flag {
+                item::remove(item, &other.pointer);
+            }
+        }
+    }
+
+    /// Removes what a call takes in another way or not at all.
+    fn strip(&self, body: &mut Value) {
+        if let Some(Identity {
+            key, form: Some(_), ..
+        }) = self.spec.identity
+        {
+            item::remove(body, key);
+        }
+        for field in &self.spec.fields {
+            if matches!(field.kind, Kind::ReadOnly) {
+                item::remove(body, &field.pointer);
+            }
+        }
+    }
+
+    /// Removes what a change does not take.
+    fn strip_change(&self, body: &mut Value) {
+        self.strip(body);
+        if let Some(name) = self.fixed_name() {
+            item::remove(body, name);
+        }
+    }
+
+    /// The body that creates `item`, which may have been exported.
+    pub(super) fn new_body(&self, item: &Value) -> Value {
+        let mut body = item.clone();
+        self.strip(&mut body);
+        if let Some(version) = self.spec.version {
+            item::remove(&mut body, version);
+        }
+        body
+    }
+
+    /// Every secret that the description names, with and without a flag.
+    fn secrets(&self) -> impl Iterator<Item = (&str, WhenUnchanged)> {
+        let fields = self
+            .spec
+            .fields
+            .iter()
+            .filter_map(|field| match field.kind {
+                Kind::Secret(when_unchanged) => Some((field.pointer.as_str(), when_unchanged)),
+                _ => None,
+            });
+        fields.chain(self.spec.secrets.iter().copied())
+    }
+
+    /// Where `item` has a secret that the description does not name as one of the item: one that is
+    /// shown once, or a text whose name looks like that of a secret.
+    fn undeclared(&self, item: &Value) -> Vec<String> {
+        let public = self.spec.public.iter().copied();
+        let declared: Vec<String> = self
+            .secrets()
+            .map(|(pattern, _)| pattern)
+            .chain(public)
+            .flat_map(|pattern| item::find(item, pattern))
+            .collect();
+        let once = self.spec.shown_once.iter();
+        let mut found = guess::find(item);
+        found.extend(once.flat_map(|(_, pointer)| item::find(item, pointer)));
+        found.sort();
+        found.dedup();
+        found.retain(|pointer| {
+            !declared.iter().any(|declared| {
+                let rest = pointer.strip_prefix(declared.as_str());
+                rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+            })
+        });
+        found
+    }
+
+    /// The same for several forms of an item, without what the service sets itself.
+    fn undeclared_patterns(&self, items: [&Value; 2]) -> Vec<String> {
+        let patterns = items.into_iter().flat_map(|item| {
+            let found = self.undeclared(item).into_iter();
+            found.map(|pointer| item::pattern(item, &pointer))
+        });
+        let mut patterns: Vec<String> = patterns.collect();
+        patterns.sort();
+        patterns.dedup();
+        patterns.retain(|pattern| {
+            let mut fields = self.spec.fields.iter();
+            !fields.any(|field| matches!(field.kind, Kind::ReadOnly) && field.pointer == *pattern)
+        });
+        patterns
+    }
+
+    /// The pointer of every secret in `item`.
+    fn all_secrets(&self, item: &Value) -> Vec<String> {
+        let declared = self.secrets();
+        let mut found: Vec<String> = declared
+            .flat_map(|(pattern, _)| item::find(item, pattern))
+            .collect();
+        found.extend(self.undeclared(item));
+        found
+    }
+
+    fn needs_secret(&self, pattern: &str) -> Error {
+        let mut fields = self.spec.fields.iter();
+        let how = match fields.find(|field| field.pointer == pattern) {
+            Some(field) => format!(
+                "give it again with `--{}` or `--{}`, or in the file",
+                field.stdin_flag(),
+                field.file_flag()
+            ),
+            None => {
+                "use `import` or `replace` with a file that has it, or has null where there is none"
+                    .into()
+            }
+        };
+        Error::Operational(format!(
+            "this change would lose `{}`, a secret that the service does not give back or that the \
+             file leaves out; {how}",
+            spell(pattern)
+        ))
+    }
+
+    /// Says so if the answer to `command` has a secret that the service made itself, because nothing
+    /// shows it. One that is shown once is in its file.
+    pub(super) fn tell_made_secrets(&self, command: &str, answer: &Value, sent: &Value) {
+        let saved = self.spec.shown_once(command);
+        let mut made: Vec<String> = Vec::new();
+        for pointer in self.all_secrets(answer) {
+            let text = item::text(answer, &pointer).unwrap_or_default();
+            if !text.is_empty()
+                && !is_mask(&text)
+                && !item::is_set(sent, &pointer)
+                && saved != Some(&pointer)
+            {
+                made.push(spell(&item::pattern(answer, &pointer)));
+            }
+        }
+        made.dedup();
+        for name in made {
+            self.output.status(&format!(
+                "the service made `{name}` itself, a secret that scm hides"
+            ));
+        }
+    }
+
+    /// Says what is wrong with an item.
+    pub(super) fn check(&self, item: &Value, needs: Needs) -> Result<(), Error> {
+        let wrong = |what: String| Err(Error::Operational(what));
+        let needs_name = match needs {
+            Needs::Everything => true,
+            Needs::WhatCanChange => self.fixed_name().is_none(),
+            Needs::Nothing => false,
+        };
+        if item::has_hidden(item) {
+            let mut secrets = self.all_secrets(item).into_iter();
+            let field = secrets
+                .find(|pointer| item.pointer(pointer).is_some_and(item::has_hidden))
+                .map(|pointer| format!("`{}`", spell(&item::pattern(item, &pointer))));
+            return wrong(format!(
+                "{} is `{HIDDEN}`, which is what scm shows in place of a secret; put in the secret, \
+                 or remove the field",
+                field.unwrap_or_else(|| "a value".into())
+            ));
+        }
+        if needs_name
+            && let Some(pointer) = self
+                .spec
+                .identity
+                .and_then(|identity| identity.name_pointer())
+            && item::text(item, pointer).is_none_or(|name| name.is_empty())
+        {
+            return wrong(format!("`{}` is required", spell(pointer)));
+        }
+        if needs == Needs::Everything && self.containers_of(item).len() > 1 {
+            return wrong("it names more than one container, but a new item has only one".into());
+        }
+        for field in &self.spec.fields {
+            let is_needed = field.required
+                && match needs {
+                    Needs::Everything => true,
+                    Needs::WhatCanChange => !field.only_on_create,
+                    Needs::Nothing => false,
+                };
+            if let Some(value) = item
+                .pointer(&field.pointer)
+                .filter(|value| !value.is_null())
+            {
+                if let Some(problem) = field.problem(value) {
+                    return wrong(format!("`{}` {problem}", spell(&field.pointer)));
+                }
+            } else if is_needed
+                && field.group.is_none()
+                // Some services keep a secret that is left out.
+                && (needs == Needs::Everything || !matches!(field.kind, Kind::Secret(_)))
+            {
+                return wrong(format!("`{}` is required", spell(&field.pointer)));
+            }
+            if let Some(group) = field.group {
+                let members = self.spec.fields.iter().filter(|f| f.group == Some(group));
+                let set = members
+                    .clone()
+                    .filter(|field| item::is_set(item, &field.pointer))
+                    .count();
+                if set > 1 || (is_needed && set == 0) {
+                    let names: Vec<String> = members
+                        .map(|field| format!("`{}`", spell(&field.pointer)))
+                        .collect();
+                    let how = if field.required { "exactly" } else { "at most" };
+                    return wrong(format!("it needs {how} one of {}", names.join(", ")));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The same for an item from a file, which can have what no flag gives: a mask that a service
+    /// showed in place of a secret, and a name that YAML reads as a number, so that `1.10` is `1.1`.
+    pub(super) fn check_file(&self, item: &Value, needs: Needs) -> Result<(), Error> {
+        self.check(item, needs)?;
+        let wrong = |pointer: &str, what: &str| {
+            let field = spell(&item::pattern(item, pointer));
+            Err(Error::Operational(format!("`{field}` {what}")))
+        };
+        // What is not sent, such as a field that only the service sets, does no harm.
+        let body = self.new_body(item);
+        for pointer in self.all_secrets(&body) {
+            let texts = body.pointer(&pointer).map(item::texts).unwrap_or_default();
+            if texts.iter().any(|text| has_mask(text)) {
+                return wrong(
+                    &pointer,
+                    "has a mask, as a service shows in place of a secret; put in the secret, or \
+                     remove the field",
+                );
+            }
+        }
+        let set = |pointer: &str| item.pointer(pointer).filter(|value| !value.is_null());
+        let name = self.spec.identity.and_then(|id| id.name_pointer());
+        let containers = self.spec.containers.iter().map(|kind| kind.pointer());
+        for pointer in containers.chain(name) {
+            if set(pointer).is_some_and(|value| !value.is_string()) {
+                return wrong(pointer, "must be text; put it in quotes");
+            }
+        }
+        if let Some(Identity {
+            key, form: Some(_), ..
+        }) = self.spec.identity
+            && set(key).is_some_and(|id| !(id.is_string() || id.is_u64()))
+        {
+            return wrong(key, "must be text or a whole number; put it in quotes");
+        }
+        Ok(())
+    }
+
+    /// Makes sure that `item` names its container, and the same one as the flags.
+    pub(super) fn settle_container(&self, item: &mut Value) -> Result<(), Error> {
+        if self.spec.containers.is_empty() {
+            return Ok(());
+        }
+        let set: Vec<Container> = self.containers_of(item);
+        let wrong = |what: String| Err(Error::Operational(what));
+        match (set.as_slice(), self.container()) {
+            ([own], None) if !own.name.is_empty() => Ok(()),
+            // A service may name two of them, and then its list of each has the item.
+            (own, Some(given)) if own.contains(&given) => Ok(()),
+            ([], Some(given)) => {
+                item::set(item, given.kind.pointer(), given.name.into());
+                Ok(())
+            }
+            ([], None) => wrong(format!(
+                "it does not say where it lives; give {}",
+                command::container_flags(self.spec)
+            )),
+            ([_], _) => wrong(
+                "it names another container than the command; remove that field to use the one given"
+                    .into(),
+            ),
+            _ => wrong(format!(
+                "it names more than one container; say which with {}",
+                command::container_flags(self.spec)
+            )),
+        }
+    }
+
+    pub(super) fn containers_of(&self, item: &Value) -> Vec<Container> {
+        let kinds = self.spec.containers.iter();
+        kinds
+            .filter_map(|kind| {
+                Some(Container {
+                    kind: *kind,
+                    name: item::text(item, kind.pointer())?,
+                })
+            })
+            .collect()
+    }
+
+    /// Whether an item lives in `container` itself. A list also has what the container inherits. An
+    /// item that does not say where it lives counts as being there.
+    pub(super) fn lives_in(&self, item: &Value, container: Option<&Container>) -> bool {
+        let Some(container) = container else {
+            return true;
+        };
+        let own = self.containers_of(item);
+        own.is_empty() || own.contains(container)
+    }
+
+    // What is shown.
+
+    /// Makes the secrets of an item from the service known, so that nothing shows them.
+    pub(super) fn learn(&self, item: &Value) {
+        for pointer in self.all_secrets(item) {
+            let texts = item.pointer(&pointer).map(item::texts).unwrap_or_default();
+            for text in texts.iter().filter(|text| !is_mask(text)) {
+                // Not as a `Secret`, which has a longest length: that is a rule for what the user
+                // gives. One that is too short to be hidden everywhere is still hidden in its place.
+                let _ = redact::learn(text);
+            }
+        }
+    }
+
+    /// The same for an item from the user, whose secrets have to follow the rules for secrets. What
+    /// only looks like one does not have to.
+    pub(super) fn learn_given(&self, item: &Value) -> Result<(), Error> {
+        self.learn(item);
+        for (pattern, _) in self.secrets() {
+            for pointer in item::find(item, pattern) {
+                match item.pointer(&pointer) {
+                    Some(Value::String(text)) if text != HIDDEN && !text.is_empty() => {
+                        Secret::new(text.clone())?;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The item without its secrets.
+    pub(super) fn hide(&self, item: &Value) -> Value {
+        let mut hidden = item.clone();
+        for pointer in self.all_secrets(item) {
+            match hidden.pointer_mut(&pointer) {
+                Some(Value::Null) | None => {}
+                Some(Value::String(text)) if text.is_empty() => {}
+                Some(secret) => *secret = HIDDEN.into(),
+            }
+        }
+        hidden
+    }
+
+    fn show(&self, item: &Value) -> Result<(), Error> {
+        self.output.item(&self.columns(true), &self.hide(item))
+    }
+
+    fn columns(&self, whole: bool) -> Vec<Column> {
+        let mut columns = Vec::new();
+        if let Some(identity) = self.spec.identity {
+            if let Some(name) = identity.name_pointer()
+                && !self.spec.has_name_field()
+            {
+                columns.push(Column::new("Name", name));
+            }
+            if identity.form.is_some() {
+                columns.push(Column::new("ID", identity.key));
+            }
+        }
+        for kind in self.spec.containers {
+            let mut heading = kind.key().to_owned();
+            heading[..1].make_ascii_uppercase();
+            columns.push(Column::owned(heading, kind.pointer().into()));
+        }
+        let fields = self
+            .spec
+            .fields
+            .iter()
+            .filter(|field| whole || field.in_list);
+        columns
+            .extend(fields.map(|field| Column::owned(field.heading_text(), field.pointer.clone())));
+        columns
+    }
+
+    pub(super) fn name_of(&self, item: &Value) -> Option<String> {
+        let identity = self.spec.identity?;
+        item::text(item, identity.name_pointer()?)
+    }
+
+    pub(super) fn id_of(&self, item: &Value) -> Option<String> {
+        item::text(item, self.spec.identity?.key)
+    }
+
+    /// An item in a sentence, such as `the address web-01 (ID 7) in the folder Texas`.
+    pub(super) fn label(&self, item: &Value) -> String {
+        let mut label = format!("the {}", self.spec.names.one);
+        if let Some(name) = self.name_of(item) {
+            label.push_str(&format!(" {name}"));
+        }
+        if let Some(identity) = self.spec.identity
+            && identity.form.is_some()
+            && let Some(id) = self.id_of(item)
+        {
+            label.push_str(&if identity.name.is_some() {
+                format!(" (ID {id})")
+            } else {
+                format!(" {id}")
+            });
+        }
+        for container in self.containers_of(item) {
+            label.push_str(&format!(
+                " in the {} {}",
+                container.kind.key(),
+                container.name
+            ));
+        }
+        label
+    }
+
+    fn count(&self, count: usize) -> String {
+        match count {
+            1 => format!("1 {}", self.spec.names.one),
+            _ => format!("{count} {}", self.spec.names.about.to_lowercase()),
+        }
+    }
+}
+
+const CHANGED: &str = "somebody else changed the item in the meantime; look at it again first";
+
+/// A secret that the service shows only once: the file for it, and where it is in the answer.
+struct Once {
+    file: file::SecretFile,
+    pointer: &'static str,
+}
+
+/// The error for a failed request that would have given a secret.
+fn lost_with(once: &Option<Once>, failure: Failure) -> Error {
+    let error = Error::from(failure);
+    if once.is_some() {
+        error.with_lost_secret()
+    } else {
+        error
+    }
+}
+
+enum Outcome {
+    Same(String),
+    Dry(String),
+    Done(String),
+}
+
+/// Which required fields an item must have.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Needs {
+    Everything,
+    /// For a replacement. The item keeps what only `create` can set, and whether it keeps a secret that
+    /// is left out depends on the service.
+    WhatCanChange,
+    /// It is only a part.
+    Nothing,
+}
+
+/// What goes to the API, and what the item looks like after that.
+pub(super) struct Change {
+    pub(super) body: Value,
+    pub(super) result: Value,
+}
+
+/// Why a change was not made.
+pub(super) struct SendError {
+    /// Another change would most likely fail in the same way.
+    pub(super) is_general: bool,
+    pub(super) error: Error,
+}
+
+impl From<SendError> for Error {
+    fn from(failed: SendError) -> Self {
+        failed.error
+    }
+}
+
+/// Whether sending `body` would lose a secret at `pattern` that the service does not keep by itself.
+/// `given` is the part that the user gave, in which null removes a secret. What holds the secret may be
+/// gone on purpose. If the body is not `is_whole`, the service keeps the fields that are not in it.
+fn loses_secret(
+    current: &Value,
+    body: &Value,
+    given: &Value,
+    pattern: &str,
+    when_unchanged: WhenUnchanged,
+    is_whole: bool,
+) -> bool {
+    if when_unchanged == WhenUnchanged::LeaveOut {
+        return false;
+    }
+    let is_untold = |pointer: &str| {
+        // The service gives a mask, or this is one that it was not said to give.
+        let text = item::text(body, pointer).unwrap_or_default();
+        when_unchanged == WhenUnchanged::Refuse || has_mask(&text)
+    };
+    let mut sent = item::find(body, pattern).into_iter();
+    if sent.any(|pointer| given.pointer(&pointer).is_none() && is_untold(&pointer)) {
+        return true;
+    }
+    let (holders, key) = pattern.rsplit_once('/').unwrap_or_default();
+    let had: Vec<String> = item::find(current, pattern)
+        .into_iter()
+        .filter(|pointer| item::is_set(current, pointer))
+        .collect();
+    if key == "*" {
+        return had.iter().any(|pointer| {
+            let holder = pointer.rsplit_once('/').map_or("", |(holder, _)| holder);
+            body.pointer(pointer).is_none() && body.pointer(holder).is_some_and(is_container)
+        });
+    }
+    // What had no secret before can stay without one, wherever it is in its list now.
+    let mut without: Vec<&Value> = item::find(current, holders)
+        .iter()
+        .filter(|holder| !item::is_set(current, &format!("{holder}/{key}")))
+        .filter_map(|holder| current.pointer(holder))
+        .collect();
+    item::find(body, holders).into_iter().any(|holder| {
+        let pointer = format!("{holder}/{key}");
+        let Some(value) = body.pointer(&holder).filter(|value| value.is_object()) else {
+            return false;
+        };
+        if value.pointer(&format!("/{key}")).is_some() || (holder.is_empty() && !is_whole) {
+            return false;
+        }
+        if when_unchanged == WhenUnchanged::Refuse {
+            return true;
+        }
+        if !is_in_list(body, &holder) {
+            return had.contains(&pointer);
+        }
+        match without.iter().position(|known| *known == value) {
+            Some(index) => {
+                without.swap_remove(index);
+                false
+            }
+            None => !had.is_empty(),
+        }
+    })
+}
+
+fn is_container(value: &Value) -> bool {
+    value.is_object() || value.is_array()
+}
+
+/// Whether `pointer` goes through a list, where a position does not say which item it is.
+fn is_in_list(item: &Value, pointer: &str) -> bool {
+    let ends = pointer.match_indices('/').map(|(index, _)| index);
+    ends.into_iter()
+        .any(|end| item.pointer(&pointer[..end]).is_some_and(Value::is_array))
+}
+
+/// Whether a service shows this in place of a secret.
+fn is_mask(text: &str) -> bool {
+    let is_marked = text.to_ascii_lowercase().contains(HIDDEN);
+    !text.is_empty() && (is_marked || text.chars().all(|c| "*•".contains(c)))
+}
+
+/// Whether a part of `text` is masked, as in `sk-****1234`. Such a text is never sent back.
+fn has_mask(text: &str) -> bool {
+    is_mask(text) || text.contains("***") || text.contains("•••")
+}
+
+/// The item in the answer to a change. Some APIs answer with nothing, and then it is what was sent.
+fn answer_or<'a>(answer: &'a Value, sent: &'a Value) -> &'a Value {
+    match answer {
+        Value::Object(fields) if !fields.is_empty() => answer,
+        _ => sent,
+    }
+}
+
+/// The items in the answer to an action, which may be a list.
+fn each(answer: &Value) -> &[Value] {
+    match answer {
+        Value::Array(list) => list,
+        one => std::slice::from_ref(one),
+    }
+}
+
+fn has_text(value: &Value, text: &str) -> bool {
+    match value {
+        Value::Null => false,
+        Value::String(value) => value.to_lowercase().contains(text),
+        Value::Array(list) => list.iter().any(|value| has_text(value, text)),
+        Value::Object(fields) => fields.values().any(|value| has_text(value, text)),
+        other => other.to_string().contains(text),
+    }
+}

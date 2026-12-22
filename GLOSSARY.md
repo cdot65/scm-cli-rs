@@ -22,6 +22,14 @@ _Avoid_: Common, core, shared services
 A kind of thing a domain manages, such as address objects, security rules or red team targets. Every resource is handled with the same verbs.
 _Avoid_: Entity, object type, model
 
+**Item**:
+One of the things that a resource holds, such as one address.
+_Avoid_: Object, instance, record
+
+**Definition**:
+What an item is to be, written in a file.
+_Avoid_: Spec, manifest, template, payload
+
 **Singleton**:
 A resource that always has exactly one item, such as a tenant-wide setting. Its commands take no item, and it cannot be created or deleted.
 _Avoid_: Global setting, single resource
@@ -29,6 +37,10 @@ _Avoid_: Global setting, single resource
 **Shared configuration**:
 Configuration that both firewalls and Prisma Access use, such as objects, security rules and VPN tunnels. It has no domain of its own: the same command is reached through `firewalls` and through `sase`.
 _Avoid_: Common config, global config, Strata config
+
+**Container**:
+The folder, snippet or device that an item of shared configuration lives in. An item lives in exactly one, and folders below it inherit it.
+_Avoid_: Location, parent, scope (which also covers workspaces and regions)
 
 **AIRS shortcut**:
 The `airs` command, which is the `airs` product domain entered directly, without naming the domain. It also reaches a few other parts of `scm` that AIRS users rely on, which still belong to `scm`.

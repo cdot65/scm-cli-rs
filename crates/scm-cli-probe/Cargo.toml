@@ -30,6 +30,7 @@ http = "1.4"
 rustix = { workspace = true, features = ["pty"] }
 scm-cli = { path = "../scm-cli" }
 scm-sdk.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 url = "2.5.9"

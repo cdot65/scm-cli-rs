@@ -1,0 +1,331 @@
+//! `import`: creates and updates items from a file.
+//!
+//! The whole file is checked before anything is sent. Then the items go in the order of the file, and
+//! one that fails does not stop the others, unless the next would fail in the same way, as when
+//! signing in fails. The report on standard output has every item, whatever happened.
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
+
+use serde_json::{Value, json};
+
+use super::api::{Found, Link};
+use super::describe::Container;
+use super::file;
+use super::item;
+use super::page::Want;
+use super::run::{Call, Needs, SendError};
+use crate::error::Error;
+use crate::output::Column;
+
+const REPORT: &[Column] = &[
+    Column::new("Item", "/item"),
+    Column::new("Result", "/result"),
+    Column::new("Detail", "/detail"),
+];
+
+const FAILED: &str = "failed";
+
+/// The items that are there already, by container.
+type Known = BTreeMap<Option<Container>, Vec<Value>>;
+
+pub(super) fn run(call: &Call<'_>) -> Result<(), Error> {
+    // Clap requires the file.
+    let path = call.path().map_or("-".as_ref(), |path| path.as_path());
+    if call.spec.identity.is_none() {
+        return change_the_one(call, file::read_one(path)?);
+    }
+    let items = check_all(call, file::read_all(path)?)?;
+    let report = RefCell::new(Vec::new());
+    let result = call.online(async |link| import(call, link, &items, &report).await);
+
+    let mut report = report.into_inner();
+    let unfinished = items.len() - report.len();
+    let has_started = !report.is_empty() || unfinished == 0;
+    if !has_started {
+        // Nothing was sent, and the error says why.
+        return result.map(drop);
+    }
+    for item in &items[report.len()..] {
+        report.push(row(call, item, "not tried", None));
+    }
+    let failed = report.iter().filter(|row| row["result"] == FAILED).count();
+    // Also when something failed: only this says what was changed.
+    call.output.list(REPORT, &report)?;
+    if call.dry_run() {
+        call.output.status("dry run: nothing changed");
+    }
+    result?;
+    if failed == 0 && unfinished == 0 {
+        return Ok(());
+    }
+    let mut message = format!("{failed} of {} items failed", items.len());
+    if unfinished > 0 {
+        message.push_str(&format!(", and {unfinished} were not tried after that"));
+    }
+    Err(Error::Operational(message))
+}
+
+/// A singleton is there already, so its file only changes it.
+fn change_the_one(call: &Call<'_>, item: Value) -> Result<(), Error> {
+    call.learn_given(&item)?;
+    call.check_file(&item, Needs::Nothing)?;
+    let result = call.online(async |link| {
+        let found = call.find(link).await?;
+        Ok(update(call, link, &found, &call.new_body(&item)).await?)
+    })?;
+    let row = json!({"item": call.spec.names.one, "result": result, "detail": null});
+    call.output.list(REPORT, &[row])
+}
+
+/// Prepares every item, or says what is wrong with each that cannot be imported.
+fn check_all(call: &Call<'_>, items: Vec<Value>) -> Result<Vec<Value>, Error> {
+    // All secrets first, because an error may be about another item.
+    for item in &items {
+        call.learn_given(item)?;
+    }
+    let mut problems = Vec::new();
+    let mut checked: Vec<Value> = Vec::new();
+    let mut seen: BTreeMap<_, Vec<Option<String>>> = BTreeMap::new();
+    for (index, mut item) in items.into_iter().enumerate() {
+        let result = call.check_file(&item, Needs::Nothing).and_then(|()| {
+            call.settle_container(&mut item)?;
+            let has_name = call.name_of(&item).is_some_and(|name| !name.is_empty());
+            let needs_name = call
+                .spec
+                .identity
+                .is_some_and(|identity| identity.name_pointer().is_some());
+            if needs_name && !has_name {
+                return Err(Error::Operational("it has no name".into()));
+            }
+            if let Some(key) = key(call, &item) {
+                // Items of the same name are still told apart by their IDs.
+                let id = call.id_of(&item);
+                let others = seen.entry((container(call, &item), key)).or_default();
+                if !others.is_empty() && (id.is_none() || others.contains(&None)) {
+                    return Err(Error::Operational(
+                        "another item in the file has the same name, and not both have an ID"
+                            .into(),
+                    ));
+                }
+                if others.contains(&id) {
+                    return Err(Error::Operational("it is in the file twice".into()));
+                }
+                others.push(id);
+            }
+            Ok(())
+        });
+        match result {
+            Ok(()) => checked.push(item),
+            Err(error) => problems.push(format!("item {}: {error}", index + 1)),
+        }
+    }
+    if problems.is_empty() {
+        return Ok(checked);
+    }
+    let count = problems.len();
+    problems.truncate(20);
+    if count > problems.len() {
+        problems.push(format!("and {} more", count - problems.len()));
+    }
+    Err(Error::Operational(format!(
+        "nothing was imported, because the file is not right: {}",
+        problems.join("; ")
+    )))
+}
+
+async fn import(
+    call: &Call<'_>,
+    link: &Link,
+    items: &[Value],
+    report: &RefCell<Vec<Value>>,
+) -> Result<(), Error> {
+    // Before the first change, so a list that cannot be read changes nothing.
+    let mut known = Known::new();
+    for item in items {
+        let container = container(call, item);
+        if let Entry::Vacant(place) = known.entry(container) {
+            let container = place.key().as_ref();
+            let mut listed = call.read(link, Want::all(container.cloned())).await?.items;
+            listed.retain(|item| call.lives_in(item, container));
+            place.insert(listed);
+        }
+    }
+    let mut names: BTreeMap<_, usize> = BTreeMap::new();
+    for item in items {
+        *names
+            .entry((container(call, item), key(call, item)))
+            .or_default() += 1;
+    }
+    for item in items {
+        let container = container(call, item);
+        let there = known.get(&container).map_or(&[][..], Vec::as_slice);
+        let key = key(call, item);
+        let is_shared = key.is_some() && names.get(&(container, key)).is_some_and(|n| *n > 1);
+        match import_one(call, link, item, there, is_shared).await {
+            Ok(result) => report.borrow_mut().push(row(call, item, result, None)),
+            Err(failed) => {
+                let detail = Some(failed.error.to_string());
+                report.borrow_mut().push(row(call, item, FAILED, detail));
+                if failed.is_general {
+                    break;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Creates or updates one item, and says which. `is_shared` says that others in the file have the same
+/// name.
+async fn import_one(
+    call: &Call<'_>,
+    link: &Link,
+    item: &Value,
+    there: &[Value],
+    is_shared: bool,
+) -> Result<&'static str, SendError> {
+    let key_of_item = key(call, item);
+    let id = call.id_of(item);
+    let mut same: Vec<&Value> = there
+        .iter()
+        .filter(|known| key_of_item.is_some() && key(call, known) == key_of_item)
+        .collect();
+    if same.len() > 1 || is_shared {
+        same.retain(|known| id.is_some() && call.id_of(known) == id);
+        if same.is_empty() {
+            return Err(refuse(
+                "several items have this name, and none of those that are there has the ID in the file",
+            ));
+        }
+    }
+    let Some(&found) = same.first() else {
+        let has_name = call.name_of(item).is_some();
+        if id.is_some() && !has_name {
+            return Err(refuse(
+                "no item has this ID; to create a new one, remove the ID from the file",
+            ));
+        }
+        if has_name && id.is_some() && there.iter().any(|known| call.id_of(known) == id) {
+            return Err(refuse(
+                "its ID belongs to an item of another name; to give that one a new name, use `update`",
+            ));
+        }
+        if call.spec.shown_once("create").is_some() {
+            return Err(refuse(
+                "it is new, and the service shows its secret only once; make it with `create` and \
+                 `--secret-output`",
+            ));
+        }
+        call.check(item, Needs::Everything).map_err(this_one)?;
+        if call.dry_run() {
+            return Ok("would create");
+        }
+        let body = call.new_body(item);
+        return match call.api.create(link, body.clone()).await {
+            Ok(created) => {
+                call.learn(&created);
+                call.tell_made_secrets("create", &created, &body);
+                Ok("created")
+            }
+            Err(failure) => Err(SendError {
+                is_general: failure.is_general(),
+                error: failure.into(),
+            }),
+        };
+    };
+    let changes = call.new_body(item);
+    let version_given = call.spec.version.filter(|at| item::is_set(item, at));
+    if call.change(found, &changes).map_err(this_one)?.is_none() {
+        return Ok("unchanged");
+    }
+    let Some(id) = call.id_of(found) else {
+        return Err(refuse("the service sent this item without its ID"));
+    };
+    // The list may leave fields out, and it was read before the other changes.
+    let current = if call.api.offers().get {
+        match call.read_one(link, &id).await {
+            Ok(Some(current)) => current,
+            Ok(None) => return Err(refuse("somebody else deleted it in the meantime")),
+            Err(failure) => {
+                return Err(SendError {
+                    is_general: failure.is_general(),
+                    error: failure.into(),
+                });
+            }
+        }
+    } else {
+        found.clone()
+    };
+    if let Some(at) = version_given
+        && item.pointer(at) != current.pointer(at)
+        && call.change(&current, &changes).map_err(this_one)?.is_some()
+    {
+        return Err(refuse(
+            "somebody else changed it after the file was written; export it again first",
+        ));
+    }
+    let found = Found {
+        id,
+        item: current,
+        is_whole: true,
+    };
+    update(call, link, &found, &changes).await
+}
+
+async fn update(
+    call: &Call<'_>,
+    link: &Link,
+    found: &Found,
+    changes: &Value,
+) -> Result<&'static str, SendError> {
+    call.refuse_fixed(&found.item, changes).map_err(this_one)?;
+    let Some(change) = call.change(&found.item, changes).map_err(this_one)? else {
+        return Ok("unchanged");
+    };
+    if call.dry_run() {
+        return Ok("would update");
+    }
+    call.send(link, found, &change).await?;
+    Ok("updated")
+}
+
+/// What makes two items the same: the name if items have one, or else the ID.
+fn key(call: &Call<'_>, item: &Value) -> Option<String> {
+    let has_name = call
+        .spec
+        .identity
+        .is_some_and(|identity| identity.name_pointer().is_some());
+    if has_name {
+        call.name_of(item)
+    } else {
+        call.id_of(item)
+    }
+}
+
+/// Where an item lives. One that names several containers was checked to name the one of the flags.
+fn container(call: &Call<'_>, item: &Value) -> Option<Container> {
+    let own = || call.containers_of(item).into_iter().next();
+    call.container().or_else(own)
+}
+
+fn row(call: &Call<'_>, item: &Value, result: &str, detail: Option<String>) -> Value {
+    json!({
+        "item": call.name_of(item).or_else(|| call.id_of(item)),
+        "result": result,
+        "detail": detail,
+    })
+}
+
+fn refuse(why: &str) -> SendError {
+    this_one(Error::Operational(why.into()))
+}
+
+/// An error that says nothing about the other items.
+fn this_one(error: Error) -> SendError {
+    SendError {
+        is_general: false,
+        error,
+    }
+}

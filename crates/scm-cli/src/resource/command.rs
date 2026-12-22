@@ -1,0 +1,254 @@
+//! Makes the commands of a resource from its description.
+
+use clap::{Arg, ArgGroup, Command};
+
+use super::Spec;
+use super::api::{Offers, Paging};
+use super::describe::{ContainerKind, Field, Need};
+use crate::flags;
+
+/// The group of `--folder`, `--snippet` and `--device`, of which an item has one.
+const CONTAINER: &str = "container";
+
+/// Every flag that a resource can have besides those of its fields.
+pub(super) fn common_flags() -> Vec<Arg> {
+    let mut common = vec![
+        flags::file(),
+        flags::name(),
+        flags::search(),
+        flags::limit(),
+        flags::all(),
+        flags::offset(),
+        flags::cursor(),
+        flags::force(),
+        flags::dry_run(),
+        flags::to_file(),
+        flags::secret_output(),
+        flags::workspace(),
+        flags::folder(),
+        flags::snippet(),
+        flags::device(),
+        flags::region(),
+        flags::position(),
+    ];
+    common.extend(flags::global());
+    common
+}
+
+pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
+    let names = &spec.names;
+    let one = names.one;
+    let many = names.about.to_lowercase();
+    let is_singleton = spec.identity.is_none();
+    let verb = |name: &'static str, about: String, container: Need| {
+        scope(spec, Command::new(name).about(about), container)
+    };
+    // `Show the settings`, but `Show one address`.
+    let the = if is_singleton { "the" } else { "one" };
+    let on_item = |name, about| {
+        // An ID says enough, and only the user knows whether it is one.
+        let command = verb(name, about, Need::Optional);
+        if is_singleton {
+            command
+        } else {
+            command.arg(flags::item())
+        }
+    };
+    let mut commands = Vec::new();
+
+    if let Some(paging) = offers.list {
+        let list = verb("list", format!("List {many}"), Need::Required)
+            .visible_alias("ls")
+            .args(&spec.filters)
+            .args(name_pointer(spec).then(flags::name))
+            .args([
+                flags::search(),
+                flags::limit(),
+                flags::all().conflicts_with("limit"),
+            ]);
+        commands.push(match paging {
+            Paging::Offset { .. } => list.arg(flags::offset()),
+            Paging::Cursor { .. } => list.arg(flags::cursor()),
+            Paging::Whole | Paging::Number { .. } => list,
+        });
+    }
+    if offers.get || offers.list.is_some() {
+        commands.push(on_item("get", format!("Show {the} {one}")));
+    }
+    if offers.create {
+        let mut create = verb("create", format!("Create one {one}"), Need::Optional)
+            .args([flags::file(), flags::dry_run()]);
+        if name_pointer(spec) && !spec.has_name_field() {
+            create = create.arg(
+                flags::new_name()
+                    .required_unless_present("file")
+                    .conflicts_with("file"),
+            );
+        }
+        for field in &spec.fields {
+            create = create.args(field.flags().into_iter().map(|flag| {
+                let flag = flag.conflicts_with("file");
+                match (field.required, field.group) {
+                    // A group of flags is required together, below.
+                    (true, None) if field.flag_ids().len() == 1 => {
+                        flag.required_unless_present("file")
+                    }
+                    _ => flag,
+                }
+            }));
+        }
+        commands.push(secret_output(spec, groups(spec, create, true)));
+    }
+    if offers.update || offers.replace {
+        let about = format!("Change the given fields of {the} {one}");
+        let mut update = on_item("update", about).arg(flags::dry_run());
+        if spec
+            .identity
+            .is_some_and(|identity| identity.name.is_some() && !identity.has_fixed_name)
+        {
+            update = update.arg(flags::new_name());
+        }
+        let changing = spec.fields.iter().filter(|field| !field.only_on_create);
+        update = update.args(changing.flat_map(Field::flags));
+        commands.push(groups(spec, update, false));
+    }
+    if offers.replace {
+        let about = format!("Replace {the} {one} with a whole new definition");
+        commands
+            .push(on_item("replace", about).args([flags::file().required(true), flags::dry_run()]));
+    }
+    if offers.delete && !is_singleton {
+        commands.push(
+            on_item("delete", format!("Delete one {one}"))
+                .visible_alias("rm")
+                .args([flags::force(), flags::dry_run()]),
+        );
+    }
+    for (action, _) in &spec.actions {
+        // The item comes first, because an action has no other arguments than flags.
+        let action = scope(spec, secret_output(spec, action.clone()), Need::Optional);
+        commands.push(if is_singleton {
+            action
+        } else {
+            action.arg(flags::item())
+        });
+    }
+    if can_import(spec, offers) {
+        let (export, import) = if is_singleton {
+            (
+                format!("Write the {one} to a file"),
+                format!("Change the {one} as a file says"),
+            )
+        } else {
+            (
+                format!("Write {many} to a file; all of them unless one is named"),
+                if spec.shown_once("create").is_some() {
+                    format!("Update {many} from a file; new ones need `create`")
+                } else {
+                    format!("Create and update {many} from a file")
+                },
+            )
+        };
+        let mut command = verb("export", export, Need::Optional)
+            .args([flags::to_file(), flags::force()])
+            .after_help(
+                "The file is YAML, or JSON with `--output json`. Secrets are written \
+                 as `[redacted]`.",
+            );
+        if !is_singleton {
+            command = command.arg(flags::item().required(false));
+        }
+        commands.push(command);
+        commands.push(
+            verb("import", import, Need::Optional)
+                .args([flags::file().required(true), flags::dry_run()]),
+        );
+    }
+    Command::new(names.name)
+        .about(names.about)
+        .subcommand_required(true)
+        .subcommands(commands)
+}
+
+/// What is exported can be imported, or there is no `export` either.
+fn can_import(spec: &Spec, offers: Offers) -> bool {
+    let can_change = offers.update || offers.replace;
+    can_change && (spec.identity.is_none() || (offers.create && offers.list.is_some()))
+}
+
+/// Whether the items have a name.
+fn name_pointer(spec: &Spec) -> bool {
+    spec.identity
+        .is_some_and(|identity| identity.name_pointer().is_some())
+}
+
+/// Adds the flags that say where the command acts.
+fn scope(spec: &Spec, command: Command, container: Need) -> Command {
+    let command = command.args(&spec.scopes);
+    if spec.containers.is_empty() {
+        return command;
+    }
+    command
+        .args(spec.containers.iter().copied().map(ContainerKind::flag))
+        .group(
+            ArgGroup::new(CONTAINER)
+                .args(spec.containers.iter().map(|kind| kind.key()))
+                .required(container == Need::Required),
+        )
+}
+
+/// Adds `--secret-output` if the service shows a secret only in the answer to this command. A dry run
+/// has no answer.
+fn secret_output(spec: &Spec, command: Command) -> Command {
+    if spec.shown_once(command.get_name()).is_none() {
+        return command;
+    }
+    let flag = flags::secret_output();
+    let is_dry_run = |other: &Arg| other.get_id() == "dry-run";
+    let flag = if command.get_arguments().any(is_dry_run) {
+        flag.required_unless_present("dry-run")
+    } else {
+        flag.required(true)
+    };
+    command.arg(flag)
+}
+
+/// Lets only one flag of each group be used, and asks for one if the group is required.
+fn groups(spec: &Spec, command: Command, creating: bool) -> Command {
+    let mut command = command;
+    let mut done: Vec<&str> = Vec::new();
+    for group in spec.fields.iter().filter_map(|field| field.group) {
+        if done.contains(&group) {
+            continue;
+        }
+        done.push(group);
+        let members = spec
+            .fields
+            .iter()
+            .filter(|field| field.group == Some(group) && (creating || !field.only_on_create));
+        let ids: Vec<String> = members.clone().flat_map(Field::flag_ids).collect();
+        let mut args = ArgGroup::new(format!("one-of-{group}")).args(ids.clone());
+        if creating && members.clone().any(|field| field.required) {
+            // `--file` is one more way to say it.
+            args = args.arg("file").required(true);
+        }
+        if !ids.is_empty() {
+            command = command.group(args);
+        }
+    }
+    command
+}
+
+/// The flags of a container as they are typed, for a message.
+pub(super) fn container_flags(spec: &Spec) -> String {
+    let flags: Vec<String> = spec
+        .containers
+        .iter()
+        .map(|kind| format!("`--{}`", kind.key()))
+        .collect();
+    match flags.split_last() {
+        Some((last, [])) => last.clone(),
+        Some((last, rest)) => format!("{} or {last}", rest.join(", ")),
+        None => String::new(),
+    }
+}

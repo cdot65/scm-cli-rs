@@ -206,7 +206,14 @@ impl Checker<'_> {
                 || common.get_id() == name
                 || aliases.iter().any(|a| common.get_id() == *a)
         };
-        let Some(common) = self.common.iter().find(is) else {
+        // On these verbs, `--name` is the name that the item gets.
+        let new_name = flags::new_name();
+        let names_the_item = ["create", "update"].contains(&last_word(path));
+        let common = match self.common.iter().find(is) {
+            Some(common) if common.get_id() == "name" && names_the_item => Some(&new_name),
+            common => common,
+        };
+        let Some(common) = common else {
             return;
         };
         let common_name = common.get_id().to_string();
@@ -444,6 +451,10 @@ fn join(path: &str, name: &str) -> String {
 }
 
 /// Finds a command by its name only, not by an alias.
+fn last_word(path: &str) -> &str {
+    path.rsplit(' ').next().unwrap_or_default()
+}
+
 fn child<'a>(command: &'a Command, name: &str) -> Option<&'a Command> {
     command.get_subcommands().find(|c| c.get_name() == name)
 }
@@ -594,11 +605,14 @@ pub fn common_flags() -> Vec<Arg> {
         flags::cursor(),
         flags::force(),
         flags::dry_run(),
+        flags::to_file(),
+        flags::secret_output(),
         flags::workspace(),
         flags::folder(),
         flags::snippet(),
         flags::device(),
         flags::region(),
+        flags::position(),
     ];
     common.extend(flags::global());
     common
