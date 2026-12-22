@@ -330,7 +330,7 @@ impl<'a> Call<'a> {
             self.fit(Shape::Create, &mut body, &Value::Null)?;
         }
         // Not from the file, which may have the ID of the item that it was copied from.
-        let what = self.label(&body);
+        let what = self.planned("create", &body)?;
         if self.dry_run() {
             // A command that would fail for want of a tenant should say so now.
             self.tenant()?;
@@ -368,6 +368,7 @@ impl<'a> Call<'a> {
             Ok(created)
         })?;
         self.check_can_be_found(&created)?;
+        self.check_is_as_planned(&body, &created)?;
         self.output.status(&format!("created {what}"));
         self.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
         self.show(answer_or(&created, &body))
@@ -388,6 +389,29 @@ impl<'a> Call<'a> {
             "the service sent no ID for the {}",
             self.spec.names.one
         )))
+    }
+
+    /// The plan of `create` tells from the body what the item does. The service may have answered with
+    /// another item, such as one that was there already.
+    fn check_is_as_planned(&self, sent: &Value, created: &Value) -> Result<(), Error> {
+        if !self.spec.plans.iter().any(|(name, _)| *name == "create") {
+            return Ok(());
+        }
+        let is_same = |sent: &Value, got: &Value| match (sent.as_str(), got.as_str()) {
+            (Some(sent), Some(got)) if IdForm::Uuid.fits(sent) => sent.eq_ignore_ascii_case(got),
+            _ => sent == got,
+        };
+        let mut fields = sent.as_object().into_iter().flatten();
+        let other = fields.find(|(name, sent)| {
+            let got = created.get(name.as_str());
+            got.is_some_and(|got| !is_same(sent, got))
+        });
+        other.map_or(Ok(()), |(name, _)| {
+            Err(Error::may_have_acted(&format!(
+                "the service answered with {}, whose `{name}` is not what was sent",
+                self.label(created)
+            )))
+        })
     }
 
     fn update(&self) -> Result<(), Error> {
@@ -545,6 +569,15 @@ impl<'a> Call<'a> {
         })
     }
 
+    /// What `command` will do to `item`, after the name of the command.
+    fn planned(&self, command: &str, item: &Value) -> Result<String, Error> {
+        let mut plans = self.spec.plans.iter();
+        match plans.find(|(name, _)| *name == command) {
+            Some((_, plan)) => plan(item, self.matches),
+            None => Ok(self.label(item)),
+        }
+    }
+
     fn act(&self, action: &str) -> Result<(), Error> {
         let who = self.who(action)?;
         self.check_item()?;
@@ -569,14 +602,7 @@ impl<'a> Call<'a> {
             Ok(answer)
         };
         let words = action.replace('-', " ");
-        // What it will do, after the name of the action.
-        let plan = |item: &Value| {
-            let mut plans = self.spec.plans.iter();
-            match plans.find(|(name, _)| *name == action) {
-                Some((_, plan)) => plan(item, self.matches),
-                None => Ok(self.label(item)),
-            }
-        };
+        let plan = |item: &Value| self.planned(action, item);
         let is_dry = is_on("dry-run") == Some(true);
         let force = is_on("force");
         let (found, answer) = if is_dry || force.is_some() {

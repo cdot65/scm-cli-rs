@@ -702,6 +702,10 @@ fn passes() -> Resource<Client> {
         client.send_json::<JsonValue>(request, None).await
     })
     .updated_by_at("create", "/made_by")
+    .plan("create", |pass, _| {
+        let label = pass["label"].as_str().unwrap_or_default();
+        Ok(format!("the pass {label}, which opens every door"))
+    })
     .delete(async |client, found| {
         let label = found.item["label"].as_str().unwrap_or_default();
         let request = RawRequest::new(Method::DELETE, "/passes")

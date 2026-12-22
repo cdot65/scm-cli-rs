@@ -295,9 +295,12 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     );
     for (name, _) in &spec.plans {
         let mut actions = spec.actions.iter();
+        let is_create = *name == "create" && offers.create && !command::can_import(spec, offers);
         check(
-            actions.any(|(action, _)| action.get_name() == *name),
-            format!("there is a plan for `{name}`, which is not an action"),
+            is_create || actions.any(|(action, _)| action.get_name() == *name),
+            format!(
+                "there is a plan for `{name}`, which is no action and no `create` without `import`"
+            ),
         );
     }
     let shown_once: Vec<&str> = spec.shown_once.iter().map(|(name, _)| *name).collect();
@@ -759,6 +762,18 @@ mod tests {
         let resource = resource().plan("detahc", |_, _| Ok(String::new()));
         let problems = problems(&resource.spec, &resource.calls).join("; ");
         assert!(problems.contains("a plan for `detahc`"), "{problems}");
+    }
+
+    /// An `import` would create an item without it.
+    #[test]
+    fn a_plan_for_create_needs_a_create_without_import() {
+        let plan =
+            |resource: Resource<Client>| found(&resource.plan("create", |_, _| Ok(String::new())));
+        let new = || resource().create(async |_, body: Value| Ok(body));
+        assert_eq!(plan(new()), "");
+        assert!(plan(resource()).contains("a plan for `create`"));
+        let with_import = new().replace(async |_, _, body: Value| Ok(body));
+        assert!(plan(with_import).contains("a plan for `create`"));
     }
 
     #[test]

@@ -1,5 +1,7 @@
 //! `scm airs model-security`: one module for each resource.
 
+mod artifact_overrides;
+mod artifacts;
 mod groups;
 mod rule_instances;
 mod rules;
@@ -35,6 +37,11 @@ fn help(world: &World, words: &str) -> String {
 
 fn uuid(number: usize) -> String {
     format!("7c0d0000-0000-4000-8000-{number:012}")
+}
+
+/// A SHA-256 fingerprint.
+fn print(number: usize) -> String {
+    format!("{number:064x}")
 }
 
 /// A request for a page of the list at `path`.

@@ -1,13 +1,13 @@
 ---
 title: AI model security
-description: How to scan models with Prisma AIRS AI model security, manage its security groups and their rules, and list the rules for models and skills.
+description: How to scan models with Prisma AIRS AI model security, manage its security groups and their rules, list the rules for models and skills, and let a skill pass that was found bad.
 ---
 
 # AI model security
 
-`scm airs model-security` is for the part of Prisma AIRS that checks AI models before you use them. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
+`scm airs model-security` is for the part of Prisma AIRS that checks AI models and skills of agents before you use them. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security groups, their rule instances, rules and scans work yet. Labels, models and the rest are planned: until then, any other command of `scm airs model-security` is unknown.
+Only security groups, their rule instances, rules, scans, artifacts and artifact overrides work yet. Labels, models and the rest are planned: until then, any other command of `scm airs model-security` is unknown.
 
 :::note[Not tried with a real tenant yet]
 
@@ -15,7 +15,7 @@ These commands use the `apps` endpoint of the tenant. The published API names an
 
 :::
 
-AI model security has supply chain groups of its own, which are still to come. They have nothing to do with `scm airs supplychain`, which is for the skills of agents.
+AI model security has supply chain groups of its own, which are still to come. They have nothing to do with `scm airs supplychain`, which is another product with scans of its own. Both products deal with skills, but what you see here are only the scans of AI model security.
 
 ## Rules
 
@@ -186,3 +186,57 @@ scm airs model-security scan-files list --scan-id <scan-id> --recursive
 - `scan-evaluations` are the results of the rules, and `scan-violations` what was found in which file. `get <id>` shows one with its details, such as what to do about it.
 - `scan-files list` shows only what is directly in the top directory of the model, or in the one that `--path` names. `--recursive` also shows what is below.
 - If the scan has not finished or has failed, a message says that the list may not have everything. An empty list then does not mean that the model is fine.
+
+## Artifacts
+
+An artifact is a skill of an agent that AI model security has scanned.
+
+```sh
+scm airs model-security artifacts list
+scm airs model-security artifacts list --outcome BLOCKED --outcome ERROR
+scm airs model-security artifacts list --fingerprint <sha256>
+scm airs model-security artifacts get <name>
+```
+
+- What you see is about the latest version: its outcome, when it was scanned, where it came from, and its fingerprint. Each version has a fingerprint of its own: if anything in the skill changes, it is another one.
+- `--fingerprint` also finds an artifact by an older version. `--outcome`, `--source-type` and `--channel` can be repeated.
+- `--start` and `--end` are a window of time, as in [scans](#find-scans). The service does not say which time of an artifact it compares.
+- `ALLOWED` need not mean that nothing was found: an override can be the reason.
+- For a long list, the service may stop counting. `scm` then goes on until nothing more comes, so `--all` still shows everything.
+- If you get HTTP 404, or `scm` says that there is no artifact with an ID that is right, scanning of skills may not be enabled for your tenant.
+
+## Let a skill pass
+
+An artifact override lets one version of a skill pass, whatever its scans find. Create one only after somebody has looked at the skill:
+
+```sh
+scm airs model-security artifacts get tide-table
+scm airs model-security artifact-overrides create --artifact-name tide-table --fingerprint <sha256> \
+  --trusted-by pilot@harbour.example --reason "Read line by line" --dry-run
+```
+
+:::warning[What an override allows]
+
+- It allows the version with this fingerprint, and no other version of the skill.
+- It cannot be limited to one supply chain group. Take it to count in all of them.
+- It has no end. It counts until you delete it.
+- `scm` does not check that the fingerprint is that of the skill you name. `artifacts list --fingerprint <sha256>` shows whose it is.
+
+:::
+
+The dry run and the command itself repeat this with the name and the fingerprint. `create` does not ask, so use `--dry-run` first. If the service answers with an override that is not as you asked, such as one that was there already, `create` fails and names it.
+
+- `--fingerprint` takes the 64 characters as `artifacts get` shows them, in lower case. There is no way to allow every version.
+- `--trusted-by` is who decided, such as an email address.
+- `--original-scan-id` names the scan that led to the decision. Do not count on it to limit the override.
+- `--file` takes the same as fields: `artifact_name`, `fingerprint`, `trusted_by`, `reason` and `original_scan_uuid`. A field that the service does not know, such as an end, is refused.
+
+```sh
+scm airs model-security artifact-overrides list
+scm airs model-security artifact-overrides list --artifact-name tide
+scm airs model-security artifact-overrides list --trusted-by pilot@harbour.example
+scm airs model-security artifact-overrides get <id>
+scm airs model-security artifact-overrides delete <id>
+```
+
+An override cannot be changed: delete it and create another one. `get` and `delete` take only its ID, because the name is that of the skill, and each version can have an override. If the same version has another override, `delete` names it afterwards: the version passes until that one is deleted too.

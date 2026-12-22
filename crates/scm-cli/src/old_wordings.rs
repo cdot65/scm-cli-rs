@@ -269,9 +269,26 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         flag: "--config",
         new: "airs model-security rule-instances update --file",
     },
+    MovedFlag {
+        old: &["model-security", "artifact-overrides", "list"],
+        flag: "--query",
+        new: "airs model-security artifact-overrides list --search",
+    },
+    MovedFlag {
+        old: NEW_OVERRIDE,
+        flag: "--config",
+        new: "airs model-security artifact-overrides create --file",
+    },
+    MovedFlag {
+        old: NEW_OVERRIDE,
+        flag: "--original-scan-uuid",
+        new: "airs model-security artifact-overrides create --original-scan-id",
+    },
 ];
 
 const SCAN: &[&str] = &["runtime", "scan"];
+
+const NEW_OVERRIDE: &[&str] = &["model-security", "artifact-overrides", "create"];
 
 const EVAL: &[&str] = &["runtime", "topics", "eval"];
 
@@ -298,7 +315,33 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
         reason: MCP_SERVICE,
         instead: &[],
     },
+    DroppedFlag {
+        old: &["model-security", "artifacts", "list"],
+        flag: "--artifact-type",
+        reason: ONLY_SKILLS,
+        instead: &[],
+    },
+    DroppedFlag {
+        old: &["model-security", "artifact-overrides", "list"],
+        flag: "--artifact-type",
+        reason: ONLY_SKILLS,
+        instead: &[],
+    },
+    DroppedFlag {
+        old: NEW_OVERRIDE,
+        flag: "--artifact-type",
+        reason: ONLY_SKILLS,
+        instead: &[],
+    },
+    DroppedFlag {
+        old: NEW_OVERRIDE,
+        flag: "--decision",
+        reason: "an override can only allow",
+        instead: &[],
+    },
 ];
+
+const ONLY_SKILLS: &str = "the service knows no artifacts but skills, so scm asks for those";
 
 /// An old command that has no new form.
 struct Dropped {

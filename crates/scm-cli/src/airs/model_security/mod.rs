@@ -1,5 +1,7 @@
 //! `scm airs model-security`: AI model security (DESIGN section 6). Each resource has a file of its own.
 
+mod artifact_overrides;
+mod artifacts;
 mod groups;
 mod rule_instances;
 mod rules;
@@ -43,6 +45,8 @@ pub(super) fn area() -> Area {
     .resource(groups::groups())
     .resource(rule_instances::rule_instances())
     .resource(rules::rules())
+    .resource(artifacts::artifacts())
+    .resource(artifact_overrides::artifact_overrides())
     .resource(scans::scans())
     .resource(scan_evaluations::scan_evaluations())
     .resource(scan_violations::scan_violations())

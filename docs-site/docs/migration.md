@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `scans`, `scan-evaluations`, `scan-violations` and `scan-files`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `artifacts`, `artifact-overrides`, `scans`, `scan-evaluations`, `scan-violations` and `scan-files`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -60,6 +60,8 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs model-security scans list`, `get`, `create` | The same, with [other flags](#ai-model-security) |
 | `airs model-security scans evaluations`, `violations`, `files` | `scm airs model-security scan-evaluations`, `scan-violations`, `scan-files` with `list --scan-id <ID>` |
 | `airs model-security scans evaluation`, `violation` | `scm airs model-security scan-evaluations get <ID>`, `scan-violations get <ID>` |
+| `airs model-security artifacts list`, `get` | The same, with [other flags](#ai-model-security) |
+| `airs model-security artifact-overrides list`, `get`, `create`, `delete` | The same, with [other flags](#ai-model-security) |
 | The rest of `airs model-security` | Still to come: an unknown command for now |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
@@ -193,9 +195,15 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `rule-instances list --security-rule-uuid <id>` | `rule-instances list --rule-id <id>` |
 | `rule-instances update <group> <id> --config <path>` | `rule-instances update <id> --group <group> --file <path>`. Lists that the file does not name stay as they are |
 | `rules list`, which showed the rules for models | `rules list` also shows those for skills. `--artifact-type MODEL` leaves them out |
+| `artifacts` with an ID | The same, also by name |
+| `artifacts` and `artifact-overrides` with `--artifact-type` | None: the service knows only skills |
+| `artifact-overrides create --decision ALLOW` | None: an override can only allow |
+| `artifact-overrides create --config <path>` | `artifact-overrides create --file <path>` |
+| `artifact-overrides create --original-scan-uuid <id>` | `artifact-overrides create --original-scan-id <id>` |
+| `artifact-overrides list --query <text>` | `artifact-overrides list --search <text>`, or `--artifact-name` or `--trusted-by` |
 | `rules list --offset <n>` | None. `--all` or a higher `--limit` shows the rest |
 | `--search <text>`, which the service applied | `--search <text>`, which `scm` applies to the columns of the table |
-| `--sort-field`, `--sort-dir` | None |
+| `--sort-field`, `--sort-dir`, `--sort-order` | None |
 | `scans create --config <path>` | `scans create --file <path>`, or a flag for each field |
 | `scans list` with a filter | The same filter, with a flag of its own for [each](model-security.md#find-scans). One with several values is repeated |
 | `scans list --scan-origin <origin>` | None. `scans list --all --output json` has `scan_origin` for each scan, to filter yourself |

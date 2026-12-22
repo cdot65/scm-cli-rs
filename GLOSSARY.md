@@ -84,7 +84,7 @@ _Avoid_: Threat report, scan log
 
 **Channel**:
 A connection of the network broker, through which AI Red Teaming reaches an application that is not open to the internet. A client in the customer's network keeps it open.
-_Avoid_: Network channel
+_Avoid_: Network channel. Only the flag `--channel` of `artifacts` means another thing, how a scan was started, because the service calls it so.
 
 **Model security rule**:
 A check of AI Model Security for models or for skills. The vendor makes it, and a security group says what happens if it fails.
@@ -101,6 +101,14 @@ _Avoid_: Rule configuration (which is what `create` takes for a new group), rule
 **Model scan**:
 A check of one model by AI Model Security, with the rules of a security group. Its outcome is `ALLOWED`, `BLOCKED` or `ERROR`, and `PENDING` until it has one.
 _Avoid_: Verdict (which is what the scanner decides), job
+
+**Artifact**:
+A skill of an agent that AI Model Security has scanned. The service has room for other types, but knows none. It has a fingerprint for each version.
+_Avoid_: Package, model (which has scans of its own)
+
+**Artifact override**:
+What lets one version of an artifact pass, whatever its scans find. A person decides it, and it is for exactly one fingerprint.
+_Avoid_: Exception, exemption, allow list, trusted artifact
 
 **AIRS shortcut**:
 The `airs` command, which is the `airs` product domain entered directly, without naming the domain. It also reaches a few other parts of `scm` that AIRS users rely on, which still belong to `scm`.

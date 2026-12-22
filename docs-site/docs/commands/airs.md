@@ -1650,13 +1650,15 @@ AI model security; its supply chain groups are no part of `supplychain`
 Usage: scm airs model-security [OPTIONS] <COMMAND>
 
 Commands:
-  groups            Security groups, each with the rules for models from one source
-  rule-instances    Rule instances, each with the settings of one rule in a security group
-  rules             Rules for models and for skills, which the vendor makes
-  scans             Scans of models, which can be billed
-  scan-evaluations  What each rule said in a scan of a model
-  scan-violations   What a scan found in a model that breaks a rule
-  scan-files        Files and directories of a scanned model
+  groups              Security groups, each with the rules for models from one source
+  rule-instances      Rule instances, each with the settings of one rule in a security group
+  rules               Rules for models and for skills, which the vendor makes
+  artifacts           Skills that were scanned, each with the outcome for its latest version
+  artifact-overrides  Artifact overrides, each of which allows one version of a skill whatever its scans find
+  scans               Scans of models, which can be billed
+  scan-evaluations    What each rule said in a scan of a model
+  scan-violations     What a scan found in a model that breaks a rule
+  scan-files          Files and directories of a scanned model
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1932,6 +1934,176 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security artifacts`
+
+```text
+Skills that were scanned, each with the outcome for its latest version
+
+Usage: scm airs model-security artifacts [OPTIONS] <COMMAND>
+
+Commands:
+  list  List skills that were scanned, each with the outcome for its latest version [alias: ls]
+  get   Show one artifact
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security artifacts list`
+
+```text
+List skills that were scanned, each with the outcome for its latest version
+
+Usage: scm airs model-security artifacts list [OPTIONS]
+
+Options:
+      --fingerprint <SHA256>  Show only the artifact that has a version with this fingerprint, also an old one
+      --outcome <OUTCOME>     Show only artifacts whose latest version has this outcome; can be repeated [possible values: ALLOWED, BLOCKED, ERROR]
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                 Print only data and errors, not status messages
+      --source-type <SOURCE>  Show only artifacts whose latest version is from this source; can be repeated [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
+      --channel <CHANNEL>     Show only artifacts whose latest version was scanned this way; can be repeated [possible values: UI, SDK, CI_CD, API]
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --start <TIME>          Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --tenant <NAME>         Use this registered tenant for this command
+      --end <TIME>            Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --name <NAME>           Show only items with exactly this name
+      --search <TEXT>         Show only items that partly match this text
+      --limit <N>             Show at most this many items in total [default: 100]
+      --all                   Show every item, however many there are
+      --offset <N>            Skip this many items first
+  -h, --help                  Print help
+```
+
+## `scm airs model-security artifacts get`
+
+```text
+Show one artifact
+
+Usage: scm airs model-security artifacts get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security artifact-overrides`
+
+```text
+Artifact overrides, each of which allows one version of a skill whatever its scans find
+
+Usage: scm airs model-security artifact-overrides [OPTIONS] <COMMAND>
+
+Commands:
+  list    List artifact overrides, each of which allows one version of a skill whatever its scans find [alias: ls]
+  get     Show one artifact override
+  create  Create one artifact override
+  delete  Delete one artifact override [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security artifact-overrides list`
+
+```text
+List artifact overrides, each of which allows one version of a skill whatever its scans find
+
+Usage: scm airs model-security artifact-overrides list [OPTIONS]
+
+Options:
+      --fingerprint <SHA256>  Show only overrides for the version with this fingerprint
+      --artifact-name <TEXT>  Show only overrides for skills with this in their name, in any case
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                 Print only data and errors, not status messages
+      --trusted-by <TEXT>     Show only overrides with this in who trusted the skill, in any case
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --search <TEXT>         Show only items that partly match this text
+      --limit <N>             Show at most this many items in total [default: 100]
+      --tenant <NAME>         Use this registered tenant for this command
+      --all                   Show every item, however many there are
+      --offset <N>            Skip this many items first
+  -h, --help                  Print help
+```
+
+## `scm airs model-security artifact-overrides get`
+
+```text
+Show one artifact override
+
+Usage: scm airs model-security artifact-overrides get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security artifact-overrides create`
+
+```text
+Create one artifact override
+
+Usage: scm airs model-security artifact-overrides create [OPTIONS]
+
+Options:
+      --file <PATH>              Read the input from this file, or from standard input with `-`
+      --dry-run                  Show what would change without changing anything
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --artifact-name <TEXT>     The name of the skill
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --fingerprint <TEXT>       The SHA-256 fingerprint of the version to allow, which `artifacts get` shows
+      --tenant <NAME>            Use this registered tenant for this command
+      --trusted-by <TEXT>        Who decided to trust it, such as an email address
+      --reason <TEXT>            Why it is trusted
+      --original-scan-id <TEXT>  The scan that led to the decision; do not count on it to limit the override
+  -h, --help                     Print help
+
+An override allows the skill with this fingerprint, whatever its scans find. It is for only this version, because each has a fingerprint of its own. It cannot be limited to a group or a time, so take it to count in every supply chain group until you delete the override. scm does not check that the fingerprint is that of the named skill: `artifacts list --fingerprint` shows whose it is.
+
+An override cannot be changed.
+```
+
+## `scm airs model-security artifact-overrides delete`
+
+```text
+Delete one artifact override
+
+Usage: scm airs model-security artifact-overrides delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path

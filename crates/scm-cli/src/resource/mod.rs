@@ -149,7 +149,7 @@ struct Spec {
     /// What to know of an item before its parts are listed.
     parent_note: Option<fn(&Value) -> Option<&'static str>>,
     prepare: Option<Prepare>,
-    /// What an action will do, by its name.
+    /// What an action or `create` will do, by its name.
     plans: Vec<(&'static str, Plan)>,
 }
 
@@ -966,6 +966,10 @@ impl<C: 'static, K: Key> Resource<C, K> {
     /// Says what an [`action`](Self::action) will do to the item, or why it cannot, before it asks, stops for
     /// `--dry-run` or calls. The text follows the name of the action, as in `unbind the workspace 7 from
     /// the scope lab`. Without a plan it is only the item.
+    ///
+    /// For `create` it gets the body of the request, and the text also says what was created. That is for items
+    /// that do more than their name says, such as one that lets something through, and that have no `import`.
+    /// If the answer has another value for something that was sent, the item is not said to be created.
     #[must_use]
     pub fn plan(
         mut self,

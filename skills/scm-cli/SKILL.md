@@ -1,11 +1,11 @@
 ---
 name: scm-cli
-description: Status, commands and safety rules of scm, the Rust command line for Strata Cloud Manager of the scm-cli-rs repository. Only these work, scm tenant, which saves tenant credentials on this machine, the workflow that copies them from prisma-airs-cli, scm doctor, scm iam, for roles, service accounts, access policies and scopes, scm airs workspaces and scm airs gateway workspaces, for AIRS workspaces, a part of scm airs runtime, for security profiles, custom topics, API keys, customer apps, deployment profiles, exception patterns, scans, and scanned applications and sessions, a part of scm airs redteam, for channels, and a part of scm airs model-security, for security groups and scans. Use when the user asks to run or install scm-cli, register, switch, copy or check tenants, or manage identity and access, AIRS workspaces, runtime or model security or red team channels with it, or scan a prompt, response or model, or find an earlier scan, or see what applications used or a session scanned, or asks what it can do.
+description: Status, commands and safety rules of scm, the Rust command line for Strata Cloud Manager of the scm-cli-rs repository. Only these work, scm tenant, which saves tenant credentials on this machine, the workflow that copies them from prisma-airs-cli, scm doctor, scm iam, for roles, service accounts, access policies and scopes, scm airs workspaces and scm airs gateway workspaces, for AIRS workspaces, a part of scm airs runtime, for security profiles, custom topics, API keys, customer apps, deployment profiles, exception patterns, scans, and scanned applications and sessions, a part of scm airs redteam, for channels, and a part of scm airs model-security, for groups, scans and overrides. Use when the user asks to run or install scm-cli, register, switch, copy or check tenants, or manage identity and access, AIRS workspaces, runtime or model security or red team channels with it, or scan a prompt, response or model, or find an earlier scan, or see what applications used or a session scanned, or asks what it can do.
 ---
 
 # scm-cli
 
-**The CLI is under construction.** Today `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `customer-apps`, `applications`, `sessions`, `deployment-profiles`, `exception-patterns`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `scans`, `scan-evaluations`, `scan-violations` and `scan-files`, `scm tenant`, `scm doctor`, `scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2: a domain or a part of one says it is not available yet, the rest of `scm airs gateway`, `scm airs model-security`, `scm airs redteam` and `scm airs runtime` is an unknown command, and a prisma-airs-cli wording gets its new form, or the reason why there is none.
+**The CLI is under construction.** Today `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `customer-apps`, `applications`, `sessions`, `deployment-profiles`, `exception-patterns`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `artifacts`, `artifact-overrides`, `scans`, `scan-evaluations`, `scan-violations` and `scan-files`, `scm tenant`, `scm doctor`, `scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2: a domain or a part of one says it is not available yet, the rest of `scm airs gateway`, `scm airs model-security`, `scm airs redteam` and `scm airs runtime` is an unknown command, and a prisma-airs-cli wording gets its new form, or the reason why there is none.
 
 ## Registered tenants
 
@@ -41,9 +41,7 @@ scm workflows migrate-to-scm-cli --dry-run --output json   # show the user, then
 
 ## Check a tenant
 
-`scm doctor --output json` prints `name`, `status` (`ok`, `failed`, `skipped`) and `detail` for each
-check, also when it exits 1. Fix the first `failed` one; a `skipped` one was not tried. It signs in
-and reads once, and changes nothing. Add `--tenant <name>` for a tenant that is not selected.
+`scm doctor --output json` prints `name`, `status` (`ok`, `failed`, `skipped`) and `detail` for each check, also when it exits 1. Fix the first `failed` one; a `skipped` one was not tried. It signs in and reads once, and changes nothing. Add `--tenant <name>` for a tenant that is not selected.
 
 ## Identity and access, AIRS workspaces, runtime security, red team channels, model security
 
@@ -75,15 +73,14 @@ scm airs runtime customer-apps update <app> --environment <text> --updated-by <e
 - `scm airs redteam channels` has `list`, `get`, `create`, `update`, `export`, `import` and `show-stats`, for the default workspace only. Nothing can delete a channel. `categories list` and `languages list` only show what red team scans can use; no command starts such a scan yet.
 - `scm airs model-security groups` has `list`, `get`, `create`, `update` and `delete`. `create --file` can set its rules, as `rule_configurations`. `rule-instances list --group <group>` shows them, and `rule-instances update <id> --group <group>` changes one, with `--state`, or with `--file` for `field_values`: a list in the file replaces that list, and others stay. `delete` only requests the deletion, so never say that the group is gone. `rules list` shows the rules and their IDs.
 - In `scm airs model-security`, `scans create --file <path>`, or `--model-uri` with `--group-id`, starts a scan that can be billed: use `--dry-run` first, and go on only if the user agrees. Never put a URI with a password or a signed query in a flag. If the error says that the service may have acted, look with `scans list` and never start it again by yourself. Read `eval_outcome` with `scans get`: only `ALLOWED` means allowed, and `PENDING` means that it is not done. `scan-violations`, `scan-evaluations` and `scan-files` have `list --scan-id <id>`; read their messages, because an empty list of a scan that is not done or failed means nothing. A count that is null or missing is unknown, not 0.
-- HTTP 403 or 404 from `redteam` or `model-security` may mean that `scm` asks the wrong host, not that a role is missing: tell the user both.
+- `scm airs model-security artifacts list` shows scanned skills. `artifact-overrides create --artifact-name <name> --fingerprint <sha256> --trusted-by <email>` lets a skill pass whatever its scans find, in every group and until the override is deleted. Only the user can decide that, and says who trusts it: take the fingerprint from `artifacts get`, show the user the message of `--dry-run`, and go on only if they agree. Never do it to get rid of a `BLOCKED`. After `delete`, read whether another override still allows the same version. If `create` fails, look with `artifact-overrides list --fingerprint <sha256>` before you repeat it.
+- HTTP 403 or 404 from `redteam` or `model-security` may mean that `scm` asks the wrong host, not that a role is missing: tell the user both. For `artifacts`, a 404 may also mean that scanning of skills is not enabled for the tenant.
 
 ## What to do
 
 - scm does not manage tenants (TSGs) in the cloud: no command lists, creates, changes or deletes one.
 - For any other task, tell the user that scm-cli cannot do it yet. Do not make up a command, or present a planned one as working.
-- Check which program `scm` is before running it: prisma-airs-cli and the Python `pan-scm-cli` also
-  install a command with that name. `command -v scm` shows where it is, and `scm --version` of this CLI
-  prints a bare version number that starts with `0.`.
+- Check which program `scm` is before running it: prisma-airs-cli and the Python `pan-scm-cli` also install a command with that name. `command -v scm` shows where it is, and `scm --version` of this CLI prints a bare version number that starts with `0.`.
 - Do not use `airs` to reach this CLI: an `airs` on the machine is most likely prisma-airs-cli. There are no packages of this one. In a checkout of the repository, with Rust 1.89 or newer, run `cargo build --release`, then `target/release/scm --version`.
 - `scm --help` marks the domains that are not available yet. A new form named in an error may not work yet either.
 - For planned behaviour, read `docs/DESIGN.md` in the repository, and say that it is a plan.

@@ -128,3 +128,22 @@ fn an_item_without_a_name_is_not_deleted_by_name() {
         world.done();
     }
 }
+
+/// What a new item does is more than its name, so a plan says it before and after.
+#[test]
+fn a_new_item_says_what_it_will_do() {
+    let world = World::new(1);
+    let words = args(PASS, &["create", "--name", "north"]);
+    let dry = world.run(&[&words[..], &["--dry-run"]].concat());
+    let expected = "dry run: would create the pass north, which opens every door; nothing changed";
+    assert!(
+        dry.stderr_text().contains(expected),
+        "{}",
+        dry.stderr_text()
+    );
+    world.expect(Expect::post("/passes").any_body(), 200, pass("7", "north"));
+    let made = world.run(&words).stderr_text().into_owned();
+    let expected = "created the pass north, which opens every door";
+    assert!(made.contains(expected), "{made}");
+    world.done();
+}

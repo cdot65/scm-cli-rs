@@ -137,7 +137,7 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 **Would mislead**
 
 8. **Deletes are soft.** After a 204, a group can still be read by UUID, for a time even as `ACTIVE` (old CLI), with `is_tombstone: true` later (`gen:4366`). `delete` must say "deletion requested" or confirm by 404 or tombstone. `get <uuid>` must point out a tombstone.
-9. **Totals can be caps.** `count_capped: true` means that `total_items` is a ceiling: scans (`ms/scans.rs:160-168`), artifact scans (`ms/artifact_scans.rs:142`), artifacts (`ms/artifacts.rs:124`). Done in #86 for scans: return `More::AtLeast` then, which also notices a list that ends before the cap. When the total is null, return `More::AtLeast(None)`, so that a total of a later page is not taken for the real one.
+9. **Totals can be caps.** `count_capped: true` means that `total_items` is a ceiling: scans (`ms/scans.rs:160-168`), artifact scans (`ms/artifact_scans.rs:142`), artifacts (`ms/artifacts.rs:124`). Done in #86 for scans and in #90 for artifacts: return `More::AtLeast` then, which also notices a list that ends before the cap. When the total is null, return `More::AtLeast(None)`, so that a total of a later page is not taken for the real one.
 10. **Invented zeros.** The SDK fills missing evaluation counts with 0 (`gen:2038`), so "0 rules failed" can be made up. Pass `RequestOptions::without_response_defaults()` (`config.rs:406`) in every scan and model version call. `connection::without_response_defaults` does.
 11. **SKILL rules are hidden by default.** `rules` and `custom-rules` read `MODEL` only unless `artifact_type` is given (`spec`). Read both types, or say so in the help. Custom rules also hide archived ones by default.
 12. **Batches.** Model Security artifact scans leave a batch's parent out of the list (`spec`). AgentGuard lists parents **and** children, so a sum counts twice (old CLI). The two are opposites.
@@ -235,7 +235,7 @@ Each includes its registry entries, `old_wordings` rows, docs page, skill text a
 6. **Scan labels.** Three actions and two lists. Needs 5.
 7. **`models`, `model-versions`, `model-version-files`.** Needs 1.
 8. **`supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`.** Needs 1 and 2.
-9. **`artifacts` and `artifact-overrides`.** Needs 1.
+9. **Done in #90: `artifacts` and `artifact-overrides`.** Needs 1.
 10. **`artifact-scans`** with evaluations, violations, `lookup` and `upload-url`. Needs 1 and 2.
 11. **`pypi-auth`.** Needs 2.
 12. **`install`.** Needs 11.
@@ -254,6 +254,7 @@ Before a release, check against a real tenant, with the user's agreement: what P
 - Whether the service ever leaves out `editable_fields`, `constant_values` or `default_values` of a rule. The SDK shows them as empty then, also with `without_response_defaults`.
 - What a member-group `UPDATE` operation does.
 - Whether any supply-chain call of Model Security behaves live as specified.
+- Of an artifact override: whether it counts in every supply chain group, whether the name has to match beside the fingerprint, what `original_scan_uuid` does, and whether a second one for the same version is refused, or answered with the first (#90). The spec says nothing on these.
 - Whether AgentGuard sends other null fields that the SDK requires.
 - What `total_items` is when `count_capped` is true. The SDK's documents say that it is incomplete, the vendor's nothing.
 - Whether the service takes a filter for the `result` of a scanned file, and which language `labels_query` has.

@@ -49,7 +49,7 @@ pub(super) fn refuse_others(body: &Value, taken: &[&str], one: &str) -> Result<(
     let other = fields.find(|field| !taken.contains(&field.as_str()));
     other.map_or(Ok(()), |field| {
         Err(Error::Operational(format!(
-            "the service does not take the field `{field}` of a {one}"
+            "the service does not take the field `{field}` in the {one}"
         )))
     })
 }
