@@ -60,7 +60,7 @@ pub(super) async fn find(
     }
     let [workspace] = found.as_slice() else {
         return Err(if !found.is_empty() {
-            several(found.iter().map(|item| gateway.label(item)))
+            several("an ID", found.iter().map(|item| gateway.label(item)))
         } else if is_uuid {
             Error::Operational(format!(
                 "the AI Gateway lists no workspace with that ID; {ONLY_ACTIVE}"

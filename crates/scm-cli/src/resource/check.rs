@@ -57,6 +57,18 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         spec.filters.is_empty() || offers.list.is_some(),
         "its filters need a `list` call".into(),
     );
+    let mut days = spec.days.iter();
+    check(
+        days.all(|flag| flag.get_id() == "days" && offers.list.is_some()),
+        "its window needs a `list` call and the flag from `flags::days`".into(),
+    );
+    let apart = spec.identity.map_or(&[][..], |id| id.told_apart_by);
+    check(
+        apart.iter().all(|pointer| pointer.starts_with('/')) && (apart.is_empty() || !offers.get),
+        "an ID that several items can have needs JSON Pointers to tell them apart, and no `get` call by the \
+         ID alone"
+            .into(),
+    );
     let parent = spec.parent.as_deref();
     let parent_flag = parent.map(|parent| parent.flag);
     if let Some(flag) = parent_flag {
@@ -871,6 +883,30 @@ mod tests {
         }
         let no_list = unlisted(Identity::name("/name")).filters([flag("a")]);
         assert!(found(&no_list).contains("need a `list` call"));
+    }
+
+    #[test]
+    fn a_window_is_the_common_flag_of_a_list() {
+        let days = || crate::flags::any_days("1");
+        assert_eq!(found(&resource().days(days())), "");
+        let own = Arg::new("hours").long("hours");
+        assert!(found(&resource().days(own)).contains("from `flags::days`"));
+        let no_list = unlisted(Identity::name("/name")).days(days());
+        assert!(found(&no_list).contains("its window needs a `list` call"));
+    }
+
+    #[test]
+    fn an_id_that_is_not_enough_needs_no_call_that_takes_only_the_id() {
+        let mistakes = |resource: Resource<Client>, by: &'static [&'static str]| {
+            let mut resource = resource;
+            let id = Identity::id(IdForm::Any, "/id").named("/name");
+            resource.spec.identity = Some(id.told_apart_by(by));
+            found(&resource)
+        };
+        assert_eq!(mistakes(resource(), &["/name"]), "");
+        assert!(mistakes(resource(), &["name"]).contains("needs JSON Pointers"));
+        let with_get = resource().get(async |_, _| Ok(Value::Null));
+        assert!(mistakes(with_get, &["/name"]).contains("no `get` call"));
     }
 
     #[test]

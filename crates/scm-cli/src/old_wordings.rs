@@ -62,6 +62,34 @@ const MOVED: &[Moved] = &[
         new: &["airs runtime profiles import"],
     },
     Moved {
+        old: &["runtime", "dashboard"],
+        new: &["airs runtime applications"],
+    },
+    Moved {
+        old: &["runtime", "dashboard", "applications"],
+        new: &["airs runtime applications list"],
+    },
+    Moved {
+        old: &["runtime", "dashboard", "application"],
+        new: &["airs runtime applications get"],
+    },
+    Moved {
+        old: &["runtime", "dashboard", "application-violations"],
+        new: &["airs runtime applications violations"],
+    },
+    Moved {
+        old: &["runtime", "dashboard", "top-applications"],
+        new: &["airs runtime applications ranking"],
+    },
+    Moved {
+        old: &["runtime", "dashboard", "violations-trend"],
+        new: &["airs runtime applications trend"],
+    },
+    Moved {
+        old: &["runtime", "dashboard", "apps-list"],
+        new: &["airs runtime applications list"],
+    },
+    Moved {
         old: &["scopes"],
         new: &["iam scopes"],
     },

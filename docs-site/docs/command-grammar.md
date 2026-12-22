@@ -7,7 +7,7 @@ description: The one grammar of every scm command.
 
 :::note[Mostly planned]
 
-Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`profiles`, `topics`, `api-keys`, `customer-apps`, `deployment-profiles` and `exception-patterns` of `scm airs runtime`](runtime.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
+Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles` and `exception-patterns` of `scm airs runtime`](runtime.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
 
 :::
 
@@ -38,6 +38,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 | `--search` | Filter a list by partial match |
 | `--limit N` | Return at most N items in total (100 unless given) |
 | `--all` | Return everything |
+| `--days N` | Look back this many days. Each command takes other numbers and has its own default, and its help says which |
 | `--to-file <path>` | Export to this file instead of standard output |
 | `--secret-output <path>` | Write a secret that the service makes and shows only once to this new file; commands that get one require it |
 | `--updated-by <who>` | Tell the service who makes the change, where it asks; the client ID of the tenant unless given |

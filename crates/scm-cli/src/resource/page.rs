@@ -21,6 +21,8 @@ pub(super) struct Want<'a> {
     /// What was typed after `list` or an action that lists, for the API's own filters. Only those give it:
     /// whatever else reads a list must see every item.
     pub(super) typed: Option<&'a ArgMatches>,
+    /// The window to list, or nothing for the longest.
+    pub(super) days: Option<u32>,
     /// Where to start.
     pub(super) offset: u64,
     pub(super) cursor: Option<String>,
@@ -37,6 +39,7 @@ impl Want<'_> {
             container,
             name: None,
             typed: None,
+            days: None,
             offset: 0,
             cursor: None,
             limit: None,
@@ -56,9 +59,27 @@ pub(super) struct Listed {
 /// Where to look to tell items apart.
 #[derive(Clone, Copy)]
 pub(super) enum Key {
-    Id(&'static str),
+    /// The second is what tells items with the same ID apart.
+    Id(&'static str, &'static [&'static str]),
     /// Items have no ID, and may share a name.
     Name(&'static str),
+}
+
+impl Key {
+    /// What only one item has, if it has an ID.
+    pub(super) fn of(self, item: &Value) -> Option<String> {
+        let Self::Id(key, others) = self else {
+            return None;
+        };
+        let id = item::text(item, key)?;
+        if others.is_empty() {
+            return Some(id);
+        }
+        let others = others.iter().map(|other| item.pointer(other).cloned());
+        let others = others.map(Option::unwrap_or_default);
+        let parts: Vec<Value> = std::iter::once(id.into()).chain(others).collect();
+        Some(Value::from(parts).to_string())
+    }
 }
 
 /// Reads until the API has no more items or the limit is reached. `call` asks for one page.
@@ -132,6 +153,7 @@ pub(super) async fn read(
             name: want.name.clone(),
             size,
             typed: want.typed.cloned(),
+            days: want.days,
         };
         let page = call(query, position.clone()).await?;
         if let Next::More(More::Total(total)) = page.next {
@@ -153,10 +175,10 @@ pub(super) async fn read(
         let mut without_id = Vec::new();
         let mut names_here = Vec::new();
         for found in page.items {
-            let (id, name) = match key {
-                Some(Key::Id(key)) => (item::text(&found, key), None),
-                Some(Key::Name(key)) => (None, item::text(&found, key)),
-                None => (None, None),
+            let id = key.and_then(|key| key.of(&found));
+            let name = match key {
+                Some(Key::Name(key)) => item::text(&found, key),
+                _ => None,
             };
             let is_new = match id {
                 Some(id) => seen.insert(id),

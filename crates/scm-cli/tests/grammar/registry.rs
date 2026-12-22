@@ -121,6 +121,11 @@ pub const REGISTERED: Registry = Registry {
         ("regenerate", Item::Required),
         // Asks about an email address, which need not have an account.
         ("verify", Item::No),
+        // What the dashboard of runtime security says about one application, and about all of them.
+        ("violations", Item::Required),
+        ("ranking", Item::No),
+        ("trend", Item::No),
+        ("consumption", Item::Optional),
     ],
     tasks: &[
         "doctor",

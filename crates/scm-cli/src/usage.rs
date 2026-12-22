@@ -40,6 +40,10 @@ pub(crate) fn describe(program: Program, error: &clap::Error) -> Error {
         _ => "the arguments are not valid".into(),
     };
 
+    // Clap does not list these. Its own error for a number that is not among them repeats what was typed.
+    if error.kind() == ErrorKind::ValueValidation && known_argument() == "--days <N>" {
+        message.push_str("\n  accepted values: whole numbers from 1");
+    }
     for (kind, label) in [
         (ContextKind::ValidSubcommand, "commands"),
         (ContextKind::ValidValue, "accepted values"),

@@ -20,6 +20,7 @@ pub(super) fn common_flags() -> Vec<Arg> {
         flags::all(),
         flags::offset(),
         flags::cursor(),
+        flags::any_days("1"),
         flags::force(),
         flags::dry_run(),
         flags::to_file(),
@@ -64,6 +65,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             .visible_alias("ls")
             .args(parent.map(|parent| parent.arg()))
             .args(&spec.filters)
+            .args(&spec.days)
             .args(name_pointer(spec).then(flags::name))
             .arg(flags::search());
         commands.push(pages(list, paging));

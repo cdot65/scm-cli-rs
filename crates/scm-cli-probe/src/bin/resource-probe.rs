@@ -62,6 +62,7 @@ fn domains() -> [Area; 5] {
             .resource(lines())
             .resource(passes())
             .resource(badges())
+            .resource(visits())
             .hand_written(echo("scan"), say)
             .areas([Area::new("runtime", "Runtime")
                 .placeholder("sessions", "Sessions")
@@ -957,6 +958,55 @@ fn settings() -> Resource<Client, ()> {
 struct Listed {
     data: Vec<Value>,
     total: Option<u64>,
+}
+
+/// Has a window in days next to a filter of the API, items that only their ID and their name together tell apart, and a command with code
+/// of its own on one or all of them.
+fn visits() -> Resource<Client> {
+    let days = || flags::days(&["1", "7", "30"], "7");
+    Resource::new(
+        Names {
+            name: "visits",
+            one: "visit",
+            about: "Visits",
+        },
+        Identity::id(IdForm::Any, "/id")
+            .named("/name")
+            .told_apart_by(&["/name"]),
+        Service::Apps,
+        Ok::<Client, _>,
+    )
+    .days(days())
+    .filters([Arg::new("gate")
+        .long("gate")
+        .value_name("GATE")
+        .help("Show only visits at this gate")])
+    .list_by_offset(2, async |client, query, offset| {
+        let mut request = RawRequest::read("/visits")
+            .query(pair("days", query.days().unwrap_or(30)))
+            .query(pair("offset", offset))
+            .query(pair("limit", query.size));
+        if let Some(gate) = query.filter::<String>("gate") {
+            request = request.query(pair("gate", gate));
+        }
+        let page: Listed = client.send_json(request, None).await?;
+        Ok((page.data, page.total))
+    })
+    .hand_written(
+        Command::new("tally")
+            .about("Name one visit or all")
+            .args([flags::item().required(false), days()]),
+        |program, matches| {
+            let names = visits().on_items(program, matches, async |_, visits| {
+                Ok(visits
+                    .iter()
+                    .map(|visit| visit["name"].clone())
+                    .collect::<Value>())
+            })?;
+            let answer = json!({"days": matches.get_one::<u32>("days"), "names": names});
+            Output::new(&Globals::from_matches(matches)).item(&[], &answer)
+        },
+    )
 }
 
 fn scoped(request: RawRequest, query: &Query) -> RawRequest {

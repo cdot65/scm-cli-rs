@@ -77,6 +77,8 @@ Every list, get, create, update, replace, delete, export and import comes from a
 - If a debug build says that the SDK does not know a field, look for a typo. If the service really has it, add `.untyped`.
 - A resource can have nothing but `create`. Only then can the name be a `Field`, for a flag such as `--email`. If its items have an ID, `scm` takes an answer without one for an error, because nothing can look the item up. A call such as `verify`, which takes no existing item, is a command for `.hand_written`.
 - Give the API's own filters of a list to `.filters`, each a `clap` flag, and pass each on in the list call with `query.filter("role")`. Test each one: a filter that is not passed on shows everything. Only `list` ever has them, so finding an item, `export` and `import` see every item.
+- If an API lists what is in a window of days, give `list` the flag with `.days(flags::days(&["7", "30"], "30"))`, or with `flags::any_days` if the API takes any number. Look up which numbers each call takes, and never share them or the default between commands that make different calls. Read it with `query.days()`. That is nothing when `scm` looks for an item: ask for the longest window then. Never make it one of the `.filters`, or give a window another name.
+- If an API sends an ID more than once and its calls want another field too, such as the name of an application, add `Identity::told_apart_by`. Such a resource has no `.get`.
 - If a list that comes in one answer also says how many items there are, use `.list_with_total`, so that a part of it is an error. If it says only that there are more, return `More::Yes`, which is an error there whatever the limit is. An SDK's `items()` may turn an answer without items into an empty list: make that an error too, as `iam.rs` does. Where the number also counts items inside others, or for the list of an action, compare them yourself.
 - If a list says at which offset the next page starts, return it as `More::NextOffset`, never as `More::Yes`: `scm` then goes on where the service says, and knows that 0 is the end.
 - A resource whose items have a name beside their ID needs a list call to find them by it. Without one, leave out `.named`.
@@ -98,7 +100,7 @@ Every list, get, create, update, replace, delete, export and import comes from a
 - A family of SDK clients with equal calls can share a small macro that adds the calls.
 - Do not test what the shared implementation does again for each resource. Test one `list` and one change, to see that the paths and fields are right.
 - An action on one item is a `Command` with only its own flags, given to `.action` with what it answers with (`Shows`: the item, a list of items, or something else with its own columns) and its call. If it destroys something or takes access away, give it `flags::force()`, and it asks first. If its flags say what it acts on, `.plan` words the question and the dry run, and can refuse before either.
-- Any other command has code of its own. Give it with its function to `.hand_written`, of the resource it belongs to or of the `Area`, at any depth. The shared implementation adds it to the tree and runs it. Never match it yourself.
+- Any other command has code of its own. Give it with its function to `.hand_written`, of the resource it belongs to or of the `Area`, at any depth. The shared implementation adds it to the tree and runs it. Never match it yourself. If it is about one or all items of a resource, also of another one, get them with `Resource::on_items`, which passes on `--days` but no filter, and never look an item up yourself. Join several calls inside it, so that nothing is shown if one fails, and never put 0 for a number that is not there. `airs/runtime/consumption.rs` does both.
 - What is still to come in a domain is an `Area::placeholder`, but not the resources of an area that works in part. What lands replaces that line with `.resource(…)`, `.areas([…])` or `.hand_written(…)`. Help stops saying that an area is not available yet as soon as something in it works.
 
 ### The grammar test
@@ -116,7 +118,7 @@ An area of `airs` never has the name or short name of a domain, because the AIRS
 
 Only the global flags and `--version` may come before the verb: a command with commands under it takes no arguments. After the verb, only actions, tasks and `add` may take an argument other than the item that is not a flag.
 
-A new common flag goes in `flags.rs` and in `common_flags()` in `checker.rs`. A command may change only how it combines with other arguments, such as making it required. Never register a break of the grammar to make the test pass. A new rule needs a test that breaks it in the tree in `sample.rs`.
+A new common flag goes in `flags.rs` and in `common_flags()` in `checker.rs`. A command may change only how it combines with other arguments, such as making it required. `--days` is the exception: each command gives its own numbers and default, and the checker compares the rest. Never register a break of the grammar to make the test pass. A new rule needs a test that breaks it in the tree in `sample.rs`.
 
 In test code, Clippy allows `unwrap()` and `expect()` only inside `#[test]` functions and `#[cfg(test)]` modules. Helper functions in `tests/` return a `Result` instead.
 

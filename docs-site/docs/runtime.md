@@ -1,13 +1,13 @@
 ---
 title: Runtime security
-description: How to manage security profiles, custom topics, API keys and customer apps of Prisma AIRS, look at deployment profiles and create exception patterns.
+description: How to manage security profiles, custom topics, API keys and customer apps of Prisma AIRS, see what applications used, look at deployment profiles and create exception patterns.
 ---
 
 # Runtime security
 
 `scm airs runtime` manages the runtime security of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security profiles, custom topics, API keys, customer apps, deployment profiles and exception patterns work yet. A command that puts a topic in a profile, applications, sessions and scans are planned: until then, any other command of `scm airs runtime` is unknown.
+Only security profiles, custom topics, API keys, customer apps, applications, deployment profiles and exception patterns work yet. A command that puts a topic in a profile, sessions and scans are planned: until then, any other command of `scm airs runtime` is unknown.
 
 ## Security profiles
 
@@ -137,6 +137,39 @@ scm airs runtime customer-apps delete <name> --dry-run
 - The service deletes an app by its name. If two apps have the same name, `scm` deletes neither, also if you give an ID.
 - `get` shows the API keys that use an app. What happens to them when the app is deleted is not known, so the question says how many there are. The auth code of each is `[redacted]` in all output.
 - These commands act on the customer apps of the workspace that the service calls `workspace_default`. There is no `--workspace` here yet.
+
+## Applications
+
+An application here is something that was scanned, as the dashboard knows it. It need not be a registered customer app.
+
+```sh
+scm airs runtime applications list --days 7
+scm airs runtime applications get <name or ID>
+scm airs runtime applications violations <name or ID> --days 60
+scm airs runtime applications ranking --limit 10
+scm airs runtime applications trend --days 7
+scm airs runtime customer-apps consumption
+scm airs runtime customer-apps consumption <name or ID> --output json
+```
+
+| Command | What it shows | `--days` | Without it |
+|---|---|---|---|
+| `applications list` | Each application with its sessions | 1, 7, 30 or 60 | 30 |
+| `applications get` | The tokens, sessions and profiles of one | 7, 30 or 60 | 30 |
+| `applications violations` | The violations of one, by detection type and severity | 7, 30 or 60 | 30 |
+| `applications ranking` | The applications with the most violations | Any number from 1 | 1 |
+| `applications trend` | The violations of all applications over time | Any number from 1 | 1 |
+| `customer-apps consumption` | The tokens, sessions and violations of one or all | 7, 30 or 60 | 30 |
+
+- **A name can belong to several applications.** Then use the ID. If an ID has several names, use the name.
+- `get`, `violations` and `consumption` with an item look for it among the applications of the last 60 days, whatever `--days` says.
+- `consumption` without an item asks for the list, and then twice for each application, so it can take a while. If one of the requests fails, the command fails and shows nothing. With `--output json`, each application has the two answers of the service under `application` and `violations`.
+- **`-` is not 0.** It means that the service did not send the number. In JSON the number is then null or not there.
+- The service gives the tokens with a scale. It has a column of its own, so read both.
+- **`ranking` may not be complete.** The service chooses which applications it sends, and does not say how many there are. `--limit` only shortens what it sent.
+- `violations` shows the total of the service first, then the rows. The rows need not add up to it.
+- `ranking` and `trend` pass any number of days on. Whether the service takes each has not been tried yet, so it may refuse some.
+- These commands only show something. They are about the whole tenant, not one workspace.
 
 ## Deployment profiles
 

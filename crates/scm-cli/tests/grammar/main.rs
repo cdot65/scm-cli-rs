@@ -561,13 +561,33 @@ fn names(name: &'static str) -> Names {
     }
 }
 
+/// Each command says which numbers of days its API takes, and which one it uses without the flag.
+#[test]
+fn only_the_days_and_their_default_differ_between_commands() {
+    let list = |flag: Arg| with("iam roles list", |c| c.arg(flag));
+    for right in [flags::days(&["7", "30"], "30"), flags::any_days("1")] {
+        assert_breaks(&list(right), &[]);
+    }
+    let own = Arg::new("days").long("days").value_name("N");
+    let own = own.help("Look back this many days").default_value("7");
+    for wrong in [
+        own,
+        flags::any_days("1").default_value(None),
+        flags::any_days("1").help("Look back this long"),
+        flags::any_days("1").value_name("DAYS"),
+        flags::any_days("1").long("last"),
+    ] {
+        assert_breaks(&list(wrong), &[("scm iam roles list", Rule::CommonFlag)]);
+    }
+}
+
 /// `checker::common_flags` lists them by hand, so a new definition could be left out.
 #[test]
 fn every_flag_in_the_library_is_a_common_flag() {
     let source = include_str!("../../src/flags.rs");
     let defined = source.lines().filter_map(|line| {
-        let name = line.strip_prefix("pub fn ")?.strip_suffix("() -> Arg {")?;
-        Some(name.replace('_', "-"))
+        let (name, rest) = line.strip_prefix("pub fn ")?.split_once('(')?;
+        rest.ends_with("-> Arg {").then(|| name.replace('_', "-"))
     });
     let known: Vec<String> = checker::common_flags()
         .iter()
@@ -575,11 +595,13 @@ fn every_flag_in_the_library_is_a_common_flag() {
         .collect();
 
     let missing: Vec<String> = defined
-        .filter(|name| !["item", "new-name"].contains(&name.as_str()) && !known.contains(name))
+        .filter(|name| {
+            !["item", "new-name", "any-days"].contains(&name.as_str()) && !known.contains(name)
+        })
         .collect();
 
     assert!(missing.is_empty(), "{missing:?}");
-    assert_eq!(known.len(), 23);
+    assert_eq!(known.len(), 24);
 }
 
 #[test]

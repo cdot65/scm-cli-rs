@@ -4,7 +4,7 @@ use scm_sdk::airs::management::{CustomerAppsClient, PaginationOptions};
 use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::Value;
 
-use super::connect;
+use super::{connect, consumption};
 use crate::error::Error;
 use crate::resource::{Field, IdForm, Identity, More, Names, Resource, WhenUnchanged};
 use crate::tenant::Service;
@@ -73,6 +73,7 @@ pub(super) fn customer_apps() -> Resource<CustomerAppsClient> {
         };
         Ok(Some(format!("which {keys}")))
     })
+    .hand_written(consumption::command(), consumption::run)
 }
 
 /// The PUT takes the whole app, and nobody says whether it clears what is left out. So it gets all that the

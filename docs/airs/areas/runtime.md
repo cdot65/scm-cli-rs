@@ -45,6 +45,11 @@ All paths are below `scm airs runtime`. "Offset" means the API takes `offset` an
 
 Notes per resource:
 
+**applications**
+- Done in #56, with `consumption`. The SDK takes 1, 7, 30 and 60 days for the overview, 7, 30 and 60 for the two calls about one application, and any whole number from 1 for the ranking and the trend.
+- The SDK fills in nothing in these answers: a list that is missing is an error, and every number but those of the ranking may be missing.
+- Whether an ID can have two names is UNKNOWN. The list keeps each pair of ID and name (`Identity::told_apart_by`), so an ID can be ambiguous. Sessions need the same with three fields.
+
 **profiles**
 - Definition: `profile_name`, `active`, `policy` (required, large and nested), plus fields the service sets (`generated/management.rs:1879` request, `:10666` answer). Unknown fields survive in both.
 - Do not declare `.get`. The SDK's `get` and `get_by_name` read every page and report a missing profile as a validation error, not HTTP 404 (`management/profiles.rs:176-222`). scm recognises "missing" only by 404. Let the shared code find items through the list.
@@ -70,7 +75,7 @@ Notes per resource:
 
 **customer-apps**
 - `get` and `delete` take the name; the update takes the ID. A list row carries `api_keys_dp_info` (key name, deployment profile, auth code), which the get type does not declare (`generated/management.rs:873, 2413, 2879`). Mark it read-only so it is never sent back.
-- Done in #50, without `consumption`. `scm` sets `updated_by` in the PUT too, because the one that the app has names whoever changed it before.
+- Done in #50, and `consumption` in #56. `scm` sets `updated_by` in the PUT too, because the one that the app has names whoever changed it before.
 - The SDK refuses a list in which `model_name` or `ai_agent_framework` is null. Whether the service sends that is UNKNOWN.
 - The list may have a null `created_by` or `status`, but the SDK's type for the PUT refuses one. `scm` leaves such a null out of the PUT. Whether the service sends one is UNKNOWN.
 - Simplest description: ID `/customer_appId`, named `/app_name`, list only, no `.get`.
@@ -231,11 +236,11 @@ For the dashboard, `sessions` and `scan-logs query`, `--interval N --unit days` 
 3. **Revisions.** No way to say "several items share a name, take the highest revision". Done for topics (#52) by returning only the latest from the list closure.
 4. **Items with more than one identifier.** `applications get`, `sessions get` and `sessions transaction` stay hand-written.
 5. **`get` needs HTTP 404 for "missing"**, and the answer must carry the same ID field. Hence no `.get` for profiles, topics and sessions.
-6. **Filters with a default.** `.filters` has none. The closure can fill in the time window, but help has to state it.
+6. **Filters with a default.** Done for the time window in #56: `.days` and `query.days()`. `.filters` still has none.
 7. **A second credential and host.** `Connection` makes only OAuth clients. Tenant files refuse unknown settings. `doctor` does not change: it does not check the scanner.
 8. **A field that is a secret when given to `create` and hidden when read.** `Field::secret` covers this; confirm that `auth_code` works where no change call exists.
 9. **A message after a delete** (the previous revision is now the latest). `.delete_warning` covers the question, not the result. Done in #53: `.delete_note`.
-10. **Actions that change another resource** (`topics apply` changes a profile). `.action` finds the topic, but the profile has to be found by hand. A public way to find an item of another resource would remove duplicate code.
+10. **Actions that change another resource** (`topics apply` changes a profile). `.action` finds the topic, but the profile has to be found by hand. Since #56, `Resource::on_items` finds an item of any resource for a hand-written command.
 
 Only 2 and 7 still block work. Decide them before the first issue that needs them.
 
@@ -293,5 +298,8 @@ Each is one pull request and includes tests against the local fixture server, gr
 - The largest page the offset lists accept. The SDK's default is 100.
 - Which `match_type` values exist besides `exact`, and whether patterns can be listed or deleted in another way.
 - Whether a token from the SDK's `oauth()` calls (`sdk:airs/management/oauth_management.rs:57-107`) works for scanning. If so, scanning might need no saved scanner key.
+- Which numbers of days the service takes for `applications ranking` and `trend`. The SDK takes any from 1.
+- Whether the ranking has every application with violations or only the top ones, and how many. Its answer has no total and no paging. Help says that some may be missing.
+- Whether the window of the overview decides which applications are listed. `scm` assumes that it does, and looks for an application in the last 60 days.
 - Whether `dashboard apps-list` and `dashboard applications` return the same apps.
 - Whether `x-workspace-id` takes a workspace's slug, its UUID or both.

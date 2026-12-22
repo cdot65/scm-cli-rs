@@ -54,6 +54,14 @@ _Avoid_: Project, environment
 The short word that the AI Gateway gives a workspace. No other service knows it.
 _Avoid_: Handle, short name (which is another spelling of a command)
 
+**Customer app**:
+An application that is registered in Prisma AIRS, with the API keys that it uses.
+_Avoid_: Application (which is what was scanned)
+
+**Application**:
+What the dashboard of runtime security knows under one name and one ID, because it was scanned. It need not be a customer app.
+_Avoid_: Customer app
+
 **AIRS shortcut**:
 The `airs` command, which is the `airs` product domain entered directly, without naming the domain. It also reaches a few other parts of `scm` that AIRS users rely on, which still belong to `scm`.
 _Avoid_: AIRS CLI, legacy command, compatibility name

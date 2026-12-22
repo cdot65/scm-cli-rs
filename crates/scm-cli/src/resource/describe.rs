@@ -40,6 +40,8 @@ pub struct Identity {
     pub(super) name: Option<&'static str>,
     /// Another word that the service made to tell items apart.
     pub(super) slug: Option<&'static str>,
+    /// What tells items with the same ID apart.
+    pub(super) told_apart_by: &'static [&'static str],
     /// Only `create` sends the name.
     pub(super) has_fixed_name: bool,
     /// The ID is another one after each change.
@@ -55,6 +57,7 @@ impl Identity {
             form: Some(form),
             name: None,
             slug: None,
+            told_apart_by: &[],
             has_fixed_name: false,
             id_changes: false,
         }
@@ -80,6 +83,17 @@ impl Identity {
         }
     }
 
+    /// The API may send an ID more than once, and each is an item of its own if one of these fields differs,
+    /// such as the name of an application. Then an ID can be ambiguous too. For an API whose calls take
+    /// these fields beside the ID.
+    #[must_use]
+    pub const fn told_apart_by(self, pointers: &'static [&'static str]) -> Self {
+        Self {
+            told_apart_by: pointers,
+            ..self
+        }
+    }
+
     /// Items have a name, which the API's calls take, and no ID. Give the resource a `get` call only if the
     /// name is unique. Without one, a name that several items share is an error.
     #[must_use]
@@ -89,6 +103,7 @@ impl Identity {
             form: None,
             name: None,
             slug: None,
+            told_apart_by: &[],
             has_fixed_name: false,
             id_changes: false,
         }

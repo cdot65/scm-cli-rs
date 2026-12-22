@@ -291,6 +291,34 @@ fn an_old_wording_names_its_new_form() {
         ),
         (&["strata", "security"], &["`scm firewalls`", "`scm sase`"]),
         (&["runtime", "dlp", "incidents"], &["`scm dlp`"]),
+        (
+            &["runtime", "dashboard", "applications", "--interval", "7"],
+            &["`scm airs runtime applications list`"],
+        ),
+        (
+            &["runtime", "dashboard", "apps-list"],
+            &["`scm airs runtime applications list`"],
+        ),
+        (
+            &["airs", "runtime", "dashboard", "application", "--app-id"],
+            &["`scm airs runtime applications get`"],
+        ),
+        (
+            &["runtime", "dashboard", "application-violations"],
+            &["`scm airs runtime applications violations`"],
+        ),
+        (
+            &["runtime", "dashboard", "top-applications"],
+            &["`scm airs runtime applications ranking`"],
+        ),
+        (
+            &["runtime", "dashboard", "violations-trend"],
+            &["`scm airs runtime applications trend`"],
+        ),
+        (
+            &["runtime", "dashboard", "--help"],
+            &["`scm airs runtime applications`"],
+        ),
         (&["scopes", "list"], &["`scm iam scopes`"]),
         (&["airs", "scopes", "list"], &["`scm iam scopes`"]),
         (

@@ -1,6 +1,8 @@
 //! `scm airs runtime`: runtime security (DESIGN section 6). Each resource has a file of its own.
 
 mod api_keys;
+mod applications;
+mod consumption;
 mod customer_apps;
 mod deployment_profiles;
 mod exception_patterns;
@@ -16,6 +18,7 @@ use crate::resource::Area;
 pub(super) fn area() -> Area {
     Area::new("runtime", "Runtime security")
         .resource(api_keys::api_keys())
+        .resource(applications::applications())
         .resource(customer_apps::customer_apps())
         .resource(deployment_profiles::deployment_profiles())
         .resource(exception_patterns::exception_patterns())

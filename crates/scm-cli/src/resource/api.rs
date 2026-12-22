@@ -30,6 +30,8 @@ pub struct Query {
     pub size: u32,
     /// What was typed after `list`, or after an action that lists. None for every other command.
     pub(super) typed: Option<ArgMatches>,
+    /// The window in days of `list`, or of a command that wants all items of its own window.
+    pub(super) days: Option<u32>,
 }
 
 impl Query {
@@ -42,6 +44,15 @@ impl Query {
         let typed = self.typed.as_ref()?;
         let is_typed = typed.value_source(flag) == Some(ValueSource::CommandLine);
         typed.get_one(flag).filter(|_| is_typed).cloned()
+    }
+
+    /// The window of `list`, or of a command that uses [`on_items`](super::Resource::on_items), for a resource
+    /// with [`days`](super::Resource::days): what was typed after `--days`, or else its default. Nothing when
+    /// `scm` looks for an item. Ask for the longest window then, because a shorter one could make a name look
+    /// unique or missing.
+    #[must_use]
+    pub fn days(&self) -> Option<u32> {
+        self.days
     }
 }
 
@@ -334,7 +345,7 @@ impl<C, K: Key> Calls<C, K> {
         self.types.push((shape, probe::<T>));
     }
 
-    fn connect(&self, link: &Link) -> Result<C, Failure> {
+    pub(super) fn connect(&self, link: &Link) -> Result<C, Failure> {
         let mut client = (self.connect)(link.client.clone())?;
         for (flag, scoped) in &self.scopes {
             if let Some(value) = link.scopes.get(*flag) {

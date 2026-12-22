@@ -120,6 +120,8 @@ struct Spec {
     item_lists: Vec<ItemList>,
     /// The flags of `list` that the API filters by.
     filters: Vec<Arg>,
+    /// The flag `--days` of `list`.
+    days: Option<Arg>,
     /// `list` returns less of each item than `get`.
     short_list: bool,
     /// There is no command `get`, although `list` could find the item.
@@ -300,6 +302,27 @@ impl<C: 'static> Resource<C> {
     pub fn filters(mut self, flags: impl IntoIterator<Item = Arg>) -> Self {
         self.spec.filters.extend(flags);
         self
+    }
+
+    /// The API lists what is in a window of days. `flag` is [`flags::days`] or [`flags::any_days`], and only
+    /// `list` has it. The call that lists reads it with [`Query::days`].
+    #[must_use]
+    pub fn days(mut self, flag: Arg) -> Self {
+        self.spec.days = Some(flag);
+        self
+    }
+
+    /// For a [`hand_written`](Self::hand_written) command about items of this resource, which may itself be
+    /// under another one. `work` gets the item that was typed, found as for any verb, or else every item of
+    /// the list, in the window that `--days` of the command says. None of the [`filters`](Self::filters) is
+    /// passed on. It runs once, with the SDK client.
+    pub fn on_items<T>(
+        &self,
+        program: Program,
+        matches: &ArgMatches,
+        work: impl AsyncFnOnce(C, Vec<Value>) -> Result<T, Error>,
+    ) -> Result<T, Error> {
+        run::on_items(program, &self.spec, &self.calls, matches, work)
     }
 
     /// The type of `B` is the SDK's own type for the request.
@@ -529,6 +552,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 actions: Vec::new(),
                 item_lists: Vec::new(),
                 filters: Vec::new(),
+                days: None,
                 short_list: false,
                 no_get: false,
                 no_export: false,

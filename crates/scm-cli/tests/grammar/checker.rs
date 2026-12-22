@@ -217,7 +217,24 @@ impl Checker<'_> {
             return;
         };
         let common_name = common.get_id().to_string();
-        let differences = differences(flag, common);
+        let mut common = common.clone();
+        let mut is_right = true;
+        if common_name == "days" {
+            // Each API takes other numbers, and each command has a default of its own.
+            let takes = flag.get_value_parser();
+            if takes.possible_values().is_some() {
+                common = flags::days(&["1"], "1");
+            }
+            is_right = takes.type_id() == common.get_value_parser().type_id()
+                && !flag.get_default_values().is_empty();
+            common = common
+                .value_parser(takes.clone())
+                .default_values(flag.get_default_values().iter().cloned());
+        }
+        let mut differences = differences(flag, &common);
+        if !is_right {
+            differences.push("numbers of days".into());
+        }
         if !differences.is_empty() {
             self.report(
                 path,
@@ -603,6 +620,7 @@ pub fn common_flags() -> Vec<Arg> {
         flags::all(),
         flags::offset(),
         flags::cursor(),
+        flags::any_days("1"),
         flags::force(),
         flags::dry_run(),
         flags::to_file(),

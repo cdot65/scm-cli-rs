@@ -6,7 +6,9 @@
 
 use std::path::PathBuf;
 
-use clap::builder::{NonEmptyStringValueParser, PossibleValue};
+use clap::builder::{
+    NonEmptyStringValueParser, PossibleValue, PossibleValuesParser, TypedValueParser, ValueParser,
+};
 use clap::{Arg, ArgAction, value_parser};
 
 pub(crate) const OUTPUT: &str = "output";
@@ -77,6 +79,27 @@ pub fn offset() -> Arg {
 #[must_use]
 pub fn cursor() -> Arg {
     value("cursor", "CURSOR").help("Continue a list from this cursor")
+}
+
+/// How far back a command looks, for an API that takes only certain numbers of days. `default` is the one
+/// that the command uses without the flag. Both differ from command to command, and help states them.
+#[must_use]
+pub fn days(takes: &'static [&'static str], default: &'static str) -> Arg {
+    let takes = PossibleValuesParser::new(takes).try_map(|days| days.parse::<u32>());
+    days_of(takes.into(), default).help("Look back this many days")
+}
+
+/// The same for an API that takes any number of days from 1.
+#[must_use]
+pub fn any_days(default: &'static str) -> Arg {
+    days_of(value_parser!(u32).range(1..).into(), default)
+        .help("Look back this many days, any whole number from 1")
+}
+
+fn days_of(takes: ValueParser, default: &'static str) -> Arg {
+    value("days", "N")
+        .value_parser(takes)
+        .default_value(default)
 }
 
 /// Where `export` writes. Not `--to`, which rules need for the zones that traffic goes to.

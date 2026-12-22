@@ -36,6 +36,7 @@ Usage: scm airs runtime [OPTIONS] <COMMAND>
 
 Commands:
   api-keys             API keys
+  applications         Applications that were scanned, which need not be registered customer apps
   customer-apps        Customer apps
   deployment-profiles  Deployment profiles
   exception-patterns   Exception patterns
@@ -184,6 +185,128 @@ Options:
   -h, --help                   Print help
 ```
 
+## `scm airs runtime applications`
+
+```text
+Applications that were scanned, which need not be registered customer apps
+
+Usage: scm airs runtime applications [OPTIONS] <COMMAND>
+
+Commands:
+  list        List applications that were scanned, which need not be registered customer apps [alias: ls]
+  get         Show the tokens and sessions of one application
+  violations  Show the violations of one application by detection type
+  ranking     Show the applications with the most violations
+  trend       Show the violations of all applications over time
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime applications list`
+
+```text
+List applications that were scanned, which need not be registered customer apps
+
+Usage: scm airs runtime applications list [OPTIONS]
+
+Options:
+      --days <N>         Look back this many days [default: 30] [possible values: 1, 7, 30, 60]
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --search <TEXT>    Show only items that partly match this text
+      --debug            Write a redacted debug trace to a private file and print its path
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+      --tenant <NAME>    Use this registered tenant for this command
+      --offset <N>       Skip this many items first
+  -h, --help             Print help
+```
+
+## `scm airs runtime applications get`
+
+```text
+Show the tokens and sessions of one application
+
+Usage: scm airs runtime applications get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --days <N>         Look back this many days [default: 30] [possible values: 7, 30, 60]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+An application comes from what was scanned, so it need not be a registered customer app. It is looked for among those of the last 60 days, whatever `--days` says.
+```
+
+## `scm airs runtime applications violations`
+
+```text
+Show the violations of one application by detection type
+
+Usage: scm airs runtime applications violations [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --days <N>         Look back this many days [default: 30] [possible values: 7, 30, 60]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+An application comes from what was scanned, so it need not be a registered customer app. It is looked for among those of the last 60 days, whatever `--days` says.
+```
+
+## `scm airs runtime applications ranking`
+
+```text
+Show the applications with the most violations
+
+Usage: scm airs runtime applications ranking [OPTIONS]
+
+Options:
+      --days <N>         Look back this many days, any whole number from 1 [default: 1]
+      --limit <N>        Show at most this many items in total [default: 100]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The applications come from what was scanned, so they need not be registered customer apps. The service chooses which ones it sends and may leave some out. It does not say how many there are.
+```
+
+## `scm airs runtime applications trend`
+
+```text
+Show the violations of all applications over time
+
+Usage: scm airs runtime applications trend [OPTIONS]
+
+Options:
+      --days <N>         Look back this many days, any whole number from 1 [default: 1]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The applications come from what was scanned, so they need not be registered customer apps.
+```
+
 ## `scm airs runtime customer-apps`
 
 ```text
@@ -192,10 +315,11 @@ Customer apps
 Usage: scm airs runtime customer-apps [OPTIONS] <COMMAND>
 
 Commands:
-  list    List customer apps [alias: ls]
-  get     Show one customer app
-  update  Change the given fields of one customer app
-  delete  Delete one customer app [alias: rm]
+  list         List customer apps [alias: ls]
+  get          Show one customer app
+  update       Change the given fields of one customer app
+  delete       Delete one customer app [alias: rm]
+  consumption  Show the tokens, sessions and violations of one application or all
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -287,6 +411,27 @@ Options:
       --debug             Write a redacted debug trace to a private file and print its path
       --tenant <NAME>     Use this registered tenant for this command
   -h, --help              Print help
+```
+
+## `scm airs runtime customer-apps consumption`
+
+```text
+Show the tokens, sessions and violations of one application or all
+
+Usage: scm airs runtime customer-apps consumption [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --days <N>         Look back this many days [default: 30] [possible values: 7, 30, 60]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The item is one of `applications list`. It comes from what was scanned, so it need not be a registered customer app, and it is looked for among those of the last 60 days. Without an item, this shows each application in the window of `--days`, with two requests for each.
 ```
 
 ## `scm airs runtime deployment-profiles`

@@ -8,7 +8,7 @@ use clap::{Arg, ArgMatches};
 use scm_sdk::Session;
 use serde_json::{Map, Value};
 
-use super::api::{Api, Failure, Found, Link, Paging, Shape};
+use super::api::{Api, Calls, Failure, Found, Link, Paging, Shape};
 use super::describe::{Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, spell};
 use super::item::{PLAIN, is_plain};
 use super::page::{self, Key, Listed, Want};
@@ -24,6 +24,15 @@ use crate::secret::Secret;
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
 
+/// What tells the items of a list apart. A name does not have to be unique, even where it is all that the API
+/// gives.
+fn key_of(identity: Identity) -> Key {
+    match identity.form {
+        Some(_) => Key::Id(identity.key, identity.told_apart_by),
+        None => Key::Name(identity.key),
+    }
+}
+
 /// How many matches an error lists.
 const MOST_MATCHES: usize = 20;
 
@@ -37,18 +46,7 @@ pub(super) fn run(
     let Some((verb, matches)) = matches.subcommand() else {
         return Ok(());
     };
-    let globals = Globals::from_matches(matches);
-    let call = Call {
-        spec,
-        api,
-        matches,
-        output: Output::new(&globals),
-        tenant: Tenant::for_command(program, &globals),
-        globals,
-        workspace: OnceCell::new(),
-        parent: OnceCell::new(),
-        has_noted: Cell::new(false),
-    };
+    let call = Call::new(program, spec, api, matches);
     match verb {
         "list" => call.list(),
         "get" => call.get(),
@@ -66,6 +64,29 @@ pub(super) fn run(
             }
         }
     }
+}
+
+/// See [`Resource::on_items`](super::Resource::on_items).
+pub(super) fn on_items<C: 'static, T>(
+    program: Program,
+    spec: &Spec,
+    calls: &Calls<C, String>,
+    matches: &ArgMatches,
+    work: impl AsyncFnOnce(C, Vec<Value>) -> Result<T, Error>,
+) -> Result<T, Error> {
+    let call = Call::new(program, spec, calls, matches);
+    call.online(async |link| {
+        let items = if call.has_item() {
+            vec![call.find(link).await?.item]
+        } else {
+            let want = Want {
+                days: call.days(),
+                ..Want::all(None)
+            };
+            call.read(link, want).await?.items
+        };
+        work(calls.connect(link)?, items).await
+    })
 }
 
 /// One run of a command.
@@ -87,6 +108,21 @@ pub(super) struct Call<'a> {
 }
 
 impl<'a> Call<'a> {
+    fn new(program: Program, spec: &'a Spec, api: &'a dyn Api, matches: &'a ArgMatches) -> Self {
+        let globals = Globals::from_matches(matches);
+        Self {
+            spec,
+            api,
+            matches,
+            output: Output::new(&globals),
+            tenant: Tenant::for_command(program, &globals),
+            globals,
+            workspace: OnceCell::new(),
+            parent: OnceCell::new(),
+            has_noted: Cell::new(false),
+        }
+    }
+
     /// The same run, for finding an item of another resource. Only what was typed for this one is in the
     /// matches. A workspace that was looked up is known there too.
     pub(super) fn of<'b>(&self, spec: &'b Spec, api: &'b dyn Api) -> Call<'b>
@@ -139,6 +175,7 @@ impl<'a> Call<'a> {
             container: self.container(),
             name: name.map(str::to_owned),
             typed: Some(self.matches),
+            days: self.days(),
             offset: offset.unwrap_or(0),
             cursor: cursor.clone(),
             limit: self.limit(),
@@ -159,11 +196,12 @@ impl<'a> Call<'a> {
             let call = |query, position| self.api.list_of(link, action, &found, query, position);
             let want = Want {
                 typed: Some(self.matches),
+                days: self.days(),
                 offset: self.matches.get_one("offset").copied().unwrap_or(0),
                 limit: self.limit(),
                 ..Want::all(None)
             };
-            let listed = page::read(list.paging, &call, Some(Key::Id(list.key)), want).await?;
+            let listed = page::read(list.paging, &call, Some(Key::Id(list.key, &[])), want).await?;
             for item in &listed.items {
                 self.learn(item);
             }
@@ -183,6 +221,12 @@ impl<'a> Call<'a> {
             }
         }
         Ok(())
+    }
+
+    /// The window of the command, if it has one.
+    fn days(&self) -> Option<u32> {
+        let days = self.matches.try_get_one("days");
+        days.ok().flatten().copied()
     }
 
     /// How many items to list, or nothing for all of them.
@@ -852,11 +896,7 @@ impl<'a> Call<'a> {
 
     /// Reads a list and makes its secrets known.
     pub(super) async fn read(&self, link: &Link, want: Want<'_>) -> Result<Listed, Error> {
-        // A name does not have to be unique, even where it is all that the API gives.
-        let key = self.spec.identity.map(|identity| match identity.form {
-            Some(_) => Key::Id(identity.key),
-            None => Key::Name(identity.key),
-        });
+        let key = self.spec.identity.map(key_of);
         let paging = self.api.offers().list.unwrap_or(Paging::Whole);
         let call = |query, position| self.api.list(link, query, position);
         let listed = page::read(paging, &call, key, want).await?;
@@ -965,9 +1005,9 @@ impl<'a> Call<'a> {
                 if !self.lives_in(&item, container.as_ref()) {
                     elsewhere = true;
                 } else if identity.form.is_none()
-                    || items.iter().all(|known| {
-                        item::text(known, identity.key) != item::text(&item, identity.key)
-                    })
+                    || items
+                        .iter()
+                        .all(|known| key_of(identity).of(known) != key_of(identity).of(&item))
                 {
                     items.push(item);
                 }
@@ -995,7 +1035,14 @@ impl<'a> Call<'a> {
                 "{} have that name, and they have no ID to tell them apart; `list --name` shows them",
                 self.count(count)
             ))),
-            _ => Err(several(items.iter().map(|item| self.label(item)))),
+            _ => {
+                let by = if identity.told_apart_by.is_empty() {
+                    "an ID"
+                } else {
+                    "a name or an ID"
+                };
+                Err(several(by, items.iter().map(|item| self.label(item))))
+            }
         }
     }
 
@@ -1812,14 +1859,14 @@ impl<'a> Call<'a> {
 }
 
 /// The error for a word that is right for more than one item, which `labels` name.
-pub(super) fn several(labels: impl ExactSizeIterator<Item = String>) -> Error {
+pub(super) fn several(by: &str, labels: impl ExactSizeIterator<Item = String>) -> Error {
     let count = labels.len();
     let mut labels: Vec<String> = labels.take(MOST_MATCHES).collect();
     if count > MOST_MATCHES {
         labels.push(format!("{} more", count - MOST_MATCHES));
     }
     Error::Operational(format!(
-        "{count} items match, so give an ID that only one of them has: {}",
+        "{count} items match, so give {by} that only one of them has: {}",
         labels.join("; ")
     ))
 }
