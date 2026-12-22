@@ -32,8 +32,8 @@ scm
 One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-products.md)):
 
 - **Shape:** `scm <domain> <area> <resource> <verb> [<item>] [flags]`.
-- **The item** is the first argument and may be a name or an ID. A name that matches more than one item fails with exit 1 and lists the matches. A singleton, a resource that always has exactly one item, takes no item: `get` and `update` act on the one there is.
-- **Verbs:** `list`, `get`, `create`, `update` (only the fields given), `replace` (a whole definition from `--file`), `delete`, `export`, `import`. Things on this machine use `add` and `remove`. Actions such as `scan`, `commit` and `wait` are verbs in the same position.
+- **The item** is the first argument and may be a name or an ID. A name that matches more than one item fails with exit 1 and lists the matches. A singleton, a resource that always has exactly one item, takes no item: `get` and `update` act on the one there is. Only registered tenants have a selected item, so `scm tenant get` and `path` may leave the item out.
+- **Verbs:** `list`, `get`, `create`, `update` (only the fields given), `replace` (a whole definition from `--file`), `delete`, `export`, `import`. Things on this machine use `add` and `remove`. Actions such as `scan`, `commit`, `wait` and, for registered tenants, `switch` and `path` are verbs in the same position.
 - **Common flags** are defined once and mean the same everywhere:
   - `--file <path|->` for any input definition (`-` reads standard input).
   - `--name` filters a list by exact name; `--search` by partial match.
@@ -72,6 +72,8 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs scopes …` | `scm iam scopes …` |
 | `airs browser …`, `airs tenancy …`, `airs subscription …` | `scm browser …`, `scm tenancy …`, `scm subscription …` |
 | `airs tenant create` / `delete` | `scm tenant add` / `remove` |
+| `airs tenant read` | `scm tenant get` |
+| `airs tenant set` / `unset` | `scm tenant update` |
 | `airs workflows strata-deploy` | `scm workflows deploy` |
 | AIRS item, update and file commands | the common grammar in section 3 |
 
@@ -80,7 +82,75 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 - A **tenant** is one Strata Cloud Manager tenant service group (TSG). Every command acts on exactly one.
 - A **registered tenant** is the credentials and settings saved on this machine for one tenant. They live only in `~/.config/scm-cli` (or `$XDG_CONFIG_HOME/scm-cli`). Tenant files are the only source of credentials and endpoints; nothing is read from environment variables.
 - `scm tenant add` and `remove` manage registered tenants. `scm tenancy create` and `delete` manage tenants in the cloud.
-- `scm workflows migrate-to-scm-cli [--from <dir>]` copies tenants from `~/.config/airs-cli` once. Nothing else reads that folder. The error shown when no tenant is registered mentions the workflow.
+- The **selected tenant** is the registered tenant that commands use. `--tenant <name>` uses another one for one command.
+- `scm workflows migrate-to-scm-cli [--from <dir>]` copies tenants from `~/.config/airs-cli` once. Nothing else reads that folder. The error shown when no tenant is registered mentions the workflow, and says that it is not available until it is.
+
+### Commands
+
+| Command | What it does |
+|---|---|
+| `list` | Lists the registered tenants and marks the selected one |
+| `get [<item>]` | Shows one without its secret, with the endpoints it uses |
+| `add <name>` | Registers one. The secret comes from `--client-secret-stdin`, `--client-secret-file` or a hidden prompt. A name that is taken is an error |
+| `update <item>` | Changes only the settings given. `--client-secret-prompt` asks for a new secret, and `--reset <setting>` sets an endpoint back to its default |
+| `remove <item>` | Forgets one, after a prompt unless `--force` |
+| `switch <item>` | Selects one, if its file is valid |
+| `path [<item>]` | Shows where its file is, even if the file is broken |
+
+- The item is a name or a TSG ID. A TSG ID that several registered tenants have is an error that lists them. `--tenant` takes a name only.
+- `get` and `path` without an item use the tenant that `--tenant` names, or else the selected one. A command that names a tenant refuses `--tenant` with exit 2. `list` ignores it.
+- Adding the first tenant selects it. After that, only `switch` selects one. Removing the selected tenant leaves none selected, and a command that needs one fails until `switch` or `--tenant` names it. If the file of the selected tenant was deleted by hand, a new tenant of that name is not selected either.
+- If `selected-tenant` cannot be read, `list`, `get`, `add`, `update` and `remove` fail before they change anything, and name `switch`, which writes it again. It does not matter while no tenant is registered.
+- An error about a tenant that is not registered lists the registered names, never the one that was typed.
+- `add`, `update` and `switch` print the tenant as `get` does. `remove` prints no data.
+
+### Files
+
+```
+scm-cli/                  mode 0700
+├── selected-tenant       the name of the selected tenant and a line ending
+├── lock                  held by a program while it changes something
+└── tenants/              mode 0700
+    └── <name>.toml       one for each registered tenant, mode 0600
+```
+
+A relative or empty `XDG_CONFIG_HOME` counts as not set. Without it and without `HOME`, commands fail.
+
+```toml
+name = "lab"
+tsg_id = "1234567890"
+client_id = "example@1234567890.iam.panserviceaccount.com"
+client_secret = "..."
+
+[endpoints]
+sase = "https://api.example.com"
+```
+
+| Setting | Rule |
+|---|---|
+| `name` | The name of the file: 1 to 64 lower-case letters, digits, `-` and `_`, starting with a letter or digit. Not only digits, which would look like a TSG ID, and not a device name such as `con` or `com1` |
+| `tsg_id` | A string of 1 to 32 digits |
+| `client_id` | 1 to 1024 bytes, without control characters or white space around it |
+| `client_secret` | A secret as in section 7, without control characters |
+| `endpoints` | Optional, and so is each endpoint in it. Only endpoints that were set are in the file |
+
+The endpoints are what an SDK client needs, one for each host. Each service adds its own path to the host's endpoint. `token` is a whole URL.
+
+| Endpoint | Used for | Default |
+|---|---|---|
+| `token` | Access tokens | `https://auth.apps.paloaltonetworks.com/oauth2/access_token` |
+| `apps` | AIRS management, AI Gateway, AI Red Team, Model Security | `https://api.apps.paloaltonetworks.com` |
+| `sase` | IAM, tenancy, subscriptions, Prisma Access Browser, SASE configuration | `https://api.sase.paloaltonetworks.com` |
+| `strata` | Strata Cloud Manager configuration and insights | `https://api.strata.paloaltonetworks.com` |
+| `dlp` | Enterprise DLP | `https://api.dlp.paloaltonetworks.com` |
+
+- An endpoint is an `https` URL without user info, query or fragment, of at most 2048 bytes in its encoded form, which is what is saved. `http` is accepted only for `localhost` and loopback addresses.
+- A file with an unknown setting, a missing one or an invalid value is refused. The error names the file and the setting, or the line if it is not TOML, but never a value or an unknown name. `list` fails if any file is refused. `path` and `remove` do not read the file.
+- `scm` refuses a folder or file of its own that is a symbolic link, belongs to someone else or is open to others. It does not repair the mode. The `scm-cli` folder's parent may be a link.
+- In `tenants`, hidden files and files that do not end in `.toml` are ignored. A `.toml` file whose name is not a tenant name is an error.
+- `scm` writes a hidden file first and then renames it, so a crash leaves the old file or the whole new one. A hidden file that was left may hold a secret, so the next command that changes registered tenants, `remove` included, deletes it first. `update` writes the whole file, so comments are lost.
+- Writers wait for the lock for up to 10 seconds. It is never held during a prompt. Reading takes no lock and creates nothing, so it works on a read-only disk.
+- `add` writes the tenant before the selection, and `remove` clears the selection before the tenant. A crash in between leaves a registered tenant that is not selected, never a selection that a later tenant of the same name would take over.
 
 ## 7. Requirements carried over
 
@@ -88,6 +158,7 @@ These are requirements prisma-airs-cli learned the hard way, written fresh here:
 
 - Secrets never appear on the command line (`*-stdin`, `*-file`, `--file -`), in output, in debug traces or in error messages. Sensitive values are redacted, and API models are never printed with debug formatting.
 - Deletes and other destructive changes prompt unless `--force`. `--dry-run` changes nothing. When unsure, commands fail rather than guess.
+- The prompt is one shared question on the terminal, which names what will be gone. Only `y` or `yes` goes on; anything else exits 1 and changes nothing. If standard input is not a terminal, the command does not read an answer from it: it exits 1 and suggests `--force`.
 - Usage errors never repeat what was typed, because any argument may be a secret. They name only known commands, flags and accepted values.
 - Exit codes: `0` ok, `1` operational error, `2` usage error, `130`, `143`, `129` and `131` for SIGINT, SIGTERM, SIGHUP and SIGQUIT. Standard output carries data only; status and errors go to standard error.
 - Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.

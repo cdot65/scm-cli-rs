@@ -73,6 +73,45 @@ fn a_forwarded_command_is_the_scm_command() {
     }
 }
 
+/// Both names use the same registered tenants.
+#[test]
+fn airs_tenant_list_is_scm_tenant_list() {
+    let sandbox = Sandbox::new().unwrap();
+    let run = |airs: bool, args: &[&str]| {
+        let runner = Runner::new(&sandbox, SCM).args(args);
+        let runner = if airs {
+            runner.through_airs_link()
+        } else {
+            runner
+        };
+        runner.stdin("invented-secret").run().unwrap()
+    };
+    for (airs, name) in [(true, "one"), (false, "two")] {
+        let add = [
+            "tenant",
+            "add",
+            name,
+            "--tsg-id=1",
+            "--client-id=svc",
+            "--client-secret-stdin",
+        ];
+        assert_eq!(run(airs, &add).code(), Some(0));
+    }
+    for args in [
+        &["tenant", "list"][..],
+        &["tenant", "list", "--output", "json"],
+        &["--output", "table", "tenant", "ls"],
+        &["tenant", "get", "two"],
+        &["--tenant", "two", "tenant", "path"],
+    ] {
+        let (airs, scm) = (run(true, args), run(false, args));
+        assert_eq!(airs.code(), Some(0), "{args:?}: {}", airs.stderr_text());
+        assert!(airs.stdout_text().contains("two"), "{args:?}");
+        assert_eq!(airs.stdout_text(), scm.stdout_text(), "{args:?}");
+        assert_eq!(airs.stderr_text(), scm.stderr_text(), "{args:?}");
+    }
+}
+
 #[test]
 fn an_airs_command_is_the_scm_airs_command() {
     for args in [
@@ -176,6 +215,8 @@ fn an_old_wording_names_a_form_that_works_from_airs() {
         (&["scopes", "list"], &["`airs iam scopes`"]),
         (&["tenant", "create", "s3cret"], &["`airs tenant add`"]),
         (&["tenant", "delete", "s3cret"], &["`airs tenant remove`"]),
+        (&["tenant", "read", "s3cret"], &["`airs tenant get`"]),
+        (&["tenant", "set", "s3cret"], &["`airs tenant update`"]),
         (
             &["workflows", "strata-deploy"],
             &["`airs workflows deploy`"],

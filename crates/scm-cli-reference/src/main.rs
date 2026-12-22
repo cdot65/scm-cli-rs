@@ -133,7 +133,7 @@ mod tests {
                 .subcommand_required(true)
                 .subcommand(Command::new("things").subcommand(list))
                 .subcommand(placeholder.name("later"))
-                .subcommand(Command::new("secret").hide(true)),
+                .subcommand(Command::new("concealed").hide(true)),
         )
     }
 
@@ -189,7 +189,7 @@ mod tests {
     #[test]
     fn hidden_commands_are_left_out() {
         for page in pages(&with_a_domain()).unwrap().values() {
-            assert!(!page.contains("secret"));
+            assert!(!page.contains("concealed"));
         }
     }
 

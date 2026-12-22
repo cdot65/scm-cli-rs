@@ -19,7 +19,7 @@ use serde_json::{Map, Number, Value};
 
 use crate::terminal;
 
-const HIDDEN: &str = "[redacted]";
+pub(crate) const HIDDEN: &str = "[redacted]";
 
 /// Fewer characters than this, not counting spaces, cannot be hidden: they turn up by chance all
 /// over ordinary output, and the gaps would show what they are.

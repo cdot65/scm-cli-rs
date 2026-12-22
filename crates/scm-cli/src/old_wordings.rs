@@ -79,6 +79,18 @@ const MOVED: &[Moved] = &[
         new: &["tenant remove"],
     },
     Moved {
+        old: &["tenant", "read"],
+        new: &["tenant get"],
+    },
+    Moved {
+        old: &["tenant", "set"],
+        new: &["tenant update"],
+    },
+    Moved {
+        old: &["tenant", "unset"],
+        new: &["tenant update"],
+    },
+    Moved {
         old: &["workflows", "strata-deploy"],
         new: &["workflows deploy"],
     },

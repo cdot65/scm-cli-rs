@@ -5,22 +5,18 @@
 //! output does. The file is new, belongs to the user and is readable by nobody
 //! else from the moment it exists.
 
-use std::env;
-use std::fs::{DirBuilder, File};
+use std::fs::File;
 use std::io::{self, Write};
-use std::os::unix::fs::{DirBuilderExt, MetadataExt};
 use std::path::{Path, PathBuf};
 use std::process;
 use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
 
-use rustix::fs::{Mode, OFlags, mkdirat, open, openat};
-use rustix::io::Errno;
-use rustix::process::geteuid;
 use serde_json::{Value, json};
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
 use crate::error::Error;
+use crate::private::{Folder, at, user_folder};
 use crate::redact;
 
 /// The folders under the user's state folder that hold traces. Only the user may enter them.
@@ -53,7 +49,7 @@ pub(crate) fn start(command: &str) -> Result<PathBuf, Error> {
         now.second(),
         process::id()
     );
-    let started = state_folder().and_then(|folder| {
+    let started = user_folder("XDG_STATE_HOME", ".local/state").and_then(|folder| {
         let (file, path) = create(&folder, &name)?;
         let mut trace = Trace::new(Box::new(file));
         trace.event(
@@ -139,87 +135,27 @@ impl Trace {
     }
 }
 
-/// `$XDG_STATE_HOME`, or `~/.local/state`. The XDG specification says to ignore a relative path.
-fn state_folder() -> io::Result<PathBuf> {
-    let folder = |name| {
-        env::var_os(name)
-            .map(PathBuf::from)
-            .filter(|path| path.is_absolute())
-    };
-    folder("XDG_STATE_HOME")
-        .or_else(|| Some(folder("HOME")?.join(".local/state")))
-        .ok_or_else(|| io::Error::other("there is no home folder; set HOME"))
-}
-
 /// Creates a new file for this user alone in the traces folder under `state`.
-///
-/// Each step starts from the folder opened before it and refuses a symbolic link, so nobody can
-/// swap in another place in between.
 fn create(state: &Path, name: &str) -> io::Result<(File, PathBuf)> {
-    DirBuilder::new()
-        .recursive(true)
-        .mode(0o700)
-        .create(state)
-        .map_err(|error| at(state, error))?;
-    let directory = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC;
-    // The user may have moved the state folder itself, so this one may be a link.
-    let opened = open(state, directory, Mode::empty()).map_err(|error| at(state, error))?;
-    let mut folder = File::from(opened);
-    let mut path = state.to_owned();
-    for part in FOLDERS {
-        path.push(part);
-        match mkdirat(&folder, part, Mode::RWXU) {
-            Ok(()) | Err(Errno::EXIST) => {}
-            Err(error) => return Err(at(&path, error)),
-        }
-        let opened = openat(&folder, part, directory | OFlags::NOFOLLOW, Mode::empty());
-        folder = File::from(opened.map_err(|error| match error {
-            // Which of the two a symbolic link gives depends on the system.
-            Errno::NOTDIR | Errno::LOOP => {
-                at(&path, "must be a folder, not a file or a symbolic link")
-            }
-            error => at(&path, error),
-        })?);
-        let metadata = folder.metadata().map_err(|error| at(&path, error))?;
-        if !is_private(metadata.uid(), metadata.mode(), geteuid().as_raw()) {
-            return Err(at(
-                &path,
-                "must belong to you and be closed to others (mode 0700)",
-            ));
-        }
-    }
-    // EXCL fails on anything that exists, a symbolic link included.
-    let new = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let folder = Folder::create(state, &FOLDERS)?;
     for attempt in 1..=100 {
         let file = match attempt {
             1 => format!("{name}.jsonl"),
             _ => format!("{name}-{attempt}.jsonl"),
         };
-        match openat(&folder, &file, new, Mode::RUSR | Mode::WUSR) {
-            Ok(opened) => return Ok((File::from(opened), path.join(file))),
-            Err(Errno::EXIST) => {}
-            Err(error) => return Err(at(&path.join(file), error)),
+        if let Some(created) = folder.create_file(&file)? {
+            return Ok((created, folder.path().join(file)));
         }
     }
-    Err(at(&path.join(name), io::ErrorKind::AlreadyExists))
-}
-
-/// Whether a folder belongs to `user` and is closed to everyone else.
-fn is_private(owner: u32, mode: u32, user: u32) -> bool {
-    owner == user && mode & 0o077 == 0
-}
-
-/// Says which path is at fault.
-fn at(path: &Path, problem: impl std::fmt::Display) -> io::Error {
-    io::Error::other(format!("{}: {problem}", path.display()))
+    Err(at(&folder.path().join(name), io::ErrorKind::AlreadyExists))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use scm_cli_test_harness::Sandbox;
-    use std::fs;
-    use std::os::unix::fs::{PermissionsExt, symlink};
+    use std::fs::{self, DirBuilder};
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt, symlink};
 
     fn mode(path: &Path) -> u32 {
         fs::symlink_metadata(path).unwrap().mode() & 0o7777
@@ -278,15 +214,6 @@ mod tests {
             let error = create(sandbox.home(), "one").unwrap_err().to_string();
             assert!(error.contains("0700"), "{part}: {error}");
         }
-    }
-
-    #[test]
-    fn a_folder_of_another_user_is_not_private() {
-        assert!(is_private(1000, 0o40700, 1000));
-        assert!(!is_private(1001, 0o40700, 1000));
-        assert!(!is_private(0, 0o40700, 1000));
-        assert!(!is_private(1000, 0o40710, 1000));
-        assert!(!is_private(1000, 0o40701, 1000));
     }
 
     #[test]

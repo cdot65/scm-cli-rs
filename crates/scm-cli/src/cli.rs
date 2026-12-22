@@ -6,6 +6,7 @@ use crate::error::Error;
 use crate::flags::{self, DEBUG, OUTPUT, QUIET, TENANT};
 use crate::output::Format;
 use crate::shortcut::Program;
+use crate::tenant;
 
 pub(crate) const VERSION: &str = "version";
 
@@ -43,7 +44,6 @@ const NOT_AVAILABLE_YET: &[Domain] = &[
     domain("tenancy", "Tenants in the cloud"),
     domain("subscription", "Subscriptions"),
     domain("incidents", "Incidents"),
-    domain("tenant", "Registered tenants on this machine"),
     domain("doctor", "Check that this machine is set up to use scm"),
     domain("workflows", "Tasks of several steps"),
 ];
@@ -65,6 +65,7 @@ pub fn command() -> Command {
                 .help("Print the version; takes no other arguments"),
         )
         .args(flags::global())
+        .subcommand(tenant::command())
         .subcommands(NOT_AVAILABLE_YET.iter().map(placeholder))
 }
 
@@ -88,12 +89,14 @@ pub fn is_available(command: &Command) -> bool {
 }
 
 pub(crate) fn dispatch(program: Program, matches: &ArgMatches) -> Result<(), Error> {
-    // Clap requires a command and reports its full name, never what was typed.
-    let name = matches.subcommand_name().unwrap_or_default();
-    Err(Error::Usage(format!(
-        "`{}` is not available yet",
-        program.spell(name)
-    )))
+    match matches.subcommand() {
+        Some(("tenant", matches)) => tenant::run(program, matches),
+        // Clap requires a command and reports its full name, never what was typed.
+        other => Err(Error::Usage(format!(
+            "`{}` is not available yet",
+            program.spell(other.map_or("", |(name, _)| name))
+        ))),
+    }
 }
 
 /// The global flags, which may be written before or after the command.

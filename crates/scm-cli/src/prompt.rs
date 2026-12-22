@@ -1,6 +1,6 @@
-//! Asks for a secret on the terminal without showing it.
+//! Asks on the terminal: for a secret, without showing it, and for a yes before something is destroyed.
 //!
-//! The terminal does not repeat what is typed while the question is open. It belongs to the user's
+//! The terminal does not repeat a secret while it is typed. It belongs to the user's
 //! shell, so its settings go back on every way out: an answer, an error, and a signal, for which
 //! [`crate::runtime`] calls [`restore`]. What was typed and not read goes with them, or the shell
 //! would show it and run it as a command.
@@ -15,7 +15,8 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use rustix::process::getpgrp;
 use rustix::termios::{
-    LocalModes, OptionalActions, SpecialCodeIndex, Termios, tcgetattr, tcgetpgrp, tcsetattr,
+    LocalModes, OptionalActions, QueueSelector, SpecialCodeIndex, Termios, tcflush, tcgetattr,
+    tcgetpgrp, tcsetattr,
 };
 
 use crate::error::Error;
@@ -164,6 +165,52 @@ pub(crate) fn hidden(label: &str) -> Result<String, Error> {
         return refused("has the suspend key in it, which does not work here; try again");
     }
     Ok(line)
+}
+
+/// Asks the user to agree to something that cannot be undone. Every command that deletes or removes
+/// something calls this first, with the value of [`crate::flags::force`], which skips the question.
+///
+/// `question` is a whole question that names what will be gone. Anything but `y` or `yes` is an
+/// error, and so is a standard input that is not a terminal, whatever it holds.
+pub fn confirm(question: &str, force: bool) -> Result<(), Error> {
+    if force {
+        return Ok(());
+    }
+    if !io::stdin().is_terminal() {
+        return Err(Error::Operational(
+            "this needs a confirmation and there is no terminal to ask on; use `--force` to do it \
+             without one"
+                .into(),
+        ));
+    }
+    runtime::watch_terminal()?;
+    let question = terminal::escape(&redact::text(question));
+    let agreed = agrees(&question).map_err(|error| {
+        Error::Operational(format!(
+            "cannot ask for a confirmation on the terminal: {error}"
+        ))
+    })?;
+    if agreed {
+        Ok(())
+    } else {
+        Err(Error::Operational("not confirmed; nothing changed".into()))
+    }
+}
+
+fn agrees(question: &str) -> io::Result<bool> {
+    let terminal = OpenOptions::new().read(true).write(true).open("/dev/tty")?;
+    // What was typed before the question is no answer to it.
+    tcflush(&terminal, QueueSelector::IFlush)?;
+    write!(&terminal, "{question} [y/N]: ")?;
+    let mut line = Vec::new();
+    BufReader::new(&terminal).read_until(b'\n', &mut line)?;
+    // Nor is what follows the answer a command for the shell.
+    tcflush(&terminal, QueueSelector::IFlush)?;
+    if !line.ends_with(b"\n") {
+        writeln!(&terminal)?;
+    }
+    let answer = line.trim_ascii();
+    Ok(answer.eq_ignore_ascii_case(b"y") || answer.eq_ignore_ascii_case(b"yes"))
 }
 
 struct Answer {

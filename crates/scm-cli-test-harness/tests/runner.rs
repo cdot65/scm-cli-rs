@@ -88,6 +88,26 @@ fn the_child_sees_only_the_sandbox_environment() {
 }
 
 #[test]
+fn the_folder_variables_can_be_broken_but_never_leave_the_sandbox() {
+    let sandbox = Sandbox::new().unwrap();
+    let environment = |runner: Runner<'_>| runner.run().unwrap().stdout_text().into_owned();
+    let probe = || probe(&sandbox, &["environment"]);
+
+    let bare = environment(probe().without_home().config_home(None::<&str>));
+    assert!(!bare.contains("HOME="), "{bare}");
+    let inside = sandbox.root().join("other");
+    for value in ["", "relative", inside.to_str().unwrap()] {
+        let shown = environment(probe().config_home(Some(value)));
+        let line = format!("XDG_CONFIG_HOME={value}");
+        assert!(shown.lines().any(|shown| shown == line), "{shown}");
+    }
+    let sideways = sandbox.root().join("../other");
+    for value in ["/etc", "../..", sideways.to_str().unwrap()] {
+        assert!(probe().config_home(Some(value)).run().is_err(), "{value}");
+    }
+}
+
+#[test]
 fn the_child_starts_inside_the_sandbox() {
     let sandbox = Sandbox::new().unwrap();
     let home = probe(&sandbox, &["home"]).run().unwrap();

@@ -93,6 +93,9 @@ pub struct Registry {
     pub tasks: &'static [&'static str],
     /// Paths of resources that have exactly one item, so their commands take none.
     pub singletons: &'static [&'static str],
+    /// Paths of resources of which one item is selected on this machine. Their `get` acts on that one
+    /// if it is given no item.
+    pub selected: &'static [&'static str],
     /// The name of a command and the short name it may also answer to.
     pub short_names: &'static [(&'static str, &'static str)],
     /// The name of a flag and its letter. No flag has a second long name.
@@ -106,6 +109,9 @@ pub const REGISTERED: Registry = Registry {
         ("commit", Item::No),
         // Waits for one job.
         ("wait", Item::Required),
+        ("switch", Item::Required),
+        // Shows where the item is saved on this machine.
+        ("path", Item::Optional),
     ],
     tasks: &[
         "doctor",
@@ -115,6 +121,7 @@ pub const REGISTERED: Registry = Registry {
         "workflows migrate-to-scm-cli",
     ],
     singletons: &[],
+    selected: &["tenant"],
     short_names: &[
         ("list", "ls"),
         ("delete", "rm"),

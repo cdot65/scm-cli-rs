@@ -298,6 +298,41 @@ fn a_singleton_is_registered_and_takes_no_item() {
 }
 
 #[test]
+fn only_a_registered_resource_has_a_selected_item_to_get() {
+    let unregistered = Registry {
+        selected: &[],
+        ..sample::REGISTRY
+    };
+    assert_breaks_with(
+        &sample::tree(),
+        &unregistered,
+        &[("scm tenant get", Rule::Item)],
+    );
+
+    // It can still be named, and only `get` may leave it out.
+    let without = with("tenant get", |_| sample::leaf("get"));
+    assert_breaks(&without, &[]);
+    let other = with("tenant get", |_| {
+        sample::leaf("get").arg(Arg::new("id").value_name("ID"))
+    });
+    assert_breaks(&other, &[("scm tenant get", Rule::Item)]);
+    let remove = with("tenant remove", |_| {
+        sample::leaf("remove").arg(flags::item().required(false))
+    });
+    assert_breaks(&remove, &[("scm tenant remove", Rule::Item)]);
+
+    let registry = Registry {
+        selected: &["tenant", "iam groups"],
+        ..sample::REGISTRY
+    };
+    assert_breaks_with(
+        &sample::tree(),
+        &registry,
+        &[("scm iam groups", Rule::Registration)],
+    );
+}
+
+#[test]
 fn a_resource_with_several_items_is_not_a_singleton() {
     let root = with("sase deployment infrastructure", |c| {
         c.subcommands([sample::leaf("list"), sample::leaf("delete")])

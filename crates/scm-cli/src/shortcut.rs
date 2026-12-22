@@ -20,7 +20,7 @@ const FORWARDED: [&str; 5] = ["dlp", "tenant", "doctor", "iam", "workflows"];
 
 /// The name the program was started under.
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Program {
+pub enum Program {
     Scm,
     Airs,
 }
@@ -28,7 +28,8 @@ pub(crate) enum Program {
 impl Program {
     /// `path` is the program's first argument, which the caller may have left out. Only the exact
     /// base name `airs` is the shortcut.
-    pub(crate) fn started_as(path: Option<&OsString>) -> Self {
+    #[must_use]
+    pub fn started_as(path: Option<&OsString>) -> Self {
         match path.and_then(|path| Path::new(path).file_name()) {
             Some(name) if name == OsStr::new(AIRS) => Self::Airs,
             _ => Self::Scm,
@@ -44,7 +45,8 @@ impl Program {
 
     /// How to type a command under this name. `command` is its words after `scm`. What `airs` does
     /// not reach is still an `scm` command.
-    pub(crate) fn spell(self, command: &str) -> String {
+    #[must_use]
+    pub fn spell(self, command: &str) -> String {
         let domain = command.split(' ').next().unwrap_or_default();
         match self {
             Self::Airs if domain == AIRS => command.to_owned(),

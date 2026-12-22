@@ -10,6 +10,7 @@ These pages show the text that `--help` prints for each command. A command that 
 
 | Command | Status |
 |---|---|
+| [`scm tenant`](tenant.md) | Available |
 | `scm airs` | Not available yet |
 | `scm sase` | Not available yet |
 | `scm firewalls` | Not available yet |
@@ -19,7 +20,6 @@ These pages show the text that `--help` prints for each command. A command that 
 | `scm tenancy` | Not available yet |
 | `scm subscription` | Not available yet |
 | `scm incidents` | Not available yet |
-| `scm tenant` | Not available yet |
 | `scm doctor` | Not available yet |
 | `scm workflows` | Not available yet |
 
@@ -31,6 +31,7 @@ One command line for everything managed through Strata Cloud Manager
 Usage: scm [OPTIONS] <COMMAND>
 
 Commands:
+  tenant        Registered tenants on this machine
   airs          Prisma AIRS (not available yet)
   sase          Prisma Access (not available yet)
   firewalls     Firewalls (not available yet) [alias: ngfw]
@@ -40,7 +41,6 @@ Commands:
   tenancy       Tenants in the cloud (not available yet)
   subscription  Subscriptions (not available yet)
   incidents     Incidents (not available yet)
-  tenant        Registered tenants on this machine (not available yet)
   doctor        Check that this machine is set up to use scm (not available yet)
   workflows     Tasks of several steps (not available yet)
 

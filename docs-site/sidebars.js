@@ -6,6 +6,7 @@ export default {
     'index',
     'concepts',
     'command-grammar',
+    'tenants',
     // Written by `cargo run --package scm-cli-reference`.
     {
       type: 'category',

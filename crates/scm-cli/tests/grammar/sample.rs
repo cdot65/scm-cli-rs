@@ -137,7 +137,8 @@ fn shared_setup() -> [Command; 1] {
 fn tenant() -> Command {
     let add = leaf("add").arg(Arg::new("name").value_name("NAME").required(true));
     let remove = leaf("remove").args([flags::item(), flags::force()]);
-    group("tenant", [leaf("list"), get(), add, remove])
+    let get = leaf("get").arg(flags::item().required(false));
+    group("tenant", [leaf("list"), get, add, remove])
 }
 
 pub fn resource(name: &'static str, scope: &[Arg]) -> Command {

@@ -26,6 +26,9 @@ fn scm(args: &[impl AsRef<OsStr>]) -> Result<Run, HarnessError> {
     Runner::new(&Sandbox::new()?, SCM).args(args).run()
 }
 
+/// The domains that do something.
+const AVAILABLE: [&str; 1] = ["tenant"];
+
 /// Runs `scm`, checks that it failed as a usage error with nothing on standard output, and returns
 /// standard error.
 fn usage_error(args: &[&str]) -> String {
@@ -66,13 +69,15 @@ fn a_domain_has_its_own_help() {
 #[test]
 fn a_domain_that_has_not_landed_says_so() {
     for domain in DOMAINS {
+        if AVAILABLE.contains(&domain) {
+            continue;
+        }
         for args in [
             vec![domain],
             vec!["--output", "json", domain],
             vec![domain, "--quiet", "--output", "json"],
             vec![domain, "area", "resource", "list", "--limit", "5"],
         ] {
-            // `tenant list` and the like are not old wordings, so the placeholder answers.
             let stderr = usage_error(&args);
             assert_eq!(
                 stderr,
@@ -165,6 +170,11 @@ fn usage_errors_never_repeat_what_was_typed() {
         &["scopes", "s3cret"],
         &["show", "s3cret"],
         &["tenant", "create", "s3cret"],
+        &["tenant", "s3cret"],
+        &["tenant", "get", "lab", "s3cret"],
+        &["tenant", "add", "lab", "--client-secret", "s3cret"],
+        &["tenant", "add", "lab", "--client-secret-stdin=s3cret"],
+        &["tenant", "update", "lab", "--reset", "s3cret"],
     ];
     for args in cases {
         let stderr = usage_error(args);
@@ -218,6 +228,9 @@ fn an_old_wording_names_its_new_form() {
         (&["airs", "subscription"], &["`scm subscription`"]),
         (&["tenant", "create", "x"], &["`scm tenant add`"]),
         (&["tenant", "delete", "x"], &["`scm tenant remove`"]),
+        (&["tenant", "read"], &["`scm tenant get`"]),
+        (&["tenant", "set", "x"], &["`scm tenant update`"]),
+        (&["tenant", "unset", "x"], &["`scm tenant update`"]),
         (&["workflows", "strata-deploy"], &["`scm workflows deploy`"]),
         // Flags around the words do not hide them.
         (
@@ -245,11 +258,13 @@ fn an_old_wording_names_its_new_form() {
 
 #[test]
 fn a_flag_value_is_not_mistaken_for_an_old_wording() {
-    let stderr = usage_error(&["--tenant", "strata", "tenant", "list"]);
+    let stderr = usage_error(&["--tenant", "strata", "doctor"]);
     assert!(
-        stderr.contains("`scm tenant` is not available yet"),
+        stderr.contains("`scm doctor` is not available yet"),
         "{stderr}"
     );
+    let listed = scm(&["--tenant", "strata", "tenant", "list"]).unwrap();
+    assert_eq!(listed.code(), Some(0), "{}", listed.stderr_text());
 }
 
 #[test]

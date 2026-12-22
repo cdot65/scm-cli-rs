@@ -53,7 +53,7 @@ pub fn check(root: &Command, registry: &Registry) -> Vec<Violation> {
     checker.global_flags(root);
     checker.command(root, "");
     checker.shared_configuration(root);
-    checker.singletons(root);
+    checker.registered_resources(root);
     checker.airs_shortcut(root);
     checker.violations
 }
@@ -289,6 +289,8 @@ impl Checker<'_> {
                 );
             }
             item = Item::No;
+        } else if name == "get" && self.registry.selected.contains(&resource) {
+            item = Item::Optional;
         }
         // `add` names the new thing, and what an action works on depends on the action.
         let only_item = is_everyday && name != "add";
@@ -326,8 +328,15 @@ impl Checker<'_> {
         self.report(path, Rule::Item, message);
     }
 
-    fn singletons(&mut self, root: &Command) {
-        for path in self.registry.singletons {
+    fn registered_resources(&mut self, root: &Command) {
+        let singletons = self
+            .registry
+            .singletons
+            .iter()
+            .map(|path| (path, "a singleton"));
+        let selected = self.registry.selected.iter();
+        let selected = selected.map(|path| (path, "having a selected item"));
+        for (path, what) in singletons.chain(selected) {
             let found = path
                 .split(' ')
                 .try_fold(root, |command, name| child(command, name));
@@ -335,7 +344,7 @@ impl Checker<'_> {
                 self.report(
                     path,
                     Rule::Registration,
-                    "it is registered as a singleton, but there is no such resource",
+                    format!("it is registered as {what}, but there is no such resource"),
                 );
             }
         }

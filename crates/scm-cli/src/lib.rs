@@ -3,7 +3,9 @@
 //! [`command`] is the whole command tree and [`run`] runs it. The rest is what commands are built
 //! from: [`flags`] defines the item argument and the common flags, [`output`] writes data and status,
 //! [`Error`] carries a failure to its exit code, and [`runtime`] runs work that a signal can cancel.
-//! [`secret`] takes in secrets, and [`transport`] is what every SDK client sends its requests through.
+//! [`tenant`] gives a command the registered tenant to act on, [`secret`] takes in secrets, [`confirm`]
+//! asks before something is destroyed, and [`transport`] is what every SDK client sends its requests
+//! through.
 #![forbid(unsafe_code)]
 // Commands write through `output`, which hides secrets.
 #![deny(clippy::print_stdout, clippy::print_stderr)]
@@ -13,11 +15,13 @@ mod error;
 pub mod flags;
 mod old_wordings;
 pub mod output;
+mod private;
 mod prompt;
 mod redact;
 pub mod runtime;
 pub mod secret;
 mod shortcut;
+pub mod tenant;
 pub mod terminal;
 mod trace;
 pub mod transport;
@@ -33,7 +37,8 @@ use clap::{ArgMatches, Command};
 
 pub use cli::{Globals, command, is_available};
 pub use error::{Error, Signal};
-use shortcut::Program;
+pub use prompt::confirm;
+pub use shortcut::Program;
 
 /// Runs `scm` with the program's arguments, the program name first, and returns its exit code.
 ///

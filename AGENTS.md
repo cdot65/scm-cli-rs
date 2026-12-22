@@ -41,11 +41,14 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - Commands write through `output.rs`, never with `println!`, and do network work inside `runtime::block_on` with the `Session` it gives them.
 - `secret.rs` takes in secrets: `Secret::from_stdin`, `from_file` and `from_prompt`, or `Secret::new` for a value read from our own files. Make the `Secret` before anything else can fail or print. A key inside a larger document needs a `Secret` of its own.
 - Every SDK client gets `.transport(transport::guarded(...))`. It hides the credentials of each request, access tokens included, and writes the request to the debug trace.
+- `tenant/` holds registered tenants. A command that calls an API starts with `Tenant::for_command`, which gives it the tenant with its settings checked and its secret hidden. Never read credentials or endpoints from anywhere else. `store.rs` is the only code that touches the files, and `file.rs` knows their format.
+- `private.rs` opens and writes files that only the user may read. Use it for any file of ours.
+- A command that deletes or removes something calls `confirm` with a question that names it and the value of `--force`. Look for the thing first, and hold no lock during the question.
 - `redact.rs` finds the secrets and `trace.rs` writes the trace. Redact before `terminal::escape`, and redact JSON as values, not as text. Never add a header, a query string, a body or a message to the trace.
 - Never print clap's own error text, because it repeats arguments. `usage.rs` rewrites it.
 - `old_wordings.rs` maps prisma-airs-cli wordings to new ones. A domain adds its entries when it lands.
 - `shortcut.rs` makes the root of `airs` from the `scm` tree and turns what was typed into the `scm` command it stands for, so a domain never handles the shortcut itself. An error of ours that names a command spells it with `Program::spell`.
-- `crates/scm-cli-probe` is a test-only program for behaviour no shipped command has yet; its tests are in the same crate. `shortcut-probe`, next to it, stands in for `scm` with a `tenant` and an `airs` domain that have commands. Never add a hidden test command to `scm`.
+- `crates/scm-cli-probe` is a test-only program for behaviour no shipped command has yet; its tests are in the same crate. `shortcut-probe`, next to it, stands in for `scm` with a `tenant` and an `airs` domain that have test commands, and `whole-scm` is `scm` as it is, for tests of its prompts. Never add a hidden test command to `scm`.
 - `tests/debug_formatting.rs` reads the source of every shipped crate and fails on debug formatting. Outside tests, implement `Display` or name the safe fields. A new crate that is not shipped goes in its list.
 - `crates/scm-cli-reference` is a development tool, not shipped, that writes the command reference. It asks `scm_cli::is_available` which commands work.
 
@@ -56,6 +59,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - An action, such as `scan`, goes in `actions` with whether it acts on one existing item. If it does, `flags::item()` is its first argument.
 - A command named after a task, such as a workflow, goes in `tasks` by its path. It has no commands under it.
 - A resource with exactly one item goes in `singletons` by its path, once for each domain that has it. Its commands take no item, actions included, and it has no `list`, `create` or `delete`.
+- A resource of which one item is selected on this machine goes in `selected` by its path. Its `get` may leave the item out.
 - A short name goes in `short_names` with the command it stands for, and a flag letter in `short_flags`. Hidden aliases count. Agree on a new one in DESIGN section 3 first.
 - A part of only `firewalls` or only `sase` goes in `FIREWALLS_ONLY` or `SASE_ONLY`. Everything else in those two domains is shared configuration: build it with one function and add it to both.
 
@@ -71,8 +75,8 @@ In test code, Clippy allows `unwrap()` and `expect()` only inside `#[test]` func
 
 Start `scm`, or the probe, in a test only through `crates/scm-cli-test-harness`. It gives the child an empty home and a cleared environment, answers its requests from a server on `127.0.0.1`, and ends the child if it tries to leave this machine. The crate documentation says what the network guard covers and what it does not.
 
-- A test of a prompt runs the probe through `in-terminal`, a program in `crates/scm-cli-probe` that gives it a terminal and types.
-- `Sandbox` is the child's home, `Runner` starts the binary (also through a link named `airs`), `Running` waits for its standard error and signals it, and `Fixture` answers expected requests and fails the test on any other.
+- A test of a prompt runs the probe or `whole-scm` through `in-terminal`, a program in `crates/scm-cli-probe` that gives it a terminal and types.
+- `Sandbox` is the child's home, `Runner` starts the binary (also through a link named `airs`), `Running` waits for its standard error and signals it, `Runner::config_home` and `without_home` break its folder variables without leaving the sandbox, and `Fixture` answers expected requests and fails the test on any other.
 - Use `127.0.0.1`, not `localhost`: looking up a name counts as leaving the machine.
 - An SDK client built inside a test is not guarded. Run it in a child, as `crates/scm-cli-sdk-tests` does.
 - On Linux the guard needs `ptrace`. Where that is blocked, or under a debugger or `strace`, tests fail instead of running unguarded.

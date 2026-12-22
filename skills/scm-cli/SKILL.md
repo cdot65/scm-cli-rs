@@ -1,18 +1,41 @@
 ---
 name: scm-cli
-description: Current status and safety rules of scm, the Rust command line for Strata Cloud Manager built in the scm-cli-rs repository. The CLI is under construction and manages nothing yet. Use when the user asks to run or install scm-cli, or asks what it can do.
+description: Current status, tenant commands and safety rules of scm, the Rust command line for Strata Cloud Manager built in the scm-cli-rs repository. Only scm tenant works, which saves the credentials of tenants on this machine. Use when the user asks to run or install scm-cli, register or switch tenants with it, or asks what it can do.
 ---
 
 # scm-cli
 
-**The CLI is under construction.** Today `scm` answers `--version` (or `-V`) and `--help`.
+**The CLI is under construction.** Today `scm tenant`, `--version` (or `-V`) and `--help` work.
 Everything else exits 2: a domain says it is not available yet, and a prisma-airs-cli wording gets
 the name of its new form. It cannot sign in, read or change anything in Strata Cloud Manager.
 
+## Registered tenants
+
+They are credentials saved on this machine. These commands contact no server, so they cannot tell
+whether the credentials are right.
+
+```sh
+scm tenant list --output json
+scm tenant get --output json            # the selected one; add a name for another
+scm tenant add <name> --tsg-id <id> --client-id <id> --client-secret-file <path>
+scm tenant update <name> --client-id <id>
+scm tenant update <name> --reset sase-endpoint
+scm tenant switch <name>
+scm tenant path <name> --output json
+scm tenant remove <name> --force        # only after the user agreed
+```
+
+- Let the user run `scm tenant add` without a secret flag in their own terminal: it asks for the
+  secret and hides it. Otherwise use `--client-secret-file` or `--client-secret-stdin`.
+- Never open a tenant file. It holds the secret as plain text. `get` shows the rest.
+- The first tenant is selected when it is added. After that, only `switch` changes the selection.
+- `--tenant <name>` uses another tenant for one command: `get` or `path` without a name.
+- Tenants from prisma-airs-cli cannot be copied yet. Register them again.
+
 ## What to do
 
-- Tell the user that scm-cli cannot do the task yet. Do not make up a command, or present a planned
-  one as working.
+- For any other task, tell the user that scm-cli cannot do it yet. Do not make up a command, or
+  present a planned one as working.
 - Check which program `scm` is before running it: prisma-airs-cli and the Python `pan-scm-cli` also
   install a command with that name. This CLI prints a bare version number that starts with `0.`:
 

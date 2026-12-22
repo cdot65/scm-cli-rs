@@ -18,6 +18,11 @@ name = "in-terminal"
 path = "src/bin/in-terminal.rs"
 test = false
 
+[[bin]]
+name = "whole-scm"
+path = "src/bin/whole-scm.rs"
+test = false
+
 [dependencies]
 bytes = "1.11"
 clap.workspace = true

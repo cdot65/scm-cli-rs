@@ -1,5 +1,5 @@
 //! Test-only program, never shipped: the `scm` entry point with a `tenant` and an `airs` domain that
-//! have commands. No domain has any yet, so `tests/shortcut.rs` runs this one as `scm` and as `airs`.
+//! have commands made for tests. `tests/shortcut.rs` runs this one as `scm` and as `airs`.
 #![forbid(unsafe_code)]
 
 use std::process::ExitCode;

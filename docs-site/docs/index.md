@@ -11,11 +11,11 @@ description: What the scm command line is for, and how much of it works today.
 
 :::warning[Under construction]
 
-`scm` prints its version and help, and names the new form when you type an old wording. No domain works yet: it cannot sign in to Strata Cloud Manager, and no packages are available.
+`scm tenant` works: it [registers tenants](tenants.md) on this machine. `scm` also prints its version and help, and names the new form when you type an old wording. No other domain works yet: it cannot sign in to Strata Cloud Manager, and no packages are available.
 
 :::
 
-The rest of this site describes the design the work follows. Each page says what is planned, and a plan can still change.
+The rest of this site describes the design the work follows. Each page says what works and what is planned, and a plan can still change.
 
 Domains arrive one group at a time, in 0.x previews:
 
@@ -39,6 +39,7 @@ target/release/scm --version
 
 - [Concepts](concepts.md): the words this site uses.
 - [Command grammar](command-grammar.md): how commands will be put together.
+- [Registered tenants](tenants.md): how to save the credentials of a tenant.
 - [Command reference](commands/index.md): every command there is, and which ones work.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
 - [Contributing](contributing.md): where to start in the repository.

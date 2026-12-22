@@ -1,0 +1,259 @@
+//! Folders and files that belong to the user and are closed to everyone else.
+//!
+//! Each step starts from the folder opened before it and refuses a symbolic link, so nobody can swap
+//! in another place in between. An error names the folder or file at fault.
+
+use std::env;
+use std::fs::{DirBuilder, File};
+use std::io::{self, Read, Write};
+use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+use std::path::{Path, PathBuf};
+
+use rustix::fs::{AtFlags, Dir, Mode, OFlags, mkdirat, open, openat, renameat, unlinkat};
+use rustix::io::Errno;
+use rustix::process::geteuid;
+
+const DIRECTORY: OFlags = OFlags::RDONLY
+    .union(OFlags::DIRECTORY)
+    .union(OFlags::CLOEXEC);
+
+/// What [`Folder::replace`] writes before the file gets its name. A program that is killed may leave
+/// it behind.
+const UNFINISHED: &str = ".unfinished";
+
+/// The folder in the environment variable `name`, or `fallback` in the home folder. The XDG
+/// specification says to ignore a relative path, and an empty one is relative.
+pub(crate) fn user_folder(name: &str, fallback: &str) -> io::Result<PathBuf> {
+    let folder = |name| {
+        env::var_os(name)
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+    };
+    // Not `env::home_dir`, which would look elsewhere when `HOME` is missing.
+    folder(name)
+        .or_else(|| Some(folder("HOME")?.join(fallback)))
+        .ok_or_else(|| io::Error::other("there is no home folder; set HOME"))
+}
+
+/// An open folder that only the user may enter.
+pub(crate) struct Folder {
+    handle: File,
+    path: PathBuf,
+}
+
+impl Folder {
+    /// Opens `parts` under `base`, and creates what is missing.
+    pub(crate) fn create(base: &Path, parts: &[&str]) -> io::Result<Self> {
+        DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(base)
+            .map_err(|error| at(base, error))?;
+        let mut folder = Self::base(base).map_err(|error| at(base, error))?;
+        for part in parts {
+            folder = folder.create_inner(part)?;
+        }
+        Ok(folder)
+    }
+
+    /// Opens `parts` under `base`, or returns nothing if there is no such folder.
+    pub(crate) fn open(base: &Path, parts: &[&str]) -> io::Result<Option<Self>> {
+        let mut folder = match Self::base(base) {
+            Ok(folder) => folder,
+            Err(Errno::NOENT) => return Ok(None),
+            Err(error) => return Err(at(base, error)),
+        };
+        for part in parts {
+            match folder.inner(part)? {
+                Some(inner) => folder = inner,
+                None => return Ok(None),
+            }
+        }
+        Ok(Some(folder))
+    }
+
+    /// The user may have moved this one, so it may be a link. It is not checked: others may read it.
+    fn base(path: &Path) -> Result<Self, Errno> {
+        Ok(Self {
+            handle: open(path, DIRECTORY, Mode::empty())?.into(),
+            path: path.to_owned(),
+        })
+    }
+
+    pub(crate) fn create_inner(&self, name: &str) -> io::Result<Self> {
+        match mkdirat(&self.handle, name, Mode::RWXU) {
+            Ok(()) | Err(Errno::EXIST) => {}
+            Err(error) => return Err(at(&self.path.join(name), error)),
+        }
+        self.inner(name)?
+            .ok_or_else(|| at(&self.path.join(name), Errno::NOENT))
+    }
+
+    fn inner(&self, name: &str) -> io::Result<Option<Self>> {
+        let path = self.path.join(name);
+        let opened = openat(
+            &self.handle,
+            name,
+            DIRECTORY | OFlags::NOFOLLOW,
+            Mode::empty(),
+        );
+        let handle = match opened {
+            Ok(handle) => File::from(handle),
+            Err(Errno::NOENT) => return Ok(None),
+            // Which of the two a symbolic link gives depends on the system.
+            Err(Errno::NOTDIR | Errno::LOOP) => {
+                return Err(at(&path, "must be a folder, not a file or a symbolic link"));
+            }
+            Err(error) => return Err(at(&path, error)),
+        };
+        let metadata = handle.metadata().map_err(|error| at(&path, error))?;
+        if !is_private(metadata.uid(), metadata.mode(), geteuid().as_raw()) {
+            return Err(at(
+                &path,
+                "must belong to you and be closed to others (mode 0700)",
+            ));
+        }
+        Ok(Some(Self { handle, path }))
+    }
+
+    pub(crate) fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// The names of everything in the folder. One that is not UTF-8 gets replacement characters.
+    pub(crate) fn names(&self) -> io::Result<Vec<String>> {
+        let read = || {
+            Dir::read_from(&self.handle)?
+                .map(|entry| Ok(entry?.file_name().to_string_lossy().into_owned()))
+                .filter(|name| !matches!(name.as_deref(), Ok("." | "..")))
+                .collect::<Result<_, Errno>>()
+        };
+        read().map_err(|error| at(&self.path, error))
+    }
+
+    /// Creates a file, or returns nothing if the name is taken, even by a broken symbolic link.
+    pub(crate) fn create_file(&self, name: &str) -> io::Result<Option<File>> {
+        let new = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW;
+        match self.open_file(name, new) {
+            Ok(file) => Ok(Some(file)),
+            Err(Errno::EXIST) => Ok(None),
+            Err(error) => Err(at(&self.path.join(name), error)),
+        }
+    }
+
+    fn open_file(&self, name: &str, flags: OFlags) -> Result<File, Errno> {
+        let mode = Mode::RUSR | Mode::WUSR;
+        openat(&self.handle, name, flags | OFlags::CLOEXEC, mode).map(File::from)
+    }
+
+    /// Reads a file of at most `limit` bytes, or returns nothing if it does not exist. Refuses a file
+    /// that others may read or change.
+    pub(crate) fn read(&self, name: &str, limit: u64) -> io::Result<Option<Vec<u8>>> {
+        let path = self.path.join(name);
+        // Without NONBLOCK, opening a named pipe would wait for a writer.
+        let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK;
+        let file = match self.open_file(name, flags) {
+            Ok(file) => file,
+            Err(Errno::NOENT) => return Ok(None),
+            Err(Errno::LOOP) => return Err(at(&path, "must be a file, not a symbolic link")),
+            Err(error) => return Err(at(&path, error)),
+        };
+        check_file(&file).map_err(|error| at(&path, error))?;
+        let mut contents = Vec::new();
+        file.take(limit + 1)
+            .read_to_end(&mut contents)
+            .map_err(|error| at(&path, error))?;
+        if contents.len() as u64 > limit {
+            return Err(at(&path, "is too large"));
+        }
+        Ok(Some(contents))
+    }
+
+    /// Opens an empty file for locking, and creates it if it is missing.
+    pub(crate) fn lock_file(&self, name: &str) -> io::Result<File> {
+        let flags = OFlags::RDWR | OFlags::CREATE | OFlags::NOFOLLOW | OFlags::NONBLOCK;
+        self.open_file(name, flags)
+            .map_err(io::Error::from)
+            .and_then(|file| check_file(&file).map(|()| file))
+            .map_err(|error| at(&self.path.join(name), error))
+    }
+
+    /// Gives `name` new contents in one step: whoever reads it, also after a crash, finds either the
+    /// old file or the whole new one. Only one program at a time may do this in a folder.
+    ///
+    /// An error names the folder and not the file, whose name may just have been typed.
+    pub(crate) fn replace(&self, name: &str, contents: &str) -> io::Result<()> {
+        let write = || {
+            self.unlink(UNFINISHED)?;
+            let new = OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW;
+            let mut file = self.open_file(UNFINISHED, new)?;
+            file.write_all(contents.as_bytes())?;
+            file.sync_all()?;
+            renameat(&self.handle, UNFINISHED, &self.handle, name)?;
+            self.handle.sync_all()
+        };
+        write().map_err(|error| {
+            // It may hold a secret. The first error is the one to report.
+            let _ = self.unlink(UNFINISHED);
+            at(&self.path, error)
+        })
+    }
+
+    /// Removes what a program that was killed left of [`replace`](Self::replace), which may hold a
+    /// secret. The same rule applies: only one program at a time.
+    pub(crate) fn clean_up(&self) -> io::Result<()> {
+        self.remove(UNFINISHED).map(drop)
+    }
+
+    /// Removes a file, or a symbolic link itself. Says whether there was one.
+    pub(crate) fn remove(&self, name: &str) -> io::Result<bool> {
+        self.unlink(name)
+            .and_then(|existed| self.handle.sync_all().map(|()| existed))
+            .map_err(|error| at(&self.path, error))
+    }
+
+    fn unlink(&self, name: &str) -> io::Result<bool> {
+        match unlinkat(&self.handle, name, AtFlags::empty()) {
+            Ok(()) => Ok(true),
+            Err(Errno::NOENT) => Ok(false),
+            Err(error) => Err(error.into()),
+        }
+    }
+}
+
+fn check_file(file: &File) -> io::Result<()> {
+    let metadata = file.metadata()?;
+    if !metadata.is_file() {
+        return Err(io::Error::other("must be an ordinary file"));
+    }
+    if !is_private(metadata.uid(), metadata.mode(), geteuid().as_raw()) {
+        return Err(io::Error::other(
+            "must belong to you and be closed to others (mode 0600)",
+        ));
+    }
+    Ok(())
+}
+
+/// Whether something belongs to `user` and is closed to everyone else.
+fn is_private(owner: u32, mode: u32, user: u32) -> bool {
+    owner == user && mode & 0o077 == 0
+}
+
+/// Says which path is at fault.
+pub(crate) fn at(path: &Path, problem: impl std::fmt::Display) -> io::Error {
+    io::Error::other(format!("{}: {problem}", path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_folder_of_another_user_is_not_private() {
+        assert!(is_private(1000, 0o40700, 1000));
+        assert!(!is_private(1001, 0o40700, 1000));
+        assert!(!is_private(0, 0o40700, 1000));
+        assert!(!is_private(1000, 0o40710, 1000));
+        assert!(!is_private(1000, 0o40701, 1000));
+    }
+}

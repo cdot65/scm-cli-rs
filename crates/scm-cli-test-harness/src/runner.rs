@@ -3,7 +3,7 @@ use std::ffi::{OsStr, OsString};
 use std::fmt;
 use std::fs::File;
 use std::io::{self, Read, Write};
-use std::path::PathBuf;
+use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -27,6 +27,9 @@ pub struct Runner<'a> {
     stdout: Option<File>,
     timeout: Duration,
     airs: bool,
+    without_home: bool,
+    /// Replaces the sandbox's `XDG_CONFIG_HOME`; the inner `None` leaves the variable out.
+    config_home: Option<Option<OsString>>,
 }
 
 impl<'a> Runner<'a> {
@@ -42,6 +45,8 @@ impl<'a> Runner<'a> {
             stdout: None,
             timeout: DEFAULT_TIMEOUT,
             airs: false,
+            without_home: false,
+            config_home: None,
         }
     }
 
@@ -86,6 +91,19 @@ impl<'a> Runner<'a> {
         self
     }
 
+    /// Leaves `HOME` out of the child's environment.
+    pub fn without_home(mut self) -> Self {
+        self.without_home = true;
+        self
+    }
+
+    /// Changes the child's `XDG_CONFIG_HOME`, or leaves it out. The run fails if the value is an
+    /// absolute path outside the sandbox or has `..` in it.
+    pub fn config_home(mut self, value: Option<impl AsRef<OsStr>>) -> Self {
+        self.config_home = Some(value.map(|value| value.as_ref().to_owned()));
+        self
+    }
+
     /// Runs the child to its end.
     pub fn run(self) -> Result<Run, HarnessError> {
         self.start()?.finish()
@@ -120,11 +138,27 @@ impl<'a> Runner<'a> {
     }
 
     fn child_environment(&self, trap: &Trap) -> Result<Vec<(OsString, OsString)>, HarnessError> {
-        let mut environment: Vec<(OsString, OsString)> = vec![
-            ("HOME".into(), self.sandbox.home().into()),
-            ("XDG_CONFIG_HOME".into(), self.sandbox.config_home().into()),
-            ("TMPDIR".into(), self.sandbox.temporary().into()),
-        ];
+        let mut environment: Vec<(OsString, OsString)> =
+            vec![("TMPDIR".into(), self.sandbox.temporary().into())];
+        if !self.without_home {
+            environment.push(("HOME".into(), self.sandbox.home().into()));
+        }
+        match &self.config_home {
+            None => {
+                environment.push(("XDG_CONFIG_HOME".into(), self.sandbox.config_home().into()));
+            }
+            Some(None) => {}
+            Some(Some(value)) => {
+                let path = Path::new(value);
+                let leaves = path.is_absolute() && !path.starts_with(self.sandbox.root());
+                if leaves || path.components().any(|part| part == Component::ParentDir) {
+                    return Err(HarnessError::Usage(
+                        "the configuration folder must be in the sandbox",
+                    ));
+                }
+                environment.push(("XDG_CONFIG_HOME".into(), value.clone()));
+            }
+        }
         for (name, value) in trap.environment() {
             environment.push((name.into(), value.into()));
         }

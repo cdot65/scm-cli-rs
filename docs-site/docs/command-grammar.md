@@ -7,7 +7,7 @@ description: The one grammar planned for every scm command.
 
 :::note[Planned]
 
-None of the commands on this page work yet.
+Only [`scm tenant`](tenants.md) works yet. The other commands on this page do not.
 
 :::
 
@@ -21,7 +21,7 @@ For example, `scm firewalls objects addresses list` names the domain `firewalls`
 
 ## The item
 
-The item is the first argument after the verb, given by name or by ID. If a name matches more than one item, the command fails and lists the matches. A resource that always has exactly one item, called a singleton, takes no item.
+The item is the first argument after the verb, given by name or by ID. If a name matches more than one item, the command fails and lists the matches. A resource that always has exactly one item, called a singleton, takes no item. `scm tenant get` and `scm tenant path` use the selected tenant if you name none.
 
 ## Verbs
 
@@ -45,7 +45,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 ## Safety
 
 - Secrets are read from standard input or a file, never from the command line, and never appear in output, traces or errors.
-- Deletes and other destructive changes ask first, unless you give `--force`. `--dry-run` changes nothing.
+- Deletes and other destructive changes ask first, unless you give `--force`. Only `y` or `yes` goes on. Without a terminal to ask on, they fail. `--dry-run` changes nothing.
 - When a command is unsure, it fails instead of guessing.
 
 ## Secrets

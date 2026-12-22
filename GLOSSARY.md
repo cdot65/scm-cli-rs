@@ -48,6 +48,10 @@ _Avoid_: Account, organization, environment, context, profile
 The credentials and settings saved on this machine for reaching one tenant. Adding or removing a registered tenant never changes the tenant itself.
 _Avoid_: Profile, context, login, saved tenant
 
+**Selected tenant**:
+The registered tenant that commands use unless one names another. At most one is selected.
+_Avoid_: Current tenant, active tenant, default tenant
+
 ### Verbs
 
 **Create / Delete**:
