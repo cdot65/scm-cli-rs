@@ -1,13 +1,14 @@
 //! Failures, their exit codes and how they are shown.
 
+use std::fmt;
 use std::io::{self, Write};
 
 use scm_sdk::{ErrorKind, RemoteOutcome};
 
-use crate::terminal;
+use crate::{redact, terminal};
 
-/// Why a command failed. Messages never contain a secret or an argument the user typed.
-#[derive(Debug)]
+/// Why a command failed. Messages never contain an argument the user typed. A known secret in one is
+/// hidden whenever the error is shown, with `{:?}` too, as a failed test does.
 pub enum Error {
     /// The command was typed wrongly. Exit 2. The message is our own text and may have several lines.
     Usage(String),
@@ -25,6 +26,10 @@ pub enum Signal {
     Interrupt,
     /// SIGTERM.
     Terminate,
+    /// SIGHUP, when the terminal is gone.
+    Hangup,
+    /// SIGQUIT, usually Ctrl-\.
+    Quit,
 }
 
 impl Signal {
@@ -34,6 +39,8 @@ impl Signal {
         match self {
             Self::Interrupt => 130,
             Self::Terminate => 143,
+            Self::Hangup => 129,
+            Self::Quit => 131,
         }
     }
 }
@@ -50,8 +57,9 @@ impl Error {
 
     fn message(&self) -> String {
         match self {
-            Self::Usage(message) => message.clone(),
-            Self::Operational(message) => terminal::escape(message),
+            Self::Usage(message) => redact::text(message),
+            // In this order, because escaping changes how a secret looks.
+            Self::Operational(message) => terminal::escape(&redact::text(message)),
             Self::Interrupted(_, None) => "interrupted".into(),
             Self::Interrupted(_, Some(cause)) => format!("interrupted: {}", cause.message()),
         }
@@ -61,6 +69,18 @@ impl Error {
     /// ignored, because there is nowhere left to report it; the exit code still tells the caller.
     pub(crate) fn report(&self) {
         let _ = writeln!(io::stderr(), "error: {}", self.message());
+    }
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message())
+    }
+}
+
+impl fmt::Debug for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message())
     }
 }
 
@@ -104,12 +124,23 @@ mod tests {
         assert_eq!(Error::Usage(String::new()).exit_code(), 2);
         assert_eq!(interrupted(Signal::Interrupt).exit_code(), 130);
         assert_eq!(interrupted(Signal::Terminate).exit_code(), 143);
+        assert_eq!(interrupted(Signal::Hangup).exit_code(), 129);
+        assert_eq!(interrupted(Signal::Quit).exit_code(), 131);
     }
 
     #[test]
     fn an_sdk_error_never_shows_its_free_text() {
         let error = scm_sdk::Error::custom("s3cret", None, Default::default()).unwrap();
         assert!(!Error::from(error).message().contains("s3cret"));
+    }
+
+    #[test]
+    fn a_usage_error_shows_no_secret() {
+        redact::learn("unit-secret-3").unwrap();
+        let usage = || Error::Usage("not unit-secret-3".into());
+        assert_eq!(usage().message(), "not [redacted]");
+        let interrupted = Error::Interrupted(Signal::Interrupt, Some(Box::new(usage())));
+        assert_eq!(interrupted.message(), "interrupted: not [redacted]");
     }
 
     #[test]

@@ -12,12 +12,18 @@ authors = ["Calvin Remsburg"]
 publish = false
 
 [workspace.dependencies]
+base64 = "0.22.1"
 # Without `color`, so help and errors are plain text.
 clap = { version = "4.6", default-features = false, features = ["std", "help", "usage", "error-context", "suggestions"] }
 # Exact pin (docs/DESIGN.md section 8). Each domain turns on only the SDK features it calls.
 scm-sdk = { version = "=0.10.0", default-features = false }
+memchr = "2.8"
+proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
+rustix = { version = "1.1", features = ["fs", "process", "termios"] }
 scm-cli-test-harness = { path = "crates/scm-cli-test-harness" }
 serde_json = "1.0"
+# Only for the time in a debug trace.
+time = { version = "0.3.55", default-features = false, features = ["formatting", "std"] }
 tokio = { version = "1.50", features = ["macros", "rt-multi-thread", "signal", "time"] }
 unicode-width = { version = "0.2", default-features = false }
 

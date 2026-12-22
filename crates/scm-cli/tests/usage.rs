@@ -84,6 +84,17 @@ fn a_domain_that_has_not_landed_says_so() {
 }
 
 #[test]
+fn a_command_that_does_nothing_writes_no_debug_trace() {
+    let sandbox = Sandbox::new().unwrap();
+    for args in [&["--debug", "airs"][..], &["airs", "runtime", "--debug"]] {
+        let output = Runner::new(&sandbox, SCM).args(args).run().unwrap();
+        assert_eq!(output.code(), Some(2));
+        assert!(!output.stderr_text().contains("debug trace"));
+        assert!(!sandbox.home().join(".local").exists());
+    }
+}
+
+#[test]
 fn short_names_reach_their_domain() {
     assert!(usage_error(&["ngfw"]).contains("`scm firewalls` is not available yet"));
     assert!(usage_error(&["seb"]).contains("`scm browser` is not available yet"));

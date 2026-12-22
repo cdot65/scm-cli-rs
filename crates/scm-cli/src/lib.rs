@@ -3,20 +3,30 @@
 //! [`command`] is the whole command tree and [`run`] runs it. The rest is what commands are built
 //! from: [`flags`] defines the item argument and the common flags, [`output`] writes data and status,
 //! [`Error`] carries a failure to its exit code, and [`runtime`] runs work that a signal can cancel.
+//! [`secret`] takes in secrets, and [`transport`] is what every SDK client sends its requests through.
 #![forbid(unsafe_code)]
+// Commands write through `output`, which hides secrets.
+#![deny(clippy::print_stdout, clippy::print_stderr)]
 
 mod cli;
 mod error;
 pub mod flags;
 mod old_wordings;
 pub mod output;
+mod prompt;
+mod redact;
 pub mod runtime;
+pub mod secret;
 mod shortcut;
 pub mod terminal;
+mod trace;
+pub mod transport;
 mod usage;
 
 use std::borrow::Cow;
 use std::ffi::OsString;
+use std::io::{self, Write};
+use std::panic::{self, AssertUnwindSafe};
 use std::process::ExitCode;
 
 use clap::{ArgMatches, Command};
@@ -44,13 +54,31 @@ pub fn run_with(
     dispatch: impl FnOnce(&ArgMatches) -> Result<(), Error>,
 ) -> ExitCode {
     let args: Vec<OsString> = args.into_iter().collect();
-    match execute(root, &args, dispatch) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
+    panic::set_hook(Box::new(report_panic));
+    let exit_code = match panic::catch_unwind(AssertUnwindSafe(|| execute(root, &args, dispatch))) {
+        Ok(Ok(())) => 0,
+        Ok(Err(error)) => {
             error.report();
-            ExitCode::from(error.exit_code())
+            error.exit_code()
         }
+        // Already reported.
+        Err(_) => 1,
+    };
+    if let Err(error) = trace::finish(exit_code) {
+        error.report();
     }
+    ExitCode::from(exit_code)
+}
+
+/// Says where a panic happened, but not its message: that may quote any value the program holds.
+fn report_panic(panic: &panic::PanicHookInfo<'_>) {
+    let place = panic.location().map_or_else(String::new, |place| {
+        format!(" at {}:{}", place.file(), place.line())
+    });
+    let _ = writeln!(
+        io::stderr(),
+        "error: scm has a bug{place}; please report it"
+    );
 }
 
 fn execute(
@@ -82,7 +110,11 @@ fn execute(
         args = Cow::Owned(shortcut::scm_args(&args, &matches));
     }
     match parse(program, &mut root, &args)? {
-        Some(matches) => dispatch(&matches),
+        Some(matches) => {
+            // Only here, so one run writes one trace, though `airs` parses twice.
+            start_trace(&root, &matches)?;
+            dispatch(&matches)
+        }
         None => Ok(()),
     }
 }
@@ -103,4 +135,23 @@ fn parse(
         }
         Err(error) => Err(usage::describe(program, &error)),
     }
+}
+
+/// Starts the debug trace if `--debug` was given and the command does something. Without the trace
+/// the command does not run, because the user asked for one.
+fn start_trace(root: &Command, matches: &ArgMatches) -> Result<(), Error> {
+    let (mut command, mut matches) = (root, matches);
+    let mut name = root.get_name().to_owned();
+    while let Some((word, inner)) = matches.subcommand()
+        && let Some(found) = command.find_subcommand(word)
+    {
+        (command, matches) = (found, inner);
+        name = format!("{name} {}", found.get_name());
+    }
+    let globals = Globals::from_matches(matches);
+    if globals.debug && is_available(command) {
+        let path = trace::start(&name)?;
+        output::Output::new(&globals).status(&format!("debug trace: {}", path.display()));
+    }
+    Ok(())
 }

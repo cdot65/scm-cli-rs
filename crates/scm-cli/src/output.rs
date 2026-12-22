@@ -10,7 +10,7 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::cli::Globals;
 use crate::error::Error;
-use crate::terminal;
+use crate::{redact, terminal};
 
 /// The value of `--output`.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -34,12 +34,15 @@ impl Column {
         Self { heading, pointer }
     }
 
-    /// The field as one line of text that is safe on a terminal.
+    /// The field as one line of text that is safe on a terminal. Known secrets are hidden first,
+    /// because escaping changes how they look.
     fn text(&self, item: &Value) -> String {
         match item.pointer(self.pointer) {
             None | Some(Value::Null) => "-".into(),
-            Some(Value::String(text)) => terminal::escape(text),
-            Some(other) => terminal::escape(&other.to_string()),
+            Some(value) => match redact::value(value) {
+                Value::String(text) => terminal::escape(&text),
+                other => terminal::escape(&other.to_string()),
+            },
         }
     }
 }
@@ -82,7 +85,7 @@ impl Output {
     pub fn status(&self, message: &str) {
         if !self.quiet {
             // Nothing depends on a status message, so a failed write is not a failure.
-            let _ = writeln!(io::stderr(), "{}", terminal::escape(message));
+            let _ = writeln!(io::stderr(), "{}", terminal::escape(&redact::text(message)));
         }
     }
 }
@@ -99,9 +102,9 @@ pub(crate) fn write_data(text: &str) -> Result<(), Error> {
     }
 }
 
-/// Indented, with the keys of every object sorted, so the same data always gives the same text.
+/// Without known secrets, and indented, with the keys of every object sorted, so the same data always gives the same text.
 fn json(value: &Value) -> String {
-    format!("{value:#}\n")
+    format!("{:#}\n", redact::value(value))
 }
 
 fn table(columns: &[Column], items: &[Value]) -> String {

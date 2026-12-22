@@ -134,4 +134,35 @@ mod tests {
         let nothing = crate::execute(crate::command(), &[], |_| Ok(()));
         assert_eq!(nothing.unwrap_err().exit_code(), 2);
     }
+
+    /// Nothing is known to be secret this early, so this uses commands that are named like one.
+    #[test]
+    fn an_error_from_airs_shows_no_secret() {
+        const SECRET: &str = "unit-secret-airs";
+        crate::redact::learn(SECRET).unwrap();
+        let fail = |_: &ArgMatches| Err(Error::Operational(format!("not {SECRET}")));
+        let scm = |airs: Command| {
+            crate::command()
+                .mut_subcommand(AIRS, |_| airs)
+                .subcommand(Command::new(SECRET))
+        };
+        let area = Command::new("area").subcommand(Command::new("list"));
+        let areas = Command::new(AIRS)
+            .subcommand_required(true)
+            .subcommands([area, Command::new("unit-secret-airs-area")]);
+        for (typed, expected) in [
+            (
+                &[AIRS, SECRET][..],
+                "`[redacted]` is not part of `airs`; use `scm [redacted]`",
+            ),
+            (&[AIRS], "commands: area, [redacted]-area"),
+            (&[AIRS, "area", "list"], "not [redacted]"),
+        ] {
+            let args: Vec<OsString> = typed.iter().map(OsString::from).collect();
+            let error = crate::execute(scm(areas.clone()), &args, fail).unwrap_err();
+            let shown = error.to_string();
+            assert!(shown.contains(expected), "{typed:?}: {shown}");
+            assert!(!shown.contains(SECRET), "{typed:?}: {shown}");
+        }
+    }
 }

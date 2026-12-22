@@ -42,5 +42,5 @@ They hold now and for every command added later.
 - Never suggest or guess an IAM role name. Ask the user which role to use.
 - Ask the user before any delete or other destructive change, and before using `--force`.
 - If something is unclear, stop and ask instead of guessing.
-- Exit codes: `0` ok, `1` operational error, `2` usage error, `130` for SIGINT, `143` for SIGTERM.
+- Exit codes: `0` ok, `1` operational error, `2` usage error, `130` for SIGINT, `143` for SIGTERM, `129` for SIGHUP, `131` for SIGQUIT.
 - Standard output carries data only. Read status and errors from standard error.

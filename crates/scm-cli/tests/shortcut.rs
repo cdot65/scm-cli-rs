@@ -93,6 +93,21 @@ fn an_airs_command_is_the_scm_airs_command() {
 }
 
 #[test]
+fn a_command_that_does_nothing_writes_no_debug_trace() {
+    for args in [["--debug", "runtime"], ["tenant", "--debug"]] {
+        let sandbox = Sandbox::new().unwrap();
+        let output = Runner::new(&sandbox, SCM)
+            .through_airs_link()
+            .args(args)
+            .run()
+            .unwrap();
+        assert_eq!(output.code(), Some(2));
+        assert!(!output.stderr_text().contains("debug trace"));
+        assert!(!sandbox.home().join(".local").exists());
+    }
+}
+
+#[test]
 fn help_lists_the_forwarded_commands_under_from_scm() {
     for flag in ["--help", "-h"] {
         let output = airs(&[flag]).unwrap();

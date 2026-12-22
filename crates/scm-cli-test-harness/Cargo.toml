@@ -15,7 +15,7 @@ path = "src/bin/harness-probe.rs"
 test = false
 
 [dependencies]
-base64 = "0.22.1"
+base64.workspace = true
 httparse = "1.10.1"
 nix = { version = "0.32.0", default-features = false, features = ["process", "ptrace", "signal"] }
 percent-encoding = "2.3.2"

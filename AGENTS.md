@@ -17,10 +17,10 @@ No code, tests, CI or docs come from prisma-airs-cli ([ADR 0004](docs/adr/0004-c
 These are the requirements in DESIGN section 7. Every change keeps them.
 
 - Secrets never appear on the command line, in output, in debug traces or in error messages. Take them through `*-stdin`, `*-file` or `--file -`.
-- Redact sensitive values, and never print an API model with debug formatting (`{:?}`).
+- Hold every secret in a `scm_cli::secret::Secret`, which hides it in all output from then on, and never use debug formatting (`{:?}`, `dbg!`) in shipped code.
 - Deletes and other destructive changes prompt unless `--force` is given. `--dry-run` changes nothing.
 - When unsure, fail rather than guess.
-- Exit codes: `0` ok, `1` operational error, `2` usage error, `130` for SIGINT and `143` for SIGTERM.
+- Exit codes: `0` ok, `1` operational error, `2` usage error, `130` for SIGINT, `143` for SIGTERM, `129` for SIGHUP and `131` for SIGQUIT.
 - Standard output carries data only. Status and errors go to standard error.
 - Tests never contact a host other than the local machine.
 - No `unsafe`, and no `unwrap()` or `expect()` outside tests.
@@ -39,10 +39,14 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - `cli.rs` holds the command tree, which `scm_cli::command()` returns. A domain that lands replaces its placeholder there.
 - `flags.rs` defines the item argument and the common flags. Take them from there; never write another copy.
 - Commands write through `output.rs`, never with `println!`, and do network work inside `runtime::block_on` with the `Session` it gives them.
+- `secret.rs` takes in secrets: `Secret::from_stdin`, `from_file` and `from_prompt`, or `Secret::new` for a value read from our own files. Make the `Secret` before anything else can fail or print. A key inside a larger document needs a `Secret` of its own.
+- Every SDK client gets `.transport(transport::guarded(...))`. It hides the credentials of each request, access tokens included, and writes the request to the debug trace.
+- `redact.rs` finds the secrets and `trace.rs` writes the trace. Redact before `terminal::escape`, and redact JSON as values, not as text. Never add a header, a query string, a body or a message to the trace.
 - Never print clap's own error text, because it repeats arguments. `usage.rs` rewrites it.
 - `old_wordings.rs` maps prisma-airs-cli wordings to new ones. A domain adds its entries when it lands.
 - `shortcut.rs` makes the root of `airs` from the `scm` tree and turns what was typed into the `scm` command it stands for, so a domain never handles the shortcut itself. An error of ours that names a command spells it with `Program::spell`.
 - `crates/scm-cli-probe` is a test-only program for behaviour no shipped command has yet; its tests are in the same crate. `shortcut-probe`, next to it, stands in for `scm` with a `tenant` and an `airs` domain that have commands. Never add a hidden test command to `scm`.
+- `tests/debug_formatting.rs` reads the source of every shipped crate and fails on debug formatting. Outside tests, implement `Display` or name the safe fields. A new crate that is not shipped goes in its list.
 - `crates/scm-cli-reference` is a development tool, not shipped, that writes the command reference. It asks `scm_cli::is_available` which commands work.
 
 ### The grammar test
@@ -67,6 +71,7 @@ In test code, Clippy allows `unwrap()` and `expect()` only inside `#[test]` func
 
 Start `scm`, or the probe, in a test only through `crates/scm-cli-test-harness`. It gives the child an empty home and a cleared environment, answers its requests from a server on `127.0.0.1`, and ends the child if it tries to leave this machine. The crate documentation says what the network guard covers and what it does not.
 
+- A test of a prompt runs the probe through `in-terminal`, a program in `crates/scm-cli-probe` that gives it a terminal and types.
 - `Sandbox` is the child's home, `Runner` starts the binary (also through a link named `airs`), `Running` waits for its standard error and signals it, and `Fixture` answers expected requests and fails the test on any other.
 - Use `127.0.0.1`, not `localhost`: looking up a name counts as leaving the machine.
 - An SDK client built inside a test is not guarded. Run it in a child, as `crates/scm-cli-sdk-tests` does.

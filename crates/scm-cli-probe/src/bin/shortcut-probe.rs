@@ -4,8 +4,9 @@
 
 use std::process::ExitCode;
 
-use clap::{ArgMatches, Command};
+use clap::{Arg, ArgAction, ArgMatches, Command};
 use scm_cli::output::{Column, Output};
+use scm_cli::secret::Secret;
 use scm_cli::{Error, Globals, flags};
 use serde_json::json;
 
@@ -15,7 +16,13 @@ fn main() -> ExitCode {
             .about("A resource")
             .subcommand_required(true)
             .subcommand(Command::new("list").about("List").arg(flags::limit()))
-            .subcommand(Command::new("get").about("Get").arg(flags::item()))
+            .subcommand(
+                Command::new("get").about("Get").arg(flags::item()).arg(
+                    Arg::new("secret-stdin")
+                        .long("secret-stdin")
+                        .action(ArgAction::SetTrue),
+                ),
+            )
     };
     let airs = Command::new("airs")
         .about("Prisma AIRS")
@@ -33,7 +40,8 @@ fn main() -> ExitCode {
     scm_cli::run_with(root, std::env::args_os(), dispatch)
 }
 
-/// `list` shows what the command was given, and `get` fails.
+/// `list` shows what the command was given, and `get` fails. With `--secret-stdin`, the status and the
+/// error of `get` quote the secret.
 fn dispatch(matches: &ArgMatches) -> Result<(), Error> {
     let mut words = Vec::new();
     let mut leaf = matches;
@@ -57,6 +65,14 @@ fn dispatch(matches: &ArgMatches) -> Result<(), Error> {
                 "limit": leaf.get_one::<u64>("limit"),
             })],
         ),
+        _ if leaf.get_flag("secret-stdin") => {
+            let secret = Secret::from_stdin()?;
+            output.status(&format!("looking with {}", secret.expose()));
+            Err(Error::Operational(format!(
+                "no item for {}",
+                secret.expose()
+            )))
+        }
         _ => Err(Error::Operational("there is no such item".into())),
     }
 }

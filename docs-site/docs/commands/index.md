@@ -48,7 +48,7 @@ Options:
   -V, --version          Print the version; takes no other arguments
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
-      --debug            Write a debug trace (not available yet)
+      --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 ```

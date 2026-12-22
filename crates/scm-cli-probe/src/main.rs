@@ -1,7 +1,9 @@
 //! Test-only program, never shipped: the real `scm` entry point plus a `probe` command that does the
-//! work no shipped command does yet. `tests/runtime.rs` runs it. It is a crate of its own so that
+//! work no shipped command does yet. The tests of this crate run it. It is a crate of its own so that
 //! Cargo rebuilds it for those tests and never installs it with `scm`.
 #![forbid(unsafe_code)]
+
+mod secrets;
 
 use std::future::{Future, pending};
 use std::pin::Pin;
@@ -11,17 +13,18 @@ use std::time::Duration;
 
 use clap::{ArgMatches, Command};
 use scm_cli::output::{Column, Output};
-use scm_cli::{Error, Globals, runtime};
+use scm_cli::{Error, Globals, runtime, transport};
 use scm_sdk::transport::{Transport, TransportRequest, TransportResponse};
-use scm_sdk::{Client, Endpoint, RawRequest, Session};
+use scm_sdk::{Client, Endpoint, ErrorKind, RawRequest, Session};
 
 fn main() -> ExitCode {
     let probe = Command::new("probe").subcommand_required(true).subcommands(
         [
-            "request", "again", "blocked", "leftover", "unread", "fail", "data",
+            "request", "again", "many", "blocked", "leftover", "unread", "fail", "data",
         ]
         .map(Command::new),
     );
+    let probe = probe.subcommands(secrets::commands());
     scm_cli::run_with(
         scm_cli::command().subcommand(probe),
         std::env::args_os(),
@@ -41,6 +44,17 @@ fn dispatch(matches: &ArgMatches) -> Result<(), Error> {
         "request" => runtime::block_on(request),
         // A command that carries on after its work was interrupted.
         "again" => runtime::block_on(request).or_else(|_| runtime::block_on(request)),
+        // Requests that fail, which it does not mind.
+        "many" => runtime::block_on(|session| async {
+            let client = Client::builder(Endpoint::loopback("http://127.0.0.1:9")?)
+                .transport(transport::guarded(Arc::new(Fails)))
+                .session(session)
+                .build()?;
+            for _ in 0..20 {
+                let _ = client.send_bytes(RawRequest::read("probe"), None).await;
+            }
+            Ok(())
+        }),
         "blocked" => runtime::block_on(|_| async {
             eprintln!("busy");
             std::thread::sleep(Duration::from_secs(60));
@@ -67,6 +81,9 @@ fn dispatch(matches: &ArgMatches) -> Result<(), Error> {
         "fail" => runtime::block_on(|_| async {
             Err(Error::Operational("the probe failed\n\u{1b}[31m".into()))
         }),
+        "echo" => secrets::echo(leaf, &output),
+        "ask" => secrets::ask(leaf, &output),
+        "panic" => secrets::panic(leaf),
         _ => {
             output.status("reading \u{1b}[2J");
             output.list(
@@ -99,6 +116,17 @@ impl Transport for NeverAnswers {
             eprintln!("busy");
             pending().await
         })
+    }
+}
+
+struct Fails;
+
+impl Transport for Fails {
+    fn send<'a>(
+        &'a self,
+        _: TransportRequest,
+    ) -> Pin<Box<dyn Future<Output = scm_sdk::Result<TransportResponse>> + Send + 'a>> {
+        Box::pin(async { Err(scm_sdk::Error::new(ErrorKind::Decode)) })
     }
 }
 

@@ -126,7 +126,7 @@ pub fn global() -> [Arg; 4] {
             .help("Print only data and errors, not status messages"),
         switch(DEBUG)
             .global(true)
-            .help("Write a debug trace (not available yet)"),
+            .help("Write a redacted debug trace to a private file and print its path"),
         value(TENANT, "NAME")
             .global(true)
             .help("Use this registered tenant for this command"),

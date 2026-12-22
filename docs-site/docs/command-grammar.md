@@ -39,13 +39,34 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 | `--workspace`, `--folder`, `--snippet`, `--device`, `--region` | Choose the scope |
 | `--output pretty`, `table` or `json` | Choose the output format |
 | `--tenant <name>` | Choose the registered tenant |
-| `--quiet`, `--debug` | Say less, or trace what happens |
+| `--quiet` | Print only data and errors |
+| `--debug` | Write a [debug trace](#debug-traces) |
 
 ## Safety
 
 - Secrets are read from standard input or a file, never from the command line, and never appear in output, traces or errors.
 - Deletes and other destructive changes ask first, unless you give `--force`. `--dry-run` changes nothing.
 - When a command is unsure, it fails instead of guessing.
+
+## Secrets
+
+A command that needs a secret takes it from standard input, from a file, or from a prompt that does not show what you type. One line ending at the end is ignored. A secret needs at least 4 characters. The prompt takes one line, so give a key of several lines on standard input or in a file. Ctrl-Z does not work at the prompt; use Ctrl-C to stop.
+
+Wherever a known secret would appear in output, you see `[redacted]` instead, also with `--output json` and also when the service sent it in another encoding, such as base64.
+
+## Debug traces
+
+With `--debug`, a command writes a new file and prints its path on standard error:
+
+```text
+debug trace: /home/you/.local/state/scm-cli/traces/20261221T101530Z-4242.jsonl
+```
+
+Each line is a JSON object. The trace lists the requests the command made, with their method, host, path and status, and the exit code. It never holds a query string, a header or a body. Paths can still name your resources, so look at a trace before you share it.
+
+- Only you can read the file. If it cannot be created, the command does not run.
+- The folder is `$XDG_STATE_HOME/scm-cli/traces` if you set that variable. `scm` never deletes traces, so remove old ones yourself.
+- `--quiet` hides the path, but the file is still written.
 
 ## Output and exit codes
 
@@ -56,5 +77,7 @@ Standard output carries data only. Status and errors go to standard error.
 | `0` | Success |
 | `1` | Operational error |
 | `2` | Usage error |
+| `129` | Stopped by SIGHUP, when the terminal closes |
 | `130` | Stopped by SIGINT (Ctrl-C) |
+| `131` | Stopped by SIGQUIT (Ctrl-\) |
 | `143` | Stopped by SIGTERM |

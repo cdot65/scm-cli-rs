@@ -89,14 +89,51 @@ These are requirements prisma-airs-cli learned the hard way, written fresh here:
 - Secrets never appear on the command line (`*-stdin`, `*-file`, `--file -`), in output, in debug traces or in error messages. Sensitive values are redacted, and API models are never printed with debug formatting.
 - Deletes and other destructive changes prompt unless `--force`. `--dry-run` changes nothing. When unsure, commands fail rather than guess.
 - Usage errors never repeat what was typed, because any argument may be a secret. They name only known commands, flags and accepted values.
-- Exit codes: `0` ok, `1` operational error, `2` usage error, `130` and `143` for signals. Standard output carries data only; status and errors go to standard error.
+- Exit codes: `0` ok, `1` operational error, `2` usage error, `130`, `143`, `129` and `131` for SIGINT, SIGTERM, SIGHUP and SIGQUIT. Standard output carries data only; status and errors go to standard error.
 - Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
 - A closed standard output pipe (`scm … | head`) is not an error. Any other failed write to standard output exits 1.
 - `pretty` and `table` output, status and errors show control characters from API data as visible escapes, such as `\u{1b}`, so data cannot control the terminal. Characters that reorder text or show nothing, such as bidirectional controls and tag characters, are shown the same way.
 - SIGINT and SIGTERM cancel requests in flight. A second signal, or three seconds without the command stopping, ends the program at once. So does the first signal when no request can be in flight, such as at a prompt or while output is written.
+- SIGHUP and SIGQUIT (Ctrl-\) end the program at once by their default action, and `nohup` works. From the first prompt on they are treated as SIGINT and SIGTERM are, because the terminal has to be given back.
+- A panic is a bug in `scm`. It exits 1 and says where it happened, but not the panic's message, which may quote any value.
 - Tests never contact a host other than the local machine.
 - No `unsafe`, and no `unwrap()` or `expect()` outside tests.
 - The agent skill `scm-cli` keeps `SKILL.md` to 100 lines or fewer and never suggests IAM role names.
+
+### Taking in secrets
+
+- A `*-stdin` or `*-file` flag reads everything and removes one line ending at the end, nothing else. `*-stdin` refuses a terminal, which would show the secret while it is typed.
+- A hidden prompt asks on the terminal and shows nothing that is typed. It needs standard input to be a terminal; otherwise the command fails and names the other two ways. SIGINT, SIGTERM, SIGHUP and SIGQUIT at the prompt end the program. However the prompt ends, the terminal gets its settings back, and what was typed but not read is dropped, so the shell neither shows it nor runs it.
+- A prompt takes one line. If more follows, as when a whole key is pasted, the command fails instead of using the first line. The suspend key (Ctrl-Z, and on macOS Ctrl-Y too) does not work at a prompt, because the shell would show what is typed after `fg`; a line that contains it is refused. A program that was stopped in another way hides the typing again when it goes on, and repeats the question. What was typed before such a stop goes to the shell.
+- A secret is UTF-8 text of at most 16 KiB with at least 4 characters that are not white space. An error about a secret file does not name the path, which may be the secret typed after the wrong flag.
+
+### Hiding secrets
+
+`scm` knows every secret it takes in or reads from its own files, and every credential the SDK sends, access tokens included. From then on it shows `[redacted]` instead, in data (also with `--output json`), status, errors, what an interrupted command reports, and debug traces.
+
+| Case | What happens |
+|---|---|
+| Escaped in JSON, in a URL or form, or for the terminal | Hidden, up to two layers deep, such as JSON inside a JSON string |
+| Base64, as in basic authentication | Hidden together with the rest of the base64 text around it. A document in base64, such as a JSON key file, counts as one of the two layers. If it is wrapped, the lines around the secret can stay |
+| Several lines | Hidden as a whole, and so is each line of 8 or more characters. The `-----BEGIN` and `-----END` lines of a key are not secret |
+| Wrapped over lines, or with other white space | Hidden if the secret has 8 or more characters. A shorter one is found only as it is, because ordinary words would match |
+| White space at the start or end | Hidden without that white space too |
+| 4 to 7 characters | Hidden everywhere, inside longer words too, even where that is a coincidence |
+| Fewer than 4 characters | Refused when it is taken in: it cannot be hidden, and the gaps would show it |
+| Overlapping secrets | Everything that belongs to any of them is hidden |
+| A JSON number or key | A number that contains a secret becomes the string `[redacted]`. Keys that would become equal get a number, so none is lost. JSON rounds a number that has more than 64 bits or a fraction. A secret that is such a number is still found in that form, if it has 4 or more characters, but not a longer number that contains it |
+
+JSON output stays valid, because values are redacted before they are written as text. Other forms are not recognised: more than two layers of encoding, hexadecimal, HTML entities, base64 wrapped into lines of fewer characters than the shortest known secret has in base64 (11 at most), compressed or encrypted text, a part of a one-line secret, and a secret divided over several fields. A secret inside a larger document, such as a key in a JSON file, has to be made known by the command that reads it.
+
+### Debug traces
+
+`--debug` writes a new file for each run and prints its path as a status message, so `--quiet` hides the path but not the file.
+
+- The file is `$XDG_STATE_HOME/scm-cli/traces/<UTC time>-<process ID>.jsonl`, or under `~/.local/state` when that variable is not set to an absolute path. It is not in the configuration folder, which holds credentials. `scm` never deletes traces.
+- The file has mode `0600` from the moment it exists, and the `scm-cli` and `traces` folders `0700`. `scm` never overwrites a file or follows a symbolic link there, and refuses a folder that belongs to someone else or is open to others.
+- Each line is a JSON object with `event` and `time`. `start` names the command without its arguments, always as the `scm` command, so `airs runtime …` is `scm airs runtime …`, `request` has the method, host, port, path and size, `response` the HTTP status, `failure` the kind of error, `cancelled` a request that was given up, and `end` the exit code. Query strings, headers, bodies and messages to the user are never written.
+- If the trace cannot be created, the command does not run and exits 1. The error names the file or folder at fault. If writing fails later, the command carries on with its own exit code, and an error on standard error says that the trace is incomplete, with `--quiet` too.
+- A usage error found while reading the command line writes no trace, and neither does a command that is not available yet. A program that is killed leaves a trace without `end`.
 
 ## 8. Names and packages
 

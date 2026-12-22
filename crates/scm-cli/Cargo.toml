@@ -14,13 +14,19 @@ name = "scm"
 path = "src/main.rs"
 
 [dependencies]
+base64.workspace = true
 clap.workspace = true
+memchr.workspace = true
+rustix.workspace = true
 scm-sdk.workspace = true
 serde_json.workspace = true
+time.workspace = true
 tokio.workspace = true
 unicode-width.workspace = true
 
 [dev-dependencies]
+proc-macro2.workspace = true
+rustix = { workspace = true, features = ["pty"] }
 scm-cli-test-harness.workspace = true
 
 [lints]
