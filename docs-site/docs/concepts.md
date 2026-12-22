@@ -12,7 +12,7 @@ These are the words `scm` uses in commands, help and docs. The [glossary](https:
 **Domain**: a top-level area of the CLI, with the operations for one product or one shared platform service.
 
 - A **product domain** is for something a customer can buy on its own: `airs`, `sase`, `firewalls`, `browser` and `dlp`.
-- A **platform domain** is for a service that several products share: `iam`, `tenancy`, `subscription` and `incidents`.
+- A **platform domain** is for a service that several products share: `iam`, `subscription` and `incidents`.
 
 **Resource**: a kind of thing a domain manages, such as address objects, security rules or red team targets. Every resource is handled with the same verbs.
 
@@ -30,7 +30,7 @@ Started under the name `airs`, the program is already inside the `airs` domain, 
 
 **Tenant**: one Strata Cloud Manager tenant, which is one tenant service group (TSG). Every command acts on exactly one tenant.
 
-**Registered tenant**: the credentials and settings saved on this machine for reaching one tenant. Adding or removing one never changes the tenant itself. [Registered tenants](tenants.md) shows how. `scm tenant` manages registered tenants, and [`scm tenancy`](tenancy.md) the tenants in the cloud.
+**Registered tenant**: the credentials and settings saved on this machine for reaching one tenant. Adding or removing one never changes the tenant itself. [Registered tenants](tenants.md) shows how. `scm` manages only these, not the tenants in the cloud.
 
 **Selected tenant**: the registered tenant that commands use unless `--tenant` names another.
 

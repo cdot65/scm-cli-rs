@@ -7,14 +7,13 @@ use scm_cli_test_harness::{HarnessError, Run, Runner, Sandbox};
 
 const SCM: &str = env!("CARGO_BIN_EXE_scm");
 
-const DOMAINS: [&str; 12] = [
+const DOMAINS: [&str; 11] = [
     "airs",
     "sase",
     "firewalls",
     "browser",
     "dlp",
     "iam",
-    "tenancy",
     "subscription",
     "incidents",
     "tenant",
@@ -27,7 +26,7 @@ fn scm(args: &[impl AsRef<OsStr>]) -> Result<Run, HarnessError> {
 }
 
 /// The domains that do something.
-const AVAILABLE: [&str; 5] = ["iam", "tenancy", "tenant", "doctor", "workflows"];
+const AVAILABLE: [&str; 4] = ["iam", "tenant", "doctor", "workflows"];
 
 /// Runs `scm`, checks that it failed as a usage error with nothing on standard output, and returns
 /// standard error.
@@ -259,7 +258,6 @@ fn an_old_wording_names_its_new_form() {
         (&["airs", "iam", "roles", "list"], &["now `scm iam`"]),
         (&["airs", "runtime", "dlp"], &["`scm dlp`"]),
         (&["airs", "browser", "users"], &["`scm browser`"]),
-        (&["airs", "tenancy", "list"], &["`scm tenancy`"]),
         (&["airs", "subscription"], &["`scm subscription`"]),
         (&["tenant", "create", "x"], &["`scm tenant add`"]),
         (&["tenant", "delete", "x"], &["`scm tenant remove`"]),
@@ -289,6 +287,38 @@ fn an_old_wording_names_its_new_form() {
             assert!(stderr.contains(name), "{args:?}: {stderr}");
         }
     }
+}
+
+/// prisma-airs-cli had these, and so did earlier builds of `scm`.
+#[test]
+fn a_dropped_command_says_why_and_what_is_left() {
+    for old in ["tenancy", "tsg", "tsgs"] {
+        for args in [
+            &[old][..],
+            &[old, "--help"],
+            &[old, "delete", "s3cret", "--force"],
+            &[old, "list", "--s3cret=s3cret"],
+            &["airs", old, "list"],
+            &["--output", "json", "--tenant=s3cret", old, "s3cret"],
+            &["--version", old],
+        ] {
+            let expected = format!(
+                "error: `{old}` was dropped, because scm does not manage tenants in the cloud, \
+                 only registered tenants on this machine; see `scm tenant`\nMigration guide: https://"
+            );
+            let stderr = usage_error(args);
+            assert!(stderr.starts_with(&expected), "{args:?}: {stderr}");
+            assert!(!stderr.contains("s3cret"), "{args:?}: {stderr}");
+        }
+    }
+    let help = scm(&["--help"]).unwrap();
+    assert!(!help.stdout_text().contains("tenancy"));
+    let help = scm(&["tenant", "--help"]).unwrap();
+    let text = help.stdout_text();
+    assert!(
+        text.contains("does not manage tenants in the cloud"),
+        "{text}"
+    );
 }
 
 #[test]

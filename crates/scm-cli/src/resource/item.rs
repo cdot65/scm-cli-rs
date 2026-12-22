@@ -15,8 +15,8 @@ pub(crate) fn is_plain(text: &str) -> bool {
 }
 
 /// For [`Resource::prepare`](super::Resource::prepare), where nobody says whether the API keeps a field
-/// that a change leaves out: gives `body` what the item, which is `one` such as `tenant`, has in the
-/// texts `kept`. An empty one is nothing to keep. Then refuses each text of `plain` that is not, because
+/// that a change leaves out: gives `body` what the item, which is `one` such as `service account`, has
+/// in the texts `kept`. An empty one is nothing to keep. Then refuses each text of `plain` that is not, because
 /// the SDK would, but only with the request and without naming the field.
 pub(crate) fn keep_texts(
     body: &mut Value,

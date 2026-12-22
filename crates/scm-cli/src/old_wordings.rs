@@ -1,5 +1,5 @@
-//! Old wordings stop with an error that names their new form (DESIGN section 5). Nothing old keeps
-//! working silently.
+//! Old wordings stop with an error that names their new form, or says why there is none (DESIGN
+//! section 5). Nothing old keeps working silently.
 
 use std::ffi::OsString;
 
@@ -65,14 +65,10 @@ const MOVED: &[Moved] = &[
         old: &["gateway", "scopes"],
         new: &["iam scopes"],
     },
-    // These four are still right without `airs`.
+    // These three are still right without `airs`.
     Moved {
         old: &["airs", "browser"],
         new: &["browser"],
-    },
-    Moved {
-        old: &["airs", "tenancy"],
-        new: &["tenancy"],
     },
     Moved {
         old: &["airs", "subscription"],
@@ -108,6 +104,37 @@ const MOVED: &[Moved] = &[
     },
 ];
 
+/// An old command that has no new form.
+struct Dropped {
+    /// As in [`Moved`]. It may not be the start of a wording there.
+    old: &'static [&'static str],
+    /// Goes on after "was dropped, because".
+    reason: &'static str,
+    /// The commands to look at instead, if there are any.
+    instead: &'static [&'static str],
+}
+
+const TENANTS: &str = "scm does not manage tenants in the cloud, only registered tenants on this \
+                       machine";
+
+const DROPPED: &[Dropped] = &[
+    Dropped {
+        old: &["tenancy"],
+        reason: TENANTS,
+        instead: &["tenant"],
+    },
+    Dropped {
+        old: &["tsg"],
+        reason: TENANTS,
+        instead: &["tenant"],
+    },
+    Dropped {
+        old: &["tsgs"],
+        reason: TENANTS,
+        instead: &["tenant"],
+    },
+];
+
 /// How every command of the Python CLI began. None of them is a domain.
 const PYTHON_VERBS: &[&str] = &["show", "set", "delete", "load", "backup"];
 
@@ -115,12 +142,26 @@ const PYTHON_VERBS: &[&str] = &["show", "set", "delete", "load", "backup"];
 /// names each new form as `program` reaches it. `root` is always the `scm` tree.
 pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Option<Error> {
     let words = command_words(root, args);
-    if let Some(moved) = longest_match(&words) {
-        let new: Vec<String> = moved.new.iter().map(|new| program.spell(new)).collect();
+    let spell = |commands: &[&str]| {
+        let spelled: Vec<String> = commands.iter().map(|new| program.spell(new)).collect();
+        format!("`{}`", spelled.join("` or `"))
+    };
+    if let Some(dropped) = DROPPED.iter().find(|dropped| is_typed(dropped.old, &words)) {
+        let see = match dropped.instead {
+            [] => String::new(),
+            instead => format!("; see {}", spell(instead)),
+        };
         return Some(Error::Usage(format!(
-            "`{}` from prisma-airs-cli is now `{}`\nMigration guide: {MIGRATION_GUIDE}",
+            "`{}` was dropped, because {}{see}\nMigration guide: {MIGRATION_GUIDE}",
+            dropped.old.join(" "),
+            dropped.reason,
+        )));
+    }
+    if let Some(moved) = longest_match(&words) {
+        return Some(Error::Usage(format!(
+            "`{}` from prisma-airs-cli is now {}\nMigration guide: {MIGRATION_GUIDE}",
             moved.old.join(" "),
-            new.join("` or `"),
+            spell(moved.new),
         )));
     }
     // The Python CLI was never called `airs`.
@@ -137,13 +178,17 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
     None
 }
 
-/// `airs X` was also typed as `scm X`, so an old wording may follow a leading `airs`.
 fn longest_match(words: &[&str]) -> Option<&'static Moved> {
-    let inside_airs = words.strip_prefix(&["airs"]).unwrap_or(words);
     MOVED
         .iter()
-        .filter(|moved| words.starts_with(moved.old) || inside_airs.starts_with(moved.old))
+        .filter(|moved| is_typed(moved.old, words))
         .max_by_key(|moved| moved.old.len())
+}
+
+/// `airs X` was also typed as `scm X`, so an old wording may follow a leading `airs`.
+fn is_typed(old: &[&str], words: &[&str]) -> bool {
+    let inside_airs = words.strip_prefix(&["airs"]).unwrap_or(words);
+    words.starts_with(old) || inside_airs.starts_with(old)
 }
 
 /// The words that name the command: everything but the root's own flags, up to the first argument
@@ -199,10 +244,20 @@ mod tests {
     }
 
     #[test]
+    fn a_dropped_wording_hides_no_moved_one() {
+        for moved in MOVED {
+            let hidden = DROPPED.iter().any(|old| is_typed(old.old, moved.old));
+            assert!(!hidden, "{}", moved.old.join(" "));
+        }
+    }
+
+    #[test]
     fn every_new_form_can_be_typed_as_it_is_spelled() {
         let scm = crate::command();
         let airs = crate::shortcut::root(&scm);
-        for new in MOVED.iter().flat_map(|moved| moved.new) {
+        let moved = MOVED.iter().map(|moved| moved.new);
+        let dropped = DROPPED.iter().map(|dropped| dropped.instead);
+        for new in moved.chain(dropped).flatten() {
             for program in [Program::Scm, Program::Airs] {
                 let spelled = program.spell(new);
                 let (name, rest) = spelled.split_once(' ').unwrap();
@@ -229,6 +284,8 @@ mod tests {
         for domain in crate::command().get_subcommands() {
             assert!(!PYTHON_VERBS.contains(&domain.get_name()));
             assert!(longest_match(&[domain.get_name()]).is_none());
+            let dropped = |old: &Dropped| is_typed(old.old, &[domain.get_name()]);
+            assert!(!DROPPED.iter().any(dropped));
         }
     }
 }

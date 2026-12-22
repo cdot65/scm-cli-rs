@@ -83,7 +83,6 @@ impl Identity {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum IdForm {
     Uuid,
-    Digits,
     /// Nothing tells an ID from a name.
     Any,
 }
@@ -98,7 +97,6 @@ impl IdForm {
                         _ => byte.is_ascii_hexdigit(),
                     })
             }
-            Self::Digits => !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()),
             Self::Any => true,
         }
     }
@@ -106,7 +104,7 @@ impl IdForm {
     pub(crate) fn is_same(self, one: &str, other: &str) -> bool {
         match self {
             Self::Uuid => one.eq_ignore_ascii_case(other),
-            Self::Digits | Self::Any => one == other,
+            Self::Any => one == other,
         }
     }
 }

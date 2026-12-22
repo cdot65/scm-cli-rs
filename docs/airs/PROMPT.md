@@ -54,4 +54,4 @@ Build only the <area> area of the `airs` domain in scm-cli-rs: read AGENTS.md, d
 - **Several issues at once** clash in `cli.rs`, DESIGN, the generated reference and the skill. Merge one, update the others, and let CI run again.
 - **Reviews paid off.** Each foundation issue had real defects that its own tests missed, mostly about lost data and secrets. Give anything that handles credentials a separate security review.
 - **The Mac job** runs directly on a Mac, not in a container. Read docs/macos-build-host.md before changing it.
-- **What has been tried against the real service:** the migration, `doctor`, `tenancy list` and `iam roles list`. All worked. No command that changes something in the cloud has been run for real.
+- **What has been tried against the real service:** the migration, `doctor`, `tenancy list` (removed since) and `iam roles list`. All worked. No command that changes something in the cloud has been run for real.

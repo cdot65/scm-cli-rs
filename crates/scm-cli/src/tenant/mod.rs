@@ -77,7 +77,7 @@ pub enum Service {
     Token,
     /// AIRS management, AI Gateway, AI Red Team and Model Security.
     Apps,
-    /// IAM, tenancy, subscriptions, Prisma Access Browser and SASE configuration.
+    /// IAM, the tenants that `scm doctor` asks for, subscriptions, Prisma Access Browser and SASE configuration.
     Sase,
     /// Strata Cloud Manager configuration and insights.
     Strata,

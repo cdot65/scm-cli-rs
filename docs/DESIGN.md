@@ -19,11 +19,11 @@ scm
 │  (ngfw)        routing, NAT, PBF, DNS proxies)
 ├── browser     Prisma Access Browser
 ├── dlp         Enterprise DLP
-├── iam  tenancy  subscription  incidents          platform domains
+├── iam  subscription  incidents                   platform domains
 └── tenant  doctor  workflows                      the CLI itself
 ```
 
-- **Product domains** (`airs`, `sase`, `firewalls`, `browser`, `dlp`) hold what a customer can buy on its own. **Platform domains** (`iam`, `tenancy`, `subscription`, `incidents`) hold services several products share.
+- **Product domains** (`airs`, `sase`, `firewalls`, `browser`, `dlp`) hold what a customer can buy on its own. **Platform domains** (`iam`, `subscription`, `incidents`) hold services several products share.
 - **Shared configuration** (objects, security, identity, the VPN and QoS parts of network, setup folders/snippets/labels/variables, commit, jobs) is the same command under both `firewalls` and `sase`. The folder a command names decides what it touches, not the domain it was typed under ([ADR 0002](adr/0002-shared-configuration-in-each-product-domain.md)). Help and docs describe each shared command once and show both spellings.
 - **Workflows** all live in `scm workflows`: `workspace-bootstrap`, `gateway-provider-onboard`, `deploy` (was `strata-deploy`) and `migrate-to-scm-cli`.
 
@@ -31,9 +31,9 @@ scm
 
 One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-products.md)):
 
-- **Shape:** `scm <domain> <area> <resource> <verb> [<item>] [flags]`. A domain with a single resource leaves out the area and the resource: `scm tenancy list`.
+- **Shape:** `scm <domain> <area> <resource> <verb> [<item>] [flags]`. A domain with a single resource leaves out the area and the resource: `scm tenant list`.
 - **The item** is the first argument and may be a name or an ID. A name that matches more than one item fails with exit 1 and lists the matches. A singleton, a resource that always has exactly one item, takes no item: `get` and `update` act on the one there is. Only registered tenants have a selected item, so `scm tenant get` and `path` may leave the item out.
-- **Verbs:** `list`, `get`, `create`, `update` (only the fields given), `replace` (a whole definition from `--file`), `delete`, `export`, `import`. Things on this machine use `add` and `remove`. Actions such as `scan`, `commit`, `wait`, `ancestors`, `children` and, for registered tenants, `switch` and `path` are verbs in the same position.
+- **Verbs:** `list`, `get`, `create`, `update` (only the fields given), `replace` (a whole definition from `--file`), `delete`, `export`, `import`. Things on this machine use `add` and `remove`. Actions such as `scan`, `commit`, `wait` and, for registered tenants, `switch` and `path` are verbs in the same position.
 - **Common flags** are defined once and mean the same everywhere:
   - `--file <path|->` for any input definition (`-` reads standard input).
   - `--name` filters a list by exact name; `--search` by partial match. On `create` and `update`, `--name` is the name that the item gets.
@@ -43,13 +43,13 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
   - `--secret-output <path>` is the new file for a secret that the service makes and shows only once. Each command that gets such a secret requires it.
   - Global: `--output pretty|table|json`, `--quiet`, `--debug`, `--tenant <name>`, written before or after the command.
 - **Output:** `json` is the data itself, with every field and sorted keys: an array for a list, an object for one item. `table` prints a row per item. `pretty`, the default, prints a block per item. These two leave out what is too much to read there.
-- **Short names** stay where they help (`ls`, `rm`, `obj`, `sec`, `net`, `seb`), `firewalls` also answers to `ngfw`, and `tenancy` to `tsg` and `tsgs`.
+- **Short names** stay where they help (`ls`, `rm`, `obj`, `sec`, `net`, `seb`), and `firewalls` also answers to `ngfw`.
 - **Everyday commands** come from one shared implementation driven by a description of each resource; only what actions and workflows do is hand-written ([ADR 0005](adr/0005-one-implementation-for-everyday-commands.md), [ADR 0006](adr/0006-a-resource-is-described-by-its-sdk-calls.md)).
 - **A test walks the whole command tree** and fails on any command that breaks these rules. Actions, singletons and short names are lists in that test, so adding one is a visible change.
 
 ### Everyday commands
 
-These rules hold for every resource that the shared implementation makes. `scm iam` and `scm tenancy` have the first ones. A resource has the verbs its API can do, and `export` and `import` only together.
+These rules hold for every resource that the shared implementation makes. `scm iam` has the first ones. A resource has the verbs its API can do, and `export` and `import` only together.
 
 **Finding an item**
 
@@ -101,7 +101,7 @@ A description names the secrets of a resource, but it may have a mistake, and a 
 - As with a declared secret, a file with `[redacted]` or a mask in it is refused. A flag for a secret takes any text. The value that the service gave goes back unchanged with an `update`, but a mask, such as `****` or `sk-****12`, never does: the change is refused until the secret is given or set to null. `replace` refuses a file that leaves the secret out.
 - **Limit:** a secret in a field whose name says nothing, such as `key` at the top of an item, and one that is not text, are not recognised.
 
-**`delete`** finds the item first, and its question names it with its ID and container. Where a resource has something else to know before it is gone, such as the tenants below a tenant, the question and `--dry-run` say that too. If it cannot be told, nothing is deleted. `--force` does not ask, so it does not look. An action on one item, such as `move`, finds it in the same way. It asks first if it has `--force`. Where its flags say what it acts on, the question and `--dry-run` say that too. It prints what the service answers: the item, a list of items as `list` shows them, or something else with its own columns. If the service answers with anything else, the command says that the action is done, and exits 1.
+**`delete`** finds the item first, and its question names it with its ID and container. Where a resource has something else to know before it is gone, such as what is deleted with it, the question and `--dry-run` say that too. If it cannot be told, nothing is deleted. `--force` does not ask, so it does not look. An action on one item, such as `move`, finds it in the same way. It asks first if it has `--force`. Where its flags say what it acts on, the question and `--dry-run` say that too. It prints what the service answers: the item, a list of items as `list` shows them, or something else with its own columns. If the service answers with anything else, the command says that the action is done, and exits 1.
 
 **`export` and `import`**
 
@@ -128,7 +128,7 @@ Started as `airs`, the program is already inside the airs domain ([ADR 0001](adr
 
 ## 5. Moving from prisma-airs-cli
 
-Nothing old keeps working silently. An old wording stops with exit 2 and an error that names its new form. The Python CLI's verb-first wording (`scm show …`, `scm set …`) gets one message that links to the migration guide. The error names the new form even before its domain is available. The table shows new forms as `scm` commands. Started as `airs`, the error names the forms that `airs` reaches that way, such as `airs dlp`, `airs iam scopes` and `airs tenant add`. The Python CLI was never called `airs`, so its wordings are ordinary usage errors there.
+Nothing old keeps working silently. An old wording stops with exit 2 and an error that names its new form, or says why there is none. The Python CLI's verb-first wording (`scm show …`, `scm set …`) gets one message that links to the migration guide. The error names the new form even before its domain is available. The table shows new forms as `scm` commands. Started as `airs`, the error names the forms that `airs` reaches that way, such as `airs dlp`, `airs iam scopes` and `airs tenant add`. The Python CLI was never called `airs`, so its wordings are ordinary usage errors there.
 
 | prisma-airs-cli | scm |
 |---|---|
@@ -141,7 +141,8 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
-| `airs browser …`, `airs tenancy …`, `airs subscription …` | `scm browser …`, `scm tenancy …`, `scm subscription …` |
+| `airs browser …`, `airs subscription …` | `scm browser …`, `scm subscription …` |
+| `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None: `scm` does not manage tenants in the cloud. The error names `scm tenant`, for registered tenants |
 | `airs tenant create` / `delete` | `scm tenant add` / `remove` |
 | `airs tenant read` | `scm tenant get` |
 | `airs tenant set` / `unset` | `scm tenant update` |
@@ -156,13 +157,13 @@ prisma-airs-cli 9.x has these, and `scm` 1.0 will not:
 - **The HTML reports of a whole environment:** `report` of runtime, gateway and supply chain, and `airs redteam report` without a job.
 - **Named scanners:** `--scanner` and the `[scanners]` tables. This is decided again before 1.0.
 - **Windows in hours** of the dashboard, session and scan log commands. The shortest is one day.
-- **Tenants in the cloud:** `scm tenancy` works today, but is removed before 1.0. `scm tenant`, for registered tenants, stays.
+- **Tenants in the cloud:** `scm` never creates, updates or deletes one, and has no command to look at them. Early builds of `scm` had `scm tenancy`, with the short names `tsg` and `tsgs`. It stops with the same error as the old wording.
 
 ## 6. Tenants and local files
 
 - A **tenant** is one Strata Cloud Manager tenant service group (TSG). Every command acts on exactly one.
 - A **registered tenant** is the credentials and settings saved on this machine for one tenant. They live only in `~/.config/scm-cli` (or `$XDG_CONFIG_HOME/scm-cli`). Tenant files are the only source of credentials and endpoints; nothing is read from environment variables.
-- `scm tenant add` and `remove` manage registered tenants. `scm tenancy create` and `delete` manage tenants in the cloud.
+- `scm tenant add` and `remove` manage registered tenants. They are the only tenants that `scm` manages.
 - The **selected tenant** is the registered tenant that commands use. `--tenant <name>` uses another one for one command.
 - `scm workflows migrate-to-scm-cli` copies the tenants of prisma-airs-cli once, as described below. Nothing else reads its folder. The error shown when no tenant is registered names the workflow and `scm tenant add`.
 
@@ -221,7 +222,7 @@ The endpoints are what an SDK client needs, one for each host. Each service adds
 |---|---|---|
 | `token` | Access tokens. `scm iam user-info` uses the same host, with a path of its own | `https://auth.apps.paloaltonetworks.com/oauth2/access_token` |
 | `apps` | AIRS management, AI Gateway, AI Red Team, Model Security, supply chain | `https://api.apps.paloaltonetworks.com` |
-| `sase` | IAM, tenancy, subscriptions, the Workspace Service of AIRS, Prisma Access Browser, SASE configuration | `https://api.sase.paloaltonetworks.com` |
+| `sase` | IAM, the list of tenants that `scm doctor` asks for, subscriptions, the Workspace Service of AIRS, Prisma Access Browser, SASE configuration | `https://api.sase.paloaltonetworks.com` |
 | `strata` | Strata Cloud Manager configuration and insights | `https://api.strata.paloaltonetworks.com` |
 | `dlp` | Enterprise DLP | `https://api.dlp.paloaltonetworks.com` |
 
@@ -301,19 +302,6 @@ prisma-airs-cli has an endpoint for each service, and `scm` one for each host. A
 - **Users** can only be created and verified, because IAM lists none. `verify` fails if the answer does not say whether the account exists. The SDK's notes (`docs/IAM.md`) say that the service answered 404 on both hosts when asked about an unknown address, so these two commands may not work. The site says so.
 - Help, errors and documents name no role.
 
-### Tenants in the cloud
-
-`scm tenancy` manages tenant service groups on the `sase` endpoint. It has the everyday commands except `replace`, and two actions. A tenant goes by its display name or its TSG ID. Help of `tenant` and of `tenancy` names the other.
-
-- `--name` is the display name. The other fields are `--parent-id`, which only `create` sets, `--support-contact` and `--vertical`. The values of `--vertical` are not checked, because the service may add some.
-- `list --hierarchy` puts the tenants below each tenant inside it, in `children`. `ancestors` takes `--sort asc|desc` and `--include-self`; `children` lists the tenants directly below, and takes `--hierarchy` and `--include-self`. These flags are the API's own. Its `fields`, which leaves out part of each tenant, has no flag.
-- `children` and what else only the service sets, such as `idp_enabled`, are in JSON output and exports only, and are never sent. So `import` ignores `children`.
-- The API's documentation has examples of tenants with a `name` and no `display_name`. Such a tenant gets its `name` as `display_name`, or it could not be found or named.
-- An update sends all three fields that it can set, because the API's documentation does not say what happens to one that is left out. For the same reason there is no `replace`. If the tenant has a name or a support contact that the SDK does not send, such as one that ends with a space, the update fails, also as a dry run, and says which field needs a new value.
-- The API returns a list in one answer, with the number of tenants in it. With `--hierarchy`, that number may count the tenants inside others. If fewer came, the command fails, also where the list is only read to find a tenant or what is below it.
-- The question of `delete` names the tenant, its ID and how many tenants are directly below it. What the service does with those is not documented.
-- The API's documentation says that `update`, `delete`, `ancestors` and `children` fail unless the access token is for that very tenant. `scm` always signs in to the registered tenant, never to the tenant that was typed. To act on another one, register it. Help says so.
-
 ## 7. Requirements carried over
 
 These are requirements prisma-airs-cli learned the hard way, written fresh here:
@@ -386,7 +374,7 @@ prisma-airs-cli also installs a `scm` command. A 9.x release warns that it is go
 
 0.x previews add domains one at a time:
 
-1. The foundation: `tenant`, `doctor`, output and errors, the grammar test, `iam` and `tenancy`.
+1. The foundation: `tenant`, `doctor`, output and errors, the grammar test and `iam`.
 2. `airs`.
 3. Shared configuration, with `firewalls` and `sase`.
 4. `browser`, `dlp`, `subscription` and `incidents`.

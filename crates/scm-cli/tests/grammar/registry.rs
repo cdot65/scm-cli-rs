@@ -17,7 +17,6 @@ pub const DOMAINS: &[&str] = &[
     "browser",
     "dlp",
     "iam",
-    "tenancy",
     "subscription",
     "incidents",
     "tenant",
@@ -120,9 +119,6 @@ pub const REGISTERED: Registry = Registry {
         ("reset", Item::Required),
         // Asks about an email address, which need not have an account.
         ("verify", Item::No),
-        // List the tenants above and below one tenant.
-        ("ancestors", Item::Required),
-        ("children", Item::Required),
     ],
     tasks: &[
         "doctor",
@@ -141,8 +137,6 @@ pub const REGISTERED: Registry = Registry {
         ("network", "net"),
         ("browser", "seb"),
         ("firewalls", "ngfw"),
-        ("tenancy", "tsg"),
-        ("tenancy", "tsgs"),
     ],
     short_flags: &[("version", 'V')],
 };

@@ -460,7 +460,7 @@ fn accounts() -> Resource<Client> {
             one: "account",
             about: "Accounts",
         },
-        Identity::id(IdForm::Digits, "/id")
+        Identity::id(IdForm::Any, "/id")
             .named("/name")
             .name_is_fixed(),
         Service::Sase,

@@ -44,8 +44,8 @@ const ITEM: &[Column] = &[
 ];
 
 const ABOUT: &str = "A registered tenant is the credentials and settings saved on this machine for one \
-                     tenant. Adding or removing one never changes the tenant itself. `scm tenancy` \
-                     manages the tenants in the cloud.";
+                     tenant. Adding or removing one never changes the tenant itself. `scm` does not \
+                     manage tenants in the cloud.";
 
 /// The common item argument says only that it is a name or an ID.
 const WHICH_ID: &str = "The ID of a registered tenant is its TSG ID.";
@@ -166,7 +166,7 @@ fn endpoint_flag(service: Service) -> Arg {
     let what = match service {
         Service::Token => "URL that gives access tokens",
         Service::Apps => "Base URL of AIRS management, AI Gateway, AI Red Team and Model Security",
-        Service::Sase => "Base URL of the SASE platform, such as IAM and tenancy",
+        Service::Sase => "Base URL of the SASE platform, such as IAM",
         Service::Strata => "Base URL of Strata Cloud Manager configuration",
         Service::Dlp => "Base URL of Enterprise DLP",
     };

@@ -11,7 +11,6 @@ These pages show the text that `--help` prints for each command. A command that 
 | Command | Status |
 |---|---|
 | [`scm iam`](iam.md) | Available |
-| [`scm tenancy`](tenancy.md) | Available |
 | [`scm tenant`](tenant.md) | Available |
 | [`scm doctor`](doctor.md) | Available |
 | [`scm workflows`](workflows.md) | Available |
@@ -32,7 +31,6 @@ Usage: scm [OPTIONS] <COMMAND>
 
 Commands:
   iam           Identity and access management
-  tenancy       Tenants in the cloud [aliases: tsg, tsgs]
   tenant        Registered tenants on this machine
   doctor        Check that this machine can use the selected tenant
   workflows     Tasks of several steps

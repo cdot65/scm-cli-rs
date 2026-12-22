@@ -180,9 +180,6 @@ fn any_other_domain_names_the_scm_command() {
         ("ngfw", "firewalls"),
         ("browser", "browser"),
         ("seb", "browser"),
-        ("tenancy", "tenancy"),
-        ("tsg", "tenancy"),
-        ("tsgs", "tenancy"),
         ("subscription", "subscription"),
         ("incidents", "incidents"),
     ] {
@@ -243,6 +240,24 @@ fn an_old_wording_names_a_form_that_works_from_airs() {
                 stderr.contains(&format!("is now {name}\n")),
                 "{args:?}: {stderr}"
             );
+        }
+    }
+}
+
+#[test]
+fn a_dropped_command_names_what_airs_reaches() {
+    for old in ["tenancy", "tsg", "tsgs"] {
+        for args in [
+            &[old][..],
+            &[old, "--help"],
+            &["--quiet", old, "delete", "s3cret", "--s3cret"],
+        ] {
+            let stderr = usage_error(args);
+            let expected =
+                format!("error: `{old}` was dropped, because scm does not manage tenants");
+            assert!(stderr.starts_with(&expected), "{args:?}: {stderr}");
+            assert!(stderr.contains("; see `airs tenant`\n"), "{stderr}");
+            assert!(!stderr.contains("s3cret"), "{args:?}: {stderr}");
         }
     }
 }

@@ -7,17 +7,17 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm tenancy`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
-No old wording keeps working silently. The prisma-airs-cli wordings in the table below stop with exit code 2 and an error that names the new form, even before the new command works. `pan-scm-cli` wordings such as `scm show …` stop the same way. Both errors link to this page.
+No old wording keeps working silently. The prisma-airs-cli wordings in the table below stop with exit code 2 and an error that names the new form, even before the new command works, or says why there is none. `pan-scm-cli` wordings such as `scm show …` stop the same way. Both errors link to this page.
 
 The table shows the new forms as `scm` commands. Started under the name `airs`, which [no package installs yet](concepts.md#the-airs-shortcut), the program names the ones it reaches that way instead, such as `airs dlp`.
 
 ## From prisma-airs-cli
 
-| prisma-airs-cli | scm (planned, except `scm iam`, `scm tenancy` and `scm tenant`) |
+| prisma-airs-cli | scm (planned, except `scm iam` and `scm tenant`) |
 |---|---|
 | `scm strata objects addresses list` | `scm firewalls objects addresses list` or `scm sase objects addresses list` |
 | `scm strata network zones list` | `scm firewalls network zones list` |
@@ -28,13 +28,14 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` | `scm iam …` |
-| `airs browser …`, `airs tenancy …`, `airs subscription …` | `scm browser …`, `scm tenancy …`, `scm subscription …` |
+| `airs browser …`, `airs subscription …` | `scm browser …`, `scm subscription …` |
+| `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None, see [below](#what-scm-leaves-out) |
 | `airs tenant create`, `airs tenant delete` | `scm tenant add`, `scm tenant remove` |
 | `airs tenant read` | `scm tenant get` |
 | `airs tenant set`, `airs tenant unset` | `scm tenant update` |
 | `airs workflows strata-deploy` | `scm workflows deploy` |
 
-`scm tenancy` has [a page of its own](tenancy.md). AIRS commands that name an item, update something or use files change to the [common grammar](command-grammar.md).
+AIRS commands that name an item, update something or use files change to the [common grammar](command-grammar.md).
 
 ### What scm leaves out
 
@@ -44,7 +45,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 - the HTML reports of a whole environment: `report` of runtime, gateway and supply chain, and `airs redteam report` without a job
 - named scanners (`--scanner`), which may still come
 - windows in hours for the dashboard, sessions and scan logs. The shortest will be one day.
-- tenants in the cloud: `scm tenancy` works today, but will be removed before version 1.0. `scm tenant` stays.
+- tenants in the cloud: scm does not list, create, change or delete them. `scm tenancy`, `scm tsg` and `scm tsgs`, which early builds of scm had, stop with an error too. [`scm tenant`](tenants.md) manages the registered tenants on this machine.
 
 ### Registered tenants
 

@@ -6,7 +6,7 @@ use crate::error::Error;
 use crate::flags::{self, DEBUG, OUTPUT, QUIET, TENANT};
 use crate::output::Format;
 use crate::shortcut::Program;
-use crate::{doctor, iam, tenancy, tenant, workflows};
+use crate::{doctor, iam, tenant, workflows};
 
 pub(crate) const VERSION: &str = "version";
 
@@ -63,7 +63,6 @@ pub fn command() -> Command {
         .args(flags::global())
         .subcommands([
             iam::command(),
-            tenancy::command(),
             tenant::command(),
             doctor::command(),
             workflows::command(),
@@ -99,7 +98,6 @@ pub(crate) fn dispatch(program: Program, matches: &ArgMatches) -> Result<(), Err
         Some(("iam", matches)) => iam::run(program, matches),
         Some(("tenant", matches)) => tenant::run(program, matches),
         Some(("doctor", matches)) => doctor::run(program, matches),
-        Some(("tenancy", matches)) => tenancy::tenants().run(program, matches),
         Some(("workflows", matches)) => workflows::run(program, matches),
         // Clap requires a command and reports its full name, never what was typed.
         other => Err(not_available(program, other.map_or("", |(name, _)| name))),

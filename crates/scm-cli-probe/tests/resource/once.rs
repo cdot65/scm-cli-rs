@@ -93,7 +93,6 @@ fn a_dry_run_needs_and_writes_no_file() {
     assert_eq!(data(&run)["name"], "ci");
     let run = world.run(&args(CREATE, &["--dry-run", "--secret-output", &path]));
     assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
-    world.expect(Expect::get("/accounts/7"), 200, there.clone());
     world.expect(Expect::get("/accounts"), 200, json!([there]));
     let run = world.run(&args("iam accounts reset 7 --dry-run", &[]));
     assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
@@ -194,7 +193,6 @@ fn a_secret_that_cannot_be_saved_is_reported_as_lost() {
 fn an_action_can_make_a_secret_too() {
     let world = World::new(4);
     let there = json!({"id": "7", "name": "ci"});
-    world.expect(Expect::get("/accounts/7").times(3), 200, there.clone());
     world.expect(Expect::get("/accounts").times(3), 200, json!([there]));
     for (words, name) in [
         ("iam accounts reset 7 --force --output json", "reset"),

@@ -934,6 +934,8 @@ fn airs_iam_is_scm_iam() {
 fn a_change_to_a_service_account_keeps_what_is_there() {
     let mut without_contact = account();
     without_contact["contact_email"] = "".into();
+    let mut odd_contact = account();
+    odd_contact["contact_email"] = "a@example.test ".into();
     for (there, flags, sent) in [
         (
             account(),
@@ -944,6 +946,12 @@ fn a_change_to_a_service_account_keeps_what_is_there() {
             without_contact,
             "--description new",
             json!({"description": "new"}),
+        ),
+        // The SDK would not send this one back, but it gets a new one.
+        (
+            odd_contact,
+            "--contact-email new@example.test",
+            json!({"contact_email": "new@example.test", "description": "old"}),
         ),
     ] {
         let calls = [

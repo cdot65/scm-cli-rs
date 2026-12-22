@@ -26,7 +26,6 @@ pub mod resource;
 pub mod runtime;
 pub mod secret;
 mod shortcut;
-mod tenancy;
 pub mod tenant;
 pub mod terminal;
 mod trace;

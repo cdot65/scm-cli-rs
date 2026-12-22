@@ -7,7 +7,7 @@ description: The one grammar of every scm command.
 
 :::note[Mostly planned]
 
-Only [`scm iam`](iam.md), [`scm tenancy`](tenancy.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
+Only [`scm iam`](iam.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
 
 :::
 
@@ -17,7 +17,7 @@ Every product follows one grammar, so what you learn in one domain holds in the 
 scm <domain> <area> <resource> <verb> [<item>] [flags]
 ```
 
-A domain with a single resource has its verbs directly under it, as in `scm tenancy list`.
+A domain with a single resource has its verbs directly under it, as in `scm tenant list`.
 
 For example, `scm firewalls objects addresses list` names the domain `firewalls`, the area `objects`, the resource `addresses` and the verb `list`.
 
@@ -27,7 +27,7 @@ The item is the first argument after the verb, given by name or by ID. If a name
 
 ## Verbs
 
-Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`, `delete`, `export` and `import`. [Concepts](concepts.md#verbs) says what each group does. Actions such as `scan`, `commit`, `wait` and `children` are verbs in the same position.
+Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`, `delete`, `export` and `import`. [Concepts](concepts.md#verbs) says what each group does. Actions such as `scan`, `commit` and `wait` are verbs in the same position.
 
 ## Common flags
 

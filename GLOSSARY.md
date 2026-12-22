@@ -50,7 +50,7 @@ _Avoid_: AIRS CLI, legacy command, compatibility name
 One command that carries out a task of several steps, which may span domains, and reports the outcome of each step.
 _Avoid_: Recipe, playbook, wizard
 
-### Tenancy
+### Tenants
 
 **Tenant**:
 One Strata Cloud Manager tenant, which is one tenant service group (TSG). Every command acts on exactly one tenant, whichever domain it belongs to.

@@ -17,7 +17,7 @@ Resource::new(
 .delete(async |client, found| client.delete(&found.id, None).await)
 ```
 
-Sketches of eight resources that have little in common put this to the test. They were in `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs`, until the domain of each shipped. The IAM ones are now in `crates/scm-cli/src/iam.rs`, and the tenants in `crates/scm-cli/src/tenancy.rs`:
+Sketches of eight resources that have little in common put this to the test. They were in `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs`, until the domain of each shipped. The IAM ones are now in `crates/scm-cli/src/iam.rs`. The tenants shipped too, but were removed again, because `scm` does not manage tenants in the cloud:
 
 | Resource | What it asks of the shape |
 |---|---|

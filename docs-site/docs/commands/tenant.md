@@ -27,7 +27,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A registered tenant is the credentials and settings saved on this machine for one tenant. Adding or removing one never changes the tenant itself. `scm tenancy` manages the tenants in the cloud.
+A registered tenant is the credentials and settings saved on this machine for one tenant. Adding or removing one never changes the tenant itself. `scm` does not manage tenants in the cloud.
 ```
 
 ## `scm tenant list`
@@ -86,7 +86,7 @@ Options:
       --tenant <NAME>              Use this registered tenant for this command
       --token-endpoint <URL>       URL that gives access tokens [default: https://auth.apps.paloaltonetworks.com/oauth2/access_token]
       --apps-endpoint <URL>        Base URL of AIRS management, AI Gateway, AI Red Team and Model Security [default: https://api.apps.paloaltonetworks.com]
-      --sase-endpoint <URL>        Base URL of the SASE platform, such as IAM and tenancy [default: https://api.sase.paloaltonetworks.com]
+      --sase-endpoint <URL>        Base URL of the SASE platform, such as IAM [default: https://api.sase.paloaltonetworks.com]
       --strata-endpoint <URL>      Base URL of Strata Cloud Manager configuration [default: https://api.strata.paloaltonetworks.com]
       --dlp-endpoint <URL>         Base URL of Enterprise DLP [default: https://api.dlp.paloaltonetworks.com]
   -h, --help                       Print help
@@ -114,7 +114,7 @@ Options:
       --tenant <NAME>              Use this registered tenant for this command
       --token-endpoint <URL>       URL that gives access tokens
       --apps-endpoint <URL>        Base URL of AIRS management, AI Gateway, AI Red Team and Model Security
-      --sase-endpoint <URL>        Base URL of the SASE platform, such as IAM and tenancy
+      --sase-endpoint <URL>        Base URL of the SASE platform, such as IAM
       --strata-endpoint <URL>      Base URL of Strata Cloud Manager configuration
       --dlp-endpoint <URL>         Base URL of Enterprise DLP
       --reset <SETTING>            Set this setting back to its default; can be repeated [possible values: token-endpoint, apps-endpoint, sase-endpoint, strata-endpoint, dlp-endpoint]

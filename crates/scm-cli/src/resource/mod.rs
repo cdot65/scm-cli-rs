@@ -240,9 +240,9 @@ impl<C: 'static> Resource<C> {
         self
     }
 
-    /// What the user should know before an item is deleted, such as `which has 2 tenants directly below
-    /// it`, or nothing. The question of `delete` and its dry run say it after the item. If the call
-    /// fails, nothing is deleted. With `--force` there is no question, and no call.
+    /// What the user should know before an item is deleted, such as `which has 2 users`, or nothing.
+    /// The question of `delete` and its dry run say it after the item. If the call fails, nothing is
+    /// deleted. With `--force` there is no question, and no call.
     #[must_use]
     pub fn delete_warning(
         mut self,
@@ -477,16 +477,10 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
-    /// The resource with its verbs. For a domain that is itself a resource; otherwise
-    /// [`Area::resource`] does it.
+    /// The resource with its verbs, as [`Area::resource`] adds it.
     #[must_use]
     pub fn command(&self) -> Command {
         self.build()
-    }
-
-    /// Runs what was typed after the name of the resource.
-    pub fn run(&self, program: Program, matches: &ArgMatches) -> Result<(), Error> {
-        run::run(program, &self.spec, &self.calls, matches)
     }
 }
 
@@ -518,7 +512,7 @@ impl<C: 'static, K: Key> Node for Resource<C, K> {
     }
 
     fn start(&self, program: Program, matches: &ArgMatches) -> Result<(), Error> {
-        self.run(program, matches)
+        run::run(program, &self.spec, &self.calls, matches)
     }
 }
 

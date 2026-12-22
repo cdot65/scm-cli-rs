@@ -209,6 +209,16 @@ fn delete_says_what_else_the_user_should_know() {
     assert!(shown.contains(question), "{shown}");
     world.done();
 
+    let world = World::new(2);
+    find(&world);
+    world.expect(users(), 200, json!(["a", "b"]));
+    world.expect_empty(Expect::delete("/apps/7"));
+    let run = world.answer(&words(&[]), "y\n");
+    let shown = run.stdout_text();
+    assert_eq!(run.code(), Some(0), "{shown}");
+    assert!(shown.contains(question), "{shown}");
+    world.done();
+
     let world = World::new(1);
     find(&world);
     world.expect(users(), 200, json!(["a", "b"]));
@@ -227,11 +237,22 @@ fn delete_says_what_else_the_user_should_know() {
     assert!(shown.contains("Delete the app web (ID 7)?"), "{shown}");
     world.done();
 
-    // What cannot be told is not left out.
+    // What cannot be told is not left out: nothing is asked, although somebody could answer.
     let world = World::new(1);
     find(&world);
     world.expect(users(), 400, json!({}));
-    let error = failure(&world.run(&words(&[])), 1);
+    let run = world.answer(&words(&[]), "y\n");
+    let shown = run.stdout_text();
+    assert_eq!(run.code(), Some(1), "{shown}");
+    assert!(shown.contains("HTTP 400"), "{shown}");
+    assert!(!shown.contains("[y/N]"), "{shown}");
+    world.done();
+
+    // Nor does a dry run hide it.
+    let world = World::new(1);
+    find(&world);
+    world.expect(users(), 400, json!({}));
+    let error = failure(&world.run(&words(&["--dry-run"])), 1);
     assert!(error.contains("HTTP 400"), "{error}");
     world.done();
 
@@ -433,10 +454,9 @@ fn a_command_stays_with_the_tenant_it_started_with() {
     let world = World::new(2);
     let other = other_tenant(&world);
     let account = json!({"id": "7", "name": "web"});
-    let reply = Reply::json(200, account.clone()).after(Duration::from_millis(700));
-    let request = Expect::get("/accounts/7").bearer(&world.tenant.access_token);
+    let reply = Reply::json(200, json!([account])).after(Duration::from_millis(700));
+    let request = Expect::get("/accounts").bearer(&world.tenant.access_token);
     world.fixture.expect(request, reply);
-    world.expect(Expect::get("/accounts"), 200, json!([account]));
     let request = Expect::post("/accounts/7/reset").any_body();
     world.expect(request, 200, json!({"id": "7", "made": "made-s3cret-1"}));
     let secret = world.path("secret");
