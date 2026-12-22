@@ -1,4 +1,4 @@
-# AI Gateway usage (telemetry, inference, report), workspaces, and two workflows
+# AI Gateway usage (telemetry, inference), workspaces, and two workflows
 
 SDK paths are relative to `scm-sdk-rs/`; `gw/` is short for `crates/scm-sdk/src/airs/gateway/` and `models/` for `crates/scm-sdk/src/models/`. CLI paths are relative to `scm-cli-rs/`. "Old CLI" is prisma-airs-cli: its documents are evidence about the API, not text to copy. "UNKNOWN" means that neither the SDK nor the old CLI's documents settle it. Nothing here was tried against a live service while writing this.
 
@@ -9,7 +9,6 @@ SDK paths are relative to `scm-sdk-rs/`; `gw/` is short for `crates/scm-sdk/src/
 | Workspaces (Workspace Service) | `WorkspaceServiceClient` (`gw/workspace_service.rs:33`) | `Sase`, `/airs/workspace/v1` (`:9`) | OAuth, **without** `x-tsg-id` (`:51-58`) |
 | Gateway view of workspaces | `AIGatewayWorkspacesClient` (`gw/workspaces.rs:9`) | `Apps`, `/ai_gw/v2` (data plane) and `/ai_gw/admin/v2` (admin plane) | OAuth with `x-tsg-id` |
 | Telemetry | `AIGatewayTelemetryClient` (`gw/telemetry.rs:164`) | `Apps`, `/ai_gw/v2` | OAuth with `x-tsg-id` |
-| Report | telemetry, plus configs, API keys, organisations, guardrail catalog | `Apps`, both planes | OAuth |
 | Inference | `RuntimeClient` (`gw/runtime.rs:24`) | **None of our five.** An endpoint of the customer's own deployment, no default in the SDK (`docs/GATEWAY.md:14`) | **Not OAuth.** A gateway API key in `x-portkey-api-key`; the constructor refuses OAuth (`gw/runtime.rs:46-47`) |
 | `workspace-bootstrap` | `WorkspaceServiceClient::provision` (`gw/provision.rs:538`) | `Sase`: `/airs/workspace/v1` and `/iam/v1` | OAuth |
 | `gateway-provider-onboard` | egress allowlist, integrations, workspaces, providers | `Apps`, both planes | OAuth |
@@ -80,7 +79,7 @@ A chart has no items and no ID. It is one answer for a workspace and a window, s
 - `by_user` takes no columns, so `--column` with `--by user` is a usage error.
 - Columns: `cost`, `avg-latency`, `avg-tokens`, `total-tokens`, `success-rate`, `last-seen` (:89-107).
 
-**Window flags** (all telemetry and the report): `--days` (default 7), `--start`, `--end`, the same in every area. The default differs by command, so it is not part of the shared definition. Times must have `Z` or an offset. `--days` with `--start` is a usage error, because the SDK would silently ignore `days` (:42-44). Always send UTC (`offset_minutes` 0). `--start` after `--end` is refused by the SDK (:53) without saying which; check it first.
+**Window flags** (all telemetry): `--days` (default 7), `--start`, `--end`, the same in every area. The default differs by command, so it is not part of the shared definition. Times must have `Z` or an offset. `--days` with `--start` is a usage error, because the SDK would silently ignore `days` (:42-44). Always send UTC (`offset_minutes` 0). `--start` after `--end` is refused by the SDK (:53) without saying which; check it first.
 
 **Chart filter flags:** `--trace-id`, `--metadata KEY=VALUE`, `--status-code`, `--api-key-id`, `--model` (a `provider__model` pair), `--min-tokens`, `--max-tokens`, `--min-cost`, `--max-cost` (cents). Repeat a flag for a list.
 
@@ -106,13 +105,7 @@ Common: `--model`, `--file` (a whole request; not together with a prompt), `--ti
 
 ### 3.3 Report
 
-`scm airs gateway report --workspace <ref> [window] [--to-file report.html] [--max-pages N] [--strict]` is read-only, over about 25 reads. Register it in `tasks` by its path: as an action, `report` takes an item (`redteam scans report <scan>`).
-1. gateway workspaces, to resolve the reference
-2. the 17 charts and the filter boundaries
-3. logs, page by page, up to a budget
-4. configs, service keys and user keys of the workspace; organisation information; guardrail catalog
-
-It is hand-written because it joins many answers, and one failing source must not stop the rest. Facts worth keeping from the old CLI: a source is `complete`, `partial` or `unavailable`, and unavailable is never shown as zero; it keeps only totals, never names, IDs, keys, users, models or URLs; one fixed window serves every source; health is `unknown` if no telemetry source was complete, and the command then exits 1; the HTML has no script from elsewhere and works offline.
+Left out (D4 in the PRD).
 
 ### 3.4 `scm workflows workspace-bootstrap`
 
@@ -211,7 +204,7 @@ Not secret, but private: log records have `_user`, `request_url`, and `metadata_
 | `gateway telemetry group-by <dimension>` | → `airs gateway telemetry groups list --by <dimension>` |
 | `gateway telemetry logs list` | → same path. `--page-size` and `--current-page` → `--limit` and `--all` |
 | `gateway inference chat`, `responses`, `embeddings`, `messages`, `count-tokens`, `decisions` | → same paths. `--endpoint` → a tenant setting. `--timeout` in seconds, not milliseconds |
-| `gateway report` (alias `dashboard`) | → `airs gateway report`; the alias and `--output-file` go, `--to-file` comes. `--title` dropped |
+| `gateway report` (alias `dashboard`) | dropped (D4 in the PRD) |
 | `workflows workspace-bootstrap` | → same. `--name` → `--workspace-name`. `--workspace` and `--skip-bind` dropped: finish with `iam scopes bind` and `assign`. `--self-role` and `--no-assign-self` → `--assign-self ROLE` |
 | `workflows gateway-provider-onboard` (alias `gateway-model-onboard`) | → same; the alias goes. `--name` → `--integration-name`, `--workspace` → `--bind-workspace`. `--ai-provider-id` merges into `--ai-provider`, which takes a slug, name or UUID |
 
@@ -244,7 +237,7 @@ No gap for `airs workspaces` itself beyond points 5 and 6: it can ship first.
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | Where do the inference endpoint and key come from? A tenant file has no place for them, and the migration does not copy them (`tenant/old.rs`, `NO_PLACE`). | Optional tenant settings, set with `scm tenant update` and read only by inference; the key through `--…-stdin` or `--…-file`. Decide it **together with the runtime scanner key**, which has the same problem. Then copy the old settings in the migration. Until it is decided, inference is blocked |
+| 1 | Where do the inference endpoint and key come from? A tenant file has no place for them, and the migration does not copy them (`tenant/old.rs`, `NO_PLACE`). | Decided: D2 in the PRD and [ADR 0007](../../adr/0007-a-registered-tenant-can-hold-more-credentials.md). Optional tenant settings, set with `scm tenant update` and read only by inference; the key through `--…-stdin`, `--…-file` or a prompt. The migration copies the old settings |
 | 2 | Should a tenant have a default model? | No. `--model` or the file. A default would be a second place to look |
 | 3 | What does `airs workspaces create` do? | One call, with a required `--scope-name`. Its help says that the workspace is not bound yet and names the workflow. A create that secretly makes three changes breaks "a verb is one call" |
 | 4 | Does `gateway workspaces` stay? | Yes, read only. It is the only place with the slug and the gateway's settings. If a customer has tenants that Strata Cloud Manager does not manage, add writes then |
@@ -256,7 +249,7 @@ No gap for `airs workspaces` itself beyond points 5 and 6: it can ship first.
 | 10 | Values in `filter-boundaries` | Show models, status codes and ranges. Hide the API and virtual keys until somebody looks at a real answer |
 | 11 | Streaming | A later issue, for `pretty` only. One JSON object per line is a new output form that DESIGN section 3 does not have |
 | 12 | Audio, realtime, images, files, batches and the rest of the runtime client | Not in this milestone: the old CLI never had them. Realtime also has no successful live test, and its connector opens its own sockets (`docs/REALTIME.md`), past our guarded transport and the proxy settings |
-| 13 | Form of the report | Standard output has the same totals in the format of `--output`; `--to-file` writes HTML. One renderer for all four reports: gateway, runtime, red team, supply chain |
+| 13 | The HTML report | Decided: left out (D4 in the PRD) |
 | 14 | Which role does the CLI's own service account get? | None unless `--assign-self ROLE` is given. The old default was a full administrator, and our rule is that nothing names a role |
 | 15 | Assignment that exists already | Treat HTTP 409 as "already there" and go on. `provision` stops at it, so give it no assignments and make those calls after it |
 | 16 | Existing workspace in `workspace-bootstrap`? | No. What is left then is `iam scopes bind` and `assign` |
@@ -268,11 +261,10 @@ No gap for `airs workspaces` itself beyond points 5 and 6: it can ship first.
 3. **Time window and `telemetry <metric> get`.** Window flags in `flags.rs`, the chart table, chart filters, quota warning. Split off the filters if it grows too large. *Needs 2.*
 4. **`telemetry logs list` and `telemetry groups list`.** With points 2 and 3 of section 7. *Needs 3.*
 5. **`workspace-bootstrap`.** On `provision`, with a report of each step, commands to finish, and decision 15. *Needs 1.*
-6. **Inference credentials.** Tenant settings, `Connection` for a runtime key, migration. *Needs decision 1; share it with the runtime area.*
+6. **Inference credentials.** Tenant settings, `Connection` for a runtime key, migration. *Shared with the runtime area.*
 7. **Inference: `chat`, `responses`, `messages`, `count-tokens`, `embeddings`, `decisions`.** Text output of several lines, `--timeout`. *Needs 6.*
 8. **Inference: `--stream`.** Output in parts, with a known secret hidden even if it is divided over two events. *Needs 7.*
 9. **`gateway-provider-onboard`.** *Needs 2, and the egress allowlist, integrations and providers of the gateway configuration area.*
-10. **`gateway report`.** *Needs 3 and 4, the shared HTML renderer, and the configs and API keys of the gateway configuration area.*
 
 Issues 1 to 5 need no decision about credentials and can start at once.
 

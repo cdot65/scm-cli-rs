@@ -15,13 +15,11 @@ Read these first, in this order:
 
 Then, before you change anything:
 - Check that main is clean, up to date and green, and that the required checks in AGENTS.md run here.
-- Ask me the open decisions D1 to D10 from the PRD in one message, each with its recommendation, so that I can say "yes to all" or name exceptions. Nobody has decided them yet.
-- Show me the issues you would create for milestone A.
+- Look at the issues of the first milestone (#33 to #40, PRD section 8) and tell me which one is next. D1 to D10 in the PRD are decided: do not ask them again.
 
-After I answer:
-- Record the answers in the PRD, and in DESIGN or an ADR where they change behaviour.
-- Create the milestone and its issues in Forgejo with tea. Each issue has to be enough for someone who reads only the issue and the repository.
-- Build them in dependency order. For each one: a branch in its own worktree, a failing test first, the code, the docs in the same change, a review by an agent that did not write it, fixes for the findings that hold, then a pull request. The workflow in .claude/workflows/build-issue.js does the build, review and fix. If its result has an error, do that step before you open a pull request. You have my permission to use workflows and subagents for this.
+After that:
+- Create each later milestone and its issues in Forgejo with tea when you reach it. Each issue has to be enough for someone who reads only the issue and the repository.
+- Build the issues in dependency order. For each one: a branch in its own worktree, a failing test first, the code, the docs in the same change, a review by an agent that did not write it, fixes for the findings that hold, then a pull request. The workflow in .claude/workflows/build-issue.js does the build, review and fix. If its result has an error, do that step before you open a pull request. You have my permission to use workflows and subagents for this.
 - When a milestone is done, tell me what works, what was not verified and what you need from me. Then start the next one.
 
 Limits:

@@ -24,7 +24,7 @@ Domains arrive one group at a time, in 0.x previews:
 3. Shared configuration, with `firewalls` and `sase`.
 4. `browser`, `dlp`, `subscription` and `incidents`.
 
-Version 1.0 ships when scm-cli does everything prisma-airs-cli 9.x does. Until then, keep using prisma-airs-cli.
+Version 1.0 ships when scm-cli does everything prisma-airs-cli 9.x does, except for [a few things that it leaves out](migration.md#what-scm-leaves-out). Until then, keep using prisma-airs-cli.
 
 ## Try the build
 

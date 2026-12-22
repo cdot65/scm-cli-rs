@@ -99,7 +99,6 @@ Useful filters (one value each, optional). SDK option types are in `ms/query.rs`
 | `artifact-scans upload-archive <archive>` (new, optional) | `--scan-name`, `--supply-chain-group`, `--source-uri` | Task of three steps: upload URL, PUT, create. The SDK has no upload call. See decision 5. Not `upload`, which takes an item in red team, and not `--name`, which outside `create` and `update` is the list filter |
 | `pypi-auth` | `--secret-output <file>` | Mints a time-limited credential (`ms/client.rs:100`); no item |
 | `install` | `--extras`, `--dir`, `--dry-run` | Starts `uv` with the credential from `pypi-auth`; no SDK call of its own |
-| `supplychain report` | `--to-file`, `--title` | Reads every page and writes an HTML file |
 | `custom-rules archive` / `unarchive <rule>` (new) | `--force`, `--dry-run` on archive | The API has no delete (`ms/custom_rules.rs:133,145`) |
 | `custom-rules bind` / `unbind <rule>` (new) | `--group` | Assignments (`ms/custom_rules.rs:177,197`). Bind answers HTTP 207: some groups can fail while others succeed, so read every entry and exit 1 on any failure |
 
@@ -107,7 +106,7 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 
 - `set` is banned, and `add`/`remove` mean "on this machine", so the old label verbs cannot stay.
 - Register new actions: `label`, `replace-labels`, `unlabel`, `upload-url`, `lookup`, `archive`, `unarchive`. A name has one meaning for the item in the whole tree: runtime uses `lookup` and red team `archive` and `unarchive` in the same way. `bind` and `unbind` exist already.
-- Register tasks: `airs model-security pypi-auth`, `airs model-security install`, `airs supplychain report` (as an action, `report` takes an item in red team). Register singleton: `airs supplychain stats`.
+- Register tasks: `airs model-security pypi-auth`, `airs model-security install`. Register singleton: `airs supplychain stats`.
 
 ## 4. Secrets
 
@@ -189,7 +188,7 @@ All 56 old commands: 51 in `model-security`, 5 in `supplychain`. New paths leave
 | `supplychain scans vulnerabilities` (1) | `supplychain vulnerabilities list --scan-id` |
 | `supplychain rules list` (1) | `supplychain rules list` |
 | `supplychain stats` (1) | `supplychain stats get` |
-| `supplychain report` (1) | **Dropped** if decision 4 is accepted: it is a presentation of data that the other commands return as JSON |
+| `supplychain report` (1) | **Dropped** (D4 in the PRD): it is a presentation of data that the other commands return as JSON |
 
 None moves to another domain. Each issue adds its rows to `crates/scm-cli/src/old_wordings.rs`. The old short name `scsg` is not registered (decision 8).
 
@@ -214,9 +213,9 @@ Checked against `crates/scm-cli/src/resource/{mod,describe,command,check,run}.rs
 1. **How to name a parent item?** Recommended: a required flag called after the parent, which takes a name or an ID: `--group`, `--supply-chain-group`, `--model`, `--label-key`. A parent without a usable name has a flag that ends in `-id` and takes only an ID: `--scan-id`, `--artifact-scan-id`, `--model-version-id`. Never a second argument.
 2. **Labels.** Recommended: `scans label`, `scans unlabel`, `scans replace-labels`.
 3. **Keep `install`?** Recommended: yes, last, and without `--fetch-uv`. Downloading a tool is not scm's work; name the missing `uv` in the error instead.
-4. **Keep the HTML report?** Recommended: drop it, and reconsider on request. The source API is experimental and has no contract.
+4. **Keep the HTML report?** Decided: no (D4 in the PRD).
 5. **Upload skill archives?** Today a user needs three steps and `curl` with a signed URL. Recommended: keep parity first (`upload-url`, then `create`), and file `artifact-scans upload-archive` as a later issue. It needs an HTTP PUT outside the SDK, so settle that with the SDK first.
-6. **AgentGuard's null fingerprint.** Recommended: fix the type in scm-sdk-rs and wait for that release. If it cannot wait, read raw JSON with `data_client().send_json(RawRequest::read("/v1/scans"), …)` (`engine.rs:63,1378`) and remove that when the fix lands.
+6. **AgentGuard's null fingerprint.** Recommended: wait for the fix of the type in scm-sdk-rs (its issue #12) and for that release. If it cannot wait, read raw JSON with `data_client().send_json(RawRequest::read("/v1/scans"), …)` (`engine.rs:63,1378`) and remove that when the fix lands.
 7. **Sensitive AgentGuard fields.** Recommended: leave them out of tables and JSON unless `--include-content` is given, and say on standard error that they were left out. This is safer than redacting, which looks like a missing value.
 8. **Short name for `supply-chain-groups`.** Recommended: none.
 9. **Confirm before a billed scan?** Recommended: no question, since `create` never asks. State the cost in the help and support `--dry-run`.

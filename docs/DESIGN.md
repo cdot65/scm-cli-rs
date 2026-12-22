@@ -13,7 +13,7 @@ Status: accepted (2026-12-21). Step 1 of the release plan is finished. Words are
 
 ```
 scm
-├── airs        runtime, gateway, redteam, model-security, supplychain, workspaces, mcp
+├── airs        runtime, gateway, redteam, model-security, supplychain, workspaces
 ├── sase        deployment, mobile-agent, ztna, adem, insights          + shared configuration
 ├── firewalls   setup devices, operations, network (zones, interfaces,  + shared configuration
 │  (ngfw)        routing, NAT, PBF, DNS proxies)
@@ -147,6 +147,16 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs workflows strata-deploy` | `scm workflows deploy` |
 | AIRS item, update and file commands | the common grammar in section 3 |
 
+### What 1.0 leaves out
+
+prisma-airs-cli 9.x has these, and `scm` 1.0 will not:
+
+- **The MCP service:** `airs mcp`, and `history`, `jobs`, `schedules`, `receipts` and `sync` of `airs runtime`. prisma-airs-cli remains its client.
+- **The HTML reports of a whole environment:** `report` of runtime, gateway and supply chain, and `airs redteam report` without a job.
+- **Named scanners:** `--scanner` and the `[scanners]` tables. This is decided again before 1.0.
+- **Windows in hours** of the dashboard, session and scan log commands. The shortest is one day.
+- **Tenants in the cloud:** `scm tenancy` works today, but is removed before 1.0. `scm tenant`, for registered tenants, stays.
+
 ## 6. Tenants and local files
 
 - A **tenant** is one Strata Cloud Manager tenant service group (TSG). Every command acts on exactly one.
@@ -209,8 +219,8 @@ The endpoints are what an SDK client needs, one for each host. Each service adds
 | Endpoint | Used for | Default |
 |---|---|---|
 | `token` | Access tokens. `scm iam user-info` uses the same host, with a path of its own | `https://auth.apps.paloaltonetworks.com/oauth2/access_token` |
-| `apps` | AIRS management, AI Gateway, AI Red Team, Model Security | `https://api.apps.paloaltonetworks.com` |
-| `sase` | IAM, tenancy, subscriptions, Prisma Access Browser, SASE configuration | `https://api.sase.paloaltonetworks.com` |
+| `apps` | AIRS management, AI Gateway, AI Red Team, Model Security, supply chain | `https://api.apps.paloaltonetworks.com` |
+| `sase` | IAM, tenancy, subscriptions, the Workspace Service of AIRS, Prisma Access Browser, SASE configuration | `https://api.sase.paloaltonetworks.com` |
 | `strata` | Strata Cloud Manager configuration and insights | `https://api.strata.paloaltonetworks.com` |
 | `dlp` | Enterprise DLP | `https://api.dlp.paloaltonetworks.com` |
 
@@ -380,7 +390,7 @@ prisma-airs-cli also installs a `scm` command. A 9.x release warns that it is go
 3. Shared configuration, with `firewalls` and `sase`.
 4. `browser`, `dlp`, `subscription` and `incidents`.
 
-1.0 ships when scm-cli does everything prisma-airs-cli 9.x does. prisma-airs-cli's migration window starts then, and `airs` joins the scm-cli packages when it ends.
+1.0 ships when scm-cli does everything prisma-airs-cli 9.x does, except what [section 5](#what-10-leaves-out) leaves out. prisma-airs-cli's migration window starts then, and `airs` joins the scm-cli packages when it ends.
 
 ## 10. Outside this design
 

@@ -36,6 +36,16 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 
 `scm tenancy` has [a page of its own](tenancy.md). AIRS commands that name an item, update something or use files change to the [common grammar](command-grammar.md).
 
+### What scm leaves out
+
+These parts of prisma-airs-cli get no new form in version 1.0:
+
+- the MCP service: `airs mcp`, and `history`, `jobs`, `schedules`, `receipts` and `sync` of `airs runtime`. Keep using prisma-airs-cli for it.
+- the HTML reports of a whole environment: `report` of runtime, gateway and supply chain, and `airs redteam report` without a job
+- named scanners (`--scanner`), which may still come
+- windows in hours for the dashboard, sessions and scan logs. The shortest will be one day.
+- tenants in the cloud: `scm tenancy` works today, but will be removed before version 1.0. `scm tenant` stays.
+
 ### Registered tenants
 
 scm keeps [registered tenants](tenants.md) in a folder of its own, `~/.config/scm-cli`. Copy those of prisma-airs-cli once:

@@ -1,6 +1,6 @@
 # Area: `scm airs runtime` (AIRS itself)
 
-Covers profiles, topics, API keys, customer apps, deployment profiles, exception patterns, dashboard, sessions, scanning, scan results, the report, and topic evaluation. Not covered here: `history`, `jobs`, `schedules`, `receipts`, `sync` and MCP (another section), `runtime dlp` (later `scm dlp`), scopes (already `scm iam`).
+Covers profiles, topics, API keys, customer apps, deployment profiles, exception patterns, dashboard, sessions, scanning, scan results, and topic evaluation. Not covered here: `report` (dropped, D4 in the PRD), `history`, `jobs`, `schedules`, `receipts`, `sync` and MCP (another section), `runtime dlp` (later `scm dlp`), scopes (already `scm iam`).
 
 Citation prefixes:
 
@@ -99,7 +99,6 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 | `scan-batches resume <item>` | `--to-file` | Continues that state |
 | `scan-results lookup`, `scan-reports lookup` | repeatable `--scan-id` (at most 5 per request), `--report-id` (at most 5 per request; the old CLI stops at 10) | Look-ups by several IDs with unordered, repeated rows; no list exists |
 | `scan-results search` | `--days --app-name --action --limit` | Finds sessions on the dashboard, then asks the scanner for each result. Needs both credentials |
-| `report` | see decision 12 | Combines many sources into a document. Register it in `tasks` by its path: as an action, `report` takes an item (`redteam scans report <scan>`) |
 
 - **`bulk-scan` cannot keep its name.** The grammar test bans every command that starts with `bulk-`, and also `backup` (`crates/scm-cli/tests/grammar/registry.rs`). `scan-batches` is a proposal.
 - New verbs (`revisions`, `prune`, `regenerate`, `apply`, `revert`, `eval`, `consumption` and so on) must be registered in that file. A name has one meaning for the item in the whole tree.
@@ -201,13 +200,13 @@ New forms leave out `scm airs runtime`. All 46 old commands are here.
 | `sessions transaction` | `sessions transaction <item>` | |
 | `sessions scan-content` | `sessions content` | |
 | `sessions chart` | `sessions chart` | |
-| `scan` | `scan` | `--scanner`: decision 2. `--record-history`: belongs to the MCP section |
+| `scan` | `scan` | `--scanner` (decision 2) and `--record-history` (part of the MCP service) are dropped |
 | `bulk-scan` | `scan-batches start` | Name banned by the grammar |
 | `resume-poll` | `scan-batches resume <item>` | |
 | `scan-logs query` | `scan-results search` | |
 | `scan-logs results` | `scan-results lookup --scan-id` | |
 | `scan-logs reports` | `scan-reports lookup --report-id` | |
-| `report` | `report` | Last; scope is decision 12 |
+| `report` | Dropped | Decision 12 |
 
 For the dashboard, `sessions` and `scan-logs query`, `--interval N --unit days` becomes `--days N` (`--time-interval` too, in `consumption`). Windows in hours are dropped; the shortest is `--days 1`.
 
@@ -230,8 +229,8 @@ Only 1, 2 and 7 block work. Decide them before the first issue that needs them.
 
 ## 8. Decisions for the product owner
 
-1. **Where do scanner credentials live?** In the tenant file, as optional settings for API key, token and scan endpoint, set by `tenant add`/`update` through standard input, file or prompt. `migrate-to-scm-cli` then copies them. This changes DESIGN section 6 and needs an ADR.
-2. **Named scanners per application (`--scanner`)?** Not at first. One scanner per registered tenant; add names if somebody needs them.
+1. **Where do scanner credentials live?** Decided: D2 in the PRD and [ADR 0007](../../adr/0007-a-registered-tenant-can-hold-more-credentials.md). In the tenant file, as optional settings for API key, token and scan endpoint, set by `tenant add`/`update` through standard input, file or prompt. `migrate-to-scm-cli` then copies them. This changes DESIGN section 6.
+2. **Named scanners per application (`--scanner`)?** Decided: not for now (D3 in the PRD). One scanner per registered tenant.
 3. **What is sent as `updated_by` and `created_by`?** The vendor file calls it an email address. Default to the tenant's `client_id`, with `--updated-by` to override. Whether the service accepts a client ID that is not a person is UNKNOWN; test once.
 4. **Is the auth code a secret?** Yes: hide it in output and take it from a file or standard input. Better still, let `api-keys create --deployment-profile <name>` look it up, so nobody has to see it.
 5. **What does deleting a profile do?** Delete the latest revision only, as the API does, and say plainly which revision becomes the latest. Offer `prune` for old ones. Do not delete all revisions silently.
@@ -241,7 +240,7 @@ Only 1, 2 and 7 block work. Decide them before the first issue that needs them.
 9. **Exit code when a scan is blocked?** 0: the command worked, and the verdict is in the output. Failed or unclear scans exit 1. Consider `--fail-on-block` (exit 1) for pipelines.
 10. **New name for `bulk-scan`?** `scan-batches start` and `resume`.
 11. **`dashboard` as a group?** Drop it for `applications` and `sessions`, because the grammar wants resources.
-12. **How much of `report` to port?** Defer it until everything else is done, then decide with usage in mind. It is by far the largest command and depends on the MCP section for one mode. If it is dropped, 1.0's promise of parity in DESIGN section 9 has to change.
+12. **How much of `report` to port?** Decided: none (D4 in the PRD).
 
 ## 9. Suggested issues
 
@@ -256,13 +255,12 @@ Each is one pull request and includes tests against the local fixture server, gr
 7. **`topics apply` and `revert`.** Needs 4 and 5.
 8. **`applications`** and `customer-apps consumption`. Needs 1 and 2.
 9. **`sessions`.** Needs 1.
-10. **Scanner credentials**: tenant settings, connection, migration. Needs decision 1. Independent of 1 to 9.
+10. **Scanner credentials**: tenant settings, connection, migration. Independent of 1 to 9.
 11. **`scan`.** Needs 10.
 12. **`scan-results lookup` and `scan-reports lookup`.** Needs 10.
 13. **`topics eval`.** Needs 4 and 11.
 14. **`scan-batches start` and `resume`.** Needs 11 and 12. The riskiest one: write the crash and resubmission tests first.
 15. **`scan-results search`.** Needs 9 and 12.
-16. **`report`.** Needs all, and decision 12.
 
 ## UNKNOWN
 

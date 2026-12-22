@@ -8,7 +8,7 @@ Path shorthand: `sdk:` = `scm-sdk-rs/crates/scm-sdk/src/`, `scm:` = `scm-cli-rs/
 
 ## 1. Summary
 
-- **The MCP service is not a Palo Alto Networks API and the SDK does not cover it.** Recommendation: leave its 27 commands out of 1.0. This needs the maintainer's yes, because DESIGN section 9 promises everything 9.x does.
+- **The MCP service is not a Palo Alto Networks API and the SDK does not cover it.** Its 27 commands are left out (D1 in the PRD).
 - **Two sets of credentials are missing** from registered tenants: for the scanner and for AI Gateway inference. Neither uses OAuth.
 - **`connection.rs` can only make OAuth clients.** That is enough for every AIRS management API, but not for scanning or inference.
 - **The shared resource implementation already has `--workspace`, `--region`, offsets, page numbers and cursors.** The main gaps are workspace names, `next_offset`, hand-written commands inside an area, and paged lists that belong to one item.
@@ -43,12 +43,9 @@ This work adds no API resource. `scm tenant` stays hand-written and gets new set
 Proposed new parts, all optional:
 
 ```toml
-[scanner]
-api_key = "..."      # either or both
-api_token = "..."
-
-[inference]
-api_key = "..."
+scanner.api_key = "..."     # either or both
+scanner.api_token = "..."
+inference.api_key = "..."
 
 [endpoints]
 scanner = "https://..."     # default: the US host
@@ -57,15 +54,17 @@ inference = "https://..."   # no default
 
 | Old setting (`old:crates/airs-runtime-core/src/tenant/config.rs:13-47`) | New place |
 |---|---|
-| `airsApiKey` | `[scanner] api_key` |
-| `airsApiToken` | `[scanner] api_token` |
-| `airsApiEndpoint` | `[endpoints] scanner` |
-| `gatewayInferenceApiKey` | `[inference] api_key` |
-| `gatewayInferenceEndpoint` | `[endpoints] inference` |
+| `airsApiKey` | `scanner.api_key` |
+| `airsApiToken` | `scanner.api_token` |
+| `airsApiEndpoint` | `endpoints.scanner` |
+| `gatewayInferenceApiKey` | `inference.api_key` |
+| `gatewayInferenceEndpoint` | `endpoints.inference` |
 | `gatewayInferenceModel`, `gatewayEmbeddingModel` | none; `--model` is typed |
 | `airsNumRetries`, `scanConcurrency`, `defaultOutput` | none; dropped |
 | `[scanners.<name>]` | none for now (decision 2) |
 | `[mcp]` | none (decision 1) |
+
+`scm` writes each of the new settings that is not set as a comment with a placeholder, and refuses a placeholder that was not filled in ([ADR 0007](../../adr/0007-a-registered-tenant-can-hold-more-credentials.md)). Test that removing the `#` of any one of these lines and filling it in sets that setting and no other, with nothing else set, with only `scanner.api_token` set, and with an endpoint set.
 
 Facts to design around:
 
@@ -172,7 +171,7 @@ Rebuilding the client would need its own browser sign-in, session files, operati
 | `runtime receipts upload` (1) | dropped |
 | `runtime sync` (1) | dropped |
 | `mcp connections list`, `set`, `remove`; `mcp login`, `logout`, `status`, `confirm` (7) | dropped |
-| Flags `runtime report --mcp` (and the flags that need it) and `--record-history` on `scan`, `bulk-scan`, `resume-poll` | dropped; the commands themselves belong to the runtime area |
+| Flags `runtime report --mcp` (and the flags that need it) and `--record-history` on `scan`, `bulk-scan`, `resume-poll` | dropped; `runtime report` is dropped as a whole (D4 in the PRD), and the other commands belong to the runtime area |
 
 Reason for all: the service is separate, has no public API contract, and prisma-airs-cli remains its client.
 
@@ -182,7 +181,8 @@ Reason for all: the service is separate, has no public API contract, and prisma-
 
 | Old | New |
 |---|---|
-| `tenant list`, `switch`, `path` | same names |
+| `tenant list`, `path` | same names |
+| `tenant switch` | `tenant use` (#35) |
 | `tenant create`, `read`, `set`, `unset`, `delete` | `tenant add`, `get`, `update`, `update --reset`, `remove`; all five are in `old_wordings.rs:84-109`. Check that the `unset` entry is still right when `--reset` grows |
 | `tenant get <name> <key>` | `tenant get <name>`, which shows all settings. Not caught as an old wording, because the words are the same |
 | `tenant scanners list`, `set`, `bind-default`, `remove`, `snapshots`, `restore`, `delete-snapshot`; `--scanner NAME` | not in the first version (decision 2) |
@@ -235,8 +235,8 @@ No AIRS client needs `--region`.
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | Is the MCP service part of 1.0? | No. Record the exception in DESIGN sections 2 and 9. |
-| 2 | Named scanners (`[scanners]`, `--scanner`)? | Not in the first version. Keep reporting them in `not_copied`, and decide again before 1.0. |
+| 1 | Is the MCP service part of 1.0? | No. Decided: D1 in the PRD. |
+| 2 | Named scanners (`[scanners]`, `--scanner`)? | Decided: D3 in the PRD. Not in the first version. Keep reporting them in `not_copied`, and decide again before 1.0. |
 | 3 | Scanner key and token, or only one? | Accept both, both optional. A scan needs at least one. |
 | 4 | A tenant without OAuth, for scanning only? | Not now. |
 | 5 | Should migration fill in registered tenants? | Yes: only missing settings, only with the same TSG ID. |
@@ -262,18 +262,11 @@ No AIRS client needs `--region`.
 | README, DESIGN 2, 5, 6; GLOSSARY | What works, tenant settings, endpoints; new words if any |
 | `skills/scm-cli/SKILL.md` | It has 99 of at most 100 lines, so something must be cut or moved first. Update what works and `not_copied` |
 
-### Stale statements
-
-| Where | Says | Fact |
-|---|---|---|
-| DESIGN.md:16 | `mcp` under `airs` | depends on decision 1 |
-| DESIGN section 6, endpoint table | leaves out supply chain (`apps`) and the Workspace Service (`sase`) | its migration table has both |
-
 For the next session: AGENTS.md forbids an AI co-author trailer on commits. Claude Code adds one by default, so tell it not to.
 
 ## 10. Suggested issues, in order
 
-1. **Correct these two statements and record the decisions** (PRD milestone A, issue 1). Needs decision 1.
+1. **Record the decisions** (#33).
 2. **Migration accepts an `[mcp]` table** and reports it. Small, and useful now.
 3. **Scanner and inference settings** in the tenant file and `scm tenant`, with docs.
 4. **Migration copies them and fills in registered tenants.** After 3.
@@ -294,4 +287,3 @@ Issues 1, 2, 3, 6 and 7 do not depend on each other.
 - The first page number of gateway integrations.
 - Whether any old command uses public model pricing (gateway area).
 - Whether management and Red Team take the Workspace Service ID as `x-workspace-id`. The SDK says that ID is the one the gateway expects (`sdk:airs/gateway/workspace_service.rs:28-32`), but says it only for the gateway. Issue 8 depends on this.
-- Whether anyone uses the MCP commands or named scanners. Only the maintainer can say.

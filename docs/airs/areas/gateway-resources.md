@@ -1,6 +1,6 @@
 # AIRS gateway resources
 
-Scope: what the AI Gateway stores and configures. Telemetry, inference, report and workspaces are in `gateway-usage-and-workspaces.md`.
+Scope: what the AI Gateway stores and configures. Telemetry, inference and workspaces are in `gateway-usage-and-workspaces.md`.
 
 Citations: `gw/` is `scm-sdk-rs/crates/scm-sdk/src/airs/gateway/`. `gN` is `.../src/models/generated/gateway_N.rs`, `go` is `.../src/models/gateway_official.rs`. "Specification" is `scm-sdk-rs/contracts/vendor/panw-ai-gateway/22c32c3/openapi.yaml`. "Live" means somebody saw it against a real tenant, according to the SDK's or the old CLI's docs. Everything else comes from reading code and specification; nothing was run for this document. **UNKNOWN** means not established.
 
@@ -68,7 +68,7 @@ IDs of these four are opaque text of up to 512 characters in the SDK, so use `Id
 
 | Client | Why not |
 |---|---|
-| Access policies | The SDK refuses OAuth and wants a gateway runtime key (`gw/access_policies.rs`, `docs/ACCESS_POLICIES.md`); `scm` tenants have none. The specification puts the same calls on the data plane with a bearer token. Ask the SDK to accept OAuth, then add it |
+| Access policies | The SDK refuses OAuth and wants a gateway runtime key (`gw/access_policies.rs`, `docs/ACCESS_POLICIES.md`); `scm` tenants have none. The specification puts the same calls on the data plane with a bearer token. The SDK has to accept OAuth first (scm-sdk-rs #15) |
 | Log exports | start, cancel and download were never seen to succeed. No delete. Download answers with a signed URL, which is itself a secret |
 | Model pricing | Public catalog on another host without a login (`gw/model_pricing.rs:42`). It is not tenant configuration |
 
@@ -185,7 +185,7 @@ All 76 old commands of this area. New commands start with `scm airs gateway`. Th
 | `plugins list/create` (2) | same words, plus `get` |
 | `providers list/get/create/update/delete` (5) | same words |
 
-Elsewhere: `gateway scopes …` is `scm iam scopes` (done). `gateway inference`, `report`, `telemetry` and `workspaces` are in the other gateway document. `workflows gateway-provider-onboard` stays a workflow and needs issues 1 to 4 below.
+Elsewhere: `gateway scopes …` is `scm iam scopes` (done). `gateway inference`, `telemetry` and `workspaces`, and the dropped `report`, are in the other gateway document. `workflows gateway-provider-onboard` stays a workflow and needs issues 1 to 4 below.
 
 Every changed wording needs an entry in `old_wordings.rs`. Any old flag that takes a secret on the command line is dropped for `--…-stdin`, `--…-file` or `--file`.
 
@@ -214,13 +214,13 @@ Not gaps: hiding an object, `list` leaving fields out, a singleton, delete warni
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | API keys: one resource or two? | Two, `service-api-keys` and `user-api-keys`. The API has separate calls and lists, and an ID does not say which kind it is |
-| 2 | `mcp integrations` or `mcp-integrations`? | `mcp-integrations` and `mcp-servers`, one level less. `scm airs mcp` is something else |
+| 2 | `mcp integrations` or `mcp-integrations`? | `mcp-integrations` and `mcp-servers`, one level less. The old `airs mcp` was something else, the MCP service, which is left out |
 | 3 | What does `set-workspaces` do with bindings that are not named? | Keep them. `--remove-others` drops them, after a question that names them. The old default dropped them |
 | 4 | `deployments archive` or `delete`? | `delete` with a warning. No second word for one call |
 | 5 | How are two one-time secrets saved? | One JSON file with both values and the username, mode 0600, through the one `--secret-output`. Two flags are easy to half-forget, and the secrets cannot be read again |
 | 6 | Create an API key or a deployment through `import`? | No, as the shared code already does: the secret would be lost |
 | 7 | Show audit request bodies and headers? | Never. No switch for it either |
-| 8 | Lists that are cut short, until the SDK has pages | An error with both numbers. Ask the SDK for pages on providers, guardrails, API keys and MCP capabilities |
+| 8 | Lists that are cut short, until the SDK has pages | An error with both numbers. The SDK is asked for pages on providers, guardrails, API keys and MCP capabilities (scm-sdk-rs #14) |
 | 9 | Secrets inside a changed `configurations` object | Refuse unless given again, until a live check shows the API merges |
 | 10 | Which new clients? | Secret references and MCP servers now, usage and rate limits after parity. Not access policies, log exports, model pricing |
 | 11 | Ask before `auth-settings update`? | Yes, always, with `--force` to skip it. It can lock people out. An update normally does not ask, so note the exception in DESIGN |

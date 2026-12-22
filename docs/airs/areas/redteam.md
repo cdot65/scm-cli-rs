@@ -175,7 +175,7 @@ In an update: a value sets it, `null` keeps the stored value, and **a key that i
 
 ## 6. Old to new commands
 
-`P` = `scm airs redteam`. All 60 old commands are here: 58 have a new form, and 2 (`backup`, `restore`) become `export` and `import` with less than the old behaviour. None moves to another domain. One *mode* of `report` is deferred (R4).
+`P` = `scm airs redteam`. All 60 old commands are here: 58 have a new form, and 2 (`backup`, `restore`) become `export` and `import` with less than the old behaviour. None moves to another domain. One *mode* of `report`, the HTML report of the environment, is dropped (R4).
 
 | Old `airs redteam …` | New |
 |---|---|
@@ -184,7 +184,7 @@ In an update: a value sets it, `null` keeps the stored value, and **a key that i
 | `status` | `P scans get <scan>` |
 | `abort` | `P scans abort <scan>` |
 | `report <job>` | `P scans report <scan>`; `--attacks`, `--severity`, `--limit` → `P scans attacks <scan>` |
-| `report` with no job (alias `dashboard`; HTML of the environment) | Deferred, see R4 |
+| `report` with no job (alias `dashboard`; HTML of the environment) | Dropped, see R4 |
 | `categories` | `P categories list` |
 | `languages` | `P languages list`; `--management` → `--plane management` (R9) |
 | `targets list`, `get`, `create`, `update`, `delete` | `P targets` with the same verb; `--config` → `--file` of `create`, and of `import` for a change, because `update` takes no file |
@@ -243,7 +243,7 @@ Checked against `describe.rs`, `run.rs` and `flags.rs`. Items 1 to 3 block every
 | R1 | How should `targets update` treat the unknown PUT behaviour and masked credentials? | Treat PUT as replace: read, change, send everything. Refuse if a masked credential would be sent, and ask for it. Test on a throwaway target whether every masked value can be sent back; relax the rule only for fields where that is proved |
 | R2 | `scan` as its own command, or `scans create`? | `P scan`. It is billed work that waits, not a stored setting, and `scan` is already a registered action |
 | R3 | How much of backup and restore survives? | `export` and `import` with the common rules. Export writes `[redacted]`, and import refuses it, so credentials must be filled in by hand. The old restore also refused masked backups, so little is lost |
-| R4 | Keep the HTML report of the whole environment? | Not in the first release (D4 in the PRD). It is a separate product with seven data sources. `scans report`, the result of one scan as data, is not part of this. Name it as "not available yet" in the migration page and file its own issue |
+| R4 | Keep the HTML report of the whole environment? | Decided: no (D4 in the PRD). `scans report`, the result of one scan as data, is not part of this. |
 | R5 | Are instances, devices and registry credentials in the first release? | Yes, last. Parity asks for them, but they are provisioning calls that few use and nobody has tested live |
 | R6 | Does `scan` wait by default? | Yes, as before, with `--no-wait` and `--wait-timeout`. Status goes to standard error |
 | R7 | Should `prompt-sets list` show archived sets? | No, as the service does. Add `--archived` to show only those. `get` and `unarchive` also look among the archived ones |
