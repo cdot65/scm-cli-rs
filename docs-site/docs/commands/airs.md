@@ -38,6 +38,7 @@ Commands:
   customer-apps        Customer apps
   deployment-profiles  Deployment profiles
   exception-patterns   Exception patterns
+  profiles             Security profiles
   topics               Custom topics
 
 Options:
@@ -250,6 +251,179 @@ Options:
   -h, --help                 Print help
 
 scm can neither list nor delete an exception pattern afterwards, because no call for that is known.
+```
+
+## `scm airs runtime profiles`
+
+```text
+Security profiles
+
+Usage: scm airs runtime profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list    List security profiles [alias: ls]
+  get     Show one security profile
+  create  Create one security profile
+  update  Change the given fields of one security profile
+  delete  Delete one security profile [alias: rm]
+  export  Write security profiles to a file; all of them unless one is named
+  import  Create and update security profiles from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime profiles list`
+
+```text
+List security profiles
+
+Usage: scm airs runtime profiles list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime profiles get`
+
+```text
+Show one security profile
+
+Usage: scm airs runtime profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The ID changes with every change to the item, so its name is the better choice.
+```
+
+## `scm airs runtime profiles create`
+
+```text
+Create one security profile
+
+Usage: scm airs runtime profiles create [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the definition from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime profiles update`
+
+```text
+Change the given fields of one security profile
+
+Usage: scm airs runtime profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run           Show what would change without changing anything
+      --name <NAME>       Give the item this name
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --active <BOOLEAN>  Whether the profile is active [possible values: true, false]
+      --quiet             Print only data and errors, not status messages
+      --debug             Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>     Use this registered tenant for this command
+  -h, --help              Print help
+
+The ID changes with every change to the item, so its name is the better choice.
+
+Note that the service does not show the `dlp_tenant_id` of a profile, so a change has none unless a file gives it. What the service then does with the DLP tenant of the profile is not known.
+```
+
+## `scm airs runtime profiles delete`
+
+```text
+Delete one security profile
+
+Usage: scm airs runtime profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This deletes only the latest revision. The one before it, if there is one, then becomes the latest.
+
+The ID changes with every change to the item, so its name is the better choice.
+```
+
+## `scm airs runtime profiles export`
+
+```text
+Write security profiles to a file; all of them unless one is named
+
+Usage: scm airs runtime profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The ID changes with every change to the item, so its name is the better choice.
+```
+
+## `scm airs runtime profiles import`
+
+```text
+Create and update security profiles from a file
+
+Usage: scm airs runtime profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the definition from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Note that the service does not show the `dlp_tenant_id` of a profile, so a change has none unless a file gives it. What the service then does with the DLP tenant of the profile is not known.
 ```
 
 ## `scm airs runtime topics`

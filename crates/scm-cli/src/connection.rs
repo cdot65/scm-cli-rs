@@ -17,7 +17,7 @@ use crate::transport::guarded;
 
 /// How long one operation may take, with the sign-in and any retries. The SDK also gives up after 10
 /// seconds without a connection, and after 30 without an access token.
-pub(crate) const OPERATION_TIME: Duration = Duration::from_secs(60);
+const OPERATION_TIME: Duration = Duration::from_secs(60);
 
 /// How to reach one tenant. Nothing is sent before the first request.
 pub struct Connection {
@@ -84,6 +84,12 @@ impl Connection {
 pub fn under(client: &Client, path: &str) -> scm_sdk::Result<Client> {
     let host = client.endpoint().url().as_str().trim_end_matches('/');
     client.with_endpoint(parse_endpoint(&format!("{host}{path}"))?)
+}
+
+/// For a call whose answer shows a missing list as an empty one, because the SDK puts in what is not there. With
+/// these options it leaves the field out.
+pub(crate) fn without_response_defaults() -> scm_sdk::Result<RequestOptions> {
+    Ok(RequestOptions::with_timeout(OPERATION_TIME)?.without_response_defaults())
 }
 
 /// Fails if a proxy would carry requests to an `http` endpoint. Those are always on this machine, and

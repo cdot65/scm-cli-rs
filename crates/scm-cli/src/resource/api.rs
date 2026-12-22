@@ -224,6 +224,8 @@ pub(super) trait Api {
     fn delete(&self, link: &Link, found: &Found) -> Answer<Value>;
     /// What the user should know before the deletion: a text, or null.
     fn delete_warning(&self, link: &Link, found: &Found) -> Answer<Value>;
+    /// What the user should know after it: a text, or null.
+    fn delete_note(&self, link: &Link, found: &Found) -> Answer<Value>;
     fn act(&self, link: &Link, action: &str, found: &Found, matches: &ArgMatches) -> Answer<Value>;
     /// A page of the list that belongs to one item.
     fn list_of(
@@ -302,6 +304,7 @@ pub(super) struct Calls<C, K: Key> {
     pub(super) replace: Option<WriteCall<C, K::Found>>,
     pub(super) delete: Option<ItemCall<C, K::Found>>,
     pub(super) delete_warning: Option<ItemCall<C, K::Found>>,
+    pub(super) delete_note: Option<ItemCall<C, K::Found>>,
     /// By the names of their commands.
     pub(super) actions: Vec<(String, ActionCall<C, K::Found>)>,
     pub(super) item_lists: Vec<(String, ItemListCall<C, K::Found>)>,
@@ -320,6 +323,7 @@ impl<C, K: Key> Calls<C, K> {
             replace: None,
             delete: None,
             delete_warning: None,
+            delete_note: None,
             actions: Vec::new(),
             item_lists: Vec::new(),
             types: Vec::new(),
@@ -408,6 +412,15 @@ impl<C, K: Key> Api for Calls<C, K> {
             return Box::pin(async { Ok(Value::Null) });
         }
         self.make(link, self.delete_warning.as_ref(), |call, client| {
+            call(client, K::from_found(found))
+        })
+    }
+
+    fn delete_note(&self, link: &Link, found: &Found) -> Answer<Value> {
+        if self.delete_note.is_none() {
+            return Box::pin(async { Ok(Value::Null) });
+        }
+        self.make(link, self.delete_note.as_ref(), |call, client| {
             call(client, K::from_found(found))
         })
     }

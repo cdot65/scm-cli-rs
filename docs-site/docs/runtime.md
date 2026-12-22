@@ -1,13 +1,58 @@
 ---
 title: Runtime security
-description: How to manage custom topics and customer apps of Prisma AIRS, look at deployment profiles and create exception patterns.
+description: How to manage security profiles, custom topics and customer apps of Prisma AIRS, look at deployment profiles and create exception patterns.
 ---
 
 # Runtime security
 
 `scm airs runtime` manages the runtime security of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only custom topics, customer apps, deployment profiles and exception patterns work yet. Security profiles, putting a topic in a profile, API keys, applications, sessions and scans are planned: until then, any other command of `scm airs runtime` is unknown.
+Only security profiles, custom topics, customer apps, deployment profiles and exception patterns work yet. A command that puts a topic in a profile, API keys, applications, sessions and scans are planned: until then, any other command of `scm airs runtime` is unknown.
+
+## Security profiles
+
+A security profile says what AIRS checks in the traffic of an application, and what it does about it. That is its policy.
+
+```sh
+scm airs runtime profiles list
+scm airs runtime profiles get <name> --output json
+scm airs runtime profiles export <name> --to-file profile.yaml
+scm airs runtime profiles import --file profile.yaml --dry-run
+scm airs runtime profiles update <name> --active false --dry-run
+scm airs runtime profiles delete <name> --dry-run
+```
+
+`get`, and `create` and `update` with `--dry-run`, show the policy only with `--output json`. `export` writes it to a file.
+
+:::warning[A change may affect the DLP tenant of a profile]
+
+The service does not show the `dlp_tenant_id` of a profile, so `scm` cannot send it back with a change. What the service does with the DLP tenant when it is missing is not known. `update` and `import` say so each time. If you know the ID, add `dlp_tenant_id` to the file that you import. Each import of that file then makes a new revision, because `scm` cannot see that nothing is different.
+
+:::
+
+### Change the policy
+
+No flag changes the policy: export the profile, edit the file and import it. To make a new profile, use `create --file <path>` with at least `profile_name` and `policy`.
+
+- `scm` checks the policy of a profile before it sends that profile, and names the field that is wrong. A field that it does not know is sent as it is.
+- If a file has several profiles, those before the wrong one may be changed already. `import --dry-run` finds every mistake in a policy without changing anything, so run it first.
+- `import` replaces the lists in a policy as a whole. `ai-security-profiles` is such a list, so a protection that the file leaves out is gone. Start from a fresh export.
+- A policy has its protections in `model-configuration` or in `content-type-configurations`. `scm` never turns one layout into the other, and refuses a file in which an entry of `ai-security-profiles` is gone, or lacks the layout that it has in the profile or leaves it empty. To move to the other one, create a profile with a new name.
+- Profiles are in the workspace that the service calls `workspace_default`. There is no `--workspace` here yet.
+
+### The ID changes
+
+Every change makes a new revision of the profile, with a new ID. The command shows it. Use the name in scripts, because an ID that you saved is soon out of date. A file can keep an old ID: `import` finds the profile by its name.
+
+### Delete one
+
+:::warning[delete removes only the latest revision]
+
+The revision before it then becomes the latest, so the profile is still there with an older policy. The question and `--dry-run` say which revision that is. After the deletion, `scm` looks again and says what is there now. With `--force` it does not ask, and says it only afterwards.
+
+:::
+
+To remove the profile, repeat the command until `scm` says that no security profile has that name any more.
 
 ## Custom topics
 

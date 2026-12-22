@@ -1,6 +1,6 @@
 //! Runs the verbs of a resource.
 
-use std::cell::OnceCell;
+use std::cell::{Cell, OnceCell};
 use std::collections::HashMap;
 use std::path::PathBuf;
 
@@ -12,7 +12,7 @@ use super::api::{Api, Failure, Found, Link, Paging, Shape};
 use super::describe::{Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, spell};
 use super::item::{PLAIN, is_plain};
 use super::page::{self, Key, Listed, Want};
-use super::{ItemList, Spec, command, file, guess, import, item, workspace};
+use super::{ItemList, PREFER_THE_NAME, Spec, command, file, guess, import, item, workspace};
 use crate::cli::Globals;
 use crate::connection::Connection;
 use crate::error::Error;
@@ -47,6 +47,7 @@ pub(super) fn run(
         globals,
         workspace: OnceCell::new(),
         parent: OnceCell::new(),
+        has_noted: Cell::new(false),
     };
     match verb {
         "list" => call.list(),
@@ -81,6 +82,8 @@ pub(super) struct Call<'a> {
     workspace: OnceCell<String>,
     /// What the calls take for the parent of the items, after it was looked up.
     parent: OnceCell<String>,
+    /// What to know before a change was said.
+    has_noted: Cell<bool>,
 }
 
 impl<'a> Call<'a> {
@@ -99,6 +102,7 @@ impl<'a> Call<'a> {
             globals: self.globals.clone(),
             workspace: self.workspace.clone(),
             parent: OnceCell::new(),
+            has_noted: Cell::new(false),
         }
     }
 
@@ -313,12 +317,13 @@ impl<'a> Call<'a> {
             self.sign("update", &who, &mut change.body);
             self.sign("update", &who, &mut change.result);
             self.fit_change(&mut change)?;
+            self.note_change();
             if self.dry_run() {
                 return Ok((Outcome::Dry(label), change.result));
             }
             let answer = self.send(link, &found, &change).await?;
-            let shown = answer_or(&answer, &change.result).clone();
-            Ok((Outcome::Done(label), shown))
+            let (shown, new_id) = self.after_change(&answer, change);
+            Ok((Outcome::Done(label + &new_id), shown))
         })?;
         self.output.status(&match changed {
             Outcome::Same(label) => format!("{label} is like that already; nothing changed"),
@@ -331,7 +336,8 @@ impl<'a> Call<'a> {
     fn replace(&self) -> Result<(), Error> {
         // Clap requires the file.
         let path = self.matches.get_one::<PathBuf>("file");
-        let definition = file::read_one(path.map_or("-".as_ref(), PathBuf::as_path))?;
+        let mut definition = file::read_one(path.map_or("-".as_ref(), PathBuf::as_path))?;
+        self.forget_old_id(&mut definition);
         self.learn_given(&definition)?;
         self.check_file(&definition, Needs::WhatCanChange)?;
         self.check_item()?;
@@ -341,11 +347,13 @@ impl<'a> Call<'a> {
             let label = self.label(&found.item);
             let mut change = self.replacement(&found.item, &definition)?;
             self.fit(Shape::Replace, &mut change.body, &change.result)?;
+            self.note_change();
             if self.dry_run() {
                 return Ok((label, change.result));
             }
             let answer = self.send_whole(link, &found, &change).await?;
-            Ok((label, answer_or(&answer, &change.result).clone()))
+            let (shown, new_id) = self.after_change(&answer, change);
+            Ok((label + &new_id, shown))
         })?;
         self.output.status(&if self.dry_run() {
             format!("dry run: would replace {label}; nothing changed")
@@ -388,10 +396,18 @@ impl<'a> Call<'a> {
         confirm(&format!("Delete {warned}?"), force)?;
         self.online(async |link| {
             self.api.delete(link, &found).await?;
+            self.output.status(&format!("deleted {label}"));
+            match self.api.delete_note(link, &found).await {
+                Ok(Value::String(note)) => self.output.status(&note),
+                Ok(_) => {}
+                // The item is deleted all the same.
+                Err(failure) => self.output.status(&format!(
+                    "what is there now is not known: {}",
+                    Error::from(failure)
+                )),
+            }
             Ok(())
-        })?;
-        self.output.status(&format!("deleted {label}"));
-        Ok(())
+        })
     }
 
     fn act(&self, action: &str) -> Result<(), Error> {
@@ -985,11 +1001,11 @@ impl<'a> Call<'a> {
             )
         } else {
             let limit = self.spec.finding_limit();
-            let limit = limit.map(|limit| format!("; {limit}"));
-            format!(
-                "there is no {one} with that {by}{}",
-                limit.unwrap_or_default()
-            )
+            let changes = self.spec.id_changes();
+            let changes = changes.then(|| format!("the {PREFER_THE_NAME}"));
+            let more = limit.into_iter().chain(changes);
+            let more: String = more.map(|more| format!("; {more}")).collect();
+            format!("there is no {one} with that {by}{more}")
         })
     }
 
@@ -1015,6 +1031,8 @@ impl<'a> Call<'a> {
             self.keep_changes(&mut body, current);
         }
         let is_whole = !self.api.offers().update;
+        // First, because it may add what the item has, and that can be a mask as well.
+        self.prepare(&mut body, (!is_whole).then_some(current))?;
         for (pattern, when_unchanged) in self.secrets() {
             if when_unchanged == WhenUnchanged::LeaveOut {
                 let given = item::find(changes, pattern);
@@ -1032,16 +1050,6 @@ impl<'a> Call<'a> {
             if loses_secret(current, &body, changes, &pattern, when_unchanged, is_whole) {
                 return Err(self.needs_secret(&pattern));
             }
-        }
-        let is_part = self.api.offers().update;
-        self.prepare(&mut body, is_part.then_some(current))?;
-        // The description may have put back what the item has.
-        let masked = self.all_secrets(&body).into_iter().find(|pointer| {
-            let text = item::text(&body, pointer).unwrap_or_default();
-            changes.pointer(pointer).is_none() && has_mask(&text)
-        });
-        if let Some(pointer) = masked {
-            return Err(self.needs_secret(&item::pattern(&body, &pointer)));
         }
         Ok(Some(Change { body, result }))
     }
@@ -1195,6 +1203,41 @@ impl<'a> Call<'a> {
     ) -> Result<Value, SendError> {
         let answer = self.api.replace(link, found, change.body.clone()).await;
         self.sent(answer)
+    }
+
+    /// Says once what the description wants known before a change.
+    pub(super) fn note_change(&self) {
+        if let Some(note) = self.spec.change_note
+            && !self.has_noted.replace(true)
+        {
+            self.output.status(note);
+        }
+    }
+
+    /// Takes the ID out of a definition if it may be that of an earlier form of the item.
+    pub(super) fn forget_old_id(&self, definition: &mut Value) {
+        if let Some(identity) = self.spec.identity.filter(|id| id.id_changes) {
+            item::remove(definition, identity.key);
+        }
+    }
+
+    /// What `answer` says of an ID that is another one now.
+    pub(super) fn new_id(&self, answer: &Value) -> Option<String> {
+        self.spec.id_changes().then(|| match self.id_of(answer) {
+            Some(id) => format!("its ID is now {id}"),
+            None => "the service did not say its new ID".into(),
+        })
+    }
+
+    /// The item after a change, without an ID that it no longer has, and what to add to the message.
+    fn after_change(&self, answer: &Value, change: Change) -> (Value, String) {
+        let mut result = change.result;
+        self.forget_old_id(&mut result);
+        let new_id = self.new_id(answer).map(|new_id| format!("; {new_id}"));
+        (
+            answer_or(answer, &result).clone(),
+            new_id.unwrap_or_default(),
+        )
     }
 
     /// The same as [`fit`](Self::fit) for what [`send`](Self::send) sends.
@@ -1379,12 +1422,18 @@ impl<'a> Call<'a> {
                 field.stdin_flag(),
                 field.file_flag()
             ),
-            None if !offers.replace && !command::can_import(self.spec, offers) => {
-                "no command of scm can give it, so this item cannot be changed here".into()
-            }
             None => {
-                "use `import` or `replace` with a file that has it, or has null where there is none"
-                    .into()
+                let with = match (command::can_import(self.spec, offers), offers.replace) {
+                    (true, true) => "`import` or `replace`",
+                    (true, false) => "`import`",
+                    (false, true) => "`replace`",
+                    (false, false) => "",
+                };
+                if with.is_empty() {
+                    "no command of scm can give it, so this item cannot be changed here".into()
+                } else {
+                    format!("use {with} with a file that has it, or has null where there is none")
+                }
             }
         };
         Error::Operational(format!(

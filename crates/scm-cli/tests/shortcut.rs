@@ -119,7 +119,7 @@ fn airs_tenant_list_is_scm_tenant_list() {
 fn an_airs_command_is_the_scm_airs_command() {
     for args in [
         vec!["runtime"],
-        vec!["runtime", "profiles", "list"],
+        vec!["runtime", "profiles", "create"],
         vec!["runtime", "deployment-profiles", "create"],
         vec!["redteam", "--quiet", "targets", "list", "--limit", "5"],
         vec!["--output", "json", "supplychain", "list"],

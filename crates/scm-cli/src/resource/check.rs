@@ -39,6 +39,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         !offers.get || offers.list.is_some() || !has_name_and_id,
         "it needs a `list` call, or no item can be found by its name".into(),
     );
+    check(
+        !spec.id_changes() || has_name_and_id,
+        "an ID that changes needs a name beside it, or nothing finds the item again".into(),
+    );
     for (action, _) in &spec.actions {
         check(
             action.get_positionals().next().is_none(),
@@ -783,6 +787,15 @@ mod tests {
         // The API's own calls take the name.
         assert_eq!(found(&unlisted(Identity::name("/name"))), "");
         let listed = resource().get(async |_, _| Ok(Value::Null));
+        assert_eq!(found(&listed), "");
+    }
+
+    #[test]
+    fn an_id_that_changes_needs_a_name() {
+        let id = Identity::id(IdForm::Uuid, "/id").id_changes();
+        assert!(found(&unlisted(id)).contains("needs a name beside it"));
+        let mut listed = resource();
+        listed.spec.identity = Some(id.named("/name"));
         assert_eq!(found(&listed), "");
     }
 

@@ -71,7 +71,7 @@ Every list, get, create, update, replace, delete, export and import comes from a
 - The SDK checks some values only when it sends the request, and its error does not say which. The shared implementation refuses a blank name and a blank `Field::text` that is `.required()`. Check the others in `.prepare`, so that a dry run refuses them too and the error names the field.
 - Give `.version` if items have a revision or an etag that the API checks.
 - If the SDK's type for a change drops fields that it does not know, refuse them with `.prepare`. An action that sends the whole item again needs the same check, in its `.plan`.
-- A field that a flag cannot say, such as a list of objects, is a `Field::only_in_file`.
+- A field that a flag cannot say, such as a list of objects, is a `Field::only_in_file`. If it is `.required()`, `create` takes nothing but `--file`.
 - Use `.list_leaves_out_fields()` if `get` returns more than `list`, or `export` loses the difference.
 - If a debug build says that the SDK does not know a field, look for a typo. If the service really has it, add `.untyped`.
 - A resource can have nothing but `create`. Only then can the name be a `Field`, for a flag such as `--email`. If its items have an ID, `scm` takes an answer without one for an error, because nothing can look the item up. A call such as `verify`, which takes no existing item, is a command for `.hand_written`.
@@ -80,8 +80,10 @@ Every list, get, create, update, replace, delete, export and import comes from a
 - If a list says at which offset the next page starts, return it as `More::NextOffset`, never as `More::Yes`: `scm` then goes on where the service says, and knows that 0 is the end.
 - A resource whose items have a name beside their ID needs a list call to find them by it. Without one, leave out `.named`.
 - If a name is all that an item has, use `Identity::name`. If nobody says that the name is unique, leave out `.get`: a list shows that two share it, and `get` then calls it ambiguous.
-- If the user should know more than its name before an item is deleted, such as what goes with it, add `.delete_warning`.
-- If the user should know something before an item is created, such as that nothing can delete it, add `.create_note`. The help of `create` ends with it. `.update_note` does the same for a change, such as what it does not reach.
+- If the user should know more than its name before an item is deleted, such as what goes with it, add `.delete_warning`. If it is the same for every item, `.delete_help` says it in the help too.
+- If the user should know something before an item is created, such as that nothing can delete it, add `.create_note`. The help of `create` ends with it. `.update_note` does the same for `update`, such as what a change does not reach. If each change should say it too, and not only help, use `.change_note`.
+- If something can be there in the place of a deleted item, such as an earlier revision, add `.delete_note`, which looks and says what is there. Never claim what the call did not see.
+- If the service gives an item another ID with every change, add `Identity::id_changes`. Such items need a name.
 - What the service sets is a `Field::read_only`, so it is never sent. Add `.only_in_json` if few people need it.
 - `.workspace` gets the form that the calls take, the UUID or the slug, and `resource/workspace.rs` looks it up. Look up which one it is: a service may take the wrong one and answer with nothing. A new form goes in `WorkspaceForm`. Never look a workspace up anywhere else.
 - Items that belong to an item of another resource, such as prompts to a prompt set, need `.parent` with the description of that resource. Name the flag after the parent, such as `prompt-set`. If its name is of no use, because many share it or it has none, end the flag in `-id`: it then takes only the ID. Never look a parent up in a call. The items need every scope flag that the parent has. They have no `export` and no `import`. If a body has the ID of the parent, name the field with `.parent_id_at` and make it a `Field::read_only`: `scm` adds the ID to the body of `create`, and to that of a change if the SDK's type insists on it. Never add it in a call, because a dry run would not check the same body.

@@ -71,7 +71,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | Who makes a change | runtime | Done in #50: `.updated_by` and `.updated_by_at` give a command `--updated-by`, with the client ID of the tenant as the default |
 | Flags of one verb that are not fields | red team | Such as `--validate` |
 | Hand-written commands inside an `Area` | all | Done in #36: `.hand_written` of an `Area` or a `Resource`, and `Area::placeholder` |
-| An ID that changes with every update | runtime profiles | `replace` compares IDs today and would refuse its own export |
+| An ID that changes with every update | runtime profiles | Done in #53: `Identity::id_changes`. A file is matched by name alone. `.change_note` and `.delete_note` came with it |
 | A write that answers with a receipt instead of the item | gateway | Read the item again |
 | Several one-time secrets in one answer | gateway deployments, model security | One JSON file through `--secret-output` |
 | A secret only if its sibling says so | red team adapters | Decide from the item, not from a pointer alone |

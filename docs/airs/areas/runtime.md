@@ -49,6 +49,7 @@ Notes per resource:
 - Definition: `profile_name`, `active`, `policy` (required, large and nested), plus fields the service sets (`generated/management.rs:1879` request, `:10666` answer). Unknown fields survive in both.
 - Do not declare `.get`. The SDK's `get` and `get_by_name` read every page and report a missing profile as a validation error, not HTTP 404 (`management/profiles.rs:176-222`). scm recognises "missing" only by 404. Let the shared code find items through the list.
 - Request `latest: true`. Without it every old revision is listed, and one name matches many items.
+- Done in #53, without `revisions` and `prune`. An import that would lose the layout of the policy is refused.
 - Declare the policy as `Field::only_in_file`. Check it in `.prepare` with the SDK's request parser, so a dry run finds a bad policy. The profile type refuses a sample without saying why, so `check.rs` cannot verify its pointers (ADR 0006).
 
 **topics**
@@ -130,7 +131,7 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 
 **Profiles**
 1. Every update creates a new revision with a **new `profile_id`** (old CLI, seen live). A saved ID goes stale. Print the new ID after a change and recommend names in help.
-2. For that reason `replace --file` with an older export would be refused, once it is offered: the shared code compares the ID in the file with the item's (`cli:resource/run.rs:867`). `import` matches by name and is not affected.
+2. For that reason `replace --file` with an older export would be refused, once it is offered: the shared code compared the ID in the file with the item's. Since #53 it ignores an ID that changes, in `import` too.
 3. Old revisions stay. Deleting a profile removes only the latest one, and then **the previous revision becomes the latest** (old CLI). The question and the final message must say so, or `delete` looks done when the profile is still there.
 4. Old revisions keep their references to topics, so deleting a topic after removing it from a profile usually fails with 409 until the old revisions are pruned.
 5. No check for changes made in the meantime. `revision` exists, but no conditional write is documented. The last change wins.
@@ -223,14 +224,14 @@ For the dashboard, `sessions` and `scan-logs query`, `--interval N --unit days` 
 ## 7. What the shared implementation cannot do today
 
 1. **Who made the change.** Done in #50: `.updated_by`, `.updated_by_at` and `.deleted_by_name`. Deleting a key or an app needs `updated_by`, creating a key needs `created_by`. Delete closures get only the item. An everyday verb cannot have an extra flag, and `.prepare` does not see the tenant.
-2. **An ID that changes with each update.** `Identity` assumes it is stable; `replace` refuses a file with the previous ID (`run.rs:867`). Needed: a mark such as "the ID changes", which makes the ID in a file informative only.
+2. **An ID that changes with each update.** `Identity` assumes it is stable; `replace` refuses a file with the previous ID (`run.rs:867`). Done in #53: `Identity::id_changes` makes the ID in a file informative only.
 3. **Revisions.** No way to say "several items share a name, take the highest revision". Done for topics (#52) by returning only the latest from the list closure.
 4. **Items with more than one identifier.** `applications get`, `sessions get` and `sessions transaction` stay hand-written.
 5. **`get` needs HTTP 404 for "missing"**, and the answer must carry the same ID field. Hence no `.get` for profiles, topics and sessions.
 6. **Filters with a default.** `.filters` has none. The closure can fill in the time window, but help has to state it.
 7. **A second credential and host.** `Connection` makes only OAuth clients. Tenant files refuse unknown settings. `doctor` does not change: it does not check the scanner.
 8. **A field that is a secret when given to `create` and hidden when read.** `Field::secret` covers this; confirm that `auth_code` works where no change call exists.
-9. **A message after a delete** (the previous revision is now the latest). `.delete_warning` covers the question, not the result.
+9. **A message after a delete** (the previous revision is now the latest). `.delete_warning` covers the question, not the result. Done in #53: `.delete_note`.
 10. **Actions that change another resource** (`topics apply` changes a profile). `.action` finds the topic, but the profile has to be found by hand. A public way to find an item of another resource would remove duplicate code.
 
 Only 2 and 7 still block work. Decide them before the first issue that needs them.
@@ -277,6 +278,8 @@ Each is one pull request and includes tests against the local fixture server, gr
 - Whether an update addressed to an old revision's `profile_id` is accepted.
 - Whether creating a topic with a name that exists is refused.
 - Whether updating a profile without `dlp_tenant_id` clears the binding.
+- What renaming a profile does to its older revisions: whether they keep the old name and are then listed as a profile of their own.
+- Whether creating a profile with a name that is taken is refused.
 - Whether a PUT clears fields left out, for profiles, topics and customer apps.
 - Whether `updated_by` is checked.
 - Whether deployment profile names and API key names are unique.

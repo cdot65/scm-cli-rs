@@ -301,6 +301,14 @@ fn an_old_wording_names_its_new_form() {
         (&["airs", "gateway", "scopes"], &["`scm iam scopes`"]),
         (&["airs", "iam", "roles", "list"], &["now `scm iam`"]),
         (&["airs", "runtime", "dlp"], &["`scm dlp`"]),
+        (
+            &["runtime", "profiles", "backup"],
+            &["`scm airs runtime profiles export`"],
+        ),
+        (
+            &["airs", "runtime", "profiles", "restore", "x"],
+            &["`scm airs runtime profiles import`"],
+        ),
         (&["airs", "browser", "users"], &["`scm browser`"]),
         (&["airs", "subscription"], &["`scm subscription`"]),
         (&["tenant", "create", "x"], &["`scm tenant add`"]),

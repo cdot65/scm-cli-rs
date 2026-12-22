@@ -7,7 +7,8 @@ use scm_sdk::airs::management::{TopicListOptions, TopicsClient};
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::{Map, Value};
 
-use super::{connect, without_defaults};
+use super::connect;
+use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
 use crate::tenant::Service;
@@ -59,13 +60,13 @@ pub(super) fn topics() -> Resource<TopicsClient> {
     .prepare(prepare)
     .list(async |client, _| latest(&client).await)
     .create(async |client, body: CreateCustomTopicRequest| {
-        client.create(&body, Some(&without_defaults()?)).await
+        client.create(&body, Some(&without_response_defaults()?)).await
     })
     // Not the SDK's type, which needs the whole topic: only `prepare` completes the changes to one.
     .update(async |client, found, body: Map<String, Value>| {
         let body = serde_json::from_value(body.into());
         let body = body.map_err(|_| SdkError::new(ErrorKind::Validation))?;
-        client.update(&found.id, &body, Some(&without_defaults()?)).await
+        client.update(&found.id, &body, Some(&without_response_defaults()?)).await
     })
     .delete(async |client, found| client.delete(&found.id, None).await)
 }
@@ -83,7 +84,9 @@ async fn latest(client: &TopicsClient) -> SdkResult<Vec<CustomTopic>> {
     let mut page = TopicListOptions::default();
     let unknown = || SdkError::new(ErrorKind::Decode);
     loop {
-        let answer = client.list(page, Some(&without_defaults()?)).await?;
+        let answer = client
+            .list(page, Some(&without_response_defaults()?))
+            .await?;
         let found = answer.custom_topics.into_option().ok_or_else(unknown)?;
         let is_empty = found.is_empty();
         let mut is_any_new = false;

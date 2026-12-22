@@ -71,11 +71,11 @@ pub(super) fn run(call: &Call<'_>) -> Result<(), Error> {
 fn change_the_one(call: &Call<'_>, item: Value) -> Result<(), Error> {
     call.learn_given(&item)?;
     call.check_file(&item, Needs::Nothing)?;
-    let result = call.online(async |link| {
+    let (result, detail) = call.online(async |link| {
         let found = call.find(link).await?;
         Ok(update(call, link, &found, &call.new_body(&item)).await?)
     })?;
-    let row = json!({"item": call.spec.names.one, "result": result, "detail": null});
+    let row = json!({"item": call.spec.names.one, "result": result, "detail": detail});
     call.output.list(REPORT, &[row])
 }
 
@@ -89,6 +89,7 @@ fn check_all(call: &Call<'_>, items: Vec<Value>) -> Result<Vec<Value>, Error> {
     let mut checked: Vec<Value> = Vec::new();
     let mut seen: BTreeMap<_, Vec<Option<String>>> = BTreeMap::new();
     for (index, mut item) in items.into_iter().enumerate() {
+        call.forget_old_id(&mut item);
         let result = call.check_file(&item, Needs::Nothing).and_then(|()| {
             call.settle_container(&mut item)?;
             let has_name = call.name_of(&item).is_some_and(|name| !name.is_empty());
@@ -104,10 +105,14 @@ fn check_all(call: &Call<'_>, items: Vec<Value>) -> Result<Vec<Value>, Error> {
                 let id = call.id_of(&item);
                 let others = seen.entry((container(call, &item), key)).or_default();
                 if !others.is_empty() && (id.is_none() || others.contains(&None)) {
-                    return Err(Error::Operational(
-                        "another item in the file has the same name, and not both have an ID"
-                            .into(),
-                    ));
+                    let why = if call.spec.id_changes() {
+                        "an ID in a file does not tell them apart, because it changes"
+                    } else {
+                        "not both have an ID"
+                    };
+                    return Err(Error::Operational(format!(
+                        "another item in the file has the same name, and {why}"
+                    )));
                 }
                 if others.contains(&id) {
                     return Err(Error::Operational("it is in the file twice".into()));
@@ -164,7 +169,7 @@ async fn import(
         let key = key(call, item);
         let is_shared = key.is_some() && names.get(&(container, key)).is_some_and(|n| *n > 1);
         match import_one(call, link, item, there, is_shared).await {
-            Ok(result) => report.borrow_mut().push(row(call, item, result, None)),
+            Ok((result, detail)) => report.borrow_mut().push(row(call, item, result, detail)),
             Err(failed) => {
                 let detail = Some(failed.error.to_string());
                 report.borrow_mut().push(row(call, item, FAILED, detail));
@@ -177,6 +182,9 @@ async fn import(
     Ok(())
 }
 
+/// What happened to an item, and what else to say of it.
+type Outcome = (&'static str, Option<String>);
+
 /// Creates or updates one item, and says which. `is_shared` says that others in the file have the same
 /// name.
 async fn import_one(
@@ -185,7 +193,7 @@ async fn import_one(
     item: &Value,
     there: &[Value],
     is_shared: bool,
-) -> Result<&'static str, SendError> {
+) -> Result<Outcome, SendError> {
     let key_of_item = key(call, item);
     let id = call.id_of(item);
     let mut same: Vec<&Value> = there
@@ -195,9 +203,11 @@ async fn import_one(
     if same.len() > 1 || is_shared {
         same.retain(|known| id.is_some() && call.id_of(known) == id);
         if same.is_empty() {
-            return Err(refuse(
-                "several items have this name, and none of those that are there has the ID in the file",
-            ));
+            return Err(refuse(if call.spec.id_changes() {
+                "several items have this name, and its ID in a file does not say which, because it changes"
+            } else {
+                "several items have this name, and none of those that are there has the ID in the file"
+            }));
         }
         if same.len() > 1 {
             return Err(refuse(
@@ -229,13 +239,13 @@ async fn import_one(
         call.fit(Shape::Create, &mut body, &Value::Null)
             .map_err(this_one)?;
         if call.dry_run() {
-            return Ok("would create");
+            return Ok(("would create", None));
         }
         return match call.api.create(link, body.clone()).await {
             Ok(created) => {
                 call.learn(&created);
                 call.tell_made_secrets("create", &created, &body);
-                Ok("created")
+                Ok(("created", None))
             }
             Err(failure) => Err(SendError {
                 is_general: failure.is_general(),
@@ -246,7 +256,7 @@ async fn import_one(
     let changes = call.new_body(item);
     let version_given = call.spec.version.filter(|at| item::is_set(item, at));
     if call.change(found, &changes).map_err(this_one)?.is_none() {
-        return Ok("unchanged");
+        return Ok(("unchanged", None));
     }
     let Some(id) = call.id_of(found) else {
         return Err(refuse("the service sent this item without its ID"));
@@ -288,17 +298,18 @@ async fn update(
     link: &Link,
     found: &Found,
     changes: &Value,
-) -> Result<&'static str, SendError> {
+) -> Result<Outcome, SendError> {
     call.refuse_fixed(&found.item, changes).map_err(this_one)?;
     let Some(mut change) = call.change(&found.item, changes).map_err(this_one)? else {
-        return Ok("unchanged");
+        return Ok(("unchanged", None));
     };
     call.fit_change(&mut change).map_err(this_one)?;
+    call.note_change();
     if call.dry_run() {
-        return Ok("would update");
+        return Ok(("would update", None));
     }
-    call.send(link, found, &change).await?;
-    Ok("updated")
+    let answer = call.send(link, found, &change).await?;
+    Ok(("updated", call.new_id(&answer)))
 }
 
 /// What makes two items the same: the name if items have one, or else the ID.

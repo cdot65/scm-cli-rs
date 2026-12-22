@@ -103,6 +103,10 @@ struct Spec {
     create_note: Option<&'static str>,
     /// What the help of `update` says at its end.
     update_note: Option<&'static str>,
+    /// What the help of `delete` says at its end.
+    delete_help: Option<&'static str>,
+    /// What the user should know before a change.
+    change_note: Option<&'static str>,
     /// Which items a name or a slug finds, if not all of them.
     finds_only: Option<&'static str>,
     actions: Vec<(Command, Shows)>,
@@ -137,7 +141,15 @@ struct ItemList {
     paging: Paging,
 }
 
+/// What to say of an ID that changes.
+const PREFER_THE_NAME: &str =
+    "ID changes with every change to the item, so its name is the better choice";
+
 impl Spec {
+    fn id_changes(&self) -> bool {
+        self.identity.is_some_and(|identity| identity.id_changes)
+    }
+
     /// The limit of [`Resource::finds_only`] in a sentence. None where only an ID finds an item.
     fn finding_limit(&self) -> Option<String> {
         let identity = self.identity?;
@@ -350,6 +362,17 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// What the user should know after an item was deleted, such as what is there in its place, or nothing. If
+    /// the call fails, `delete` says that nobody knows, and is still a success.
+    #[must_use]
+    pub fn delete_note(
+        mut self,
+        call: impl AsyncFn(C, Found) -> SdkResult<Option<String>> + 'static,
+    ) -> Self {
+        self.calls.delete_note = Some(api::item_call(call));
+        self
+    }
+
     /// The items belong to an item of `parent`, such as prompts to a prompt set. Every command then
     /// requires `--<flag>`, which is named after it, such as `prompt-set`, and takes its name or its ID. A
     /// flag that ends in `-id` takes only the ID, for a parent without a usable name.
@@ -485,6 +508,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 version: None,
                 create_note: None,
                 update_note: None,
+                delete_help: None,
+                change_note: None,
                 finds_only: None,
                 actions: Vec::new(),
                 item_lists: Vec::new(),
@@ -645,6 +670,23 @@ impl<C: 'static, K: Key> Resource<C, K> {
     ) -> Self {
         self.calls.learn::<B>(Shape::Update);
         self.calls.update = Some(api::write_call(call));
+        self
+    }
+
+    /// What `delete` does to every item that its name does not say, such as that it removes only a part. It is a
+    /// sentence in the help of `delete`. What is different for each item goes in
+    /// [`delete_warning`](Resource::delete_warning).
+    #[must_use]
+    pub fn delete_help(mut self, note: &'static str) -> Self {
+        self.spec.delete_help = Some(note);
+        self
+    }
+
+    /// What the user should know before a change, such as what nobody knows about it. It is a sentence in the
+    /// help of `update`, `replace` and `import`, and a message with every change and its dry run.
+    #[must_use]
+    pub fn change_note(mut self, note: &'static str) -> Self {
+        self.spec.change_note = Some(note);
         self
     }
 

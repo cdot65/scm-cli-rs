@@ -7,7 +7,7 @@ description: The one grammar of every scm command.
 
 :::note[Mostly planned]
 
-Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`topics`, `customer-apps`, `deployment-profiles` and `exception-patterns` of `scm airs runtime`](runtime.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
+Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`profiles`, `topics`, `customer-apps`, `deployment-profiles` and `exception-patterns` of `scm airs runtime`](runtime.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
 
 :::
 
@@ -65,7 +65,8 @@ Some items belong to an item of another resource, as a prompt belongs to a promp
 - `export` creates a file that only you can read. It asks before it replaces an existing one.
 - A secret is exported as `[redacted]`. Put in the secret or remove the field before you use the file, or the command refuses it. It also refuses a mask, such as `****`, in place of a secret.
 - If the service would lose a secret that a file leaves out, the command refuses the file. Null says that there is no secret.
-- `import` creates the items that are missing and updates the ones that differ. It checks the whole file first, reports each item, and exits 1 if any failed. Try it with `--dry-run`.
+- Some services give an item a new ID with every change. The ID in a file is then ignored, and `import` finds the item by its name.
+- `import` creates the items that are missing and updates the ones that differ. It checks the whole file first, reports each item, and exits 1 if any failed. Some mistakes show only when it is the turn of an item, after others were changed. `--dry-run` finds them first.
 - A field that is in an item twice is an error.
 - Put a name that looks like a number in quotes, such as `"1.10"`.
 

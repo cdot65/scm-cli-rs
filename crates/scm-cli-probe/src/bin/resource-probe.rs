@@ -57,6 +57,7 @@ fn domains() -> [Area; 5] {
             .resource(shelves())
             .resource(books())
             .resource(jobs())
+            .resource(guards())
             .resource(findings())
             .resource(lines())
             .resource(passes())
@@ -537,6 +538,52 @@ impl InWorkspace {
         }
         self.client.send_json(request, None).await
     }
+}
+
+/// Has an ID that changes with every change, what is left to say after a deletion, and a field that every
+/// guard needs and no flag can say.
+fn guards() -> Resource<Client> {
+    Resource::new(
+        Names {
+            name: "guards",
+            one: "guard",
+            about: "Guards",
+        },
+        Identity::id(IdForm::Any, "/id").named("/name").id_changes(),
+        Service::Apps,
+        Ok::<Client, _>,
+    )
+    .fields([
+        Field::only_in_file("rules").required(),
+        Field::text("note", "A note"),
+    ])
+    .change_note("Note that a change forgets who was let in.")
+    .delete_help("Another guard may take its place.")
+    .list(async |client, _| {
+        let request = RawRequest::read("/guards");
+        client.send_json::<Vec<Value>>(request, None).await
+    })
+    .create(async |client, body: Value| {
+        let request = with_body(Method::POST, "/guards", &body)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+    .replace(async |client, found, body: Value| {
+        let request = with_body(Method::PUT, "/guards", &body)?.segment(&found.id)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+    .delete(async |client, found| {
+        let request = RawRequest::new(Method::DELETE, "/guards").segment(&found.id)?;
+        client.send_empty(request, None).await
+    })
+    .delete_note(async |client, found| {
+        let request = RawRequest::read("/guards");
+        let left = client.send_json::<Vec<Value>>(request, None).await?;
+        let next = left
+            .iter()
+            .find(|guard| guard["name"] == found.item["name"]);
+        let id = next.and_then(|guard| guard["id"].as_str());
+        Ok(id.map(|id| format!("the guard {id} takes its place")))
+    })
 }
 
 /// Has names that are of no use, because many have the same.

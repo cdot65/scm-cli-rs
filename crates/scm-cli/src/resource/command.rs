@@ -2,9 +2,9 @@
 
 use clap::{Arg, ArgGroup, Command};
 
-use super::Spec;
 use super::api::{Offers, Paging};
 use super::describe::{ContainerKind, Field, Need};
+use super::{PREFER_THE_NAME, Spec};
 use crate::flags;
 
 /// The group of `--folder`, `--snippet` and `--device`, of which an item has one.
@@ -77,14 +77,19 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         if let Some(note) = spec.create_note {
             create = create.after_help(note);
         }
-        if name_pointer(spec) && !spec.has_name_field() {
+        // What the flags give would never be enough.
+        let needs_file = spec.fields.iter().any(Field::needs_file);
+        if needs_file {
+            create = create.mut_arg("file", |file| file.required(true));
+        }
+        if name_pointer(spec) && !spec.has_name_field() && !needs_file {
             create = create.arg(
                 flags::new_name()
                     .required_unless_present("file")
                     .conflicts_with("file"),
             );
         }
-        for field in &spec.fields {
+        for field in spec.fields.iter().filter(|_| !needs_file) {
             create = create.args(field.flags().into_iter().map(|flag| {
                 let flag = flag.conflicts_with("file");
                 match (field.required, field.group) {
@@ -96,7 +101,10 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
                 }
             }));
         }
-        commands.push(secret_output(spec, groups(spec, create, true)));
+        if !needs_file {
+            create = groups(spec, create, true);
+        }
+        commands.push(secret_output(spec, create));
     }
     if offers.update || offers.replace {
         let about = format!("Change the given fields of {the} {one}");
@@ -174,14 +182,18 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         if spec.updated_by(command.get_name()).is_some() {
             *command = std::mem::take(command).arg(flags::updated_by());
         }
-    }
-    if let Some(note) = item_note(spec) {
-        for command in &mut commands {
-            if command.get_positionals().next().is_some() {
-                let own = command.get_after_help().map(|help| format!("{help}\n\n"));
-                let help = own.unwrap_or_default() + &note;
-                *command = std::mem::take(command).after_help(help);
-            }
+        let is_change = ["update", "replace", "import"].contains(&command.get_name());
+        let is_delete = command.get_name() == "delete";
+        let on_item = command.get_positionals().next().is_some();
+        let notes = [
+            spec.delete_help.filter(|_| is_delete).map(str::to_owned),
+            item_note(spec).filter(|_| on_item),
+            spec.change_note.filter(|_| is_change).map(str::to_owned),
+        ];
+        for note in notes.into_iter().flatten() {
+            let own = command.get_after_help().map(|help| format!("{help}\n\n"));
+            let help = own.unwrap_or_default() + &note;
+            *command = std::mem::take(command).after_help(help);
         }
     }
     Command::new(names.name)
@@ -197,7 +209,8 @@ fn item_note(spec: &Spec) -> Option<String> {
     let slug = slug.map(|_| "The item can also be given by its slug.".to_owned());
     let limit = spec.finding_limit();
     let limit = limit.map(|limit| format!("Note that {limit}."));
-    let notes: Vec<String> = slug.into_iter().chain(limit).collect();
+    let changes = spec.id_changes().then(|| format!("The {PREFER_THE_NAME}."));
+    let notes: Vec<String> = slug.into_iter().chain(limit).chain(changes).collect();
     (!notes.is_empty()).then(|| notes.join(" "))
 }
 

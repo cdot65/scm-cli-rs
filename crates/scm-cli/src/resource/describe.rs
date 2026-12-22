@@ -30,6 +30,8 @@ pub struct Identity {
     pub(super) slug: Option<&'static str>,
     /// Only `create` sends the name.
     pub(super) has_fixed_name: bool,
+    /// The ID is another one after each change.
+    pub(super) id_changes: bool,
 }
 
 impl Identity {
@@ -42,6 +44,7 @@ impl Identity {
             name: None,
             slug: None,
             has_fixed_name: false,
+            id_changes: false,
         }
     }
 
@@ -75,6 +78,7 @@ impl Identity {
             name: None,
             slug: None,
             has_fixed_name: false,
+            id_changes: false,
         }
     }
 
@@ -84,6 +88,16 @@ impl Identity {
     pub const fn name_is_fixed(self) -> Self {
         Self {
             has_fixed_name: true,
+            ..self
+        }
+    }
+
+    /// The service gives an item another ID with every change. The ID in a file then says nothing: an `import`
+    /// goes by the name alone. A change says the new ID, and help recommends the name.
+    #[must_use]
+    pub const fn id_changes(self) -> Self {
+        Self {
+            id_changes: true,
             ..self
         }
     }
@@ -365,6 +379,11 @@ impl Field {
     pub fn heading(mut self, heading: &'static str) -> Self {
         self.heading = Some(heading);
         self
+    }
+
+    /// Only a file can give it, and every item needs it.
+    pub(super) fn needs_file(&self) -> bool {
+        self.required && matches!(self.kind, Kind::InFile)
     }
 
     pub(super) fn stdin_flag(&self) -> String {

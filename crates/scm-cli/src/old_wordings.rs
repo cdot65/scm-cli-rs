@@ -54,6 +54,14 @@ const MOVED: &[Moved] = &[
         new: &["dlp"],
     },
     Moved {
+        old: &["runtime", "profiles", "backup"],
+        new: &["airs runtime profiles export"],
+    },
+    Moved {
+        old: &["runtime", "profiles", "restore"],
+        new: &["airs runtime profiles import"],
+    },
+    Moved {
         old: &["scopes"],
         new: &["iam scopes"],
     },

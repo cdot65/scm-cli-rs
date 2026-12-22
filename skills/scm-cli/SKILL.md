@@ -1,12 +1,12 @@
 ---
 name: scm-cli
-description: Current status, commands and safety rules of scm, the Rust command line for Strata Cloud Manager built in the scm-cli-rs repository. Only these work, scm tenant, which saves the credentials of tenants on this machine, the workflow that copies them from prisma-airs-cli, scm doctor, which checks them, scm iam, for roles, service accounts, access policies and scopes, scm airs workspaces and scm airs gateway workspaces, for the workspaces of Prisma AIRS, and a small part of scm airs runtime, for custom topics, customer apps, deployment profiles and exception patterns. Use when the user asks to run or install scm-cli, register, switch, copy or check tenants, or manage identity and access, AIRS workspaces, custom topics, customer apps, deployment profiles or exception patterns with it, or asks what it can do.
+description: Current status, commands and safety rules of scm, the Rust command line for Strata Cloud Manager built in the scm-cli-rs repository. Only these work, scm tenant, which saves the credentials of tenants on this machine, the workflow that copies them from prisma-airs-cli, scm doctor, which checks them, scm iam, for roles, service accounts, access policies and scopes, scm airs workspaces and scm airs gateway workspaces, for the workspaces of Prisma AIRS, and a small part of scm airs runtime, for security profiles, custom topics, customer apps, deployment profiles and exception patterns. Use when the user asks to run or install scm-cli, register, switch, copy or check tenants, or manage identity and access, AIRS workspaces, security profiles, custom topics, customer apps, deployment profiles or exception patterns with it, or asks what it can do.
 ---
 
 # scm-cli
 
 **The CLI is under construction.** Today `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`,
-`scm airs runtime` with `topics`, `customer-apps`, `deployment-profiles` and `exception-patterns`, `scm tenant`, `scm doctor`, `scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2:
+`scm airs runtime` with `profiles`, `topics`, `customer-apps`, `deployment-profiles` and `exception-patterns`, `scm tenant`, `scm doctor`, `scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2:
 a domain or a part of one says it is not available yet, the rest of `scm airs gateway` and `scm airs runtime` is an unknown
 command, and a prisma-airs-cli wording gets its new form, or the reason why there is none.
 
@@ -58,17 +58,17 @@ scm iam scopes bind <scope> --workspace-id <uuid> --dry-run
 scm iam scopes assign <scope> --principal <who> --role <role> --dry-run
 scm iam service-accounts create --name <name> --secret-output <new-file>   # never open that file
 scm airs workspaces create --name <name> --scope-name <scope> --dry-run
-scm airs runtime topics update <name-or-id> --active false --dry-run   # also list, create, delete, export, import
-scm airs runtime deployment-profiles list --output json                      # customer-apps too
+scm airs runtime deployment-profiles list --output json   # profiles, topics and customer-apps too
+scm airs runtime profiles import --file <edited-export> --dry-run
 scm airs runtime customer-apps update <app> --environment <text> --updated-by <email> --dry-run
 scm airs runtime exception-patterns create --file <path> --dry-run
 ```
 
-- Run each change with `--dry-run` first and show the user. Ask the user for the email address of `--updated-by`.
-- Nothing can delete a workspace. After `create`, bind it to its scope with its UUID, as above.
-- `scm airs gateway workspaces list` and `get` show its slug and gateway settings, and change nothing.
-- A change to a topic makes a new revision, and profiles stay on the one they have. scm cannot put a topic in a profile yet.
-- An exception pattern can only be created: scm can neither show nor delete it afterwards. Topics, customer apps and patterns are in `workspace_default`.
+- Run each change with `--dry-run` first and show the user, with its messages: a change to a profile may affect its DLP tenant. Ask the user for the email address of `--updated-by`.
+- Name a security profile by its name: its ID changes with every change. `delete` removes only its latest revision, and the one before takes its place. Read what the command says is there now.
+- Nothing can delete a workspace. After `create`, bind it to its scope with its UUID, as above. `scm airs gateway workspaces get` shows its slug.
+- `topics` has `create`, `update`, `delete`, `export` and `import` too. A change makes a new revision, and profiles stay on the one they have. No command only puts a topic in a profile yet.
+- An exception pattern can only be created: scm can neither show nor delete it afterwards. Profiles, topics, customer apps and patterns are in `workspace_default`.
 
 ## What to do
 
