@@ -198,7 +198,7 @@ Checked against `crates/scm-cli/src/resource/{describe,mod,api,run,import}.rs`.
 3. **The tenant ID and the workspace in a body.** `.prepare` is a plain function without the client (`mod.rs:442`). create bodies need `organisation_id` or `workspace_id`, and the typed body is checked before the call closure could add them. Needed: `prepare` also gets the client value.
 4. **`--workspace` by name or slug.** The closure is not async and gets the text as typed. These calls need a UUID. The other gateway document asks for the same shared resolver.
 5. **Different shapes for reading and writing** (quirks 1 to 3). Can be done today inside the list and get calls by answering `JsonValue`. The cost is that the debug check of field pointers against SDK types no longer helps, so test these by hand.
-6. **Repeated filters.** A filter takes one value or is a switch (`check.rs:67`). `--tag a=b --tag c=d` is refused. One `--tag` works today.
+6. **Repeated filters.** A filter takes one value or is a switch (`check.rs:67`). `--tag a=b --tag c=d` is refused. One `--tag` works today. **Done in #84:** a flag with `ArgAction::Append` can be repeated.
 7. **Flags for maps.** No field kind for `key=value` (tags, custom headers, credentials). `--file` works meanwhile.
 8. **Decimal numbers.** `Field::integer` is `i64`. `credit_limit`, `alert_threshold` and rate-limit `value` may be decimals in the SDK. Use `only_in_file`, or add a number kind.
 9. **Lists inside an action.** No `--limit`, no pages, no check against a total. Bindings, capabilities and entities can be cut short without a word. Each action must check the total itself, or the shared code gets a helper.

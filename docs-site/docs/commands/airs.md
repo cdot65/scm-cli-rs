@@ -15,7 +15,7 @@ Commands:
   runtime         Runtime security
   gateway         AI Gateway
   redteam         AI Red Teaming
-  model-security  AI model security (not available yet)
+  model-security  AI model security; its supply chain groups are no part of `supplychain`
   supplychain     Agent and skill supply chain (not available yet)
   workspaces      Workspaces
 
@@ -1644,7 +1644,209 @@ Options:
 
 ## `scm airs model-security`
 
-Not available yet.
+```text
+AI model security; its supply chain groups are no part of `supplychain`
+
+Usage: scm airs model-security [OPTIONS] <COMMAND>
+
+Commands:
+  groups  Security groups, each with the rules for models from one source
+  rules   Rules for models and for skills, which the vendor makes
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security groups`
+
+```text
+Security groups, each with the rules for models from one source
+
+Usage: scm airs model-security groups [OPTIONS] <COMMAND>
+
+Commands:
+  list    List security groups, each with the rules for models from one source [alias: ls]
+  get     Show one security group
+  create  Create one security group
+  update  Change the given fields of one security group
+  delete  Delete one security group [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security groups list`
+
+```text
+List security groups, each with the rules for models from one source
+
+Usage: scm airs model-security groups list [OPTIONS]
+
+Options:
+      --source-type <SOURCE>    Show only groups for models from this source; can be repeated [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
+      --enabled-rule <RULE_ID>  Show only groups that have the rule with this ID switched on; can be repeated
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>             Show only items with exactly this name
+      --quiet                   Print only data and errors, not status messages
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --search <TEXT>           Show only items that partly match this text
+      --limit <N>               Show at most this many items in total [default: 100]
+      --tenant <NAME>           Use this registered tenant for this command
+      --all                     Show every item, however many there are
+      --offset <N>              Skip this many items first
+  -h, --help                    Print help
+```
+
+## `scm airs model-security groups get`
+
+```text
+Show one security group
+
+Usage: scm airs model-security groups get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security groups create`
+
+```text
+Create one security group
+
+Usage: scm airs model-security groups create [OPTIONS]
+
+Options:
+      --file <PATH>          Read the input from this file, or from standard input with `-`
+      --dry-run              Show what would change without changing anything
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>          Give the item this name
+      --quiet                Print only data and errors, not status messages
+      --debug                Write a redacted debug trace to a private file and print its path
+      --description <TEXT>   What it is for
+      --source-type <VALUE>  Where the models come from [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
+      --tenant <NAME>        Use this registered tenant for this command
+  -h, --help                 Print help
+
+The settings of its rules can be given only here, in a file, as `rule_configurations`: the ID of each rule with its `state` (`DISABLED`, `ALLOWING` or `BLOCKING`) and its `field_values`. The service does not show them with the group, so there is no `export` and no `import`.
+```
+
+## `scm airs model-security groups update`
+
+```text
+Change the given fields of one security group
+
+Usage: scm airs model-security groups update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>  What it is for
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+Only `create` can set the source type and the settings of the rules.
+```
+
+## `scm airs model-security groups delete`
+
+```text
+Delete one security group
+
+Usage: scm airs model-security groups delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service only marks the security group as deleted, which may take a while. `get` with its ID still shows it.
+```
+
+## `scm airs model-security rules`
+
+```text
+Rules for models and for skills, which the vendor makes
+
+Usage: scm airs model-security rules [OPTIONS] <COMMAND>
+
+Commands:
+  list  List rules for models and for skills, which the vendor makes [alias: ls]
+  get   Show one model security rule
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security rules list`
+
+```text
+List rules for models and for skills, which the vendor makes
+
+Usage: scm airs model-security rules list [OPTIONS]
+
+Options:
+      --artifact-type <TYPE>  Show only rules for this type of artifact [possible values: MODEL, SKILL]
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --source-type <SOURCE>  Show only rules that can check models from this source [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
+      --name <NAME>           Show only items with exactly this name
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --search <TEXT>         Show only items that partly match this text
+      --limit <N>             Show at most this many items in total [default: 100]
+      --tenant <NAME>         Use this registered tenant for this command
+      --all                   Show every item, however many there are
+  -h, --help                  Print help
+```
+
+## `scm airs model-security rules get`
+
+```text
+Show one model security rule
+
+Usage: scm airs model-security rules get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
 
 ## `scm airs supplychain`
 

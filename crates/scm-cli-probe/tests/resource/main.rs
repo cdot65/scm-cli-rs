@@ -12,6 +12,7 @@ mod lookup;
 mod once;
 mod parents;
 mod secrets;
+mod soft_delete;
 mod who;
 mod workspaces;
 

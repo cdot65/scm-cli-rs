@@ -128,6 +128,32 @@ fn the_filters_of_an_api_are_asked_for_on_every_page() {
     world.done();
 }
 
+#[test]
+fn a_filter_that_can_be_repeated_sends_each_value_on_every_page() {
+    let world = World::new(2);
+    let both = |request: Expect| request.query("kind", "host").query("kind", "range");
+    let items = [address(1, "a"), address(2, "b"), address(3, "c")];
+    world.expect(both(page_of_texas(0, 3)), 200, page(items, 4));
+    world.expect(both(page_of_texas(3, 3)), 200, page([address(4, "d")], 4));
+    let words = "firewalls objects addresses list --folder Texas --output json --all";
+    let more = ["--kind", "host", "--kind", "range"];
+    let run = world.run(&args(words, &more));
+    assert_eq!(names(&data(&run)), ["a", "b", "c", "d"]);
+    let one = page_of_texas(0, 3).query("kind", "host");
+    world.expect(one, 200, page([], 0));
+    let run = world.run(&args(words, &["--kind", "host"]));
+    assert_eq!(data(&run), json!([]));
+    // Each of them has to be there, and each takes one.
+    let error = failure(
+        &world.run(&args(words, &["--kind", "host", "--kind", ""])),
+        2,
+    );
+    assert!(error.contains("`--kind` needs a value"), "{error}");
+    let error = failure(&world.run(&args(words, &["--kind", "host", "range"])), 2);
+    assert!(error.contains("unexpected argument"), "{error}");
+    world.done();
+}
+
 /// Otherwise a filter could make a name look unique or missing. That nothing else sends one is seen in
 /// every other test of the addresses, because the fixture refuses a request with more in it.
 #[test]

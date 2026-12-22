@@ -1,13 +1,18 @@
 //! `scm airs`: Prisma AIRS (DESIGN section 2).
 
 pub(crate) mod gateway;
+mod model_security;
 mod redteam;
 mod runtime;
 mod workspaces;
 
 use scm_sdk::data::FiniteNumber;
+use scm_sdk::error::DiagnosticPathSegment;
+use scm_sdk::validation::{self, Mode};
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
+use serde_json::Value;
 
+use crate::error::Error;
 use crate::resource::{Area, More};
 
 pub(crate) use workspaces::workspaces;
@@ -15,8 +20,12 @@ pub(crate) use workspaces::workspaces;
 /// An area that lands replaces its placeholder.
 pub(crate) fn area() -> Area {
     Area::new("airs", "Prisma AIRS")
-        .areas([runtime::area(), gateway::area(), redteam::area()])
-        .placeholder("model-security", "AI model security")
+        .areas([
+            runtime::area(),
+            gateway::area(),
+            redteam::area(),
+            model_security::area(),
+        ])
         .placeholder("supplychain", "Agent and skill supply chain")
         .resource(workspaces())
 }
@@ -32,4 +41,32 @@ fn goes_on(total: Option<FiniteNumber>, offset: u64, received: usize) -> SdkResu
     let total = total.filter(|total| *total >= seen || received == 0);
     let total = total.ok_or_else(|| SdkError::new(ErrorKind::Decode))?;
     Ok(More::Total(total))
+}
+
+/// Refuses a `body` that the SDK would not send, so that a dry run does too. `one` is what it describes.
+fn refuse_wrong(schema: &str, one: &str, body: &Value) -> Result<(), Error> {
+    let checked = validation::parse(schema, body.clone(), Mode::Request);
+    checked.map(drop).map_err(|error| refused(one, &error))
+}
+
+/// Names the field that the SDK refuses. It is one that the SDK knows, so it is no secret.
+fn refused(one: &str, error: &SdkError) -> Error {
+    let path = error.diagnostic().map(|diagnostic| diagnostic.path());
+    let words = path
+        .unwrap_or_default()
+        .iter()
+        .map(|segment| match segment {
+            DiagnosticPathSegment::Field(name) => name.clone(),
+            DiagnosticPathSegment::Index(index) => index.to_string(),
+            _ => "*".into(),
+        });
+    let words: Vec<String> = words.collect();
+    Error::Operational(if words.is_empty() {
+        format!("the {one} is not one that the service takes")
+    } else {
+        format!(
+            "`{}` is missing or not what the service takes",
+            words.join(".")
+        )
+    })
 }

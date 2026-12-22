@@ -105,7 +105,7 @@ Each milestone leaves `main` releasable. Create Forgejo issues for one milestone
 | **B. Runtime management** | See below | A |
 | **C. Scanning** | See below | B |
 | **D. Red team** | See below, then `redteam.md` issues 2 to 13. Settle the host after issue 1 (section 9) | A |
-| **E. Model security and supply chain** | `model-security-and-supplychain.md` issues 1 to 13. Of 1 and 2, build only what milestone A did not: filters with several values, a delete that is only requested, and `--secret-output` for a command without an item | A; supply chain scans need an SDK fix |
+| **E. Model security and supply chain** | See below, and `model-security-and-supplychain.md` issues 1 to 13. Of 1 and 2, build only what milestone A did not: filters with several values, a delete that is only requested, and `--secret-output` for a command without an item | A; supply chain scans need an SDK fix |
 | **F. Gateway** | `gateway-resources.md` issues 1 to 15, telemetry, then inference | A; inference needs C |
 | **G. Workflows** | `workspace-bootstrap` (can come right after A), `gateway-provider-onboard` | F |
 | **H. Parity** | A last check against `old-commands.txt`, whether named scanners are needed after all (D3), live checks | all |
@@ -157,6 +157,22 @@ The issues of the Forgejo milestone, in order. [foundation-changes](areas/founda
 ### Milestone D
 
 1. **#82: start `airs redteam`** with its client for the three planes, `channels`, `categories` and `languages`. Then the live check of the host (section 9), before anything else here.
+
+### Milestone E
+
+The issues of the Forgejo milestone, in order. [model-security-and-supplychain](areas/model-security-and-supplychain.md) has the details.
+
+1. **#84: start `airs model-security`** with its client for both planes, `rules` and `groups`, a filter with several values and a delete that is only requested.
+2. **#85: `rule-instances`.**
+3. **#86: `scans`,** with their evaluations, violations and files.
+4. **#87: the labels of scans.**
+5. **#88: `models`,** `model-versions` and `model-version-files`.
+6. **#89: `supply-chain-groups`,** with their members and rule instances.
+7. **#90: `artifacts` and `artifact-overrides`.**
+8. **#91: `artifact-scans`.**
+9. **#92: `pypi-auth`.**
+10. **#93: `install`.**
+11. **#94: `supplychain`:** scans, vulnerabilities, rules and stats.
 
 ## 9. Risks
 

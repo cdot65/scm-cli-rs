@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups` and `rules`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -17,7 +17,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 
 ## From prisma-airs-cli
 
-| prisma-airs-cli | scm (planned, except `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, the commands of `scm airs runtime` and `scm airs redteam` below and `scm tenant`) |
+| prisma-airs-cli | scm (planned, except `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, the commands of `scm airs runtime`, `scm airs redteam` and `scm airs model-security` below and `scm tenant`) |
 |---|---|
 | `scm strata objects addresses list` | `scm firewalls objects addresses list` or `scm sase objects addresses list` |
 | `scm strata network zones list` | `scm firewalls network zones list` |
@@ -54,6 +54,9 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs redteam categories` | `scm airs redteam categories list` |
 | `airs redteam languages` | `scm airs redteam languages list`, and `--plane management` for `--management` |
 | The rest of `airs redteam` | Still to come: an unknown command for now |
+| `airs model-security groups list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#ai-model-security) |
+| `airs model-security rules list`, `get` | The same, with [other flags](#ai-model-security) |
+| The rest of `airs model-security` | Still to come: an unknown command for now |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` | `scm iam …` |
@@ -173,6 +176,19 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `languages`, which also showed whether more than one language is turned on, and for which types of scan | `languages list` shows only the languages |
 | `channels`, `stats` and `languages` with `--output json` | The names of the API, such as `last_online_at` |
 | `--workspace <id>` | None yet: channels are those of the default workspace |
+
+### AI model security
+
+| prisma-airs-cli | [scm](model-security.md) |
+|---|---|
+| `groups list --source-types <a>,<b> --enabled-rules <a>,<b>` | `groups list`, with `--source-type` and `--enabled-rule` once for each value |
+| `groups create --config <path>` | `groups create --file <path>` |
+| `groups` and `rules` with an ID | The same, also by name |
+| `groups delete` | The same. It says that the deletion was requested, because the group can still be read by its ID |
+| `rules list`, which showed the rules for models | `rules list` also shows those for skills. `--artifact-type MODEL` leaves them out |
+| `rules list --offset <n>` | None. `--all` or a higher `--limit` shows the rest |
+| `--search <text>`, which the service applied | `--search <text>`, which `scm` applies to the columns of the table |
+| `--sort-field`, `--sort-dir` | None |
 
 ### Registered tenants
 

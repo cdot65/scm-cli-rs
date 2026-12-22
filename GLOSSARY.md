@@ -86,6 +86,14 @@ _Avoid_: Threat report, scan log
 A connection of the network broker, through which AI Red Teaming reaches an application that is not open to the internet. A client in the customer's network keeps it open.
 _Avoid_: Network channel
 
+**Model security rule**:
+A check of AI Model Security for models or for skills. The vendor makes it, and a security group says what happens if it fails.
+_Avoid_: Policy, check, security rule (which is one of a firewall or of Prisma Access)
+
+**Security group**:
+The settings of the model security rules for models from one source, such as a storage service.
+_Avoid_: Model group, rule set
+
 **AIRS shortcut**:
 The `airs` command, which is the `airs` product domain entered directly, without naming the domain. It also reaches a few other parts of `scm` that AIRS users rely on, which still belong to `scm`.
 _Avoid_: AIRS CLI, legacy command, compatibility name

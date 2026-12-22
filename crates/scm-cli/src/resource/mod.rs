@@ -137,6 +137,8 @@ struct Spec {
     updated_by: Vec<(&'static str, Option<&'static str>)>,
     /// The call of `delete` takes the name.
     deleted_by_name: bool,
+    /// Where an item says that it is deleted, if `delete` only asks for that.
+    deleted_mark: Option<&'static str>,
     prepare: Option<Prepare>,
     /// What an action will do, by its name.
     plans: Vec<(&'static str, Plan)>,
@@ -298,6 +300,27 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// The API lists the items in parts, such as one for each type, and each part by offset. `parts` says which
+    /// ones a query needs, and the call gets one of them before the offset. Otherwise the same as
+    /// [`list_by_offset`](Self::list_by_offset), but every part is read to its end, so `list` has no
+    /// `--offset`.
+    #[must_use]
+    pub fn list_parts_by_offset<P: Copy + 'static, T: Serialize + DeserializeOwned, M: Into<More>>(
+        mut self,
+        most: u32,
+        parts: impl Fn(&Query) -> Vec<P> + 'static,
+        call: impl AsyncFn(C, P, Query, u64) -> SdkResult<(Vec<T>, M)> + 'static,
+    ) -> Self
+    where
+        C: Clone,
+    {
+        let key = self.spec.identity.map(run::key_of);
+        let call = page::parts_call(most, key, parts, api::item_list_call(call));
+        self.calls.learn::<T>(Shape::Answer);
+        self.calls.list = Some((Paging::Whole, call));
+        self
+    }
+
     /// The API numbers its pages. Otherwise the same as [`list_by_offset`](Self::list_by_offset), but
     /// without a flag, because the number of a page means nothing without its size.
     #[must_use]
@@ -328,7 +351,8 @@ impl<C: 'static> Resource<C> {
     }
 
     /// Flags that only `list` has, for the API's own filters, such as `--role`. The call that lists
-    /// reads each with [`Query::filter`] and passes it on. Each takes one value or is a switch.
+    /// reads each with [`Query::filter`] and passes it on. Each takes one value or is a switch. One that can be
+    /// repeated, with `ArgAction::Append`, is read with [`Query::filter_values`]; its help says that it can.
     #[must_use]
     pub fn filters(mut self, flags: impl IntoIterator<Item = Arg>) -> Self {
         self.spec.filters.extend(flags);
@@ -453,6 +477,17 @@ impl<C: 'static> Resource<C> {
     #[must_use]
     pub fn deleted_by_name(mut self) -> Self {
         self.spec.deleted_by_name = true;
+        self
+    }
+
+    /// The call of `delete` only asks for the deletion: the service marks the item as deleted, now or later, and
+    /// `get` with its ID still shows it. `mark` is where the item then has `true`, such as `/is_deleted`.
+    ///
+    /// `delete` says no more than that the deletion was requested, `get` points out an item with the mark, and
+    /// such an item is neither changed nor deleted again.
+    #[must_use]
+    pub fn deleted_softly(mut self, mark: &'static str) -> Self {
+        self.spec.deleted_mark = Some(mark);
         self
     }
 
@@ -617,6 +652,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 untyped: Vec::new(),
                 updated_by: Vec::new(),
                 deleted_by_name: false,
+                deleted_mark: None,
                 prepare: None,
                 plans: Vec::new(),
             },

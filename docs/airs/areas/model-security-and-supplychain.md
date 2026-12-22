@@ -132,13 +132,13 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 4. **Label replace** drops all other labels. Label by key overwrites.
 5. **Deleting a supply chain group** also deletes its member groups (`spec`). Use `delete_warning` to say how many.
 6. `version` on a supply chain group is shown but not accepted by the PATCH (`mgmt:7774`), so concurrent changes are not detected. Do not call `.version`.
-7. Strict request bodies refuse unknown keys instead of dropping them. Response types keep unknown fields in `extensions`. No type in this area was found to drop fields silently.
+7. The vendor's documents allow no unknown keys in the body of a group, but the SDK passes them on, and an unknown state of a rule too. So `groups` refuses them itself (#84). Look at the schema of each other body before you rely on the SDK. Response types keep unknown fields in `extensions`. No type in this area was found to drop fields silently.
 
 **Would mislead**
 
 8. **Deletes are soft.** After a 204, a group can still be read by UUID, for a time even as `ACTIVE` (old CLI), with `is_tombstone: true` later (`gen:4366`). `delete` must say "deletion requested" or confirm by 404 or tombstone. `get <uuid>` must point out a tombstone.
 9. **Totals can be caps.** `count_capped: true` means that `total_items` is a ceiling: scans (`ms/scans.rs:160-168`), artifact scans (`ms/artifact_scans.rs:142`), artifacts (`ms/artifacts.rs:124`). Return `More::Unknown` then, and also when the total is null.
-10. **Invented zeros.** The SDK fills missing evaluation counts with 0 (`gen:2038`), so "0 rules failed" can be made up. Pass `RequestOptions::without_response_defaults()` (`config.rs:406`) in every scan and model version call. Nothing in scm-cli-rs does so yet.
+10. **Invented zeros.** The SDK fills missing evaluation counts with 0 (`gen:2038`), so "0 rules failed" can be made up. Pass `RequestOptions::without_response_defaults()` (`config.rs:406`) in every scan and model version call. `connection::without_response_defaults` does.
 11. **SKILL rules are hidden by default.** `rules` and `custom-rules` read `MODEL` only unless `artifact_type` is given (`spec`). Read both types, or say so in the help. Custom rules also hide archived ones by default.
 12. **Batches.** Model Security artifact scans leave a batch's parent out of the list (`spec`). AgentGuard lists parents **and** children, so a sum counts twice (old CLI). The two are opposites.
 13. **`PARTIALLY_COMPLETED`** on an artifact scan already has its final verdict (`spec`), so a wait must stop there.
@@ -198,10 +198,10 @@ Checked against `crates/scm-cli/src/resource/{mod,describe,command,check,run}.rs
 
 1. **A parent item as a scope.** `scope()` is private (`mod.rs:391`); only workspace, folder and its kin, region and rulebase exist. Needed: a required parent flag on every call. Its closure is synchronous, so a parent **name** cannot be looked up today; it has to be, as an item is. **Done in #40:** `.parent`.
 2. **A parent that only `list` needs.** Evaluations, violations and model versions need the parent to list but not to get. A filter must be optional (`check.rs:60-73`), so it cannot be the way. **Done in #40:** `.parent_only_to_list`.
-3. **Filters with several values.** `check.rs` allows one value and no separator.
+3. **Filters with several values.** `check.rs` allows one value and no separator. **Done in #84:** `ArgAction::Append` and `Query::filter_values`.
 4. **List without get.** `command.rs` adds `get` to anything with a list. For `scan-files`, label values and AgentGuard resources that is noise, or a whole list read for one item. Needed: a way to switch it off. **Done in #40:** `.without_get`.
 5. **Create and update without export and import.** `can_import` (`command.rs:174`) adds both by itself. Groups and supply chain groups must not have them until rule states travel along (section 5, item 1). **Done in #40:** `.without_export`.
-6. **Soft and unconfirmed deletes.** `delete` always reports "deleted" (`run.rs`). Needed: "requested" as an outcome, or a confirming read, and a mark for tombstones.
+6. **Soft and unconfirmed deletes.** `delete` always reports "deleted" (`run.rs`). Needed: "requested" as an outcome, or a confirming read, and a mark for tombstones. **Done in #84:** `.deleted_softly`.
 7. **Secrets from a command without an item.** `shown_once` (`mod.rs:326`) covers create and actions on an item, and one pointer. `pypi-auth` and `upload-url` have no item, and the second has several secret values. The writer behind `--secret-output` must be callable from hand-written commands.
 8. **Lists of plain texts.** Label keys and values have no fields, so a description must wrap each as `{"key": …}` itself. Workable in the closure; no change needed.
 9. **`rule-instances` update body.** The SDK's type needs `security_group_uuid`, so the check that `update` takes an empty change (`check.rs`, `needs_whole_item`) will reject it. Use a small local type and add the group in the closure. No change needed.
@@ -229,7 +229,7 @@ Each includes its registry entries, `old_wordings` rows, docs page, skill text a
 
 1. **Shared implementation: parents and lists.** Gaps 1, 2, 3 and 4. No product command.
 2. **Shared implementation: outcomes and secrets.** Gaps 5, 6 and 7.
-3. **`model-security rules` and `groups`.** Feature flag, connection, soft delete. Needs 1 and 2.
+3. **Done in #84,** with gaps 3 and 6: **`model-security rules` and `groups`.** Feature flag, connection, soft delete. Needs 1 and 2.
 4. **`rule-instances`.** Needs 3.
 5. **`scans`, `scan-evaluations`, `scan-violations`, `scan-files`.** Capped totals, no invented zeros, URI redaction. Needs 1.
 6. **Scan labels.** Three actions and two lists. Needs 5.
@@ -249,6 +249,8 @@ Before a release, check against a real tenant, with the user's agreement: what P
 - Whether PUT on groups, rule instances and custom rules keeps omitted fields, and whether `field_values` merges.
 - Whether `GET /v1/evaluations/{id}` and `/v1/violations/{id}` accept those of artifact scans.
 - The page maximum for `rules`, `rule-instances` and `supply-chain-rule-instances`. The spec states none; 100 is a choice.
+- When a deleted group gets `is_tombstone`, and how long its ID finds it.
+- Whether the service ever leaves out `editable_fields`, `constant_values` or `default_values` of a rule. The SDK shows them as empty then, also with `without_response_defaults`.
 - What a member-group `UPDATE` operation does.
 - Whether any supply-chain call of Model Security behaves live as specified.
 - Whether AgentGuard sends other null fields that the SDK requires.

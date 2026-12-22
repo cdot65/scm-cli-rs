@@ -1,14 +1,11 @@
 ---
 name: scm-cli
-description: Status, commands and safety rules of scm, the Rust command line for Strata Cloud Manager of the scm-cli-rs repository. Only these work, scm tenant, which saves credentials of tenants on this machine, the workflow that copies them from prisma-airs-cli, scm doctor, scm iam, for roles, service accounts, access policies and scopes, scm airs workspaces and scm airs gateway workspaces, for the workspaces of Prisma AIRS, a part of scm airs runtime, for security profiles, custom topics, API keys, customer apps, deployment profiles, exception patterns, scans, and the applications and sessions that were scanned, and a part of scm airs redteam, for channels. Use when the user asks to run or install scm-cli, register, switch, copy or check tenants, or manage identity and access, AIRS workspaces, runtime security or red team channels with it, or scan a prompt or a response, or find an earlier scan, or see what applications used or what was scanned in a session, or asks what it can do.
+description: Status, commands and safety rules of scm, the Rust command line for Strata Cloud Manager of the scm-cli-rs repository. Only these work, scm tenant, which saves tenant credentials on this machine, the workflow that copies them from prisma-airs-cli, scm doctor, scm iam, for roles, service accounts, access policies and scopes, scm airs workspaces and scm airs gateway workspaces, for AIRS workspaces, a part of scm airs runtime, for security profiles, custom topics, API keys, customer apps, deployment profiles, exception patterns, scans, and scanned applications and sessions, a part of scm airs redteam, for channels, and a part of scm airs model-security, for security groups. Use when the user asks to run or install scm-cli, register, switch, copy or check tenants, or manage identity and access, AIRS workspaces, runtime or model security or red team channels with it, or scan a prompt or a response, or find an earlier scan, or see what applications used or what was scanned in a session, or asks what it can do.
 ---
 
 # scm-cli
 
-**The CLI is under construction.** Today `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`,
-`scm airs runtime` with `profiles`, `topics`, `api-keys`, `customer-apps`, `applications`, `sessions`, `deployment-profiles`, `exception-patterns`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm tenant`, `scm doctor`, `scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2:
-a domain or a part of one says it is not available yet, the rest of `scm airs gateway`, `scm airs redteam` and `scm airs runtime` is an unknown
-command, and a prisma-airs-cli wording gets its new form, or the reason why there is none.
+**The CLI is under construction.** Today `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `customer-apps`, `applications`, `sessions`, `deployment-profiles`, `exception-patterns`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups` and `rules`, `scm tenant`, `scm doctor`, `scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2: a domain or a part of one says it is not available yet, the rest of `scm airs gateway`, `scm airs model-security`, `scm airs redteam` and `scm airs runtime` is an unknown command, and a prisma-airs-cli wording gets its new form, or the reason why there is none.
 
 ## Registered tenants
 
@@ -48,9 +45,9 @@ scm workflows migrate-to-scm-cli --dry-run --output json   # show the user, then
 check, also when it exits 1. Fix the first `failed` one; a `skipped` one was not tried. It signs in
 and reads once, and changes nothing. Add `--tenant <name>` for a tenant that is not selected.
 
-## Identity and access, AIRS workspaces, runtime security, red team channels
+## Identity and access, AIRS workspaces, runtime security, red team channels, model security
 
-`scm iam`, `scm airs workspaces`, `scm airs runtime` and `scm airs redteam channels` change Strata Cloud Manager itself, not what is saved on this machine.
+`scm iam`, `scm airs workspaces`, `scm airs runtime`, `scm airs redteam channels` and `scm airs model-security groups` change Strata Cloud Manager itself, not what is saved on this machine.
 
 ```sh
 scm iam access-policies list --principal <who> --output json
@@ -75,7 +72,9 @@ scm airs runtime customer-apps update <app> --environment <text> --updated-by <e
 - `scan-batches start --profile <name> --file <csv> --to-file <new-file> --output json` scans many prompts, first line `prompt`. Each row uses quota and there is no `--dry-run`: tell the user how many scans it is, and go on only if they agree. If it stops, run the `resume` command from the error, never `start` again: that scans prompts twice. Only if the error says `nothing was scanned`, `start` is the way on. Only `verdict` `allow` in the file means allowed; `not known` is never sent again.
 - `scan-results lookup --scan-id <id>` and `scan-reports lookup --report-id <id>` show earlier scans; repeat the flag for more. If an ID has nothing, nothing is shown and the exit code is 1. Exit 0 does not mean allowed: read `verdict` of every result, and treat `unclear` as not allowed. A report has no verdict. Without an ID, `scan-results search --days <n> --app-name <name> --action block --output json` finds scans in sessions; `--action` also takes `allow` and `unclear`. A scan without a result is `unclear`. Read the messages: they say if `--limit` or `--action` left something out. It can take many requests.
 - `exception-patterns create --file <path>` is the only command for those: scm can neither show nor delete one afterwards. Profiles, topics, API keys, customer apps and patterns are in `workspace_default`.
-- `scm airs redteam channels` has `list`, `get`, `create`, `update`, `export`, `import` and `show-stats`, for the default workspace only. Nothing can delete a channel. `categories list` and `languages list` only show what red team scans can use; no command starts such a scan yet. HTTP 403 or 404 may mean that `scm` asks the wrong host, not that a role is missing: tell the user both.
+- `scm airs redteam channels` has `list`, `get`, `create`, `update`, `export`, `import` and `show-stats`, for the default workspace only. Nothing can delete a channel. `categories list` and `languages list` only show what red team scans can use; no command starts such a scan yet.
+- `scm airs model-security groups` has `list`, `get`, `create`, `update` and `delete`. Only `create --file` can set its rules, as `rule_configurations`, and no command shows them afterwards: tell the user to keep the file. `delete` only requests the deletion, so never say that the group is gone. `rules list` shows the rules and their IDs. No command scans a model yet.
+- HTTP 403 or 404 from `redteam` or `model-security` may mean that `scm` asks the wrong host, not that a role is missing: tell the user both.
 
 ## What to do
 

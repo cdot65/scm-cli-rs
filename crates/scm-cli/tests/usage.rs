@@ -88,7 +88,7 @@ fn a_domain_that_has_not_landed_says_so() {
 }
 
 /// The areas of `airs` that do nothing yet.
-const PLANNED_AREAS: [&str; 2] = ["model-security", "supplychain"];
+const PLANNED_AREAS: [&str; 1] = ["supplychain"];
 
 #[test]
 fn an_area_of_airs_that_has_not_landed_says_so() {
@@ -121,6 +121,7 @@ fn help_marks_only_what_is_not_available_in_airs() {
         "  runtime         Runtime security\n",
         "  gateway         AI Gateway\n",
         "  redteam         AI Red Teaming\n",
+        "  model-security  AI model security; its supply chain groups are no part of `supplychain`\n",
         "  workspaces      Workspaces\n",
     ] {
         assert!(stdout.contains(line), "{stdout}");

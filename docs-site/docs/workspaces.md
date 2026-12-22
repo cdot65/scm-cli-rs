@@ -5,7 +5,7 @@ description: How to list, create and change Prisma AIRS workspaces, and see thei
 
 # AIRS workspaces
 
-`scm airs workspaces` manages the workspaces of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag. Of the rest of `airs`, only [`scm airs gateway workspaces`](#as-the-ai-gateway-has-them) and a part of [`scm airs runtime`](runtime.md) and of [`scm airs redteam`](redteam.md) work yet.
+`scm airs workspaces` manages the workspaces of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag. Of the rest of `airs`, only [`scm airs gateway workspaces`](#as-the-ai-gateway-has-them) and a part of [`scm airs runtime`](runtime.md), of [`scm airs redteam`](redteam.md) and of [`scm airs model-security`](model-security.md) work yet.
 
 ```sh
 scm airs workspaces list

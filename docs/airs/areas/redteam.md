@@ -235,7 +235,7 @@ Checked against `describe.rs`, `run.rs` and `flags.rs`. Items 1 to 3 block every
 8. **Lists of plain strings.** Map property names to `{"name": …}` in the list call. No change needed.
 9. **Actions whose answer is a file or text,** and actions with their own paged list. `Shows` has `Item`, `Items` and `Other` only (`describe.rs:174`). A file or text stays hand-written. **Done in #40** for a paged list: `.item_list_by_offset`.
 10. **Success answers that say failure.** Return an error from the closure. The error type is the SDK's, and scm shows only its kind, so script output and per-device reasons are lost. Such commands are easier by hand.
-11. **Filters that repeat.** Each filter takes one value or is a switch. The channel API accepts several statuses; one is enough for parity.
+11. **Filters that repeat.** Possible since #84. The channel API accepts several statuses; one is enough for parity.
 12. **Long waits.** Hand-written, with a new time limit for each poll. `scan` for runtime and jobs in other domains will want the same helper.
 
 ## 8. Decisions needed

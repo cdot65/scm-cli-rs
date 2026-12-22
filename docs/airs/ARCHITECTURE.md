@@ -82,8 +82,8 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | A write that answers with a receipt instead of the item | gateway | Read the item again |
 | Several one-time secrets in one answer | gateway deployments, model security | One JSON file through `--secret-output` |
 | A secret only if its sibling says so | red team adapters | Decide from the item, not from a pointer alone |
-| A filter with several values | model security, red team | `.filters` takes one value for each flag today |
-| A delete that is only requested | model security | The shared delete always reports that the item is gone |
+| A filter with several values | model security, red team | Done in #84: a flag of `.filters` with `ArgAction::Append` can be repeated, and `Query::filter_values` reads it |
+| A delete that is only requested | model security | Done in #84: `.deleted_softly` with the place of the mark |
 | `--secret-output` for a command without an item | model security | Call the writer of `.shown_once` from a hand-written command |
 | A change from a file where `replace` is not offered | gateway, runtime, red team, model security | `update` takes no `--file` today. `import` can stand in, except for model security rule instances, which have none |
 | Limits and time for each resource | supply chain, inference, waiting | Larger answers, longer waits |
@@ -97,12 +97,12 @@ The full table is in [foundation-changes](areas/foundation-changes.md), section 
 
 The grammar test registers an action name once for the whole tree, so a name means the same everywhere: its item is required, optional or not allowed (`Item` in `registry.rs`). No area or resource can have the name of an action. Search all area files for a name before registering it.
 
-An area that lands leaves `PLANNED_AREAS` in `tests/usage.rs`. `airs` itself is available since `workspaces` (#38), `gateway` since `gateway workspaces` (#39), `runtime` since #49, and `redteam` since #82.
+An area that lands leaves `PLANNED_AREAS` in `tests/usage.rs`. `airs` itself is available since `workspaces` (#38), `gateway` since `gateway workspaces` (#39), `runtime` since #49, `redteam` since #82, and `model-security` since #84.
 
 ## 6. Testing
 
 - Every test talks to a `Fixture` on `127.0.0.1` through the harness.
-- The tests of an area are a module of `crates/scm-cli/tests/airs`, as `workspaces.rs` is. Those of `runtime` and `redteam` have a folder there, with a file for each resource.
+- The tests of an area are a module of `crates/scm-cli/tests/airs`, as `workspaces.rs` is. Those of `runtime`, `redteam` and `model-security` have a folder there, with a file for each resource.
 - For each resource: one `list`, one change, each secret, each version, each filter. The shared implementation has its own tests.
 - For each new credential: a test that no other host receives it.
 - For scans and inference: a lost answer, an interruption, and an unclear verdict.

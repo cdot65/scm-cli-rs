@@ -12,6 +12,7 @@ export default {
     'workspaces',
     'runtime',
     'redteam',
+    'model-security',
     // Written by `cargo run --package scm-cli-reference`.
     {
       type: 'category',

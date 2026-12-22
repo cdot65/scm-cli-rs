@@ -27,7 +27,7 @@ use crate::terminal;
 
 /// What tells the items of a list apart. A name does not have to be unique, even where it is all that the API
 /// gives.
-fn key_of(identity: Identity) -> Key {
+pub(super) fn key_of(identity: Identity) -> Key {
     match identity.form {
         Some(_) => Key::Id(identity.key, identity.told_apart_by),
         None => Key::Name(identity.key),
@@ -275,6 +275,9 @@ impl<'a> Call<'a> {
             let found = self.find(link).await?;
             self.whole(link, found).await
         })?;
+        if let Some(deleted) = self.deleted(&found.item) {
+            self.output.status(&deleted);
+        }
         self.show(&found.item)
     }
 
@@ -435,6 +438,7 @@ impl<'a> Call<'a> {
         let force = self.matches.get_flag("force");
         let (mut found, warning) = self.online(async |link| {
             let found = self.find(link).await?;
+            self.refuse_deleted(&found.item)?;
             if self.spec.deleted_by_name {
                 self.refuse_shared_name(link, &found.item).await?;
             }
@@ -452,9 +456,16 @@ impl<'a> Call<'a> {
         };
         let warned = warned + &in_name_of(&who);
         found.updated_by = who.unwrap_or_default();
+        let is_soft = self.spec.deleted_mark.is_some();
         if self.dry_run() {
-            self.output
-                .status(&format!("dry run: would delete {warned}; nothing changed"));
+            let delete = if is_soft {
+                "request the deletion of"
+            } else {
+                "delete"
+            };
+            self.output.status(&format!(
+                "dry run: would {delete} {warned}; nothing changed"
+            ));
             return Ok(());
         }
         // No request can be in flight here, so a signal at the question ends the program at once.
@@ -462,7 +473,13 @@ impl<'a> Call<'a> {
         confirm(&format!("Delete {warned}?"), force)?;
         self.online(async |link| {
             self.api.delete(link, &found).await?;
-            self.output.status(&format!("deleted {label}"));
+            self.output.status(&if is_soft {
+                format!(
+                    "requested the deletion of {label}; the service may still show it by its ID"
+                )
+            } else {
+                format!("deleted {label}")
+            });
             match self.api.delete_note(link, &found).await {
                 Ok(Value::String(note)) => self.output.status(&note),
                 Ok(_) => {}
@@ -646,6 +663,20 @@ impl<'a> Call<'a> {
         if let (Some(Some(pointer)), Some(who)) = (self.spec.updated_by(command), who) {
             item::set(body, pointer, who.as_str().into());
         }
+    }
+
+    /// Says that the service has marked `item` as deleted, if it has.
+    fn deleted(&self, item: &Value) -> Option<String> {
+        let mark = item.pointer(self.spec.deleted_mark?);
+        let is_deleted = mark == Some(&Value::Bool(true));
+        is_deleted.then(|| format!("{} is marked as deleted", self.label(item)))
+    }
+
+    /// Nobody says what the service does with a change to such an item.
+    fn refuse_deleted(&self, item: &Value) -> Result<(), Error> {
+        self.deleted(item).map_or(Ok(()), |deleted| {
+            Err(Error::Operational(format!("nothing changed: {deleted}")))
+        })
     }
 
     /// Fails if `found` has no name or another item has the same, for a call that takes only the name.
@@ -1108,6 +1139,7 @@ impl<'a> Call<'a> {
     /// What `changes` make of `current`, or nothing if it is like that already. Only the changes were
     /// checked: what the service itself has in the item is not for the user to repair.
     pub(super) fn change(&self, current: &Value, changes: &Value) -> Result<Option<Change>, Error> {
+        self.refuse_deleted(current)?;
         self.refuse_blank(changes, current)?;
         let mut result = current.clone();
         for field in &self.spec.fields {
@@ -1178,6 +1210,7 @@ impl<'a> Call<'a> {
 
     /// What replaces `current` by `definition`.
     fn replacement(&self, current: &Value, definition: &Value) -> Result<Change, Error> {
+        self.refuse_deleted(current)?;
         self.refuse_fixed(current, definition)?;
         let mut result = definition.clone();
         for pointer in self.kept() {

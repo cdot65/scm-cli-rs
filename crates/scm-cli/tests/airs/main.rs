@@ -2,6 +2,7 @@
 //! is tested in `crates/scm-cli-probe/tests/resource`.
 
 mod gateway_workspaces;
+mod model_security;
 mod redteam;
 mod runtime;
 mod workspaces;

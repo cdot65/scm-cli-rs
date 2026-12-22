@@ -11,7 +11,7 @@ description: What the scm command line is for, and how much of it works today.
 
 :::warning[Under construction]
 
-`scm tenant` [registers tenants](tenants.md) on this machine, `scm workflows migrate-to-scm-cli` [copies them from prisma-airs-cli](migration.md#registered-tenants), and `scm doctor` [checks that they work](doctor.md). `scm iam` manages [identity and access](iam.md), and `scm airs workspaces` the [workspaces of Prisma AIRS](workspaces.md), which `scm airs gateway workspaces` shows as the AI Gateway has them. `scm airs runtime` has the first commands for [runtime security](runtime.md), and `scm airs redteam` those for [AI Red Teaming](redteam.md). `scm` also prints its version and help, and names the new form when you type an old wording, or says why there is none. Nothing else works yet, and no packages are available.
+`scm tenant` [registers tenants](tenants.md) on this machine, `scm workflows migrate-to-scm-cli` [copies them from prisma-airs-cli](migration.md#registered-tenants), and `scm doctor` [checks that they work](doctor.md). `scm iam` manages [identity and access](iam.md), and `scm airs workspaces` the [workspaces of Prisma AIRS](workspaces.md), which `scm airs gateway workspaces` shows as the AI Gateway has them. `scm airs runtime` has the first commands for [runtime security](runtime.md), `scm airs redteam` those for [AI Red Teaming](redteam.md), and `scm airs model-security` those for [AI model security](model-security.md). `scm` also prints its version and help, and names the new form when you type an old wording, or says why there is none. Nothing else works yet, and no packages are available.
 
 :::
 
@@ -45,6 +45,7 @@ target/release/scm --version
 - [AIRS workspaces](workspaces.md): how to create and change them.
 - [Runtime security](runtime.md): security profiles, custom topics, API keys, customer apps, applications that were scanned, sessions, scans of a prompt, a response or a file of prompts, results of earlier scans, deployment profiles and exception patterns.
 - [AI Red Teaming](redteam.md): channels of the network broker, attack categories and languages.
+- [AI model security](model-security.md): security groups and their rules.
 - [Command reference](commands/index.md): every command there is, and which ones work.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
 - [Contributing](contributing.md): where to start in the repository.

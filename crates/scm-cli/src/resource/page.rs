@@ -1,11 +1,14 @@
 //! Reads a list page by page until it has what was asked for.
 
 use std::collections::HashSet;
+use std::rc::Rc;
 
 use clap::ArgMatches;
 use serde_json::Value;
 
-use super::api::{Answer, FirstPage, More, Next, Page, Paging, Position, Query};
+use super::api::{
+    Answer, Failure, FirstPage, ItemListCall, ListCall, More, Next, Page, Paging, Position, Query,
+};
 use super::describe::Container;
 use super::item;
 use crate::error::Error;
@@ -254,11 +257,9 @@ pub(super) async fn read_while(
                     More::Unknown => received == 0,
                     More::Yes => false,
                 };
-                // An item that came twice may have taken the place of one that never came.
-                let is_complete = match more {
-                    More::Total(total) => start.saturating_add(different) >= total,
-                    _ => true,
-                };
+                // An item that came twice may have taken the place of one that never came. The total may have
+                // come with an earlier page only.
+                let is_complete = start.saturating_add(different) >= least_total;
                 if ends && is_complete {
                     return Ok(listed);
                 }
@@ -300,6 +301,38 @@ pub(super) async fn read_while(
         }
         listed.cursor = None;
     }
+}
+
+/// Joins the lists of several parts, each read to its end by offset, into one answer.
+pub(super) fn parts_call<C: Clone + 'static, P: Copy + 'static>(
+    size: u32,
+    key: Option<Key>,
+    parts: impl Fn(&Query) -> Vec<P> + 'static,
+    call: ItemListCall<C, P>,
+) -> ListCall<C> {
+    let call = Rc::new(call);
+    Box::new(move |client, query, _| {
+        let call = Rc::clone(&call);
+        let parts = parts(&query);
+        Box::pin(async move {
+            let mut items = Vec::new();
+            for part in parts {
+                let call = |query, position| call(client.clone(), part, query, position);
+                let want = Want {
+                    name: query.name.clone(),
+                    typed: query.typed.as_ref(),
+                    days: query.days,
+                    ..Want::all(query.container.clone())
+                };
+                let listed = read(Paging::Offset { size }, &call, key, want).await;
+                items.extend(listed.map_err(Failure::Own)?.items);
+            }
+            Ok(Page {
+                items,
+                next: Next::More(More::No),
+            })
+        })
+    })
 }
 
 fn at_most(size: u32, wanted: u64) -> u32 {

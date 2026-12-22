@@ -4,12 +4,11 @@
 use scm_sdk::airs::management::models::SecurityProfile;
 use scm_sdk::airs::management::{PaginationOptions, ProfilesClient};
 use scm_sdk::data::Optional;
-use scm_sdk::error::DiagnosticPathSegment;
-use scm_sdk::validation::{self, Mode};
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::Value;
 
 use super::{connect, profile_prune, profile_revisions};
+use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::resource::{Field, Found, IdForm, Identity, More, Names, Resource};
@@ -218,10 +217,7 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
              another name for it"
         )));
     }
-    match validation::parse(SCHEMA, body.clone(), Mode::Request) {
-        Ok(_) => Ok(()),
-        Err(error) => Err(refused(&error)),
-    }
+    refuse_wrong(SCHEMA, "profile", body)
 }
 
 /// The first entry of the policy that would lose its layout with `body`, and that layout.
@@ -261,26 +257,4 @@ pub(super) fn has_any(value: &Value) -> bool {
         Value::Object(fields) => fields.values().any(has_any),
         _ => true,
     }
-}
-
-/// Names the field that the SDK refuses. It is one that the SDK knows, so it is no secret.
-fn refused(error: &SdkError) -> Error {
-    let path = error.diagnostic().map(|diagnostic| diagnostic.path());
-    let words = path
-        .unwrap_or_default()
-        .iter()
-        .map(|segment| match segment {
-            DiagnosticPathSegment::Field(name) => name.clone(),
-            DiagnosticPathSegment::Index(index) => index.to_string(),
-            _ => "*".into(),
-        });
-    let words: Vec<String> = words.collect();
-    Error::Operational(if words.is_empty() {
-        "the profile is not one that the service takes".into()
-    } else {
-        format!(
-            "`{}` is missing or not what the service takes",
-            words.join(".")
-        )
-    })
 }

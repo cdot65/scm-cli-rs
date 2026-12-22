@@ -148,14 +148,21 @@ fn addresses() -> Resource<Client> {
             .long("unused")
             .action(ArgAction::SetTrue)
             .help("Show only what no rule uses"),
+        Arg::new("kind")
+            .long("kind")
+            .value_name("KIND")
+            .action(ArgAction::Append)
+            .help("Show only addresses of this kind; can be repeated"),
     ])
     .list_by_offset(3, async |client, query, offset| {
         let unused = query.filter::<bool>("unused");
+        let kinds = query.filter_values::<String>("kind").into_iter();
         let request = scoped(RawRequest::read("/addresses"), &query)
             .query(pair("offset", offset))
             .query(pair("limit", query.size))
             .query(query.filter("team").map(|team| ("team".to_owned(), team)))
-            .query(unused.map(|unused| ("unused".to_owned(), unused.to_string())));
+            .query(unused.map(|unused| ("unused".to_owned(), unused.to_string())))
+            .query(kinds.map(|kind| ("kind".to_owned(), kind)));
         let page: Listed = client.send_json(request, None).await?;
         Ok((page.data, page.total))
     })
@@ -362,8 +369,9 @@ fn reports() -> Resource<(Client, Option<String>)> {
     })
 }
 
-/// Has an optional workspace, a list that leaves out some items, one that belongs to one item, and all calls
-/// for `export` and `import` but not the commands, because a file would not have the books.
+/// Has an optional workspace, a list that leaves out some items, one that belongs to one item, a deletion that
+/// is only requested, and all calls for `export` and `import` but not the commands, because a file would not
+/// have the books.
 fn shelves() -> Resource<InWorkspace> {
     Resource::new(
         Names {
@@ -394,6 +402,11 @@ fn shelves() -> Resource<InWorkspace> {
         shelves.send(Method::PUT, Some(&found.id), &body).await
     })
     .without_export()
+    .delete(async |shelves, found| {
+        let request = shelves.request(Method::DELETE)?.segment(&found.id)?;
+        shelves.client.send_empty(request, None).await
+    })
+    .deleted_softly("/gone")
     .item_list_by_offset(
         Command::new("loans")
             .about("List the loans from one shelf")

@@ -92,12 +92,16 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
                 format!("`--{id}` is a common flag"),
             );
             check(filters.insert(id), format!("`--{id}` is there twice"));
-            let takes_one = matches!(filter.get_action(), ArgAction::Set | ArgAction::SetTrue)
-                && filter.get_num_args().is_none_or(|count| count == 1.into())
+            let takes_one = matches!(
+                filter.get_action(),
+                ArgAction::Set | ArgAction::SetTrue | ArgAction::Append
+            ) && filter.get_num_args().is_none_or(|count| count == 1.into())
                 && filter.get_value_delimiter().is_none();
             check(
                 takes_one && !filter.is_required_set() && filter.get_default_values().is_empty(),
-                format!("the filter `--{id}` must take one value, be optional and have no default"),
+                format!(
+                    "the filter `--{id}` must take one value each time, be optional and have no default"
+                ),
             );
         }
     }
@@ -161,7 +165,8 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     let every_pointer = pointers
         .iter()
         .map(String::as_str)
-        .chain(own.iter().copied());
+        .chain(own.iter().copied())
+        .chain(spec.deleted_mark);
     for pointer in every_pointer.chain(spec.secrets.iter().map(|(pointer, _)| *pointer)) {
         check(
             pointer.starts_with('/'),
@@ -259,6 +264,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     check(
         !spec.deleted_by_name || (offers.delete && offers.list.is_some() && has_name_and_id),
         "only an item with an ID, a name and a `list` call can be `deleted_by_name`".into(),
+    );
+    check(
+        spec.deleted_mark.is_none() || (offers.delete && offers.get),
+        "an item that is `deleted_softly` needs a `delete` call, and a `get` call that shows its mark".into(),
     );
     for (name, _) in &spec.plans {
         let mut actions = spec.actions.iter();
@@ -412,6 +421,7 @@ fn unknown_fields(spec: &Spec, types: &[(Shape, Probe)]) -> Vec<String> {
         .chain(spec.shown_once("create"))
         .chain(spec.public.iter().copied())
         .chain(spec.version)
+        .chain(spec.deleted_mark)
         .chain(spec.identity.map(|identity| identity.key))
         .chain(spec.identity.and_then(|identity| identity.name))
         .chain(spec.containers.iter().map(|kind| kind.pointer()))
@@ -673,6 +683,21 @@ mod tests {
     }
 
     #[test]
+    fn a_mark_of_a_deletion_needs_its_calls_and_no_typo() {
+        let get = async |_: Client, _: String| {
+            Err::<Answer, _>(scm_sdk::Error::new(scm_sdk::ErrorKind::Decode))
+        };
+        let marked = |mark| typed(RIGHT).deleted_softly(mark);
+        let with_both = |mark| found(&marked(mark).get(get).delete(async |_, _| Ok(())));
+        assert_eq!(with_both("/revision"), "");
+        assert!(with_both("revision").contains("not a JSON Pointer"));
+        assert!(with_both("/revison").contains("the field `/revison`;"));
+        assert!(found(&marked("/revision").get(get)).contains("needs a `delete` call"));
+        let without_get = marked("/revision").delete(async |_, _| Ok(()));
+        assert!(found(&without_get).contains("a `get` call"));
+    }
+
+    #[test]
     fn a_plan_needs_its_action() {
         let resource = resource().plan("detahc", |_, _| Ok(String::new()));
         let problems = problems(&resource.spec, &resource.calls).join("; ");
@@ -859,7 +884,11 @@ mod tests {
         let mistakes = |filters: Vec<Arg>| found(&resource().filters(filters));
         // A field may have the same flag, which `list` does not have.
         let role = resource().fields([Field::text("role", "Role")]);
-        let role = role.filters([flag("role"), flag("all-roles").action(ArgAction::SetTrue)]);
+        let role = role.filters([
+            flag("role"),
+            flag("all-roles").action(ArgAction::SetTrue),
+            flag("team").action(ArgAction::Append),
+        ]);
         assert_eq!(found(&role), "");
         for common in command::common_flags() {
             let name = common.get_id().to_string();
@@ -873,7 +902,7 @@ mod tests {
             (vec![Arg::new("a")], "not a flag of that name"),
             (vec![flag("a").required(true)], "be optional"),
             (vec![flag("a").default_value("b")], "no default"),
-            (vec![flag("a").action(ArgAction::Append)], "one value"),
+            (vec![flag("a").action(ArgAction::Count)], "one value"),
             (vec![flag("a").num_args(1..)], "one value"),
             (vec![flag("a").num_args(0..=1)], "one value"),
             (vec![flag("a").value_delimiter(',')], "one value"),
@@ -1244,7 +1273,9 @@ mod tests {
         assert_eq!(list(attacks().arg(flag()), Shows::Items, "/id"), "");
         assert!(list(attacks(), Shows::Item, "/id").contains("must show items"));
         assert!(list(attacks(), Shows::Items, "id").contains("not a JSON Pointer"));
-        let many = attacks().arg(flag().action(ArgAction::Append));
+        let repeated = attacks().arg(flag().action(ArgAction::Append));
+        assert_eq!(list(repeated, Shows::Items, "/id"), "");
+        let many = attacks().arg(flag().num_args(1..));
         assert!(list(many, Shows::Items, "/id").contains("one value"));
         let common = attacks().arg(crate::flags::limit());
         assert!(list(common, Shows::Items, "/id").contains("`--limit` is a common flag"));

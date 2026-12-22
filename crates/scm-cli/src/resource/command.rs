@@ -193,6 +193,12 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         let on_item = command.get_positionals().next().is_some();
         let notes = [
             spec.delete_help.filter(|_| is_delete).map(str::to_owned),
+            spec.deleted_mark.filter(|_| is_delete).map(|_| {
+                format!(
+                    "The service only marks the {one} as deleted, which may take a while. `get` with its ID \
+                     still shows it."
+                )
+            }),
             item_note(spec).filter(|_| on_item),
             spec.change_note.filter(|_| is_change).map(str::to_owned),
         ];

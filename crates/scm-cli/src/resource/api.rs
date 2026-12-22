@@ -38,12 +38,23 @@ impl Query {
     /// The value of a flag from [`filters`](super::Resource::filters), or of the command of an
     /// [`item_list_by_offset`](super::Resource::item_list_by_offset), or nothing if it was not typed.
     /// A switch is `true` or nothing. Always nothing when `scm` looks for an item, exports or imports,
-    /// because those have to see every item.
+    /// because those have to see every item. Read a flag that can be repeated with
+    /// [`filter_values`](Self::filter_values).
     #[must_use]
     pub fn filter<T: Clone + Send + Sync + 'static>(&self, flag: &str) -> Option<T> {
-        let typed = self.typed.as_ref()?;
-        let is_typed = typed.value_source(flag) == Some(ValueSource::CommandLine);
-        typed.get_one(flag).filter(|_| is_typed).cloned()
+        let values = self.filter_values(flag);
+        debug_assert!(values.len() < 2, "`--{flag}` needs `filter_values`");
+        values.into_iter().next()
+    }
+
+    /// The same for a flag that can be repeated: every value, in the order in which they were typed.
+    #[must_use]
+    pub fn filter_values<T: Clone + Send + Sync + 'static>(&self, flag: &str) -> Vec<T> {
+        let typed = self.typed.as_ref();
+        let typed =
+            typed.filter(|typed| typed.value_source(flag) == Some(ValueSource::CommandLine));
+        let values = typed.and_then(|typed| typed.get_many(flag));
+        values.into_iter().flatten().cloned().collect()
     }
 
     /// The window of `list`, or of a command that uses [`on_items`](super::Resource::on_items), for a resource
@@ -298,10 +309,10 @@ impl Key for () {
 
 type Connect<C> = Box<dyn Fn(Client) -> SdkResult<C>>;
 type Scoped<C> = Box<dyn Fn(C, String) -> SdkResult<C>>;
-type ListCall<C> = Box<dyn Fn(C, Query, Position) -> Answer<Page>>;
+pub(super) type ListCall<C> = Box<dyn Fn(C, Query, Position) -> Answer<Page>>;
 type ItemCall<C, K> = Box<dyn Fn(C, K) -> Answer<Value>>;
 type WriteCall<C, K> = Box<dyn Fn(C, K, Value) -> Answer<Value>>;
-type ItemListCall<C, F> = Box<dyn Fn(C, F, Query, Position) -> Answer<Page>>;
+pub(super) type ItemListCall<C, F> = Box<dyn Fn(C, F, Query, Position) -> Answer<Page>>;
 type ActionCall<C, F> = Box<dyn Fn(C, F, ArgMatches) -> Answer<Value>>;
 
 pub(super) struct Calls<C, K: Key> {
