@@ -249,6 +249,7 @@ fn every_tenant_is_copied_and_the_old_folder_is_only_read() {
         ])
     );
     assert!(stderr.contains("copied 2"), "{stderr}");
+    assert!(stderr.contains("`scm doctor`"), "{stderr}");
     assert_eq!(
         registered(&sandbox),
         [entry("lab", "100", false), entry("prod", "200", true)]
@@ -297,9 +298,10 @@ fn a_second_run_changes_nothing_that_the_user_changed() {
     tenant(&sandbox, &["switch", "prod"]);
     let before = own_state(&sandbox);
 
-    let (data, _) = migrate(&sandbox, &[]);
+    let (data, stderr) = migrate(&sandbox, &[]);
 
     assert_eq!(actions(&data), [("lab", "skip"), ("prod", "skip")]);
+    assert!(!stderr.contains("`scm doctor`"), "{stderr}");
     assert_eq!(own_state(&sandbox), before);
 }
 
@@ -313,6 +315,7 @@ fn a_dry_run_shows_the_same_and_changes_nothing() {
     assert!(stderr.contains("nothing was changed"), "{stderr}");
     assert!(stderr.contains("Prod -> prod"), "{stderr}");
     assert!(!stderr.contains("copied 2"), "{stderr}");
+    assert!(!stderr.contains("`scm doctor`"), "{stderr}");
 
     let (done, _) = migrate(&sandbox, &[]);
     assert_eq!(planned, done);
@@ -355,6 +358,7 @@ fn the_old_selection_never_selects_another_tenant() {
     let old = Old::with(&sandbox, &[("lab", "100"), ("prod", "200")]);
     let (_, stderr) = migrate(&sandbox, &[]);
     assert!(stderr.contains("no tenant is selected"), "{stderr}");
+    assert!(!stderr.contains("`scm doctor`"), "{stderr}");
     assert_eq!(
         registered(&sandbox),
         [entry("lab", "1", false), entry("prod", "200", false)]

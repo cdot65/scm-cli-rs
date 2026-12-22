@@ -84,33 +84,55 @@ impl fmt::Debug for Error {
     }
 }
 
-/// Keeps only what is safe to show: the kind of failure and the HTTP status.
 impl From<scm_sdk::Error> for Error {
     fn from(error: scm_sdk::Error) -> Self {
-        let mut message = String::from(match error.kind() {
-            ErrorKind::Configuration => "the connection settings are not valid",
-            ErrorKind::Validation => "the request is not valid",
-            ErrorKind::Destination => "the request was refused because of where it would go",
-            ErrorKind::Authentication => "authentication failed",
-            ErrorKind::Io => "a file could not be read or written",
-            ErrorKind::Transport => "the service could not be reached",
-            ErrorKind::Http => "the service returned an error",
-            ErrorKind::Decode | ErrorKind::Protocol | ErrorKind::Pagination => {
-                "the service sent a response scm does not understand"
-            }
-            ErrorKind::Limit => "a size limit was exceeded",
-            ErrorKind::Deadline => "the request took too long",
-            ErrorKind::Cancelled => "the request was cancelled",
-            _ => "the request failed",
-        });
-        if let Some(status) = error.status() {
-            message.push_str(&format!(" (HTTP {status})"));
-        }
+        let mut message = explain(&error);
         if error.remote_outcome() == RemoteOutcome::Unknown {
             message.push_str("; the service may already have acted on it");
         }
         Self::Operational(message)
     }
+}
+
+/// What went wrong with a request. Keeps only what is safe to show: the kind of failure and the HTTP
+/// status.
+///
+/// The SDK reports every refusal of a token endpoint as a failed authentication. Only some of them
+/// are about the credentials.
+pub(crate) fn explain(error: &scm_sdk::Error) -> String {
+    let mut message = String::from(match (error.kind(), error.status()) {
+        (ErrorKind::Authentication | ErrorKind::Destination, Some(300..=399)) => {
+            "the service sent a redirect, which scm does not follow"
+        }
+        (ErrorKind::Authentication, Some(400 | 401)) => {
+            "the service refused the client ID, the client secret or the TSG ID"
+        }
+        (ErrorKind::Authentication, Some(403)) => {
+            "the service does not let this service account sign in to the tenant"
+        }
+        (ErrorKind::Http, Some(401)) => "the service did not accept the credentials",
+        (ErrorKind::Http, Some(403)) => {
+            "the service accepted the credentials, but they are not allowed to do this"
+        }
+        (ErrorKind::Http | ErrorKind::Authentication, Some(_)) => "the service returned an error",
+        (ErrorKind::Authentication, None) => "authentication failed",
+        (ErrorKind::Configuration, _) => "the connection settings are not valid",
+        (ErrorKind::Validation, _) => "the request is not valid",
+        (ErrorKind::Destination, _) => "the request was refused because of where it would go",
+        (ErrorKind::Io, _) => "a file could not be read or written",
+        (ErrorKind::Transport, _) => "the service could not be reached",
+        (ErrorKind::Decode | ErrorKind::Protocol | ErrorKind::Pagination, _) => {
+            "the service sent a response scm does not understand"
+        }
+        (ErrorKind::Limit, _) => "a size limit was exceeded",
+        (ErrorKind::Deadline, _) => "the request took too long",
+        (ErrorKind::Cancelled, _) => "the request was cancelled",
+        _ => "the request failed",
+    });
+    if let Some(status) = error.status() {
+        message.push_str(&format!(" (HTTP {status})"));
+    }
+    message
 }
 
 #[cfg(test)]

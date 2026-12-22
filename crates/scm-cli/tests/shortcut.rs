@@ -56,8 +56,11 @@ fn assert_same(
 fn a_forwarded_command_is_the_scm_command() {
     for name in FORWARDED {
         let (scm_name, airs_name) = (format!("scm {name}"), format!("airs {name}"));
+        // What `doctor` prints depends on the sandbox; `tests/doctor.rs` compares it.
+        if name != "doctor" {
+            assert_same(&[name], &[name], &scm_name, &airs_name).unwrap();
+        }
         for args in [
-            vec![name],
             vec![name, "list"],
             vec![name, "area", "list", "--limit", "5"],
             vec!["--output", "json", "--tenant", "lab", name, "list"],

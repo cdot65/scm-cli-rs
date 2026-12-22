@@ -40,7 +40,9 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - `flags.rs` defines the item argument and the common flags. Take them from there; never write another copy.
 - Commands write through `output.rs`, never with `println!`, and do network work inside `runtime::block_on` with the `Session` it gives them.
 - `secret.rs` takes in secrets: `Secret::from_stdin`, `from_file` and `from_prompt`, or `Secret::new` for a value read from our own files. Make the `Secret` before anything else can fail or print. A key inside a larger document needs a `Secret` of its own.
-- Every SDK client gets `.transport(transport::guarded(...))`. It hides the credentials of each request, access tokens included, and writes the request to the debug trace.
+- `connection.rs` builds every SDK client. Inside `runtime::block_on`, make one `Connection` from the tenant and the `Session`, and take a client from it for each host; never use `Client::builder` in a command. Turn a `scm_sdk::Error` into ours with `?`, or use `error::explain` to add to it.
+- `transport::guarded`, which `connection.rs` puts around the SDK's transport, hides the credentials of each request, access tokens included, and writes the request to the debug trace.
+- `doctor.rs` is `scm doctor`. A check never repairs anything, and one that needs a failed check is skipped.
 - `tenant/` holds registered tenants. A command that calls an API starts with `Tenant::for_command`, which gives it the tenant with its settings checked and its secret hidden. Never read credentials or endpoints from anywhere else. `store.rs` is the only code that touches the files, and `file.rs` knows their format. `old.rs` reads the folder of prisma-airs-cli, for `migrate.rs` only, and never writes there.
 - `private.rs` opens and writes files that only the user may read. Use it for any file of ours.
 - A command that deletes or removes something calls `confirm` with a question that names it and the value of `--force`. Look for the thing first, and hold no lock during the question.
@@ -77,6 +79,7 @@ Start `scm`, or the probe, in a test only through `crates/scm-cli-test-harness`.
 
 - A test of a prompt runs the probe or `whole-scm` through `in-terminal`, a program in `crates/scm-cli-probe` that gives it a terminal and types.
 - `Sandbox` is the child's home, `Runner` starts the binary (also through a link named `airs`), `Running` waits for its standard error and signals it, `Runner::config_home` and `without_home` break its folder variables without leaving the sandbox, and `Fixture` answers expected requests and fails the test on any other.
+- `crates/scm-cli/tests/doctor.rs` shows how to register a tenant that points at a `Fixture`, run `scm` and check the requests it made.
 - Use `127.0.0.1`, not `localhost`: looking up a name counts as leaving the machine.
 - An SDK client built inside a test is not guarded. Run it in a child, as `crates/scm-cli-sdk-tests` does.
 - On Linux the guard needs `ptrace`. Where that is blocked, or under a debugger or `strace`, tests fail instead of running unguarded.

@@ -11,6 +11,8 @@ These pages show the text that `--help` prints for each command. A command that 
 | Command | Status |
 |---|---|
 | [`scm tenant`](tenant.md) | Available |
+| [`scm doctor`](doctor.md) | Available |
+| [`scm workflows`](workflows.md) | Available |
 | `scm airs` | Not available yet |
 | `scm sase` | Not available yet |
 | `scm firewalls` | Not available yet |
@@ -20,8 +22,6 @@ These pages show the text that `--help` prints for each command. A command that 
 | `scm tenancy` | Not available yet |
 | `scm subscription` | Not available yet |
 | `scm incidents` | Not available yet |
-| `scm doctor` | Not available yet |
-| [`scm workflows`](workflows.md) | Available |
 
 ## `scm`
 
@@ -32,6 +32,8 @@ Usage: scm [OPTIONS] <COMMAND>
 
 Commands:
   tenant        Registered tenants on this machine
+  doctor        Check that this machine can use the selected tenant
+  workflows     Tasks of several steps
   airs          Prisma AIRS (not available yet)
   sase          Prisma Access (not available yet)
   firewalls     Firewalls (not available yet) [alias: ngfw]
@@ -41,8 +43,6 @@ Commands:
   tenancy       Tenants in the cloud (not available yet)
   subscription  Subscriptions (not available yet)
   incidents     Incidents (not available yet)
-  doctor        Check that this machine is set up to use scm (not available yet)
-  workflows     Tasks of several steps
 
 Options:
   -V, --version          Print the version; takes no other arguments

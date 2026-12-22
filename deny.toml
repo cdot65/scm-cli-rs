@@ -12,7 +12,7 @@ ignore = []
 
 [licenses]
 # Only the licences the graph uses today. Adding one is a reviewed decision.
-# The SDK's HTTPS transport, which the test harness drives, brings in two: ISC (the rustls and
+# The SDK's HTTPS transport, which scm uses for every request, brings in two: ISC (the rustls and
 # aws-lc crates) and CDLA-Permissive-2.0 (webpki-root-certs, the list of root certificates).
 allow = [
     "Apache-2.0",

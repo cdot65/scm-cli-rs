@@ -256,6 +256,12 @@ impl<'a> Plan<'a> {
                 program.spell(&format!("tenant switch {wanted}"))
             ));
         }
+        if !dry_run && copy + replace > 0 && selected.is_some() {
+            output.status(&format!(
+                "to check that the selected tenant works, use `{}`",
+                program.spell("doctor")
+            ));
+        }
         let left = |tenant: &OldTenant| {
             tenant
                 .not_copied

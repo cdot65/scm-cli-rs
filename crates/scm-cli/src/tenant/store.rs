@@ -47,6 +47,43 @@ impl Store {
         self.folder().join(TENANTS).join(file_name(name))
     }
 
+    /// The folder that holds everything, and each problem with who may open what is in it. For
+    /// `doctor`, which goes on where [`names`](Self::names) stops at the first problem. What the
+    /// files say is not looked at.
+    pub(super) fn inspect(&self, program: Program) -> (PathBuf, Vec<io::Error>) {
+        let path = self.base.join(FOLDER);
+        let mut problems = Vec::new();
+        match Folder::open(&self.base, &[FOLDER]) {
+            Ok(Some(folder)) => {
+                let files = [SELECTED, LOCK].map(|name| folder.read(name, LONGEST_FILE));
+                problems.extend(files.into_iter().filter_map(Result::err));
+            }
+            Ok(None) => problems.push(at(
+                &path,
+                format!(
+                    "does not exist; `{}` creates it, or `{}` if you have tenants in \
+                     prisma-airs-cli",
+                    program.spell("tenant add"),
+                    program.spell("workflows migrate-to-scm-cli"),
+                ),
+            )),
+            Err(error) => return (path, vec![error]),
+        }
+        let tenants = || {
+            let Some(folder) = Folder::open(&self.base, &[FOLDER, TENANTS])? else {
+                return Ok(Vec::new());
+            };
+            let names = folder
+                .names()?
+                .into_iter()
+                .filter(|name| is_tenant_file(name));
+            let files = names.map(|name| folder.read(&name, LONGEST_FILE));
+            Ok(files.filter_map(Result::err).collect())
+        };
+        problems.extend(tenants().unwrap_or_else(|error| vec![error]));
+        (path, problems)
+    }
+
     /// The names of all registered tenants, sorted.
     pub(super) fn names(&self) -> Result<Vec<Name>, Error> {
         let folder = Folder::open(&self.base, &[FOLDER, TENANTS]).map_err(unreadable)?;
@@ -55,10 +92,9 @@ impl Store {
         };
         let mut names = Vec::new();
         for entry in folder.names().map_err(unreadable)? {
-            // Hidden files are ours while we write, or an editor's.
             let Some(name) = entry
                 .strip_suffix(EXTENSION)
-                .filter(|_| !entry.starts_with('.'))
+                .filter(|_| is_tenant_file(&entry))
             else {
                 continue;
             };
@@ -271,6 +307,11 @@ impl Change {
             Err(error) => Err(unwritable(error)),
         }
     }
+}
+
+/// Hidden files are ours while we write, or an editor's.
+fn is_tenant_file(name: &str) -> bool {
+    name.ends_with(EXTENSION) && !name.starts_with('.')
 }
 
 fn file_name(name: &Name) -> String {

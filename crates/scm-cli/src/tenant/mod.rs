@@ -11,6 +11,8 @@ mod old;
 mod store;
 
 use std::collections::BTreeMap;
+use std::io;
+use std::path::PathBuf;
 
 use scm_sdk::Endpoint;
 use scm_sdk::auth::AuthContext;
@@ -120,6 +122,11 @@ pub struct Tenant {
     endpoints: BTreeMap<Service, Url>,
 }
 
+/// Where registered tenants are kept, and what is wrong with who may open the folder and its files.
+pub(crate) fn inspect_files(program: Program) -> Result<(PathBuf, Vec<io::Error>), Error> {
+    Ok(Store::locate()?.inspect(program))
+}
+
 impl Tenant {
     /// The tenant a command acts on: the one that `--tenant` names, or else the selected one.
     pub fn for_command(program: Program, globals: &Globals) -> Result<Self, Error> {
@@ -152,15 +159,15 @@ impl Tenant {
         Ok(parse_endpoint(self.url(service))?)
     }
 
-    /// Who signs in, and where. Together with the [`client_secret`](Self::client_secret), this is what
-    /// an SDK client needs to get access tokens.
+    /// Who signs in, and where. [`Connection`](crate::connection::Connection) uses it.
     pub fn auth_context(&self) -> Result<AuthContext, Error> {
         let issuer = self.endpoint(Service::Token)?;
         // Nothing replaces the credentials while a command runs, so there is one generation.
         Ok(AuthContext::new(issuer, &self.client_id, 1, &self.tsg_id)?)
     }
 
-    fn url(&self, service: Service) -> &str {
+    /// The same endpoint as it is saved, to show to the user.
+    pub(crate) fn url(&self, service: Service) -> &str {
         self.endpoints
             .get(&service)
             .map_or(service.default_url(), |url| &url.0)

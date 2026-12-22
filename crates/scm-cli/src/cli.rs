@@ -6,7 +6,7 @@ use crate::error::Error;
 use crate::flags::{self, DEBUG, OUTPUT, QUIET, TENANT};
 use crate::output::Format;
 use crate::shortcut::Program;
-use crate::{tenant, workflows};
+use crate::{doctor, tenant, workflows};
 
 pub(crate) const VERSION: &str = "version";
 
@@ -44,7 +44,6 @@ const NOT_AVAILABLE_YET: &[Domain] = &[
     domain("tenancy", "Tenants in the cloud"),
     domain("subscription", "Subscriptions"),
     domain("incidents", "Incidents"),
-    domain("doctor", "Check that this machine is set up to use scm"),
 ];
 
 /// The whole `scm` command tree.
@@ -64,13 +63,12 @@ pub fn command() -> Command {
                 .help("Print the version; takes no other arguments"),
         )
         .args(flags::global())
-        .subcommand(tenant::command())
+        .subcommands([tenant::command(), doctor::command(), workflows::command()])
         .subcommands(
             NOT_AVAILABLE_YET
                 .iter()
                 .map(|domain| placeholder(domain.name, domain.about).visible_aliases(domain.short)),
         )
-        .subcommand(workflows::command())
 }
 
 /// A domain, or a command in one, that is still to come. It accepts any words after the name, so that
@@ -95,6 +93,7 @@ pub fn is_available(command: &Command) -> bool {
 pub(crate) fn dispatch(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     match matches.subcommand() {
         Some(("tenant", matches)) => tenant::run(program, matches),
+        Some(("doctor", matches)) => doctor::run(program, matches),
         Some(("workflows", matches)) => workflows::run(program, matches),
         // Clap requires a command and reports its full name, never what was typed.
         other => Err(not_available(program, other.map_or("", |(name, _)| name))),

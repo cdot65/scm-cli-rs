@@ -2,22 +2,22 @@
 
 `scm`: one command line for everything managed through Strata Cloud Manager, including Prisma AIRS, Prisma Access, firewalls, Prisma Access Browser and Enterprise DLP. Built on [scm-sdk-rs](https://git.cdot.io/cdot.io/scm-sdk-rs).
 
-Early development: the command tree, global flags and error handling are in place, and `scm tenant` keeps the credentials of your tenants on this machine, and `scm workflows migrate-to-scm-cli` copies them from prisma-airs-cli. Everything else still answers "not available yet" with exit 2, so `scm` does not contact Strata Cloud Manager yet. This is a clean-room project: it starts with no code or history from prisma-airs-cli.
+Early development: the command tree, global flags and error handling are in place. `scm tenant` keeps the credentials of your tenants on this machine, `scm workflows migrate-to-scm-cli` copies them from prisma-airs-cli, and `scm doctor` checks that they work. Everything else still answers "not available yet" with exit 2. This is a clean-room project: it starts with no code or history from prisma-airs-cli.
 
 ## Build
 
-You need Rust 1.89 or newer.
+You need Rust 1.89 or newer and a C compiler, which builds the cryptography library.
 
 ```sh
 cargo build --release
 target/release/scm --version
 ```
 
-For a static Linux binary:
+For a static Linux binary, also install a C compiler for musl (`musl-tools` on Debian and Ubuntu):
 
 ```sh
 rustup target add x86_64-unknown-linux-musl
-cargo build --release --package scm-cli --target x86_64-unknown-linux-musl
+CC_x86_64_unknown_linux_musl=musl-gcc cargo build --release --package scm-cli --target x86_64-unknown-linux-musl
 ```
 
 ## Docs

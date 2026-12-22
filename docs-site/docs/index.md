@@ -11,7 +11,7 @@ description: What the scm command line is for, and how much of it works today.
 
 :::warning[Under construction]
 
-`scm tenant` works: it [registers tenants](tenants.md) on this machine. So does `scm workflows migrate-to-scm-cli`, which [copies them from prisma-airs-cli](migration.md#registered-tenants). `scm` also prints its version and help, and names the new form when you type an old wording. Nothing else works yet: it cannot sign in to Strata Cloud Manager, and no packages are available.
+`scm tenant` [registers tenants](tenants.md) on this machine, `scm workflows migrate-to-scm-cli` [copies them from prisma-airs-cli](migration.md#registered-tenants), and `scm doctor` [checks that they work](doctor.md). `scm` also prints its version and help, and names the new form when you type an old wording. Nothing else works yet, so `scm` cannot show or change anything in Strata Cloud Manager, and no packages are available.
 
 :::
 
@@ -28,7 +28,7 @@ Version 1.0 ships when scm-cli does everything prisma-airs-cli 9.x does. Until t
 
 ## Try the build
 
-With Rust 1.89 or newer, in a checkout of the [repository](https://git.cdot.io/cdot.io/scm-cli-rs):
+With Rust 1.89 or newer and a C compiler, in a checkout of the [repository](https://git.cdot.io/cdot.io/scm-cli-rs):
 
 ```sh
 cargo build --release
@@ -40,6 +40,7 @@ target/release/scm --version
 - [Concepts](concepts.md): the words this site uses.
 - [Command grammar](command-grammar.md): how commands will be put together.
 - [Registered tenants](tenants.md): how to save the credentials of a tenant.
+- [Check your setup](doctor.md): how to find out why `scm` cannot reach a tenant.
 - [Command reference](commands/index.md): every command there is, and which ones work.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
 - [Contributing](contributing.md): where to start in the repository.

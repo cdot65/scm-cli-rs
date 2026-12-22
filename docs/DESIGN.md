@@ -152,6 +152,31 @@ The endpoints are what an SDK client needs, one for each host. Each service adds
 - Writers wait for the lock for up to 10 seconds. It is never held during a prompt. Reading takes no lock and creates nothing, so it works on a read-only disk.
 - `add` writes the tenant before the selection, and `remove` clears the selection before the tenant. A crash in between leaves a registered tenant that is not selected, never a selection that a later tenant of the same name would take over.
 
+### Reaching the services
+
+- Every command that calls an API builds its SDK clients in one place, from the registered tenant alone. A client sends credentials only to the endpoint it was made for, and gets its access token from `token`. One access token serves every client of a run and is never saved.
+- HTTPS uses rustls and the root certificates of the system. `SSL_CERT_FILE` and `SSL_CERT_DIR` name others. Without any, a command that needs a service fails. The usual proxy variables, such as `HTTPS_PROXY` and `NO_PROXY`, apply. None of these is a source of credentials or endpoints.
+- An `http` endpoint is never reached through a proxy, which could read the credentials. If the proxy settings apply to one, the command fails before it sends anything there, and says what to add to `NO_PROXY`.
+- `scm` follows no redirect. It gives up after 10 seconds without a connection, 30 seconds without an access token, and 60 seconds for one operation with its retries. Only reads are tried again.
+- An error names the kind of failure and the HTTP status, never text from the answer. HTTP 401 means that the service did not accept the credentials, and 403 that it knows them but does not allow the request.
+
+### `scm doctor`
+
+It checks that this machine can use the selected tenant, or the one that `--tenant` names. It repairs and creates nothing, and contacts only the `token` and `sase` endpoints of the tenant.
+
+| Check | Passes when |
+|---|---|
+| `version` | Always. It shows the version, and does not look for a newer one |
+| `configuration` | The `scm-cli` folder exists, and it and every file of ours in it belong to the user and are closed to others. A failure lists each one that is not. If there is no folder, it names `scm tenant add` and the workflow below |
+| `tenant` | There is a tenant to use and its file is valid |
+| `token` | The token endpoint gives an access token |
+| `api` | `GET /tenancy/v1/tenant_service_groups` on the `sase` endpoint is answered with a list, which may be empty |
+
+- The API request lists the tenants that the service account can see. It asks about the account itself, so it needs no product and should need no access beyond being able to sign in.
+- The output is a list with `name`, `status` and `detail` for each check, always all five in this order. The status is `ok`, `failed`, or `skipped` if a check it needs failed. `tenant` is skipped only if the tenant cannot be used and `configuration` failed: a problem with another tenant's file does not stop the rest.
+- Exit 1 if any check failed. The report is still the data, so it is on standard output, and standard error names the failed checks.
+- `token` and `api` make one request each and wait up to 15 seconds for the answer. A signal ends the command without a report.
+
 ### Copying tenants from prisma-airs-cli
 
 `scm workflows migrate-to-scm-cli [--from <dir>] [--force] [--dry-run]` reads `$XDG_CONFIG_HOME/airs-cli` or `~/.config/airs-cli`, or the folder that `--from` names. `AIRS_CLI_CONFIG_DIR`, which can move the old folder, is not used.
@@ -164,6 +189,7 @@ The endpoints are what an SDK client needs, one for each host. Each service adds
 - **Settings without a place** in `scm`, such as the AIRS scanner credentials, are not copied. The output names them for each tenant in `not_copied`, skipped ones included, and a message says to keep the old folder. It is `null` for a skipped tenant whose file cannot be read. Tenant files that prisma-airs-cli does not list are not copied, and a message names them.
 - **Secrets:** all files are read first, and every secret in them is hidden from then on, those that are not copied included.
 - **A dry run** makes the same checks and prints the same data, and creates nothing.
+- **After copying,** if a tenant is selected, a message names `doctor`, because the workflow does not check that the credentials work.
 - **After an interruption** some tenants may be copied and none selected. Running it again skips those, copies the rest and then selects.
 
 The data is a list with `old_name`, `name`, `tsg_id`, `action` (`copy`, `replace` or `skip`), `selected` and `not_copied`. `--tenant` is a usage error.
@@ -189,7 +215,7 @@ These are requirements prisma-airs-cli learned the hard way, written fresh here:
 - The prompt is one shared question on the terminal, which names what will be gone. Only `y` or `yes` goes on; anything else exits 1 and changes nothing. If standard input is not a terminal, the command does not read an answer from it: it exits 1 and suggests `--force`.
 - Usage errors never repeat what was typed, because any argument may be a secret. They name only known commands, flags and accepted values.
 - Exit codes: `0` ok, `1` operational error, `2` usage error, `130`, `143`, `129` and `131` for SIGINT, SIGTERM, SIGHUP and SIGQUIT. Standard output carries data only; status and errors go to standard error.
-- Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
+- Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. Only `scm doctor` prints its report and then exits 1. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
 - A closed standard output pipe (`scm … | head`) is not an error. Any other failed write to standard output exits 1.
 - `pretty` and `table` output, status and errors show control characters from API data as visible escapes, such as `\u{1b}`, so data cannot control the terminal. Characters that reorder text or show nothing, such as bidirectional controls and tag characters, are shown the same way.
 - SIGINT and SIGTERM cancel requests in flight. A second signal, or three seconds without the command stopping, ends the program at once. So does the first signal when no request can be in flight, such as at a prompt or while output is written.

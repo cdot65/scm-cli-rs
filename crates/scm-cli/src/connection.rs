@@ -1,0 +1,103 @@
+//! The one way to build an SDK client for a registered tenant (DESIGN section 6).
+//!
+//! A command that calls an API makes a [`Connection`] inside [`crate::runtime::block_on`] and takes a
+//! client from it for each host. The clients share one access token.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use hyper_util::client::proxy::matcher::Matcher;
+use scm_sdk::auth::{Authentication, OAuthProvider};
+use scm_sdk::transport::{ReqwestTransport, Transport};
+use scm_sdk::{Client, Endpoint, ErrorKind, Limits, OriginPolicy, RequestOptions, Session};
+
+use crate::error::Error;
+use crate::tenant::{Service, Tenant};
+use crate::transport::guarded;
+
+/// How long one operation may take, with the sign-in and any retries. The SDK also gives up after 10
+/// seconds without a connection, and after 30 without an access token.
+const OPERATION_TIME: Duration = Duration::from_secs(60);
+
+/// How to reach one tenant. Nothing is sent before the first request.
+pub struct Connection {
+    tenant: Tenant,
+    session: Session,
+    transport: Arc<dyn Transport>,
+    sign_in: Arc<OAuthProvider>,
+}
+
+impl Connection {
+    /// `session` is the one that [`crate::runtime::block_on`] gives, so that a signal stops every
+    /// request.
+    pub fn new(tenant: &Tenant, session: Session) -> Result<Self, Error> {
+        refuse_proxy(&tenant.endpoint(Service::Token)?)?;
+        // It takes no settings from us, so only what it reads from the system can be wrong.
+        let https = ReqwestTransport::new().map_err(|_| {
+            Error::Operational(
+                "HTTPS cannot be set up; check that this machine has root certificates, and \
+                 SSL_CERT_FILE and SSL_CERT_DIR if they are set"
+                    .into(),
+            )
+        })?;
+        let transport = guarded(Arc::new(https));
+        let context = tenant.auth_context()?;
+        let issuer = OriginPolicy::new([context.issuer().clone()]);
+        let sign_in = OAuthProvider::new(
+            context,
+            tenant.client_secret().to_sdk(),
+            Arc::clone(&transport),
+            Arc::new(issuer),
+            session.clone(),
+        )?;
+        Ok(Self {
+            tenant: tenant.clone(),
+            session,
+            transport,
+            sign_in: Arc::new(sign_in),
+        })
+    }
+
+    /// Gets the access token now. Otherwise the first request does.
+    pub(crate) async fn sign_in(&self, options: &RequestOptions) -> scm_sdk::Result<()> {
+        self.sign_in.get_token(Some(options)).await.map(drop)
+    }
+
+    /// A client for the services on one host. It sends the access token to that host only.
+    pub fn client(&self, service: Service) -> Result<Client, Error> {
+        let endpoint = self.tenant.endpoint(service)?;
+        refuse_proxy(&endpoint)?;
+        let mut limits = Limits::default();
+        limits.operation_timeout = OPERATION_TIME;
+        let client = Client::builder(endpoint)
+            // The SDK's client of a product adds the tenant's ID as a header if the product needs it.
+            .authentication(Authentication::oauth(self.sign_in.clone(), false))
+            .transport(Arc::clone(&self.transport))
+            .session(self.session.clone())
+            .limits(limits)
+            .build()?;
+        Ok(client)
+    }
+}
+
+/// Fails if a proxy would carry requests to an `http` endpoint. Those are always on this machine, and
+/// nothing encrypts them, so the proxy could read the credentials. The SDK's transport has no way to
+/// go around a proxy.
+fn refuse_proxy(endpoint: &Endpoint) -> Result<(), Error> {
+    let url = endpoint.url();
+    if url.scheme() != "http" {
+        return Ok(());
+    }
+    let origin = endpoint.origin().parse();
+    let origin = origin.map_err(|_| scm_sdk::Error::new(ErrorKind::Configuration))?;
+    if Matcher::from_system().intercept(&origin).is_none() {
+        return Ok(());
+    }
+    // NO_PROXY takes an IPv6 address without its brackets.
+    let host = url.host_str().unwrap_or_default();
+    let host = host.trim_matches(['[', ']']);
+    Err(Error::Operational(format!(
+        "a proxy would receive the credentials for {} unencrypted; add {host} to NO_PROXY",
+        endpoint.origin()
+    )))
+}

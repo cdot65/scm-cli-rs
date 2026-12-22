@@ -3,14 +3,16 @@
 //! [`command`] is the whole command tree and [`run`] runs it. The rest is what commands are built
 //! from: [`flags`] defines the item argument and the common flags, [`output`] writes data and status,
 //! [`Error`] carries a failure to its exit code, and [`runtime`] runs work that a signal can cancel.
-//! [`tenant`] gives a command the registered tenant to act on, [`secret`] takes in secrets, [`confirm`]
-//! asks before something is destroyed, and [`transport`] is what every SDK client sends its requests
-//! through.
+//! [`tenant`] gives a command the registered tenant to act on, [`connection`] builds the SDK clients for
+//! it, [`secret`] takes in secrets, [`confirm`] asks before something is destroyed, and [`transport`]
+//! is what every SDK client sends its requests through.
 #![forbid(unsafe_code)]
 // Commands write through `output`, which hides secrets.
 #![deny(clippy::print_stdout, clippy::print_stderr)]
 
 mod cli;
+pub mod connection;
+mod doctor;
 mod error;
 pub mod flags;
 mod old_wordings;
