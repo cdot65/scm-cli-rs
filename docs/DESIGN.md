@@ -1,6 +1,6 @@
 # scm CLI design
 
-Status: proposed, awaiting confirmation (2026-12-21). Words are defined in [GLOSSARY.md](../GLOSSARY.md); the decisions that are hard to reverse are recorded in [docs/adr](adr/).
+Status: accepted (2026-12-21). Step 1 of the release plan is finished. Words are defined in [GLOSSARY.md](../GLOSSARY.md); the decisions that are hard to reverse are recorded in [docs/adr](adr/).
 
 ## 1. What it is
 

@@ -1,0 +1,103 @@
+# Architecture: the `airs` domain
+
+How the domain in [PRD.md](PRD.md) fits the code that exists. [AGENTS.md](../../AGENTS.md) and [DESIGN.md](../DESIGN.md) stay the authority on rules and behaviour; [ADR 0006](../adr/0006-a-resource-is-described-by-its-sdk-calls.md) describes the shared resource implementation. Line numbers in the area files were right on 2026-12-22, at scm-cli-rs `f2ef278` and scm-sdk-rs 0.10.0. Look at the code before relying on one.
+
+Settled decisions belong in DESIGN or a new ADR, not here. Delete `docs/airs/` when the domain is finished.
+
+## 1. Where things go
+
+```
+scm (cli.rs)
+└── airs                     src/airs/mod.rs          the domain's tree and its dispatch
+    ├── workspaces           src/airs/workspaces.rs
+    ├── runtime              src/airs/runtime/
+    ├── redteam              src/airs/redteam/
+    ├── model-security       src/airs/model_security/
+    ├── supplychain          src/airs/supplychain.rs
+    └── gateway              src/airs/gateway/
+```
+
+This layout is a proposal. `iam.rs` is the pattern for a file: resource descriptions first, then an `Area`, then the hand-written commands.
+
+An everyday command is a `Resource`. Anything else is an action of a resource, or a hand-written `Command` that the domain runs itself. Section 3 of each area file says which is which.
+
+## 2. Hosts and credentials
+
+| Clients | Endpoint of the tenant | Path | Signs in with |
+|---|---|---|---|
+| Runtime management | `apps` | `/aisec` | OAuth |
+| Gateway | `apps` | `/ai_gw/v2`, `/ai_gw/admin/v2` | OAuth |
+| Red team | `apps` | `/ai-red-teaming/data-plane`, `/mgmt-plane`, `/data-plane/network-broker` | OAuth |
+| Model security | `apps` | `/aims/data`, `/aims/mgmt` | OAuth |
+| Supply chain (`agentguard` in the SDK) | `apps` | `/aiag/data`, `/aiag/mgmt` | OAuth |
+| Workspace Service | `sase` | `/airs/workspace/v1` | OAuth |
+| Scanner | **new** `scanner` | none | AIRS API key, token, or both |
+| Inference | **new** `inference`, no default | none | gateway API key |
+
+- `connection.rs` builds every client. A client may only reach the origin it was made for. `AIGatewayClient::new` also wants an IAM endpoint: give it one on `apps`, or it fails.
+- The two new kinds of client get the same guarded transport, proxy check and session as the others. The OAuth sign-in is prepared only when a command needs it, so a scan works while the token endpoint does not.
+- Turn on an SDK feature in the pull request that first calls it: `management`, `scan`, `gateway`, `red-team`, `model-security`, `agentguard`.
+
+## 3. The tenant file
+
+New and optional, if D2 is accepted (details in [foundation-changes](areas/foundation-changes.md), sections 2 and 3):
+
+```toml
+[scanner]
+api_key = "..."
+api_token = "..."
+
+[inference]
+api_key = "..."
+
+[endpoints]
+scanner = "https://..."
+inference = "https://..."
+```
+
+- Existing files stay valid. An older `scm` refuses a file that uses the new settings.
+- `migrate-to-scm-cli` copies them. For a tenant that is already registered it adds only what is missing, and only if the TSG ID is the same. Tenants that were migrated before this change need that: their scanner and inference settings were reported as `not_copied`.
+- Until then, the old folder may hold the only copy of those settings, so never tell anyone to delete it.
+- This needs an ADR: it widens "registered tenant" from one credential to several.
+
+## 4. What the shared implementation needs
+
+Several areas found the same gaps. Build each once, in the order the milestones need them.
+
+| Gap | Needed by | Direction |
+|---|---|---|
+| `--workspace` by name | every area with workspaces | One async resolver. The forms differ: the gateway wants a UUID, telemetry a slug, management an ID that may not be the UUID (unknown). It asks the Workspace Service on `sase`, or the gateway for a slug |
+| A next offset from the service | runtime | `More` gets a value; 0 or none is the end, and one that does not advance is an error |
+| Parent items | red team, model security | A required flag, looked up like an item, given to every call. `--prompt-set` cannot be a common flag, because `redteam scan` repeats it |
+| Lists that belong to one item | red team, model security, runtime | The paging flags of `list`, for an action |
+| Switching off `get`, `export`, `import` | telemetry logs, model security groups | An export that leaves out rule states would reset them on import |
+| Flags of one verb that are not fields | red team, runtime | Such as `--validate`, `--updated-by` |
+| Hand-written commands inside an `Area` | all | `iam.rs` patches the finished command today; that does not scale |
+| An ID that changes with every update | runtime profiles | `replace` compares IDs today and would refuse its own export |
+| A write that answers with a receipt instead of the item | gateway | Read the item again |
+| Several one-time secrets in one answer | gateway deployments, model security | One JSON file through `--secret-output` |
+| A secret only if its sibling says so | red team adapters | Decide from the item, not from a pointer alone |
+| A filter with several values | model security, red team | `.filters` takes one value for each flag today |
+| A delete that is only requested | model security | The shared delete always reports that the item is gone |
+| `--secret-output` for a command without an item | model security | Call the writer of `.shown_once` from a hand-written command |
+| A change from a file where `replace` is not offered | gateway, runtime, red team, model security | `update` takes no `--file` today. `import` can stand in, except for model security rule instances, which have none |
+| Limits and time for each resource | supply chain, inference, waiting | Larger answers, longer waits |
+| Text output, and text that arrives in parts | inference | Must hide a secret that is split over two parts |
+
+Section 7 of each area file has the evidence. Before adding an option, check that a second resource needs it. If not, keep it in the domain.
+
+## 5. What every pull request touches
+
+The full table is in [foundation-changes](areas/foundation-changes.md), section 9. In short: the command tree, `old_wordings.rs`, `tests/grammar/registry.rs`, the SDK features in `Cargo.toml`, DESIGN, a page in `docs-site/` with its place in `sidebars.js`, the generated reference, and the skill, which has 99 of its 100 lines, so something has to go before anything is added.
+
+The grammar test registers an action name once for the whole tree, so a name means the same everywhere: its item is required, optional or not allowed (`Item` in `registry.rs`). No area or resource can have the name of an action. Search all area files for a name before registering it.
+
+Some tests use `airs` as the example of a domain that is not available. Move them to a later domain, such as `sase`.
+
+## 6. Testing
+
+- Every test talks to a `Fixture` on `127.0.0.1` through the harness.
+- For each resource: one `list`, one change, each secret, each version, each filter. The shared implementation has its own tests.
+- For each new credential: a test that no other host receives it.
+- For scans and inference: a lost answer, an interruption, and an unclear verdict.
+- Live checks only under D5. Never put real tenant data in a fixture, a test, an issue or a commit.

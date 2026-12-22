@@ -1,5 +1,5 @@
 //! Test-only program, never shipped: `scm` with made-up resources. Between them they have every verb,
-//! every way to page and every scope flag. `tests/resource.rs` and `tests/import.rs` run it.
+//! every way to page and every scope flag. The tests in `tests/resource/` run it.
 #![forbid(unsafe_code)]
 
 use std::process::ExitCode;

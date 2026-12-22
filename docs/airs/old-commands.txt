@@ -1,0 +1,390 @@
+## runtime
+runtime api-keys create — Create a new API key
+runtime api-keys delete — Delete an API key [aliases: rm]
+runtime api-keys list — List API keys [aliases: ls]
+runtime api-keys regenerate — Regenerate an API key
+runtime bulk-scan — Scan multiple prompts via the async AIRS API
+runtime customer-apps consumption — Show per-app token consumption + violation breakdown (SCM dashboard). Omit appName to scan all apps.
+runtime customer-apps delete — Delete a customer app [aliases: rm]
+runtime customer-apps get — Get customer app details
+runtime customer-apps list — List customer apps [aliases: ls]
+runtime customer-apps update — Update a customer app
+runtime dashboard application — 
+runtime dashboard application-violations — 
+runtime dashboard applications — One page of application activity
+runtime dashboard apps-list — 
+runtime dashboard top-applications — 
+runtime dashboard violations-trend — 
+runtime deployment-profiles list — List deployment profiles [aliases: ls]
+runtime dlp backup — Back up custom DLP dictionaries (with keywords), data patterns and data profiles with their referenced dependencies
+runtime dlp dictionaries create — Create dictionary via multipart upload
+runtime dlp dictionaries delete — Delete a dictionary [aliases: rm]
+runtime dlp dictionaries get — 
+runtime dlp dictionaries list — List dictionaries [aliases: ls]
+runtime dlp dictionaries patch — 
+runtime dlp dictionaries replace — Full-replace via multipart upload. --file required. May return 200 (body) or 204 (re-get; when the re-get fails, warns and prints the id).
+runtime dlp document-types create — Create a document type via multipart upload
+runtime dlp document-types delete — Delete a document type [aliases: rm]
+runtime dlp document-types get — Get a document type by id
+runtime dlp document-types list — List document types [aliases: ls]
+runtime dlp document-types patch — JSON Merge Patch a document type
+runtime dlp document-types replace — Full-replace a document type (PUT)
+runtime dlp edm-datasets delete — Delete an EDM dataset [aliases: rm]
+runtime dlp edm-datasets get — Get an EDM dataset by id
+runtime dlp edm-datasets list — List EDM datasets [aliases: ls]
+runtime dlp endpoint-policies create — Create an endpoint DLP policy
+runtime dlp endpoint-policies delete — Delete an endpoint DLP policy [aliases: rm]
+runtime dlp endpoint-policies get — Get an endpoint DLP policy by id
+runtime dlp endpoint-policies list — List endpoint DLP policies [aliases: ls]
+runtime dlp endpoint-policies patch — JSON Merge Patch an endpoint DLP policy
+runtime dlp endpoint-policies replace — Full-replace an endpoint DLP policy (PUT)
+runtime dlp filtering-profiles get — Get a filtering profile by id
+runtime dlp filtering-profiles list — List filtering profiles [aliases: ls]
+runtime dlp filtering-profiles replace — Full-replace a filtering profile (PUT)
+runtime dlp incidents export — Request an incident export download URL (POST /v4/api/incidents/download)
+runtime dlp incidents get — Get detailed information for one incident (GET /v4/api/incidents/{id})
+runtime dlp incidents query — Submit an asynchronous incident inventory query (POST /v4/api/incidents)
+runtime dlp incidents results — Read one page of results for a submitted query token (GET /v4/api/incidents)
+runtime dlp incidents update — Bulk-update incidents (POST /v4/api/incidents/management)
+runtime dlp legacy-incidents delete-notes — [Deprecated] Delete an incident's notes (DELETE /v1/api/incidents/{id}/notes)
+runtime dlp legacy-incidents get — [Deprecated] Get one legacy incident (GET /v2/api/incidents/{id})
+runtime dlp legacy-incidents get-assignee — [Deprecated] Get one incident assignee (GET /v1/api/incidents/assignee/{assigneeId})
+runtime dlp legacy-incidents list — [Deprecated] List legacy incidents (GET /v2/api/incidents) [aliases: ls]
+runtime dlp legacy-incidents list-assignees — [Deprecated] List incident assignees (GET /v1/api/incidents/assignee)
+runtime dlp legacy-incidents save-assignee — [Deprecated] Create or update an incident assignee (PUT /v1/api/incidents/assignee)
+runtime dlp legacy-incidents set-assignee — [Deprecated] Assign an incident (PUT /v1/api/incidents/{id}/assignee)
+runtime dlp legacy-incidents set-notes — [Deprecated] Replace an incident's notes (PUT /v1/api/incidents/{id}/notes)
+runtime dlp legacy-incidents set-resolution-status — [Deprecated] Set an incident's resolution status (PUT /v1/api/incidents/{id}/resolution-status)
+runtime dlp ocr get — Read OCR enablement status
+runtime dlp ocr update — Update OCR enablement for a target service
+runtime dlp patterns create — Create a data pattern
+runtime dlp patterns delete — Soft-delete (archive) a data pattern [aliases: rm]
+runtime dlp patterns get — Get a data pattern by id
+runtime dlp patterns list — List data patterns (tenant-created by default) [aliases: ls]
+runtime dlp patterns patch — JSON Merge Patch. Use --body-file for nested fields. --set/--clear coerce values: numbers/booleans/JSON literals. To force a string, quote: --set count='"5"'.
+runtime dlp patterns replace — Full-replace a data pattern (PUT)
+runtime dlp peripherals create — Create a peripheral device
+runtime dlp peripherals delete — Delete a peripheral device [aliases: rm]
+runtime dlp peripherals get — Get a peripheral device by id
+runtime dlp peripherals list — List peripheral devices [aliases: ls]
+runtime dlp peripherals replace — Full-replace a peripheral device (PUT)
+runtime dlp profiles create — Create a data profile
+runtime dlp profiles delete — Not supported — explains the cleanup limitation and exits 2 [aliases: rm]
+runtime dlp profiles get — Get a data profile by id
+runtime dlp profiles list — List data profiles (tenant-created by default) [aliases: ls]
+runtime dlp profiles patch — JSON Merge Patch. body must include name + profile_type. Use --body-file for nested fields. --set/--clear coerce values: numbers/booleans/JSON literals. To force a string, quote: --set count='"5"'.
+runtime dlp profiles replace — Full-replace a data profile (PUT)
+runtime dlp reports get — Get a DLP scan report by report id
+runtime dlp restore — Restore DLP resources into the selected tenant, staged dictionaries → patterns → profiles; validate all dependencies before changes
+runtime exception-patterns create — Create a new exception pattern
+runtime history status — Archive presence, schema, last collection and gaps
+runtime history coverage — Per-source traversed-as-of coverage for a range (at most 90 days)
+runtime history query — Bounded aggregate summaries of a range (never raw payloads)
+runtime history reports — Report versions on the service
+runtime history download — Download a report version's files into a new private directory (hash-verified)
+runtime history import — Import a logical transfer file (admin connection; staged and validated first)
+runtime history export — Export the whole archive to a new private file (admin connection)
+runtime history prune — Preview (or execute) an examples-only prune
+runtime history compact — Preview (or execute) archive compaction
+runtime history backup — Preview (or execute) a backup (offline maintenance on the service)
+runtime history recover — Preview (or execute) archive recovery
+runtime history restore — Preview (or execute) a restore (offline maintenance on the service)
+runtime jobs list — Your jobs on the service
+runtime jobs get — One of your jobs
+runtime jobs cancel — Request cancellation of one of your jobs
+runtime profiles backup — Back up latest Runtime profile policies and referenced topic definitions; no argument means all profiles
+runtime profiles cleanup — Delete old profile revisions, keeping only the latest per name
+runtime profiles create — Create a new security profile
+runtime profiles delete — Delete a security profile by name or UUID [aliases: rm]
+runtime profiles get — Get a security profile by name or UUID
+runtime profiles list — List security profiles [aliases: ls]
+runtime profiles restore — Restore profile policies into the selected tenant; validate all dependencies before changes
+runtime profiles update — Update a security profile by name or UUID
+runtime receipts upload — Retain the received results of an existing bulk-scan checkpoint (no AIRS calls)
+runtime report — Generate an evidence-backed runtime Signal Brief (read-only)
+runtime resume-poll — Resume polling for a previously submitted bulk scan
+runtime scan — Scan a single prompt against an AIRS security profile
+runtime scan-logs query — Discover runtime events through dashboard sessions (OAuth and scanner reads)
+runtime scan-logs results — Retrieve existing scan results (scanner credentials only)
+runtime scan-logs reports — Retrieve existing detector reports and masked snippets (scanner credentials only)
+runtime schedules list — Schedules, last completed slots and backlog
+runtime schedules set — Enable or re-time a schedule from an explicit effective time
+runtime schedules disable — Stop a schedule from an explicit effective time (history is kept)
+runtime sessions chart — 
+runtime sessions get — 
+runtime sessions list — Session entries; --all walks pages with completeness checks [aliases: ls]
+runtime sessions scan-content — Explicit sensitive scan-content read; never automatically fetched
+runtime sessions transaction — 
+runtime sync — Submit a collection job to the optional MCP service (--mcp CONNECTION)
+runtime topics apply — Assign a topic to a security profile (additive)
+runtime topics create — Create or update a custom topic definition
+runtime topics delete — Delete a custom topic [aliases: rm]
+runtime topics eval — Evaluate a topic against a static prompt set and compute metrics
+runtime topics get — Get a custom topic by name or UUID
+runtime topics list — List custom topics [aliases: ls]
+runtime topics revert — Remove a custom topic from a profile and delete it
+runtime topics sample — Print a sample CSV file showing the eval prompt format
+runtime topics update — Update a custom topic
+## redteam
+redteam abort — Abort a running scan
+redteam adapter create — Create a custom target adapter
+redteam adapter delete — Delete a custom target adapter [aliases: rm]
+redteam adapter get — Get a custom target adapter
+redteam adapter list — List custom target adapters [aliases: ls]
+redteam adapter update — Update a custom target adapter (read-modify-write; variables preserved unless --variables)
+redteam adapter validate — Run an adapter script end-to-end through the broker channel without saving
+redteam categories — List available attack categories
+redteam devices create — Create devices for an instance
+redteam devices delete — Delete devices by serial numbers [aliases: rm]
+redteam devices update — Update devices for an instance (PATCH)
+redteam eula accept — Accept the EULA
+redteam eula content — Display EULA content
+redteam eula status — Check EULA acceptance status
+redteam instances create — Create an instance
+redteam instances delete — Delete an instance [aliases: rm]
+redteam instances get — Get instance details
+redteam instances update — Update an instance
+redteam languages — List tenant languages and supported job types
+redteam list — List recent scans [aliases: ls]
+redteam network-broker channels create — Create a network broker channel
+redteam network-broker channels get — Get a network broker channel
+redteam network-broker channels list — List network broker channels [aliases: ls]
+redteam network-broker channels update — Update a network broker channel
+redteam network-broker stats — Show network broker channel statistics
+redteam prompt-sets archive — Archive a prompt set
+redteam prompt-sets create — Create a new prompt set
+redteam prompt-sets download — Download CSV template for a prompt set
+redteam prompt-sets get — Get prompt set details
+redteam prompt-sets list — List custom prompt sets [aliases: ls]
+redteam prompt-sets update — Update a prompt set
+redteam prompt-sets upload — Upload CSV prompts to a prompt set
+redteam prompts add — Add a prompt to a prompt set
+redteam prompts delete — Delete a prompt [aliases: rm]
+redteam prompts get — Get prompt details
+redteam prompts list — List prompts in a prompt set [aliases: ls]
+redteam prompts update — Update a prompt
+redteam properties add-value — Create a property value
+redteam properties create — Create a property name
+redteam properties list — List property names [aliases: ls]
+redteam properties values — List values for a property
+redteam registry-credentials — Get or create registry credentials
+redteam report — Generate an environment report, or view an individual scan report by job ID [aliases: dashboard]
+redteam scan — Execute a red team scan against a target
+redteam status — Check scan status
+redteam targets backup — Back up red team targets to one private JSON file
+redteam targets create — Create a new red team target
+redteam targets delete — Delete a red team target [aliases: rm]
+redteam targets error-logs — List target-profile error logs
+redteam targets get — Get target details
+redteam targets init — Scaffold a target config JSON from a provider template
+redteam targets list — List configured red team targets [aliases: ls]
+redteam targets metadata — Get target field metadata
+redteam targets probe — Test target connection without saving
+redteam targets profile — View target profile
+redteam targets restore — Restore red team targets from an airs backup file
+redteam targets templates — Get provider-specific target templates
+redteam targets update — Update a red team target
+redteam targets update-profile — Update target profile
+redteam targets validate-auth — Validate target auth credentials
+## gateway
+gateway admin-guardrails create — Create an admin guardrail (specification-tested; no workspace fallback)
+gateway admin-guardrails delete — Permanently delete an admin guardrail [aliases: rm]
+gateway admin-guardrails get — Read an admin guardrail by UUID
+gateway admin-guardrails list — List organisation guardrails; optional workspace filtering may be denied by policy [aliases: ls]
+gateway admin-guardrails mcp-servers list — List MCP mappings [aliases: ls]
+gateway admin-guardrails mcp-servers sync — Replace all mappings (specification-tested)
+gateway admin-guardrails mcp-servers upsert — Set one mapping (specification-tested)
+gateway admin-guardrails update — Update an admin guardrail (specification-tested)
+gateway api-keys service create — Create a service API key from structured flags
+gateway api-keys service delete — Revoke a service API key [aliases: rm]
+gateway api-keys service get — Get one service API key
+gateway api-keys service list — List service API keys in a workspace (data plane) [aliases: ls]
+gateway api-keys service rotate — Rotate a service API key
+gateway api-keys service update — Update a service API key with structured flags
+gateway api-keys user create — Create a user API key from structured flags
+gateway api-keys user delete — Revoke a user API key [aliases: rm]
+gateway api-keys user get — Get one user API key
+gateway api-keys user list — List user API keys in a workspace (data plane) [aliases: ls]
+gateway api-keys user rotate — Rotate a user API key
+gateway api-keys user update — Update a user API key with structured flags
+gateway audit-logs list — List audit activity for a UTC time window (admin plane) [aliases: ls]
+gateway configs create — Create a config from structured flags
+gateway configs delete — Permanently delete this resource [aliases: rm]
+gateway configs get — Get one config by UUID (data plane)
+gateway configs list — List configs in a workspace (data plane) [aliases: ls]
+gateway configs update — Update a config with structured flags
+gateway configs versions — List immutable config versions
+gateway deployments archive — Archive a deployment registration
+gateway deployments create — Register a self-hosted deployment from structured flags
+gateway deployments get — Get a deployment by UUID (admin plane)
+gateway deployments list — List deployments (admin plane) [aliases: ls]
+gateway deployments ping — Run the optional control-plane ingress diagnostic
+gateway deployments update — Update a deployment registration with structured flags
+gateway egress-allowlist create — Add a domain to the organisation egress allowlist
+gateway egress-allowlist delete — Permanently delete an egress allowlist entry [aliases: rm]
+gateway egress-allowlist get — Read one egress allowlist entry by UUID
+gateway egress-allowlist list — List organisation egress allowlist entries (admin plane) [aliases: ls]
+gateway egress-allowlist update — Update an egress allowlist entry's domain or description
+gateway guardrails catalog — Get available guardrail evaluator schemas (not enabled policies)
+gateway guardrails create — Create a guardrail from structured flags
+gateway guardrails delete — Permanently delete this resource [aliases: rm]
+gateway guardrails get — Get one guardrail by UUID (data plane)
+gateway guardrails list — List guardrails in a workspace (data plane) [aliases: ls]
+gateway guardrails update — Update a guardrail with structured flags
+gateway inference chat — Generate a model response through your runtime gateway
+gateway inference count-tokens — Count input tokens for an Anthropic-format message
+gateway inference decisions — Ask the model typed decision questions about a state
+gateway inference embeddings — Create embeddings through your runtime gateway
+gateway inference messages — Create a non-streaming Anthropic-format message through your runtime gateway
+gateway inference responses — Generate a model response through your runtime gateway
+gateway integrations create — Create an integration from structured flags
+gateway integrations delete — Permanently delete this integration [aliases: rm]
+gateway integrations get — Get a provider integration by UUID
+gateway integrations list — List provider integrations (admin plane) [aliases: ls]
+gateway integrations models list — List models for an integration [aliases: ls]
+gateway integrations models set — Replace model bindings
+gateway integrations providers — List the provider catalog: the slug or UUID that --ai-provider accepts
+gateway integrations update — Update an integration with structured flags
+gateway integrations workspaces list — List workspace bindings [aliases: ls]
+gateway integrations workspaces set — Replace workspace bindings
+gateway mcp integrations capabilities list — List discovered MCP capabilities [aliases: ls]
+gateway mcp integrations capabilities set — Replace enabled MCP capabilities
+gateway mcp integrations create — Create a MCP integration from structured flags
+gateway mcp integrations delete — Permanently delete this resource [aliases: rm]
+gateway mcp integrations get — Get an MCP integration by UUID
+gateway mcp integrations list — List MCP integrations (admin plane) [aliases: ls]
+gateway mcp integrations metadata — Get discovered MCP metadata
+gateway mcp integrations update — Update a MCP integration with structured flags
+gateway mcp integrations workspaces list — Read workspace access from integration detail [aliases: ls]
+gateway mcp integrations workspaces set — Replace MCP workspace access
+gateway organisations auth-settings get — Get authentication settings
+gateway organisations auth-settings update — Update authentication settings with structured flags
+gateway organisations info — Get organisation dashboard info (settings redacted)
+gateway organisations self get — Get the current organisation
+gateway organisations self update — Update the current organisation with structured flags
+gateway plugins create — Install a gateway plugin from structured flags
+gateway plugins list — List installed gateway plugins [aliases: ls]
+gateway providers create — Create a provider from structured flags
+gateway providers delete — Permanently delete this resource [aliases: rm]
+gateway providers get — Get one provider by UUID (data plane)
+gateway providers list — List providers in a workspace (data plane) [aliases: ls]
+gateway providers update — Update a provider with structured flags
+gateway report — Generate an AI Gateway environment report (read-only) [aliases: dashboard]
+gateway scopes bind — Bind a workspace to an existing IAM scope (step 3 of provisioning, on its own)
+gateway scopes create — Create an unbound IAM scope (step 1 of provisioning, on its own)
+gateway scopes delete — Delete an IAM scope by name (not live-verified upstream; the API may decline) [aliases: rm]
+gateway scopes get — Get one IAM scope by name
+gateway scopes list — List every IAM scope in the tenant (unbound scopes have no resources) [aliases: ls]
+gateway telemetry cache summary — Get cache totals
+gateway telemetry cache trend — Get cache-hit trend
+gateway telemetry cost — Total and per-day spend for a workspace (API reports cents; pretty output shows dollars)
+gateway telemetry error-category-trends — Get errors by HTTP status
+gateway telemetry error-trends — Get error trends
+gateway telemetry errors — Get error count
+gateway telemetry feedback distribution — Get feedback distribution
+gateway telemetry feedback models — Get feedback models
+gateway telemetry feedback trend — Get feedback trend
+gateway telemetry feedback weighted — Get feedback weighted
+gateway telemetry filter-boundaries — Get available analytics filters and bounds
+gateway telemetry group-by — Aggregate telemetry by ai_service, model, api_key, provider, status_code, users
+gateway telemetry grouped-errors — Get HTTP error counts by time bucket
+gateway telemetry latency — Get latency telemetry
+gateway telemetry logs list — List request logs [aliases: ls]
+gateway telemetry requests — Get request count
+gateway telemetry rescued-retries — Get rescued retry telemetry
+gateway telemetry tokens — Get token usage
+gateway telemetry user-trends — Get user trends
+gateway telemetry users — Get unique-user count
+gateway workspaces archive — Archive a workspace (soft delete — there is no hard delete)
+gateway workspaces create — Create a workspace: IAM scope → workspace → bind scope (admin plane)
+gateway workspaces get — Get one workspace by UUID or slug (includes settings blocks)
+gateway workspaces list — List workspaces (default: active workspaces you are scoped to) [aliases: ls]
+gateway workspaces update — Update a workspace (admin plane, partial patch)
+## model-security
+model-security artifact-overrides create — Record an artifact trust override
+model-security artifact-overrides delete — Delete an artifact trust override [aliases: rm]
+model-security artifact-overrides get — Get an artifact trust override by UUID
+model-security artifact-overrides list — List artifact trust overrides [aliases: ls]
+model-security artifact-scans create — Start an artifact scan from a JSON config file
+model-security artifact-scans evaluations — List rule evaluations for an artifact scan
+model-security artifact-scans get — Get an artifact scan by UUID
+model-security artifact-scans list — List artifact scans [aliases: ls]
+model-security artifact-scans lookup — Look up or register an artifact scan by content fingerprint
+model-security artifact-scans upload-url — Request an artifact upload URL
+model-security artifact-scans violations — List rule violations for an artifact scan
+model-security artifacts get — Get a scanned artifact by UUID
+model-security artifacts list — List scanned artifacts of one artifact type [aliases: ls]
+model-security groups create — Create a security group
+model-security groups delete — Delete a security group [aliases: rm]
+model-security groups get — Get security group details
+model-security groups list — List security groups [aliases: ls]
+model-security groups update — Update a security group
+model-security install — Install the model-security-client Python package from AIRS PyPI
+model-security labels add — Add labels to a scan
+model-security labels delete — Delete labels from a scan by key [aliases: rm]
+model-security labels keys — List available label keys
+model-security labels set — Replace all labels on a scan
+model-security labels values — List values for a label key
+model-security models files — List files in a model version
+model-security models get — Get a model by UUID
+model-security models list — List models in the catalog [aliases: ls]
+model-security models version — Get a model version by UUID
+model-security models versions — List versions of a model
+model-security pypi-auth — Get PyPI authentication URL for Google Artifact Registry
+model-security rule-instances get — Get rule instance details
+model-security rule-instances list — List rule instances in a security group [aliases: ls]
+model-security rule-instances update — Update a rule instance
+model-security rules get — Get security rule details
+model-security rules list — List available security rules [aliases: ls]
+model-security scans create — Create a model security scan
+model-security scans evaluation — Get evaluation details
+model-security scans evaluations — List rule evaluations for a scan
+model-security scans files — List scanned files
+model-security scans get — Get scan details
+model-security scans list — List model security scans [aliases: ls]
+model-security scans violation — Get violation details
+model-security scans violations — List violations for a scan
+model-security supply-chain-groups create — Create a supply chain security group
+model-security supply-chain-groups delete — Delete a supply chain security group [aliases: rm]
+model-security supply-chain-groups get — Get a supply chain security group by UUID
+model-security supply-chain-groups list — List supply chain security groups [aliases: ls]
+model-security supply-chain-groups rule-instances get — Get one rule instance in a supply chain security group
+model-security supply-chain-groups rule-instances list — List rule instances in a supply chain security group [aliases: ls]
+model-security supply-chain-groups rule-instances update — Bulk update rule instances in a supply chain security group from a JSON file
+model-security supply-chain-groups update — Update a supply chain security group
+## supplychain
+supplychain report — Generate an aggregate-only 30-day HTML report
+supplychain rules list — List rule catalog defaults [aliases: ls]
+supplychain scans list — List one page of scans; sensitive metadata is excluded [aliases: ls]
+supplychain scans vulnerabilities — List finding metadata; --include-content explicitly reveals sensitive details
+supplychain stats — Read server rolling 30-day skill statistics
+## mcp
+mcp connections list — List the selected tenant's connections
+mcp connections set — Add or replace a connection; the first write saves a private rollback snapshot
+mcp connections remove — Remove a connection
+mcp login — Sign in to a connection (PKCE, loopback callback; the only interactive command on an ordinary connection)
+mcp logout — Remove the private session of a connection
+mcp status — Connections, sessions and unresolved operation receipts (local, no network)
+mcp confirm — Approve another actor's lifecycle preview (admin connection; a fresh sign-in)
+## workspaces
+workspaces archive — Archive a workspace on the Gateway admin plane (soft delete — there is no hard delete)
+workspaces create — Create a workspace: IAM scope → workspace → bind scope (Workspace Service primary; --plane admin for Gateway settings)
+workspaces get — Get one workspace by UUID or name (Workspace Service primary; --plane data|admin for Gateway settings)
+workspaces list — List workspaces (Workspace Service primary; --plane data|admin or --all for Gateway planes) [aliases: ls]
+workspaces update — Update a workspace (Workspace Service primary; --plane admin for Gateway settings)
+## scopes
+scopes access-policies create — Create an IAM access policy targeting a scope, tenant root, or explicit resource PRN
+scopes access-policies delete — Delete an IAM access policy by ID [aliases: rm]
+scopes access-policies get — Get one IAM access policy by ID
+scopes access-policies list — List IAM access policies in the tenant [aliases: ls]
+scopes assign — Assign a user or service account a role on an IAM scope (POST /iam/v1/access_policies)
+scopes bind — Bind a workspace (airs_workspace:<uuid>) to an existing IAM scope (step 3 of provisioning, on its own)
+scopes unbind — Unbind a workspace (airs_workspace:<uuid>) from an existing IAM scope
+scopes create — Create an unbound IAM scope (step 1 of provisioning, on its own)
+scopes delete — Delete an IAM scope by name (not live-verified upstream; the API may decline) [aliases: rm]
+scopes get — Get one IAM scope by name
+scopes list — List every IAM scope in the tenant (unbound scopes have no resources) [aliases: ls]
+## workflows
+workflows workspace-bootstrap — Bootstrap a workspace end-to-end: IAM scope → workspace → bind → assign principals
+workflows strata-deploy — Declarative Strata deploy: validate/load YAML/JSON resources in dependency order → optional commit & wait
+workflows gateway-provider-onboard — Onboard an AI Gateway provider integration: egress allowlist → integration → models → workspace binding → verify [aliases: gateway-model-onboard]

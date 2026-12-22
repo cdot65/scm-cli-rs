@@ -8,6 +8,8 @@ Read before changing anything:
 - [GLOSSARY.md](GLOSSARY.md): the project's words. Use them in code, help text, docs and issues, and avoid the ones it lists as avoided.
 - [docs/adr/](docs/adr/): decisions that are hard to reverse. Raise a conflict with one instead of working around it.
 
+The work in progress is the `airs` domain. [docs/airs/PRD.md](docs/airs/PRD.md) says what it has to do and in which order, [docs/airs/ARCHITECTURE.md](docs/airs/ARCHITECTURE.md) how it fits the code, and [docs/airs/PROMPT.md](docs/airs/PROMPT.md) how to start a session on it.
+
 ## Clean room
 
 No code, tests, CI or docs come from prisma-airs-cli ([ADR 0004](docs/adr/0004-clean-room-rebuild.md)). You may read it to learn how an API behaves, then write your own version against `scm-sdk`.
@@ -58,7 +60,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 
 ### Describing a resource
 
-Every list, get, create, update, replace, delete, export and import comes from a `scm_cli::resource::Resource` ([ADR 0006](docs/adr/0006-a-resource-is-described-by-its-sdk-calls.md)). Its documentation has an example, `iam.rs` and `tenancy.rs` have shipped ones, `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs` has some for SDK clients that no domain uses yet, and `resource-probe` uses every option but `.list_with_total`.
+Every list, get, create, update, replace, delete, export and import comes from a `scm_cli::resource::Resource` ([ADR 0006](docs/adr/0006-a-resource-is-described-by-its-sdk-calls.md)). Its documentation has an example, `iam.rs` and `tenancy.rs` have shipped ones, `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs` has some for SDK clients that no domain uses yet, and `resource-probe` uses every option but `.list_with_total`, `.position` and `.untyped`.
 
 - Read the SDK client first: how it lists, what `get` and `update` take, and what the API does with a field that is left out. Use `.replace` if it forgets the field and `.update` if it keeps it. The wrong one loses data. If nobody says which, use `.update` and send what the item has in the other fields too, with `keep_texts` in `.prepare`, as `tenancy.rs` does.
 - Name every secret in the item, with `Field::secret` or `.secret_at`, and look up what the API does when it is left out (`WhenUnchanged`). `resource/guess.rs` also hides a text whose name looks like that of a secret, but it is a safety net: it can miss, and does not know what the API does. A typo in a pointer is not always noticed, so test each secret, and each version, with an answer of the service.
@@ -149,7 +151,7 @@ It runs directly on the Mac, not in a container. Read [docs/macos-build-host.md]
 CI uses Rust 1.99.0 and cargo-deny 0.22.3. The minimum supported Rust version is 1.89, the same as the SDK's. The docs job uses the Node.js and pnpm versions in `scripts/ci/install-node.sh`.
 
 - Actions are pinned to commit SHAs, and downloads to versions and checksums. Workflows get no secrets.
-- `main` requires the `linux`, `musl` and `docs` jobs by name, so rename one only together with the branch protection rule. It does not require `macos` yet, so look at that job yourself before you merge.
+- `main` requires the `linux`, `musl`, `docs` and `macos` jobs by name, so rename one only together with the branch protection rule. A branch has to be up to date with `main` before it can be merged.
 - A new licence or an ignored advisory in `deny.toml` needs a reason in the pull request.
 
 ## Issues, branches and commits

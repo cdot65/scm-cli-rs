@@ -1,0 +1,280 @@
+# Area: `scm airs runtime` (AIRS itself)
+
+Covers profiles, topics, API keys, customer apps, deployment profiles, exception patterns, dashboard, sessions, scanning, scan results, the report, and topic evaluation. Not covered here: `history`, `jobs`, `schedules`, `receipts`, `sync` and MCP (another section), `runtime dlp` (later `scm dlp`), scopes (already `scm iam`).
+
+Citation prefixes:
+
+- `sdk:` = `scm-sdk-rs/crates/scm-sdk/src/`
+- `generated/management.rs` = `sdk:models/generated/management.rs`; `management/…`, `scanner.rs` and `content.rs` are below `sdk:airs/management` and `sdk:airs/scan`
+- `sdkdocs:` = `scm-sdk-rs/docs/`
+- `spec:` = `scm-sdk-rs/contracts/airs-operations.json`, an extract of the vendor's OpenAPI file, cited by operation ID
+- `cli:` = `scm-cli-rs/crates/scm-cli/src/`
+- "Old CLI" = learned from prisma-airs-cli's docs or source. Facts marked "seen live" were recorded there from a real service. Nothing was called for this document.
+
+## 1. Summary
+
+There are two separate services with separate credentials.
+
+| | Management (profiles, topics, keys, apps, dashboard, sessions) | Scanner (scan, async scan, results, reports) |
+|---|---|---|
+| SDK feature | `management` (also pulls in `dlp`) | `scan` |
+| Client | `airs::management::ManagementClient` (`sdk:airs/management/mod.rs:188`) | `airs::scan::Scanner` (`sdk:airs/scan/scanner.rs:81`) |
+| Host | `Service::Apps`, path `/aisec` (`sdkdocs:MANAGEMENT.md:9`). The vendor file names `api.sase…/aisec` instead; the SDK docs and the old CLI use apps | Own regional hosts, `https://service[-de\|-in\|-sg].api.aisecurity.paloaltonetworks.com` (`scanner.rs:15-34`). Not one of scm's endpoints |
+| Authentication | OAuth, as `scm iam` | An AIRS API key (`x-pan-token` plus a body hash) and/or a bearer token (`sdk:auth.rs:707-785`). The tenant's OAuth credentials do not work |
+| In scm today | `cli:connection.rs` can do it, with `connection::under(&client, "/aisec")` | Nothing: no tenant setting, no endpoint, no client |
+
+- Enable each feature in `crates/scm-cli/Cargo.toml` only in the change that first calls it.
+- The `customer_apps` sketch in `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs:176-210` leaves out `/aisec`. Do not copy that.
+- **Workspace.** `profiles`, `topics`, `api_keys`, `customer_apps` and `exception_patterns` always send `x-workspace-id`; without a choice it is `workspace_default` (`management/mod.rs:59-62, 123-125, 200-212`). An ID is 1 to 256 bytes of visible ASCII (`:102-113`). Deployment profiles, dashboard and sessions never send it (`sdkdocs:MANAGEMENT.md:15-19`), so they must not offer `--workspace`. Scans do not take one either.
+- The dashboard also sends the TSG ID as a header (`management/mod.rs:190`). The SDK does this.
+
+## 2. Resources
+
+All paths are below `scm airs runtime`. "Offset" means the API takes `offset` and `limit` and returns `next_offset` but no total.
+
+| Resource | Verbs | SDK calls | Identity | Scope | Paging | Change call |
+|---|---|---|---|---|---|---|
+| `profiles` | list, get, create, update, delete, export, import; actions `revisions`, `prune` | `profiles()`: list with `latest: true` (`management/profiles.rs:119`), create `:103`, update `:223`, delete `:242`, force delete `:258` | ID `/profile_id` (UUID, **changes with every update**), name `/profile_name` | `--workspace` optional | Offset | PUT of the whole definition; see below |
+| `topics` | list, get, create, update, delete, export, import; actions `apply`, `revert`, `eval` | `topics()`: list `management/topics.rs:104`, latest only `:120`, create `:88`, update `:263`, delete `:282`, force delete `:298` | ID `/topic_id`, name `/topic_name` | `--workspace` optional | Offset. All revisions come back; the SDK picks the latest itself after reading every page | PUT of the whole definition; see below |
+| `api-keys` | list, get, create, delete; action `regenerate` | `api_keys()`: list `management/api_keys.rs:84`, create `:68`, delete `:143`, regenerate `:160` | ID `/api_key_id`, name `/api_key_name` | `--workspace` optional | Offset | None, so no update, replace, export or import |
+| `customer-apps` | list, get, update, delete; action `consumption` | `customer_apps()`: list `management/customer_apps.rs:79`, get `:68`, update `:138`, delete `:156` | ID **`/customer_appId`** (exact spelling), name `/app_name` | `--workspace` optional | Offset | PUT with the whole app; see below |
+| `deployment-profiles` | list, get | `deployment_profiles()` (`management/inventory.rs:10-38`) | No ID; name `/dp_name` | None | One answer | None |
+| `exception-patterns` | create only | `exception_patterns()` create (`management/exception_patterns.rs:42`) | ID `/pattern_id`, `/label` as its name | `--workspace` optional | No list exists | None |
+| `applications` | list; hand-written `get`, `violations`, `ranking`, `trend` | `dashboard()`: overview `management/dashboard.rs:632`, others `:350`, `:376`, `:408`, `:442`, `:476` | `/id` **and** `/name` | None | Skip and limit with a total, sometimes missing | None (read-only) |
+| `sessions` | list; hand-written `get`, `transaction`, `content`, `chart` | `dashboard()`: overview `:528`, session `:554`, transaction `:580`, content `:606`, chart `:502` | `/session_id`, `/application_id`, `/application_name` together | None | Skip and limit with a total | None (read-only) |
+
+Notes per resource:
+
+**profiles**
+- Definition: `profile_name`, `active`, `policy` (required, large and nested), plus fields the service sets (`generated/management.rs:1879` request, `:10666` answer). Unknown fields survive in both.
+- Do not declare `.get`. The SDK's `get` and `get_by_name` read every page and report a missing profile as a validation error, not HTTP 404 (`management/profiles.rs:176-222`). scm recognises "missing" only by 404. Let the shared code find items through the list.
+- Request `latest: true`. Without it every old revision is listed, and one name matches many items.
+- Declare the policy as `Field::only_in_file`. Check it in `.prepare` with the SDK's request parser, so a dry run finds a bad policy. The profile type refuses a sample without saying why, so `check.rs` cannot verify its pointers (ADR 0006).
+
+**topics**
+- Fields: `topic_name`, `description`, `examples` (required), `active` (`generated/management.rs:1686, 2129`).
+- Limits, in UTF-8 bytes (old CLI): name 100, description 250, 2 to 5 examples of 250 each, 1000 for all together. Check them in `.prepare`.
+- Use the latest-only list as a whole answer. Do not feed raw pages to the shared code: it drops items with an ID it has seen, so it would keep the *first* revision, not the highest.
+
+**api-keys**
+- Create requires `auth_code`, `cust_app`, `api_key_name`, `rotation_time_interval`, `rotation_time_unit`, `created_by` and `revoked`; `dp_name`, `cust_env`, `cust_cloud_provider` and `cust_ai_agent_framework` are optional (`generated/management.rs:668`). Set `revoked: false` in `.prepare`; no flag.
+- Delete takes the **name**, regenerate takes the **ID**. Take both from the item that was found. If two keys share a name, refuse the delete: the service could remove either.
+- The vendor file says deleting a key also deletes its customer app (`spec:DeleteAPIKey`, answer 200). Say so with `.delete_warning`.
+
+**customer-apps**
+- `get` and `delete` take the name; the update takes the ID. A list row carries `api_keys_dp_info` (key name, deployment profile, auth code), which the get type does not declare (`generated/management.rs:873, 2413, 2879`). Mark it read-only so it is never sent back.
+- Simplest description: ID `/customer_appId`, named `/app_name`, list only, no `.get`.
+- `cloud_provider` and `environment` are required. There is no create call. Apps seem to appear when an API key names one in `cust_app`; the exact mechanism is UNKNOWN. The shared code offers `export` and `import` only where `create` exists (`cli:resource/mod.rs:16`), so this resource has neither.
+
+**deployment-profiles**
+- `--unactivated` is an API filter. The vendor describes it as profiles available and not activated, plus activated ones without apps or keys (`spec:GetDeploymentProfilesByTsgId`).
+
+**exception-patterns**
+- `label`, `pattern`, `match_type`, optional `description` and `performed_by` (`management/exception_pattern_models.rs:27-37`). A blank value is refused locally. Do not restrict `match_type` to a list: only `exact` is known.
+- Help must say that scm cannot list or delete a pattern afterwards.
+
+Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use `.update` with the whole item sent from `.prepare`, and offer no `replace` until a live check (D5 in the PRD) shows that omitted fields are cleared. Then switch to `.replace`. Until then a field without a flag, such as the policy, is changed with `import`, because `update` takes no `--file`.
+
+## 3. Actions and hand-written commands
+
+`get` always takes the item as its first argument, also when hand-written. Looking up several scans or reports is not a `get`: use the action `lookup`. It is registered once for the whole tree as `Item::No`; model-security uses it in the same way.
+
+| Command | Flags | Why it is not an everyday command |
+|---|---|---|
+| `profiles revisions <item>` | `--workspace` | Lists old revisions of one profile, which `list` hides |
+| `profiles prune [<item>]` | `--workspace --dry-run --force` | Deletes many old revisions, one call each; needs a report per revision and must go on after a 409 |
+| `api-keys regenerate <item>` | `--rotation-interval --rotation-unit --updated-by --secret-output --force --dry-run` | Replaces a live credential; the old key stops at once. Fits `.action` with `.shown_once` |
+| `topics apply <item>` | `--profile --intent block\|allow --direction --dry-run` | Changes a *profile*: read it, edit its topic list, PUT it. Adding a topic must keep all others |
+| `topics revert <item>` | `--profile --direction --dry-run --force` | Removes the topic from the profile, then deletes it. Two calls; the second often fails with 409 (section 5) |
+| `topics eval <item>` | `--profile --file --rate --concurrency` | Sends one scan per row and computes metrics. Needs the scanner |
+| `customer-apps consumption [<item>]` | `--days 7\|30\|60` | Joins three dashboard calls: 1 + 2 per app |
+| `applications get <item>` / `violations <item>` | `--days` | The API needs both ID and name, and a time window. The item is either one; look up the other in the overview list. An ambiguous name is an error |
+| `applications ranking` / `trend` | `--days`; `ranking` also `--limit` | Statistics, not items |
+| `sessions get <item>` | `--app-id --days` | The session ID is the item. The API also needs the application's ID and name: look them up in the session list, or by `--app-id`. Its answer has the ID at `/id`, not `/session_id` (`generated/management.rs:4406`) |
+| `sessions transaction <item>` | the same plus `--scan-id --scan-sub-req-id` | Five identifiers |
+| `sessions content` | `--scan-id --scan-sub-req-id --show-content --to-file` | Returns stored prompts and responses. Show them only when asked |
+| `sessions chart` | `--days` | Statistics |
+| `scan` | `--profile --prompt-file --response-file --session-id`; prompt as an argument or from standard input | Action already registered. Different service and credentials |
+| `scan-batches start` | `--profile --file --to-file --session-id --batch-size` | Asynchronous job with state on this machine |
+| `scan-batches resume <item>` | `--to-file` | Continues that state |
+| `scan-results lookup`, `scan-reports lookup` | repeatable `--scan-id` (at most 5 per request), `--report-id` (at most 5 per request; the old CLI stops at 10) | Look-ups by several IDs with unordered, repeated rows; no list exists |
+| `scan-results search` | `--days --app-name --action --limit` | Finds sessions on the dashboard, then asks the scanner for each result. Needs both credentials |
+| `report` | see decision 12 | Combines many sources into a document. Register it in `tasks` by its path: as an action, `report` takes an item (`redteam scans report <scan>`) |
+
+- **`bulk-scan` cannot keep its name.** The grammar test bans every command that starts with `bulk-`, and also `backup` (`crates/scm-cli/tests/grammar/registry.rs`). `scan-batches` is a proposal.
+- New verbs (`revisions`, `prune`, `regenerate`, `apply`, `revert`, `eval`, `consumption` and so on) must be registered in that file. A name has one meaning for the item in the whole tree.
+- Dashboard windows differ per call. Application and violation breakdown accept 7, 30 or 60 days only; the defaults of the others are in `sdkdocs:MANAGEMENT.md:37-50`. Do not offer one shared set of values. `--days` is the window flag of every area: turn it into the API's interval and unit, and refuse a number that the call does not accept.
+- Scan limits: 2 MiB per text and 100 MiB of context; async takes 1 to 20 items (`sdk:airs/scan/content.rs:74-79, 188-216`; `scanner.rs:172-197`).
+
+## 4. Secrets
+
+| Secret | Where | Direction | Shown once? | If left out of a change |
+|---|---|---|---|---|
+| API key value | `/api_key` in the answer of api-keys create and regenerate (`generated/management.rs:298`) | Out | Yes. Declare `.shown_once` for both; `--secret-output` | No change call exists. A list row may carry it: also declare it with `.secret_at` |
+| Auth code (licence activation code) | `/auth_code` in api-keys and deployment-profiles; `/api_keys_dp_info/*/auth_code` in customer-apps | In for api-keys create, out elsewhere | No | Never part of a change. `api_keys_dp_info` must be stripped from the customer-app PUT. **`guess.rs` does not recognise `auth_code`, so it is shown unless declared** |
+| Scanner API key | Tenant file (new setting) | In | No | An update without it keeps it |
+| Scanner bearer token | Tenant file (new setting) | In | No | The same |
+| OAuth access token | Already handled by the connection | | | |
+
+- `api_key_last8` is not a secret and useful in `list`. `dlp_tenant_id` is an identifier.
+- Not secrets, but private: prompts, responses, scan content, and `user_id` and `user_ip` in session transactions. They must not appear in errors or traces. Offer files and standard input for prompts, because arguments are visible to other users of the machine.
+
+## 5. Quirks that lose data or mislead
+
+**Profiles**
+1. Every update creates a new revision with a **new `profile_id`** (old CLI, seen live). A saved ID goes stale. Print the new ID after a change and recommend names in help.
+2. For that reason `replace --file` with an older export would be refused, once it is offered: the shared code compares the ID in the file with the item's (`cli:resource/run.rs:867`). `import` matches by name and is not affected.
+3. Old revisions stay. Deleting a profile removes only the latest one, and then **the previous revision becomes the latest** (old CLI). The question and the final message must say so, or `delete` looks done when the profile is still there.
+4. Old revisions keep their references to topics, so deleting a topic after removing it from a profile usually fails with 409 until the old revisions are pruned.
+5. No check for changes made in the meantime. `revision` exists, but no conditional write is documented. The last change wins.
+6. Reads never return `dlp_tenant_id`; an update without it answers `"none"` (seen live). The effect on the stored binding is UNKNOWN.
+7. There are two policy layouts: an older one with `model-configuration`, and one per content type. The newer needs all four of `prompt`, `response`, `tool-call` and `tool-response` (they may be empty objects, but not all of them), and refuses some protections in some directions (seen live). The service adds defaults, so what is read back differs from what was sent. Never convert one layout to the other silently.
+8. A topic in a profile is pinned to a topic **revision**. Updating the topic does not change the profile until `apply` runs again.
+9. The API's force delete skips safety checks (`spec:ForceDeleteAIProfile`). scm's `--force` only means "do not ask". Never connect the two.
+
+**Lists**
+
+10. No list has a total. Use `More::Yes`/`More::No` from `next_offset`. The shared code ignores the value of `next_offset` and continues at the number of items received; check in a test that both agree.
+11. By default the SDK turns a missing `ai_profiles`, `custom_topics` or `examples` into an empty list (`sdkdocs:RESPONSE_DEFAULTS.md`). Use `RequestOptions::without_response_defaults()` (`sdk:config.rs:406`) and fail when the list is missing, as `iam.rs` does. For keys and apps a missing list is visible; make it an error too.
+12. `latest_only` for topics fails rather than return part of the list if it reaches 10,000 items, 64 MiB or 1,000 pages (`sdkdocs:MANAGEMENT.md:29`). Keep that.
+
+**Deletes**
+
+13. A delete answer of any JSON shape with status 2xx counts as success (`generated/management.rs:976, 2604, 6955, 7335`). No asynchronous delete is documented. The message in the answer is free text; do not parse it.
+
+**Dashboard**
+
+14. The old scan-log call (`management/inventory.rs:59-158`) can answer 200 with an empty body. That means "no evidence", never "no activity" (`sdkdocs:MANAGEMENT.md:60`). Do not use it.
+15. An application name there comes from the metadata of the scans. It need not be a registered customer app, and one name can have several IDs. Refuse an ambiguous name.
+16. A session page can be shorter than asked for without being the last. Follow the total. If it is missing, use `More::Unknown`.
+17. The answer has `sub_scan_req_id`, the query wants `scan_sub_req_id`. Zero is a valid value, not "missing".
+
+**Scanning**
+
+18. Only the action `allow` with no error, timeout or failure means allowed. The SDK does not map unknown actions to anything (`sdkdocs:SCANNING.md:39-42`). Everything unclear must fail.
+19. Undeclared fields of scan content are dropped by the SDK type (`content.rs:6-7`). If scm accepts content from a file, refuse unknown fields.
+20. Scans are not repeated automatically. If an answer is lost, the scan may have happened. A batch must save "about to send" before each request and never send that part again. A refused connection is also reported as unknown.
+21. One async scan ID returns several rows, in any order. Match them by `req_id`, and never by position.
+
+## 6. Old to new commands
+
+New forms leave out `scm airs runtime`. All 46 old commands are here.
+
+| Old (`airs runtime …`) | New | Notes |
+|---|---|---|
+| `profiles list` | `profiles list` | `--all-versions` becomes `profiles revisions <item>` |
+| `profiles get` | `profiles get <item>` | `--revision`, `--all-versions` become `profiles revisions` |
+| `profiles create` | `profiles create --file` | About 25 policy flags dropped at first (decision 6) |
+| `profiles update` | `profiles update <item>` | The same. The policy: `profiles import --file` |
+| `profiles delete` | `profiles delete <item>` | |
+| `profiles cleanup` | `profiles prune [<item>]` | |
+| `profiles backup` | `profiles export` | Topics: `topics export` |
+| `profiles restore` | `topics import`, then `profiles import` | Remapping to another tenant: decision 7 |
+| `topics list` | `topics list` | |
+| `topics get` | `topics get <item>` | `--revision` dropped at first; low use |
+| `topics create` | `topics create` | No longer updates an existing topic; use `import` for that |
+| `topics update` | `topics update <item>` | |
+| `topics delete` | `topics delete <item>` | |
+| `topics apply` | `topics apply <item> --profile` | |
+| `topics revert` | `topics revert <item> --profile` | |
+| `topics eval` | `topics eval <item> --profile --file` | `--prompts` becomes `--file` |
+| `topics sample` | Dropped | Put the sample CSV in help and on the docs site |
+| `api-keys list` | `api-keys list` | |
+| `api-keys create` | `api-keys create` | `--config` becomes `--file`, `--key-file` becomes `--secret-output` |
+| `api-keys regenerate` | `api-keys regenerate <item>` | |
+| `api-keys delete` | `api-keys delete <item>` | |
+| `customer-apps list` | `customer-apps list` | |
+| `customer-apps get` | `customer-apps get <item>` | |
+| `customer-apps update` | `customer-apps update <item>` | Now also by name |
+| `customer-apps delete` | `customer-apps delete <item>` | |
+| `customer-apps consumption` | `customer-apps consumption [<item>]` | |
+| `deployment-profiles list` | `deployment-profiles list` | |
+| `exception-patterns create` | `exception-patterns create` | |
+| `dashboard applications` | `applications list` | |
+| `dashboard application` | `applications get <item>` | |
+| `dashboard application-violations` | `applications violations <item>` | |
+| `dashboard top-applications` | `applications ranking` | |
+| `dashboard violations-trend` | `applications trend` | |
+| `dashboard apps-list` | `applications list` | Dropped as a separate command if the overview has the same apps (UNKNOWN; check first) |
+| `sessions list` | `sessions list` | |
+| `sessions get` | `sessions get <item>` | |
+| `sessions transaction` | `sessions transaction <item>` | |
+| `sessions scan-content` | `sessions content` | |
+| `sessions chart` | `sessions chart` | |
+| `scan` | `scan` | `--scanner`: decision 2. `--record-history`: belongs to the MCP section |
+| `bulk-scan` | `scan-batches start` | Name banned by the grammar |
+| `resume-poll` | `scan-batches resume <item>` | |
+| `scan-logs query` | `scan-results search` | |
+| `scan-logs results` | `scan-results lookup --scan-id` | |
+| `scan-logs reports` | `scan-reports lookup --report-id` | |
+| `report` | `report` | Last; scope is decision 12 |
+
+For the dashboard, `sessions` and `scan-logs query`, `--interval N --unit days` becomes `--days N` (`--time-interval` too, in `consumption`). Windows in hours are dropped; the shortest is `--days 1`.
+
+`airs runtime dlp …` is already mapped to `scm dlp …` in DESIGN section 5. Commands whose words stay the same need no entry in `old_wordings.rs`; the others do.
+
+## 7. What the shared implementation cannot do today
+
+1. **Who made the change.** Deleting a key or an app needs `updated_by`, creating a key needs `created_by`. Delete closures get only the item. An everyday verb cannot have an extra flag, and `.prepare` does not see the tenant.
+2. **An ID that changes with each update.** `Identity` assumes it is stable; `replace` refuses a file with the previous ID (`run.rs:867`). Needed: a mark such as "the ID changes", which makes the ID in a file informative only.
+3. **Revisions.** No way to say "several items share a name, take the highest revision". Workable by returning only the latest from the list closure.
+4. **Items with more than one identifier.** `applications get`, `sessions get` and `sessions transaction` stay hand-written.
+5. **`get` needs HTTP 404 for "missing"**, and the answer must carry the same ID field. Hence no `.get` for profiles, topics and sessions.
+6. **Filters with a default.** `.filters` has none. The closure can fill in the time window, but help has to state it.
+7. **A second credential and host.** `Connection` makes only OAuth clients. Tenant files refuse unknown settings. `doctor` does not change: it does not check the scanner.
+8. **A field that is a secret when given to `create` and hidden when read.** `Field::secret` covers this; confirm that `auth_code` works where no change call exists.
+9. **A message after a delete** (the previous revision is now the latest). `.delete_warning` covers the question, not the result.
+10. **Actions that change another resource** (`topics apply` changes a profile). `.action` finds the topic, but the profile has to be found by hand. A public way to find an item of another resource would remove duplicate code.
+
+Only 1, 2 and 7 block work. Decide them before the first issue that needs them.
+
+## 8. Decisions for the product owner
+
+1. **Where do scanner credentials live?** In the tenant file, as optional settings for API key, token and scan endpoint, set by `tenant add`/`update` through standard input, file or prompt. `migrate-to-scm-cli` then copies them. This changes DESIGN section 6 and needs an ADR.
+2. **Named scanners per application (`--scanner`)?** Not at first. One scanner per registered tenant; add names if somebody needs them.
+3. **What is sent as `updated_by` and `created_by`?** The vendor file calls it an email address. Default to the tenant's `client_id`, with `--updated-by` to override. Whether the service accepts a client ID that is not a person is UNKNOWN; test once.
+4. **Is the auth code a secret?** Yes: hide it in output and take it from a file or standard input. Better still, let `api-keys create --deployment-profile <name>` look it up, so nobody has to see it.
+5. **What does deleting a profile do?** Delete the latest revision only, as the API does, and say plainly which revision becomes the latest. Offer `prune` for old ones. Do not delete all revisions silently.
+6. **Policy flags on profiles?** Files only at first. Add a few flags later if they are missed; two policy layouts make flags risky.
+7. **Restore into another tenant** (DLP profile mapping, name prefixes, conflict rules)? Not in `import`. Refuse a policy whose topics or DLP profiles do not exist, and consider a workflow later.
+8. **The API's force delete?** Leave it out at first. If needed, name it `--detach`, never `--force`.
+9. **Exit code when a scan is blocked?** 0: the command worked, and the verdict is in the output. Failed or unclear scans exit 1. Consider `--fail-on-block` (exit 1) for pipelines.
+10. **New name for `bulk-scan`?** `scan-batches start` and `resume`.
+11. **`dashboard` as a group?** Drop it for `applications` and `sessions`, because the grammar wants resources.
+12. **How much of `report` to port?** Defer it until everything else is done, then decide with usage in mind. It is by far the largest command and depends on the MCP section for one mode. If it is dropped, 1.0's promise of parity in DESIGN section 9 has to change.
+
+## 9. Suggested issues
+
+Each is one pull request and includes tests against the local fixture server, grammar registration, old wordings, DESIGN, docs site, skill and the generated command reference.
+
+1. **Start `scm airs runtime`** with the `management` feature, `/aisec` client, `deployment-profiles` and `exception-patterns`. Smallest useful piece.
+2. **Name who made a change** (gap 1) and `customer-apps`. Needs decision 3.
+3. **`api-keys`** with one-time secrets and `regenerate`. Needs 2 and decision 4.
+4. **`topics`** everyday verbs. Needs 1.
+5. **IDs that change** (gap 2) and `profiles` everyday verbs. Needs 1.
+6. **`profiles revisions` and `prune`.** Needs 5.
+7. **`topics apply` and `revert`.** Needs 4 and 5.
+8. **`applications`** and `customer-apps consumption`. Needs 1 and 2.
+9. **`sessions`.** Needs 1.
+10. **Scanner credentials**: tenant settings, connection, migration. Needs decision 1. Independent of 1 to 9.
+11. **`scan`.** Needs 10.
+12. **`scan-results lookup` and `scan-reports lookup`.** Needs 10.
+13. **`topics eval`.** Needs 4 and 11.
+14. **`scan-batches start` and `resume`.** Needs 11 and 12. The riskiest one: write the crash and resubmission tests first.
+15. **`scan-results search`.** Needs 9 and 12.
+16. **`report`.** Needs all, and decision 12.
+
+## UNKNOWN
+
+- Whether `topic_id` stays the same across revisions. The old CLI assumes it does.
+- Whether an update addressed to an old revision's `profile_id` is accepted.
+- Whether creating a topic with a name that exists is refused.
+- Whether updating a profile without `dlp_tenant_id` clears the binding.
+- Whether a PUT clears fields left out, for profiles, topics and customer apps.
+- Whether `updated_by` is checked.
+- Whether deployment profile names and API key names are unique.
+- The largest page the offset lists accept. The SDK's default is 100.
+- Which `match_type` values exist besides `exact`, and whether patterns can be listed or deleted in another way.
+- Whether a token from the SDK's `oauth()` calls (`sdk:airs/management/oauth_management.rs:57-107`) works for scanning. If so, scanning might need no saved scanner key.
+- Whether `dashboard apps-list` and `dashboard applications` return the same apps.
+- Whether `x-workspace-id` takes a workspace's slug, its UUID or both.

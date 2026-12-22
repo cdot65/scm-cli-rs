@@ -19,7 +19,7 @@ env:
   RUST_VERSION: "1.99.0"
   MSRV: "1.89.0"
 
-# Branch protection on `main` requires the jobs linux, musl and docs by name, so rename one only together with the branch protection rule.
+# Branch protection on `main` requires the jobs linux, musl, docs and macos by name, so rename one only together with the branch protection rule.
 jobs:
   linux:
     name: linux

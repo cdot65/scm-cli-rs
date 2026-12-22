@@ -1,0 +1,135 @@
+# PRD: the `airs` domain
+
+Release step 2 in [DESIGN section 9](../DESIGN.md). Status: draft for the maintainer, written 2026-12-22. Decisions marked **open** need the maintainer's answer; everything else is a default that holds unless the maintainer objects.
+
+Read with [ARCHITECTURE.md](ARCHITECTURE.md) (what changes in the code) and [areas/](areas/) (the facts for each area).
+
+## 1. Problem
+
+People who run Prisma AIRS use prisma-airs-cli. Its AIRS commands grew one product at a time, so the same task is spelled differently in each. `scm` already has one grammar, safe secret handling and one implementation for everyday commands, but its `airs` domain is a placeholder: `scm airs …` says that it is not available yet.
+
+## 2. Goal
+
+Everything prisma-airs-cli 9.8.1 does for AIRS can be done with `scm airs …`, in the common grammar, except what section 5 leaves out.
+
+It is done when:
+
+- every line of [old-commands.txt](old-commands.txt), except `runtime dlp`, `scopes` and `workflows strata-deploy`, has a working new form or a recorded reason for being dropped;
+- each old wording exits 2 and names its new form, or says why there is none;
+- the grammar test passes with no exception to its rules;
+- no secret listed in the area files can reach output, a trace or an error, and a test proves it for each;
+- `airs <area> …` does the same as `scm airs <area> …`;
+- the docs site, the skill and DESIGN describe what works, and nothing that does not.
+
+## 3. Users
+
+- **AIRS administrator:** manages profiles, topics, API keys, workspaces, gateway configuration and security groups. Wants files under version control, `--dry-run`, and no surprises.
+- **AI developer or pipeline:** scans prompts and models, runs red team scans, reads the verdict from JSON and the exit code.
+- **Security analyst:** reads sessions, scan results, violations and telemetry.
+- **An agent** using the `scm-cli` skill: needs predictable commands, JSON, and errors that say what to do next.
+
+## 4. Scope
+
+| Area | What it covers | Reference |
+|---|---|---|
+| `airs workspaces` | Workspaces through the Workspace Service | [gateway-usage-and-workspaces](areas/gateway-usage-and-workspaces.md) |
+| `airs runtime` | Profiles, topics, API keys, customer apps, deployment profiles, exception patterns, applications, sessions, and scanning | [runtime](areas/runtime.md) |
+| `airs redteam` | Targets, adapters, channels, prompt sets, prompts, properties, scans, instances, devices, EULA | [redteam](areas/redteam.md) |
+| `airs model-security` | Groups, rules, scans, labels, models, artifacts, supply chain groups | [model-security-and-supplychain](areas/model-security-and-supplychain.md) |
+| `airs supplychain` | Agent and skill scans, vulnerabilities, rules, statistics (experimental API) | same |
+| `airs gateway` | Gateway configuration, API keys, telemetry, inference | [gateway-resources](areas/gateway-resources.md), [gateway-usage-and-workspaces](areas/gateway-usage-and-workspaces.md) |
+| `workflows` | `workspace-bootstrap`, `gateway-provider-onboard` | [gateway-usage-and-workspaces](areas/gateway-usage-and-workspaces.md) |
+| `tenant`, `workflows migrate-to-scm-cli` | Scanner and inference credentials | [foundation-changes](areas/foundation-changes.md) |
+
+Two resources without an old command are included, because parity is of little use without them: gateway `secret-references` and `mcp-servers`.
+
+## 5. Out of scope
+
+- `airs runtime dlp`: becomes `scm dlp` in release step 4.
+- The optional, self-hosted MCP service and its 27 commands (`airs mcp`, and `runtime history`, `jobs`, `schedules`, `receipts`, `sync`). **Open, D1.**
+- The four HTML reports of a whole environment (`report` in runtime, gateway and supplychain, and `redteam report` without a job). The commands for the data behind them are in scope. **Open, D4.**
+- Named scanners (`--scanner`, `[scanners]` tables). **Open, D3.**
+- Audio, realtime, images, files and batches of the gateway, which the old CLI never had.
+- Publishing packages, cutting a release and making the repository public. The maintainer does these.
+
+## 6. Requirements
+
+DESIGN sections 3, 6 and 7 apply to every command. On top of them:
+
+1. **Never lose data silently.** Where nobody knows whether an API keeps a field that is left out, read the item and send everything. The area files say where this is unknown.
+2. **Never show a partial list as the whole.** A count that does not add up is an error. Telemetry groups are the one exception: they warn. If a service gives no count at all, say that the list may not be complete.
+3. **Say what a delete does.** Some only archive, bring back an earlier revision, or take other things with them. The question and the dry run say so.
+4. **Say what a request costs.** Model and red team scans use quota. Help says so.
+5. **An unclear scan is a failure.** A completed scan exits 0 with its verdict in the output, blocked or not. One that failed or has no clear verdict exits 1.
+6. **A lost answer is not a failure.** Scans and inference are not sent again. The error says that the outcome is unknown.
+7. **Keep credentials apart.** The scanner never receives the OAuth or inference secret, and the same for each other pair.
+
+## 7. Decisions
+
+### Open: ask the maintainer before the work that needs them
+
+| # | Question | Recommendation | Blocks |
+|---|---|---|---|
+| D1 | Leave the MCP service's 27 commands out of 1.0? DESIGN section 9 promises everything that 9.x does. | Yes. It is not a Palo Alto Networks API, the SDK does not cover it, and prisma-airs-cli stays its client. | Issue 1 |
+| D2 | Store the scanner's API key and token, and the gateway inference key, as optional settings of a registered tenant? | Yes, with a new ADR. They come only from standard input, a file or a prompt. | Milestone C, inference |
+| D3 | Leave out named scanners at first? | Yes. One scanner for each registered tenant. | Milestone C |
+| D4 | Leave out the four HTML reports of a whole environment, and decide again once the rest works? | Yes. Record it as an exception to parity. | Milestone H |
+| D5 | May read-only commands be run against the maintainer's tenant to settle the unknowns? Which writes, on throwaway items, if any? | Ask each time, naming the exact commands. | Live checks |
+| D6 | Merge each `airs` pull request once it is reviewed and CI is green, as for the foundation? | Yes. | Every merge |
+| D7 | Should `scm tenancy delete --force` refuse if the tenant has others below it? It deletes without looking today. | Yes. | Issue 2 |
+| D8 | Keep `--position pre\|post` for rules, or call it `--rulebase`? | Keep it. | Step 3 of the release plan |
+| D9 | Should `rm` also stand for `remove`, as in `scm tenant rm`? | Yes. | Issue 2 |
+| D10 | Open an issue in scm-sdk-rs for each SDK gap below? | Yes. Never change that repository without asking. | SDK gaps |
+
+### Defaults
+
+D1 to D10 always mean the table above. An area file numbers its own decisions; cite those with the file name.
+
+Section 8 of each area file lists its product decisions with a recommended answer. Follow the recommendation. Raise one with the maintainer only if the work shows it to be wrong. Where an area file and this list differ, this list holds:
+
+- `scm doctor` keeps its five checks and two hosts. It does not check the scanner or inference.
+- `--workspace` takes a name or an ID, resolved in one shared place.
+- A flag that names a parent item is called after it, such as `--group` or `--prompt-set`, and takes a name or an ID. If the parent has no usable name, it ends in `-id` and takes only an ID, such as `--scan-id`.
+- No HTML report of a whole environment is built before D4 is settled, whatever the area file proposes. `redteam scans report <scan>` shows one scan as data. It is not one of them, and belongs to milestone D.
+- Waiting for a job and one-time secrets with several values are each built once, by the first issue that needs them. So are the flags for a time window: `--start` and `--end` (RFC 3339) and `--days`. A command offers only those that its API can do. `--days` has no shared default. `runtime.md` says how to define them without clashing with list filters. The hourly windows of the old dashboard, session and scan log commands are dropped: name this to the maintainer when you ask D1 to D10.
+
+## 8. Order of work
+
+Each milestone leaves `main` releasable. Create Forgejo issues for one milestone at a time, because what is learned changes the next. The area files split each area into pull requests.
+
+| Milestone | Contents | Needs |
+|---|---|---|
+| **A. Groundwork** | See below | D1, D6 |
+| **B. Runtime management** | `runtime.md` issues 1 to 9 | A |
+| **C. Scanning** | Tenant settings, migration, scanner client ([foundation-changes](areas/foundation-changes.md) 3 to 5), then `runtime.md` issues 11 to 15 | D2, D3, B |
+| **D. Red team** | `redteam.md` issues 1 to 13. Settle the host after issue 1 (section 9) | A |
+| **E. Model security and supply chain** | `model-security-and-supplychain.md` issues 1 to 13. Of 1 and 2, build only what milestone A did not: filters with several values, a delete that is only requested, and `--secret-output` for a command without an item | A; supply chain scans need an SDK fix |
+| **F. Gateway** | `gateway-resources.md` issues 1 to 15, telemetry, then inference | A; inference needs C |
+| **G. Workflows** | `workspace-bootstrap` (can come right after A), `gateway-provider-onboard` | F |
+| **H. Parity** | A last check against `old-commands.txt`, D4, live checks | all |
+
+D, E and F do not depend on each other. If the maintainer needs one sooner, change the order.
+
+### Milestone A
+
+1. **Record the decisions.** DESIGN sections 2, 5, 6 and 9 say what is left out.
+2. **Small fixes to shipped commands:** D7 and D9 if accepted, and migration of an old tenant file that has an `[mcp]` table. Such a file blocks the whole migration today, because `mcp` is missing from `NO_PLACE` in `tenant/old.rs`.
+3. **The `airs` skeleton:** the command tree with "not available yet" for each area, hand-written commands inside an `Area`, and old wordings that were dropped and have no new form.
+4. **The service's own next offset.** In the AIRS management API, `next_offset: 0` means the end. Correct the `customer_apps` sketch, which gets this wrong.
+5. **`airs workspaces`**, the first real area.
+6. **`--workspace` by name or ID**, and `airs gateway workspaces` (read only).
+7. **Parent items:** the shared parent flag, lists that belong to one item, and a way to switch off `get`, `export` and `import` for a resource.
+
+Build 6 and 7 with a real command that uses them, or with `resource-probe`, not on speculation.
+
+## 9. Risks
+
+| Risk | What to do |
+|---|---|
+| The API behaves differently from what the SDK and vendor files say. The area files were written by reading only. | Each area file lists its unknowns. Take the safe reading, say so in DESIGN, and settle it with a live check under D5. |
+| The `apps` host may not serve red team. The recorded live runs used `sase` and ended in HTTP 403. | Build only issue 1 of `redteam.md` first. Then ask under D5 to run `scm airs redteam channels list --limit 1` and `scm airs redteam categories list`, and settle the host before the rest of milestone D. |
+| The SDK cannot read what AgentGuard sends: `null` where it wants text. | Needs a fix and a release of scm-sdk-rs (D10) before supply chain scans. |
+| The shared implementation grows an option for each odd API. | Two resources need it, or it stays in the domain's own code. |
+| A new secret field is missed. | Declare each one from section 4 of its area file, and test each. The guess from the name misses `auth_code` and signed URLs. |
+
+SDK gaps found so far, for D10: scope updates drop fields that the SDK does not know; the AgentGuard `null`; no paging for gateway providers, guardrails, API keys and MCP capabilities; access policies refuse OAuth.
