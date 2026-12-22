@@ -38,7 +38,7 @@ const NOTE: &str = "The verdict is `action`: `allow` or `block`. For both, the e
                     not repeat a scan. If the answer is lost, nobody knows whether it was done.";
 
 /// Fields that have what was scanned or who wrote it. The answer has the masked texts in `data`.
-const PRIVATE: &[&str] = &[
+pub(super) const PRIVATE: &[&str] = &[
     "code_prompt",
     "code_response",
     "contents",
@@ -147,7 +147,6 @@ pub(super) fn is_blocked(
     profile: &str,
     session_id: Option<&str>,
 ) -> Result<bool, Error> {
-    let is_category = |name: &str| answer.category.trim().eq_ignore_ascii_case(name);
     // The service need not say what it was asked about, but it must not say something else.
     let is_other = |own: &Optional<String>, asked: &str, form: IdForm| match own {
         Optional::Value(own) => !form.is_same(own, asked),
@@ -158,13 +157,34 @@ pub(super) fn is_blocked(
     } else {
         is_other(&answer.profile_name, profile, IdForm::Any)
     };
-    let is_other_session =
-        session_id.is_some_and(|asked| is_other(&answer.session_id, asked, IdForm::Any));
-    let is_blocked = match answer.action.as_str() {
-        "allow" => Some(false),
-        "block" => Some(true),
-        _ => None,
-    };
+    let mut problems = problems(answer);
+    if is_other_profile {
+        problems.push("the answer is about another profile");
+    }
+    if session_id.is_some_and(|asked| is_other(&answer.session_id, asked, IdForm::Any)) {
+        problems.push("the answer is about another session");
+    }
+    if problems.is_empty() {
+        return Ok(answer.action == BLOCK);
+    }
+    let mut message = format!(
+        "the scan has no clear verdict, so do not take it as allowed: {}",
+        problems.join(", ")
+    );
+    // Another text could be anything.
+    if IdForm::Uuid.fits(&answer.scan_id) {
+        message.push_str(&format!("; the ID of the scan is {}", answer.scan_id));
+    }
+    Err(Error::Operational(message))
+}
+
+/// The two actions that `scm` knows.
+pub(super) const ALLOW: &str = "allow";
+pub(super) const BLOCK: &str = "block";
+
+/// Why the verdict is not clear. If there is no reason, the action is [`ALLOW`] or [`BLOCK`].
+pub(super) fn problems(answer: &ScanResponse) -> Vec<&'static str> {
+    let is_category = |name: &str| answer.category.trim().eq_ignore_ascii_case(name);
     let problems = [
         (answer.error || is_category("error"), "a check had an error"),
         (
@@ -175,49 +195,34 @@ pub(super) fn is_blocked(
             !answer.errors.is_empty(),
             "a part of the checks did not finish",
         ),
-        (is_other_profile, "the answer is about another profile"),
-        (is_other_session, "the answer is about another session"),
         (
-            is_blocked.is_none(),
+            ![ALLOW, BLOCK].contains(&answer.action.as_str()),
             "it has an action that scm does not know",
         ),
     ];
-    let problems: Vec<_> = problems
-        .iter()
-        .filter(|(is_so, _)| *is_so)
-        .map(|(_, what)| *what)
-        .collect();
-    match is_blocked {
-        Some(is_blocked) if problems.is_empty() => Ok(is_blocked),
-        _ => {
-            let mut message = format!(
-                "the scan has no clear verdict, so do not take it as allowed: {}",
-                problems.join(", ")
-            );
-            // Another text could be anything.
-            if IdForm::Uuid.fits(&answer.scan_id) {
-                message.push_str(&format!("; the ID of the scan is {}", answer.scan_id));
-            }
-            Err(Error::Operational(message))
-        }
-    }
+    let problems = problems.iter().filter(|(is_so, _)| *is_so);
+    problems.map(|(_, what)| *what).collect()
 }
 
 pub(super) fn failed(program: Program, error: &scm_sdk::Error) -> Error {
-    let mut message = String::from("the scan failed: ");
-    match (error.kind(), error.status()) {
-        // The scanner answers with 403 to a key that it does not know.
-        (ErrorKind::Http, Some(status @ (401 | 403))) => message.push_str(&format!(
-            "the scanner did not accept the scanner API key or token of the tenant (HTTP {status}); \
-             `{}` changes them",
-            program.spell("tenant update")
-        )),
-        _ => message.push_str(&explain(error)),
-    }
+    let mut message = format!("the scan failed: {}", explain_scanner(program, error));
     if error.remote_outcome() == RemoteOutcome::Unknown {
         message.push_str("; nobody knows whether it was scanned, and scm does not repeat it");
     }
     Error::Operational(message)
+}
+
+/// As [`explain`], for a request to the scanner.
+pub(super) fn explain_scanner(program: Program, error: &scm_sdk::Error) -> String {
+    match (error.kind(), error.status()) {
+        // The scanner answers with 403 to a key that it does not know.
+        (ErrorKind::Http, Some(status @ (401 | 403))) => format!(
+            "the scanner did not accept the scanner API key or token of the tenant (HTTP {status}); \
+             `{}` changes them",
+            program.spell("tenant update")
+        ),
+        _ => explain(error),
+    }
 }
 
 /// The prompt and the response, of which there is at least one. What was typed is never repeated.

@@ -10,6 +10,7 @@ mod profile_prune;
 mod profile_revisions;
 mod profiles;
 mod scan;
+mod scan_lookup;
 mod sessions;
 mod topic_eval;
 mod topic_rows;
@@ -41,6 +42,7 @@ pub(super) fn area() -> Area {
         .resource(sessions::sessions())
         .resource(topics::topics())
         .hand_written(scan::command(), scan::scan)
+        .areas(scan_lookup::areas())
 }
 
 /// The clients of the management API, for a client of `Service::Apps`. Those that have a workspace send

@@ -44,6 +44,8 @@ Commands:
   sessions             Sessions in which prompts and responses were scanned
   topics               Custom topics
   scan                 Scan one prompt, response or both with a security profile
+  scan-results         Results of earlier scans
+  scan-reports         Reports on what the checks of earlier scans found
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1119,6 +1121,82 @@ The verdict is `action`: `allow` or `block`. For both, the exit code is 0, becau
 In a script, give the prompt with `--prompt-file -` and not as an argument: a prompt that starts with `-` would be read as a flag, such as `--help`, whose exit code is 0. A file is sent as it is, with its last line ending.
 
 The scanner needs an API key or token of its own, which `tenant update` saves. `scm` does not repeat a scan. If the answer is lost, nobody knows whether it was done.
+```
+
+## `scm airs runtime scan-results`
+
+```text
+Results of earlier scans
+
+Usage: scm airs runtime scan-results [OPTIONS] <COMMAND>
+
+Commands:
+  lookup  Show the results of scans, by the IDs of the scans
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime scan-results lookup`
+
+```text
+Show the results of scans, by the IDs of the scans
+
+Usage: scm airs runtime scan-results lookup [OPTIONS] --scan-id <ID>
+
+Options:
+      --scan-id <ID>     ID of a scan, which is a UUID; can be repeated
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Read `verdict`: it is `allow` or `block` only if the scan is complete and the scanner clearly said so. For anything else, such as a scan that is not finished or a check that failed or timed out, it is `unclear`, and `unclear_because` says why: do not take it as allowed. The exit code is 0 for each of the three.
+
+One scan can have several results. If an ID has none, or a request fails, the command fails and shows nothing. Text that was scanned is hidden.
+```
+
+## `scm airs runtime scan-reports`
+
+```text
+Reports on what the checks of earlier scans found
+
+Usage: scm airs runtime scan-reports [OPTIONS] <COMMAND>
+
+Commands:
+  lookup  Show what each check found, by the IDs of the reports
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime scan-reports lookup`
+
+```text
+Show what each check found, by the IDs of the reports
+
+Usage: scm airs runtime scan-reports lookup [OPTIONS] --report-id <ID>
+
+Options:
+      --report-id <ID>   ID of a report, as a scan and its result show it; can be repeated
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A report says what each check found, and not whether the scan as a whole was allowed: `scan-results lookup` shows that.
+
+One ID can have several reports. If an ID has none, or a request fails, the command fails and shows nothing. Text that was scanned is hidden, also the snippets, code and web addresses in it.
 ```
 
 ## `scm airs gateway`

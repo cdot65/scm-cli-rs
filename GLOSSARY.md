@@ -70,6 +70,14 @@ _Avoid_: Conversation
 The prompt and the response of one scan, as the service has stored them. It is private.
 _Avoid_: Payload, scan content, message
 
+**Scan result**:
+What the scanner has for one request of an earlier scan, with its action. One scan can have several.
+_Avoid_: Scan log
+
+**Scan report**:
+What each check found in one request of an earlier scan. It does not say whether the scan was allowed.
+_Avoid_: Threat report, scan log
+
 **AIRS shortcut**:
 The `airs` command, which is the `airs` product domain entered directly, without naming the domain. It also reaches a few other parts of `scm` that AIRS users rely on, which still belong to `scm`.
 _Avoid_: AIRS CLI, legacy command, compatibility name

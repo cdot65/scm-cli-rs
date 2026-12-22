@@ -324,6 +324,14 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs runtime sessions content`"],
         ),
         (
+            &["runtime", "scan-logs", "results", "--scan-id", "x"],
+            &["`scm airs runtime scan-results lookup`"],
+        ),
+        (
+            &["airs", "runtime", "scan-logs", "reports", "--help"],
+            &["`scm airs runtime scan-reports lookup`"],
+        ),
+        (
             &["runtime", "scan", "--profile", "x", "--response=y", "z"],
             &["`scm airs runtime scan --response-file`"],
         ),

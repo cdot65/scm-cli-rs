@@ -195,6 +195,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs runtime topics sample` | None: the help of `scm airs runtime topics eval` has an example |
 | `airs runtime scan --response <text>` | `scm airs runtime scan --response-file <path>` |
 | `airs runtime scan --scanner` / `--record-history` | None: a registered tenant has one scanner, and `scm` does not include the MCP service |
+| `airs runtime scan-logs results` / `reports` | `scm airs runtime scan-results lookup` / `scan-reports lookup` |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
@@ -310,7 +311,7 @@ The endpoints are what an SDK client needs, one for each host. Each service adds
 - Writers wait for the lock for up to 10 seconds. It is never held during a prompt. Reading takes no lock and creates nothing, so it works on a read-only disk.
 - `add` writes the tenant before the selection, and `remove` clears the selection before the tenant. A crash in between leaves a registered tenant that is not selected, never a selection that a later tenant of the same name would take over.
 
-The **optional credentials** are for two services that do not accept the OAuth client ([ADR 0007](adr/0007-a-registered-tenant-can-hold-more-credentials.md)). `scm airs runtime scan` and `topics eval` use those of the scanner. No command uses the inference key or its endpoint yet.
+The **optional credentials** are for two services that do not accept the OAuth client ([ADR 0007](adr/0007-a-registered-tenant-can-hold-more-credentials.md)). `scan`, `scan-results`, `scan-reports` and `topics eval` of `scm airs runtime` use those of the scanner. No command uses the inference key or its endpoint yet.
 
 - Each of these five settings that is not set is a comment with a placeholder. Without its `#`, such a line sets what it names and nothing else, whatever else the file has. So `scm` writes the credentials with their full names above `[endpoints]`, and always writes the `[endpoints]` line. A file may also have them in tables, `[scanner]` and `[inference]`.
 - A value that starts with `<` is refused as a placeholder, and so is a credential that ends with `>`. The error names the setting. If a credential only has its brackets left on, what is between them is hidden too, unless it is only a part of such a name, as in `<api_key>`.
@@ -407,7 +408,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### Runtime security
 
-`scm airs runtime` has only `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions` and the action `scan` so far. All but `scan` call the management API, `/aisec` on the `apps` endpoint. `topics eval` calls both services.
+`scm airs runtime` has only `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, the action `scan`, `scan-results` and `scan-reports` so far. All but the last three call the management API, `/aisec` on the `apps` endpoint. `topics eval` calls both services.
 
 - **Workspaces:** the service has security profiles, topics, API keys, customer apps and exception patterns in a workspace, and takes its ID in the header `x-workspace-id`. Nobody knows yet whether that is the UUID, the slug or both, so there is no `--workspace`, and every request about them names `workspace_default`. Deployment profiles, applications and sessions belong to the tenant, and their requests name no workspace.
 - **`profiles` are the security profiles.** They have `list`, `get`, `create`, `update`, `delete`, `export` and `import`, and `revisions` and `prune` for old revisions. Every change makes a new revision with an ID of its own, and the older ones stay. Every other command shows only the latest of each.
@@ -471,6 +472,17 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **`--profile`** with the form of a UUID is sent as an ID, anything else as a name. `scm` does not look it up, because that would need the OAuth client. Help recommends the name, because the ID changes with every change of the profile.
 - **What was scanned is private.** The answer can have it with marks over what was found (`prompt_masked_data`, `response_masked_data`). `scm` shows `[hidden]` in its place, and in fields that are named after such a text, and says so in a status message. No flag shows it.
 - HTTP 401 and 403 both mean here that the scanner did not accept its key or token. The published API answers with 403 to an unknown key.
+
+#### Results and reports of earlier scans
+
+`scm airs runtime scan-results lookup --scan-id <id>` shows the results of scans, and `scan-reports lookup --report-id <id>` what each check found. Both flags can be repeated. They ask the scanner, with its credentials alone, as `scan` does. They only read, so a request is tried again as any other read is.
+
+- **All or nothing.** The scanner takes at most 5 IDs in a request, so `scm` asks for more in groups, one after the other. If a request fails, or an ID has no row, the command exits 1 and shows nothing. The error names each ID without a row. A row that the SDK cannot read, such as one with an empty `result`, fails its request too. A report ID that does not have the form of one is named by its place, because it may be something else that was pasted.
+- **Rows are matched by their IDs,** never by their position. They are shown in the order of the flags, and those of one ID in the order of the scanner, each with the number of its request (`req_id`). An ID that is given twice is asked for once. A row about an ID that its request did not have is an error. So is one without an ID, and a result whose two scan IDs differ. An empty scan ID inside the result counts as missing, because the row around it still names the scan.
+- **Every result has a `verdict`,** which `scm` adds: `allow` or `block` if the status is `complete` or `completed` and the verdict is clear by the rules for `scan`, and otherwise `unclear`. `unclear_because` then says why. In an unclear result the action and the category are `[unclear]`, in JSON too, so that nobody reads an `allow` there. Only `block` and `malicious` stay, because it is still true that something was found. A status message counts the unclear ones.
+- **The exit code is 0 whatever the verdicts are,** because the look-up worked. An unclear result is data here, and not an error as in `scan`: somebody who looks up a scan wants to know that it is not finished or that a check failed.
+- **A report has no verdict of its own.** `pretty` and `table` have a row for each detection, and one row with `-` for a report without any. The action of a detection is `allow` or `block`; `scm` shows any other as `[unclear]`, in JSON too. An action inside the details of a detection, which only JSON has, stays as the scanner sent it.
+- **What was scanned is private.** `[hidden]` stands for the masked texts, and in reports also for snippets, code, web addresses and explanations. A status message says so. No flag shows them.
 
 #### How well a topic works
 
@@ -555,7 +567,7 @@ JSON output stays valid, because values are redacted before they are written as 
 
 What people wrote and who they are is not a secret, so `scm` cannot hide it everywhere as it hides those. But it must be treated with care: the prompts and responses of scans, and the user ID and IP address in them.
 
-- It is shown only if a flag of that command asks for it. Otherwise the command says that there is some, also in JSON. `scan` has no such flag.
+- It is shown only if a flag of that command asks for it. Otherwise the command says that there is some, also in JSON. `scan`, `scan-results` and `scan-reports` have no such flag.
 - It is never in an error, a status message or a debug trace.
 - A file for it is new and has mode `0600`. It has the texts as they are, with everything in them that a terminal must not get, and also a secret that `scm` would hide in output.
 

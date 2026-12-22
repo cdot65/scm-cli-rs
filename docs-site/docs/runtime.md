@@ -1,13 +1,13 @@
 ---
 title: Runtime security
-description: How to manage security profiles, custom topics, API keys and customer apps of Prisma AIRS, scan a prompt or a response, see what applications used and what was scanned in a session, look at deployment profiles and create exception patterns.
+description: How to manage security profiles, custom topics, API keys and customer apps of Prisma AIRS, scan a prompt or a response, look up earlier scans, see what applications used and what was scanned in a session, look at deployment profiles and create exception patterns.
 ---
 
 # Runtime security
 
 `scm airs runtime` manages the runtime security of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security profiles, custom topics, API keys, customer apps, applications, sessions, deployment profiles, exception patterns and scans of one prompt or response work yet. A command that puts a topic in a profile, scans of many prompts and a command that shows an earlier scan are planned: until then, any other command of `scm airs runtime` is unknown.
+Only security profiles, custom topics, API keys, customer apps, applications, sessions, deployment profiles, exception patterns, scans of one prompt or response, and their results and reports work yet. A command that puts a topic in a profile, scans of many prompts and a search for earlier scans are planned: until then, any other command of `scm airs runtime` is unknown.
 
 ## Security profiles
 
@@ -339,6 +339,38 @@ fi
 - The answer can have the prompt or the response, with marks over what was found. They may be private, so `scm` shows `[hidden]` instead. They are also in no error, status message or debug trace.
 - A scan does not sign in to the tenant, so it works without the token endpoint.
 - The default scanner is in the US. `scm tenant update <tenant> --scanner-endpoint <url>` names another.
+
+## Look up earlier scans
+
+If you have the ID of a scan or of its report, the scanner can show what it found. `scan` shows both IDs, and `sessions get` shows the scan IDs of a session.
+
+```sh
+scm airs runtime scan-results lookup --scan-id <scan ID>
+scm airs runtime scan-results lookup --scan-id <scan ID> --scan-id <another scan ID> --output json
+scm airs runtime scan-reports lookup --report-id <report ID>
+```
+
+- **`scan-results`** has the verdict of each scan, and **`scan-reports`** what each check found. A report does not say whether the scan was allowed.
+- **You get everything or nothing.** If an ID has no result, the command names it, shows nothing and exits with 1. Leave that ID out to see the others. The same goes for a request that fails: `scm` asks for 5 IDs at a time.
+- One scan can have several results. `Request`, or `req_id` in JSON, tells them apart. An ID that you give twice is shown once.
+- They need the [API key or token of the scanner](tenants.md#settings-for-scanning-and-inference), as `scan` does.
+- Text that was scanned is `[hidden]`, because it may be private. In a report that includes snippets, code, web addresses and explanations. [`sessions content`](#content) can show the prompt and the response of a scan.
+
+### Read the verdict
+
+| `verdict` | What it means |
+|---|---|
+| `allow` | The scan is complete, and the profile allows what was scanned |
+| `block` | The scan is complete, and the profile blocks it |
+| `unclear` | Nobody knows. The scan is not finished or failed, a check had an error or timed out, or the action is one that `scm` does not know. `unclear_because` says which |
+
+:::warning[Unclear is not allowed]
+
+The exit code is 0 for all three, because the look-up worked. A script has to read `verdict` from `--output json` for every result, and go on only if each is `allow`.
+
+:::
+
+In an unclear result, the action and the category of the scanner are `[unclear]` too, unless they say `block` or `malicious`. In a report, the action of a detection is `[unclear]` if it is not `allow` or `block`, and a `-` means that the scanner sent none. The details of a detection, which only `--output json` shows, keep the scanner's own words, also for an action.
 
 ## Deployment profiles
 

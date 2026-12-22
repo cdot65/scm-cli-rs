@@ -29,9 +29,9 @@ const PROFILE_ID: &str = "b81d6e3a-0c4f-4f52-8d97-2a1f3e5c7b60";
 
 pub(super) const BOTH: &str = "scanner.api_key = \"made-up-scan-key\"\nscanner.api_token = \"made-up-scan-token\"\n\
                     inference.api_key = \"made-up-infer-key\"\n";
-const ONLY_KEY: &str =
+pub(super) const ONLY_KEY: &str =
     "scanner.api_key = \"made-up-scan-key\"\ninference.api_key = \"made-up-infer-key\"\n";
-const ONLY_TOKEN: &str =
+pub(super) const ONLY_TOKEN: &str =
     "scanner.api_token = \"made-up-scan-token\"\ninference.api_key = \"made-up-infer-key\"\n";
 
 /// Two servers: the scanner, and one that stands for every other host of the tenant.

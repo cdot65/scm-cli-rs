@@ -136,6 +136,8 @@ pub const REGISTERED: Registry = Registry {
         ("transaction", Item::Required),
         ("content", Item::No),
         ("chart", Item::No),
+        // Takes the IDs of several things, each with a flag, and shows what the service has for them.
+        ("lookup", Item::No),
     ],
     tasks: &[
         "doctor",
