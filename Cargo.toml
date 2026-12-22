@@ -1,0 +1,23 @@
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "Apache-2.0"
+repository = "https://git.cdot.io/cdot.io/scm-cli-rs"
+authors = ["Calvin Remsburg"]
+publish = false
+
+[workspace.dependencies]
+# Exact pin (docs/DESIGN.md section 8). Each domain turns on only the SDK features it calls.
+scm-sdk = { version = "=0.10.0", default-features = false }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"

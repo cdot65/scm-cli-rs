@@ -1,0 +1,20 @@
+[package]
+name = "scm-cli"
+description = "One command line for everything managed through Strata Cloud Manager"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "scm"
+path = "src/main.rs"
+
+[dependencies]
+scm-sdk.workspace = true
+
+[lints]
+workspace = true

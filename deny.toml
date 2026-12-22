@@ -1,0 +1,27 @@
+# Dependency policy, checked by `cargo deny --locked --all-features check`.
+
+[graph]
+all-features = true
+
+[advisories]
+# Vulnerabilities, unsound crates and unmaintained crates anywhere in the graph fail the check.
+unmaintained = "all"
+unsound = "all"
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Only the licences the graph uses today. Adding one is a reviewed decision.
+allow = ["Apache-2.0", "BSD-3-Clause", "MIT", "Unicode-3.0"]
+confidence-threshold = 0.95
+unused-allowed-license = "deny"
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

@@ -1,0 +1,71 @@
+# Working on scm-cli-rs
+
+`scm` is one command line for everything managed through Strata Cloud Manager, built on [scm-sdk-rs](https://git.cdot.io/cdot.io/scm-sdk-rs).
+
+Read before changing anything:
+
+- [docs/DESIGN.md](docs/DESIGN.md): what the CLI does. Change it in the same pull request as the behaviour.
+- [GLOSSARY.md](GLOSSARY.md): the project's words. Use them in code, help text, docs and issues, and avoid the ones it lists as avoided.
+- [docs/adr/](docs/adr/): decisions that are hard to reverse. Raise a conflict with one instead of working around it.
+
+## Clean room
+
+No code, tests, CI or docs come from prisma-airs-cli ([ADR 0004](docs/adr/0004-clean-room-rebuild.md)). You may read it to learn how an API behaves, then write your own version against `scm-sdk`.
+
+## Invariants
+
+These are the requirements in DESIGN section 7. Every change keeps them.
+
+- Secrets never appear on the command line, in output, in debug traces or in error messages. Take them through `*-stdin`, `*-file` or `--file -`.
+- Redact sensitive values, and never print an API model with debug formatting (`{:?}`).
+- Deletes and other destructive changes prompt unless `--force` is given. `--dry-run` changes nothing.
+- When unsure, fail rather than guess.
+- Exit codes: `0` ok, `1` operational error, `2` usage error, `130` for SIGINT and `143` for SIGTERM.
+- Standard output carries data only. Status and errors go to standard error.
+- Tests never contact a host other than the local machine.
+- No `unsafe`, and no `unwrap()` or `expect()` outside tests.
+- The `scm-cli` agent skill keeps `SKILL.md` to 100 lines or fewer and never suggests IAM role names.
+
+## Making a change
+
+1. Write a failing test, then the code. Test what a user sees by running the built binary, as `crates/scm-cli/tests/version.rs` does.
+2. Update the docs in the same change.
+3. Run the required checks.
+
+`scm-sdk` is pinned to an exact version in the root `Cargo.toml`, with default features off. Turn on an SDK feature only in the change that first calls it. Commit `Cargo.lock`.
+
+In test code, Clippy allows `unwrap()` and `expect()` only inside `#[test]` functions and `#[cfg(test)]` modules. Helper functions in `tests/` return a `Result` instead.
+
+## Required checks
+
+CI ([.forgejo/workflows/ci.yml](.forgejo/workflows/ci.yml)) runs these on every pull request and on every push to `main`:
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+cargo +1.89.0 check --workspace --all-targets --locked
+cargo deny --locked --all-features check
+cargo build --release --locked --package scm-cli --target x86_64-unknown-linux-musl
+scripts/ci/check-static-binary.sh target/x86_64-unknown-linux-musl/release/scm
+```
+
+CI uses Rust 1.99.0 and cargo-deny 0.22.3. The minimum supported Rust version is 1.89, the same as the SDK's.
+
+- Actions are pinned to commit SHAs, and downloads to versions and checksums. Workflows get no secrets.
+- `main` is to require the `linux` and `musl` jobs by name, so rename one only together with the branch protection rule.
+- A new licence or an ignored advisory in `deny.toml` needs a reason in the pull request.
+
+## Issues, branches and commits
+
+Issues and pull requests live in Forgejo at [cdot.io/scm-cli-rs](https://git.cdot.io/cdot.io/scm-cli-rs). Use `tea`, not `gh`:
+
+```sh
+tea issues list --repo cdot.io/scm-cli-rs
+tea api repos/cdot.io/scm-cli-rs/issues/<number>
+```
+
+- Work on a branch and merge through a pull request. Never commit to `main`.
+- Name the issue in the pull request.
+- Use Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`, `build:`, `test:`, `chore:`), one logical change per commit, with no AI co-author trailer.
+- Never commit credentials, tenant files or real tenant data.

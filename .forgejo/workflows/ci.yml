@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+  RUST_VERSION: "1.99.0"
+  MSRV: "1.89.0"
+
+# `main` is to require these jobs by name, so rename one only together with the branch protection rule.
+jobs:
+  linux:
+    name: linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: https://github.com/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Install system packages
+        run: scripts/ci/install-packages.sh ca-certificates curl gcc git libc6-dev
+      - name: Install Rust
+        run: scripts/ci/install-rust.sh "$RUST_VERSION" --component rustfmt,clippy
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Run tests
+        run: cargo test --workspace --locked
+      - name: Check the minimum supported Rust version
+        run: |
+          rustup toolchain install "$MSRV" --profile minimal
+          cargo "+$MSRV" check --workspace --all-targets --locked
+      - name: Install cargo-deny
+        run: scripts/ci/install-cargo-deny.sh
+      - name: Check dependency licences, advisories, bans and sources
+        run: cargo deny --locked --all-features check
+
+  musl:
+    name: musl
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TARGET: x86_64-unknown-linux-musl
+      CC_x86_64_unknown_linux_musl: musl-gcc
+    steps:
+      - name: Check out source
+        uses: https://github.com/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Install system packages
+        run: scripts/ci/install-packages.sh binutils ca-certificates curl gcc libc6-dev musl-tools
+      - name: Install Rust
+        run: scripts/ci/install-rust.sh "$RUST_VERSION" --target "$TARGET"
+      - name: Build the static release binary
+        run: cargo build --release --locked --package scm-cli --target "$TARGET"
+      - name: Check the binary
+        run: scripts/ci/check-static-binary.sh "target/$TARGET/release/scm"
