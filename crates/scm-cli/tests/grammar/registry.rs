@@ -138,6 +138,8 @@ pub const REGISTERED: Registry = Registry {
         ("chart", Item::No),
         // Takes the IDs of several things, each with a flag, and shows what the service has for them.
         ("lookup", Item::No),
+        // Looks for scans in all sessions and joins them with what the scanner has. No API lists scan results.
+        ("search", Item::No),
     ],
     tasks: &[
         "doctor",

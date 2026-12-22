@@ -13,7 +13,7 @@ use scm_sdk::airs::management::{
     DashboardClient, DashboardScanContentQuery, DashboardSessionQuery,
     DashboardSessionTransactionQuery, DashboardSessionsOverviewQuery, DashboardTimeRangeQuery,
 };
-use scm_sdk::{Error as SdkError, ErrorKind};
+use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::{Map, Value, json};
 
 use super::applications::{VIOLATIONS, applications, json as to_json, typed_window, window};
@@ -22,7 +22,9 @@ use crate::cli::Globals;
 use crate::error::Error;
 use crate::flags;
 use crate::output::{Column, Format, Output};
-use crate::resource::{Field, IdForm, Identity, Names, NewFile, Resource, hide_suspects, read_all};
+use crate::resource::{
+    Field, IdForm, Identity, More, Names, NewFile, Resource, hide_suspects, read_while,
+};
 use crate::shortcut::Program;
 use crate::tenant::Service;
 use crate::terminal;
@@ -56,6 +58,12 @@ const WHAT: &[&str] = &["prompt", "response", "scan_contents"];
 
 const PRIVATE: &str = "[hidden]";
 
+/// The most items that `scm` asks for in one page.
+const PAGE: u32 = 100;
+
+/// What tells sessions with the same ID apart.
+const APPLICATION: &[&str] = &["/application_id", "/application_name"];
+
 pub(super) fn sessions() -> Resource<DashboardClient> {
     Resource::new(
         Names {
@@ -63,8 +71,7 @@ pub(super) fn sessions() -> Resource<DashboardClient> {
             one: "session",
             about: "Sessions in which prompts and responses were scanned",
         },
-        Identity::id(IdForm::Any, "/session_id")
-            .told_apart_by(&["/application_id", "/application_name"]),
+        Identity::id(IdForm::Any, "/session_id").told_apart_by(APPLICATION),
         Service::Apps,
         |client| Ok(connect(client)?.dashboard()),
     )
@@ -83,20 +90,8 @@ pub(super) fn sessions() -> Resource<DashboardClient> {
     ])
     .days(flags::any_days("1"))
     .finds_only("those of the last 60 days")
-    .list_by_offset(100, async |client, query, offset| {
-        let mut page = DashboardSessionsOverviewQuery::default();
-        (page.time_interval, page.time_unit) = window(query.days().unwrap_or(LONGEST));
-        (page.limit, page.offset) = (Some(query.size.into()), Some(offset));
-        let answer = client.sessions_overview(&page, None).await?;
-        let total = answer.pagination.total_items.into_option();
-        let more = goes_on(total, offset, answer.items.len())?;
-        let rows = answer.items.into_iter().map(|row| {
-            let mut row = serde_json::to_value(row)?;
-            hide(&mut row, &[WHO, WHAT]);
-            serde_json::from_value::<DashboardSessionOverviewItem>(row)
-        });
-        let rows = rows.collect::<Result<Vec<_>, _>>();
-        Ok((rows.map_err(|_| SdkError::new(ErrorKind::Decode))?, more))
+    .list_by_offset(PAGE, async |client, query, offset| {
+        page(&client, query.days().unwrap_or(LONGEST), query.size, offset).await
     })
     // The service wants the ID of the session, the ID and the name of the application and a window.
     .without_get()
@@ -138,6 +133,91 @@ pub(super) fn sessions() -> Resource<DashboardClient> {
             .arg(flags::any_days("1")),
         chart,
     )
+}
+
+/// One page of the sessions of the last `days`, without what is private.
+async fn page(
+    client: &DashboardClient,
+    days: u32,
+    size: u32,
+    offset: u64,
+) -> SdkResult<(Vec<DashboardSessionOverviewItem>, More)> {
+    let mut page = DashboardSessionsOverviewQuery::default();
+    (page.time_interval, page.time_unit) = window(days);
+    (page.limit, page.offset) = (Some(size.into()), Some(offset));
+    let answer = client.sessions_overview(&page, None).await?;
+    let total = answer.pagination.total_items.into_option();
+    let more = goes_on(total, offset, answer.items.len())?;
+    let rows = answer.items.into_iter().map(|row| {
+        let mut row = serde_json::to_value(row)?;
+        hide(&mut row, &[WHO, WHAT]);
+        serde_json::from_value::<DashboardSessionOverviewItem>(row)
+    });
+    let rows = rows.collect::<Result<Vec<_>, _>>();
+    Ok((rows.map_err(|_| SdkError::new(ErrorKind::Decode))?, more))
+}
+
+/// Gives `work` the sessions of the last `days`, as [`read_while`] does.
+pub(super) async fn read_sessions(
+    client: &DashboardClient,
+    days: u32,
+    work: impl AsyncFnMut(&[Value]) -> Result<bool, Error>,
+) -> Result<bool, Error> {
+    let call =
+        async move |client: DashboardClient, size, offset| page(&client, days, size, offset).await;
+    let client = client.clone();
+    read_while(client, PAGE, "/session_id", APPLICATION, call, work).await
+}
+
+/// Gives `work` the scans of one session, as [`read_while`] does, and also returns what the service says about
+/// the session itself. Nothing in either is hidden. It fails if an answer is about another session.
+pub(super) async fn read_scans(
+    client: DashboardClient,
+    query: DashboardSessionQuery,
+    mut work: impl AsyncFnMut(&[Value]) -> Result<bool, Error>,
+) -> Result<(Value, bool), Error> {
+    let asked = [
+        ("/id", query.session_id.clone().into()),
+        ("/application/id", query.app_id.clone().into()),
+        ("/application/name", query.app_name.clone().into()),
+    ];
+    let of_scan = [
+        ("/session_id", query.session_id.clone().into()),
+        ("/application_id", query.app_id.clone().into()),
+    ];
+    // What the last page says about the session itself.
+    let page = Rc::new(RefCell::new(None));
+    let seen = Rc::clone(&page);
+    let mut session = Value::Null;
+    let is_cut = read_while(
+        client,
+        PAGE,
+        "/scan_id",
+        &["/scan_sub_req_id"],
+        async move |client: DashboardClient, size, offset| {
+            let mut query = query.clone();
+            (query.limit, query.offset) = (Some(size.into()), Some(offset));
+            let mut answer = client.session(&query, None).await?;
+            let scans = std::mem::take(&mut answer.session_actions);
+            let total = answer.pagination.total_items.clone().into_option();
+            let more = goes_on(total, offset, scans.len())?;
+            seen.replace(Some(answer));
+            Ok((scans, more))
+        },
+        async |scans: &[Value]| {
+            let own = to_json(page.take())?;
+            refuse_another(&own, "session", &asked)?;
+            for scan in scans {
+                refuse_another(scan, "session", &of_scan)?;
+            }
+            if session.is_null() {
+                session = own;
+            }
+            work(scans).await
+        },
+    )
+    .await?;
+    Ok((session, is_cut))
 }
 
 fn app_id() -> Arg {
@@ -194,7 +274,11 @@ fn on_session<T>(
     }
 }
 
-fn ask_about(session: &Value, app: &Value, name: &Value) -> Result<DashboardSessionQuery, Error> {
+pub(super) fn ask_about(
+    session: &Value,
+    app: &Value,
+    name: &Value,
+) -> Result<DashboardSessionQuery, Error> {
     let text = |value: &Value| {
         let text = value.as_str().filter(|text| !text.trim().is_empty());
         text.map(str::to_owned)
@@ -277,43 +361,12 @@ pub(super) fn hide(value: &mut Value, names: &[&[&str]]) -> bool {
 fn get(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     let mut answer = on_session(program, matches, async |client, mut query| {
         (query.time_interval, query.time_unit) = typed_window(matches);
-        let asked = [
-            ("/id", query.session_id.clone().into()),
-            ("/application/id", query.app_id.clone().into()),
-            ("/application/name", query.app_name.clone().into()),
-        ];
-        // What each page says about the session itself.
-        let pages = Rc::new(RefCell::new(Vec::new()));
-        let seen = Rc::clone(&pages);
-        let of_scan = [
-            ("/session_id", query.session_id.clone().into()),
-            ("/application_id", query.app_id.clone().into()),
-        ];
-        let scans = read_all(
-            client,
-            100,
-            "/scan_id",
-            &["/scan_sub_req_id"],
-            async move |client, size, offset| {
-                let mut query = query.clone();
-                (query.limit, query.offset) = (Some(size.into()), Some(offset));
-                let mut answer = client.session(&query, None).await?;
-                let scans = std::mem::take(&mut answer.session_actions);
-                let total = answer.pagination.total_items.clone().into_option();
-                let more = goes_on(total, offset, scans.len())?;
-                seen.borrow_mut().push(answer);
-                Ok((scans, more))
-            },
-        )
-        .await?;
-        let mut session = Value::Null;
-        for page in pages.take().into_iter().rev() {
-            session = to_json(page)?;
-            refuse_another(&session, "session", &asked)?;
-        }
-        for scan in &scans {
-            refuse_another(scan, "session", &of_scan)?;
-        }
+        let mut scans = Vec::new();
+        let keep = async |page: &[Value]| {
+            scans.extend_from_slice(page);
+            Ok(false)
+        };
+        let (mut session, _) = read_scans(client, query, keep).await?;
         session["session_actions"] = scans.into();
         if let Some(fields) = session.as_object_mut() {
             // It was that of the first page.

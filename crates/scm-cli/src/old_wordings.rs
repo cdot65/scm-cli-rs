@@ -98,6 +98,10 @@ const MOVED: &[Moved] = &[
         new: &["airs runtime sessions content"],
     },
     Moved {
+        old: &["runtime", "scan-logs", "query"],
+        new: &["airs runtime scan-results search"],
+    },
+    Moved {
         old: &["runtime", "scan-logs", "results"],
         new: &["airs runtime scan-results lookup"],
     },

@@ -100,6 +100,18 @@ pub(super) async fn read(
     key: Option<Key>,
     want: Want<'_>,
 ) -> Result<Listed, Error> {
+    read_while(paging, call, key, want, async |_| Ok(false)).await
+}
+
+/// The same for a reader that finds out on the way how much it needs. It gets the new items of each page before
+/// the next one is asked for, and returns whether it has enough, which ends the list as the limit does.
+pub(super) async fn read_while(
+    paging: Paging,
+    call: &dyn Fn(Query, Position) -> Answer<Page>,
+    key: Option<Key>,
+    want: Want<'_>,
+    mut work: impl AsyncFnMut(&[Value]) -> Result<bool, Error>,
+) -> Result<Listed, Error> {
     let mut listed = Listed {
         items: Vec::new(),
         cut_off: false,
@@ -171,6 +183,7 @@ pub(super) async fn read(
             ));
         }
         let received = page.items.len() as u64;
+        let before = listed.items.len();
         let mut fresh = 0;
         let mut without_id = Vec::new();
         let mut names_here = Vec::new();
@@ -212,6 +225,7 @@ pub(super) async fn read(
         }
         seen.extend(without_id);
         names.extend(names_here);
+        let has_enough = work(&listed.items[before..]).await? || listed.items.len() as u64 == limit;
         only_moved = received > 0 && fresh == 0;
         if only_moved && !matches!(paging, Paging::Offset { size: whole } if size < whole) {
             return Err(broken("sent the same page twice"));
@@ -248,7 +262,7 @@ pub(super) async fn read(
                 if ends && is_complete {
                     return Ok(listed);
                 }
-                if ends && (listed.items.len() as u64) < limit {
+                if ends && !has_enough {
                     return Err(Error::Operational(
                         "the service sent fewer different items than it announced, so an item may \
                          be missing; try again"
@@ -280,7 +294,7 @@ pub(super) async fn read(
                 }
             }
         };
-        if listed.items.len() as u64 == limit {
+        if has_enough {
             listed.cut_off = true;
             return Ok(listed);
         }

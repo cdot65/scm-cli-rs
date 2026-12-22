@@ -195,6 +195,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs runtime topics sample` | None: the help of `scm airs runtime topics eval` has an example |
 | `airs runtime scan --response <text>` | `scm airs runtime scan --response-file <path>` |
 | `airs runtime scan --scanner` / `--record-history` | None: a registered tenant has one scanner, and `scm` does not include the MCP service |
+| `airs runtime scan-logs query` | `scm airs runtime scan-results search` |
 | `airs runtime scan-logs results` / `reports` | `scm airs runtime scan-results lookup` / `scan-reports lookup` |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
@@ -408,7 +409,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### Runtime security
 
-`scm airs runtime` has only `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, the action `scan`, `scan-results` and `scan-reports` so far. All but the last three call the management API, `/aisec` on the `apps` endpoint. `topics eval` calls both services.
+`scm airs runtime` has only `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, the action `scan`, `scan-results` and `scan-reports` so far. All but the last three call the management API, `/aisec` on the `apps` endpoint. `topics eval` and `scan-results search` call both services.
 
 - **Workspaces:** the service has security profiles, topics, API keys, customer apps and exception patterns in a workspace, and takes its ID in the header `x-workspace-id`. Nobody knows yet whether that is the UUID, the slug or both, so there is no `--workspace`, and every request about them names `workspace_default`. Deployment profiles, applications and sessions belong to the tenant, and their requests name no workspace.
 - **`profiles` are the security profiles.** They have `list`, `get`, `create`, `update`, `delete`, `export` and `import`, and `revisions` and `prune` for old revisions. Every change makes a new revision with an ID of its own, and the older ones stay. Every other command shows only the latest of each.
@@ -483,6 +484,20 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **The exit code is 0 whatever the verdicts are,** because the look-up worked. An unclear result is data here, and not an error as in `scan`: somebody who looks up a scan wants to know that it is not finished or that a check failed.
 - **A report has no verdict of its own.** `pretty` and `table` have a row for each detection, and one row with `-` for a report without any. The action of a detection is `allow` or `block`; `scm` shows any other as `[unclear]`, in JSON too. An action inside the details of a detection, which only JSON has, stays as the scanner sent it.
 - **What was scanned is private.** `[hidden]` stands for the masked texts, and in reports also for snippets, code, web addresses and explanations. A status message says so. No flag shows them.
+
+#### Finding earlier scans
+
+`scm airs runtime scan-results search` finds the scans in the sessions of the last days, and shows the scanner's result of each. The dashboard knows which scans there were, and the scanner what came of them, so it needs both the OAuth client and a credential of the scanner. A tenant without the second is an error before any request; the first is a required setting of every registered tenant. Each host gets only its own.
+
+- **What it covers:** the scans that the dashboard lists in a session. `--days` is the window of the list of sessions and that of the scans in each, 1 day without the flag. The same limits apply as for [`sessions`](#runtime-security): whether the service leaves out scans before the window has not been tried. There is an older call for scans, which can answer with nothing where there are some. `scm` does not use it.
+- **Rows** are those of `lookup`, with the same `verdict`, and `dashboard` beside them: the ID and the name of the application, the ID of the session and the start time. A scan that the dashboard lists more than once, such as for each sub-request, is asked for once and has what the first entry says. The order is that of the dashboard, which nobody promises to be the newest first, and the help says so.
+- **A scan without a result stays in the list,** as `unclear`, with the reason in `unclear_because`, and a status message counts them. In `lookup` that is an error, because somebody named the scan and expects its result. Here nobody did: the list says which scans there were, and an old one whose result is gone must neither hide the others nor be missing.
+- **`--action` goes by the `verdict`** and takes `allow`, `block` or `unclear`. The dashboard has only its own words for violations, which say nothing about the action. It leaves out results, not scans, and a status message counts them, says how many are `unclear` or without a result, and says if a scan that is shown has others. `--app-name` compares the exact name, as `--name` of a list does. Several applications can have it.
+- **`--limit` counts scans,** after both filters, so that no scan is cut in half: one with several results has a row for each. A status message says if the limit ended the search. Whether there is more is not looked up, and it says that too.
+- **Requests:** at least one for each session, and one for every five scans. `scm` asks for full pages and for no page that the limit does not need. With `--action` nobody knows how many scans it takes, so each session is read to its end, and the search goes on, five scans at a time, until there are enough or the window ends.
+- **A list that changes between two of its pages is an error,** as in every list, and on a busy tenant sessions come and go all the time. So nothing else is asked between the pages. `scm` first lists as many sessions as `--limit` counts scans, in full pages. If they do not have enough scans, it lists all sessions of the window, from the start, and goes on with those it has not read yet.
+- **All or nothing.** If a request to either service fails, or an answer does not add up as in `sessions get` or `lookup`, the command exits 1 and shows nothing. The error names the service. A session without the name of its application is such an error too, because the dashboard cannot be asked about it, and to pass over it could hide a blocked scan. The error names `--app-name`, which passes over the sessions of all other applications. A result that the SDK cannot read fails the search too.
+- **What was scanned is private,** as in `lookup`. Of a session, only the fields above are shown.
 
 #### How well a topic works
 

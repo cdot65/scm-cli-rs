@@ -1132,6 +1132,7 @@ Usage: scm airs runtime scan-results [OPTIONS] <COMMAND>
 
 Commands:
   lookup  Show the results of scans, by the IDs of the scans
+  search  Find scans in the sessions of the last days, and show their results
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1159,6 +1160,33 @@ Options:
 Read `verdict`: it is `allow` or `block` only if the scan is complete and the scanner clearly said so. For anything else, such as a scan that is not finished or a check that failed or timed out, it is `unclear`, and `unclear_because` says why: do not take it as allowed. The exit code is 0 for each of the three.
 
 One scan can have several results. If an ID has none, or a request fails, the command fails and shows nothing. Text that was scanned is hidden.
+```
+
+## `scm airs runtime scan-results search`
+
+```text
+Find scans in the sessions of the last days, and show their results
+
+Usage: scm airs runtime scan-results search [OPTIONS]
+
+Options:
+      --days <N>          Look back this many days, any whole number from 1 [default: 1]
+      --app-name <NAME>   Show only scans of applications with exactly this name
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --action <VERDICT>  Show only results with this verdict of the scanner [possible values: allow, block, unclear]
+      --quiet             Print only data and errors, not status messages
+      --debug             Write a redacted debug trace to a private file and print its path
+      --limit <N>         Show at most this many items in total [default: 100]
+      --tenant <NAME>     Use this registered tenant for this command
+  -h, --help              Print help
+
+It looks at the sessions that the dashboard lists for the last `--days`, and asks the scanner for the result of each scan in them. So it needs the client ID and secret of the tenant and also an API key or token of the scanner, which `tenant update` saves. A scan that the dashboard does not list in a session is not found.
+
+Read `verdict`, which is `allow`, `block` or `unclear`, as `lookup` shows it. If the scanner has no result for a scan, the scan is shown all the same, as `unclear`. `--action` goes by this verdict, and a message counts what it leaves out. The exit code is 0 for each of them.
+
+`--limit` counts scans, after `--action`. A scan can have several results. The order is that of the dashboard, which need not be the newest first. A message says if there may be more.
+
+Each session takes at least one request, and so do every five scans. `--action` may have to look at every scan of these days to find enough. If a request fails, the command fails and shows nothing. Text that was scanned is hidden.
 ```
 
 ## `scm airs runtime scan-reports`

@@ -62,7 +62,7 @@ DESIGN sections 3, 6 and 7 apply to every command. On top of them:
 2. **Never show a partial list as the whole.** A count that does not add up is an error. Telemetry groups are the one exception: they warn. If a service gives no count at all, say that the list may not be complete.
 3. **Say what a delete does.** Some only archive, bring back an earlier revision, or take other things with them. The question and the dry run say so.
 4. **Say what a request costs.** Model and red team scans use quota. Help says so.
-5. **An unclear scan is a failure.** A completed scan exits 0 with its verdict in the output, blocked or not. One that failed or has no clear verdict exits 1, with nothing on standard output. `--fail-on-block` makes a blocked one exit 1 too, with its verdict. `topics eval` scans many prompts, so it prints its report all the same, counts an unclear one as neither right nor wrong, and exits 1. A look-up of earlier scans shows an unclear one as `unclear`, never as allowed.
+5. **An unclear scan is a failure.** A completed scan exits 0 with its verdict in the output, blocked or not. One that failed or has no clear verdict exits 1, with nothing on standard output. `--fail-on-block` makes a blocked one exit 1 too, with its verdict. `topics eval` scans many prompts, so it prints its report all the same, counts an unclear one as neither right nor wrong, and exits 1. A look-up or a search of earlier scans shows an unclear one as `unclear`, never as allowed.
 6. **A lost answer is not a failure.** Scans and inference are not sent again. The error says that the outcome is unknown.
 7. **Keep credentials apart.** The scanner never receives the OAuth or inference secret, and the same for each other pair.
 

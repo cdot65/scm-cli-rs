@@ -1,13 +1,13 @@
 ---
 title: Runtime security
-description: How to manage security profiles, custom topics, API keys and customer apps of Prisma AIRS, scan a prompt or a response, look up earlier scans, see what applications used and what was scanned in a session, look at deployment profiles and create exception patterns.
+description: How to manage security profiles, custom topics, API keys and customer apps of Prisma AIRS, scan a prompt or a response, find earlier scans, see what applications used and what was scanned in a session, look at deployment profiles and create exception patterns.
 ---
 
 # Runtime security
 
 `scm airs runtime` manages the runtime security of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security profiles, custom topics, API keys, customer apps, applications, sessions, deployment profiles, exception patterns, scans of one prompt or response, and their results and reports work yet. A command that puts a topic in a profile, scans of many prompts and a search for earlier scans are planned: until then, any other command of `scm airs runtime` is unknown.
+Only security profiles, custom topics, API keys, customer apps, applications, sessions, deployment profiles, exception patterns, scans of one prompt or response, and their results and reports work yet. A command that puts a topic in a profile and scans of many prompts are planned: until then, any other command of `scm airs runtime` is unknown.
 
 ## Security profiles
 
@@ -342,7 +342,7 @@ fi
 
 ## Look up earlier scans
 
-If you have the ID of a scan or of its report, the scanner can show what it found. `scan` shows both IDs, and `sessions get` shows the scan IDs of a session.
+If you have the ID of a scan or of its report, the scanner can show what it found. `scan` shows both IDs, and `sessions get` shows the scan IDs of a session. Without an ID, [search for the scan](#search-for-scans).
 
 ```sh
 scm airs runtime scan-results lookup --scan-id <scan ID>
@@ -371,6 +371,28 @@ The exit code is 0 for all three, because the look-up worked. A script has to re
 :::
 
 In an unclear result, the action and the category of the scanner are `[unclear]` too, unless they say `block` or `malicious`. In a report, the action of a detection is `[unclear]` if it is not `allow` or `block`, and a `-` means that the scanner sent none. The details of a detection, which only `--output json` shows, keep the scanner's own words, also for an action.
+
+### Search for scans
+
+`scan-results search` finds the scans that the [dashboard lists in sessions](#sessions), and shows the result of each:
+
+```sh
+scm airs runtime scan-results search
+scm airs runtime scan-results search --days 7 --app-name "Bird guide" --action block
+scm airs runtime scan-results search --action unclear --limit 20 --output json
+```
+
+- It needs the client ID and secret of the tenant and also the [API key or token of the scanner](tenants.md#settings-for-scanning-and-inference).
+- **`--days`** is how far back it looks, 1 day without it. It takes any whole number from 1.
+- **`--app-name`** takes the exact name of an application, as `applications list` shows it.
+- **`--action`** shows only results with that `verdict`: `allow`, `block` or `unclear`. A message says how many it leaves out, and how many of those are unclear.
+- **`--limit`** counts scans, not results, 100 without it. A message says if it ended the search. The dashboard need not list the newest scans first, so there may be newer ones that you do not see.
+- **If the scanner has no result for a scan,** the scan is shown all the same: its `verdict` is `unclear`, and `unclear_because` says why. If that is so for every scan, check that the [scanner endpoint](tenants.md#settings-for-scanning-and-inference) of the tenant is the one that did the scans.
+- `dashboard` in JSON has the application, the session and the start time.
+- A scan that the dashboard does not list in a session is not found.
+- **It can take long.** Each session takes at least one request, and so do every five scans. With `--action`, it may look at every scan of these days. If a request fails, you see nothing, and the error says which service it was.
+
+The [verdict](#read-the-verdict) means the same as above, and the exit code is 0 for each.
 
 ## Deployment profiles
 

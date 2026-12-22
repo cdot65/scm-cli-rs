@@ -42,6 +42,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs runtime sessions list`, `get`, `transaction`, `chart` | The same, with [other flags](#runtime-security) |
 | `airs runtime sessions scan-content` | `scm airs runtime sessions content` |
 | `airs runtime scan` | The same, with [other flags](#runtime-security) |
+| `airs runtime scan-logs query` | `scm airs runtime scan-results search` |
 | `airs runtime scan-logs results` | `scm airs runtime scan-results lookup` |
 | `airs runtime scan-logs reports` | `scm airs runtime scan-reports lookup` |
 | `airs runtime deployment-profiles list` | The same, and `get`. The [auth code is hidden](#runtime-security) |
@@ -145,6 +146,9 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `scan --record-history` | None: it belongs to the MCP service |
 | `scan` with `--output json` | The names of the API, such as `scan_id` for `scanId` and `prompt_detected` for `detections`. There is no `triggered` and no `result`: read `action` |
 | `scan` with an answer that is not clear | An error with exit code 1 and [nothing on standard output](runtime.md#scan-a-prompt-or-a-response) |
+| `scan-logs query --interval <n> --unit hours` | [`scan-results search --days <n>`](runtime.md#search-for-scans). The shortest window is one day |
+| `scan-logs query --filter threat` or `benign` | `scan-results search --action block` or `allow`. They go by the action of the scanner |
+| `scan-logs query` with `--app-id`, `--offset`, `--all` or the flags for its bounds | `--app-name` takes the name of the application, and a high `--limit` shows everything. There is no offset, and nothing is shown if a request fails |
 | `scan-logs results` and `reports` | `scan-results lookup` and `scan-reports lookup`, with `--scan-id` and `--report-id` as before. If an ID has nothing, they [show nothing](runtime.md#look-up-earlier-scans) and exit 1. Snippets are `[hidden]` |
 | `deployment-profiles list`, which prints the auth codes | `deployment-profiles list`, which shows `[redacted]` instead. JSON has the names of the API, such as `dp_name` for `name` |
 | `exception-patterns create --config <path>` | `exception-patterns create --file <path>` |

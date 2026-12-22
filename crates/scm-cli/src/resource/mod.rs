@@ -210,25 +210,31 @@ impl Spec {
     }
 }
 
-/// Every item of a list that belongs to one item, for a [`hand_written`](Resource::hand_written) command that
-/// shows them with the rest of it. The rules are those of [`Resource::item_list_by_offset`]. `key` is where the
-/// ID of each is, and one of `others` differs where that is the same.
-pub(crate) async fn read_all<C: Clone + 'static, T: Serialize, M: Into<More>>(
+/// Reads a list that belongs to one item, for a [`hand_written`](Resource::hand_written) command that shows it
+/// with the rest of the item, or one that may need only its beginning. The rules are those of
+/// [`Resource::item_list_by_offset`]. `key` is where the ID of each is, and one of `others` differs where that
+/// is the same.
+///
+/// `work` gets the new items of each page before the next one is asked for, and returns whether it has enough.
+/// It should make no requests: a list that changes before its next page is read is an error. Returns whether
+/// `work` ended the list and not the service, so that there may be more.
+pub(crate) async fn read_while<C: Clone + 'static, T: Serialize, M: Into<More>>(
     client: C,
     most: u32,
     key: &'static str,
     others: &'static [&'static str],
     call: impl AsyncFn(C, u32, u64) -> SdkResult<(Vec<T>, M)> + 'static,
-) -> Result<Vec<Value>, Error> {
+    work: impl AsyncFnMut(&[Value]) -> Result<bool, Error>,
+) -> Result<bool, Error> {
     let call = api::counted_call(async move |client, query: Query, offset| {
         call(client, query.size, offset).await
     });
     let call = |query, position| call(client.clone(), query, position);
     let paging = Paging::Offset { size: most };
     let key = Some(page::Key::Id(key, others));
-    Ok(page::read(paging, &call, key, page::Want::all(None))
-        .await?
-        .items)
+    let want = page::Want::all(None);
+    let listed = page::read_while(paging, &call, key, want, work).await?;
+    Ok(listed.cut_off)
 }
 
 /// The description of one resource. `C` is its SDK client, and `K` what the client's calls take to

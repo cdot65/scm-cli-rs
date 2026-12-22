@@ -328,6 +328,10 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs runtime scan-results lookup`"],
         ),
         (
+            &["runtime", "scan-logs", "query", "--interval", "9"],
+            &["`scm airs runtime scan-results search`"],
+        ),
+        (
             &["airs", "runtime", "scan-logs", "reports", "--help"],
             &["`scm airs runtime scan-reports lookup`"],
         ),

@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 
 use super::applications::json as to_json;
 use super::scan::{ALLOW, BLOCK, PRIVATE, explain_scanner, problems};
+use super::scan_search;
 use super::sessions::hide;
 use crate::cli::Globals;
 use crate::connection;
@@ -24,7 +25,7 @@ use crate::shortcut::Program;
 use crate::tenant::Tenant;
 
 /// The most IDs that the scanner takes in one request.
-const GROUP: usize = 5;
+pub(super) const GROUP: usize = 5;
 
 /// The longest ID that the SDK sends, in bytes.
 const LONGEST_ID: usize = 1024;
@@ -43,6 +44,9 @@ const PIECES: &[&str] = &[
     "tc_snippets",
     "url",
 ];
+
+/// The verdict of a result that has none that is clear.
+pub(super) const UNCLEAR_VERDICT: &str = "unclear";
 
 /// In the place of a word that could be taken for a clear verdict.
 const UNCLEAR: &str = "[unclear]";
@@ -99,15 +103,17 @@ pub(super) fn areas() -> [Area; 2] {
             .after_help(note)
     };
     [
-        Area::new("scan-results", "Results of earlier scans").hand_written(
-            lookup(
-                "Show the results of scans, by the IDs of the scans",
-                &RESULTS,
-                "ID of a scan, which is a UUID; can be repeated",
-                RESULTS_NOTE,
-            ),
-            results,
-        ),
+        Area::new("scan-results", "Results of earlier scans")
+            .hand_written(
+                lookup(
+                    "Show the results of scans, by the IDs of the scans",
+                    &RESULTS,
+                    "ID of a scan, which is a UUID; can be repeated",
+                    RESULTS_NOTE,
+                ),
+                results,
+            )
+            .hand_written(scan_search::command(), scan_search::search),
         Area::new(
             "scan-reports",
             "Reports on what the checks of earlier scans found",
@@ -128,15 +134,7 @@ fn results(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     let mut rows = look_up(program, matches, &RESULTS, results_of)?;
     let output = Output::new(&Globals::from_matches(matches));
     conceal(&output, &mut rows);
-    let unclear = rows.iter().filter(|row| row["verdict"] == "unclear");
-    match unclear.count() {
-        0 => {}
-        count => output.status(&format!(
-            "{count} of {} results {} no clear verdict; do not take that as allowed",
-            rows.len(),
-            if count == 1 { "has" } else { "have" }
-        )),
-    }
+    count_unclear(&output, &rows);
     output.list(
         &[
             Column::new("Scan ID", "/scan_id"),
@@ -153,6 +151,19 @@ fn results(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         ],
         &rows,
     )
+}
+
+/// Says how many of the results are unclear.
+pub(super) fn count_unclear(output: &Output, rows: &[Value]) {
+    let unclear = rows.iter().filter(|row| row["verdict"] == UNCLEAR_VERDICT);
+    match unclear.count() {
+        0 => {}
+        count => output.status(&format!(
+            "{count} of {} results {} no clear verdict; do not take that as allowed",
+            rows.len(),
+            if count == 1 { "has" } else { "have" }
+        )),
+    }
 }
 
 /// The results of each scan in `ids`, as [`in_groups`] returns them, each with its verdict. What was scanned is
@@ -194,7 +205,7 @@ fn judged(row: ScanIdResult) -> Result<Value, Error> {
         row["verdict"] = row["result"]["action"].clone();
         return Ok(row);
     }
-    row["verdict"] = "unclear".into();
+    row["verdict"] = UNCLEAR_VERDICT.into();
     row["unclear_because"] = why.join(", ").into();
     for pointer in ["/action", "/category", "/result/action", "/result/category"] {
         // That something was found stays true.
@@ -278,7 +289,7 @@ fn by_detection(mut report: Value) -> Vec<Value> {
 }
 
 /// Hides what is private or looks like a secret, and says so.
-fn conceal(output: &Output, rows: &mut [Value]) {
+pub(super) fn conceal(output: &Output, rows: &mut [Value]) {
     let mut any = false;
     for row in rows {
         any |= hide(row, &[PRIVATE, PIECES]);
@@ -338,10 +349,11 @@ async fn in_groups<T>(
     for (index, group) in groups.enumerate() {
         let rows = ask(group).await.map_err(|error| {
             let why = explain_scanner(program, &error);
-            let number = index + 1;
-            Error::Operational(format!(
-                "request {number} of {count} failed, so nothing is shown: {why}"
-            ))
+            let which = match count {
+                1 => "a request".into(),
+                _ => format!("request {} of {count}", index + 1),
+            };
+            Error::Operational(format!("{which} failed, so nothing is shown: {why}"))
         })?;
         let mut of_group: Vec<_> = group.iter().map(|_| Vec::new()).collect();
         for row in rows {
