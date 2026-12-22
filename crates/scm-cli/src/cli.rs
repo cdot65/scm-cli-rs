@@ -1,16 +1,12 @@
 //! The command tree, the global flags and which code runs for which command.
 
-use clap::builder::PossibleValue;
 use clap::{Arg, ArgAction, ArgMatches, Command};
 
 use crate::error::Error;
+use crate::flags::{self, DEBUG, OUTPUT, QUIET, TENANT};
 use crate::output::Format;
 
 pub(crate) const VERSION: &str = "version";
-const OUTPUT: &str = "output";
-const QUIET: &str = "quiet";
-const DEBUG: &str = "debug";
-const TENANT: &str = "tenant";
 
 struct Domain {
     name: &'static str,
@@ -67,39 +63,8 @@ pub fn command() -> Command {
                 .action(ArgAction::SetTrue)
                 .help("Print the version; takes no other arguments"),
         )
-        .args(global_flags())
+        .args(flags::global())
         .subcommands(NOT_AVAILABLE_YET.iter().map(placeholder))
-}
-
-fn global_flags() -> [Arg; 4] {
-    [
-        Arg::new(OUTPUT)
-            .long("output")
-            .value_name("FORMAT")
-            .value_parser([
-                PossibleValue::new("pretty"),
-                PossibleValue::new("table"),
-                PossibleValue::new("json"),
-            ])
-            .default_value("pretty")
-            .global(true)
-            .help("How to print data"),
-        Arg::new(QUIET)
-            .long("quiet")
-            .action(ArgAction::SetTrue)
-            .global(true)
-            .help("Print only data and errors, not status messages"),
-        Arg::new(DEBUG)
-            .long("debug")
-            .action(ArgAction::SetTrue)
-            .global(true)
-            .help("Write a debug trace (not available yet)"),
-        Arg::new(TENANT)
-            .long("tenant")
-            .value_name("NAME")
-            .global(true)
-            .help("Use this registered tenant for this command"),
-    ]
 }
 
 /// Accepts anything after the name, so every command of the domain gets the same answer.

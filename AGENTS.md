@@ -37,11 +37,26 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 `crates/scm-cli` is a library with a thin `main.rs`:
 
 - `cli.rs` holds the command tree, which `scm_cli::command()` returns. A domain that lands replaces its placeholder there.
+- `flags.rs` defines the item argument and the common flags. Take them from there; never write another copy.
 - Commands write through `output.rs`, never with `println!`, and do network work inside `runtime::block_on` with the `Session` it gives them.
 - Never print clap's own error text, because it repeats arguments. `usage.rs` rewrites it.
 - `old_wordings.rs` maps prisma-airs-cli wordings to new ones. A domain adds its entries when it lands.
 - `crates/scm-cli-probe` is a test-only program for behaviour no shipped command has yet; its tests are in the same crate. Never add a hidden test command to `scm`.
 - `crates/scm-cli-reference` is a development tool, not shipped, that writes the command reference. It asks `scm_cli::is_available` which commands work.
+
+### The grammar test
+
+`crates/scm-cli/tests/grammar` walks the whole command tree and fails on any break of the common grammar (DESIGN section 3), naming each command. A domain that lands adds what it needs to `registry.rs` there, in the same pull request:
+
+- An action, such as `scan`, goes in `actions` with whether it acts on one existing item. If it does, `flags::item()` is its first argument.
+- A command named after a task, such as a workflow, goes in `tasks` by its path. It has no commands under it.
+- A resource with exactly one item goes in `singletons` by its path, once for each domain that has it. Its commands take no item, actions included, and it has no `list`, `create` or `delete`.
+- A short name goes in `short_names` with the command it stands for, and a flag letter in `short_flags`. Hidden aliases count. Agree on a new one in DESIGN section 3 first.
+- A part of only `firewalls` or only `sase` goes in `FIREWALLS_ONLY` or `SASE_ONLY`. Everything else in those two domains is shared configuration: build it with one function and add it to both.
+
+Only the global flags and `--version` may come before the verb: a command with commands under it takes no arguments. After the verb, only actions, tasks and `add` may take an argument other than the item that is not a flag.
+
+A new common flag goes in `flags.rs` and in `common_flags()` in `checker.rs`. A command may change only how it combines with other arguments, such as making it required. Never register a break of the grammar to make the test pass. A new rule needs a test that breaks it in the tree in `sample.rs`.
 
 In test code, Clippy allows `unwrap()` and `expect()` only inside `#[test]` functions and `#[cfg(test)]` modules. Helper functions in `tests/` return a `Result` instead.
 

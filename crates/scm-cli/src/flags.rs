@@ -1,0 +1,142 @@
+//! The item argument and the common flags (DESIGN section 3), each defined once.
+//!
+//! A command takes them from here and never writes its own copy, so that each has the same name,
+//! value name and help everywhere. A command may still say how its arguments combine, such as making
+//! a scope flag required. `tests/grammar` compares every command with these definitions.
+
+use std::path::PathBuf;
+
+use clap::builder::PossibleValue;
+use clap::{Arg, ArgAction, value_parser};
+
+pub(crate) const OUTPUT: &str = "output";
+pub(crate) const QUIET: &str = "quiet";
+pub(crate) const DEBUG: &str = "debug";
+pub(crate) const TENANT: &str = "tenant";
+
+/// The one item a command acts on. It is the command's first argument.
+#[must_use]
+pub fn item() -> Arg {
+    Arg::new("item")
+        .value_name("NAME_OR_ID")
+        .required(true)
+        .help("Name or ID of the item")
+}
+
+/// The input definition.
+#[must_use]
+pub fn file() -> Arg {
+    value("file", "PATH")
+        .value_parser(value_parser!(PathBuf))
+        .help("Read the definition from this file, or from standard input with `-`")
+}
+
+/// Filters a list by exact name.
+#[must_use]
+pub fn name() -> Arg {
+    value("name", "NAME").help("Show only items with exactly this name")
+}
+
+/// Filters a list by partial match.
+#[must_use]
+pub fn search() -> Arg {
+    value("search", "TEXT").help("Show only items that partly match this text")
+}
+
+/// A total, never the size of a page.
+#[must_use]
+pub fn limit() -> Arg {
+    value("limit", "N")
+        .value_parser(value_parser!(u64))
+        .default_value("100")
+        .help("Show at most this many items in total")
+}
+
+#[must_use]
+pub fn all() -> Arg {
+    switch("all").help("Show every item, however many there are")
+}
+
+/// Only for a list whose API offers it.
+#[must_use]
+pub fn offset() -> Arg {
+    value("offset", "N")
+        .value_parser(value_parser!(u64))
+        .help("Skip this many items first")
+}
+
+/// Only for a list whose API offers it.
+#[must_use]
+pub fn cursor() -> Arg {
+    value("cursor", "CURSOR").help("Continue a list from this cursor")
+}
+
+/// Runs a destructive command without its prompt.
+#[must_use]
+pub fn force() -> Arg {
+    switch("force").help("Do not ask for confirmation")
+}
+
+#[must_use]
+pub fn dry_run() -> Arg {
+    switch("dry-run").help("Show what would change without changing anything")
+}
+
+#[must_use]
+pub fn workspace() -> Arg {
+    value("workspace", "WORKSPACE").help("Act in this workspace")
+}
+
+#[must_use]
+pub fn folder() -> Arg {
+    value("folder", "FOLDER").help("Act in this folder")
+}
+
+#[must_use]
+pub fn snippet() -> Arg {
+    value("snippet", "SNIPPET").help("Act in this snippet")
+}
+
+#[must_use]
+pub fn device() -> Arg {
+    value("device", "DEVICE").help("Act on this device")
+}
+
+#[must_use]
+pub fn region() -> Arg {
+    value("region", "REGION").help("Act in this region")
+}
+
+/// The flags that may be written before or after the command. Only the root defines them;
+/// [`crate::Globals`] reads them.
+#[must_use]
+pub fn global() -> [Arg; 4] {
+    [
+        value(OUTPUT, "FORMAT")
+            .value_parser([
+                PossibleValue::new("pretty"),
+                PossibleValue::new("table"),
+                PossibleValue::new("json"),
+            ])
+            .default_value("pretty")
+            .global(true)
+            .help("How to print data"),
+        switch(QUIET)
+            .global(true)
+            .help("Print only data and errors, not status messages"),
+        switch(DEBUG)
+            .global(true)
+            .help("Write a debug trace (not available yet)"),
+        value(TENANT, "NAME")
+            .global(true)
+            .help("Use this registered tenant for this command"),
+    ]
+}
+
+fn value(name: &'static str, value_name: &'static str) -> Arg {
+    Arg::new(name).long(name).value_name(value_name)
+}
+
+fn switch(name: &'static str) -> Arg {
+    Arg::new(name).long(name).action(ArgAction::SetTrue)
+}

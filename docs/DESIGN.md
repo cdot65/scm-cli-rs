@@ -32,7 +32,7 @@ scm
 One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-products.md)):
 
 - **Shape:** `scm <domain> <area> <resource> <verb> [<item>] [flags]`.
-- **The item** is the first argument and may be a name or an ID. A name that matches more than one item fails with exit 1 and lists the matches.
+- **The item** is the first argument and may be a name or an ID. A name that matches more than one item fails with exit 1 and lists the matches. A singleton, a resource that always has exactly one item, takes no item: `get` and `update` act on the one there is.
 - **Verbs:** `list`, `get`, `create`, `update` (only the fields given), `replace` (a whole definition from `--file`), `delete`, `export`, `import`. Things on this machine use `add` and `remove`. Actions such as `scan`, `commit` and `wait` are verbs in the same position.
 - **Common flags** are defined once and mean the same everywhere:
   - `--file <path|->` for any input definition (`-` reads standard input).
@@ -43,7 +43,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
 - **Output:** `json` is the data itself, with every field and sorted keys: an array for a list, an object for one item. `table` prints a row per item. `pretty`, the default, prints a block per item.
 - **Short names** stay where they help (`ls`, `rm`, `obj`, `sec`, `net`, `seb`), and `firewalls` also answers to `ngfw`.
 - **Everyday commands** come from one shared implementation driven by a description of each resource; only actions and workflows are hand-written ([ADR 0005](adr/0005-one-implementation-for-everyday-commands.md)).
-- **A test walks the whole command tree** and fails on any command that breaks these rules.
+- **A test walks the whole command tree** and fails on any command that breaks these rules. Actions, singletons and short names are lists in that test, so adding one is a visible change.
 
 ## 4. The `airs` shortcut
 

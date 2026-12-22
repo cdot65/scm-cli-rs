@@ -22,6 +22,10 @@ _Avoid_: Common, core, shared services
 A kind of thing a domain manages, such as address objects, security rules or red team targets. Every resource is handled with the same verbs.
 _Avoid_: Entity, object type, model
 
+**Singleton**:
+A resource that always has exactly one item, such as a tenant-wide setting. Its commands take no item, and it cannot be created or deleted.
+_Avoid_: Global setting, single resource
+
 **Shared configuration**:
 Configuration that both firewalls and Prisma Access use, such as objects, security rules and VPN tunnels. It has no domain of its own: the same command is reached through `firewalls` and through `sase`.
 _Avoid_: Common config, global config, Strata config

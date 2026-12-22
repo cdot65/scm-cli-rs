@@ -1,0 +1,128 @@
+//! What the grammar allows by name. Every list here is an agreement: a change to one is a change to
+//! the grammar, for a reviewer to accept or refuse.
+
+/// Whether a command acts on one existing item, which it then takes as its first argument.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Item {
+    Required,
+    Optional,
+    No,
+}
+
+/// The domains of DESIGN section 2.
+pub const DOMAINS: &[&str] = &[
+    "airs",
+    "sase",
+    "firewalls",
+    "browser",
+    "dlp",
+    "iam",
+    "tenancy",
+    "subscription",
+    "incidents",
+    "tenant",
+    "doctor",
+    "workflows",
+];
+
+/// The verbs every resource uses (DESIGN section 3).
+pub const VERBS: &[(&str, Item)] = &[
+    ("list", Item::No),
+    ("get", Item::Required),
+    // The new item is not there yet, so it has no ID to be named by.
+    ("create", Item::No),
+    ("update", Item::Required),
+    ("replace", Item::Required),
+    ("delete", Item::Required),
+    ("export", Item::Optional),
+    ("import", Item::No),
+    ("add", Item::No),
+    ("remove", Item::Required),
+];
+
+/// The verbs a singleton may have: those that neither list items nor make or destroy one.
+pub const SINGLETON_VERBS: &[&str] = &["get", "update", "replace", "export", "import"];
+
+/// Never the name or an alias of a command. A name that starts with `bulk-` is banned as well.
+pub const BANNED_COMMANDS: &[&str] = &["patch", "set", "backup", "load"];
+
+/// Never the name or an alias of a flag.
+pub const BANNED_FLAGS: &[&str] = &["max", "page-size", "body"];
+
+/// Parts of `firewalls` that are not shared configuration (DESIGN section 2). Everything else in
+/// `firewalls` must be the same in `sase`. The names are those of `strata` (DESIGN section 5).
+pub const FIREWALLS_ONLY: &[&str] = &[
+    "setup devices",
+    "operations",
+    "network aggregate-interfaces",
+    "network bgp-address-family-profiles",
+    "network bgp-auth-profiles",
+    "network bgp-filtering-profiles",
+    "network bgp-redistribution-profiles",
+    "network bgp-route-map-redistributions",
+    "network bgp-route-maps",
+    "network dhcp-interfaces",
+    "network dns-proxies",
+    "network ethernet-interfaces",
+    "network interface-management-profiles",
+    "network layer2-subinterfaces",
+    "network layer3-subinterfaces",
+    "network logical-routers",
+    "network loopback-interfaces",
+    "network nat-rules",
+    "network ospf-auth-profiles",
+    "network pbf-rules",
+    "network route-access-lists",
+    "network route-prefix-lists",
+    "network tunnel-interfaces",
+    "network vlan-interfaces",
+    "network zone-protection-profiles",
+    "network zones",
+];
+
+/// Parts of `sase` that are not shared configuration (DESIGN section 2). Everything else in `sase`
+/// must be the same in `firewalls`.
+pub const SASE_ONLY: &[&str] = &["deployment", "mobile-agent", "ztna", "adem", "insights"];
+
+/// What domains register as they land. Paths leave out `scm`.
+#[derive(Clone, Copy)]
+pub struct Registry {
+    /// Verbs beyond [`VERBS`], and whether each acts on one item.
+    pub actions: &'static [(&'static str, Item)],
+    /// Paths of commands that are named after a task and have no verb.
+    pub tasks: &'static [&'static str],
+    /// Paths of resources that have exactly one item, so their commands take none.
+    pub singletons: &'static [&'static str],
+    /// The name of a command and the short name it may also answer to.
+    pub short_names: &'static [(&'static str, &'static str)],
+    /// The name of a flag and its letter. No flag has a second long name.
+    pub short_flags: &'static [(&'static str, char)],
+}
+
+/// What `scm` has registered.
+pub const REGISTERED: Registry = Registry {
+    actions: &[
+        ("scan", Item::No),
+        ("commit", Item::No),
+        // Waits for one job.
+        ("wait", Item::Required),
+    ],
+    tasks: &[
+        "doctor",
+        "workflows workspace-bootstrap",
+        "workflows gateway-provider-onboard",
+        "workflows deploy",
+        "workflows migrate-to-scm-cli",
+    ],
+    singletons: &[],
+    short_names: &[
+        ("list", "ls"),
+        ("delete", "rm"),
+        ("objects", "obj"),
+        ("security", "sec"),
+        ("network", "net"),
+        ("browser", "seb"),
+        ("firewalls", "ngfw"),
+    ],
+    short_flags: &[("version", 'V')],
+};

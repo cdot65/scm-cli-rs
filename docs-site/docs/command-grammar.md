@@ -21,7 +21,7 @@ For example, `scm firewalls objects addresses list` names the domain `firewalls`
 
 ## The item
 
-The item is the first argument after the verb, given by name or by ID. If a name matches more than one item, the command fails and lists the matches.
+The item is the first argument after the verb, given by name or by ID. If a name matches more than one item, the command fails and lists the matches. A resource that always has exactly one item, called a singleton, takes no item.
 
 ## Verbs
 

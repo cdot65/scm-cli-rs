@@ -1,0 +1,689 @@
+//! Every command follows the common grammar (ADR 0003, DESIGN section 3).
+//!
+//! `registry.rs` holds the lists a new domain adds to, and `checker.rs` the rules. The rules are
+//! proven on `sample.rs`, a tree that follows them, by breaking one thing in it at a time.
+
+mod checker;
+mod registry;
+mod sample;
+
+use clap::{Arg, ArgAction, Command};
+use scm_cli::flags;
+
+use checker::{Rule, Violation, check};
+use registry::{REGISTERED, Registry};
+
+#[test]
+fn scm_follows_the_common_grammar() {
+    let violations = check(&scm_cli::command(), &REGISTERED);
+
+    assert!(violations.is_empty(), "{}", report(&violations));
+}
+
+#[test]
+fn a_finished_tree_follows_the_common_grammar() {
+    let violations = check(&sample::tree(), &sample::REGISTRY);
+
+    assert!(violations.is_empty(), "{}", report(&violations));
+    sample::tree().debug_assert();
+}
+
+fn report(violations: &[Violation]) -> String {
+    let lines: Vec<String> = violations.iter().map(ToString::to_string).collect();
+    format!("{} violation(s)\n{}", lines.len(), lines.join("\n"))
+}
+
+/// The sample tree with the command at `path` changed. The root's path is empty.
+fn with(path: &str, change: impl FnOnce(Command) -> Command) -> Command {
+    fn descend(
+        command: Command,
+        path: &[&str],
+        change: Box<dyn FnOnce(Command) -> Command + '_>,
+    ) -> Command {
+        match path {
+            [] => change(command),
+            [name, rest @ ..] => command.mut_subcommand(name, |c| descend(c, rest, change)),
+        }
+    }
+    let path: Vec<&str> = path.split_whitespace().collect();
+    descend(sample::tree(), &path, Box::new(change))
+}
+
+/// Checks that `root` breaks exactly these rules at these commands, in any order.
+#[track_caller]
+fn assert_breaks(root: &Command, expected: &[(&str, Rule)]) {
+    assert_breaks_with(root, &sample::REGISTRY, expected);
+}
+
+#[track_caller]
+fn assert_breaks_with(root: &Command, registry: &Registry, expected: &[(&str, Rule)]) {
+    let violations = check(root, registry);
+    let sorted = |mut found: Vec<String>| {
+        found.sort();
+        found
+    };
+    assert_eq!(
+        sorted(
+            violations
+                .iter()
+                .map(|v| format!("{}: {:?}", v.path, v.rule))
+                .collect()
+        ),
+        sorted(
+            expected
+                .iter()
+                .map(|(path, rule)| format!("{path}: {rule:?}"))
+                .collect()
+        ),
+        "{}",
+        report(&violations)
+    );
+}
+
+#[test]
+fn every_violation_is_reported_with_its_full_path() {
+    let root = with("iam roles list", |c| c.about(None).alias("show"))
+        .mut_subcommand("dlp", |c| c.subcommand(sample::leaf("patch")));
+
+    assert_breaks(
+        &root,
+        &[
+            ("scm iam roles list", Rule::Help),
+            ("scm iam roles list", Rule::ShortName),
+            ("scm dlp patch", Rule::BannedSpelling),
+            ("scm dlp patch", Rule::Verb),
+        ],
+    );
+}
+
+#[test]
+fn domains_are_exactly_the_designed_ones() {
+    let extra = with("", |c| c.subcommand(sample::placeholder("strata")));
+    assert_breaks(&extra, &[("scm strata", Rule::Domain)]);
+
+    let renamed = with("dlp", |c| c.name("data-loss"));
+    assert_breaks(
+        &renamed,
+        &[("scm data-loss", Rule::Domain), ("scm dlp", Rule::Domain)],
+    );
+}
+
+#[test]
+fn a_command_ends_in_a_verb_or_a_registered_action() {
+    for name in ["show", "lists", "ancestor", "deploy"] {
+        let root = with("iam roles", |c| c.subcommand(sample::leaf(name)));
+        assert_breaks(&root, &[(&format!("scm iam roles {name}"), Rule::Verb)]);
+    }
+    // The sample registers `ancestors`; `scm` has not.
+    let registry = Registry {
+        actions: REGISTERED.actions,
+        ..sample::REGISTRY
+    };
+    assert_breaks_with(
+        &sample::tree(),
+        &registry,
+        &[
+            ("scm firewalls setup folders ancestors", Rule::Verb),
+            ("scm sase setup folders ancestors", Rule::Verb),
+        ],
+    );
+}
+
+#[test]
+fn a_verb_comes_last() {
+    for name in ["list", "scan"] {
+        let root = with("iam", |c| {
+            c.subcommand(sample::group(name, [sample::leaf("import")]))
+        });
+        assert_breaks(&root, &[(&format!("scm iam {name}"), Rule::Verb)]);
+    }
+}
+
+#[test]
+fn a_task_has_no_verb() {
+    for path in ["doctor", "workflows deploy"] {
+        let name = path.rsplit(' ').next().unwrap();
+        let root = with(path, |_| sample::group(name, [sample::leaf("list")]));
+        assert_breaks(&root, &[(&format!("scm {path}"), Rule::Verb)]);
+    }
+}
+
+#[test]
+fn a_group_does_nothing_without_a_verb() {
+    let root = with("iam roles", |c| c.subcommand_required(false));
+    assert_breaks(&root, &[("scm iam roles", Rule::Verb)]);
+}
+
+/// Otherwise the setting that marks a placeholder would hide a command from this test.
+#[test]
+fn only_an_empty_placeholder_accepts_unknown_commands() {
+    for path in ["iam roles", "iam roles get"] {
+        let root = with(path, |c| c.allow_external_subcommands(true));
+        assert_breaks(&root, &[(&format!("scm {path}"), Rule::Verb)]);
+    }
+}
+
+#[test]
+fn a_command_on_one_item_takes_it_first() {
+    let id_flag = Arg::new("id").long("id").value_name("ID");
+    let rulebase = Arg::new("rulebase").value_name("RULEBASE").required(true);
+    let broken = [
+        sample::leaf("get"),
+        sample::leaf("get").arg(id_flag),
+        sample::leaf("get").arg(rulebase.clone()),
+        sample::leaf("get").args([rulebase.clone(), flags::item()]),
+        sample::leaf("get").args([flags::item().index(2), rulebase.index(1)]),
+        sample::leaf("get").arg(flags::item().required(false)),
+        sample::leaf("get").arg(flags::item().value_name("ID")),
+        sample::leaf("get").arg(flags::item().help("The role")),
+        sample::leaf("get").arg(flags::item().num_args(1..)),
+        sample::leaf("get").arg(flags::item().value_delimiter(',')),
+        sample::leaf("get").arg(flags::item().last(true)),
+        sample::leaf("get").arg(flags::item().allow_hyphen_values(true)),
+    ];
+    for get in broken {
+        let shown = format!("{get:?}");
+        let violations = check(&with("iam roles get", |_| get), &sample::REGISTRY);
+        assert_eq!(violations.len(), 1, "{}\n{shown}", report(&violations));
+        assert_eq!(violations[0].path, "scm iam roles get");
+        assert_eq!(violations[0].rule, Rule::Item, "{shown}");
+    }
+    for verb in ["update", "replace", "delete"] {
+        let root = with(&format!("iam roles {verb}"), |_| sample::leaf(verb));
+        assert_breaks(&root, &[(&format!("scm iam roles {verb}"), Rule::Item)]);
+    }
+    let root = with("tenant remove", |_| sample::leaf("remove"));
+    assert_breaks(&root, &[("scm tenant remove", Rule::Item)]);
+}
+
+/// An item written by hand under another name, or a second argument, is as wrong as a missing one.
+#[test]
+fn an_everyday_command_takes_nothing_but_its_item_before_the_flags() {
+    let id = || Arg::new("id").value_name("ID");
+    let resource = "iam roles";
+    let singleton = "sase deployment infrastructure";
+    for (parent, verb) in [
+        (resource, "list"),
+        (resource, "create"),
+        (resource, "import"),
+        (resource, "export"),
+        (singleton, "get"),
+        (singleton, "update"),
+    ] {
+        for arg in [id(), id().required(true)] {
+            let path = format!("{parent} {verb}");
+            let root = with(&path, |_| sample::leaf(verb).arg(arg));
+            assert_breaks(&root, &[(&format!("scm {path}"), Rule::Item)]);
+        }
+    }
+    for verb in ["get", "export"] {
+        let path = format!("{resource} {verb}");
+        for args in [[flags::item(), id()], [id(), flags::item()]] {
+            let root = with(&path, |_| sample::leaf(verb).args(args));
+            assert_breaks(&root, &[(&format!("scm {path}"), Rule::Item)]);
+        }
+    }
+}
+
+#[test]
+fn an_action_that_may_take_an_item_takes_it_first() {
+    let registry = Registry {
+        actions: &[
+            ("scan", registry::Item::Optional),
+            ("commit", registry::Item::No),
+            ("wait", registry::Item::Required),
+            ("ancestors", registry::Item::Required),
+        ],
+        ..sample::REGISTRY
+    };
+    let text = || Arg::new("text").value_name("TEXT");
+    let scan = |args: Vec<Arg>| {
+        with("iam roles", |c| {
+            c.subcommand(sample::leaf("scan").args(args))
+        })
+    };
+    for args in [vec![], vec![text()], vec![flags::item(), text()]] {
+        assert_breaks_with(&scan(args), &registry, &[]);
+    }
+    assert_breaks_with(
+        &scan(vec![text(), flags::item()]),
+        &registry,
+        &[("scm iam roles scan", Rule::Item)],
+    );
+}
+
+#[test]
+fn an_action_takes_an_item_only_if_it_is_registered_to() {
+    let root = with("iam roles", |c| c.subcommand(sample::leaf("ancestors")));
+    assert_breaks(&root, &[("scm iam roles ancestors", Rule::Item)]);
+
+    for verb in ["scan", "list", "create", "import", "add"] {
+        let command = sample::leaf(verb).arg(flags::item());
+        let root = with("iam scopes", |_| sample::group("scopes", [command]));
+        assert_breaks(&root, &[(&format!("scm iam scopes {verb}"), Rule::Item)]);
+    }
+}
+
+#[test]
+fn a_singleton_is_registered_and_takes_no_item() {
+    let unregistered = Registry {
+        singletons: &[],
+        ..sample::REGISTRY
+    };
+    assert_breaks_with(
+        &sample::tree(),
+        &unregistered,
+        &[
+            ("scm sase deployment infrastructure get", Rule::Item),
+            ("scm sase deployment infrastructure update", Rule::Item),
+        ],
+    );
+
+    let with_an_item = with("sase deployment infrastructure get", |c| {
+        c.arg(flags::item())
+    });
+    assert_breaks(
+        &with_an_item,
+        &[("scm sase deployment infrastructure get", Rule::Item)],
+    );
+
+    // An action takes one elsewhere, but not here, where there is nothing to choose between.
+    let action =
+        |command: Command| with("sase deployment infrastructure", |c| c.subcommand(command));
+    assert_breaks(&action(sample::leaf("ancestors")), &[]);
+    assert_breaks(
+        &action(sample::leaf("ancestors").arg(flags::item())),
+        &[("scm sase deployment infrastructure ancestors", Rule::Item)],
+    );
+}
+
+#[test]
+fn a_resource_with_several_items_is_not_a_singleton() {
+    let root = with("sase deployment infrastructure", |c| {
+        c.subcommands([sample::leaf("list"), sample::leaf("delete")])
+    });
+    assert_breaks(
+        &root,
+        &[
+            ("scm sase deployment infrastructure list", Rule::Verb),
+            ("scm sase deployment infrastructure delete", Rule::Verb),
+        ],
+    );
+}
+
+#[test]
+fn a_registered_singleton_exists() {
+    let registry = Registry {
+        singletons: &[
+            "sase deployment infrastructure",
+            "iam gone",
+            "iam roles get",
+        ],
+        ..sample::REGISTRY
+    };
+    assert_breaks_with(
+        &sample::tree(),
+        &registry,
+        &[
+            ("scm iam gone", Rule::Registration),
+            ("scm iam roles get", Rule::Registration),
+        ],
+    );
+}
+
+#[test]
+fn a_common_flag_is_the_one_the_library_defines() {
+    let broken = [
+        flags::limit().value_name("COUNT"),
+        flags::limit().help("Items per page"),
+        flags::limit().long_help("Items per page"),
+        flags::limit().default_value("20"),
+        flags::limit().action(ArgAction::Append),
+        flags::limit().value_parser(["1", "2"]),
+        flags::limit().hide(true),
+        flags::limit().global(true),
+        flags::limit().value_delimiter(','),
+        flags::limit().require_equals(true),
+        flags::limit().default_value_if("all", "true", "0"),
+        flags::limit().num_args(0..=1).default_missing_value("5"),
+        flags::limit().value_terminator(";"),
+        // The same flag under another name, and another flag under its name.
+        flags::limit().long("count"),
+        Arg::new("count").long("limit").value_name("N"),
+        Arg::new("limit").long("limit").action(ArgAction::SetTrue),
+    ];
+    for flag in broken {
+        let shown = format!("{flag:?}");
+        let root = with("iam roles list", |_| sample::leaf("list").arg(flag));
+        let violations = check(&root, &sample::REGISTRY);
+        assert_eq!(violations.len(), 1, "{}\n{shown}", report(&violations));
+        assert_eq!(violations[0].path, "scm iam roles list");
+        assert_eq!(violations[0].rule, Rule::CommonFlag, "{shown}");
+    }
+}
+
+#[test]
+fn a_command_decides_how_its_arguments_combine() {
+    let root = with("iam roles update", |_| {
+        sample::leaf("update").next_help_heading("Scope").args([
+            flags::item().index(1).conflicts_with("all"),
+            flags::all().exclusive(true).display_order(1),
+            flags::folder().required(true).group("scope"),
+            flags::snippet()
+                .required_unless_present("folder")
+                .overrides_with("device"),
+            flags::device().required_if_eq("all", "true"),
+            flags::file().requires("folder"),
+        ])
+    });
+    assert_breaks(&root, &[]);
+}
+
+#[test]
+fn every_common_flag_is_compared() {
+    for flag in checker::common_flags() {
+        let name = flag.get_id().to_string();
+        let flag = flag.global(false).help("Something else");
+        let root = with("iam roles list", |_| sample::leaf("list").arg(flag));
+        let violations = check(&root, &sample::REGISTRY);
+        assert!(
+            violations.iter().any(|v| v.rule == Rule::CommonFlag),
+            "--{name}: {}",
+            report(&violations)
+        );
+    }
+}
+
+/// `checker::common_flags` lists them by hand, so a new definition could be left out.
+#[test]
+fn every_flag_in_the_library_is_a_common_flag() {
+    let source = include_str!("../../src/flags.rs");
+    let defined = source.lines().filter_map(|line| {
+        let name = line.strip_prefix("pub fn ")?.strip_suffix("() -> Arg {")?;
+        Some(name.replace('_', "-"))
+    });
+    let known: Vec<String> = checker::common_flags()
+        .iter()
+        .map(|flag| flag.get_id().to_string())
+        .collect();
+
+    let missing: Vec<String> = defined
+        .filter(|name| name != "item" && !known.contains(name))
+        .collect();
+
+    assert!(missing.is_empty(), "{missing:?}");
+    assert_eq!(known.len(), 18);
+}
+
+#[test]
+fn global_flags_belong_to_the_root_and_nothing_else() {
+    let [output, ..] = flags::global();
+    let root = with("iam roles list", |c| c.arg(output));
+    assert_breaks(&root, &[("scm iam roles list", Rule::CommonFlag)]);
+
+    let root = with("", |c| {
+        let commands: Vec<Command> = c.get_subcommands().cloned().collect();
+        let [_, quiet, debug, tenant] = flags::global();
+        sample::group("scm", commands).args([quiet, debug, tenant])
+    });
+    assert_breaks(&root, &[("scm", Rule::CommonFlag)]);
+
+    for name in ["output", "quiet", "debug", "tenant"] {
+        let root = with("", |c| c.mut_arg(name, |flag| flag.global(false)));
+        assert_breaks(&root, &[("scm", Rule::CommonFlag)]);
+
+        let root = with("", |c| c.mut_arg(name, |_| Arg::new(name)));
+        assert_breaks(&root, &[("scm", Rule::BeforeVerb)]);
+    }
+
+    let root = with("", |c| {
+        c.mut_arg("output", |output| output.value_parser(["pretty", "json"]))
+    });
+    assert_breaks(&root, &[("scm", Rule::CommonFlag)]);
+}
+
+/// Only the root's own flags may come before the verb.
+#[test]
+fn arguments_are_written_after_the_verb() {
+    let own = [
+        flags::item(),
+        flags::item().required(false),
+        Arg::new("id").long("id").value_name("ID").required(true),
+        Arg::new("verbose")
+            .long("verbose")
+            .action(ArgAction::SetTrue)
+            .global(true),
+    ];
+    let common = checker::common_flags()
+        .into_iter()
+        .filter(|flag| !flag.is_global_set());
+    for arg in own.into_iter().chain(common) {
+        for path in ["", "iam", "iam roles"] {
+            let root = with(path, |c| c.arg(arg.clone()));
+            let path = format!("scm {path}");
+            assert_breaks(&root, &[(path.trim(), Rule::BeforeVerb)]);
+        }
+    }
+}
+
+#[test]
+fn the_version_flag_belongs_to_the_root_alone() {
+    let root = with("", |c| c.mut_arg("version", |version| version.global(true)));
+    assert_breaks(&root, &[("scm", Rule::BeforeVerb)]);
+}
+
+#[test]
+fn banned_command_spellings_are_not_used() {
+    for name in ["patch", "set", "backup", "load", "bulk-create"] {
+        let path = format!("scm iam roles {name}");
+        let root = with("iam roles", |c| c.subcommand(sample::leaf(name)));
+        assert_breaks(&root, &[(&path, Rule::BannedSpelling), (&path, Rule::Verb)]);
+
+        let group = sample::group(name, [sample::leaf("import")]);
+        let root = with("iam", |c| c.subcommand(group));
+        assert_breaks(&root, &[(&format!("scm iam {name}"), Rule::BannedSpelling)]);
+
+        for root in [
+            with("iam roles update", |c| c.alias(name)),
+            with("iam roles update", |c| c.visible_alias(name)),
+        ] {
+            let path = "scm iam roles update";
+            assert_breaks(
+                &root,
+                &[(path, Rule::BannedSpelling), (path, Rule::ShortName)],
+            );
+        }
+    }
+}
+
+#[test]
+fn registering_a_banned_spelling_does_not_allow_it() {
+    let registry = Registry {
+        actions: &[("patch", registry::Item::No)],
+        singletons: &[],
+        ..sample::REGISTRY
+    };
+    let root = with("iam roles", |c| c.subcommand(sample::leaf("patch")));
+    assert!(
+        check(&root, &registry)
+            .iter()
+            .any(|v| v.path == "scm iam roles patch" && v.rule == Rule::BannedSpelling)
+    );
+}
+
+#[test]
+fn a_name_that_only_contains_a_banned_word_is_fine() {
+    let root = with("iam", |c| {
+        c.subcommand(sample::group("load-balancers", [sample::leaf("list")]))
+    });
+    assert_breaks(&root, &[]);
+}
+
+#[test]
+fn banned_flag_spellings_are_not_used() {
+    let path = "scm iam roles list";
+    for name in ["max", "page-size", "body"] {
+        let root = with("iam roles list", |c| c.arg(Arg::new(name).long(name)));
+        assert_breaks(&root, &[(path, Rule::BannedSpelling)]);
+
+        for flag in [
+            Arg::new("other").long("other").alias(name),
+            Arg::new("other").long("other").visible_alias(name),
+        ] {
+            let root = with("iam roles list", |c| c.arg(flag));
+            assert_breaks(
+                &root,
+                &[(path, Rule::BannedSpelling), (path, Rule::ShortName)],
+            );
+        }
+    }
+}
+
+#[test]
+fn short_names_come_from_the_agreed_list() {
+    for change in [
+        |c: Command| c.alias("l"),
+        |c: Command| c.visible_alias("l"),
+        // Agreed, but for another command.
+        |c: Command| c.visible_alias("obj"),
+        |c: Command| c.short_flag('L'),
+        |c: Command| c.long_flag("list"),
+        |c: Command| c.short_flag_alias('L'),
+        |c: Command| c.long_flag_alias("list"),
+    ] {
+        let root = with("iam roles list", change);
+        assert_breaks(&root, &[("scm iam roles list", Rule::ShortName)]);
+    }
+    let root = with("dlp", |c| c.visible_alias("dp"));
+    assert_breaks(&root, &[("scm dlp", Rule::ShortName)]);
+}
+
+#[test]
+fn flags_have_only_the_agreed_letters_and_no_second_name() {
+    let flag = || Arg::new("kind").long("kind").value_name("KIND");
+    for flag in [
+        flag().short('k'),
+        flag().short_alias('k'),
+        flag().visible_short_alias('k'),
+        flag().alias("type"),
+        flag().visible_alias("type"),
+        // Agreed, but for another flag.
+        flag().short('V'),
+        // A common flag's other names are part of its definition too.
+        flags::folder().short('f'),
+        flags::folder().short_alias('f'),
+        flags::folder().alias("container"),
+    ] {
+        let root = with("iam roles list", |c| c.arg(flag));
+        assert_breaks(&root, &[("scm iam roles list", Rule::ShortName)]);
+    }
+    // Taking a common flag's name as a second name is also a second meaning for it.
+    let root = with("iam roles list", |_| {
+        sample::leaf("list").arg(flag().alias("folder"))
+    });
+    assert_breaks(
+        &root,
+        &[
+            ("scm iam roles list", Rule::ShortName),
+            ("scm iam roles list", Rule::CommonFlag),
+        ],
+    );
+}
+
+#[test]
+fn every_command_has_help() {
+    for path in ["", "iam", "iam roles", "iam roles list", "incidents"] {
+        for help in ["", "  "] {
+            let root = with(path, |c| c.about(help));
+            let path = format!("scm {path}");
+            assert_breaks(&root, &[(path.trim(), Rule::Help)]);
+        }
+    }
+    let root = with("iam roles list", |c| c.hide(true).about(None));
+    assert_breaks(&root, &[("scm iam roles list", Rule::Help)]);
+}
+
+#[test]
+fn shared_configuration_is_the_same_in_firewalls_and_sase() {
+    let broken = [
+        // Help, a flag, an alias, a whole command, and a command that is not available on one side.
+        (
+            with("sase objects addresses list", |c| c.about("Other")),
+            "scm sase objects addresses list",
+        ),
+        (
+            with("sase objects addresses create", |c| {
+                c.arg(Arg::new("tag").long("tag"))
+            }),
+            "scm sase objects addresses create",
+        ),
+        (
+            with("sase objects addresses", |c| c.about("Other")),
+            "scm sase objects addresses",
+        ),
+        (
+            with("sase setup folders list", |c| c.hide(true)),
+            "scm sase setup folders list",
+        ),
+        (
+            with("firewalls security rules", |c| {
+                c.subcommand(sample::leaf("scan"))
+            }),
+            "scm firewalls security rules scan",
+        ),
+        (
+            with("sase network", |c| {
+                c.subcommand(sample::resource("qos-profiles", &[]))
+            }),
+            "scm sase network qos-profiles",
+        ),
+        (
+            with("sase", |c| c.subcommand(sample::placeholder("identity"))),
+            "scm sase identity",
+        ),
+        (
+            with("sase jobs", |_| sample::placeholder("jobs")),
+            "scm sase jobs",
+        ),
+        (with("sase objects", |c| c.hide(true)), "scm sase objects"),
+        // `sec` is an alias on both sides, but shown in help on only one.
+        (
+            with("sase security", |c| {
+                let commands: Vec<Command> = c.get_subcommands().cloned().collect();
+                sample::group("security", commands).visible_alias("sec")
+            }),
+            "scm sase security",
+        ),
+        // `firewalls security` has the hidden alias `sec`.
+        (
+            with("sase security", |c| {
+                let commands: Vec<Command> = c.get_subcommands().cloned().collect();
+                sample::group("security", commands)
+            }),
+            "scm sase security",
+        ),
+        // Even where the group's help may differ, its other names may not.
+        (
+            with("sase network", |c| {
+                let commands: Vec<Command> = c.get_subcommands().cloned().collect();
+                sample::group("network", commands)
+            }),
+            "scm sase network",
+        ),
+    ];
+    for (root, path) in broken {
+        assert_breaks(&root, &[(path, Rule::SharedConfiguration)]);
+    }
+}
+
+#[test]
+fn a_part_of_one_product_is_not_shared() {
+    // `operations` belongs to `firewalls` and `ztna` to `sase`, not the other way round.
+    let root = with("sase", |c| {
+        c.subcommands([
+            sample::placeholder("operations"),
+            sample::placeholder("ztna"),
+        ])
+    });
+    assert_breaks(&root, &[("scm sase operations", Rule::SharedConfiguration)]);
+}

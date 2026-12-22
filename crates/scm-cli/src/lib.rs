@@ -1,12 +1,13 @@
 //! The `scm` command line as a library (docs/DESIGN.md).
 //!
 //! [`command`] is the whole command tree and [`run`] runs it. The rest is what commands are built
-//! from: [`output`] writes data and status, [`Error`] carries a failure to its exit code, and
-//! [`runtime`] runs work that a signal can cancel.
+//! from: [`flags`] defines the item argument and the common flags, [`output`] writes data and status,
+//! [`Error`] carries a failure to its exit code, and [`runtime`] runs work that a signal can cancel.
 #![forbid(unsafe_code)]
 
 mod cli;
 mod error;
+pub mod flags;
 mod old_wordings;
 pub mod output;
 pub mod runtime;
