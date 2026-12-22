@@ -4,6 +4,7 @@
 use std::fs::{self, Permissions};
 use std::os::unix::fs::{MetadataExt, PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::time::Duration;
 
 use scm_cli_test_harness::{HarnessError, Run, Runner, Sandbox};
@@ -895,13 +896,21 @@ fn of_two_programs_that_add_one_name_only_one_does() {
     let writers: Vec<_> = (0..4)
         .map(|_| adding(&sandbox, "lab", &[]).start().unwrap())
         .collect();
-    let codes = writers
-        .into_iter()
-        .map(|writer| writer.finish().unwrap().code());
-    assert_eq!(codes.filter(|code| *code == Some(0)).count(), 1);
+    let mut added = 0;
+    for writer in writers {
+        let run = writer.finish().unwrap();
+        if run.code() == Some(0) {
+            added += 1;
+        } else {
+            assert_eq!(run.code(), Some(1));
+            let stderr = run.stderr_text();
+            assert!(stderr.contains("already registered"), "{stderr}");
+        }
+    }
+    assert_eq!(added, 1);
 }
 
-/// How many running `scm` programs have this file open.
+/// How many running `scm` programs have this file open. Only Linux shows that in its file system.
 #[cfg(target_os = "linux")]
 fn programs_with(path: &Path) -> std::io::Result<usize> {
     let scm = fs::canonicalize(SCM)?;
@@ -1111,15 +1120,16 @@ fn a_file_in_the_folder_that_is_no_tenant_is_named_or_ignored() {
     assert!(stderr.contains("Prod.toml"), "{stderr}");
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn a_named_pipe_does_not_make_scm_wait() {
     let sandbox = Sandbox::new().unwrap();
     add(&sandbox, "lab", &[]);
     let path = file(&sandbox, "lab");
     fs::remove_file(&path).unwrap();
-    let mode = rustix::fs::Mode::RUSR | rustix::fs::Mode::WUSR;
-    let kind = rustix::fs::FileType::Fifo;
-    rustix::fs::mknodat(rustix::fs::CWD, &path, kind, mode, 0).unwrap();
+    let made = Command::new("mkfifo")
+        .args(["-m", "600"])
+        .arg(&path)
+        .status();
+    assert!(made.unwrap().success());
     assert!(fails(&sandbox, &["get"]).contains("ordinary file"));
 }

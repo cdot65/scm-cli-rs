@@ -19,7 +19,7 @@ env:
   RUST_VERSION: "1.99.0"
   MSRV: "1.89.0"
 
-# Branch protection on `main` requires these jobs by name, so rename one only together with the branch protection rule.
+# Branch protection on `main` requires the jobs linux, musl and docs by name, so rename one only together with the branch protection rule.
 jobs:
   linux:
     name: linux
@@ -74,6 +74,35 @@ jobs:
         run: cargo build --release --locked --package scm-cli --target "$TARGET"
       - name: Check the binary
         run: scripts/ci/check-static-binary.sh "target/$TARGET/release/scm"
+
+  # Runs directly on a Mac, not in a container (docs/macos-build-host.md). Never give this job a secret.
+  macos:
+    name: macos
+    runs-on: macos-arm64
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: https://github.com/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Keep temporary files in the job's folder
+        run: scripts/ci/prepare-macos.sh
+      - name: Install Rust
+        run: scripts/ci/install-rust.sh "$RUST_VERSION" --component clippy
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # In two parts for the same reason as in the linux job. Built first, so that a step that fails
+      # says whether the code or a test is at fault.
+      - name: Build the tests of scm and the crates around it
+        run: cargo test --workspace --exclude scm-cli-sdk-tests --locked --no-run
+      - name: Test scm and the crates around it
+        run: cargo test --workspace --exclude scm-cli-sdk-tests --locked
+      - name: Test the SDK client through the harness
+        run: cargo test --package scm-cli-sdk-tests --locked
+      - name: Build the release binary
+        run: cargo build --release --locked --package scm-cli
+      - name: Check the binary
+        run: scripts/ci/check-macos-binary.sh target/release/scm
 
   docs:
     name: docs

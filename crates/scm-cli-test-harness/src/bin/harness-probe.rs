@@ -76,7 +76,8 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             let _ = (*name, 443).to_socket_addrs();
         }
         [_, "spawn", rest @ ..] => {
-            let _ = Command::new(std::env::current_exe()?).args(rest).status()?;
+            let status = Command::new(std::env::current_exe()?).args(rest).status()?;
+            println!("{status}");
         }
         [_, "spawn-and-leave", rest @ ..] => {
             let _ = Command::new(std::env::current_exe()?).args(rest).spawn()?;

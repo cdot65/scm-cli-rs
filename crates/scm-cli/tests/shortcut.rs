@@ -1,7 +1,7 @@
 //! The AIRS shortcut (ADR 0001, DESIGN section 4): `scm` started through a link named `airs`.
 //! `crates/scm-cli-probe/tests/shortcut.rs` tests it on commands that do something.
 
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::symlink;
 
@@ -295,7 +295,11 @@ fn only_the_exact_base_name_airs_is_the_shortcut() {
     ] {
         assert!(!is_shortcut(name.as_ref()), "{name}");
     }
-    let mut not_utf_8 = OsString::from("airs");
-    not_utf_8.push(OsStr::from_bytes(b"\xff"));
-    assert!(!is_shortcut(&not_utf_8));
+    // The file system of macOS refuses such a name, so no program can have it there.
+    #[cfg(not(target_os = "macos"))]
+    {
+        let mut not_utf_8 = std::ffi::OsString::from("airs");
+        not_utf_8.push(OsStr::from_bytes(b"\xff"));
+        assert!(!is_shortcut(&not_utf_8));
+    }
 }

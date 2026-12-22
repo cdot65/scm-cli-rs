@@ -45,7 +45,8 @@ fn usage_errors_do_not_repeat_the_arguments() {
     assert!(!output.stderr_text().contains("example-secret"));
 }
 
-/// A full disk must not look like success, and must not panic.
+/// A full disk must not look like success, and must not panic. Only Linux has a device that is always
+/// full.
 #[cfg(target_os = "linux")]
 #[test]
 fn a_failed_write_to_standard_output_exits_1() {

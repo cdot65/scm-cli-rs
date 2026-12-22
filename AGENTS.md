@@ -75,7 +75,7 @@ In test code, Clippy allows `unwrap()` and `expect()` only inside `#[test]` func
 
 ## The test harness
 
-Start `scm`, or the probe, in a test only through `crates/scm-cli-test-harness`. It gives the child an empty home and a cleared environment, answers its requests from a server on `127.0.0.1`, and ends the child if it tries to leave this machine. The crate documentation says what the network guard covers and what it does not.
+Start `scm`, or the probe, in a test only through `crates/scm-cli-test-harness`. It gives the child an empty home and a cleared environment, answers its requests from a server on `127.0.0.1`, and ends the child if it tries to leave this machine. How it does that depends on the system, see below. The crate documentation says what the network guard covers and what it does not.
 
 - A test of a prompt runs the probe or `whole-scm` through `in-terminal`, a program in `crates/scm-cli-probe` that gives it a terminal and types.
 - `Sandbox` is the child's home, `Runner` starts the binary (also through a link named `airs`), `Running` waits for its standard error and signals it, `Runner::config_home` and `without_home` break its folder variables without leaving the sandbox, and `Fixture` answers expected requests and fails the test on any other.
@@ -83,6 +83,9 @@ Start `scm`, or the probe, in a test only through `crates/scm-cli-test-harness`.
 - Use `127.0.0.1`, not `localhost`: looking up a name counts as leaving the machine.
 - An SDK client built inside a test is not guarded. Run it in a child, as `crates/scm-cli-sdk-tests` does.
 - On Linux the guard needs `ptrace`. Where that is blocked, or under a debugger or `strace`, tests fail instead of running unguarded.
+- On macOS the child runs in a sandbox (`sandbox-exec`, no privileges needed) that allows only connections to this machine. An attempt at anything else fails, kills the process that made it and fails the test, but the error cannot name the destination. If a process that the child started makes the attempt, it is stopped too, but the test sees only what the child makes of it. The child cannot ask system services for anything, because they could use the network for it.
+- On other systems only the proxy trap is left, which a client can ignore. Do not rely on a test run there.
+- A test that cannot work on macOS is left out there with `#[cfg(...)]` and a comment that says why.
 - Never test `scm-cli-sdk-tests` together with the other crates, as a plain `cargo test --workspace` does. Cargo merges features across the crates it builds together, so `scm` and the probe could pass with an SDK feature that a release lacks. Use the two test commands below, or `--package` for one crate.
 - Only `scm-cli` turns on SDK features for the product. The harness, the probe and the reference tool turn on none; a test that needs one of its own goes in `crates/scm-cli-sdk-tests`. `scripts/ci/check-test-features.sh` fails on any other crate that adds one.
 
@@ -105,10 +108,19 @@ node scripts/ci/check-skill.mjs skills/scm-cli
 (cd docs-site && pnpm install --frozen-lockfile && pnpm build)
 ```
 
+The `macos` job runs Clippy, the two test commands and these on an Apple Silicon Mac:
+
+```sh
+cargo build --release --locked --package scm-cli
+scripts/ci/check-macos-binary.sh target/release/scm
+```
+
+It runs directly on the Mac, not in a container. Read [docs/macos-build-host.md](docs/macos-build-host.md) before changing it, and never give it a signing key, a credential or another secret. Its scripts have to work with bash 3.2 and with only `/usr/bin`, `/bin` and Node.js in `PATH`.
+
 CI uses Rust 1.99.0 and cargo-deny 0.22.3. The minimum supported Rust version is 1.89, the same as the SDK's. The docs job uses the Node.js and pnpm versions in `scripts/ci/install-node.sh`.
 
 - Actions are pinned to commit SHAs, and downloads to versions and checksums. Workflows get no secrets.
-- `main` requires the `linux`, `musl` and `docs` jobs by name, so rename one only together with the branch protection rule.
+- `main` requires the `linux`, `musl` and `docs` jobs by name, so rename one only together with the branch protection rule. It does not require `macos` yet, so look at that job yourself before you merge.
 - A new licence or an ignored advisory in `deny.toml` needs a reason in the pull request.
 
 ## Issues, branches and commits

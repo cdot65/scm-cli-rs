@@ -1,4 +1,5 @@
-//! Starts a child and waits for it. On Linux the child is traced; elsewhere it is only waited for.
+//! Starts a child and waits for it. On Linux the child is traced, and on macOS it runs in a
+//! sandbox. Elsewhere it is only waited for.
 
 use std::ffi::OsString;
 use std::fs::File;
@@ -125,8 +126,13 @@ impl Control {
         })
     }
 
-    /// Ends the child if it is still running.
+    /// Ends the child if it is still running. On macOS this asks `untraced` to do it, because a child
+    /// that is killed from here looks like one that the sandbox killed.
     pub(crate) fn kill(&self) {
-        let _ = self.send(Kill::SIGKILL);
+        let _ = self.send(if cfg!(target_os = "macos") {
+            Kill::SIGSTOP
+        } else {
+            Kill::SIGKILL
+        });
     }
 }

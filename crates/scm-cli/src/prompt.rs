@@ -22,8 +22,14 @@ use rustix::termios::{
 use crate::error::Error;
 use crate::{redact, runtime, terminal};
 
-/// A terminal keeps no more than this of one line and drops the rest without a word.
-const LONGEST_LINE: usize = if cfg!(target_os = "linux") {
+/// macOS drops the Enter too when a line is too long for it, so the question would never end. There
+/// the terminal hands over each character as it comes, and [`Typed`] does what the terminal does
+/// elsewhere.
+const EDITS_LINES: bool = cfg!(target_os = "macos");
+
+/// A terminal keeps no more than this of one line and drops the rest without a word. Where the program
+/// edits the line itself, this is only to give both systems the same limit.
+const LONGEST_LINE: usize = if cfg!(target_os = "linux") || EDITS_LINES {
     4095
 } else {
     1023
@@ -48,6 +54,8 @@ pub(crate) struct Question {
     /// The settings that hide what is typed.
     silent: Termios,
     label: String,
+    /// How many times the question was asked. An answer starts again each time.
+    asked: usize,
 }
 
 /// Holds the lock on the open question, so none can be opened while it lives.
@@ -78,7 +86,7 @@ pub(crate) fn restore() -> Restored {
 /// Hides the typing again and repeats the question, if one is open. For a program that was stopped
 /// and goes on. In the background there is nothing to do: reading the answer stops the program again.
 pub(crate) fn resume() {
-    if let Some(question) = open_question().as_ref()
+    if let Some(question) = open_question().as_mut()
         && question.in_foreground()
     {
         // If this fails the terminal is gone, and so is the answer.
@@ -91,7 +99,8 @@ impl Question {
         tcgetpgrp(&self.terminal).is_ok_and(|group| group == getpgrp())
     }
 
-    fn ask(&self) -> io::Result<()> {
+    fn ask(&mut self) -> io::Result<()> {
+        self.asked += 1;
         // Also drops what was typed before the question, which the terminal has already shown.
         tcsetattr(&self.terminal, OptionalActions::Flush, &self.silent)?;
         write!(&self.terminal, "{}: ", self.label)
@@ -111,12 +120,18 @@ impl Hidden {
         for key in SUSPEND_KEYS {
             silent.special_codes[key] = NO_KEY;
         }
+        if EDITS_LINES {
+            silent.local_modes.remove(LocalModes::ICANON);
+            silent.special_codes[SpecialCodeIndex::VMIN] = 1;
+            silent.special_codes[SpecialCodeIndex::VTIME] = 0;
+        }
         let mut open = open_question();
         let question = open.insert(Question {
             terminal: terminal.try_clone()?,
             settings,
             silent,
             label: label.to_owned(),
+            asked: 0,
         });
         let hidden = Self;
         let asked = question.ask();
@@ -227,8 +242,20 @@ fn ask(label: &str) -> io::Result<Answer> {
     let hidden = Hidden::start(&terminal, label)?;
     let mut line = Vec::new();
     // Not as text: what follows must be read even if this line turns out not to be text.
-    let read = BufReader::new(&terminal).read_until(b'\n', &mut line);
-    let more = read.is_ok() && read_rest(&terminal)?;
+    let read = if EDITS_LINES {
+        read_edited(&terminal, &settings).map(|typed| {
+            line = typed.line;
+            typed.more
+        })
+    } else {
+        BufReader::new(&terminal)
+            .read_until(b'\n', &mut line)
+            .map(|_| false)
+    };
+    let more = match read {
+        Ok(more) => read_rest(&terminal)? || more,
+        Err(_) => false,
+    };
     drop(hidden);
     // The user's own Enter was not shown.
     writeln!(terminal)?;
@@ -243,6 +270,90 @@ fn ask(label: &str) -> io::Result<Answer> {
             .any(|key| *key != NO_KEY && line.contains(key)),
         line,
     })
+}
+
+/// Reads a line from a terminal that does not edit it. `settings` has the keys that do.
+fn read_edited(mut terminal: &File, settings: &Termios) -> io::Result<Typed> {
+    let asked = || {
+        open_question()
+            .as_ref()
+            .map_or(0, |question| question.asked)
+    };
+    let mut typed = Typed::default();
+    let mut question = asked();
+    let mut buffer = [0; 1024];
+    loop {
+        let length = match terminal.read(&mut buffer) {
+            Ok(length) => length,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
+        };
+        // The question was repeated, so the user starts again.
+        let now = asked();
+        if now != question {
+            question = now;
+            typed = Typed::default();
+        }
+        if length == 0 || typed.take(&buffer[..length], settings) {
+            return Ok(typed);
+        }
+    }
+}
+
+/// A line while it is typed.
+#[derive(Default)]
+struct Typed {
+    line: Vec<u8>,
+    /// Something came after the line.
+    more: bool,
+    /// The last key was the one for the end of the input, which needs a second one after some text.
+    ending: bool,
+}
+
+impl Typed {
+    /// Takes in what was typed, and says whether that ends the line.
+    fn take(&mut self, input: &[u8], settings: &Termios) -> bool {
+        let is = |byte: u8, key| byte != NO_KEY && byte == settings.special_codes[key];
+        for (index, &byte) in input.iter().enumerate() {
+            let ends = is(byte, SpecialCodeIndex::VEOF);
+            if byte == b'\n' || ends && (self.ending || self.line.is_empty()) {
+                self.more = index + 1 < input.len();
+                return true;
+            }
+            self.ending = ends;
+            if ends {
+                continue;
+            }
+            if is(byte, SpecialCodeIndex::VERASE) {
+                self.erase();
+            } else if is(byte, SpecialCodeIndex::VKILL) {
+                self.line.clear();
+            } else if is(byte, SpecialCodeIndex::VWERASE) {
+                while self.line.last().is_some_and(u8::is_ascii_whitespace) {
+                    self.line.pop();
+                }
+                while self
+                    .line
+                    .last()
+                    .is_some_and(|byte| !byte.is_ascii_whitespace())
+                {
+                    self.line.pop();
+                }
+            } else {
+                self.line.push(byte);
+            }
+        }
+        false
+    }
+
+    /// Removes one character, which may have several bytes.
+    fn erase(&mut self) {
+        while let Some(byte) = self.line.pop() {
+            if byte & 0xc0 != 0x80 {
+                break;
+            }
+        }
+    }
 }
 
 /// Takes in what follows the first line, until nothing has come for a moment. Says if there was any.
@@ -272,6 +383,7 @@ fn read_rest(mut terminal: &File) -> io::Result<bool> {
 #[cfg(test)]
 mod tests {
     use std::ffi::OsStr;
+    use std::os::fd::OwnedFd;
     use std::os::unix::ffi::OsStrExt;
     use std::os::unix::fs::OpenOptionsExt;
     use std::thread;
@@ -282,19 +394,63 @@ mod tests {
 
     use super::*;
 
-    /// The signal watcher keeps what `restore` returns until the program ends.
-    #[test]
-    fn a_terminal_that_was_given_back_is_not_changed_again() {
-        let user = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY).unwrap();
-        grantpt(&user).unwrap();
-        unlockpt(&user).unwrap();
-        let path = ptsname(&user, Vec::new()).unwrap();
+    /// The user's side of a new terminal, and the program's.
+    fn open_terminal() -> io::Result<(OwnedFd, File)> {
+        let user = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY)?;
+        grantpt(&user)?;
+        unlockpt(&user)?;
+        let path = ptsname(&user, Vec::new())?;
         let terminal = OpenOptions::new()
             .read(true)
             .write(true)
             .custom_flags(OFlags::NOCTTY.bits().cast_signed())
-            .open(OsStr::from_bytes(path.to_bytes()))
-            .unwrap();
+            .open(OsStr::from_bytes(path.to_bytes()))?;
+        Ok((user, terminal))
+    }
+
+    /// Runs on every system, although only macOS needs it.
+    #[test]
+    fn a_line_is_edited_as_a_terminal_does_it() {
+        let (_user, terminal) = open_terminal().unwrap();
+        let mut settings = tcgetattr(&terminal).unwrap();
+        for (key, byte) in [
+            (SpecialCodeIndex::VERASE, 0x7f),
+            (SpecialCodeIndex::VKILL, 0x15),
+            (SpecialCodeIndex::VWERASE, 0x17),
+            (SpecialCodeIndex::VEOF, 0x04),
+        ] {
+            settings.special_codes[key] = byte;
+        }
+        for (input, line, more) in [
+            ("typed\n", "typed", false),
+            ("typed\nnext", "typed", true),
+            ("\n", "", false),
+            ("typo\x7fed\n", "typed", false),
+            ("\x7fa\u{e9}\x7f\n", "a", false),
+            ("wrong\x15typed\n", "typed", false),
+            ("one two \x17typed\n", "one typed", false),
+            ("\x04", "", false),
+            ("a\x04b\n", "ab", false),
+            ("typed\x04\x04", "typed", false),
+        ] {
+            // In one piece, and one byte at a time.
+            let mut whole = Typed::default();
+            assert!(whole.take(input.as_bytes(), &settings), "{input:?}");
+            assert_eq!((&*whole.line, whole.more), (line.as_bytes(), more));
+            let mut pieces = Typed::default();
+            let ended = input
+                .bytes()
+                .position(|byte| pieces.take(&[byte], &settings));
+            assert!(ended.is_some(), "{input:?}");
+            assert_eq!(pieces.line, line.as_bytes());
+        }
+        assert!(!Typed::default().take(b"typed", &settings));
+    }
+
+    /// The signal watcher keeps what `restore` returns until the program ends.
+    #[test]
+    fn a_terminal_that_was_given_back_is_not_changed_again() {
+        let (_user, terminal) = open_terminal().unwrap();
         let reader = terminal.try_clone().unwrap();
 
         let restored = restore();

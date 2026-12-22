@@ -529,6 +529,8 @@ fn a_failed_tls_handshake_sends_no_credentials() {
     fixture.verify().unwrap();
 }
 
+/// macOS asks its Keychain about certificates and ignores both variables.
+#[cfg(not(target_os = "macos"))]
 #[test]
 fn without_root_certificates_doctor_says_so() {
     let fixture = Fixture::start().unwrap();

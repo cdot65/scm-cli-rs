@@ -1,25 +1,57 @@
-//! Waits for a child without watching what it does.
+//! Waits for a child without watching what it does. On macOS the child runs in a sandbox that keeps
+//! it on this machine.
 
-use std::os::unix::process::ExitStatusExt;
 use std::process::Command;
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
+use nix::sys::signal::{self, Signal as Kill};
+use nix::sys::wait::{WaitPidFlag, WaitStatus, waitpid};
 use nix::unistd::Pid;
 
 use super::{Child, Control, Exit, Outcome, Plan};
 use crate::HarnessError;
 
+/// The last rule that matches counts. An attempt that is denied fails, and also kills the process that
+/// made it, so the test fails even if the process would carry on. macOS has no other signal for this.
+///
+/// Never allow by `local ip`: that matches a socket that is not bound yet, whatever its destination.
+///
+/// `mach-lookup` is how a process finds system services. Some of them look up names, fetch URLs or
+/// check certificates for others, outside this sandbox.
+#[cfg(target_os = "macos")]
+const PROFILE: &str = r#"(version 1)
+(allow default)
+(deny mach-lookup)
+(deny network-outbound (with send-signal SIGKILL))
+(allow network-outbound (remote ip "localhost:*"))
+(deny network-outbound (remote ip "localhost:53") (with send-signal SIGKILL))
+"#;
+
+/// `sandbox-exec` turns into the program, so the process ID and the environment stay the same.
+#[cfg(target_os = "macos")]
+fn command(plan: &Plan) -> Command {
+    let mut command = Command::new("/usr/bin/sandbox-exec");
+    command.args(["-p", PROFILE]).arg(&plan.program);
+    command
+}
+
+#[cfg(not(target_os = "macos"))]
+fn command(plan: &Plan) -> Command {
+    Command::new(&plan.program)
+}
+
 pub(crate) fn start(mut plan: Plan) -> Result<Child, HarnessError> {
-    let mut command = Command::new(&plan.program);
+    let mut command = command(&plan);
     plan.prepare(&mut command);
     let mut child = command
         .args(&plan.args)
         .envs(plan.environment.iter().map(|(name, value)| (name, value)))
         .spawn()
         .map_err(HarnessError::io("start the child"))?;
-    let control = Control::new(Pid::from_raw(child.id().cast_signed()));
+    let pid = Pid::from_raw(child.id().cast_signed());
+    let control = Control::new(pid);
     let (sender, outcome) = mpsc::channel();
     let started = Child {
         control: control.clone(),
@@ -29,33 +61,52 @@ pub(crate) fn start(mut plan: Plan) -> Result<Child, HarnessError> {
         outcome,
     };
     thread::spawn(move || {
-        let result = loop {
-            // Reaping happens under the lock. See `Control`.
-            let status = control.with(|pid| {
-                let status = child.try_wait();
-                if !matches!(status, Ok(None)) {
-                    *pid = None;
-                }
-                status
-            });
-            match status {
-                Ok(None) => thread::sleep(Duration::from_millis(5)),
-                Ok(Some(status)) => {
-                    let exit = match (status.code(), status.signal()) {
-                        (Some(code), _) => Exit::Code(code),
-                        (None, signal) => Exit::Signal(signal.unwrap_or_default()),
-                    };
-                    break Ok(Outcome {
-                        exit,
-                        refused: Vec::new(),
-                    });
-                }
-                Err(error) => break Err(HarnessError::Io("wait for the child", error)),
-            }
-        };
-        let _ = sender.send(result);
+        let _ = sender.send(wait(pid, &control));
     });
     Ok(started)
+}
+
+fn wait(pid: Pid, control: &Control) -> Result<Outcome, HarnessError> {
+    let mut stopped = false;
+    let exit = loop {
+        // Reaping happens under the lock. See `Control`.
+        let status = control.with(|running| {
+            let status = waitpid(pid, Some(WaitPidFlag::WNOHANG | WaitPidFlag::WUNTRACED));
+            if !matches!(status, Ok(WaitStatus::StillAlive | WaitStatus::Stopped(..))) {
+                *running = None;
+            }
+            status
+        });
+        match status {
+            Ok(WaitStatus::Exited(_, code)) => break Exit::Code(code),
+            Ok(WaitStatus::Signaled(_, signal, _)) => break Exit::Signal(signal as i32),
+            // `Control::kill` asks for the end in this way on macOS. Only a child that was still
+            // running can stop, so the sandbox has not killed this one.
+            Ok(WaitStatus::Stopped(..)) if cfg!(target_os = "macos") => {
+                stopped = true;
+                let _ = signal::kill(pid, Kill::SIGKILL);
+            }
+            Ok(_) => thread::sleep(Duration::from_millis(5)),
+            Err(error) => return Err(HarnessError::Io("wait for the child", error.into())),
+        }
+    };
+    let mut refused = Vec::new();
+    if cfg!(target_os = "macos") {
+        match exit {
+            Exit::Signal(signal) if signal == Kill::SIGKILL as i32 && !stopped => {
+                refused.push("a destination that the macOS sandbox does not name".to_owned());
+            }
+            // What `sandbox-exec` returns if it cannot read the profile, set up the sandbox or start
+            // the program.
+            Exit::Code(code @ (65 | 71)) => {
+                return Err(HarnessError::Guard(format!(
+                    "sandbox-exec ended with exit code {code}"
+                )));
+            }
+            _ => {}
+        }
+    }
+    Ok(Outcome { exit, refused })
 }
 
 #[cfg(test)]

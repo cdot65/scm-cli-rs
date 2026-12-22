@@ -7,9 +7,9 @@
 //! next program would read.
 //!
 //! With `--terminate`, the program gets SIGTERM after the typing, and with `--hang-up` SIGHUP. With
-//! `--slowly`, the lines arrive one after the other, as in a large paste. With `--resume`, this first does what
-//! a shell does with a program that was stopped: it puts its own settings on the terminal and sends
-//! SIGCONT. Then it types at the next `: `. The program is not really stopped, because the network
+//! `--slowly`, the lines arrive one after the other, as in a large paste. With `--resume`, this
+//! first types a part of an answer and then does what a shell does with a program that was stopped: it
+//! puts its own settings on the terminal and sends SIGCONT. Then it types at the next `: `. The program is not really stopped, because the network
 //! guard traces it and does not let a stop last.
 #![forbid(unsafe_code)]
 
@@ -26,6 +26,10 @@ use rustix::process::{Pid, Signal, ioctl_tiocsctty, kill_process, setsid};
 use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
 use rustix::termios::{LocalModes, OptionalActions, SpecialCodeIndex, tcgetattr, tcsetattr};
 use tokio::signal::unix::{SignalKind, signal};
+
+/// Written to the terminal after everything else. macOS keeps the terminal open for as long as this
+/// program lives, so what the terminal showed has no other end there.
+const END: u8 = 0;
 
 fn main() -> Result<ExitCode, Box<dyn Error>> {
     let mut args = std::env::args_os().skip(1);
@@ -82,13 +86,19 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     let watching = thread::spawn(move || {
         let (mut shown, mut buffer) = (Vec::new(), [0; 1024]);
         let mut typed = Some(typed);
-        // Reading fails once nobody has the terminal open.
         while let Ok(length @ 1..) = user.read(&mut buffer) {
             shown.extend_from_slice(&buffer[..length]);
+            if shown.last() == Some(&END) {
+                shown.pop();
+                break;
+            }
             if !shown.ends_with(b": ") {
                 continue;
             }
             if std::mem::take(&mut resume) {
+                // The start of an answer, which must not become part of the next one.
+                let _ = user.write_all(b"before");
+                thread::sleep(Duration::from_millis(100));
                 let _ = tcsetattr(&user, OptionalActions::Now, &settings);
                 let _ = kill_process(pid, Signal::CONT);
             } else if let Some(typed) = typed.take() {
@@ -117,7 +127,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
     settings.special_codes[SpecialCodeIndex::VTIME] = 1;
     tcsetattr(&terminal, OptionalActions::Now, &settings)?;
     let left = (&terminal).read(&mut [0; 4096])?;
-    drop(terminal);
+    (&terminal).write_all(&[END])?;
     let shown = watching.join().map_err(|_| "cannot read the terminal")?;
     io::stdout().write_all(&shown)?;
     eprintln!(

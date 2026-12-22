@@ -155,7 +155,7 @@ The endpoints are what an SDK client needs, one for each host. Each service adds
 ### Reaching the services
 
 - Every command that calls an API builds its SDK clients in one place, from the registered tenant alone. A client sends credentials only to the endpoint it was made for, and gets its access token from `token`. One access token serves every client of a run and is never saved.
-- HTTPS uses rustls and the root certificates of the system. `SSL_CERT_FILE` and `SSL_CERT_DIR` name others. Without any, a command that needs a service fails. The usual proxy variables, such as `HTTPS_PROXY` and `NO_PROXY`, apply. None of these is a source of credentials or endpoints.
+- HTTPS uses rustls and the root certificates of the system. `SSL_CERT_FILE` and `SSL_CERT_DIR` name others, except on macOS, which always uses its Keychain. Without any, a command that needs a service fails. The usual proxy variables, such as `HTTPS_PROXY` and `NO_PROXY`, apply. None of these is a source of credentials or endpoints.
 - An `http` endpoint is never reached through a proxy, which could read the credentials. If the proxy settings apply to one, the command fails before it sends anything there, and says what to add to `NO_PROXY`.
 - `scm` follows no redirect. It gives up after 10 seconds without a connection, 30 seconds without an access token, and 60 seconds for one operation with its retries. Only reads are tried again.
 - An error names the kind of failure and the HTTP status, never text from the answer. HTTP 401 means that the service did not accept the credentials, and 403 that it knows them but does not allow the request.
@@ -229,7 +229,7 @@ These are requirements prisma-airs-cli learned the hard way, written fresh here:
 
 - A `*-stdin` or `*-file` flag reads everything and removes one line ending at the end, nothing else. `*-stdin` refuses a terminal, which would show the secret while it is typed.
 - A hidden prompt asks on the terminal and shows nothing that is typed. It needs standard input to be a terminal; otherwise the command fails and names the other two ways. SIGINT, SIGTERM, SIGHUP and SIGQUIT at the prompt end the program. However the prompt ends, the terminal gets its settings back, and what was typed but not read is dropped, so the shell neither shows it nor runs it.
-- A prompt takes one line. If more follows, as when a whole key is pasted, the command fails instead of using the first line. The suspend key (Ctrl-Z, and on macOS Ctrl-Y too) does not work at a prompt, because the shell would show what is typed after `fg`; a line that contains it is refused. A program that was stopped in another way hides the typing again when it goes on, and repeats the question. What was typed before such a stop goes to the shell.
+- A prompt takes one line of fewer than 4095 bytes; a longer one is refused. If more follows, as when a whole key is pasted, the command fails instead of using the first line. The suspend key (Ctrl-Z, and on macOS Ctrl-Y too) does not work at a prompt, because the shell would show what is typed after `fg`; a line that contains it is refused. A program that was stopped in another way hides the typing again when it goes on, and repeats the question. What was typed before such a stop is not part of the answer; on Linux it goes to the shell.
 - A secret is UTF-8 text of at most 16 KiB with at least 4 characters that are not white space. An error about a secret file does not name the path, which may be the secret typed after the wrong flag.
 
 ### Hiding secrets

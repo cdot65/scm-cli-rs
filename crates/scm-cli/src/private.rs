@@ -203,8 +203,14 @@ impl Folder {
 
     /// Opens an empty file for locking, and creates it if it is missing.
     pub(crate) fn lock_file(&self, name: &str) -> io::Result<File> {
-        let flags = OFlags::RDWR | OFlags::CREATE | OFlags::NOFOLLOW | OFlags::NONBLOCK;
-        self.open_file(name, flags)
+        let flags = OFlags::RDWR | OFlags::NOFOLLOW | OFlags::NONBLOCK;
+        // In two steps: with CREATE alone, macOS says that the file does not exist when several
+        // programs create it at once.
+        self.open_file(name, flags | OFlags::CREATE | OFlags::EXCL)
+            .or_else(|error| match error {
+                Errno::EXIST => self.open_file(name, flags),
+                error => Err(error),
+            })
             .map_err(io::Error::from)
             .and_then(|file| check_file(&file).map(|()| file))
             .map_err(|error| at(&self.path.join(name), error))
@@ -288,6 +294,9 @@ pub(crate) fn at(path: &Path, problem: impl std::fmt::Display) -> io::Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use scm_cli_test_harness::Sandbox;
+    use std::sync::Barrier;
+    use std::thread;
 
     #[test]
     fn a_folder_of_another_user_is_not_private() {
@@ -296,5 +305,25 @@ mod tests {
         assert!(!is_private(0, 0o40700, 1000));
         assert!(!is_private(1000, 0o40710, 1000));
         assert!(!is_private(1000, 0o40701, 1000));
+    }
+
+    #[test]
+    fn programs_that_create_the_lock_file_together_all_open_it() {
+        let sandbox = Sandbox::new().unwrap();
+        let folder = Folder::create(sandbox.home(), &["scm-cli"]).unwrap();
+        let together = Barrier::new(8);
+        for _ in 0..200 {
+            thread::scope(|scope| {
+                let open = || {
+                    together.wait();
+                    folder.lock_file("lock").map(|_| ())
+                };
+                let threads: Vec<_> = (0..8).map(|_| scope.spawn(open)).collect();
+                for thread in threads {
+                    thread.join().unwrap().unwrap();
+                }
+            });
+            assert!(folder.remove("lock").unwrap());
+        }
     }
 }

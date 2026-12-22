@@ -35,7 +35,7 @@ Each check is `ok`, `failed` or `skipped`. A check is skipped if one that it nee
 | The service refused the client ID, the client secret or the TSG ID | Correct them with `scm tenant update` |
 | The service could not be reached | Check the endpoint in `scm tenant get`, the network, and `HTTPS_PROXY` if you use a proxy. `scm` does not say whether the name, the connection or the certificate was the problem |
 | A proxy would receive the credentials unencrypted | The endpoint is an `http` address on this machine, but your proxy settings apply to it. Add the address to `NO_PROXY` |
-| HTTPS cannot be set up | If `SSL_CERT_FILE` or `SSL_CERT_DIR` is set, check it, because it replaces the certificates of the system. Otherwise install your system's root certificates (often the package `ca-certificates`), or set `SSL_CERT_FILE` to a file with them |
+| HTTPS cannot be set up | If `SSL_CERT_FILE` or `SSL_CERT_DIR` is set, check it, because it replaces the certificates of the system. macOS ignores both and uses its Keychain. Otherwise install your system's root certificates (often the package `ca-certificates`), or set `SSL_CERT_FILE` to a file with them |
 | The service did not accept the credentials (HTTP 401) | You can sign in, but the API does not know the access token. Check that the token and SASE endpoints belong together |
 | The credentials are not allowed to do this (HTTP 403) | You can sign in, but the service account has no access here. Ask who manages the tenant |
 | The service sent a redirect | Check the endpoint. `scm` does not follow redirects, so that credentials never go to another host |
