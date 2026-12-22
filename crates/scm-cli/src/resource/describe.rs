@@ -222,6 +222,7 @@ pub struct Field {
     pub(super) required: bool,
     pub(super) only_on_create: bool,
     pub(super) in_list: bool,
+    pub(super) only_in_json: bool,
     pub(super) group: Option<&'static str>,
     pub(super) heading: Option<&'static str>,
 }
@@ -236,6 +237,7 @@ impl Field {
             required: false,
             only_on_create: false,
             in_list: false,
+            only_in_json: false,
             group: None,
             heading: None,
         }
@@ -312,10 +314,17 @@ impl Field {
         self
     }
 
-    /// `list` shows it too. `get` shows every field.
+    /// `list` shows it too. `get` shows every field that is not [`only_in_json`](Self::only_in_json).
     #[must_use]
     pub fn in_list(mut self) -> Self {
         self.in_list = true;
+        self
+    }
+
+    /// `pretty` and `table` never show it, as for a field that few people need or that is a whole tree.
+    #[must_use]
+    pub fn only_in_json(mut self) -> Self {
+        self.only_in_json = true;
         self
     }
 

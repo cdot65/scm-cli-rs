@@ -49,6 +49,7 @@ use clap::{Arg, ArgMatches, Command};
 use scm_sdk::{Client, Result as SdkResult};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use serde_json::Value;
 
 use api::{Api, Calls, Paging, Shape};
 
@@ -86,7 +87,11 @@ struct Spec {
     short_list: bool,
     /// Fields that the SDK's types do not know.
     untyped: Vec<&'static str>,
+    prepare: Option<Prepare>,
 }
+
+/// Finishes the body of a request. A change also gives the item as it is now.
+type Prepare = fn(&mut Value, Option<&Value>) -> Result<(), Error>;
 
 impl Spec {
     /// Whether the name has a field of its own, with another flag than `--name`.
@@ -215,6 +220,18 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// What the user should know before an item is deleted, such as `which has 2 tenants directly below
+    /// it`, or nothing. The question of `delete` and its dry run say it after the item. If the call
+    /// fails, nothing is deleted. With `--force` there is no question, and no call.
+    #[must_use]
+    pub fn delete_warning(
+        mut self,
+        call: impl AsyncFn(C, Found) -> SdkResult<Option<String>> + 'static,
+    ) -> Self {
+        self.calls.delete_warning = Some(api::item_call(call));
+        self
+    }
+
     /// Items live in a folder, snippet or device. A command that has no ID to go by needs one of these
     /// flags. The item itself names its container in the field of the same name.
     #[must_use]
@@ -258,6 +275,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 filters: Vec::new(),
                 short_list: false,
                 untyped: Vec::new(),
+                prepare: None,
             },
             calls: Calls::new(connect),
         }
@@ -392,6 +410,15 @@ impl<C: 'static, K: Key> Resource<C, K> {
     ) -> Self {
         self.calls.learn::<B>(Shape::Update);
         self.calls.update = Some(api::write_call(call));
+        self
+    }
+
+    /// Finishes the body for [`create`](Self::create) or [`update`](Self::update), with the item as it
+    /// is now for an update, or refuses it. A dry run does the same, so this is the place to check what
+    /// the SDK would only refuse with the request. The error names the field and never its value.
+    #[must_use]
+    pub fn prepare(mut self, prepare: fn(&mut Value, Option<&Value>) -> Result<(), Error>) -> Self {
+        self.spec.prepare = Some(prepare);
         self
     }
 

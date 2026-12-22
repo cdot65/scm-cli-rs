@@ -26,6 +26,8 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+
+A registered tenant is the credentials and settings saved on this machine for one tenant. Adding or removing one never changes the tenant itself. `scm tenancy` manages the tenants in the cloud.
 ```
 
 ## `scm tenant list`

@@ -181,6 +181,8 @@ fn any_other_domain_names_the_scm_command() {
         ("browser", "browser"),
         ("seb", "browser"),
         ("tenancy", "tenancy"),
+        ("tsg", "tenancy"),
+        ("tsgs", "tenancy"),
         ("subscription", "subscription"),
         ("incidents", "incidents"),
     ] {
@@ -271,7 +273,7 @@ fn an_argument_that_is_not_utf_8_is_a_usage_error() {
     assert_eq!(output.stdout(), b"");
 }
 
-/// The answer of `scm` to `tenancy`, which the shortcut does not forward, tells the two apart.
+/// The answer of `scm` to `incidents`, which the shortcut does not forward, tells the two apart.
 #[test]
 fn only_the_exact_base_name_airs_is_the_shortcut() {
     let is_shortcut = |name: &OsStr| {
@@ -279,11 +281,14 @@ fn only_the_exact_base_name_airs_is_the_shortcut() {
         let link = sandbox.home().join(name);
         std::fs::create_dir_all(link.parent().unwrap()).unwrap();
         symlink(SCM, &link).unwrap();
-        let output = Runner::new(&sandbox, link).args(["tenancy"]).run().unwrap();
+        let output = Runner::new(&sandbox, link)
+            .args(["incidents"])
+            .run()
+            .unwrap();
         assert_eq!(output.code(), Some(2));
         match &*output.stderr_text() {
-            "error: `scm tenancy` is not available yet\n" => false,
-            "error: `tenancy` is not part of `airs`; use `scm tenancy`\n" => true,
+            "error: `scm incidents` is not available yet\n" => false,
+            "error: `incidents` is not part of `airs`; use `scm incidents`\n" => true,
             other => panic!("{other}"),
         }
     };

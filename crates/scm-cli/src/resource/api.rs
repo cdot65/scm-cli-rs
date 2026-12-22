@@ -216,6 +216,8 @@ pub(super) trait Api {
     fn update(&self, link: &Link, found: &Found, changes: Value) -> Answer<Value>;
     fn replace(&self, link: &Link, found: &Found, body: Value) -> Answer<Value>;
     fn delete(&self, link: &Link, found: &Found) -> Answer<Value>;
+    /// What the user should know before the deletion: a text, or null.
+    fn delete_warning(&self, link: &Link, found: &Found) -> Answer<Value>;
     fn act(&self, link: &Link, action: &str, found: &Found, matches: &ArgMatches) -> Answer<Value>;
     /// The SDK's types.
     fn types(&self) -> &[(Shape, Probe)];
@@ -280,6 +282,7 @@ pub(super) struct Calls<C, K: Key> {
     pub(super) update: Option<WriteCall<C, K::Found>>,
     pub(super) replace: Option<WriteCall<C, K::Found>>,
     pub(super) delete: Option<ItemCall<C, K::Found>>,
+    pub(super) delete_warning: Option<ItemCall<C, K::Found>>,
     /// By the names of their commands.
     pub(super) actions: Vec<(String, ActionCall<C, K::Found>)>,
     types: Vec<(Shape, Probe)>,
@@ -296,6 +299,7 @@ impl<C, K: Key> Calls<C, K> {
             update: None,
             replace: None,
             delete: None,
+            delete_warning: None,
             actions: Vec::new(),
             types: Vec::new(),
         }
@@ -374,6 +378,15 @@ impl<C, K: Key> Api for Calls<C, K> {
 
     fn delete(&self, link: &Link, found: &Found) -> Answer<Value> {
         self.make(link, self.delete.as_ref(), |call, client| {
+            call(client, K::from_found(found))
+        })
+    }
+
+    fn delete_warning(&self, link: &Link, found: &Found) -> Answer<Value> {
+        if self.delete_warning.is_none() {
+            return Box::pin(async { Ok(Value::Null) });
+        }
+        self.make(link, self.delete_warning.as_ref(), |call, client| {
             call(client, K::from_found(found))
         })
     }

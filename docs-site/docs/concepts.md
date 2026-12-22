@@ -30,7 +30,7 @@ Started under the name `airs`, the program is already inside the `airs` domain, 
 
 **Tenant**: one Strata Cloud Manager tenant, which is one tenant service group (TSG). Every command acts on exactly one tenant.
 
-**Registered tenant**: the credentials and settings saved on this machine for reaching one tenant. Adding or removing one never changes the tenant itself. [Registered tenants](tenants.md) shows how.
+**Registered tenant**: the credentials and settings saved on this machine for reaching one tenant. Adding or removing one never changes the tenant itself. [Registered tenants](tenants.md) shows how. `scm tenant` manages registered tenants, and [`scm tenancy`](tenancy.md) the tenants in the cloud.
 
 **Selected tenant**: the registered tenant that commands use unless `--tenant` names another.
 

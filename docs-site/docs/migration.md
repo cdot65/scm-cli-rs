@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm tenant`, `scm tenancy`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -17,7 +17,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 
 ## From prisma-airs-cli
 
-| prisma-airs-cli | scm (planned, except `scm tenant`) |
+| prisma-airs-cli | scm (planned, except `scm tenant` and `scm tenancy`) |
 |---|---|
 | `scm strata objects addresses list` | `scm firewalls objects addresses list` or `scm sase objects addresses list` |
 | `scm strata network zones list` | `scm firewalls network zones list` |
@@ -32,7 +32,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs tenant set`, `airs tenant unset` | `scm tenant update` |
 | `airs workflows strata-deploy` | `scm workflows deploy` |
 
-AIRS commands that name an item, update something or use files change to the [common grammar](command-grammar.md).
+`scm tenancy` has [a page of its own](tenancy.md). AIRS commands that name an item, update something or use files change to the [common grammar](command-grammar.md).
 
 ### Registered tenants
 

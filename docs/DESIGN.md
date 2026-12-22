@@ -31,9 +31,9 @@ scm
 
 One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-products.md)):
 
-- **Shape:** `scm <domain> <area> <resource> <verb> [<item>] [flags]`.
+- **Shape:** `scm <domain> <area> <resource> <verb> [<item>] [flags]`. A domain with a single resource leaves out the area and the resource: `scm tenancy list`.
 - **The item** is the first argument and may be a name or an ID. A name that matches more than one item fails with exit 1 and lists the matches. A singleton, a resource that always has exactly one item, takes no item: `get` and `update` act on the one there is. Only registered tenants have a selected item, so `scm tenant get` and `path` may leave the item out.
-- **Verbs:** `list`, `get`, `create`, `update` (only the fields given), `replace` (a whole definition from `--file`), `delete`, `export`, `import`. Things on this machine use `add` and `remove`. Actions such as `scan`, `commit`, `wait` and, for registered tenants, `switch` and `path` are verbs in the same position.
+- **Verbs:** `list`, `get`, `create`, `update` (only the fields given), `replace` (a whole definition from `--file`), `delete`, `export`, `import`. Things on this machine use `add` and `remove`. Actions such as `scan`, `commit`, `wait`, `ancestors`, `children` and, for registered tenants, `switch` and `path` are verbs in the same position.
 - **Common flags** are defined once and mean the same everywhere:
   - `--file <path|->` for any input definition (`-` reads standard input).
   - `--name` filters a list by exact name; `--search` by partial match. On `create` and `update`, `--name` is the name that the item gets.
@@ -42,14 +42,14 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
   - `--to-file <path>` is the file that `export` writes, standard output unless given.
   - `--secret-output <path>` is the new file for a secret that the service makes and shows only once. Each command that gets such a secret requires it.
   - Global: `--output pretty|table|json`, `--quiet`, `--debug`, `--tenant <name>`, written before or after the command.
-- **Output:** `json` is the data itself, with every field and sorted keys: an array for a list, an object for one item. `table` prints a row per item. `pretty`, the default, prints a block per item.
-- **Short names** stay where they help (`ls`, `rm`, `obj`, `sec`, `net`, `seb`), and `firewalls` also answers to `ngfw`.
+- **Output:** `json` is the data itself, with every field and sorted keys: an array for a list, an object for one item. `table` prints a row per item. `pretty`, the default, prints a block per item. These two leave out what is too much to read there.
+- **Short names** stay where they help (`ls`, `rm`, `obj`, `sec`, `net`, `seb`), `firewalls` also answers to `ngfw`, and `tenancy` to `tsg` and `tsgs`.
 - **Everyday commands** come from one shared implementation driven by a description of each resource; only what actions and workflows do is hand-written ([ADR 0005](adr/0005-one-implementation-for-everyday-commands.md), [ADR 0006](adr/0006-a-resource-is-described-by-its-sdk-calls.md)).
 - **A test walks the whole command tree** and fails on any command that breaks these rules. Actions, singletons and short names are lists in that test, so adding one is a visible change.
 
 ### Everyday commands
 
-No shipped resource uses these rules yet. They hold for every one that the shared implementation makes. A resource has the verbs its API can do, and `export` and `import` only together.
+These rules hold for every resource that the shared implementation makes. `scm tenancy` is the first. A resource has the verbs its API can do, and `export` and `import` only together.
 
 **Finding an item**
 
@@ -67,9 +67,9 @@ No shipped resource uses these rules yet. They hold for every one that the share
 
 **`create`, `update` and `replace`**
 
-- They print the item. Fields have flags, and `create` also takes `--file`, but not both. Every field has a place in a file, also those without a flag.
+- They print the item. A dry run also refuses what `scm` would not send. Fields have flags, and `create` also takes `--file`, but not both. Every field has a place in a file, also those without a flag.
 - What an API lets only `create` set, such as the name of a service account, has no flag in `update`. A file with another value for it is an error, and `replace` keeps it if the file leaves it out, also where `create` requires it. A name of this kind is not sent with a change.
-- `update` reads the item, changes the fields given and keeps the rest, also fields and values that `scm` does not know. If the API takes only changes, only those are sent. If nothing would change, nothing is sent. It cannot remove a field; `replace` can.
+- `update` reads the item, changes the fields given and keeps the rest, also fields and values that `scm` does not know. If the API takes only changes, only those are sent; if nobody says whether it keeps the rest, what the item has in the other fields goes along. If nothing would change, nothing is sent. It cannot remove a field; `replace` can.
 - `replace` forgets what the file leaves out. A file for another item, or for another container, is an error.
 - Where items have a version, a change that somebody else made in the meantime is an error and nothing changes. That includes a file with an older version in it. Without a version, the last change wins.
 - Some APIs do not return a secret and lose it if it is left out. Then `update`, `replace` and `import` insist on it, for each header or server that has one. In a file, null says that there is none.
@@ -98,7 +98,7 @@ A description names the secrets of a resource, but it may have a mistake, and a 
 - As with a declared secret, a file with `[redacted]` or a mask in it is refused. A flag for a secret takes any text. The value that the service gave goes back unchanged with an `update`, but a mask, such as `****` or `sk-****12`, never does: the change is refused until the secret is given or set to null. `replace` refuses a file that leaves the secret out.
 - **Limit:** a secret in a field whose name says nothing, such as `key` at the top of an item, and one that is not text, are not recognised.
 
-**`delete`** finds the item first, and its question names it with its ID and container. An action on one item, such as `move`, finds it in the same way. It asks first if it has `--force`. It prints what the service answers: the item, a list of items as `list` shows them, or something else with its own columns. If the service answers with anything else, the command says that the action is done, and exits 1.
+**`delete`** finds the item first, and its question names it with its ID and container. Where a resource has something else to know before it is gone, such as the tenants below a tenant, the question and `--dry-run` say that too. If it cannot be told, nothing is deleted. `--force` does not ask, so it does not look. An action on one item, such as `move`, finds it in the same way. It asks first if it has `--force`. It prints what the service answers: the item, a list of items as `list` shows them, or something else with its own columns. If the service answers with anything else, the command says that the action is done, and exits 1.
 
 **`export` and `import`**
 
@@ -271,6 +271,19 @@ prisma-airs-cli has an endpoint for each service, and `scm` one for each host. A
 | `sase` | `workspaceServiceEndpoint` (`/airs/workspace/v1`), `strataEndpoint`, which prisma-airs-cli also uses for the browser and remote networks once it is set |
 | `strata` | `strataEndpoint` |
 | `dlp` | `dlpEndpoint` |
+
+### Tenants in the cloud
+
+`scm tenancy` manages tenant service groups on the `sase` endpoint. It has the everyday commands except `replace`, and two actions. A tenant goes by its display name or its TSG ID. Help of `tenant` and of `tenancy` names the other.
+
+- `--name` is the display name. The other fields are `--parent-id`, which only `create` sets, `--support-contact` and `--vertical`. The values of `--vertical` are not checked, because the service may add some.
+- `list --hierarchy` puts the tenants below each tenant inside it, in `children`. `ancestors` takes `--sort asc|desc` and `--include-self`; `children` lists the tenants directly below, and takes `--hierarchy` and `--include-self`. These flags are the API's own. Its `fields`, which leaves out part of each tenant, has no flag.
+- `children` and what else only the service sets, such as `idp_enabled`, are in JSON output and exports only, and are never sent. So `import` ignores `children`.
+- The API's documentation has examples of tenants with a `name` and no `display_name`. Such a tenant gets its `name` as `display_name`, or it could not be found or named.
+- An update sends all three fields that it can set, because the API's documentation does not say what happens to one that is left out. For the same reason there is no `replace`. If the tenant has a name or a support contact that the SDK does not send, such as one that ends with a space, the update fails, also as a dry run, and says which field needs a new value.
+- The API returns a list in one answer, with the number of tenants in it. With `--hierarchy`, that number may count the tenants inside others. If fewer came, the command fails, also where the list is only read to find a tenant or what is below it.
+- The question of `delete` names the tenant, its ID and how many tenants are directly below it. What the service does with those is not documented.
+- The API's documentation says that `update`, `delete`, `ancestors` and `children` fail unless the access token is for that very tenant. `scm` always signs in to the registered tenant, never to the tenant that was typed. To act on another one, register it. Help says so.
 
 ## 7. Requirements carried over
 

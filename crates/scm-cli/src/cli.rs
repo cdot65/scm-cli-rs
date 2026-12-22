@@ -6,7 +6,7 @@ use crate::error::Error;
 use crate::flags::{self, DEBUG, OUTPUT, QUIET, TENANT};
 use crate::output::Format;
 use crate::shortcut::Program;
-use crate::{doctor, tenant, workflows};
+use crate::{doctor, tenancy, tenant, workflows};
 
 pub(crate) const VERSION: &str = "version";
 
@@ -41,7 +41,6 @@ const NOT_AVAILABLE_YET: &[Domain] = &[
     },
     domain("dlp", "Enterprise DLP"),
     domain("iam", "Identity and access management"),
-    domain("tenancy", "Tenants in the cloud"),
     domain("subscription", "Subscriptions"),
     domain("incidents", "Incidents"),
 ];
@@ -63,7 +62,12 @@ pub fn command() -> Command {
                 .help("Print the version; takes no other arguments"),
         )
         .args(flags::global())
-        .subcommands([tenant::command(), doctor::command(), workflows::command()])
+        .subcommands([
+            tenant::command(),
+            doctor::command(),
+            workflows::command(),
+            tenancy::command(),
+        ])
         .subcommands(
             NOT_AVAILABLE_YET
                 .iter()
@@ -94,6 +98,7 @@ pub(crate) fn dispatch(program: Program, matches: &ArgMatches) -> Result<(), Err
     match matches.subcommand() {
         Some(("tenant", matches)) => tenant::run(program, matches),
         Some(("doctor", matches)) => doctor::run(program, matches),
+        Some(("tenancy", matches)) => tenancy::tenants().run(program, matches),
         Some(("workflows", matches)) => workflows::run(program, matches),
         // Clap requires a command and reports its full name, never what was typed.
         other => Err(not_available(program, other.map_or("", |(name, _)| name))),

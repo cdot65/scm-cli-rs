@@ -219,10 +219,11 @@ async fn import_one(
             ));
         }
         call.check(item, Needs::Everything).map_err(this_one)?;
+        let mut body = call.new_body(item);
+        call.prepare(&mut body, None).map_err(this_one)?;
         if call.dry_run() {
             return Ok("would create");
         }
-        let body = call.new_body(item);
         return match call.api.create(link, body.clone()).await {
             Ok(created) => {
                 call.learn(&created);

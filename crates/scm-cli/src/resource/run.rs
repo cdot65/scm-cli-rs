@@ -156,7 +156,8 @@ impl Call<'_> {
             }
         };
         self.settle_container(&mut item)?;
-        let body = self.new_body(&item);
+        let mut body = self.new_body(&item);
+        self.prepare(&mut body, None)?;
         let what = self.label(&item);
         if self.dry_run() {
             // A command that would fail for want of a tenant should say so now.
@@ -244,16 +245,29 @@ impl Call<'_> {
 
     fn delete(&self) -> Result<(), Error> {
         self.check_item()?;
-        let found = self.online(async |link| self.find(link).await)?;
+        let force = self.matches.get_flag("force");
+        let (found, warning) = self.online(async |link| {
+            let found = self.find(link).await?;
+            let warning = if force && !self.dry_run() {
+                Value::Null
+            } else {
+                self.api.delete_warning(link, &found).await?
+            };
+            Ok((found, warning))
+        })?;
         let label = self.label(&found.item);
+        let warned = match warning.as_str() {
+            Some(warning) => format!("{label}, {warning}"),
+            None => label.clone(),
+        };
         if self.dry_run() {
             self.output
-                .status(&format!("dry run: would delete {label}; nothing changed"));
+                .status(&format!("dry run: would delete {warned}; nothing changed"));
             return Ok(());
         }
         // No request can be in flight here, so a signal at the question ends the program at once.
         // That is why the deletion signs in again.
-        confirm(&format!("Delete {label}?"), self.matches.get_flag("force"))?;
+        confirm(&format!("Delete {warned}?"), force)?;
         self.online(async |link| {
             self.api.delete(link, &found).await?;
             Ok(())
@@ -786,7 +800,18 @@ impl Call<'_> {
                 return Err(self.needs_secret(&pattern));
             }
         }
+        if self.api.offers().update {
+            self.prepare(&mut body, Some(current))?;
+        }
         Ok(Some(Change { body, result }))
+    }
+
+    /// What the description does with a body before it is sent.
+    pub(super) fn prepare(&self, body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
+        match self.spec.prepare {
+            Some(prepare) => prepare(body, current),
+            None => Ok(()),
+        }
     }
 
     /// Leaves only what differs from `current` in `body`, and adds the version. An object with a change in
@@ -1335,7 +1360,7 @@ impl Call<'_> {
             .spec
             .fields
             .iter()
-            .filter(|field| whole || field.in_list);
+            .filter(|field| (whole || field.in_list) && !field.only_in_json);
         columns
             .extend(fields.map(|field| Column::owned(field.heading_text(), field.pointer.clone())));
         columns

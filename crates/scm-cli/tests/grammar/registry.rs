@@ -112,6 +112,9 @@ pub const REGISTERED: Registry = Registry {
         ("switch", Item::Required),
         // Shows where the item is saved on this machine.
         ("path", Item::Optional),
+        // List the tenants above and below one tenant.
+        ("ancestors", Item::Required),
+        ("children", Item::Required),
     ],
     tasks: &[
         "doctor",
@@ -130,6 +133,8 @@ pub const REGISTERED: Registry = Registry {
         ("network", "net"),
         ("browser", "seb"),
         ("firewalls", "ngfw"),
+        ("tenancy", "tsg"),
+        ("tenancy", "tsgs"),
     ],
     short_flags: &[("version", 'V')],
 };

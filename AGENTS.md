@@ -44,6 +44,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - `connection.rs` builds every SDK client. Inside `runtime::block_on`, make one `Connection` from the tenant and the `Session`, and take a client from it for each host; never use `Client::builder` in a command. `connection::under` adds a path that an SDK client expects in its endpoint. Turn a `scm_sdk::Error` into ours with `?`, or use `error::explain` to add to it.
 - `transport::guarded`, which `connection.rs` puts around the SDK's transport, hides the credentials of each request, access tokens included, and writes the request to the debug trace.
 - `doctor.rs` is `scm doctor`. A check never repairs anything, and one that needs a failed check is skipped.
+- `tenancy.rs` is `scm tenancy`, the tenants in the cloud.
 - `tenant/` holds registered tenants. A command that calls an API starts with `Tenant::for_command`, which gives it the tenant with its settings checked and its secret hidden. Never read credentials or endpoints from anywhere else. `store.rs` is the only code that touches the files, and `file.rs` knows their format. `old.rs` reads the folder of prisma-airs-cli, for `migrate.rs` only, and never writes there.
 - `private.rs` opens and writes files that only the user may read. Use it for any file of ours.
 - A command that deletes or removes something calls `confirm` with a question that names it and the value of `--force`. Look for the thing first, and hold no lock during the question.
@@ -57,19 +58,23 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 
 ### Describing a resource
 
-Every list, get, create, update, replace, delete, export and import comes from a `scm_cli::resource::Resource` ([ADR 0006](docs/adr/0006-a-resource-is-described-by-its-sdk-calls.md)). Its documentation has an example, `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs` has eight for real SDK clients, and `resource-probe` uses every option.
+Every list, get, create, update, replace, delete, export and import comes from a `scm_cli::resource::Resource` ([ADR 0006](docs/adr/0006-a-resource-is-described-by-its-sdk-calls.md)). Its documentation has an example, `crates/scm-cli/src/tenancy.rs` is a shipped one, `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs` has sketches for other SDK clients, and `resource-probe` uses every option.
 
-- Read the SDK client first: how it lists, what `get` and `update` take, and what the API does with a field that is left out. Use `.replace` if it forgets the field and `.update` if it keeps it. The wrong one loses data.
+- Read the SDK client first: how it lists, what `get` and `update` take, and what the API does with a field that is left out. Use `.replace` if it forgets the field and `.update` if it keeps it. The wrong one loses data. If nobody says which, use `.update` and send what the item has in the other fields too, with `.prepare`, as `tenancy.rs` does.
 - Name every secret in the item, with `Field::secret` or `.secret_at`, and look up what the API does when it is left out (`WhenUnchanged`). `resource/guess.rs` also hides a text whose name looks like that of a secret, but it is a safety net: it can miss, and does not know what the API does. A typo in a pointer is not always noticed, so test each secret, and each version, with an answer of the service.
 - If a field looks like a secret and is none, add `.public_at`. Look up what is in it first.
 - If the service makes a secret and shows it only in the answer to `create` or to an action, add `.shown_once` with that command and the pointer in its answer. The command then requires `--secret-output` (DESIGN section 3). Never print such a secret or write it yourself.
 - Read the SDK's type for a change too. What it does not take, only `create` can set: use `Field::only_on_create`, and `Identity::name_is_fixed` for the name. Not every type tells, so a debug build may not notice.
+- The SDK checks some values only when it sends the request, and its error does not say which. Check them in `.prepare`, so that a dry run refuses them too and the error names the field.
+- If a list comes with the number of its items, fail when fewer came. The shared implementation does it only for a list with `More::Total`.
 - Give `.version` if items have a revision or an etag that the API checks.
 - Use `.list_leaves_out_fields()` if `get` returns more than `list`, or `export` loses the difference.
 - If a debug build says that the SDK does not know a field, look for a typo. If the service really has it, add `.untyped`.
 - A resource can have nothing but `create`. Only then can the name be a `Field`, for a flag such as `--email`. A call such as `verify`, which takes no existing item, is a hand-written `Command`.
 - Give the API's own filters of a list to `.filters`, each a `clap` flag, and pass each on in the list call with `query.filter("role")`. Test each one: a filter that is not passed on shows everything. Only `list` ever has them, so finding an item, `export` and `import` see every item.
 - A resource whose items have a name beside their ID needs a list call to find them by it. Without one, leave out `.named`.
+- If the user should know more than its name before an item is deleted, such as what goes with it, add `.delete_warning`.
+- What the service sets is a `Field::read_only`, so it is never sent. Add `.only_in_json` if few people need it.
 - Rules need `.position`. Another argument that every call takes becomes a common flag in `flags.rs` and a method next to `.position`.
 - Put the resources in an `Area`. Shared configuration is one function that returns areas, called for `firewalls` and for `sase`.
 - A family of SDK clients with equal calls can share a small macro that adds the calls.

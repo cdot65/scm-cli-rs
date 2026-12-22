@@ -156,7 +156,7 @@ fn addresses() -> Resource<Client> {
 }
 
 /// Has numbered pages, a filter by name, a version, an optional workspace, an API that takes only changes, a list that leaves
-/// fields out, and secrets that the API keeps when they are left out.
+/// fields out, a warning before it is deleted, and secrets that the API keeps when they are left out.
 fn apps() -> Resource<App> {
     Resource::new(
         Names {
@@ -183,6 +183,7 @@ fn apps() -> Resource<App> {
         Field::choice("mode", &["alert", "block"], "What to do").in_list(),
         Field::secret("api-key", WhenUnchanged::LeaveOut, "the API key"),
         Field::read_only("created-at"),
+        Field::read_only("synced-by").only_in_json(),
         Field::text("url", "Where it is").one_of("place"),
         Field::text("queue", "The queue it reads").one_of("place"),
     ])
@@ -218,6 +219,17 @@ fn apps() -> Resource<App> {
         app.client
             .send_empty(app.request(Method::DELETE)?.segment(&found.id)?, None)
             .await
+    })
+    .delete_warning(async |app, found| {
+        let request = app.request(Method::GET)?.segment(&found.id)?;
+        let users: Vec<String> = app
+            .client
+            .send_json(request.segment("users")?, None)
+            .await?;
+        Ok(match users.len() {
+            0 => None,
+            count => Some(format!("which has {count} users")),
+        })
     })
     .action(
         Command::new("rotate-key")

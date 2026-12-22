@@ -36,7 +36,7 @@ pub fn tree() -> Command {
             group("browser", [resource("users", &[])]).visible_alias("seb"),
             group("dlp", [resource("patterns", &[])]),
             group("iam", [resource("roles", &[]), resource("scopes", &[])]),
-            group("tenancy", everyday(&[])),
+            group("tenancy", everyday(&[])).visible_aliases(["tsg", "tsgs"]),
             group("subscription", [placeholder("instances")]),
             placeholder("incidents"),
             tenant(),

@@ -17,7 +17,7 @@ Resource::new(
 .delete(async |client, found| client.delete(&found.id, None).await)
 ```
 
-Sketches of eight resources that have little in common put this to the test. They are in `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs`:
+Sketches of eight resources that have little in common put this to the test. They are in `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs`, except those whose resource has shipped since, such as tenants (`scm tenancy`):
 
 | Resource | What it asks of the shape |
 |---|---|
@@ -27,7 +27,7 @@ Sketches of eight resources that have little in common put this to the test. The
 | IAM access policies | An ID and no name, no way to change one |
 | IAM service accounts | A secret that the service makes and shows only once, in `create` and in an action, `reset` |
 | IAM users | Nothing but `create`, and an email address as the name |
-| Tenants (TSGs) | An ID of digits, a name in `display_name`, an update that takes only the changes |
+| Tenants (TSGs) | An ID of digits, a name in `display_name`, an update whose type takes only the changes, a warning before a deletion |
 | AIRS customer apps | A workspace, a next offset instead of a total, read by name but updated by ID |
 
 What the compiler checks: the closures use the SDK's own types, and the type of a body follows from the call, so a changed SDK breaks the build. A singleton is `Resource<C, ()>`, which has no `list`, `create` or `delete` to give. `--workspace`, `--region` and `--position` exist only together with the closure that applies them to the client; another argument of the calls becomes one more flag of this kind. `replace` (the API takes a whole item) and `update` (the API takes only changes) are different methods, because confusing them loses data. A call that changes or deletes an item gets the item that was found, not only its ID, because some APIs want the name or the kind.

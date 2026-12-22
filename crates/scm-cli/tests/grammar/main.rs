@@ -120,9 +120,13 @@ fn a_command_ends_in_a_verb_or_a_registered_action() {
         let root = with("iam roles", |c| c.subcommand(sample::leaf(name)));
         assert_breaks(&root, &[(&format!("scm iam roles {name}"), Rule::Verb)]);
     }
-    // The sample registers `ancestors`; `scm` has not.
+    // The sample registers `ancestors`, and this does not.
     let registry = Registry {
-        actions: REGISTERED.actions,
+        actions: &[
+            ("scan", registry::Item::No),
+            ("commit", registry::Item::No),
+            ("wait", registry::Item::Required),
+        ],
         ..sample::REGISTRY
     };
     assert_breaks_with(

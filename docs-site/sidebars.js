@@ -7,6 +7,7 @@ export default {
     'concepts',
     'command-grammar',
     'tenants',
+    'tenancy',
     'doctor',
     // Written by `cargo run --package scm-cli-reference`.
     {

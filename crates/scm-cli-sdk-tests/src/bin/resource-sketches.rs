@@ -1,11 +1,11 @@
-//! Test-only program, never shipped: eight real resources of the SDK, described to see whether the
+//! Test-only program, never shipped: real resources of the SDK, described to see whether the
 //! shape of a description (ADR 0006) holds for clients that have little in common. The domains ship
-//! their own descriptions, which may differ. `tests/sketches.rs` runs it.
+//! their own descriptions, and a sketch goes when its resource ships and it proves nothing else. `tests/sketches.rs` runs it.
 #![forbid(unsafe_code)]
 
 use std::process::ExitCode;
 
-use clap::{Arg, ArgAction, Command};
+use clap::{Arg, Command};
 use scm_cli::connection::under;
 use scm_cli::resource::{
     Area, ContainerKind, Field, IdForm, Identity, More, Names, Need, Query, Resource, Rulebase,
@@ -19,7 +19,6 @@ use scm_sdk::shared::iam::{
     IamAccessPoliciesClient, IamAccessPolicyListOptions, IamScopesClient, IamServiceAccountsClient,
     IamUsersClient,
 };
-use scm_sdk::shared::tenancy::{TenantServiceGroupsClient, TsgAncestorsOptions};
 use scm_sdk::strata::objects::AddressClient;
 use scm_sdk::strata::security::SecurityRuleClient;
 use scm_sdk::strata::{Container, ListOptions, RuleMoveRequest, Rulebase as SdkRulebase};
@@ -46,7 +45,7 @@ fn main() -> ExitCode {
     })
 }
 
-fn domains() -> [Area; 4] {
+fn domains() -> [Area; 3] {
     let objects = Area::new("objects", "Objects").short("obj");
     let security = Area::new("security", "Security").short("sec");
     [
@@ -59,7 +58,6 @@ fn domains() -> [Area; 4] {
             .resource(access_policies())
             .resource(service_accounts())
             .resource(users()),
-        Area::new("tenancy", "Tenants in the cloud").resource(tenants()),
         Area::new("airs", "Prisma AIRS").resource(customer_apps()),
     ]
 }
@@ -297,48 +295,6 @@ fn users() -> Resource<IamUsersClient> {
         field("lastname", "The last name"),
     ])
     .create(async |client, body| client.create(&body, None).await)
-}
-
-/// An ID of digits, a name in another field, and an update that takes only the changes.
-fn tenants() -> Resource<TenantServiceGroupsClient> {
-    Resource::new(
-        Names {
-            name: "tenants",
-            one: "tenant",
-            about: "Tenants",
-        },
-        Identity::id(IdForm::Digits, "/id").named("/display_name"),
-        Service::Sase,
-        TenantServiceGroupsClient::new,
-    )
-    .fields([
-        Field::text("parent-id", "The TSG ID of the tenant above it")
-            .only_on_create()
-            .in_list(),
-        Field::text("support-contact", "Whom support writes to"),
-        Field::text("vertical", "The industry"),
-    ])
-    .filters([Arg::new("hierarchy")
-        .long("hierarchy")
-        .action(ArgAction::SetTrue)
-        .help("Show the tenants below each tenant inside it")])
-    .list(async |client, query| {
-        let page = client.list(query.filter("hierarchy"), None).await?;
-        Ok(page.items().to_vec())
-    })
-    .get(async |client, id| client.get(&id, None).await)
-    .create(async |client, body| client.create(&body, None).await)
-    .update(async |client, found, changes| client.update(&found.id, &changes, None).await)
-    .delete(async |client, found| client.delete(&found.id, None).await)
-    .action(
-        Command::new("ancestors").about("List the tenants above one tenant"),
-        Shows::Items,
-        async |client, found, _| {
-            let all = TsgAncestorsOptions::default();
-            let answer = client.list_ancestors(&found.id, &all, None).await?;
-            Ok(answer.items().to_vec())
-        },
-    )
 }
 
 /// Read by name, listed with a next offset instead of a total, in a workspace. Its update takes the

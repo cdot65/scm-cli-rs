@@ -187,6 +187,95 @@ fn delete_asks_and_names_the_item() {
     }
 }
 
+/// The apps say how many users an app has, which the user should know before it is gone.
+#[test]
+fn delete_says_what_else_the_user_should_know() {
+    let find = |world: &World| {
+        let list = |page: &str| Expect::get("/apps").query("page", page).query("size", "2");
+        let app = json!({"app_id": 7, "title": "web"});
+        world.expect(list("1"), 200, json!({"data": [app]}));
+        world.expect(list("2"), 200, json!({"data": []}));
+    };
+    let users = || Expect::get("/apps/7/users");
+    let words = |more| args("airs apps delete 7", more);
+
+    let world = World::new(1);
+    find(&world);
+    world.expect(users(), 200, json!(["a", "b"]));
+    let run = world.answer(&words(&[]), "n\n");
+    assert_eq!(run.code(), Some(1));
+    let shown = run.stdout_text();
+    let question = "Delete the app web (ID 7), which has 2 users?";
+    assert!(shown.contains(question), "{shown}");
+    world.done();
+
+    let world = World::new(1);
+    find(&world);
+    world.expect(users(), 200, json!(["a", "b"]));
+    let run = world.run(&words(&["--dry-run", "--force"]));
+    let status = run.stderr_text();
+    let expected = "would delete the app web (ID 7), which has 2 users; nothing changed";
+    assert!(status.contains(expected), "{status}");
+    world.done();
+
+    // Nothing to say.
+    let world = World::new(1);
+    find(&world);
+    world.expect(users(), 200, json!([]));
+    let run = world.answer(&words(&[]), "n\n");
+    let shown = run.stdout_text();
+    assert!(shown.contains("Delete the app web (ID 7)?"), "{shown}");
+    world.done();
+
+    // What cannot be told is not left out.
+    let world = World::new(1);
+    find(&world);
+    world.expect(users(), 400, json!({}));
+    let error = failure(&world.run(&words(&[])), 1);
+    assert!(error.contains("HTTP 400"), "{error}");
+    world.done();
+
+    // Without a question there is nothing to say it in.
+    let world = World::new(2);
+    find(&world);
+    world.expect_empty(Expect::delete("/apps/7"));
+    let run = world.run(&words(&["--force"]));
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    world.done();
+}
+
+/// `synced_by` is what the service sets, and only JSON output has it.
+#[test]
+fn a_field_can_be_only_in_json() {
+    let get = |output: &str| {
+        let world = World::new(1);
+        let list = |page: &str| Expect::get("/apps").query("page", page).query("size", "2");
+        let app = json!({"app_id": 7, "title": "web", "synced_by": "robot"});
+        world.expect(list("1"), 200, json!({"data": [app.clone()]}));
+        world.expect(list("2"), 200, json!({"data": []}));
+        world.expect(Expect::get("/apps/7"), 200, app);
+        let run = world.run(&args("airs apps get 7 --output", &[output]));
+        assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+        world.done();
+        run
+    };
+    assert_eq!(data(&get("json"))["synced_by"], "robot");
+    let run = get("pretty");
+    let shown = run.stdout_text();
+    assert!(
+        !shown.contains("robot") && !shown.contains("ynced"),
+        "{shown}"
+    );
+
+    let world = World::new(1);
+    let sent = Expect::post("/apps").json(json!({"title": "web"}));
+    world.expect(sent, 200, json!({"app_id": 7, "title": "web"}));
+    let create = args("airs apps create --file -", &[]);
+    let run = world.run_with(&create, "{title: web, synced_by: robot}");
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    world.done();
+}
+
 #[test]
 fn delete_without_a_terminal_needs_force() {
     let world = World::new(1);

@@ -43,6 +43,10 @@ const ITEM: &[Column] = &[
     Column::new("DLP endpoint", "/endpoints/dlp"),
 ];
 
+const ABOUT: &str = "A registered tenant is the credentials and settings saved on this machine for one \
+                     tenant. Adding or removing one never changes the tenant itself. `scm tenancy` \
+                     manages the tenants in the cloud.";
+
 /// The common item argument says only that it is a name or an ID.
 const WHICH_ID: &str = "The ID of a registered tenant is its TSG ID.";
 
@@ -52,6 +56,7 @@ pub(crate) fn command() -> Command {
     let leaf = |name: &'static str, about: &'static str| Command::new(name).about(about);
     Command::new("tenant")
         .about("Registered tenants on this machine")
+        .after_help(ABOUT)
         .subcommand_required(true)
         .subcommands([
             leaf("list", "List the registered tenants").visible_alias("ls"),

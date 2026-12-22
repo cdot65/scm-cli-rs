@@ -207,57 +207,6 @@ fn the_filters_of_an_api_become_its_queries() {
         vec![(filtered, none)],
     );
     assert_eq!(shown, json!([]));
-
-    let tree = json!({"id": "1", "display_name": "Top", "children": [{"id": "2"}]});
-    let list = Expect::get("/tenancy/v1/tenant_service_groups").query("hierarchy", "true");
-    let shown = run(
-        &["tenancy", "tenants", "list", "--hierarchy"],
-        vec![(list, json!({"items": [tree], "count": 1}))],
-    );
-    assert_eq!(shown[0]["children"][0]["id"], "2");
-}
-
-#[test]
-fn a_tenant_gets_only_the_changes() {
-    let tenants = "/tenancy/v1/tenant_service_groups";
-    let tenant = json!({"id": "12", "display_name": "Lab", "vertical": "v", "parent_id": "1"});
-    let shown = run(
-        &[
-            "tenancy",
-            "tenants",
-            "update",
-            "Lab",
-            "--support-contact",
-            "c",
-        ],
-        vec![
-            (Expect::get(tenants), json!({"items": [tenant], "count": 1})),
-            (Expect::get(format!("{tenants}/12")), tenant.clone()),
-            (
-                Expect::put(format!("{tenants}/12")).json(json!({"support_contact": "c"})),
-                tenant,
-            ),
-        ],
-    );
-    assert_eq!(shown["display_name"], "Lab");
-}
-
-#[test]
-fn the_tenants_above_one_are_a_list() {
-    let tenants = "/tenancy/v1/tenant_service_groups";
-    let tenant = |id: &str| json!({"id": id, "display_name": "Lab"});
-    let shown = run(
-        &["tenancy", "tenants", "ancestors", "12"],
-        vec![
-            (Expect::get(format!("{tenants}/12")), tenant("12")),
-            (Expect::get(tenants), json!({"items": [tenant("12")]})),
-            (
-                Expect::post(format!("{tenants}/12/operations/list_ancestors")).any_body(),
-                json!({"items": [tenant("1"), tenant("2")], "count": 2}),
-            ),
-        ],
-    );
-    assert_eq!(shown[1]["id"], "2");
 }
 
 #[test]

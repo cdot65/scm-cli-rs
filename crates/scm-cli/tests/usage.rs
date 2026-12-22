@@ -27,7 +27,7 @@ fn scm(args: &[impl AsRef<OsStr>]) -> Result<Run, HarnessError> {
 }
 
 /// The domains that do something.
-const AVAILABLE: [&str; 3] = ["tenant", "doctor", "workflows"];
+const AVAILABLE: [&str; 4] = ["tenant", "doctor", "workflows", "tenancy"];
 
 /// Runs `scm`, checks that it failed as a usage error with nothing on standard output, and returns
 /// standard error.
