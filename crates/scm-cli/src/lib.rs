@@ -32,6 +32,7 @@ pub mod terminal;
 mod trace;
 pub mod transport;
 mod usage;
+mod wait;
 mod workflows;
 
 use std::borrow::Cow;

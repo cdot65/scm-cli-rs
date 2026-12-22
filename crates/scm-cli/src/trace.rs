@@ -35,11 +35,10 @@ fn trace() -> MutexGuard<'static, Option<Trace>> {
     TRACE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Starts the trace of `command`, given by its own name and not as it was typed. Returns the path
-/// once the first line is in the file.
-pub(crate) fn start(command: &str) -> Result<PathBuf, Error> {
+/// A name for what this run leaves on the disk: the time in UTC and the process ID.
+pub(crate) fn run_name() -> String {
     let now = OffsetDateTime::now_utc();
-    let name = format!(
+    format!(
         "{:04}{:02}{:02}T{:02}{:02}{:02}Z-{}",
         now.year(),
         u8::from(now.month()),
@@ -48,7 +47,13 @@ pub(crate) fn start(command: &str) -> Result<PathBuf, Error> {
         now.minute(),
         now.second(),
         process::id()
-    );
+    )
+}
+
+/// Starts the trace of `command`, given by its own name and not as it was typed. Returns the path
+/// once the first line is in the file.
+pub(crate) fn start(command: &str) -> Result<PathBuf, Error> {
+    let name = run_name();
     let started = user_folder("XDG_STATE_HOME", ".local/state").and_then(|folder| {
         let (file, path) = create(&folder, &name)?;
         let mut trace = Trace::new(Box::new(file));

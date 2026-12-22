@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-results` and `scan-reports`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -43,6 +43,8 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs runtime sessions scan-content` | `scm airs runtime sessions content` |
 | `airs runtime scan` | The same, with [other flags](#runtime-security) |
 | `airs runtime scan-logs query` | `scm airs runtime scan-results search` |
+| `airs runtime bulk-scan` | `scm airs runtime scan-batches start`, with [other flags](#runtime-security) |
+| `airs runtime resume-poll` | `scm airs runtime scan-batches resume <ID>`, with [other flags](#runtime-security) |
 | `airs runtime scan-logs results` | `scm airs runtime scan-results lookup` |
 | `airs runtime scan-logs reports` | `scm airs runtime scan-reports lookup` |
 | `airs runtime deployment-profiles list` | The same, and `get`. The [auth code is hidden](#runtime-security) |
@@ -149,6 +151,8 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `scan-logs query --interval <n> --unit hours` | [`scan-results search --days <n>`](runtime.md#search-for-scans). The shortest window is one day |
 | `scan-logs query --filter threat` or `benign` | `scan-results search --action block` or `allow`. They go by the action of the scanner |
 | `scan-logs query` with `--app-id`, `--offset`, `--all` or the flags for its bounds | `--app-name` takes the name of the application, and a high `--limit` shows everything. There is no offset, and nothing is shown if a request fails |
+| `bulk-scan` | `scan-batches start`. The input is [CSV with the one column `prompt`](runtime.md#scan-many-prompts), and the results are JSON in the new file that `--to-file` names, without the prompts |
+| `resume-poll` | `scan-batches resume <ID>`, which also sends the prompts that were not sent yet. A batch that prisma-airs-cli started cannot go on in `scm` |
 | `scan-logs results` and `reports` | `scan-results lookup` and `scan-reports lookup`, with `--scan-id` and `--report-id` as before. If an ID has nothing, they [show nothing](runtime.md#look-up-earlier-scans) and exit 1. Snippets are `[hidden]` |
 | `deployment-profiles list`, which prints the auth codes | `deployment-profiles list`, which shows `[redacted]` instead. JSON has the names of the API, such as `dp_name` for `name` |
 | `exception-patterns create --config <path>` | `exception-patterns create --file <path>` |
@@ -166,7 +170,7 @@ scm doctor                                    # checks that the selected tenant 
 
 It reads `~/.config/airs-cli`, or `airs-cli` under `$XDG_CONFIG_HOME`. If you moved that folder with `AIRS_CLI_CONFIG_DIR`, name it with `--from <dir>`. The old folder is only read, so prisma-airs-cli goes on working as before. Later changes in one CLI do not reach the other.
 
-- **The settings for one scanner and for inference are copied too:** `airsApiKey`, `airsApiToken`, `airsApiEndpoint`, `gatewayInferenceApiKey` and `gatewayInferenceEndpoint`. [`scan`, `scan-results`, `scan-reports` and `topics eval` of `scm airs runtime` use those of the scanner](tenants.md#settings-for-scanning-and-inference), and no command uses those for inference yet.
+- **The settings for one scanner and for inference are copied too:** `airsApiKey`, `airsApiToken`, `airsApiEndpoint`, `gatewayInferenceApiKey` and `gatewayInferenceEndpoint`. [`scan`, `scan-batches`, `scan-results`, `scan-reports` and `topics eval` of `scm airs runtime` use those of the scanner](tenants.md#settings-for-scanning-and-inference), and no command uses those for inference yet.
 - **A name that is already registered keeps what it has**, so you can run it again without losing settings. If its TSG ID is the same, it gets the scanner and inference settings that it lacks, which is of use if you copied your tenants before scm had them. The output calls this `fill`. Its file is written anew, so comments that you added to it are lost. If there is nothing to add, it is skipped.
 - **A key is never paired with another endpoint than before.** If a registered tenant and the old one use different scanner endpoints, or a key in scm would get an endpoint of the old tenant that it was not used with, the scanner settings are not filled. The same goes for inference. A message names what the tenant does not get.
 - **`--force` replaces registered tenants as a whole**, without asking. Settings that you changed or added in scm are then lost, keys included, and so are comments in their files. Run it with `--dry-run` first: `Lost` in the output, and a message, name every setting whose value would be gone.

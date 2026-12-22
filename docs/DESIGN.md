@@ -44,6 +44,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
   - A flag that is named after a parent item, such as `--prompt-set`, says which one the items belong to. It is not a common flag: each resource that needs one has its own.
   - `--all-in-tenant` looks at the whole tenant, where a service otherwise answers with what the service account may use. It needs more access.
   - `--to-file <path>` is the file that `export` writes, standard output unless given. For private data, such as the content of a scan, it has to be a new file.
+  - `--wait-timeout <seconds>` is how long a command waits for the service to finish what it does in the background.
   - `--secret-output <path>` is the new file for a secret that the service makes and shows only once. Each command that gets such a secret requires it.
   - `--updated-by <who>` tells a service that asks for it who makes the change, on `create` too. Only commands whose API asks have it.
   - Global: `--output pretty|table|json`, `--quiet`, `--debug`, `--tenant <name>`, written before or after the command.
@@ -196,6 +197,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs runtime scan --response <text>` | `scm airs runtime scan --response-file <path>` |
 | `airs runtime scan --scanner` / `--record-history` | None: a registered tenant has one scanner, and `scm` does not include the MCP service |
 | `airs runtime scan-logs query` | `scm airs runtime scan-results search` |
+| `airs runtime bulk-scan` / `resume-poll` | `scm airs runtime scan-batches start` / `resume` |
 | `airs runtime scan-logs results` / `reports` | `scm airs runtime scan-results lookup` / `scan-reports lookup` |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
@@ -312,7 +314,7 @@ The endpoints are what an SDK client needs, one for each host. Each service adds
 - Writers wait for the lock for up to 10 seconds. It is never held during a prompt. Reading takes no lock and creates nothing, so it works on a read-only disk.
 - `add` writes the tenant before the selection, and `remove` clears the selection before the tenant. A crash in between leaves a registered tenant that is not selected, never a selection that a later tenant of the same name would take over.
 
-The **optional credentials** are for two services that do not accept the OAuth client ([ADR 0007](adr/0007-a-registered-tenant-can-hold-more-credentials.md)). `scan`, `scan-results`, `scan-reports` and `topics eval` of `scm airs runtime` use those of the scanner. No command uses the inference key or its endpoint yet.
+The **optional credentials** are for two services that do not accept the OAuth client ([ADR 0007](adr/0007-a-registered-tenant-can-hold-more-credentials.md)). `scan`, `scan-batches`, `scan-results`, `scan-reports` and `topics eval` of `scm airs runtime` use those of the scanner. No command uses the inference key or its endpoint yet.
 
 - Each of these five settings that is not set is a comment with a placeholder. Without its `#`, such a line sets what it names and nothing else, whatever else the file has. So `scm` writes the credentials with their full names above `[endpoints]`, and always writes the `[endpoints]` line. A file may also have them in tables, `[scanner]` and `[inference]`.
 - A value that starts with `<` is refused as a placeholder, and so is a credential that ends with `>`. The error names the setting. If a credential only has its brackets left on, what is between them is hidden too, unless it is only a part of such a name, as in `<api_key>`.
@@ -409,7 +411,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### Runtime security
 
-`scm airs runtime` has only `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, the action `scan`, `scan-results` and `scan-reports` so far. All but the last three call the management API, `/aisec` on the `apps` endpoint. `topics eval` and `scan-results search` call both services.
+`scm airs runtime` has only `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, the action `scan`, `scan-batches`, `scan-results` and `scan-reports` so far. All but the last four call the management API, `/aisec` on the `apps` endpoint. `topics eval` and `scan-results search` call both services.
 
 - **Workspaces:** the service has security profiles, topics, API keys, customer apps and exception patterns in a workspace, and takes its ID in the header `x-workspace-id`. Nobody knows yet whether that is the UUID, the slug or both, so there is no `--workspace`, and every request about them names `workspace_default`. Deployment profiles, applications and sessions belong to the tenant, and their requests name no workspace.
 - **`profiles` are the security profiles.** They have `list`, `get`, `create`, `update`, `delete`, `export` and `import`, and `revisions` and `prune` for old revisions. Every change makes a new revision with an ID of its own, and the older ones stay. Every other command shows only the latest of each.
@@ -499,6 +501,48 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **All or nothing.** If a request to either service fails, or an answer does not add up as in `sessions get` or `lookup`, the command exits 1 and shows nothing. The error names the service. A session without the name of its application is such an error too, because the dashboard cannot be asked about it, and to pass over it could hide a blocked scan. The error names `--app-name`, which passes over the sessions of all other applications. A result that the SDK cannot read fails the search too.
 - **What was scanned is private,** as in `lookup`. Of a session, only the fields above are shown.
 
+#### Many prompts in the background
+
+`scm airs runtime scan-batches start --profile <name or ID> --file <path> --to-file <path>` gives the prompts of a file to the scanner, which scans them in the background, waits, and writes the results to a new file. `scan-batches resume <item> --to-file <path>` goes on after an interruption. Both use the credentials of the scanner alone. A request holds 1 to 20 prompts (`--batch-size`, 20 unless given), and the next one is sent only after the answer to the one before.
+
+**No prompt is sent twice.** Each prompt is a scan that uses quota, and the service has no way to recognise one that comes again. So `scm` keeps a state on this machine, and saves it twice for each request:
+
+| Moment | What the state says about the request | What `resume` does |
+|---|---|---|
+| Before it is sent | Nothing | Sends it |
+| Just before it is sent | It is about to be sent | Never sends it again. Its prompts are `not known` |
+| After its answer | The ID of the scan | Asks for the results |
+| The scanner refused it (HTTP 4xx, but not 408), or the SDK says that it was not sent, such as a request that it refuses itself | Nothing again | Sends it |
+
+- Each save is on the disk before `scm` goes on. If one fails, as on a full disk, nothing more is sent. If the one after an answer fails, the error has the ID of the scan, because the state does not.
+- **A connection that cannot be made counts as a lost answer.** The SDK does not tell it apart from one that broke after the request went out. So if the scanner cannot be reached, the prompts of that one request are `not known`.
+- If an answer is lost, `scm` stops. A service that does not answer would otherwise cost every request that is left. `resume` goes on with those after it.
+- `not known` is final. Nobody can find out whether these prompts were scanned, because nothing has the ID of their scan.
+
+**The state** is `$XDG_STATE_HOME/scm-cli/scan-batches/<ID>/state.json`, or under `~/.local/state`, beside the debug traces and with the same rules: folders with mode `0700`, files with `0600`, no symbolic links, nothing that belongs to someone else.
+
+- **It has** its version, the name and TSG ID of the registered tenant, the endpoint of the scanner, the profile, the session ID, the number of prompts, the batch size, a digest of the input file, and for each request that was begun the ID of its scan, or null.
+- **It has no** prompt, result or credential. So `resume` needs `--file` with the same input if there are prompts to send, and does without it if there are none. The digest shows whether the file changed, which is an error. It finds accidents. It is no protection against somebody who can write to the files of the user.
+- **The ID** of a batch is the time of its start in UTC and the process ID, as in the name of a trace. `start` says it before the first request.
+- **It belongs to one registered tenant.** If the name, the TSG ID or the scanner endpoint is another one, `resume` stops before any request. The error names the tenant. So a scan ID never goes to another host than the one that gave it, nor with the credentials of another tenant.
+- **One program at a time:** a lock beside the state is held from start to end, and a second `resume` is refused at once.
+- **How it goes away:** `scm` removes it as soon as the results are in the file that `--to-file` names, or if a run ends before anything was sent. Otherwise it stays, however old it is, because it has the only copy of the scan IDs. To give up a batch, delete its folder. No command does that yet.
+- A state that is missing, damaged or from a newer `scm` is an error that says what to do, and nothing is sent. For an ID that is not there, it lists those that are.
+
+**Waiting** has a time limit, `--wait-timeout` in seconds, 600 unless given. It starts when everything is sent. `scm` asks at once, and then after pauses that grow from 1 to 30 seconds. The limit counts only while a scan is not finished. It does not cut off a question, which may take a minute longer, nor the reading of finished scans, one after the other: `resume` reads all of them again, so a large batch would stop at the same place each time. At the limit, and after Ctrl-C (exit 130), the error has the exact command to go on with, and the state stays. The scanner goes on by itself.
+
+- A scan is finished if each of its prompts has a result with the status `complete`, `completed` or `failed`. The first two also need the result itself. Results are matched by the number of the prompt (`req_id`), never by their place.
+- **An answer that cannot be read does not end the waiting,** and does not count as finished. The SDK refuses an answer in which a `result` is null or empty, and a scan that is not finished may have that. The same goes for a scan without a row, a number that nobody sent, too many requests, HTTP 5xx and a lost connection. At the limit, the error says what the last reason was. HTTP 401, 403 and other refusals end the waiting at once.
+
+**The results** are JSON, a list with an entry for each prompt in the order of the file, with its number in `row`. They are written only when every scan is finished, whole or not at all. A file that is there already is never replaced. `scm` makes it empty at the start, so that a path that does not work costs no scan, and removes it if it stops, but never another file that has the name by then. Only a program that is killed leaves it. The error of the next run says so, and that another `scm` may still need the file. That of `start` also names `resume` and the batches on this machine, because `start` would send every prompt again.
+
+- Each entry has the `verdict` of [a look-up](#results-and-reports-of-earlier-scans): `allow`, `block` or `unclear`, with the reason in `unclear_because`. A result about another profile or session is `unclear`, and so is a prompt with several results that differ.
+- A prompt whose request was lost is `unclear` too, with the status `not known` and no scan ID.
+- The prompts are not in it, and what the scanner repeats of them is `[hidden]`. `row` says which prompt it is.
+- Standard output has the counts: allowed, blocked, unclear and not known. If any prompt is unclear or not known, the exit code is 1. A blocked one does not change it.
+
+**The input** is CSV as for [`topics eval`](#how-well-a-topic-works), but with the one column `prompt`, and at most 10,000 prompts. All of it is checked before anything is sent, and so is the size of each request.
+
 #### How well a topic works
 
 `scm airs runtime topics eval <item> --profile <name or ID> --file <path>` scans each prompt of a file and compares what the topic did with what the file expects. It needs both the OAuth client, to look at the topic and the profile, and a credential of the scanner. A tenant without the second is an error before any request; the first is a required setting of every registered tenant.
@@ -543,7 +587,7 @@ These are requirements prisma-airs-cli learned the hard way, written fresh here:
 - The prompt is one shared question on the terminal, which names what will be gone. Only `y` or `yes` goes on; anything else exits 1 and changes nothing. If standard input is not a terminal, the command does not read an answer from it: it exits 1 and suggests `--force`.
 - Usage errors never repeat what was typed, because any argument may be a secret. They name only known commands, flags and accepted values.
 - Exit codes: `0` ok, `1` operational error, `2` usage error, `130`, `143`, `129` and `131` for SIGINT, SIGTERM, SIGHUP and SIGQUIT. Standard output carries data only; status and errors go to standard error.
-- Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. Four commands print a report and then fail: `scm doctor`, and `import`, `prune` and `topics eval`, whose report also says what was done before a failure or an interruption. `scan --fail-on-block` prints the answer for a prompt that was blocked, and then exits 1. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
+- Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. Five commands print a report and then fail: `scm doctor`, `scan-batches`, whose report counts the prompts without a clear verdict, and `import`, `prune` and `topics eval`, whose report also says what was done before a failure or an interruption. `scan --fail-on-block` prints the answer for a prompt that was blocked, and then exits 1. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
 - A closed standard output pipe (`scm … | head`) is not an error. Any other failed write to standard output exits 1.
 - `pretty` and `table` output, status and errors show control characters from API data as visible escapes, such as `\u{1b}`, so data cannot control the terminal. Characters that reorder text or show nothing, such as bidirectional controls and tag characters, are shown the same way. In JSON they are escaped as JSON does it, such as `\u009b`, so the data stays the same.
 - SIGINT and SIGTERM cancel requests in flight. A second signal, or three seconds without the command stopping, ends the program at once. So does the first signal when no request can be in flight, such as at a prompt or while output is written.
@@ -582,7 +626,7 @@ JSON output stays valid, because values are redacted before they are written as 
 
 What people wrote and who they are is not a secret, so `scm` cannot hide it everywhere as it hides those. But it must be treated with care: the prompts and responses of scans, and the user ID and IP address in them.
 
-- It is shown only if a flag of that command asks for it. Otherwise the command says that there is some, also in JSON. `scan`, `scan-results` and `scan-reports` have no such flag.
+- It is shown only if a flag of that command asks for it. Otherwise the command says that there is some, also in JSON. `scan`, `scan-batches`, `scan-results` and `scan-reports` have no such flag.
 - It is never in an error, a status message or a debug trace.
 - A file for it is new and has mode `0600`. It has the texts as they are, with everything in them that a terminal must not get, and also a secret that `scm` would hide in output.
 

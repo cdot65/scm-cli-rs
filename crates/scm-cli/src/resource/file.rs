@@ -249,7 +249,7 @@ impl Target {
 
 /// A new file for a secret that the service shows only once, or for private data. It is opened before the
 /// request, so that a path that does not work costs nothing. Unless something is saved in it, it is removed
-/// again.
+/// again, but never another file that has the name by then.
 pub(crate) struct NewFile {
     /// The flag that names it.
     flag: &'static str,
@@ -299,17 +299,42 @@ impl NewFile {
         self.is_saved = true;
         Ok(self.path.clone())
     }
+
+    /// As [`save`](Self::save), but the name has either the whole text or nothing, also if the program is
+    /// killed. For what took long to get. Fails if another file has the name now.
+    pub(crate) fn save_whole(self, text: &str) -> Result<PathBuf, Error> {
+        let name = name_of(&self.path);
+        let save = || {
+            if !self.folder.has(name, &self.file)? {
+                return Err(io::Error::other("another file has taken its place"));
+            }
+            self.folder.write_new(name, text, true)?;
+            self.folder.sync()
+        };
+        // Dropping it removes the empty file if that still has the name, and the whole text is another file.
+        save().map_err(|error| unwritable(self.flag, error))?;
+        Ok(self.path.clone())
+    }
+
+    pub(crate) fn path(&self) -> &Path {
+        &self.path
+    }
 }
 
 impl Drop for NewFile {
     fn drop(&mut self) {
-        if !self.is_saved
-            && let Some(name) = self.path.file_name().and_then(|name| name.to_str())
-        {
+        let name = name_of(&self.path);
+        if !self.is_saved && self.folder.has(name, &self.file).unwrap_or(false) {
             // Why there is nothing in it is the error to report.
             let _ = self.folder.remove(name);
         }
     }
+}
+
+/// The name of a file that [`place`] has checked.
+fn name_of(path: &Path) -> &str {
+    let name = path.file_name().and_then(|name| name.to_str());
+    name.unwrap_or_default()
 }
 
 /// The folder that a file is to be in, and its name.

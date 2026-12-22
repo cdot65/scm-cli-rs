@@ -105,14 +105,17 @@ impl Folder {
 
     pub(crate) fn create_inner(&self, name: &str) -> io::Result<Self> {
         match mkdirat(&self.handle, name, Mode::RWXU) {
-            Ok(()) | Err(Errno::EXIST) => {}
+            // A file in it that is synced is lost with the folder, if the folder itself is not.
+            Ok(()) => self.sync()?,
+            Err(Errno::EXIST) => {}
             Err(error) => return Err(at(&self.path.join(name), error)),
         }
         self.inner(name)?
             .ok_or_else(|| at(&self.path.join(name), Errno::NOENT))
     }
 
-    fn inner(&self, name: &str) -> io::Result<Option<Self>> {
+    /// Opens a folder in this one, by the same rule, or returns nothing if there is none.
+    pub(crate) fn inner(&self, name: &str) -> io::Result<Option<Self>> {
         let Some(folder) = self.enter(name)? else {
             return Ok(None);
         };
@@ -246,7 +249,9 @@ impl Folder {
     /// `exists`. A failed write leaves no part of the new file, and an old one stays as it was.
     pub(crate) fn write_new(&self, name: &str, contents: &str, exists: bool) -> io::Result<()> {
         // Another program may do the same here, so the hidden file is for this one only.
-        let hidden = format!(".{name}.{}{UNFINISHED}", std::process::id());
+        // The name may be as long as a name can be, so only its start is in the hidden one.
+        let start: String = name.chars().take(40).collect();
+        let hidden = format!(".{start}.{}{UNFINISHED}", std::process::id());
         let first = if exists { &hidden } else { name };
         let mut file = self.new_file(first)?;
         let written = file
@@ -273,6 +278,32 @@ impl Folder {
         self.unlink(name)
             .and_then(|existed| self.handle.sync_all().map(|()| existed))
             .map_err(|error| at(&self.path, error))
+    }
+
+    /// Removes an empty folder in this one.
+    pub(crate) fn remove_inner(&self, name: &str) -> io::Result<()> {
+        unlinkat(&self.handle, name, AtFlags::REMOVEDIR)
+            .map_err(|error| at(&self.path.join(name), error))?;
+        self.sync()
+    }
+
+    /// Puts on the disk which files and folders there are.
+    pub(crate) fn sync(&self) -> io::Result<()> {
+        self.handle
+            .sync_all()
+            .map_err(|error| at(&self.path, error))
+    }
+
+    /// Whether `name` is still this file, and not another that took its place.
+    pub(crate) fn has(&self, name: &str, file: &File) -> io::Result<bool> {
+        let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK;
+        let found = match self.open_file(name, flags) {
+            Ok(found) => found.metadata()?,
+            Err(Errno::NOENT | Errno::LOOP) => return Ok(false),
+            Err(error) => return Err(error.into()),
+        };
+        let own = file.metadata()?;
+        Ok((found.dev(), found.ino()) == (own.dev(), own.ino()))
     }
 
     fn unlink(&self, name: &str) -> io::Result<bool> {

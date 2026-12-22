@@ -10,6 +10,8 @@ mod profile_prune;
 mod profile_revisions;
 mod profiles;
 mod scan;
+mod scan_batch_state;
+mod scan_batches;
 mod scan_lookup;
 mod scan_search;
 mod sessions;
@@ -43,6 +45,7 @@ pub(super) fn area() -> Area {
         .resource(sessions::sessions())
         .resource(topics::topics())
         .hand_written(scan::command(), scan::scan)
+        .areas([scan_batches::area()])
         .areas(scan_lookup::areas())
 }
 

@@ -140,6 +140,9 @@ pub const REGISTERED: Registry = Registry {
         ("lookup", Item::No),
         // Looks for scans in all sessions and joins them with what the scanner has. No API lists scan results.
         ("search", Item::No),
+        // Of batches of scans: begins one, whose state is kept on this machine, and goes on with one.
+        ("start", Item::No),
+        ("resume", Item::Required),
     ],
     tasks: &[
         "doctor",

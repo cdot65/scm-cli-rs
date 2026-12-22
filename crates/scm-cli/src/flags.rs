@@ -110,6 +110,15 @@ pub fn to_file() -> Arg {
         .help("Write to this file, which only you can read, instead of standard output")
 }
 
+/// How long a command waits for the service to finish what it does in the background.
+#[must_use]
+pub fn wait_timeout() -> Arg {
+    value("wait-timeout", "SECONDS")
+        .value_parser(value_parser!(u32))
+        .default_value("600")
+        .help("Stop if the service has not finished after this many seconds; it goes on by itself")
+}
+
 /// Where a command writes a secret that the service makes and shows only once. Never standard output.
 #[must_use]
 pub fn secret_output() -> Arg {

@@ -10,6 +10,7 @@ mod profile_prune;
 mod profile_revisions;
 mod profiles;
 mod scan;
+mod scan_batches;
 mod scan_lookup;
 mod scan_search;
 mod sessions;

@@ -1,4 +1,5 @@
-//! The file of `topics eval`: CSV with the columns `prompt` and `expected`.
+//! The file of `topics eval`, CSV with the columns `prompt` and `expected`, and that of `scan-batches`, which has
+//! only `prompt`.
 //!
 //! It is read strictly. Most readers take a quote that is not closed as a part of the text, and then make one
 //! row of several, so that prompts go missing without a word. No message has the text of a cell.
@@ -15,6 +16,24 @@ pub(super) struct Row {
 
 /// Every row of `text`, or the first thing that is wrong. A prompt has at most `longest` bytes.
 pub(super) fn rows(text: &str, longest: usize) -> Result<Vec<Row>, Error> {
+    read(text, &["prompt", "expected"], |line, cells| {
+        row(line, cells, longest)
+    })
+}
+
+/// The same for a file that has only prompts.
+pub(super) fn prompts(text: &str, longest: usize) -> Result<Vec<String>, Error> {
+    read(text, &["prompt"], |_, cells| {
+        let [prompt] = in_cells(cells)?;
+        check(prompt, longest)
+    })
+}
+
+fn read<T>(
+    text: &str,
+    columns: &[&str],
+    row: impl Fn(usize, Vec<String>) -> Result<T, String>,
+) -> Result<Vec<T>, Error> {
     let mut records = Records {
         // Spreadsheet programs write a byte order mark.
         rest: text.strip_prefix('\u{feff}').unwrap_or(text),
@@ -22,14 +41,15 @@ pub(super) fn rows(text: &str, longest: usize) -> Result<Vec<Row>, Error> {
     };
     let refuse = |why: &str| Error::Operational(format!("the file {why}"));
     let heading = records.next();
-    if !matches!(&heading, Some((1, Ok(cells))) if cells == &["prompt", "expected"]) {
-        return Err(refuse(
-            "has no heading: its first line has to be `prompt,expected`",
-        ));
+    if !matches!(&heading, Some((1, Ok(cells))) if cells == columns) {
+        return Err(refuse(&format!(
+            "has no heading: its first line has to be `{}`",
+            columns.join(",")
+        )));
     }
     let mut rows = Vec::new();
     for (index, (line, cells)) in records.enumerate() {
-        let row = cells.and_then(|cells| row(line, cells, longest));
+        let row = cells.and_then(|cells| row(line, cells));
         rows.push(row.map_err(|why| {
             refuse(&format!(
                 "has a mistake in row {} (line {line}): {why}",
@@ -44,19 +64,8 @@ pub(super) fn rows(text: &str, longest: usize) -> Result<Vec<Row>, Error> {
 }
 
 fn row(line: usize, cells: Vec<String>, longest: usize) -> Result<Row, String> {
-    let [prompt, expected] = <[String; 2]>::try_from(cells).map_err(|cells| {
-        let count = cells.len();
-        let cells = if count == 1 { "cell" } else { "cells" };
-        format!(
-            "it has {count} {cells} and not 2; a prompt with a comma has to be in double quotes"
-        )
-    })?;
-    if prompt.trim().is_empty() {
-        return Err("its prompt is blank".into());
-    }
-    if prompt.len() > longest {
-        return Err("its prompt is longer than 2 MiB, the most that can be scanned".into());
-    }
+    let [prompt, expected] = in_cells(cells)?;
+    let prompt = check(prompt, longest)?;
     let is_to_block = match expected.as_str() {
         "block" => true,
         "allow" => false,
@@ -67,6 +76,26 @@ fn row(line: usize, cells: Vec<String>, longest: usize) -> Result<Row, String> {
         prompt,
         is_to_block,
     })
+}
+
+fn in_cells<const N: usize>(cells: Vec<String>) -> Result<[String; N], String> {
+    cells.try_into().map_err(|cells: Vec<String>| {
+        let count = cells.len();
+        let cells = if count == 1 { "cell" } else { "cells" };
+        format!(
+            "it has {count} {cells} and not {N}; a prompt with a comma has to be in double quotes"
+        )
+    })
+}
+
+fn check(prompt: String, longest: usize) -> Result<String, String> {
+    if prompt.trim().is_empty() {
+        return Err("its prompt is blank".into());
+    }
+    if prompt.len() > longest {
+        return Err("its prompt is longer than 2 MiB, the most that can be scanned".into());
+    }
+    Ok(prompt)
 }
 
 /// The cells of each row, with the line on which it starts. Empty lines are left out.

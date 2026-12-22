@@ -173,6 +173,16 @@ pub(super) async fn results_of(
     scanner: &Scanner,
     ids: &[String],
 ) -> Result<Vec<Vec<Value>>, Error> {
+    let ask = async |ids: &[String]| scanner.query_by_scan_ids(ids, None).await;
+    results_from(program, ids, ask).await
+}
+
+/// The same for a caller that has to see what kind of failure a request had.
+pub(super) async fn results_from(
+    program: Program,
+    ids: &[String],
+    ask: impl AsyncFn(&[String]) -> SdkResult<Vec<ScanIdResult>>,
+) -> Result<Vec<Vec<Value>>, Error> {
     let own = |row: &ScanIdResult| {
         let of_result = match &row.result {
             // The SDK requires this ID, so an empty one is all that a missing one can be.
@@ -181,7 +191,6 @@ pub(super) async fn results_of(
         };
         [row.scan_id.clone().into_option(), of_result]
     };
-    let ask = async |ids: &[String]| scanner.query_by_scan_ids(ids, None).await;
     in_groups(program, &RESULTS, ids, ask, own, judged).await
 }
 

@@ -92,12 +92,7 @@ pub(super) fn scan(program: Program, matches: &ArgMatches) -> Result<(), Error> 
         content = content.response(response);
     }
     let content = content.build()?;
-    let asked = if IdForm::Uuid.fits(profile) {
-        AiProfile::builder().profile_id(Optional::Value(profile.into()))
-    } else {
-        AiProfile::builder().profile_name(Optional::Value(profile.into()))
-    };
-    let asked = asked.build()?;
+    let asked = profile_to_ask(profile)?;
     let mut options = SyncScanOptions::default();
     options.session_id = session_id.map(str::to_owned);
 
@@ -139,6 +134,16 @@ pub(super) fn scan(program: Program, matches: &ArgMatches) -> Result<(), Error> 
         ));
     }
     Ok(())
+}
+
+/// The profile as a request names it: by its ID if it looks like one.
+pub(super) fn profile_to_ask(profile: &str) -> Result<AiProfile, Error> {
+    let asked = if IdForm::Uuid.fits(profile) {
+        AiProfile::builder().profile_id(Optional::Value(profile.into()))
+    } else {
+        AiProfile::builder().profile_name(Optional::Value(profile.into()))
+    };
+    Ok(asked.build()?)
 }
 
 /// Whether the scanner blocked it. Fails unless the answer clearly says one or the other.

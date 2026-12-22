@@ -151,7 +151,7 @@ The issues of the Forgejo milestone, in order. [foundation-changes](areas/founda
 3. **#70: `scan`,** with the scanner's client.
 4. **#71: `scan-results` and `scan-reports`,** looked up by ID.
 5. **#72: `topics eval`.**
-6. **#73: `scan-batches`.**
+6. **#73: `scan-batches`,** with `start` and `resume`, and waiting for a job of a service.
 7. **#74: `scan-results search`.**
 
 ## 9. Risks

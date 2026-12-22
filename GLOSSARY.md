@@ -74,6 +74,10 @@ _Avoid_: Payload, scan content, message
 What the scanner has for one request of an earlier scan, with its action. One scan can have several.
 _Avoid_: Scan log
 
+**Scan batch**:
+The prompts of one file that the scanner scans in the background. `scm` keeps on this machine what it needs to go on with one, until its results are written.
+_Avoid_: Bulk scan, job, checkpoint
+
 **Scan report**:
 What each check found in one request of an earlier scan. It does not say whether the scan was allowed.
 _Avoid_: Threat report, scan log

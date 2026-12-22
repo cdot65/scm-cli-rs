@@ -118,12 +118,12 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 | `sessions content` | `--scan-id --scan-sub-req-id --show-content --to-file` | Returns stored prompts and responses. Show them only when asked |
 | `sessions chart` | `--days` | Statistics |
 | `scan` | `--profile --prompt-file --response-file --session-id --fail-on-block`; prompt as an argument, or from standard input with `--prompt-file -` | Action already registered. Different service and credentials. Done in #70 |
-| `scan-batches start` | `--profile --file --to-file --session-id --batch-size` | Asynchronous job with state on this machine |
-| `scan-batches resume <item>` | `--to-file` | Continues that state |
+| `scan-batches start` | `--profile --file --to-file --session-id --batch-size` | Asynchronous job with state on this machine. Done in #73, with `--wait-timeout` |
+| `scan-batches resume <item>` | `--to-file --file --wait-timeout` | Continues that state. Done in #73. `--file` is needed if some prompts were not sent, because the state has none |
 | `scan-results lookup`, `scan-reports lookup` | repeatable `--scan-id` (at most 5 per request), `--report-id` (at most 5 per request; the old CLI stops at 10) | Look-ups by several IDs with unordered, repeated rows; no list exists. Done in #71, without a limit on the number of IDs. `results_of` in `airs/runtime/scan_lookup.rs` gives the results of any number of scans, each with its verdict, to other commands |
 | `scan-results search` | `--days --app-name --action --limit` | Finds sessions on the dashboard, then asks the scanner for each result. Needs both credentials. Done in #74: `--action` is the verdict of the scanner, because the dashboard has none, and `--limit` counts scans |
 
-- **`bulk-scan` cannot keep its name.** The grammar test bans every command that starts with `bulk-`, and also `backup` (`crates/scm-cli/tests/grammar/registry.rs`). `scan-batches` is a proposal.
+- **`bulk-scan` cannot keep its name.** The grammar test bans every command that starts with `bulk-`, and also `backup` (`crates/scm-cli/tests/grammar/registry.rs`). `scan-batches` took its place in #73.
 - New verbs (`revisions`, `prune`, `regenerate`, `apply`, `revert`, `eval`, `consumption` and so on) must be registered in that file. A name has one meaning for the item in the whole tree.
 - Dashboard windows differ per call. Application and violation breakdown accept 7, 30 or 60 days only; the defaults of the others are in `sdkdocs:MANAGEMENT.md:37-50`. Do not offer one shared set of values. `--days` is the window flag of every area: turn it into the API's interval and unit, and refuse a number that the call does not accept.
 - Scan limits: 2 MiB per text and 100 MiB of context; async takes 1 to 20 items (`sdk:airs/scan/content.rs:74-79, 188-216`; `scanner.rs:172-197`).
@@ -177,7 +177,7 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 19. Undeclared fields of scan content are dropped by the SDK type (`content.rs:6-7`). If scm accepts content from a file, refuse unknown fields.
 20. Scans are not repeated automatically. If an answer is lost, the scan may have happened. A batch must save "about to send" before each request and never send that part again. A refused connection is also reported as unknown.
 21. One async scan ID returns several rows, in any order. Match them by `req_id`, and never by position. The published API gives `complete` and `pending` as examples of `status`, and no full list. `completed` and `failed` are known only from the old CLI. `scm` takes `complete` and `completed` for finished.
-22. The SDK refuses a whole answer if one `result` lacks `timeout`, `error` or `errors`, or is null or empty. The schema of the published API requires the three, but its own example of finished results (`ExampleAsyncScanResults`) leaves them out. Such a row fails `scan-results lookup` and `search` for every ID. If the SDK ever takes one, it must be `unclear`: a missing flag is not `false`.
+22. The SDK refuses a whole answer if one `result` lacks `timeout`, `error` or `errors`, or is null or empty. The schema of the published API requires the three, but its own example of finished results (`ExampleAsyncScanResults`) leaves them out. Such a row fails `scan-results lookup` and `search` for every ID. `scan-batches` takes such an answer for not finished and asks again until its time limit, so a batch whose finished results look like that never ends. If the SDK ever takes one, it must be `unclear`: a missing flag is not `false`.
 
 ## 6. Old to new commands
 
@@ -321,5 +321,7 @@ Each is one pull request and includes tests against the local fixture server, gr
 - Whether the dashboard lists every scan in a session, also one that was sent without a session ID, and in which order it lists sessions and scans. `scan-results search` promises neither.
 - Whether the dashboard ever lists a session without the name of its application, such as for scans that sent none. It cannot be asked about such a session, so `scan-results search` fails without `--app-name`, and says that the flag helps.
 - How long the scanner keeps a result. `scan-results search` shows a scan without one as `unclear`.
+- Whether the scanner knows a scan at once after it gave its ID, or answers HTTP 404 for a while. `scan-batches` ends the waiting at a 404, and `resume` asks again.
+- How long the scanner keeps the results of a batch. `resume` can only get what is still there.
 - Whether `dashboard apps-list` and `dashboard applications` return the same apps.
 - Whether `x-workspace-id` takes a workspace's slug, its UUID or both.

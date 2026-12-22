@@ -75,6 +75,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | A window of days, and commands of their own about items | runtime, gateway usage, red team | Done in #56: `flags::days` and `flags::any_days`, `.days` for a `list`, and `Resource::on_items` for a hand-written command |
 | An item by the ID in a flag, a list in pages inside an item, and a new file for private data | runtime | Done in #57: `Resource::on_item_with_id`, `resource::read_while` and `resource::NewFile`. Since #74 a command can stop reading the list when it has enough |
 | Items of several resources with one sign-in, for a hand-written command that also needs another client | runtime | Done in #72: `Resource::find` |
+| Waiting for a job of a service | runtime, red team, model security | Done in #73: `wait::until_done` and `flags::wait_timeout`. The caller says what is still missing, and adds to an error how to go on |
 | Flags of one verb that are not fields | red team | Such as `--validate` |
 | Hand-written commands inside an `Area` | all | Done in #36: `.hand_written` of an `Area` or a `Resource`, and `Area::placeholder` |
 | An ID that changes with every update | runtime profiles | Done in #53: `Identity::id_changes`. A file is matched by name alone. `.change_note` and `.delete_note` came with it |

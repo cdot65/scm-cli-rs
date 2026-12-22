@@ -44,6 +44,7 @@ Commands:
   sessions             Sessions in which prompts and responses were scanned
   topics               Custom topics
   scan                 Scan one prompt, response or both with a security profile
+  scan-batches         Scans of many prompts in the background
   scan-results         Results of earlier scans
   scan-reports         Reports on what the checks of earlier scans found
 
@@ -1121,6 +1122,87 @@ The verdict is `action`: `allow` or `block`. For both, the exit code is 0, becau
 In a script, give the prompt with `--prompt-file -` and not as an argument: a prompt that starts with `-` would be read as a flag, such as `--help`, whose exit code is 0. A file is sent as it is, with its last line ending.
 
 The scanner needs an API key or token of its own, which `tenant update` saves. `scm` does not repeat a scan. If the answer is lost, nobody knows whether it was done.
+```
+
+## `scm airs runtime scan-batches`
+
+```text
+Scans of many prompts in the background
+
+Usage: scm airs runtime scan-batches [OPTIONS] <COMMAND>
+
+Commands:
+  start   Scan the prompts of a file, wait, and write the results to a new file
+  resume  Go on with a batch that was interrupted, without sending a prompt twice
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime scan-batches start`
+
+```text
+Scan the prompts of a file, wait, and write the results to a new file
+
+Usage: scm airs runtime scan-batches start [OPTIONS] --profile <PROFILE> --file <PATH> --to-file <PATH>
+
+Options:
+      --profile <PROFILE>       Name or ID of the security profile to scan with; use the name, because the ID changes with every change of the profile
+      --file <PATH>             Read the input from this file, or from standard input with `-`
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                   Print only data and errors, not status messages
+      --to-file <PATH>          Write to this file, which only you can read, instead of standard output
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --session-id <ID>         Add the scans to the session with this ID, which can be any text
+      --batch-size <N>          Send this many prompts in a request, from 1 to 20 [default: 20]
+      --tenant <NAME>           Use this registered tenant for this command
+      --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+  -h, --help                    Print help
+
+The file is CSV with one column. Its first line is `prompt`, and each row after it is one prompt. For example:
+
+prompt
+When does the museum open?
+"Which train is faster, the red or the green one?"
+
+A prompt with a comma, a quote or a line break is in double quotes, and a quote in it is doubled. A file has at most 10,000 prompts, and all of it is checked first.
+
+Each prompt is one scan. It uses the quota of the scanner, and the service may keep the prompt. `scm` sends none twice: if an answer is lost, nobody knows whether those prompts were scanned, and the results say `not known` for them. A scanner that cannot be reached counts as a lost answer too.
+
+The command waits until every scan is finished, and then writes the results as JSON to a new file: for each `row` of the input its `verdict`, `allow`, `block` or `unclear`. Do not take `unclear` as allowed. The prompts are not in it. If a prompt has no clear verdict, the exit code is 1. A blocked one does not change it.
+
+If the command stops before that, there are no results yet. If anything was sent, the error has the `resume` command to go on with. If it says that nothing was scanned, use `start` again. What `resume` needs is kept in a private folder on this machine, without the prompts, until the results are written.
+```
+
+## `scm airs runtime scan-batches resume`
+
+```text
+Go on with a batch that was interrupted, without sending a prompt twice
+
+Usage: scm airs runtime scan-batches resume [OPTIONS] --to-file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>             Read the input from this file, or from standard input with `-`
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>          Write to this file, which only you can read, instead of standard output
+      --quiet                   Print only data and errors, not status messages
+      --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+The item is the ID of the batch, which `start` shows. `--file` has to be the same input as before. It is only needed if some prompts were not sent yet.
+
+Only those prompts are sent, and each uses the quota of the scanner. A prompt that was about to be sent when the last run stopped is not sent again, because it may have been scanned: its result is `not known`. Asking for results sends no prompt.
+
+The results are as for `start`. The batch belongs to the registered tenant that started it. Once its results are written, it is gone from this machine.
 ```
 
 ## `scm airs runtime scan-results`

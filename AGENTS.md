@@ -48,6 +48,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - `doctor.rs` is `scm doctor`. A check never repairs anything, and one that needs a failed check is skipped.
 - `tenant/` holds registered tenants. A command that calls an API starts with `Tenant::for_command`, which gives it the tenant with its settings checked and its secret hidden. Never read credentials or endpoints from anywhere else. `store.rs` is the only code that touches the files, and `file.rs` knows their format. `credential.rs` has the optional credentials, each for one service: never send one, or the OAuth client, to the host of another ([ADR 0007](docs/adr/0007-a-registered-tenant-can-hold-more-credentials.md)). `old.rs` reads the folder of prisma-airs-cli, for `migrate.rs` only, and never writes there.
 - `private.rs` opens and writes files that only the user may read. Use it for any file of ours.
+- `wait.rs` waits for a job of a service, with the time limit of `--wait-timeout` and growing pauses. Use it for every such job, and add to its error how to go on.
 - A command that deletes or removes something calls `confirm` with a question that names it and the value of `--force`. Look for the thing first, and hold no lock during the question.
 - `redact.rs` finds the secrets and `trace.rs` writes the trace. Redact before `terminal::escape`, and redact JSON as values, not as text. Never add a header, a query string, a body or a message to the trace.
 - Never print clap's own error text, because it repeats arguments. `usage.rs` rewrites it.

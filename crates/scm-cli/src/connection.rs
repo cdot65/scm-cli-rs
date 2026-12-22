@@ -25,7 +25,7 @@ const OPERATION_TIME: Duration = Duration::from_secs(60);
 
 /// The most bytes in the request of a scan and in its answer, which may repeat the texts. JSON can need six
 /// bytes for one, so this has room for a prompt and a response of 2 MiB each, and 2 MiB for the rest.
-const SCAN_BYTES: usize = (2 * 2 * 6 + 2) * 1024 * 1024;
+pub(crate) const SCAN_BYTES: usize = (2 * 2 * 6 + 2) * 1024 * 1024;
 
 /// How to reach one tenant. Nothing is sent before the first request.
 pub struct Connection {

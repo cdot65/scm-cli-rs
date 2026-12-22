@@ -1,13 +1,13 @@
 ---
 title: Runtime security
-description: How to manage security profiles, custom topics, API keys and customer apps of Prisma AIRS, scan a prompt or a response, find earlier scans, see what applications used and what was scanned in a session, look at deployment profiles and create exception patterns.
+description: How to manage security profiles, custom topics, API keys and customer apps of Prisma AIRS, scan a prompt, a response or a file of prompts, find earlier scans, see what applications used and what was scanned in a session, look at deployment profiles and create exception patterns.
 ---
 
 # Runtime security
 
 `scm airs runtime` manages the runtime security of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security profiles, custom topics, API keys, customer apps, applications, sessions, deployment profiles, exception patterns, scans of one prompt or response, and their results and reports work yet. A command that puts a topic in a profile and scans of many prompts are planned: until then, any other command of `scm airs runtime` is unknown.
+Only security profiles, custom topics, API keys, customer apps, applications, sessions, deployment profiles, exception patterns, scans of prompts and responses, and their results and reports work yet. A command that puts a topic in a profile is planned: until then, any other command of `scm airs runtime` is unknown.
 
 ## Security profiles
 
@@ -393,6 +393,58 @@ scm airs runtime scan-results search --action unclear --limit 20 --output json
 - **It can take long.** Each session takes at least one request, and so do every five scans. With `--action`, it may look at every scan of these days. If a request fails, you see nothing, and the error says which service it was.
 
 The [verdict](#read-the-verdict) means the same as above, and the exit code is 0 for each.
+
+## Scan many prompts
+
+`scan-batches start` gives the prompts of a file to the scanner, waits until all of them are scanned, and writes the results to a new file.
+
+```sh
+scm airs runtime scan-batches start --profile "Public chat" --file prompts.csv --to-file results.json
+```
+
+The input is CSV with one column. The first line is `prompt`, and each row after it is one prompt, at most 10,000:
+
+```csv
+prompt
+When does the museum open?
+"Which train is faster, the red or the green one?"
+```
+
+A prompt with a comma, a quote or a line break is in double quotes, and a quote in it is doubled. `scm` checks the whole file before it sends anything, and an error names the row, not the prompt.
+
+:::warning[Each prompt is a scan]
+
+Each one uses the quota of the scanner, and the service may keep the prompt. There is no `--dry-run`: count the rows first.
+
+:::
+
+`--batch-size` says how many prompts go in one request, 20 unless given. `--session-id` adds the scans to a session. The command needs the [API key or token of the scanner](tenants.md#settings-for-scanning-and-inference), as `scan` does.
+
+### Read the results
+
+The file has a JSON list with an entry for each prompt. `row` is its number in the input, counted from 1 after the heading, and `verdict` is `allow`, `block` or `unclear`, [as for earlier scans](#read-the-verdict). The prompts are not in it, and texts that the scanner repeats are `[hidden]`.
+
+- **The file has everything or nothing.** It is written when every scan is finished. A file that exists is never replaced.
+- **Standard output has the counts.** If a prompt has no clear verdict, the exit code is 1. A blocked prompt does not change it.
+- **`not known`** in `status` means that `scm` was about to send the prompt, or sent it, and never got an answer. This is also so if the scanner could not be reached. Nobody can find out whether it was scanned, so its verdict is `unclear`. To have one, put the prompt in a new file and start another batch, which may scan it a second time.
+
+### Go on after an interruption
+
+If the command stops early, there are no results yet. What the scanner took goes on there. If anything was sent, the error has the command to go on with. It looks like this:
+
+```sh
+scm airs runtime scan-batches resume <ID> --tenant <name> --file prompts.csv --to-file results.json
+```
+
+If the error says that nothing was scanned, there is nothing to resume: use `start` again.
+
+- **No prompt is sent twice.** `resume` sends only those that were never about to be sent, and asks for the results of the others. Prompts whose answer was lost end as `not known`.
+- **`--file`** is the same input as before. It is only needed if some prompts were not sent yet. If it was changed, nothing is sent.
+- **The time limit** is `--wait-timeout`, 600 seconds unless given. It counts from the moment when everything is sent, and only while a scan is not finished: reading many finished results can take longer. Afterwards, `resume` waits again.
+- **The batch belongs to the tenant that started it,** with the TSG ID and the scanner endpoint that it had then.
+- If the program was killed, an empty file may be left where the results should go. Delete it before you run `resume`, but only if no other `scm` is still waiting to write its results there. Do not run `start` again: it sends every prompt again.
+
+What `resume` needs is in `~/.local/state/scm-cli/scan-batches/<ID>`, or under `$XDG_STATE_HOME`. It has the IDs of the scans, the name of the tenant and the profile, but no prompt, no result and no credential. `scm` removes it once the results are written. To give up a batch, delete its folder. Do not delete or change it otherwise: nothing else knows which prompts were sent.
 
 ## Deployment profiles
 

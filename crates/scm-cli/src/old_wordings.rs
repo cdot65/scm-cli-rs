@@ -102,6 +102,14 @@ const MOVED: &[Moved] = &[
         new: &["airs runtime scan-results search"],
     },
     Moved {
+        old: &["runtime", "bulk-scan"],
+        new: &["airs runtime scan-batches start"],
+    },
+    Moved {
+        old: &["runtime", "resume-poll"],
+        new: &["airs runtime scan-batches resume"],
+    },
+    Moved {
         old: &["runtime", "scan-logs", "results"],
         new: &["airs runtime scan-results lookup"],
     },
