@@ -7,7 +7,7 @@ description: The one grammar of every scm command.
 
 :::note[Mostly planned]
 
-Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`topics`, `deployment-profiles` and `exception-patterns` of `scm airs runtime`](runtime.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
+Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`topics`, `customer-apps`, `deployment-profiles` and `exception-patterns` of `scm airs runtime`](runtime.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
 
 :::
 
@@ -40,6 +40,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 | `--all` | Return everything |
 | `--to-file <path>` | Export to this file instead of standard output |
 | `--secret-output <path>` | Write a secret that the service makes and shows only once to this new file; commands that get one require it |
+| `--updated-by <who>` | Tell the service who makes the change, where it asks; the client ID of the tenant unless given |
 | `--workspace`, `--folder`, `--snippet`, `--device`, `--region` | Choose the scope. `--workspace` takes a [name, a UUID or a slug](#workspaces) |
 | `--all-in-tenant` | Look at the whole tenant, not only at what the service account may use |
 | `--rulebase pre` or `post` | Choose the rulebase; every command for rules needs it |

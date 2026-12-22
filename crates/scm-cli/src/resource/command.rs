@@ -24,6 +24,7 @@ pub(super) fn common_flags() -> Vec<Arg> {
         flags::dry_run(),
         flags::to_file(),
         flags::secret_output(),
+        flags::updated_by(),
         flags::workspace(),
         flags::all_in_tenant(),
         flags::folder(),
@@ -168,6 +169,11 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             verb("import", import, Need::Optional)
                 .args([flags::file().required(true), flags::dry_run()]),
         );
+    }
+    for command in &mut commands {
+        if spec.updated_by(command.get_name()).is_some() {
+            *command = std::mem::take(command).arg(flags::updated_by());
+        }
     }
     if let Some(note) = item_note(spec) {
         for command in &mut commands {

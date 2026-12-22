@@ -24,7 +24,7 @@ There are two separate services with separate credentials.
 | In scm today | `cli:connection.rs` can do it, with `connection::under(&client, "/aisec")` | Nothing: no tenant setting, no endpoint, no client |
 
 - Enable each feature in `crates/scm-cli/Cargo.toml` only in the change that first calls it.
-- `cli:airs/runtime/mod.rs` has the client, `connect`, since #49. The `customer_apps` sketch in `crates/scm-cli-sdk-tests` has the path too.
+- `cli:airs/runtime/mod.rs` has the client, `connect`, since #49.
 - **Workspace.** `profiles`, `topics`, `api_keys`, `customer_apps` and `exception_patterns` always send `x-workspace-id`; without a choice it is `workspace_default` (`management/mod.rs:59-62, 123-125, 200-212`). An ID is 1 to 256 bytes of visible ASCII (`:102-113`). Deployment profiles, dashboard and sessions never send it (`sdkdocs:MANAGEMENT.md:15-19`), so they must not offer `--workspace`. Scans do not take one either.
 - The dashboard also sends the TSG ID as a header (`management/mod.rs:190`). The SDK does this.
 
@@ -66,6 +66,9 @@ Notes per resource:
 
 **customer-apps**
 - `get` and `delete` take the name; the update takes the ID. A list row carries `api_keys_dp_info` (key name, deployment profile, auth code), which the get type does not declare (`generated/management.rs:873, 2413, 2879`). Mark it read-only so it is never sent back.
+- Done in #50, without `consumption`. `scm` sets `updated_by` in the PUT too, because the one that the app has names whoever changed it before.
+- The SDK refuses a list in which `model_name` or `ai_agent_framework` is null. Whether the service sends that is UNKNOWN.
+- The list may have a null `created_by` or `status`, but the SDK's type for the PUT refuses one. `scm` leaves such a null out of the PUT. Whether the service sends one is UNKNOWN.
 - Simplest description: ID `/customer_appId`, named `/app_name`, list only, no `.get`.
 - `cloud_provider` and `environment` are required. There is no create call. Apps seem to appear when an API key names one in `cust_app`; the exact mechanism is UNKNOWN. The shared code offers `export` and `import` only where `create` exists (`cli:resource/mod.rs:16`), so this resource has neither.
 
@@ -75,6 +78,7 @@ Notes per resource:
 
 **exception-patterns**
 - `label`, `pattern`, `match_type`, optional `description` and `performed_by` (`management/exception_pattern_models.rs:27-37`). A blank value is refused locally. Do not restrict `match_type` to a list: only `exact` is known.
+- `performed_by` is optional and stays an ordinary field with its own flag, `--performed-by`. Whether it should become `--updated-by`, with the client ID as the default, is open.
 - Help must say that scm cannot list or delete a pattern afterwards.
 
 Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use `.update` with the whole item sent from `.prepare`, and offer no `replace` until a live check (D5 in the PRD) shows that omitted fields are cleared. Then switch to `.replace`. Until then a field without a flag, such as the policy, is changed with `import`, because `update` takes no `--file`.
@@ -137,7 +141,7 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 
 **Lists**
 
-10. No list has a total. Return the service's `next_offset` as `More::NextOffset`, never as `More::Yes`. The shared code goes on at that offset, and 0 or none ends the list. A value that is not a whole number is an error, as in the `customer_apps` sketch.
+10. No list has a total. Return the service's `next_offset` as `More::NextOffset`, never as `More::Yes`. The shared code goes on at that offset, and 0 or none ends the list. A value that is not a whole number is an error, as in `customer_apps.rs`.
 11. By default the SDK turns a missing `ai_profiles`, `custom_topics` or `examples` into an empty list (`sdkdocs:RESPONSE_DEFAULTS.md`). Use `RequestOptions::without_response_defaults()` (`sdk:config.rs:406`) and fail when the list is missing, as `iam.rs` does. For keys and apps a missing list is visible; make it an error too.
 12. `latest_only` for topics fails rather than return part of the list if it reaches 10,000 items, 64 MiB or 1,000 pages (`sdkdocs:MANAGEMENT.md:29`), or 60 seconds for all pages. `scm` does not use it (section 2, topics) and has none of these limits; each request has 60 seconds of its own.
 
@@ -218,7 +222,7 @@ For the dashboard, `sessions` and `scan-logs query`, `--interval N --unit days` 
 
 ## 7. What the shared implementation cannot do today
 
-1. **Who made the change.** Deleting a key or an app needs `updated_by`, creating a key needs `created_by`. Delete closures get only the item. An everyday verb cannot have an extra flag, and `.prepare` does not see the tenant.
+1. **Who made the change.** Done in #50: `.updated_by`, `.updated_by_at` and `.deleted_by_name`. Deleting a key or an app needs `updated_by`, creating a key needs `created_by`. Delete closures get only the item. An everyday verb cannot have an extra flag, and `.prepare` does not see the tenant.
 2. **An ID that changes with each update.** `Identity` assumes it is stable; `replace` refuses a file with the previous ID (`run.rs:867`). Needed: a mark such as "the ID changes", which makes the ID in a file informative only.
 3. **Revisions.** No way to say "several items share a name, take the highest revision". Done for topics (#52) by returning only the latest from the list closure.
 4. **Items with more than one identifier.** `applications get`, `sessions get` and `sessions transaction` stay hand-written.
@@ -229,7 +233,7 @@ For the dashboard, `sessions` and `scan-logs query`, `--interval N --unit days` 
 9. **A message after a delete** (the previous revision is now the latest). `.delete_warning` covers the question, not the result.
 10. **Actions that change another resource** (`topics apply` changes a profile). `.action` finds the topic, but the profile has to be found by hand. A public way to find an item of another resource would remove duplicate code.
 
-Only 1, 2 and 7 block work. Decide them before the first issue that needs them.
+Only 2 and 7 still block work. Decide them before the first issue that needs them.
 
 ## 8. Decisions for the product owner
 

@@ -1,4 +1,4 @@
-//! Test-only program, never shipped: three real resources of the SDK, described to see whether the
+//! Test-only program, never shipped: two real resources of the SDK, described to see whether the
 //! shape of a description (ADR 0006) holds for clients that have little in common. The domains ship
 //! their own descriptions, and a sketch goes when its resource ships and it proves nothing else. `tests/sketches.rs` runs it.
 #![forbid(unsafe_code)]
@@ -6,15 +6,11 @@
 use std::process::ExitCode;
 
 use clap::{Arg, Command};
-use scm_cli::connection::under;
 use scm_cli::resource::{
-    Area, ContainerKind, Field, IdForm, Identity, More, Names, Need, Query, Resource, Rulebase,
-    Shows, WorkspaceForm,
+    Area, ContainerKind, Field, IdForm, Identity, Names, Query, Resource, Rulebase, Shows,
 };
 use scm_cli::tenant::Service;
 use scm_cli::{Error, Program};
-use scm_sdk::airs::management::models::CustomerApp;
-use scm_sdk::airs::management::{CustomerAppsClient, ManagementClient, PaginationOptions};
 use scm_sdk::strata::objects::AddressClient;
 use scm_sdk::strata::security::SecurityRuleClient;
 use scm_sdk::strata::{Container, ListOptions, RuleMoveRequest, Rulebase as SdkRulebase};
@@ -41,16 +37,13 @@ fn main() -> ExitCode {
     })
 }
 
-fn domains() -> [Area; 2] {
+fn domains() -> [Area; 1] {
     let objects = Area::new("objects", "Objects").short("obj");
     let security = Area::new("security", "Security").short("sec");
-    [
-        Area::new("firewalls", "Firewalls").short("ngfw").areas([
-            objects.resource(addresses()),
-            security.resource(security_rules()),
-        ]),
-        Area::new("airs", "Prisma AIRS").resource(customer_apps()),
-    ]
+    [Area::new("firewalls", "Firewalls").short("ngfw").areas([
+        objects.resource(addresses()),
+        security.resource(security_rules()),
+    ])]
 }
 
 /// About a hundred Strata clients differ only in their types, so their calls are written once. The
@@ -170,44 +163,4 @@ fn security_rules() -> Resource<(SecurityRuleClient, SdkRulebase)> {
             Ok(client.move_rule(&found.id, &place, None).await?)
         },
     )
-}
-
-/// Read by name, listed with a next offset instead of a total, in a workspace. Its update takes the
-/// ID that is in the item, not the name. Whether the service takes the UUID of a workspace is not known.
-fn customer_apps() -> Resource<CustomerAppsClient> {
-    Resource::new(
-        Names {
-            name: "customer-apps",
-            one: "customer app",
-            about: "Customer apps",
-        },
-        Identity::name("/app_name"),
-        Service::Apps,
-        |client| Ok(ManagementClient::new(under(&client, "/aisec")?)?.customer_apps()),
-    )
-    .workspace(Need::Optional, WorkspaceForm::Uuid, |client, id| {
-        client.with_workspace(&id)
-    })
-    .fields([
-        Field::text("model-name", "The model that it uses").in_list(),
-        Field::text("cloud-provider", "Where it runs").in_list(),
-        Field::text("environment", "Such as production").in_list(),
-    ])
-    .list_by_offset(100, async |client, query, offset| {
-        let mut page = PaginationOptions::default();
-        (page.offset, page.limit) = (offset, query.size);
-        let page = client.list(page, None).await?;
-        // An answer without the list is no empty list.
-        let unknown = || SdkError::new(ErrorKind::Decode);
-        let apps = page.customer_apps.into_option().ok_or_else(unknown)?;
-        let next = page.next_offset.into_option();
-        let next = next.map(|next| next.as_u64().ok_or_else(unknown));
-        Ok((apps, More::NextOffset(next.transpose()?)))
-    })
-    .get(async |client, name| client.get(&name, None).await)
-    .replace(async |client, _, body: CustomerApp| {
-        let id = body.customer_app_id.clone().into_option();
-        let id = id.ok_or_else(|| SdkError::new(ErrorKind::Validation))?;
-        client.update(&id, &body, None).await
-    })
 }

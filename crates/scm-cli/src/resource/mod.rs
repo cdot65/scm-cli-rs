@@ -118,6 +118,11 @@ struct Spec {
     no_export: bool,
     /// Fields that the SDK's types do not know.
     untyped: Vec<&'static str>,
+    /// The commands that tell the service who makes the change, and where the body of `create` or `update`
+    /// has it.
+    updated_by: Vec<(&'static str, Option<&'static str>)>,
+    /// The call of `delete` takes the name.
+    deleted_by_name: bool,
     prepare: Option<Prepare>,
     /// What an action will do, by its name.
     plans: Vec<(&'static str, Plan)>,
@@ -150,6 +155,14 @@ type Prepare = fn(&mut Value, Option<&Value>) -> Result<(), Error>;
 type Plan = Box<dyn Fn(&Value, &ArgMatches) -> Result<String, Error>>;
 
 impl Spec {
+    /// Whether `command` tells the service who makes the change, and where the body has it.
+    fn updated_by(&self, command: &str) -> Option<Option<&'static str>> {
+        let mut commands = self.updated_by.iter();
+        commands
+            .find(|(name, _)| *name == command)
+            .map(|(_, pointer)| *pointer)
+    }
+
     /// Whether the name has a field of its own, with another flag than `--name`.
     fn has_name_field(&self) -> bool {
         let name = self.identity.and_then(|identity| identity.name_pointer());
@@ -329,6 +342,14 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// The call of `delete` takes the name of the item and not its ID. An item that shares its name with
+    /// another is then not deleted, because the service could delete the other one.
+    #[must_use]
+    pub fn deleted_by_name(mut self) -> Self {
+        self.spec.deleted_by_name = true;
+        self
+    }
+
     /// The items belong to an item of `parent`, such as prompts to a prompt set. Every command then
     /// requires `--<flag>`, which is named after it, such as `prompt-set`, and takes its name or its ID. A
     /// flag that ends in `-id` takes only the ID, for a parent without a usable name.
@@ -472,6 +493,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 no_get: false,
                 no_export: false,
                 untyped: Vec::new(),
+                updated_by: Vec::new(),
+                deleted_by_name: false,
                 prepare: None,
                 plans: Vec::new(),
             },
@@ -633,6 +656,23 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn prepare(mut self, prepare: fn(&mut Value, Option<&Value>) -> Result<(), Error>) -> Self {
         self.spec.prepare = Some(prepare);
+        self
+    }
+
+    /// The service wants to be told who runs `command`, which is `delete` or an [`action`](Self::action).
+    /// The command gets the flag `--updated-by`, and its call finds the answer in [`Found::updated_by`]: what
+    /// was typed, or else the client ID of the tenant. The question and a dry run say it too.
+    #[must_use]
+    pub fn updated_by(mut self, command: &'static str) -> Self {
+        self.spec.updated_by.push((command, None));
+        self
+    }
+
+    /// The same for `create` or `update`, whose body has it at `pointer`, such as `/created_by`. That is also
+    /// a [`Field::read_only`], so a file cannot say it.
+    #[must_use]
+    pub fn updated_by_at(mut self, command: &'static str, pointer: &'static str) -> Self {
+        self.spec.updated_by.push((command, Some(pointer)));
         self
     }
 

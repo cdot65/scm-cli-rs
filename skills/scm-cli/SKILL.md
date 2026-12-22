@@ -1,12 +1,12 @@
 ---
 name: scm-cli
-description: Current status, commands and safety rules of scm, the Rust command line for Strata Cloud Manager built in the scm-cli-rs repository. Only these work, scm tenant, which saves the credentials of tenants on this machine, the workflow that copies them from prisma-airs-cli, scm doctor, which checks them, scm iam, for roles, service accounts, access policies and scopes, scm airs workspaces and scm airs gateway workspaces, for the workspaces of Prisma AIRS, and a small part of scm airs runtime, for custom topics, deployment profiles and exception patterns. Use when the user asks to run or install scm-cli, register, switch, copy or check tenants, or manage identity and access, AIRS workspaces, custom topics, deployment profiles or exception patterns with it, or asks what it can do.
+description: Current status, commands and safety rules of scm, the Rust command line for Strata Cloud Manager built in the scm-cli-rs repository. Only these work, scm tenant, which saves the credentials of tenants on this machine, the workflow that copies them from prisma-airs-cli, scm doctor, which checks them, scm iam, for roles, service accounts, access policies and scopes, scm airs workspaces and scm airs gateway workspaces, for the workspaces of Prisma AIRS, and a small part of scm airs runtime, for custom topics, customer apps, deployment profiles and exception patterns. Use when the user asks to run or install scm-cli, register, switch, copy or check tenants, or manage identity and access, AIRS workspaces, custom topics, customer apps, deployment profiles or exception patterns with it, or asks what it can do.
 ---
 
 # scm-cli
 
 **The CLI is under construction.** Today `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`,
-`scm airs runtime` with `topics`, `deployment-profiles` and `exception-patterns`, `scm tenant`, `scm doctor`, `scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2:
+`scm airs runtime` with `topics`, `customer-apps`, `deployment-profiles` and `exception-patterns`, `scm tenant`, `scm doctor`, `scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2:
 a domain or a part of one says it is not available yet, the rest of `scm airs gateway` and `scm airs runtime` is an unknown
 command, and a prisma-airs-cli wording gets its new form, or the reason why there is none.
 
@@ -59,15 +59,16 @@ scm iam scopes assign <scope> --principal <who> --role <role> --dry-run
 scm iam service-accounts create --name <name> --secret-output <new-file>   # never open that file
 scm airs workspaces create --name <name> --scope-name <scope> --dry-run
 scm airs runtime topics update <name-or-id> --active false --dry-run   # also list, create, delete, export, import
-scm airs runtime deployment-profiles list --output json
+scm airs runtime deployment-profiles list --output json                      # customer-apps too
+scm airs runtime customer-apps update <app> --environment <text> --updated-by <email> --dry-run
 scm airs runtime exception-patterns create --file <path> --dry-run
 ```
 
-- Run each change with `--dry-run` first and show the user.
+- Run each change with `--dry-run` first and show the user. Ask the user for the email address of `--updated-by`.
 - Nothing can delete a workspace. After `create`, bind it to its scope with its UUID, as above.
 - `scm airs gateway workspaces list` and `get` show its slug and gateway settings, and change nothing.
 - A change to a topic makes a new revision, and profiles stay on the one they have. scm cannot put a topic in a profile yet.
-- An exception pattern can only be created: scm can neither show nor delete it afterwards. Topics and patterns are in `workspace_default`.
+- An exception pattern can only be created: scm can neither show nor delete it afterwards. Topics, customer apps and patterns are in `workspace_default`.
 
 ## What to do
 
@@ -84,8 +85,7 @@ scm airs runtime exception-patterns create --file <path> --dry-run
 
 - Do not use `airs` to reach this CLI. It does not install that command; an `airs` on the machine is most likely prisma-airs-cli.
 - There are no packages. In a checkout of the repository, with Rust 1.89 or newer, run `cargo build --release`, then `target/release/scm --version`.
-- `scm --help` lists the domains and marks the ones that are not available yet. A new form named in an
-  error may not work yet either.
+- `scm --help` marks the domains that are not available yet. A new form named in an error may not work yet either.
 - For planned behaviour, read `docs/DESIGN.md` in the repository, and say that it is a plan.
 
 ## Rules

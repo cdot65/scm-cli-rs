@@ -59,6 +59,7 @@ fn domains() -> [Area; 5] {
             .resource(jobs())
             .resource(findings())
             .resource(lines())
+            .resource(passes())
             .hand_written(echo("scan"), say)
             .areas([Area::new("runtime", "Runtime")
                 .placeholder("sessions", "Sessions")
@@ -605,6 +606,51 @@ fn lines() -> Resource<(Client, String)> {
             .await
     })
     .without_get()
+}
+
+/// Wants to be told who makes each change, and is deleted by its name.
+fn passes() -> Resource<Client> {
+    Resource::new(
+        Names {
+            name: "passes",
+            one: "pass",
+            about: "Passes",
+        },
+        Identity::id(IdForm::Any, "/id").named("/label"),
+        Service::Apps,
+        Ok::<Client, _>,
+    )
+    .fields([Field::read_only("made-by")])
+    .list(async |client, _| {
+        let request = RawRequest::read("/passes");
+        client.send_json::<Vec<Value>>(request, None).await
+    })
+    .create(async |client, body: Value| {
+        let request = with_body(Method::POST, "/passes", &body)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+    .updated_by_at("create", "/made_by")
+    .delete(async |client, found| {
+        let label = found.item["label"].as_str().unwrap_or_default();
+        let request = RawRequest::new(Method::DELETE, "/passes")
+            .segment(label)?
+            .query(pair("updated_by", found.updated_by));
+        client.send_json::<JsonValue>(request, None).await
+    })
+    .updated_by("delete")
+    .deleted_by_name()
+    .action(
+        Command::new("renew")
+            .about("Renew one pass")
+            .args([flags::force(), flags::dry_run()]),
+        Shows::Item,
+        async |client, found, _| {
+            let body = json!({ "updated_by": found.updated_by });
+            let request = with_body(Method::POST, "/passes", &body)?.segment(&found.id)?;
+            Ok(client.send_json::<JsonValue>(request, None).await?)
+        },
+    )
+    .updated_by("renew")
 }
 
 /// Has no names, and cursors and a required region.

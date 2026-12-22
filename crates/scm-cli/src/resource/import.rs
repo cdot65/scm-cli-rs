@@ -277,6 +277,7 @@ async fn import_one(
     let found = Found {
         id,
         item: current,
+        updated_by: String::new(),
         is_whole: true,
     };
     update(call, link, &found, &changes).await

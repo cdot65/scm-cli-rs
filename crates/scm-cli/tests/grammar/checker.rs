@@ -607,6 +607,7 @@ pub fn common_flags() -> Vec<Arg> {
         flags::dry_run(),
         flags::to_file(),
         flags::secret_output(),
+        flags::updated_by(),
         flags::workspace(),
         flags::all_in_tenant(),
         flags::folder(),

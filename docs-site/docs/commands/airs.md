@@ -35,6 +35,7 @@ Runtime security
 Usage: scm airs runtime [OPTIONS] <COMMAND>
 
 Commands:
+  customer-apps        Customer apps
   deployment-profiles  Deployment profiles
   exception-patterns   Exception patterns
   topics               Custom topics
@@ -45,6 +46,111 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm airs runtime customer-apps`
+
+```text
+Customer apps
+
+Usage: scm airs runtime customer-apps [OPTIONS] <COMMAND>
+
+Commands:
+  list    List customer apps [alias: ls]
+  get     Show one customer app
+  update  Change the given fields of one customer app
+  delete  Delete one customer app [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime customer-apps list`
+
+```text
+List customer apps
+
+Usage: scm airs runtime customer-apps list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime customer-apps get`
+
+```text
+Show one customer app
+
+Usage: scm airs runtime customer-apps get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime customer-apps update`
+
+```text
+Change the given fields of one customer app
+
+Usage: scm airs runtime customer-apps update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                    Show what would change without changing anything
+      --name <NAME>                Give the item this name
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --cloud-provider <TEXT>      The cloud that it runs in
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --environment <TEXT>         The environment that it runs in
+      --model-name <TEXT>          The AI model that it uses
+      --tenant <NAME>              Use this registered tenant for this command
+      --ai-agent-framework <TEXT>  The framework that its AI agent is built with
+      --updated-by <WHO>           Tell the service that this is who makes the change, such as an email address; the tenant's client ID unless given
+  -h, --help                       Print help
+```
+
+## `scm airs runtime customer-apps delete`
+
+```text
+Delete one customer app
+
+Usage: scm airs runtime customer-apps delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force             Do not ask for confirmation
+      --dry-run           Show what would change without changing anything
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet             Print only data and errors, not status messages
+      --updated-by <WHO>  Tell the service that this is who makes the change, such as an email address; the tenant's client ID unless given
+      --debug             Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>     Use this registered tenant for this command
+  -h, --help              Print help
 ```
 
 ## `scm airs runtime deployment-profiles`

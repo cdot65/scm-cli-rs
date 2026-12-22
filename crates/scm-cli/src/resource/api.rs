@@ -246,6 +246,9 @@ pub struct Found {
     /// The whole item for a change. A deletion or an action may have only what a list says of it. It
     /// is for a call that needs more than the ID, such as the name or the kind of the item.
     pub item: Value,
+    /// Who makes the change, for a command named in
+    /// [`Resource::updated_by`](super::Resource::updated_by). Empty for any other.
+    pub updated_by: String,
     pub(super) is_whole: bool,
 }
 

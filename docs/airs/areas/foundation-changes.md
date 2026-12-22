@@ -198,9 +198,9 @@ Reason for all: the service is separate, has no public API contract, and prisma-
 
 | Need | Where | Proof |
 |---|---|---|
-| `--workspace`, `--region`, optional or required | `scm:resource/mod.rs:355-369` | probe `apps()` and `events()`; sketch `customer_apps()` |
+| `--workspace`, `--region`, optional or required | `scm:resource/mod.rs:355-369` | probe `apps()` and `events()` |
 | Offset, page number (from 0 or 1), cursor | `scm:resource/mod.rs:137-203`, `page.rs` | probe; `scm-cli-probe/tests/resource/lists.rs:148-230` |
-| "More follows" without a total | `More` in `scm:resource/api.rs:49-56` | sketch; `scm-cli-sdk-tests/tests/sketches.rs:166-199` |
+| "More follows" without a total | `More` in `scm:resource/api.rs:49-56` | `they_are_listed_page_by_page_and_found_by_name_and_id` and `an_answer_without_a_list_or_with_a_strange_offset_is_an_error` in `scm-cli/tests/airs/runtime/customer_apps.rs` |
 | Repeated pages or cursors, shrinking totals | `page.rs` | errors, never a short list |
 
 No AIRS client needs `--region`.
@@ -253,7 +253,7 @@ No AIRS client needs `--region`.
 | `scm:shortcut.rs` | None expected; it reads the tree |
 | Tests that use `airs` as "not available yet" | Done in #36: they use `sase`. The tests of the areas are in `tests/usage.rs` (`PLANNED_AREAS`); take out the one that lands |
 | `tests/shortcut.rs:119-135` | Compares `airs X` with `scm airs X`; check it still passes |
-| `scm-cli-sdk-tests` | Remove the `customer_apps` sketch when the real one ships, unless it proves something else |
+| `scm-cli-sdk-tests` | The `customer_apps` sketch was removed in #50, when the real one shipped |
 | `crates/scm-cli/Cargo.toml` | Turn on an SDK feature with its first use; `check-test-features.sh` checks this |
 | Docs site | New airs page and `sidebars.js`; `index.md`, `concepts.md`, `command-grammar.md`, `migration.md`, `tenants.md` (and `doctor.md` if its text mentions settings). Regenerate the reference with `cargo run --package scm-cli-reference` |
 | README, DESIGN 2, 5, 6; GLOSSARY | What works, tenant settings, endpoints; new words if any |

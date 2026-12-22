@@ -213,6 +213,7 @@ impl<'a> Call<'a> {
     }
 
     fn create(&self) -> Result<(), Error> {
+        let who = self.who("create")?;
         let mut item = match self.matches.get_one::<PathBuf>("file") {
             Some(path) => {
                 let item = file::read_one(path)?;
@@ -229,6 +230,7 @@ impl<'a> Call<'a> {
         self.settle_container(&mut item)?;
         let mut body = self.new_body(&item);
         self.prepare(&mut body, None)?;
+        self.sign("create", &who, &mut body);
         // The type may insist on the ID of the parent, which is not known before it is found.
         let needs_parent = self.spec.parent_at.is_some();
         if !needs_parent {
@@ -291,6 +293,7 @@ impl<'a> Call<'a> {
     }
 
     fn update(&self) -> Result<(), Error> {
+        let who = self.who("update")?;
         let changes = self.typed_fields(false)?;
         if changes.as_object().is_none_or(Map::is_empty) {
             return Err(Error::Usage(
@@ -307,6 +310,8 @@ impl<'a> Call<'a> {
             let Some(mut change) = self.change(&found.item, &changes)? else {
                 return Ok((Outcome::Same(label), found.item));
             };
+            self.sign("update", &who, &mut change.body);
+            self.sign("update", &who, &mut change.result);
             self.fit_change(&mut change)?;
             if self.dry_run() {
                 return Ok((Outcome::Dry(label), change.result));
@@ -351,10 +356,14 @@ impl<'a> Call<'a> {
     }
 
     fn delete(&self) -> Result<(), Error> {
+        let who = self.who("delete")?;
         self.check_item()?;
         let force = self.matches.get_flag("force");
-        let (found, warning) = self.online(async |link| {
+        let (mut found, warning) = self.online(async |link| {
             let found = self.find(link).await?;
+            if self.spec.deleted_by_name {
+                self.refuse_shared_name(link, &found.item).await?;
+            }
             let warning = if force && !self.dry_run() {
                 Value::Null
             } else {
@@ -367,6 +376,8 @@ impl<'a> Call<'a> {
             Some(warning) => format!("{label}, {warning}"),
             None => label.clone(),
         };
+        let warned = warned + &in_name_of(&who);
+        found.updated_by = who.unwrap_or_default();
         if self.dry_run() {
             self.output
                 .status(&format!("dry run: would delete {warned}; nothing changed"));
@@ -384,12 +395,17 @@ impl<'a> Call<'a> {
     }
 
     fn act(&self, action: &str) -> Result<(), Error> {
+        let who = self.who(action)?;
         self.check_item()?;
         let is_on = |flag| {
             let given = self.matches.try_get_one::<bool>(flag);
             given.ok().flatten().copied()
         };
         let act = async |link: &Link, found: &Found, once: Option<Once>| {
+            let found = &Found {
+                updated_by: who.clone().unwrap_or_default(),
+                ..found.clone()
+            };
             let answer = self.api.act(link, action, found, self.matches).await;
             let answer = answer.map_err(|failure| lost_with(&once, failure))?;
             for item in each(&answer) {
@@ -415,7 +431,7 @@ impl<'a> Call<'a> {
         let (label, answer) = if is_dry || force.is_some() {
             let found = self.online(async |link| self.find(link).await)?;
             let label = self.label(&found.item);
-            let planned = plan(&found.item)?;
+            let planned = plan(&found.item)? + &in_name_of(&who);
             if is_dry {
                 self.output.status(&format!(
                     "dry run: would {words} {planned}; nothing changed"
@@ -524,6 +540,56 @@ impl<'a> Call<'a> {
             ));
         }
         Ok(())
+    }
+
+    // Who makes the change.
+
+    /// Who makes the change, if `command` tells the service: what was typed, or else the tenant's client ID.
+    fn who(&self, command: &str) -> Result<Option<String>, Error> {
+        if self.spec.updated_by(command).is_none() {
+            return Ok(None);
+        }
+        match self.text("updated-by") {
+            Some(typed) if is_plain(typed) => Ok(Some(typed.into())),
+            Some(_) => Err(Error::Usage(format!("`--updated-by` {PLAIN}"))),
+            None => Ok(Some(self.tenant()?.client_id().into())),
+        }
+    }
+
+    /// Puts that into the body of `command`.
+    fn sign(&self, command: &str, who: &Option<String>, body: &mut Value) {
+        if let (Some(Some(pointer)), Some(who)) = (self.spec.updated_by(command), who) {
+            item::set(body, pointer, who.as_str().into());
+        }
+    }
+
+    /// Fails if `found` has no name or another item has the same, for a call that takes only the name.
+    async fn refuse_shared_name(&self, link: &Link, found: &Value) -> Result<(), Error> {
+        let name = self.name_of(found);
+        if name.as_ref().is_none_or(String::is_empty) {
+            // A service may take that for any name.
+            return Err(Error::Operational(format!(
+                "nothing was deleted: the {} has no name, and the service deletes by name",
+                self.spec.names.one
+            )));
+        }
+        if name.as_deref() == self.text("item") {
+            // Then every page was read for it already.
+            return Ok(());
+        }
+        let is_same = |item: &Value| self.name_of(item) == name;
+        let want = Want {
+            filter: Some(&is_same),
+            ..Want::all(None)
+        };
+        match self.read(link, want).await?.items.len() {
+            0 | 1 => Ok(()),
+            count => Err(Error::Operational(format!(
+                "nothing was deleted: {} have that name, and the service deletes by name, so it could \
+                 delete another one",
+                self.count(count)
+            ))),
+        }
     }
 
     // Secrets that are shown once.
@@ -830,6 +896,7 @@ impl<'a> Call<'a> {
             return Ok(Found {
                 id: String::new(),
                 item,
+                updated_by: String::new(),
                 is_whole: true,
             });
         };
@@ -886,7 +953,12 @@ impl<'a> Call<'a> {
                             .into(),
                     )
                 })?;
-                Ok(Found { id, item, is_whole })
+                Ok(Found {
+                    id,
+                    item,
+                    updated_by: String::new(),
+                    is_whole,
+                })
             }
             // Their labels would all be the same.
             count if identity.form.is_none() => Err(Error::Operational(format!(
@@ -963,6 +1035,14 @@ impl<'a> Call<'a> {
         }
         let is_part = self.api.offers().update;
         self.prepare(&mut body, is_part.then_some(current))?;
+        // The description may have put back what the item has.
+        let masked = self.all_secrets(&body).into_iter().find(|pointer| {
+            let text = item::text(&body, pointer).unwrap_or_default();
+            changes.pointer(pointer).is_none() && has_mask(&text)
+        });
+        if let Some(pointer) = masked {
+            return Err(self.needs_secret(&item::pattern(&body, &pointer)));
+        }
         Ok(Some(Change { body, result }))
     }
 
@@ -1291,6 +1371,7 @@ impl<'a> Call<'a> {
     }
 
     fn needs_secret(&self, pattern: &str) -> Error {
+        let offers = self.api.offers();
         let mut fields = self.spec.fields.iter();
         let how = match fields.find(|field| field.pointer == pattern) {
             Some(field) => format!(
@@ -1298,6 +1379,9 @@ impl<'a> Call<'a> {
                 field.stdin_flag(),
                 field.file_flag()
             ),
+            None if !offers.replace && !command::can_import(self.spec, offers) => {
+                "no command of scm can give it, so this item cannot be changed here".into()
+            }
             None => {
                 "use `import` or `replace` with a file that has it, or has null where there is none"
                     .into()
@@ -1683,6 +1767,13 @@ fn lost_with(once: &Option<Once>, failure: Failure) -> Error {
     } else {
         error
     }
+}
+
+/// The end of a sentence about a change.
+fn in_name_of(who: &Option<String>) -> String {
+    let who = who.as_ref();
+    who.map(|who| format!(", in the name of {who}"))
+        .unwrap_or_default()
 }
 
 enum Outcome {

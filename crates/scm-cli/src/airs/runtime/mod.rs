@@ -1,5 +1,6 @@
 //! `scm airs runtime`: runtime security (DESIGN section 6). Each resource has a file of its own.
 
+mod customer_apps;
 mod deployment_profiles;
 mod exception_patterns;
 mod topics;
@@ -12,6 +13,7 @@ use crate::resource::Area;
 
 pub(super) fn area() -> Area {
     Area::new("runtime", "Runtime security")
+        .resource(customer_apps::customer_apps())
         .resource(deployment_profiles::deployment_profiles())
         .resource(exception_patterns::exception_patterns())
         .resource(topics::topics())

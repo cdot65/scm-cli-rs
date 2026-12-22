@@ -22,7 +22,7 @@ test = false
 [dependencies]
 clap.workspace = true
 scm-cli = { path = "../scm-cli" }
-scm-sdk = { workspace = true, features = ["iam", "management", "reqwest-transport", "strata-objects", "strata-security"] }
+scm-sdk = { workspace = true, features = ["iam", "reqwest-transport", "strata-objects", "strata-security"] }
 serde_json.workspace = true
 tokio = { version = "1.50", features = ["macros", "rt", "signal"] }
 

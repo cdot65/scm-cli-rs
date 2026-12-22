@@ -95,6 +95,15 @@ pub fn secret_output() -> Arg {
         .help("Write the secret, which is shown only once, to this new file that only you can read")
 }
 
+/// Only for a command whose API asks who makes the change, also where it calls that `created_by`.
+#[must_use]
+pub fn updated_by() -> Arg {
+    value("updated-by", "WHO").help(
+        "Tell the service that this is who makes the change, such as an email address; the tenant's \
+         client ID unless given",
+    )
+}
+
 /// Runs a destructive command without its prompt.
 #[must_use]
 pub fn force() -> Arg {

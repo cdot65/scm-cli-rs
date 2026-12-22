@@ -44,6 +44,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
   - `--all-in-tenant` looks at the whole tenant, where a service otherwise answers with what the service account may use. It needs more access.
   - `--to-file <path>` is the file that `export` writes, standard output unless given.
   - `--secret-output <path>` is the new file for a secret that the service makes and shows only once. Each command that gets such a secret requires it.
+  - `--updated-by <who>` tells a service that asks for it who makes the change, on `create` too. Only commands whose API asks have it.
   - Global: `--output pretty|table|json`, `--quiet`, `--debug`, `--tenant <name>`, written before or after the command.
 - **Output:** `json` is the data itself, with every field and sorted keys: an array for a list, an object for one item. `table` prints a row per item. `pretty`, the default, prints a block per item. These two leave out what is too much to read there.
 - **Short names** stay where they help (`ls`, `rm`, `obj`, `sec`, `net`, `seb`). `rm` stands for `delete` and for `remove`, and `firewalls` also answers to `ngfw`.
@@ -105,6 +106,15 @@ A list that belongs to one item can also be a verb of its own, such as the attac
 - Where the SDK would leave out a field that a file or an existing item has, the command refuses the change, also with `--dry-run`, instead of losing the field.
 - A change is sent once. If the answer is lost, the error says that the service may have acted on it.
 
+**Who makes a change**
+
+Some services want to be told who makes a change, as an email address in a field such as `updated_by`. `scm` sends the client ID of the tenant, because that is who signs in, or what `--updated-by` says. It must not be empty or have spaces around it.
+
+- A dry run and the question show it, and `create` and `update` show it in the item. What a file or the item says about it is never sent.
+- To give only `--updated-by` changes nothing, so `update` refuses that.
+- Nobody knows yet whether the services accept a client ID there.
+- An exception pattern is different: its `performed_by` is optional, so it is an ordinary field with the flag `--performed-by`. `scm` sends it only if it is given.
+
 **Secrets that are shown once**
 
 Some services make a secret themselves, such as the client secret of a new service account, and show it only in that answer. The description of the resource says so, for `create` or for an action.
@@ -127,7 +137,7 @@ A description names the secrets of a resource, but it may have a mistake, and a 
 - As with a declared secret, a file with `[redacted]` or a mask in it is refused. A flag for a secret takes any text. The value that the service gave goes back unchanged with an `update`, but a mask, such as `****` or `sk-****12`, never does: the change is refused until the secret is given or set to null. `replace` refuses a file that leaves the secret out.
 - **Limit:** a secret in a field whose name says nothing, such as `key` at the top of an item, and one that is not text, are not recognised.
 
-**`delete`** finds the item first, and its question names it with its ID and container. Where a resource has something else to know before it is gone, such as what is deleted with it, the question and `--dry-run` say that too. If it cannot be told, nothing is deleted. `--force` does not ask, so it does not look. An action on one item, such as `move`, finds it in the same way. It asks first if it has `--force`. Where its flags say what it acts on, the question and `--dry-run` say that too. It prints what the service answers: the item, a list of items as `list` shows them, or something else with its own columns. If the service answers with anything else, the command says that the action is done, and exits 1.
+**`delete`** finds the item first, and its question names it with its ID and container. Where a resource has something else to know before it is gone, such as what is deleted with it, the question and `--dry-run` say that too. If it cannot be told, nothing is deleted. `--force` does not ask, so it does not look. Where the service deletes by name although items have an ID, an item that shares its name with another, or has none, is not deleted, because the service could delete the wrong one. An action on one item, such as `move`, finds it in the same way. It asks first if it has `--force`. Where its flags say what it acts on, the question and `--dry-run` say that too. It prints what the service answers: the item, a list of items as `list` shows them, or something else with its own columns. If the service answers with anything else, the command says that the action is done, and exits 1.
 
 **`export` and `import`**
 
@@ -346,14 +356,17 @@ prisma-airs-cli has an endpoint for each service, and `scm` one for each host. A
 
 ### Runtime security
 
-`scm airs runtime` has only `topics`, `deployment-profiles` and `exception-patterns` so far. It calls the management API, `/aisec` on the `apps` endpoint.
+`scm airs runtime` has only `topics`, `customer-apps`, `deployment-profiles` and `exception-patterns` so far. It calls the management API, `/aisec` on the `apps` endpoint.
 
-- **Workspaces:** the service has topics and exception patterns in a workspace, and takes its ID in the header `x-workspace-id`. Nobody knows yet whether that is the UUID, the slug or both, so there is no `--workspace`, and every request about them names `workspace_default`. Deployment profiles belong to the tenant, and their requests name no workspace.
+- **Workspaces:** the service has topics, customer apps and exception patterns in a workspace, and takes its ID in the header `x-workspace-id`. Nobody knows yet whether that is the UUID, the slug or both, so there is no `--workspace`, and every request about them names `workspace_default`. Deployment profiles belong to the tenant, and their requests name no workspace.
 - **`topics` shows the latest revision of each.** The service lists all revisions, in no order that it promises. `scm` reads all pages and takes the highest revision of each ID. It does not go by the name, as the SDK's own latest-only list does: a topic that got a new name would be there twice, and one that has the old name of another could be missing. So two topics of one name are both listed, and the name is ambiguous. This takes for granted that a topic keeps its ID, which has not been tried. If it does not, a changed topic is listed more than once. Its name is then ambiguous, but after a change of the name the old one still finds the old revision, and `update` and `delete` would act on that. A live check has to settle it (D5 in the [PRD](airs/PRD.md)).
 - **An answer about topics that lacks something is an error:** the list itself, on any page, the ID of a topic, or the examples of a latest revision. The SDK would fill in an empty list. So is a next offset that does not advance, an empty page that says that there are more, and a page with only revisions that earlier pages had.
 - **A change of a topic** is a PUT of the whole topic, and nobody knows whether the service keeps what is left out. So `update` and `import` send everything that the topic has, also fields that `scm` does not know, except what the service sets. There is no `replace`. The service makes a new revision, and a profile stays on the one it has. The help of `update` says so.
 - **Limits of a topic,** in bytes of UTF-8: 100 for the name, 250 for the description, 2 to 5 examples of 250 each, and 1000 for all of that together. `scm` checks them itself, also for a dry run, and refuses a blank example. Whether the service would take one is not known. What a topic has already may be over a limit, because the service took it: a field over its own limit is left alone if it does not change. But a change of the name, the description or the examples has to bring all of them together to 1000 bytes or less, so on a topic that stays over that only other fields can be changed, such as `active`.
 - **`create` for a topic is one request,** without a look at those that are there. Whether the service takes a second topic of the same name is not known.
+- **`customer-apps` has `list`, `get`, `update` and `delete`.** No call that creates one is known, so there is no `create`, and no `export` or `import`. The list says at which offset the next page starts, and gives no total. An answer without the list is an error.
+- **A change of a customer app** goes by its ID and sends the whole app, also fields that `scm` does not know. Only a null in `created_by` or `status` is left out, because the SDK does not take it. Nobody knows whether the service clears what is left out, so there is no `replace`. The API keys of the app are not sent, because the service sets them. Each has the auth code of its deployment profile, which is a secret.
+- **The service deletes a customer app by its name.** `update` and `delete` say [who makes the change](#everyday-commands). Nobody knows what happens to the API keys of a deleted app, so the question and a dry run say how many use it.
 - **`deployment-profiles` only shows them,** with `list` and `get`. They have no ID, so a name that two of them have is an error in `get`. The auth code activates a licence and is a secret.
 - **The list of deployment profiles comes in one answer,** without a count, so `scm` cannot tell if one is missing. The site says so. An answer without the list is an error. `--unactivated` is passed on to the service. Whether it narrows the list or adds to it, and so whether the list without it leaves some out, is not known.
 - **`exception-patterns` has only `create`,** because no call that lists or deletes one is known. The help says so. `scm` takes any match type, because only `exact` is known. A blank label, pattern, match type or `--performed-by` is refused, also in a dry run. An answer without the ID of the pattern is an error that says that the service may have acted, because nothing can look the pattern up.

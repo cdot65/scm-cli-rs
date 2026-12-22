@@ -1,13 +1,13 @@
 ---
 title: Runtime security
-description: How to manage custom topics of Prisma AIRS, look at deployment profiles and create exception patterns.
+description: How to manage custom topics and customer apps of Prisma AIRS, look at deployment profiles and create exception patterns.
 ---
 
 # Runtime security
 
 `scm airs runtime` manages the runtime security of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only custom topics, deployment profiles and exception patterns work yet. Security profiles, putting a topic in a profile, API keys, customer apps, applications, sessions and scans are planned: until then, any other command of `scm airs runtime` is unknown.
+Only custom topics, customer apps, deployment profiles and exception patterns work yet. Security profiles, putting a topic in a profile, API keys, applications, sessions and scans are planned: until then, any other command of `scm airs runtime` is unknown.
 
 ## Custom topics
 
@@ -47,6 +47,22 @@ Each change makes a new revision of the topic. A profile stays on the revision t
 | All of these together | 1000 bytes |
 
 An example must not be blank. If a topic is over a limit already, `scm` leaves that alone as long as you change only something else, such as `--active`. A new name, description or examples must bring all of them together to 1000 bytes or less.
+
+## Customer apps
+
+```sh
+scm airs runtime customer-apps list
+scm airs runtime customer-apps get <name>
+scm airs runtime customer-apps update <name> --environment <text> --dry-run
+scm airs runtime customer-apps delete <name> --dry-run
+```
+
+- No call that creates one is known, so there is no `create`, and no `export` or `import`.
+- `update` changes `--name`, `--cloud-provider`, `--environment`, `--model-name` and `--ai-agent-framework`. It sends the rest of the app as it is, because nobody knows whether the service would clear what is left out. For the same reason there is no `replace`.
+- **Who makes the change:** the service wants an email address. `scm` sends the client ID of the tenant, or what you give with `--updated-by`. Whether the service accepts a client ID has not been tried yet. `--dry-run` shows what would be sent.
+- The service deletes an app by its name. If two apps have the same name, `scm` deletes neither, also if you give an ID.
+- `get` shows the API keys that use an app. What happens to them when the app is deleted is not known, so the question says how many there are. The auth code of each is `[redacted]` in all output.
+- These commands act on the customer apps of the workspace that the service calls `workspace_default`. There is no `--workspace` here yet.
 
 ## Deployment profiles
 

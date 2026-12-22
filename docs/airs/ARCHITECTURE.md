@@ -68,7 +68,8 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | Parent items | red team, model security | Done in #40: `.parent` and `.parent_only_to_list`, with a flag of the resource's own. `--prompt-set` cannot be a common flag, because `redteam scan` repeats it. Items with a parent have no `export` and no `import` |
 | Lists that belong to one item | red team, model security | Done in #40: `.item_list_by_offset`, an action with the paging flags of `list`. Only for offsets, because no planned list of an item has a cursor. The revisions of a runtime profile do not fit: the API lists those of all profiles |
 | Switching off `get`, `export`, `import` | telemetry logs, model security groups | Done in #40: `.without_get` and `.without_export`. An export that leaves out rule states would reset them on import |
-| Flags of one verb that are not fields | red team, runtime | Such as `--validate`, `--updated-by` |
+| Who makes a change | runtime | Done in #50: `.updated_by` and `.updated_by_at` give a command `--updated-by`, with the client ID of the tenant as the default |
+| Flags of one verb that are not fields | red team | Such as `--validate` |
 | Hand-written commands inside an `Area` | all | Done in #36: `.hand_written` of an `Area` or a `Resource`, and `Area::placeholder` |
 | An ID that changes with every update | runtime profiles | `replace` compares IDs today and would refuse its own export |
 | A write that answers with a receipt instead of the item | gateway | Read the item again |

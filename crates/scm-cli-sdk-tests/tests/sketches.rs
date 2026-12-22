@@ -8,20 +8,10 @@ const ID: &str = "00000000-0000-4000-8000-000000000001";
 
 /// Runs a command that makes these requests, and returns its JSON.
 fn run(args: &[&str], requests: Vec<(Expect, Value)>) -> Value {
-    run_as(args, |_| requests)
-}
-
-/// The same, for requests that have the TSG ID in them.
-fn run_as(args: &[&str], requests: impl FnOnce(&str) -> Vec<(Expect, Value)>) -> Value {
     ok(serde_json::from_slice(run_command(args, requests).stdout()))
 }
 
-fn run_command(args: &[&str], requests: impl FnOnce(&str) -> Vec<(Expect, Value)>) -> Run {
-    run_to(0, args, requests)
-}
-
-/// The same, for a command that ends with this exit code.
-fn run_to(code: i32, args: &[&str], requests: impl FnOnce(&str) -> Vec<(Expect, Value)>) -> Run {
+fn run_command(args: &[&str], requests: Vec<(Expect, Value)>) -> Run {
     let sandbox = ok(Sandbox::new());
     let fixture = ok(Fixture::start());
     let tenant = fixture.tenant();
@@ -37,7 +27,7 @@ fn run_to(code: i32, args: &[&str], requests: impl FnOnce(&str) -> Vec<(Expect, 
     ok(sandbox.write_config("tenants/lab.toml", file));
     ok(sandbox.write_config("selected-tenant", "lab\n"));
     fixture.expect_token(&tenant);
-    for (expect, answer) in requests(&tenant.tsg_id) {
+    for (expect, answer) in requests {
         fixture.expect(
             expect.bearer(&tenant.access_token),
             Reply::json(200, answer),
@@ -45,7 +35,7 @@ fn run_to(code: i32, args: &[&str], requests: impl FnOnce(&str) -> Vec<(Expect, 
     }
     let runner = Runner::new(&sandbox, SKETCHES).args(args);
     let run = ok(runner.args(["--output", "json"]).run());
-    assert_eq!(run.code(), Some(code), "{args:?}: {}", run.stderr_text());
+    assert_eq!(run.code(), Some(0), "{args:?}: {}", run.stderr_text());
     ok(fixture.verify());
     run
 }
@@ -131,15 +121,16 @@ fn a_rule_is_moved_by_its_name() {
     let rule = json!({"id": ID, "name": "web", "folder": "Texas"});
     let moved = Expect::post(format!("{rules}/{ID}:move"))
         .json(json!({"destination": "top", "rulebase": "post"}));
-    let run = run_command(&words.split(' ').collect::<Vec<_>>(), |_| {
+    let run = run_command(
+        &words.split(' ').collect::<Vec<_>>(),
         vec![
             (
                 list,
                 json!({"data": [rule], "total": 1, "offset": 0, "limit": 200}),
             ),
             (moved, json!({})),
-        ]
-    });
+        ],
+    );
     assert_eq!(run.stdout_text(), "");
     assert!(
         run.stderr_text()
@@ -165,55 +156,4 @@ fn a_rulebase_is_never_assumed() {
         "{}",
         run.stderr_text()
     );
-}
-
-#[test]
-fn customer_apps_are_listed_in_a_workspace() {
-    let app = |name: &str| {
-        json!({
-            "app_name": name, "customer_appId": "1", "tsg_id": "1", "cloud_provider": "c",
-            "environment": "e", "api_keys_dp_info": [],
-        })
-    };
-    // Both ways in which the service ends a list.
-    for last in [
-        json!({"customer_apps": [app("b")], "next_offset": 0}),
-        json!({"customer_apps": [app("b")]}),
-    ] {
-        let words =
-            "airs customer-apps list --all --workspace 00000000-0000-4000-8000-000000000001";
-        let shown = run_as(&words.split(' ').collect::<Vec<_>>(), |tsg_id| {
-            let page = |offset: &str| {
-                Expect::get(format!("/aisec/v1/mgmt/customerapp/tsg/{tsg_id}"))
-                    .query("offset", offset)
-                    .query("limit", "100")
-                    .header("x-workspace-id", "00000000-0000-4000-8000-000000000001")
-            };
-            let first = json!({"customer_apps": [app("a")], "next_offset": 1});
-            vec![(page("0"), first), (page("1"), last)]
-        });
-        assert_eq!(shown.as_array().map(Vec::len), Some(2));
-    }
-}
-
-#[test]
-fn an_answer_without_customer_apps_or_with_a_strange_offset_is_an_error() {
-    for answer in [
-        json!({}),
-        json!({"next_offset": 0}),
-        json!({"customer_apps": [], "next_offset": -1}),
-        json!({"customer_apps": [], "next_offset": 1.5}),
-    ] {
-        let words = "airs customer-apps list --all";
-        let run = run_to(1, &words.split(' ').collect::<Vec<_>>(), |tsg_id| {
-            let list = Expect::get(format!("/aisec/v1/mgmt/customerapp/tsg/{tsg_id}"))
-                .query("offset", "0")
-                .query("limit", "100")
-                .header("x-workspace-id", "workspace_default");
-            vec![(list, answer)]
-        });
-        assert_eq!(run.stdout_text(), "");
-        let error = run.stderr_text();
-        assert!(error.contains("does not understand"), "{error}");
-    }
 }

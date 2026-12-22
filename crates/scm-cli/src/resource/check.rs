@@ -165,6 +165,36 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             format!("`{pointer}` is not a JSON Pointer to one secret that is shown once"),
         );
     }
+    for (name, pointer) in &spec.updated_by {
+        let mut actions = spec.actions.iter();
+        let mut fields = spec.fields.iter();
+        let is_right = match pointer {
+            Some(at) => {
+                ((*name == "create" && offers.create) || (*name == "update" && offers.update))
+                    && fields
+                        .any(|field| field.pointer == *at && matches!(field.kind, Kind::ReadOnly))
+            }
+            None => {
+                (*name == "delete" && offers.delete)
+                    || actions.any(|(action, _)| action.get_name() == *name)
+            }
+        };
+        check(
+            is_right,
+            format!(
+                "`{name}` cannot say who makes the change: use `updated_by` for `delete` and an action, and \
+                 `updated_by_at` for `create` and `update`, with a `Field::read_only`"
+            ),
+        );
+        check(
+            spec.no_export || !command::can_import(spec, offers),
+            "`import` cannot say who makes a change yet, so it needs `without_export`".into(),
+        );
+    }
+    check(
+        !spec.deleted_by_name || (offers.delete && offers.list.is_some() && has_name_and_id),
+        "only an item with an ID, a name and a `list` call can be `deleted_by_name`".into(),
+    );
     for (name, _) in &spec.plans {
         let mut actions = spec.actions.iter();
         check(
@@ -388,6 +418,14 @@ fn needs_whole_item(spec: &Spec, types: &[(Shape, Probe)]) -> Option<String> {
         item::set(&mut empty, pointer, "sample".into());
     }
     let error = probe(&empty.to_string()).err()?;
+    // It may be the description that puts in the rest of the item.
+    let mut whole = empty.clone();
+    let is_finished = spec
+        .prepare
+        .is_some_and(|prepare| prepare(&mut whole, Some(&sample(spec))).is_ok());
+    if is_finished && probe(&whole.to_string()).is_ok() {
+        return None;
+    }
     let takes_version = spec.version.is_some_and(|pointer| {
         [json!(1), json!("a")].into_iter().any(|version| {
             let mut change = empty.clone();
@@ -574,6 +612,35 @@ mod tests {
         let resource = resource().plan("detahc", |_, _| Ok(String::new()));
         let problems = problems(&resource.spec, &resource.calls).join("; ");
         assert!(problems.contains("a plan for `detahc`"), "{problems}");
+    }
+
+    #[test]
+    fn only_a_command_that_can_say_who_makes_the_change_is_told_to() {
+        let changing = || {
+            resource()
+                .create(async |_, body: Value| Ok(body))
+                .delete(async |_, _| Ok(()))
+                .fields([Field::read_only("made-by"), Field::text("note", "A note")])
+        };
+        let right = changing()
+            .updated_by("delete")
+            .updated_by_at("create", "/made_by");
+        assert_eq!(found(&right.deleted_by_name()), "");
+        for wrong in [
+            changing().updated_by("create"),
+            changing().updated_by("renew"),
+            changing().updated_by_at("delete", "/made_by"),
+            changing().updated_by_at("update", "/made_by"),
+            changing().updated_by_at("create", "/note"),
+        ] {
+            let problems = found(&wrong);
+            assert!(problems.contains("cannot say who"), "{problems}");
+        }
+        let imports = changing().update(async |_, _, body: Value| Ok(body));
+        let problems = found(&imports.updated_by("delete"));
+        assert!(problems.contains("`import` cannot say who"), "{problems}");
+        let problems = found(&resource().deleted_by_name());
+        assert!(problems.contains("`deleted_by_name`"), "{problems}");
     }
 
     #[test]
@@ -826,7 +893,6 @@ mod tests {
         let problem = found(&whole);
         assert!(problem.contains("missing field `id`"), "{problem}");
         assert!(problem.contains("`replace`"), "{problem}");
-
         #[derive(Serialize, Deserialize)]
         struct Changes {
             name: Option<String>,
@@ -837,6 +903,12 @@ mod tests {
         };
         assert_eq!(changes(typed(RIGHT).version("/revision")), "");
         assert!(changes(typed(RIGHT)).contains("missing field `revision`"));
+        // The description puts in the rest.
+        let finished = typed(RIGHT).prepare(|body, _| {
+            body["revision"] = 1.into();
+            Ok(())
+        });
+        assert_eq!(changes(finished), "");
     }
 
     #[test]

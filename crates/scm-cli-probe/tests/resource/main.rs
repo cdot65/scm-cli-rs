@@ -9,6 +9,7 @@ mod lists;
 mod once;
 mod parents;
 mod secrets;
+mod who;
 mod workspaces;
 
 use std::fs;
