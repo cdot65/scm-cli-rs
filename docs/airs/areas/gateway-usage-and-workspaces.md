@@ -237,7 +237,7 @@ No gap for `airs workspaces` itself beyond points 5 and 6: it can ship first.
 
 | # | Question | Recommendation |
 |---|---|---|
-| 1 | Where do the inference endpoint and key come from? A tenant file has no place for them, and the migration does not copy them (`tenant/old.rs`, `NO_PLACE`). | Decided: D2 in the PRD and [ADR 0007](../../adr/0007-a-registered-tenant-can-hold-more-credentials.md). Optional tenant settings, set with `scm tenant update` and read only by inference; the key through `--…-stdin`, `--…-file` or a prompt. The migration copies the old settings |
+| 1 | Where do the inference endpoint and key come from? A tenant file has a place for them since #68. The migration does not copy them yet (`tenant/old.rs`, `NOT_COPIED`); that is #69. | Decided: D2 in the PRD and [ADR 0007](../../adr/0007-a-registered-tenant-can-hold-more-credentials.md). Optional tenant settings, set with `scm tenant update` and read only by inference; the key through `--…-stdin`, `--…-file` or a prompt. The migration copies the old settings |
 | 2 | Should a tenant have a default model? | No. `--model` or the file. A default would be a second place to look |
 | 3 | What does `airs workspaces create` do? | One call, with a required `--scope-name`. Its help says that the workspace is not bound yet and names the workflow. A create that secretly makes three changes breaks "a verb is one call" |
 | 4 | Does `gateway workspaces` stay? | Yes, read only. It is the only place with the slug and the gateway's settings. If a customer has tenants that Strata Cloud Manager does not manage, add writes then |

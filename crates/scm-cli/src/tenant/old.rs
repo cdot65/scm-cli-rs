@@ -12,7 +12,7 @@ use toml::{Table, Value};
 
 use super::file::{checked, known, string, table};
 use super::store::Store;
-use super::{Name, Service, Tenant, Url, client_id, client_secret, endpoint, tsg_id};
+use super::{EndpointKey, Name, Service, Tenant, Url, client_id, client_secret, endpoint, tsg_id};
 use crate::error::Error;
 use crate::private::{Folder, at};
 use crate::redact;
@@ -28,8 +28,8 @@ const TSG_ID: &str = "mgmtTsgId";
 const CLIENT_ID: &str = "mgmtClientId";
 const CLIENT_SECRET: &str = "mgmtClientSecret";
 
-/// Settings that `scm` has no place for.
-const NO_PLACE: [&str; 15] = [
+/// Settings that are not copied. `scm` has a place for some of them, but the workflow does not fill it yet.
+const NOT_COPIED: [&str; 15] = [
     "airsApiEndpoint",
     "airsApiKey",
     "airsApiToken",
@@ -129,7 +129,7 @@ pub(super) struct OldTenant {
     pub(super) old_name: String,
     pub(super) name: Name,
     pub(super) tsg_id: String,
-    /// Settings that `scm` has no place for, or nothing if the file cannot be read.
+    /// The settings that are not copied, or nothing if the file cannot be read.
     pub(super) not_copied: Option<Vec<&'static str>>,
     /// The tenant as `scm` saves it, or why it cannot.
     pub(super) tenant: Result<Tenant, String>,
@@ -186,7 +186,7 @@ pub(super) fn read(store: &Store, folder: &Path, shown: &Path) -> Result<Old, Er
     let tenants = listed.into_iter().zip(names).zip(settings);
     let tenants = tenants.map(|(((old_name, tsg_id), name), settings)| OldTenant {
         not_copied: settings.as_ref().ok().map(|settings| {
-            let keys = NO_PLACE.into_iter();
+            let keys = NOT_COPIED.into_iter();
             keys.filter(|key| settings.contains_key(*key)).collect()
         }),
         tenant: settings.and_then(|settings| convert(&name, &tsg_id, &settings)),
@@ -388,7 +388,7 @@ fn convert(name: &Name, listed_tsg_id: &str, settings: &Table) -> Result<Tenant,
     let endpoints = ENDPOINTS.iter().flat_map(|(_, old)| old.iter());
     let mut keys = vec![TSG_ID, CLIENT_ID, CLIENT_SECRET];
     keys.extend(endpoints.map(|(key, _)| *key));
-    keys.extend(NO_PLACE);
+    keys.extend(NOT_COPIED);
     if !settings.keys().all(|key| keys.contains(&key.as_str())) {
         return Err("has a setting that scm does not know".into());
     }
@@ -401,7 +401,7 @@ fn convert(name: &Name, listed_tsg_id: &str, settings: &Table) -> Result<Tenant,
     let mut endpoints = BTreeMap::new();
     for (service, old) in ENDPOINTS {
         if let Some(url) = common_endpoint(service, old, settings)? {
-            endpoints.insert(service, url);
+            endpoints.insert(EndpointKey::Service(service), url);
         }
     }
     Ok(Tenant {
@@ -409,6 +409,7 @@ fn convert(name: &Name, listed_tsg_id: &str, settings: &Table) -> Result<Tenant,
         tsg_id,
         client_id: checked(CLIENT_ID, client_id(string(settings, CLIENT_ID)?))?,
         client_secret: checked(CLIENT_SECRET, client_secret(secret))?,
+        credentials: BTreeMap::new(),
         endpoints,
     })
 }

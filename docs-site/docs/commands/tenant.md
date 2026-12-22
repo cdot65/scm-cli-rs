@@ -13,10 +13,10 @@ Usage: scm tenant [OPTIONS] <COMMAND>
 
 Commands:
   list    List the registered tenants [alias: ls]
-  get     Show a registered tenant without its secret; the selected one unless named
+  get     Show a registered tenant without its secrets; the selected one unless named
   add     Register a tenant; asks for the client secret unless a flag gives it
   update  Change the given settings of a registered tenant
-  remove  Forget a registered tenant and its secret [alias: rm]
+  remove  Forget a registered tenant and its secrets [alias: rm]
   use     Select the tenant that commands use
   path    Show where a registered tenant is saved; the selected one unless named
 
@@ -48,7 +48,7 @@ Options:
 ## `scm tenant get`
 
 ```text
-Show a registered tenant without its secret; the selected one unless named
+Show a registered tenant without its secrets; the selected one unless named
 
 Usage: scm tenant get [OPTIONS] [NAME_OR_ID]
 
@@ -76,20 +76,33 @@ Arguments:
   <NAME>  Name for the tenant: lower-case letters, digits, `-` and `_`
 
 Options:
-      --tsg-id <ID>                ID of the tenant service group
-      --client-id <ID>             Client ID of the service account
-      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
-      --client-secret-stdin        Read the client secret from standard input
-      --quiet                      Print only data and errors, not status messages
-      --client-secret-file <PATH>  Read the client secret from this file
-      --debug                      Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>              Use this registered tenant for this command
-      --token-endpoint <URL>       URL that gives access tokens [default: https://auth.apps.paloaltonetworks.com/oauth2/access_token]
-      --apps-endpoint <URL>        Base URL of AIRS management, AI Gateway, AI Red Team and Model Security [default: https://api.apps.paloaltonetworks.com]
-      --sase-endpoint <URL>        Base URL of the SASE platform, such as IAM [default: https://api.sase.paloaltonetworks.com]
-      --strata-endpoint <URL>      Base URL of Strata Cloud Manager configuration [default: https://api.strata.paloaltonetworks.com]
-      --dlp-endpoint <URL>         Base URL of Enterprise DLP [default: https://api.dlp.paloaltonetworks.com]
-  -h, --help                       Print help
+      --tsg-id <ID>                    ID of the tenant service group
+      --client-id <ID>                 Client ID of the service account
+      --output <FORMAT>                How to print data [default: pretty] [possible values: pretty, table, json]
+      --client-secret-stdin            Read the client secret from standard input
+      --quiet                          Print only data and errors, not status messages
+      --client-secret-file <PATH>      Read the client secret from this file
+      --debug                          Write a redacted debug trace to a private file and print its path
+      --scanner-api-key-stdin          Read the scanner API key from standard input
+      --tenant <NAME>                  Use this registered tenant for this command
+      --scanner-api-key-file <PATH>    Read the scanner API key from this file
+      --scanner-api-key-prompt         Ask for the scanner API key without showing it
+      --scanner-api-token-stdin        Read the scanner API token from standard input
+      --scanner-api-token-file <PATH>  Read the scanner API token from this file
+      --scanner-api-token-prompt       Ask for the scanner API token without showing it
+      --inference-api-key-stdin        Read the inference API key from standard input
+      --inference-api-key-file <PATH>  Read the inference API key from this file
+      --inference-api-key-prompt       Ask for the inference API key without showing it
+      --token-endpoint <URL>           URL that gives access tokens [default: https://auth.apps.paloaltonetworks.com/oauth2/access_token]
+      --apps-endpoint <URL>            Base URL of AIRS management, AI Gateway, AI Red Team and Model Security [default: https://api.apps.paloaltonetworks.com]
+      --sase-endpoint <URL>            Base URL of the SASE platform, such as IAM [default: https://api.sase.paloaltonetworks.com]
+      --strata-endpoint <URL>          Base URL of Strata Cloud Manager configuration [default: https://api.strata.paloaltonetworks.com]
+      --dlp-endpoint <URL>             Base URL of Enterprise DLP [default: https://api.dlp.paloaltonetworks.com]
+      --scanner-endpoint <URL>         Base URL of the AIRS runtime scanner [default: https://service.api.aisecurity.paloaltonetworks.com]
+      --inference-endpoint <URL>       Base URL of AI Gateway inference; it has no default
+  -h, --help                           Print help
+
+The scanner settings are for runtime scans, and the inference settings for AI Gateway inference. Those commands are planned: none uses these settings yet.
 ```
 
 ## `scm tenant update`
@@ -103,30 +116,45 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --tsg-id <ID>                ID of the tenant service group
-      --client-id <ID>             Client ID of the service account
-      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
-      --client-secret-stdin        Read the client secret from standard input
-      --quiet                      Print only data and errors, not status messages
-      --client-secret-file <PATH>  Read the client secret from this file
-      --debug                      Write a redacted debug trace to a private file and print its path
-      --client-secret-prompt       Ask for the client secret without showing it
-      --tenant <NAME>              Use this registered tenant for this command
-      --token-endpoint <URL>       URL that gives access tokens
-      --apps-endpoint <URL>        Base URL of AIRS management, AI Gateway, AI Red Team and Model Security
-      --sase-endpoint <URL>        Base URL of the SASE platform, such as IAM
-      --strata-endpoint <URL>      Base URL of Strata Cloud Manager configuration
-      --dlp-endpoint <URL>         Base URL of Enterprise DLP
-      --reset <SETTING>            Set this setting back to its default; can be repeated [possible values: token-endpoint, apps-endpoint, sase-endpoint, strata-endpoint, dlp-endpoint]
-  -h, --help                       Print help
+      --tsg-id <ID>                    ID of the tenant service group
+      --client-id <ID>                 Client ID of the service account
+      --output <FORMAT>                How to print data [default: pretty] [possible values: pretty, table, json]
+      --client-secret-stdin            Read the client secret from standard input
+      --quiet                          Print only data and errors, not status messages
+      --client-secret-file <PATH>      Read the client secret from this file
+      --debug                          Write a redacted debug trace to a private file and print its path
+      --client-secret-prompt           Ask for the client secret without showing it
+      --tenant <NAME>                  Use this registered tenant for this command
+      --scanner-api-key-stdin          Read the scanner API key from standard input
+      --scanner-api-key-file <PATH>    Read the scanner API key from this file
+      --scanner-api-key-prompt         Ask for the scanner API key without showing it
+      --scanner-api-token-stdin        Read the scanner API token from standard input
+      --scanner-api-token-file <PATH>  Read the scanner API token from this file
+      --scanner-api-token-prompt       Ask for the scanner API token without showing it
+      --inference-api-key-stdin        Read the inference API key from standard input
+      --inference-api-key-file <PATH>  Read the inference API key from this file
+      --inference-api-key-prompt       Ask for the inference API key without showing it
+      --token-endpoint <URL>           URL that gives access tokens
+      --apps-endpoint <URL>            Base URL of AIRS management, AI Gateway, AI Red Team and Model Security
+      --sase-endpoint <URL>            Base URL of the SASE platform, such as IAM
+      --strata-endpoint <URL>          Base URL of Strata Cloud Manager configuration
+      --dlp-endpoint <URL>             Base URL of Enterprise DLP
+      --scanner-endpoint <URL>         Base URL of the AIRS runtime scanner
+      --inference-endpoint <URL>       Base URL of AI Gateway inference; it has no default
+      --reset <SETTING>                Set this setting back to its default, or remove it if it has none; can be repeated [possible values: token-endpoint, apps-endpoint, sase-endpoint, strata-endpoint, dlp-endpoint, scanner-endpoint, inference-endpoint, scanner-api-key, scanner-api-token, inference-api-key]
+  -h, --help                           Print help
 
 The ID of a registered tenant is its TSG ID.
+
+The file of the tenant is written anew, so comments that you added to it are lost.
+
+The scanner settings are for runtime scans, and the inference settings for AI Gateway inference. Those commands are planned: none uses these settings yet.
 ```
 
 ## `scm tenant remove`
 
 ```text
-Forget a registered tenant and its secret
+Forget a registered tenant and its secrets
 
 Usage: scm tenant remove [OPTIONS] <NAME_OR_ID>
 

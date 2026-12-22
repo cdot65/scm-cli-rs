@@ -5,6 +5,7 @@
 //! read for them.
 
 mod command;
+mod credential;
 mod file;
 pub(crate) mod migrate;
 mod old;
@@ -16,9 +17,10 @@ use std::path::PathBuf;
 
 use scm_sdk::Endpoint;
 use scm_sdk::auth::AuthContext;
-use scm_sdk::constants::DEFAULT_TOKEN_ENDPOINT;
+use scm_sdk::constants::{DEFAULT_ENDPOINT, DEFAULT_TOKEN_ENDPOINT};
 
 pub(crate) use command::{command, run};
+use credential::Credential;
 use store::Store;
 
 use crate::cli::Globals;
@@ -70,7 +72,8 @@ fn is_device(name: &str) -> bool {
     port || DEVICES.contains(&name)
 }
 
-/// What an endpoint is for. The services on one host share an endpoint, and each adds its own path.
+/// A host that takes the access token of the tenant, or gives it. The services on one host share an
+/// endpoint, and each adds its own path.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Service {
     /// Where access tokens come from. The whole URL, path included.
@@ -86,9 +89,6 @@ pub enum Service {
 }
 
 impl Service {
-    pub(crate) const ALL: [Self; 5] =
-        [Self::Token, Self::Apps, Self::Sase, Self::Strata, Self::Dlp];
-
     /// The name in a tenant file and in JSON output.
     pub(crate) fn key(self) -> &'static str {
         match self {
@@ -111,15 +111,57 @@ impl Service {
     }
 }
 
-/// One registered tenant. Every setting in it has been checked, and its secret is hidden from output.
+/// An endpoint that a tenant file can set. Those that are no [`Service`] take a credential of their
+/// own, so a client that signs in with OAuth cannot be made for them.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum EndpointKey {
+    Service(Service),
+    /// The AIRS runtime scanner.
+    Scanner,
+    /// AI Gateway inference.
+    Inference,
+}
+
+impl EndpointKey {
+    const ALL: [Self; 7] = [
+        Self::Service(Service::Token),
+        Self::Service(Service::Apps),
+        Self::Service(Service::Sase),
+        Self::Service(Service::Strata),
+        Self::Service(Service::Dlp),
+        Self::Scanner,
+        Self::Inference,
+    ];
+
+    /// The name in a tenant file and in JSON output.
+    fn key(self) -> &'static str {
+        match self {
+            Self::Service(service) => service.key(),
+            Self::Scanner => "scanner",
+            Self::Inference => "inference",
+        }
+    }
+
+    fn default_url(self) -> Option<&'static str> {
+        match self {
+            Self::Service(service) => Some(service.default_url()),
+            Self::Scanner => Some(DEFAULT_ENDPOINT),
+            Self::Inference => None,
+        }
+    }
+}
+
+/// One registered tenant. Every setting in it has been checked, and its secrets are hidden from output.
 #[derive(Clone)]
 pub struct Tenant {
     name: Name,
     tsg_id: String,
     client_id: String,
     client_secret: Secret,
-    /// Only those that differ from the default.
-    endpoints: BTreeMap<Service, Url>,
+    /// Only those that are set.
+    credentials: BTreeMap<Credential, Secret>,
+    /// Only those that are set.
+    endpoints: BTreeMap<EndpointKey, Url>,
 }
 
 /// Where registered tenants are kept, and what is wrong with who may open the folder and its files.
@@ -169,7 +211,7 @@ impl Tenant {
     /// The same endpoint as it is saved, to show to the user.
     pub(crate) fn url(&self, service: Service) -> &str {
         self.endpoints
-            .get(&service)
+            .get(&EndpointKey::Service(service))
             .map_or(service.default_url(), |url| &url.0)
     }
 }
@@ -180,6 +222,10 @@ struct Url(String);
 
 /// A setting with a value that is not allowed. It says what is, never what was given.
 struct Invalid(&'static str);
+
+/// `scm` writes a setting that is not set as a comment with a placeholder, such as `<scanner endpoint>`.
+const PLACEHOLDER: Invalid =
+    Invalid("starts with `<` or ends with `>`, as a placeholder does; give the value without them");
 
 fn tsg_id(value: &str) -> Result<String, Invalid> {
     let valid = (1..=32).contains(&value.len()) && value.bytes().all(|b| b.is_ascii_digit());
@@ -230,6 +276,9 @@ fn endpoint(value: &str) -> Result<Url, Invalid> {
             return Ok(Url(text.to_owned()));
         }
     }
+    if value.starts_with('<') {
+        return Err(PLACEHOLDER);
+    }
     Err(Invalid(
         "must be an `https` URL of at most 2048 bytes when encoded, without user info, query or \
          fragment; `http` works only for this machine, such as `http://127.0.0.1:8080`",
@@ -250,12 +299,13 @@ mod tests {
 
     use super::*;
 
-    fn tenant(endpoints: BTreeMap<Service, Url>) -> Tenant {
+    fn tenant(endpoints: BTreeMap<EndpointKey, Url>) -> Tenant {
         Tenant {
             name: Name::new("lab").unwrap(),
             tsg_id: tsg_id("1234567890").ok().unwrap(),
             client_id: client_id("svc@example").ok().unwrap(),
             client_secret: Secret::new("unit-secret-tenant").unwrap(),
+            credentials: BTreeMap::new(),
             endpoints,
         }
     }
@@ -263,7 +313,7 @@ mod tests {
     #[test]
     fn a_tenant_has_what_an_sdk_client_needs() {
         let url = endpoint("http://127.0.0.1:9/token").ok().unwrap();
-        let tenant = tenant([(Service::Token, url)].into());
+        let tenant = tenant([(EndpointKey::Service(Service::Token), url)].into());
 
         let context = tenant.auth_context().unwrap();
 
@@ -322,9 +372,12 @@ mod tests {
                 assert_eq!(origin, service.default_url());
             }
         }
-        for service in Service::ALL {
-            let checked = endpoint(service.default_url()).ok().unwrap();
-            assert_eq!(checked.0, service.default_url());
+        for default in EndpointKey::ALL
+            .into_iter()
+            .filter_map(EndpointKey::default_url)
+        {
+            let checked = endpoint(default).ok().unwrap();
+            assert_eq!(checked.0, default);
         }
     }
 }

@@ -26,7 +26,8 @@ scm tenant remove <name> --force        # only after the user agreed
 ```
 
 - Let the user run `scm tenant add` without a secret flag in their own terminal: it asks for the secret and hides it. Otherwise use `--client-secret-file` or `--client-secret-stdin`.
-- Never open a tenant file. It holds the secret as plain text. `get` shows the rest.
+- Never open a tenant file. It holds the secrets as plain text. `get` shows the rest.
+- The settings for the scanner and for inference, such as `--scanner-api-key-file`, are only saved: no command uses them yet, so scm cannot scan or run inference. `update` drops comments in the file.
 - The first tenant is selected when it is added. After that, only `use` changes the selection.
 - `--tenant <name>` uses another tenant for one command: `iam`, `airs`, `doctor`, or `get` or `path` without a name.
 
@@ -37,8 +38,8 @@ scm workflows migrate-to-scm-cli --dry-run --output json   # show the user, then
 ```
 
 - It only reads the old folder, `~/.config/airs-cli` or `--from <dir>`. Never open or change it yourself.
-- A name that is registered already is skipped. `--force` replaces it: only after the user agreed.
-- `not_copied` names settings that scm has no place for, such as scanner keys or MCP connections. Tell the user to keep the old folder because of them.
+- A name that is registered already is skipped. `--force` replaces it, and so drops its scanner and inference keys: only after the user agreed.
+- `not_copied` names settings that were not copied, such as scanner keys or MCP connections. Tell the user to keep the old folder because of them.
 - If one tenant is refused, nothing is copied, and the error says why. Afterwards, check each copied tenant as below.
 
 ## Check a tenant
@@ -77,13 +78,8 @@ scm airs runtime customer-apps update <app> --environment <text> --updated-by <e
 - scm does not manage tenants (TSGs) in the cloud: no command lists, creates, changes or deletes one.
 - For any other task, tell the user that scm-cli cannot do it yet. Do not make up a command, or present a planned one as working.
 - Check which program `scm` is before running it: prisma-airs-cli and the Python `pan-scm-cli` also
-  install a command with that name. This CLI prints a bare version number that starts with `0.`:
-
-  ```sh
-  command -v scm
-  scm --version
-  ```
-
+  install a command with that name. `command -v scm` shows where it is, and `scm --version` of this CLI
+  prints a bare version number that starts with `0.`.
 - Do not use `airs` to reach this CLI: an `airs` on the machine is most likely prisma-airs-cli. There are no packages of this one. In a checkout of the repository, with Rust 1.89 or newer, run `cargo build --release`, then `target/release/scm --version`.
 - `scm --help` marks the domains that are not available yet. A new form named in an error may not work yet either.
 - For planned behaviour, read `docs/DESIGN.md` in the repository, and say that it is a plan.

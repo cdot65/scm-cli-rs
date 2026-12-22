@@ -145,13 +145,15 @@ scm doctor                                    # checks that the selected tenant 
 
 It reads `~/.config/airs-cli`, or `airs-cli` under `$XDG_CONFIG_HOME`. If you moved that folder with `AIRS_CLI_CONFIG_DIR`, name it with `--from <dir>`. The old folder is only read, so prisma-airs-cli goes on working as before. Later changes in one CLI do not reach the other.
 
-- **A name that is already registered is skipped**, so you can run it again without losing changes. `--force` replaces those tenants instead, without asking.
+- **A name that is already registered is skipped**, so you can run it again without losing changes. `--force` replaces those tenants instead, without asking. That also removes the settings for scanning and inference that you gave them in scm.
 - **Names may change.** scm allows only lower-case letters, digits, `-` and `_`, so `My-Lab` becomes `my-lab`. Each change is shown.
 - **The tenant selected in prisma-airs-cli** is selected in scm too, unless one is selected already. The first tenant you register with `scm tenant add` is selected automatically, so it stays selected. A message then names both, and the `scm tenant use` command that changes it.
 
 :::warning[Keep the old folder]
 
-Some settings have no place in scm yet, and are not copied: the credentials for scanning (`airsApiKey`, `airsApiToken` and `scanners`), those for AI Gateway inference, `strataBearerToken`, the MCP connections (`mcp`), and preferences such as `defaultOutput`. `Not copied` in the output names them for each tenant, never with a value. If you delete the old folder, they are gone.
+Some settings are not copied: the credentials for scanning (`airsApiKey`, `airsApiToken` and `scanners`), those for AI Gateway inference (`gatewayInferenceApiKey`), `strataBearerToken`, the MCP connections (`mcp`), and preferences such as `defaultOutput`. `Not copied` in the output names them for each tenant, never with a value. If you delete the old folder, they are gone.
+
+scm has [a place for one scanner and for inference](tenants.md#settings-for-scanning-and-inference), but the workflow does not fill it yet, and no command uses it yet.
 
 :::
 

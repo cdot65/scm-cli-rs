@@ -270,8 +270,7 @@ impl<'a> Plan<'a> {
         };
         if self.steps.iter().any(|(tenant, _)| left(tenant)) {
             output.status(
-                "keep the old folder: it has settings that scm has no place for yet, or could not \
-                 read",
+                "keep the old folder: it has settings that are not copied, or that scm could not read",
             );
         }
         if !old.unlisted.is_empty() {

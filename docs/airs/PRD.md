@@ -103,7 +103,7 @@ Each milestone leaves `main` releasable. Create Forgejo issues for one milestone
 |---|---|---|
 | **A. Groundwork** | See below | |
 | **B. Runtime management** | See below | A |
-| **C. Scanning** | Tenant settings, migration, scanner client ([foundation-changes](areas/foundation-changes.md) 3 to 5), then `runtime.md` issues 11 to 15 | B |
+| **C. Scanning** | See below | B |
 | **D. Red team** | `redteam.md` issues 1 to 13. Settle the host after issue 1 (section 9) | A |
 | **E. Model security and supply chain** | `model-security-and-supplychain.md` issues 1 to 13. Of 1 and 2, build only what milestone A did not: filters with several values, a delete that is only requested, and `--secret-output` for a command without an item | A; supply chain scans need an SDK fix |
 | **F. Gateway** | `gateway-resources.md` issues 1 to 15, telemetry, then inference | A; inference needs C |
@@ -141,6 +141,18 @@ The issues of the Forgejo milestone, in order. Each names those that it needs.
 8. **#56: `applications`,** `customer-apps consumption` and the flag `--days`.
 9. **#57: `sessions`.**
 10. **#58: `--workspace`** for those that belong to a workspace, after a live check under D5.
+
+### Milestone C
+
+The issues of the Forgejo milestone, in order. [foundation-changes](areas/foundation-changes.md) has the details of the first three, and [runtime](areas/runtime.md) those of the rest.
+
+1. **#68: the scanner and inference settings** of a registered tenant, in its file and in `scm tenant`.
+2. **#69: migration copies them,** and fills them in for tenants that are already registered.
+3. **#70: `scan`,** with the scanner's client.
+4. **#71: `scan-results` and `scan-reports`,** looked up by ID.
+5. **#72: `topics eval`.**
+6. **#73: `scan-batches`.**
+7. **#74: `scan-results search`.**
 
 ## 9. Risks
 

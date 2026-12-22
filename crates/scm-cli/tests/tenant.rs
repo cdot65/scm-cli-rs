@@ -166,6 +166,11 @@ fn a_tenant_is_shown_with_its_endpoints_and_without_its_secret() {
         .map(|(name, url)| ((*name).to_owned(), json!(url)))
         .collect();
     endpoints["dlp"] = json!(url);
+    endpoints.insert(
+        "scanner".into(),
+        json!("https://service.api.aisecurity.paloaltonetworks.com"),
+    );
+    endpoints.insert("inference".into(), Value::Null);
     assert_eq!(
         json(&sandbox, &["get", "lab"]),
         json!({
@@ -173,6 +178,8 @@ fn a_tenant_is_shown_with_its_endpoints_and_without_its_secret() {
             "tsg_id": "1234567890",
             "client_id": "svc@example",
             "client_secret": "[redacted]",
+            "scanner": {"api_key": null, "api_token": null},
+            "inference": {"api_key": null},
             "endpoints": endpoints,
             "selected": true,
         })

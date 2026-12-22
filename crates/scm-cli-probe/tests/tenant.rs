@@ -186,3 +186,78 @@ fn update_asks_for_a_new_secret_only_when_told_to() {
         "{saved}"
     );
 }
+
+/// The other secrets are asked for only when told to, after everything else has been checked.
+#[test]
+fn the_other_secrets_are_asked_for_only_when_told_to() {
+    for (flag, label, setting) in [
+        (
+            "--scanner-api-key-prompt",
+            "Scanner API key: ",
+            "scanner.api_key",
+        ),
+        (
+            "--scanner-api-token-prompt",
+            "Scanner API token: ",
+            "scanner.api_token",
+        ),
+        (
+            "--inference-api-key-prompt",
+            "Inference API key: ",
+            "inference.api_key",
+        ),
+    ] {
+        let sandbox = sandbox();
+        let secret = sandbox.home().join("secret");
+        std::fs::write(&secret, "invented-oauth").unwrap();
+        let from_file = format!("--client-secret-file={}", secret.display());
+        let add = ["add", "two", "--tsg-id=2", "--client-id=svc", &from_file];
+        for (name, args) in [("two", &add[..]), ("lab", &["update", "lab"])] {
+            // Other formats show the settings under the same words.
+            let args = [args, &[flag, "--output=json"]].concat();
+            let run = answer(&sandbox, &[], &args, "typed-s3cret\n");
+            let shown = run.stdout_text();
+            assert_eq!(run.code(), Some(0), "{shown}");
+            assert!(shown.contains(label), "{shown}");
+            assert!(!shown.contains("typed-s3cret"), "{shown}");
+            let path = format!("scm-cli/tenants/{name}.toml");
+            let saved = std::fs::read_to_string(sandbox.config_home().join(path)).unwrap();
+            let line = format!("\n{setting} = \"typed-s3cret\"\n");
+            assert!(saved.contains(&line), "{saved}");
+        }
+
+        // Without the flag, or for nothing, nobody is asked.
+        let update = ["update", "lab", "--tsg-id=3", "--output=json"];
+        let run = answer(&sandbox, &[], &update, "");
+        assert_eq!(run.code(), Some(0), "{}", run.stdout_text());
+        assert!(!run.stdout_text().contains(label));
+        for name in ["lab", "x y"] {
+            let add = ["add", name, "--tsg-id=2", "--client-id=svc", &from_file];
+            let run = answer(&sandbox, &[], &[&add[..], &[flag]].concat(), "typed\n");
+            assert_ne!(run.code(), Some(0));
+            assert!(!run.stdout_text().contains(label));
+        }
+    }
+}
+
+/// Several may be asked for in one run.
+#[test]
+fn a_typed_secret_that_is_refused_is_named() {
+    let add = ["add", "two", "--tsg-id=2", "--client-id=svc"];
+    let update = |flag| ["update", "lab", flag, "--output=json"];
+    for (args, what) in [
+        (add, "the client secret: "),
+        (update("--scanner-api-key-prompt"), "the scanner API key: "),
+        (
+            update("--inference-api-key-prompt"),
+            "the inference API key: ",
+        ),
+    ] {
+        let sandbox = sandbox();
+        let run = answer(&sandbox, &[], &args, "ab\n");
+        let shown = run.stdout_text();
+        assert_eq!(run.code(), Some(1), "{shown}");
+        let error = format!("{what}the secret has fewer than 4 characters");
+        assert!(shown.contains(&error), "{shown}");
+    }
+}

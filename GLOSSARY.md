@@ -92,6 +92,14 @@ _Avoid_: Profile, context, login, saved tenant
 The registered tenant that commands use unless one names another. At most one is selected.
 _Avoid_: Current tenant, active tenant, default tenant
 
+**Scanner**:
+The service that runtime scans of prompts and responses go to. It does not accept the OAuth client of a tenant, but an API key or token of its own.
+_Avoid_: Scan service, scan API
+
+**Inference**:
+Sending a request to a model through the AI Gateway. It needs an API key of its own.
+_Avoid_: Completion, model call
+
 ### Verbs
 
 **Create / Delete**:

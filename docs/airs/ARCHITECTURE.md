@@ -40,7 +40,7 @@ An everyday command is a `Resource`. Anything else is an action of a resource, o
 
 ## 3. The tenant file
 
-New and optional, in milestone C ([ADR 0007](../adr/0007-a-registered-tenant-can-hold-more-credentials.md); details in [foundation-changes](areas/foundation-changes.md), sections 2 and 3):
+Optional, in `scm` since #68 ([ADR 0007](../adr/0007-a-registered-tenant-can-hold-more-credentials.md); details in [foundation-changes](areas/foundation-changes.md), sections 2 and 3):
 
 ```toml
 scanner.api_key = "..."
@@ -54,8 +54,9 @@ inference = "https://..."
 
 - Existing files stay valid. An older `scm` refuses a file that uses the new settings.
 - A setting that is not set is written as a comment with a placeholder. Each such line works alone when its `#` is removed.
-- `migrate-to-scm-cli` copies them. For a tenant that is already registered it adds only what is missing, and only if the TSG ID is the same. Tenants that were migrated before this change need that: their scanner and inference settings were reported as `not_copied`.
+- `migrate-to-scm-cli` is to copy them (#69). For a tenant that is already registered it then adds only what is missing, and only if the TSG ID is the same. Tenants that were migrated before this change need that: their scanner and inference settings were reported as `not_copied`.
 - Until then, the old folder may hold the only copy of those settings, so never tell anyone to delete it.
+- In code, `EndpointKey` in `tenant/mod.rs` has the two endpoints, and `Service` does not, so `Connection::client` cannot send the OAuth token to them.
 
 ## 4. What the shared implementation needs
 

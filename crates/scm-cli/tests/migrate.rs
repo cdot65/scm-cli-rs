@@ -259,7 +259,8 @@ fn every_tenant_is_copied_and_the_old_folder_is_only_read() {
     let saved: toml::Table = text.parse().unwrap();
     assert_eq!(saved["client_secret"].as_str(), Some(SECRET));
     assert_eq!(saved["client_id"].as_str(), Some("svc@100"));
-    assert!(!saved.contains_key("endpoints"), "{text}");
+    let endpoints = saved["endpoints"].as_table();
+    assert!(endpoints.is_some_and(toml::Table::is_empty), "{text}");
     chmod(&old.0, 0o700);
     chmod(&old.0.join("tenants"), 0o700);
 }

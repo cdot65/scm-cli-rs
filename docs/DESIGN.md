@@ -230,9 +230,9 @@ prisma-airs-cli 9.x has these, and `scm` 1.0 will not:
 | Command | What it does |
 |---|---|
 | `list` | Lists the registered tenants and marks the selected one |
-| `get [<item>]` | Shows one without its secret, with the endpoints it uses |
-| `add <name>` | Registers one. The secret comes from `--client-secret-stdin`, `--client-secret-file` or a hidden prompt. A name that is taken is an error |
-| `update <item>` | Changes only the settings given. `--client-secret-prompt` asks for a new secret, and `--reset <setting>` sets an endpoint back to its default |
+| `get [<item>]` | Shows one without its secrets, with the endpoints it uses |
+| `add <name>` | Registers one. The client secret comes from `--client-secret-stdin`, `--client-secret-file` or a hidden prompt. It never asks for an optional credential unless a `*-prompt` flag says so. A name that is taken is an error |
+| `update <item>` | Changes only the settings given. `--client-secret-prompt` asks for a new secret. `--reset <setting>` sets an endpoint back to its default, or removes an optional credential, without a question |
 | `remove <item>` | Forgets one, after a prompt unless `--force` |
 | `use <item>` | Selects one, if its file is valid |
 | `path [<item>]` | Shows where its file is, even if the file is broken |
@@ -243,6 +243,8 @@ prisma-airs-cli 9.x has these, and `scm` 1.0 will not:
 - If `selected-tenant` cannot be read, `list`, `get`, `add`, `update` and `remove` fail before they change anything, and name `use`, which writes it again. It does not matter while no tenant is registered.
 - An error about a tenant that is not registered lists the registered names, never the one that was typed.
 - `add`, `update` and `use` print the tenant as `get` does. `remove` prints no data.
+- `add` and `update` take each optional credential with three flags: `--scanner-api-key-stdin`, `-file` and `-prompt`, and the same for `--scanner-api-token` and `--inference-api-key`. Only one flag of a run can read standard input, and none can together with a prompt. So `add` takes one of these `-stdin` flags only with `--client-secret-file`.
+- A credential is shown as `[redacted]`. One that is not set is `null` in JSON and `-` in the other formats, and so is the inference endpoint.
 
 ### Files
 
@@ -262,8 +264,16 @@ tsg_id = "1234567890"
 client_id = "example@1234567890.iam.panserviceaccount.com"
 client_secret = "..."
 
+# Optional, for the AIRS runtime scanner and AI Gateway inference. To set one, remove the `#` in front
+# of it and put the value in place of the placeholder, `<` and `>` included.
+scanner.api_key = "..."
+# scanner.api_token = "<scanner API token>"
+# inference.api_key = "<inference API key>"
+
 [endpoints]
 sase = "https://api.example.com"
+# scanner = "<scanner endpoint>"
+# inference = "<inference endpoint>"
 ```
 
 | Setting | Rule |
@@ -272,7 +282,9 @@ sase = "https://api.example.com"
 | `tsg_id` | A string of 1 to 32 digits |
 | `client_id` | 1 to 1024 bytes, without control characters or white space around it |
 | `client_secret` | A secret as in section 7, without control characters |
-| `endpoints` | Optional, and so is each endpoint in it. Only endpoints that were set are in the file |
+| `scanner.api_key`, `scanner.api_token` | Optional. A secret of at most 2048 visible ASCII characters, without white space |
+| `inference.api_key` | Optional. A secret as in section 7 of visible ASCII characters, without white space |
+| `endpoints` | Optional, and so is each endpoint in it. Only endpoints that were set are settings in the file |
 
 The endpoints are what an SDK client needs, one for each host. Each service adds its own path to the host's endpoint. `token` is a whole URL.
 
@@ -283,14 +295,22 @@ The endpoints are what an SDK client needs, one for each host. Each service adds
 | `sase` | IAM, the list of tenants that `scm doctor` asks for, subscriptions, the Workspace Service of AIRS, Prisma Access Browser, SASE configuration | `https://api.sase.paloaltonetworks.com` |
 | `strata` | Strata Cloud Manager configuration and insights | `https://api.strata.paloaltonetworks.com` |
 | `dlp` | Enterprise DLP | `https://api.dlp.paloaltonetworks.com` |
+| `scanner` | Runtime scans (planned) | `https://service.api.aisecurity.paloaltonetworks.com`, the host in the US |
+| `inference` | AI Gateway inference (planned) | None |
 
 - An endpoint is an `https` URL without user info, query or fragment, of at most 2048 bytes in its encoded form, which is what is saved. `http` is accepted only for `localhost` and loopback addresses.
 - A file with an unknown setting, a missing one or an invalid value is refused. The error names the file and the setting, or the line if it is not TOML, but never a value or an unknown name. `list` fails if any file is refused. `path` and `remove` do not read the file.
 - `scm` refuses a folder or file of its own that is a symbolic link, belongs to someone else or is open to others. It does not repair the mode. The `scm-cli` folder's parent may be a link.
 - In `tenants`, hidden files and files that do not end in `.toml` are ignored. A `.toml` file whose name is not a tenant name is an error.
-- `scm` writes a hidden file first and then renames it, so a crash leaves the old file or the whole new one. A hidden file that was left may hold a secret, so the next command that changes registered tenants, `remove` included, deletes it first. `update` writes the whole file, so comments are lost.
+- `scm` writes a hidden file first and then renames it, so a crash leaves the old file or the whole new one. A hidden file that was left may hold a secret, so the next command that changes registered tenants, `remove` included, deletes it first. `update` writes the whole file. It keeps every setting, but comments that the user wrote are lost, and so is a setting that the user made a comment. Its help says so.
 - Writers wait for the lock for up to 10 seconds. It is never held during a prompt. Reading takes no lock and creates nothing, so it works on a read-only disk.
 - `add` writes the tenant before the selection, and `remove` clears the selection before the tenant. A crash in between leaves a registered tenant that is not selected, never a selection that a later tenant of the same name would take over.
+
+The **optional credentials** are for two services that do not accept the OAuth client ([ADR 0007](adr/0007-a-registered-tenant-can-hold-more-credentials.md)). No command uses them or their two endpoints yet.
+
+- Each of these five settings that is not set is a comment with a placeholder. Without its `#`, such a line sets what it names and nothing else, whatever else the file has. So `scm` writes the credentials with their full names above `[endpoints]`, and always writes the `[endpoints]` line. A file may also have them in tables, `[scanner]` and `[inference]`.
+- A value that starts with `<` is refused as a placeholder, and so is a credential that ends with `>`. The error names the setting. If a credential only has its brackets left on, what is between them is hidden too, unless it is only a part of such a name, as in `<api_key>`.
+- Files from before these settings stay valid, and get the comments with the next `update`. An older `scm` refuses a file that sets one of them, but not one that only has the comments.
 
 ### Reaching the services
 
@@ -323,10 +343,10 @@ It checks that this machine can use the selected tenant, or the one that `--tena
 
 - **The old folder is only read:** no lock, no temporary file, no change of mode. `scm`'s own folder cannot be the old folder, inside it or around it. If that cannot be told, because its path has a `..` after a folder that does not exist, the command fails.
 - **All or nothing:** every tenant that would be copied is checked before the first is written. If one is refused, nothing is copied, exit 1, and the error gives the reason for each, and its new name if that differs. The way on is to correct it in prisma-airs-cli, or to register it under the new name with `scm tenant add`: a name that is already registered is skipped, and its old settings are not checked.
-- **A registered name** is skipped with a message. `--force` replaces the whole registered tenant, without a prompt.
+- **A registered name** is skipped with a message. `--force` replaces the whole registered tenant, without a prompt. That removes its optional credentials, which are not copied yet.
 - **Names** that do not fit the rule above are changed: lower case, `-` for each run of other characters, no `-` at the ends. Each change is shown as `old name -> new name`. If two tenants would get the same name, or one has no valid name, nothing is copied and the error names them. This rule is an assumption that the maintainer may change.
 - **The selection:** the tenant that is selected in prisma-airs-cli becomes the selected one only if none is selected yet. If it was skipped, it is selected only if the registered tenant of that name has the same TSG ID. If another one stays selected, a message names both and the `use` command.
-- **Settings without a place** in `scm`, such as the AIRS scanner credentials and the MCP connections (`mcp`), are not copied. The output names them for each tenant in `not_copied`, skipped ones included, and a message says to keep the old folder. It is `null` for a skipped tenant whose file cannot be read. Tenant files that prisma-airs-cli does not list are not copied, and a message names them.
+- **Settings that are not copied:** `scm` has no place for some, such as the MCP connections (`mcp`). It has one for the scanner and inference credentials, but the workflow does not copy them yet. The output names them for each tenant in `not_copied`, skipped ones included, and a message says to keep the old folder. It is `null` for a skipped tenant whose file cannot be read. Tenant files that prisma-airs-cli does not list are not copied, and a message names them.
 - **Secrets:** all files are read first, and every secret in them is hidden from then on, those that are not copied included. That covers the user name, password, query and fragment of an address. MCP connections should have no secret, so in them every text is hidden that is not a known public setting. In such a text, and in the values of an address, each word of 8 or more characters is hidden by itself too, such as the token in a header line.
   - **Limit:** in MCP connections, numbers, the names of settings and the path of an address are not hidden. `scm` never prints them from there.
 - **A dry run** makes the same checks and prints the same data, and creates nothing.
@@ -448,7 +468,7 @@ These are requirements prisma-airs-cli learned the hard way, written fresh here:
 
 ### Taking in secrets
 
-- A `*-stdin` or `*-file` flag reads everything and removes one line ending at the end, nothing else. `*-stdin` refuses a terminal, which would show the secret while it is typed.
+- A `*-stdin` or `*-file` flag reads everything and removes one line ending at the end, nothing else. `*-stdin` refuses a terminal, which would show the secret while it is typed. Two `*-stdin` flags in one run are a usage error. Where a command takes several secrets, an error names the flag, or the secret if it was asked for.
 - A hidden prompt asks on the terminal and shows nothing that is typed. It needs standard input to be a terminal; otherwise the command fails and names the other two ways. SIGINT, SIGTERM, SIGHUP and SIGQUIT at the prompt end the program. However the prompt ends, the terminal gets its settings back, and what was typed but not read is dropped, so the shell neither shows it nor runs it.
 - A prompt takes one line of fewer than 4095 bytes; a longer one is refused. If more follows, as when a whole key is pasted, the command fails instead of using the first line. The suspend key (Ctrl-Z, and on macOS Ctrl-Y too) does not work at a prompt, because the shell would show what is typed after `fg`; a line that contains it is refused. A program that was stopped in another way hides the typing again when it goes on, and repeats the question. What was typed before such a stop is not part of the answer; on Linux it goes to the shell.
 - A secret is UTF-8 text of at most 16 KiB with at least 4 characters that are not white space. An error about a secret file does not name the path, which may be the secret typed after the wrong flag.

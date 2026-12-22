@@ -9,7 +9,7 @@ Path shorthand: `sdk:` = `scm-sdk-rs/crates/scm-sdk/src/`, `scm:` = `scm-cli-rs/
 ## 1. Summary
 
 - **The MCP service is not a Palo Alto Networks API and the SDK does not cover it.** Its 27 commands are left out (D1 in the PRD).
-- **Two sets of credentials are missing** from registered tenants: for the scanner and for AI Gateway inference. Neither uses OAuth.
+- **Two sets of credentials were missing** from registered tenants: for the scanner and for AI Gateway inference. Neither uses OAuth. Registered tenants have them since #68.
 - **`connection.rs` can only make OAuth clients.** That is enough for every AIRS management API, but not for scanning or inference.
 - **The shared resource implementation already has `--workspace`, `--region`, offsets, page numbers and cursors, and the service's own `next_offset` (#37).** Hand-written commands inside an area came with #36. Workspace names came with #39, and paged lists that belong to one item with #40.
 - **Two defects to fix early:**
@@ -40,7 +40,7 @@ This work adds no API resource. `scm tenant` stays hand-written and gets new set
 
 ### The tenant file
 
-Proposed new parts, all optional:
+New parts since #68, all optional:
 
 ```toml
 scanner.api_key = "..."     # either or both
@@ -69,7 +69,7 @@ inference = "https://..."   # no default
 Facts to design around:
 
 - `scm:tenant/file.rs` refuses unknown settings. Existing files stay valid because the new settings are optional. But **an older scm refuses a file that uses them**, so say this in the release notes.
-- `Service` in `scm:tenant/mod.rs:73-112` gives every endpoint a default (`default_url -> &'static str`). `inference` has none, so that must become optional, or inference must be kept apart from `Service`.
+- `Service` in `scm:tenant/mod.rs:73-112` gives every endpoint a default (`default_url -> &'static str`). `inference` has none, so that must become optional, or inference must be kept apart from `Service`. Done in #68: `EndpointKey` has both new endpoints beside each `Service`.
 - Old inference endpoints normally end in `/v1`. Endpoint settings already accept a path: the check at `scm:tenant/mod.rs:233-236` refuses only user info, a query and a fragment.
 - The SDK lists regional scanner hosts for the US (the default), Germany, India and Singapore (`sdk:airs/scan/scanner.rs:25-35`). A scan region is only an endpoint. Do not add `--region`.
 - `client_id` and `client_secret` stay required, so a tenant for scanning only cannot be registered (decision 4).
@@ -77,6 +77,8 @@ Facts to design around:
 ## 3. Commands and flags
 
 ### `scm tenant`
+
+Done in #68.
 
 | Command | Change |
 |---|---|
@@ -265,7 +267,7 @@ For the next session: AGENTS.md forbids an AI co-author trailer on commits. Clau
 
 1. **Record the decisions** (#33).
 2. **Migration accepts an `[mcp]` table** and reports it. Done in #35.
-3. **Scanner and inference settings** in the tenant file and `scm tenant`, with docs.
+3. **Scanner and inference settings** in the tenant file and `scm tenant`, with docs. Done in #68.
 4. **Migration copies them and fills in registered tenants.** After 3.
 5. **`connection.rs`: scanner and inference clients**, late sign-in, limits. After 3. If CI rejects unused code, combine it with the first scan command.
 6. **The `airs` skeleton:** inner placeholders, hand-written commands in `Area`, dropped entries in `old_wordings.rs`, and moved tests. This one unblocks every area. Done in #36.
