@@ -133,7 +133,7 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 
 **Lists**
 
-10. No list has a total. Use `More::Yes`/`More::No` from `next_offset`. The shared code ignores the value of `next_offset` and continues at the number of items received; check in a test that both agree.
+10. No list has a total. Return the service's `next_offset` as `More::NextOffset`, never as `More::Yes`. The shared code goes on at that offset, and 0 or none ends the list. A value that is not a whole number is an error, as in the `customer_apps` sketch.
 11. By default the SDK turns a missing `ai_profiles`, `custom_topics` or `examples` into an empty list (`sdkdocs:RESPONSE_DEFAULTS.md`). Use `RequestOptions::without_response_defaults()` (`sdk:config.rs:406`) and fail when the list is missing, as `iam.rs` does. For keys and apps a missing list is visible; make it an error too.
 12. `latest_only` for topics fails rather than return part of the list if it reaches 10,000 items, 64 MiB or 1,000 pages (`sdkdocs:MANAGEMENT.md:29`). Keep that.
 

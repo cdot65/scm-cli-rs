@@ -58,9 +58,9 @@ pub(super) struct Listed {
 ///
 /// An item that comes twice counts once: when somebody adds an item during the walk, the last ones of
 /// a page move to the next. A page with nothing new on it is an error, because the API is not going
-/// on. So is a list that ends with fewer different items than the total it gave, and one whose total
-/// becomes smaller during the walk, because then items move to pages that were read already: never take
-/// a part for the whole.
+/// on. So is a next offset that does not advance, a list that ends with fewer different items than the
+/// total it gave, and one whose total becomes smaller during the walk, because then items move to pages
+/// that were read already: never take a part for the whole.
 pub(super) async fn read(
     api: &dyn Api,
     link: &Link,
@@ -174,6 +174,7 @@ pub(super) async fn read(
                     _ if matches!(paging, Paging::Whole) => true,
                     More::No => true,
                     More::Total(total) => offset >= total,
+                    More::NextOffset(next) => next.unwrap_or(0) == 0,
                     More::Unknown => received == 0,
                     More::Yes => false,
                 };
@@ -192,11 +193,25 @@ pub(super) async fn read(
                             .into(),
                     ));
                 }
-                if received == 0 {
-                    return Err(broken("ended the list before its own count of the items"));
-                }
-                match (paging, last) {
-                    (Paging::Number { .. }, Position::Offset(number)) => {
+                match (paging, last, more) {
+                    (
+                        Paging::Offset { .. },
+                        Position::Offset(from),
+                        More::NextOffset(Some(next)),
+                    ) => {
+                        if next <= from {
+                            return Err(broken("sent a next offset that does not advance"));
+                        }
+                        if empty_pages == MOST_EMPTY_PAGES {
+                            return Err(broken("keeps sending empty pages"));
+                        }
+                        offset = next;
+                        Position::Offset(next)
+                    }
+                    _ if received == 0 => {
+                        return Err(broken("ended the list before its own count of the items"));
+                    }
+                    (Paging::Number { .. }, Position::Offset(number), _) => {
                         Position::Offset(number.saturating_add(1))
                     }
                     _ => Position::Offset(offset),

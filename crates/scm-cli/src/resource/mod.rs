@@ -159,8 +159,9 @@ impl<C: 'static> Resource<C> {
     }
 
     /// The API skips as many items as the call is told to. The call returns the items and whether
-    /// there are [`More`]; an `Option<u64>` with the total will do. `most` is how many items one page
-    /// can hold. This also gives `list` the flag `--offset`.
+    /// there are [`More`]; an `Option<u64>` with the total will do. If the API says where the next page
+    /// starts, return that as [`More::NextOffset`]. `most` is how many items one page can hold. This
+    /// also gives `list` the flag `--offset`.
     #[must_use]
     pub fn list_by_offset<T: Serialize + DeserializeOwned, M: Into<More>>(
         mut self,

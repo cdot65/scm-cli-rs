@@ -64,6 +64,7 @@ These rules hold for every resource that the shared implementation makes. `scm i
 - It asks for no more than the limit needs. Filters are applied by `scm`, so `--name` and `--search` may read many pages. `--search` ignores case and looks at the fields that `table` shows, never at a secret. `--offset` counts the items that pass the filter. An API's own filters, such as the service of a permission or the role of an access policy, are flags of that `list` only, with names that are not those of common flags. The service applies them, and an empty value is an error. No other command uses them, so a filter never makes a name look unique or missing.
 - If the limit ended the list, a status message says so, with the next `--cursor` if there is one.
 - A service that sends the same page or cursor twice, or fewer items than it announced, is an error. An item that comes twice counts once. So is a list whose total becomes smaller while it is read, because an item may then be missing. A part of a list is never shown as the whole.
+- If the service says at which offset the next page starts, `scm` goes on there. An offset of 0, or none, ends the list, and one that does not advance is an error.
 
 **`create`, `update` and `replace`**
 

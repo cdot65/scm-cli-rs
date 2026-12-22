@@ -11,10 +11,10 @@ Path shorthand: `sdk:` = `scm-sdk-rs/crates/scm-sdk/src/`, `scm:` = `scm-cli-rs/
 - **The MCP service is not a Palo Alto Networks API and the SDK does not cover it.** Its 27 commands are left out (D1 in the PRD).
 - **Two sets of credentials are missing** from registered tenants: for the scanner and for AI Gateway inference. Neither uses OAuth.
 - **`connection.rs` can only make OAuth clients.** That is enough for every AIRS management API, but not for scanning or inference.
-- **The shared resource implementation already has `--workspace`, `--region`, offsets, page numbers and cursors.** The main gaps are workspace names, `next_offset`, hand-written commands inside an area, and paged lists that belong to one item.
+- **The shared resource implementation already has `--workspace`, `--region`, offsets, page numbers and cursors, and the service's own `next_offset` (#37).** The main gaps are workspace names, hand-written commands inside an area, and paged lists that belong to one item.
 - **Two defects to fix early:**
   1. An old tenant file with an `[mcp]` table blocks the whole migration (section 5).
-  2. The `customer-apps` sketch treats `next_offset: 0` as "more follows". The old CLI found that 0 means the end (section 5).
+  2. Done in #37: the `customer-apps` sketch treated `next_offset: 0` as "more follows". The old CLI found that 0 means the end (section 5).
 
 ### SDK clients, hosts and authentication
 
@@ -146,9 +146,8 @@ Traps:
 1. **`[mcp]` blocks migration.** `mcp` is not in `NO_PLACE` (`scm:tenant/old.rs:32-47`), so `convert` (from `:331`) refuses the tenant as having an unknown setting. Migration is all-or-nothing, so one such tenant stops all of them. `tests/migrate.rs:482-524` covers `scanners` but not `mcp`.
 2. **`next_offset: 0` means the end.**
    - Evidence: the old CLI (`old:src/commands/profiles.rs:40`, `old:src/runtime/list.rs:98`) and the SDK's own paging (`sdk:airs/management/mod.rs:323-335`).
-   - The `customer_apps` sketch maps any present value to `More::Yes`. With 0 on the last page, scm asks for one more page. If that is empty, `page.rs:195` reports an error, so `--all` fails.
-   - The sketch test only leaves the field out, so it does not notice. Do not copy the sketch as it is.
-3. **A missing list looks like an empty one.** The same sketch uses `unwrap_or_default()` on `customer_apps`. AGENTS.md wants an error, as in `iam.rs`.
+   - Done in #37: the `customer_apps` sketch returns the value as `More::NextOffset`, and its test ends a list with 0. Do the same in every management list. `More::Yes` for any present value would ask for one more page after the last.
+3. **A missing list must not look like an empty one.** AGENTS.md wants an error, as in `iam.rs`. The same sketch does this since #37.
 4. **Management always sends a workspace.** Without a choice, the SDK sends `x-workspace-id: workspace_default` (`sdk:airs/management/mod.rs:57-62`). So a list without `--workspace` shows the default workspace, not all of them. Help must say so. The dashboard, deployment profiles, DLP profiles and OAuth management never send it, so do not offer the flag there.
 5. **A workspace takes different forms.** The gateway wants a UUID, management an opaque ID (section 7).
 6. **A new-style file and an old scm.** See section 2.
@@ -210,7 +209,7 @@ No AIRS client needs `--region`.
 
 | API | Paging | Helper |
 |---|---|---|
-| Management | offset, `next_offset`, no total | `list_by_offset`, see gap 2 |
+| Management | offset, `next_offset`, no total | `list_by_offset` with `More::NextOffset` |
 | Red Team, most of Model Security | skip and limit, `total_items` | `list_by_offset` |
 | Some Model Security lists | `next_token` (`sdk:airs/model_security/query.rs:362-363`, `:591-592`) | `list_by_cursor` |
 | Gateway egress allowlist | `current_page` from 0, `page_size` at most 100 | `list_by_page` |
@@ -224,7 +223,7 @@ No AIRS client needs `--region`.
    - The typed text goes to the SDK as it is. The closure is synchronous and cannot look anything up.
    - Management sends a header with an opaque ID of up to 256 bytes (`sdk:airs/management/mod.rs:102-124`). Red Team sends the same header only when a workspace is chosen (`sdk:airs/red_team/common.rs:45-50`). The gateway sends a query value that must be a UUID, on some routes only (`sdk:airs/gateway/common.rs:20-28`, `:49-119`). Model Security and AgentGuard have no workspace.
    - A lookup needs the `sase` host, but a resource has one host. A bad value gives an SDK validation error that does not name the flag, and `create --dry-run` does not notice it.
-2. **The service's own next offset.** `page.rs` continues at offset plus items received, and uses `next_offset` only as yes or no. If the two ever differ, items could be skipped. Add something like `More::Next(u64)`, where 0 and absence both end the list, and an offset that does not advance is an error.
+2. **The service's own next offset.** Done in #37: `More::NextOffset`. The list goes on where the service says, 0 and absence both end it, and an offset that does not advance is an error.
 3. **Hand-written commands and placeholders in an `Area`** (`scm:resource/mod.rs:527-583`). `iam.rs` adds one by changing the finished command and matching it early. That gets clumsy for `airs`, which has many, deeper down.
 4. **Paged lists that belong to one item**, such as the results of a scan. An action has no `--limit`, `--all` or filters.
 5. **A list that requires a filter**, such as a time range. Other commands never see filters, so they cannot find an item by name or export.
@@ -272,7 +271,7 @@ For the next session: AGENTS.md forbids an AI co-author trailer on commits. Clau
 4. **Migration copies them and fills in registered tenants.** After 3.
 5. **`connection.rs`: scanner and inference clients**, late sign-in, limits. After 3. If CI rejects unused code, combine it with the first scan command.
 6. **The `airs` skeleton:** inner placeholders, hand-written commands in `Area`, dropped entries in `old_wordings.rs`, and moved tests. This one unblocks every area.
-7. **The next offset** (gap 2), and the corrected sketch. Before any management list.
+7. **The next offset** (gap 2), and the corrected sketch. Done in #37.
 8. **`workspaces` list and get**, then **`--workspace` by name** (gap 1). Before the areas that use it.
 9. **Paged lists under one item** (gap 4), with the first command that needs it.
 10. **The areas**, each with its docs, registry entries, old wordings and skill text in the same pull request.

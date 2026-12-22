@@ -51,7 +51,9 @@ fn domains() -> [Area; 5] {
         Area::new("sase", "Prisma Access")
             .areas(shared())
             .areas([Area::new("deployment", "Deployment").resource(settings())]),
-        Area::new("airs", "Prisma AIRS").resource(apps()),
+        Area::new("airs", "Prisma AIRS")
+            .resource(apps())
+            .resource(reports()),
         Area::new("browser", "Prisma Access Browser").resource(events()),
         Area::new("iam", "Identity and access management")
             .resource(scopes())
@@ -296,6 +298,32 @@ impl App {
             None => Ok(request),
         }
     }
+}
+
+/// Has offsets, where each page says at which one the next page starts.
+fn reports() -> Resource<Client> {
+    Resource::new(
+        Names {
+            name: "reports",
+            one: "report",
+            about: "Reports",
+        },
+        Identity::name("/name"),
+        Service::Apps,
+        Ok::<Client, _>,
+    )
+    .list_by_offset(3, async |client, query, offset| {
+        #[derive(Deserialize)]
+        struct Reports {
+            data: Vec<Value>,
+            next_offset: Option<u64>,
+        }
+        let request = RawRequest::read("/reports")
+            .query(pair("offset", offset))
+            .query(pair("limit", query.size));
+        let page: Reports = client.send_json(request, None).await?;
+        Ok((page.data, More::NextOffset(page.next_offset)))
+    })
 }
 
 /// Has no names, and cursors and a required region.

@@ -420,3 +420,90 @@ fn a_repeated_item_does_no_harm_to_a_list_that_is_cut_off() {
     assert!(run.stderr_text().contains("there may be more"));
     world.done();
 }
+
+/// Lists the reports of a service that answers a request for (offset, limit) with these names and
+/// this next offset.
+fn reports(words: &[&str], pages: &[(u32, u32, &[&str], Option<u32>)]) -> Run {
+    let world = World::new(1);
+    for (offset, limit, names, next) in pages {
+        let data: Vec<_> = names.iter().map(|name| json!({"name": name})).collect();
+        let mut answer = json!({"data": data});
+        if let Some(next) = next {
+            answer["next_offset"] = json!(next);
+        }
+        let request = Expect::get("/reports")
+            .query("offset", offset.to_string())
+            .query("limit", limit.to_string());
+        world.expect(request, 200, answer);
+    }
+    let run = world.run(&args("airs reports list --output json", words));
+    world.done();
+    run
+}
+
+#[test]
+fn a_next_offset_of_0_or_none_ends_the_list() {
+    for end in [Some(0), None] {
+        let run = reports(
+            &["--all"],
+            &[(0, 3, &["a", "b", "c"], Some(3)), (3, 3, &["d"], end)],
+        );
+        assert_eq!(names(&data(&run)), ["a", "b", "c", "d"]);
+        let run = reports(&["--all"], &[(0, 3, &[], end)]);
+        assert_eq!(data(&run), json!([]));
+    }
+}
+
+#[test]
+fn a_list_goes_on_at_the_next_offset_of_the_service() {
+    // Further than the items received, less far, and after a page without items.
+    let run = reports(
+        &["--all"],
+        &[
+            (0, 3, &["a", "b"], Some(3)),
+            (3, 3, &["c", "d", "e"], Some(5)),
+            (5, 3, &["e", "f"], Some(8)),
+            (8, 3, &[], Some(11)),
+            (11, 3, &["g"], Some(0)),
+        ],
+    );
+    assert_eq!(names(&data(&run)), ["a", "b", "c", "d", "e", "f", "g"]);
+}
+
+#[test]
+fn a_next_offset_that_does_not_advance_is_an_error() {
+    for next in [3, 2] {
+        let pages: [(_, _, &[&str], _); 2] = [
+            (0, 3, &["a", "b", "c"], Some(3)),
+            (3, 3, &["d", "e", "f"], Some(next)),
+        ];
+        let error = failure(&reports(&["--all"], &pages), 1);
+        assert!(error.contains("does not advance"), "{next}: {error}");
+    }
+    // Compared with where the request started, not with the number of items.
+    let page: (_, _, &[&str], _) = (5, 3, &["f"], Some(5));
+    let error = failure(&reports(&["--all", "--offset", "5"], &[page]), 1);
+    assert!(error.contains("does not advance"), "{error}");
+}
+
+#[test]
+fn a_limit_and_an_offset_work_with_a_next_offset() {
+    for (last, is_cut_off) in [(Some(9), true), (Some(0), false), (None, false)] {
+        let run = reports(
+            &["--offset", "2", "--limit", "4"],
+            &[(2, 3, &["c", "d", "e"], Some(6)), (6, 1, &["f"], last)],
+        );
+        assert_eq!(names(&data(&run)), ["c", "d", "e", "f"]);
+        let says_more = run.stderr_text().contains("there may be more");
+        assert_eq!(says_more, is_cut_off, "{}", run.stderr_text());
+    }
+}
+
+#[test]
+fn empty_pages_with_a_next_offset_do_not_go_on_for_ever() {
+    let pages: Vec<_> = (0..100)
+        .map(|page| (page * 3, 3, &[][..], Some(page * 3 + 3)))
+        .collect();
+    let error = failure(&reports(&["--all"], &pages), 1);
+    assert!(error.contains("keeps sending empty pages"), "{error}");
+}

@@ -64,7 +64,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | Gap | Needed by | Direction |
 |---|---|---|
 | `--workspace` by name | every area with workspaces | One async resolver. The forms differ: the gateway wants a UUID, telemetry a slug, management an ID that may not be the UUID (unknown). It asks the Workspace Service on `sase`, or the gateway for a slug |
-| A next offset from the service | runtime | `More` gets a value; 0 or none is the end, and one that does not advance is an error |
+| A next offset from the service | runtime | Done in #37: `More::NextOffset`; 0 or none is the end, and one that does not advance is an error |
 | Parent items | red team, model security | A required flag, looked up like an item, given to every call. `--prompt-set` cannot be a common flag, because `redteam scan` repeats it |
 | Lists that belong to one item | red team, model security, runtime | The paging flags of `list`, for an action |
 | Switching off `get`, `export`, `import` | telemetry logs, model security groups | An export that leaves out rule states would reset them on import |

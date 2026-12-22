@@ -51,6 +51,11 @@ pub enum More {
     Total(u64),
     Yes,
     No,
+    /// The API says at which offset the next page starts, for
+    /// [`list_by_offset`](super::Resource::list_by_offset). `scm` goes on there, also if that is not
+    /// the number of items so far. Nothing and 0 both end the list, and an offset that does not advance
+    /// is an error.
+    NextOffset(Option<u64>),
     /// The API does not say. `scm` reads on until a page is empty.
     Unknown,
 }

@@ -194,12 +194,12 @@ fn customer_apps() -> Resource<CustomerAppsClient> {
         let mut page = PaginationOptions::default();
         (page.offset, page.limit) = (offset, query.size);
         let page = client.list(page, None).await?;
-        let more = match page.next_offset.into_option() {
-            Some(_) => More::Yes,
-            None => More::No,
-        };
-        let apps = page.customer_apps.into_option();
-        Ok((apps.unwrap_or_default(), more))
+        // An answer without the list is no empty list.
+        let unknown = || SdkError::new(ErrorKind::Decode);
+        let apps = page.customer_apps.into_option().ok_or_else(unknown)?;
+        let next = page.next_offset.into_option();
+        let next = next.map(|next| next.as_u64().ok_or_else(unknown));
+        Ok((apps, More::NextOffset(next.transpose()?)))
     })
     .get(async |client, name| client.get(&name, None).await)
     .replace(async |client, _, body: CustomerApp| {
