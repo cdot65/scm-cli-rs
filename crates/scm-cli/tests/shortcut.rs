@@ -123,7 +123,8 @@ fn an_airs_command_is_the_scm_airs_command() {
         vec!["runtime", "--quiet", "profiles", "list", "--limit", "5"],
         vec!["--output", "json", "supplychain", "list"],
         vec!["workspaces", "archive", "s3cret"],
-        vec!["--tenant=lab", "gateway"],
+        vec!["--tenant=lab", "redteam"],
+        vec!["gateway", "workspaces", "create"],
         vec!["no-such-area"],
         vec!["show", "object"],
     ] {

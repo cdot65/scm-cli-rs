@@ -11,6 +11,7 @@ use clap::{Arg, ArgAction, Command};
 use scm_cli::flags;
 use scm_cli::resource::{
     Area, ContainerKind, Field, IdForm, Identity, Names, Need, Resource, WhenUnchanged,
+    WorkspaceForm,
 };
 use scm_cli::tenant::Service;
 use scm_sdk::Client;
@@ -475,7 +476,7 @@ fn the_shared_resource_commands_follow_the_common_grammar() {
         .list_by_cursor(9, async |_, _, _| Ok((Vec::<Value>::new(), None)));
     let infrastructure =
         Resource::singleton(names("infrastructure"), Service::Sase, Ok::<Client, _>)
-            .workspace(Need::Required, |client, _| Ok(client))
+            .workspace(Need::Required, WorkspaceForm::Uuid, |client, _| Ok(client))
             .get(async |_, ()| Ok(Value::Null))
             .replace(async |_, (), body: Value| Ok(body));
     let deployment = Area::new("deployment", "Deployment").resource(infrastructure);
@@ -537,7 +538,7 @@ fn every_flag_in_the_library_is_a_common_flag() {
         .collect();
 
     assert!(missing.is_empty(), "{missing:?}");
-    assert_eq!(known.len(), 21);
+    assert_eq!(known.len(), 22);
 }
 
 #[test]

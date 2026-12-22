@@ -1,14 +1,14 @@
 ---
 name: scm-cli
-description: Current status, commands and safety rules of scm, the Rust command line for Strata Cloud Manager built in the scm-cli-rs repository. Only these work, scm tenant, which saves the credentials of tenants on this machine, the workflow that copies them from prisma-airs-cli, scm doctor, which checks them, scm iam, for roles, service accounts, access policies and scopes, and scm airs workspaces, for the workspaces of Prisma AIRS. Use when the user asks to run or install scm-cli, register, switch, copy or check tenants, or manage identity and access or AIRS workspaces with it, or asks what it can do.
+description: Current status, commands and safety rules of scm, the Rust command line for Strata Cloud Manager built in the scm-cli-rs repository. Only these work, scm tenant, which saves the credentials of tenants on this machine, the workflow that copies them from prisma-airs-cli, scm doctor, which checks them, scm iam, for roles, service accounts, access policies and scopes, and scm airs workspaces and scm airs gateway workspaces, for the workspaces of Prisma AIRS. Use when the user asks to run or install scm-cli, register, switch, copy or check tenants, or manage identity and access or AIRS workspaces with it, or asks what it can do.
 ---
 
 # scm-cli
 
-**The CLI is under construction.** Today `scm iam`, `scm airs workspaces`, `scm tenant`,
-`scm doctor`, `scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2:
-a domain or a part of one says it is not available yet, and a prisma-airs-cli wording gets the
-name of its new form, or the reason why there is none.
+**The CLI is under construction.** Today `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`,
+`scm tenant`, `scm doctor`, `scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2:
+a domain or a part of one says it is not available yet, the rest of `scm airs gateway` is an unknown
+command, and a prisma-airs-cli wording gets its new form, or the reason why there is none.
 
 ## Registered tenants
 
@@ -65,6 +65,7 @@ scm airs workspaces create --name <name> --scope-name <scope> --dry-run
 
 - Run each change with `--dry-run` first and show the user.
 - Nothing can delete a workspace. After `create`, bind it to its scope with its UUID, as above.
+- `scm airs gateway workspaces list` and `get` show its slug and gateway settings, and change nothing.
 
 ## What to do
 

@@ -26,6 +26,8 @@ pub struct Identity {
     pub(super) form: Option<IdForm>,
     /// The name of an item that also has an ID.
     pub(super) name: Option<&'static str>,
+    /// Another word that the service made to tell items apart.
+    pub(super) slug: Option<&'static str>,
     /// Only `create` sends the name.
     pub(super) has_fixed_name: bool,
 }
@@ -38,6 +40,7 @@ impl Identity {
             key: pointer,
             form: Some(form),
             name: None,
+            slug: None,
             has_fixed_name: false,
         }
     }
@@ -52,6 +55,16 @@ impl Identity {
         }
     }
 
+    /// Items also have a slug, and are found by it as by their name. Give it a [`Field`] too, so that it
+    /// shows.
+    #[must_use]
+    pub const fn with_slug(self, pointer: &'static str) -> Self {
+        Self {
+            slug: Some(pointer),
+            ..self
+        }
+    }
+
     /// Items have a unique name, which the API's calls take, and no ID.
     #[must_use]
     pub const fn name(pointer: &'static str) -> Self {
@@ -59,6 +72,7 @@ impl Identity {
             key: pointer,
             form: None,
             name: None,
+            slug: None,
             has_fixed_name: false,
         }
     }
@@ -183,6 +197,16 @@ pub enum Shows {
 pub enum Need {
     Required,
     Optional,
+}
+
+/// What the calls of a resource take to say which workspace they act in. Look it up: a service may take
+/// the wrong one and answer with nothing.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum WorkspaceForm {
+    /// The ID in the Workspace Service, in IAM and in the configuration of the AI Gateway.
+    Uuid,
+    /// The word that the AI Gateway made for it.
+    Slug,
 }
 
 /// What `update` does with a secret that it was not given, when the API takes a whole item. It

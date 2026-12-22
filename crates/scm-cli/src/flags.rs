@@ -108,7 +108,16 @@ pub fn dry_run() -> Arg {
 
 #[must_use]
 pub fn workspace() -> Arg {
-    value("workspace", "WORKSPACE").help("Act in this workspace")
+    value("workspace", "WORKSPACE").help("Act in the workspace with this name, UUID or slug")
+}
+
+/// For a service that otherwise answers with what the service account may use.
+#[must_use]
+pub fn all_in_tenant() -> Arg {
+    switch("all-in-tenant").help(
+        "Look at the whole tenant, which needs more access, and not only at what this service \
+         account may use",
+    )
 }
 
 #[must_use]

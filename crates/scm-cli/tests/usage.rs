@@ -88,13 +88,7 @@ fn a_domain_that_has_not_landed_says_so() {
 }
 
 /// The areas of `airs` that do nothing yet.
-const PLANNED_AREAS: [&str; 5] = [
-    "runtime",
-    "gateway",
-    "redteam",
-    "model-security",
-    "supplychain",
-];
+const PLANNED_AREAS: [&str; 4] = ["runtime", "redteam", "model-security", "supplychain"];
 
 #[test]
 fn an_area_of_airs_that_has_not_landed_says_so() {
@@ -123,10 +117,12 @@ fn help_marks_only_what_is_not_available_in_airs() {
         let line = lines.find(|line| line.starts_with(&format!("  {area} ")));
         assert!(line.unwrap().ends_with(" (not available yet)"), "{stdout}");
     }
-    assert!(
-        stdout.contains("  workspaces      Workspaces\n"),
-        "{stdout}"
-    );
+    for line in [
+        "  gateway         AI Gateway\n",
+        "  workspaces      Workspaces\n",
+    ] {
+        assert!(stdout.contains(line), "{stdout}");
+    }
     let output = scm(&["--help"]).unwrap();
     let stdout = output.stdout_text();
     assert!(stdout.contains("Prisma AIRS\n"));
@@ -416,8 +412,36 @@ fn a_command_of_the_mcp_service_names_its_client() {
     }
     // The gateway has MCP servers of its own.
     let stderr = usage_error(&["airs", "gateway", "mcp", "integrations", "list"]);
-    assert!(stderr.contains("`scm airs gateway` is not"), "{stderr}");
+    assert!(!stderr.contains("dropped"), "{stderr}");
 }
+
+/// Strata Cloud Manager manages the workspaces, so the gateway only shows them.
+#[test]
+fn a_change_to_a_workspace_of_the_gateway_names_the_commands_that_work() {
+    for (verb, reason, instead) in [
+        ("create", MANAGED, "`scm airs workspaces create`"),
+        ("update", MANAGED, "`scm airs workspaces update`"),
+        ("archive", NO_ARCHIVE, "`scm airs workspaces`"),
+        ("delete", NO_ARCHIVE, "`scm airs workspaces`"),
+    ] {
+        for args in [
+            vec!["airs", "gateway", "workspaces", verb, "s3cret"],
+            vec!["--quiet", "gateway", "workspaces", verb, "--help"],
+        ] {
+            let expected = format!(
+                "error: `gateway workspaces {verb}` was dropped, because {reason}; see {instead}\n\
+                 Migration guide: https://"
+            );
+            let stderr = usage_error(&args);
+            assert!(stderr.starts_with(&expected), "{args:?}: {stderr}");
+            assert!(!stderr.contains("s3cret"), "{args:?}: {stderr}");
+        }
+    }
+}
+
+const MANAGED: &str =
+    "Strata Cloud Manager manages the workspaces, and the gateway refuses to change them";
+const NO_ARCHIVE: &str = "Strata Cloud Manager manages the workspaces, and nothing can delete one";
 
 #[test]
 fn a_flag_value_is_not_mistaken_for_an_old_wording() {

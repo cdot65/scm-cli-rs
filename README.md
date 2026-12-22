@@ -2,7 +2,7 @@
 
 `scm`: one command line for everything managed through Strata Cloud Manager, including Prisma AIRS, Prisma Access, firewalls, Prisma Access Browser and Enterprise DLP. Built on [scm-sdk-rs](https://git.cdot.io/cdot.io/scm-sdk-rs).
 
-Early development: the command tree, global flags and error handling are in place. `scm tenant` keeps the credentials of your tenants on this machine, `scm workflows migrate-to-scm-cli` copies them from prisma-airs-cli, and `scm doctor` checks that they work. `scm iam` manages roles, service accounts, access policies and scopes, and `scm airs workspaces` the workspaces of Prisma AIRS. Everything else still answers "not available yet" with exit 2. This is a clean-room project: it starts with no code or history from prisma-airs-cli.
+Early development: the command tree, global flags and error handling are in place. `scm tenant` keeps the credentials of your tenants on this machine, `scm workflows migrate-to-scm-cli` copies them from prisma-airs-cli, and `scm doctor` checks that they work. `scm iam` manages roles, service accounts, access policies and scopes, and `scm airs workspaces` the workspaces of Prisma AIRS. `scm airs gateway workspaces` shows them as the AI Gateway has them. Everything else stops with exit 2: most of it answers "not available yet", and the rest of `scm airs gateway` "unknown command". This is a clean-room project: it starts with no code or history from prisma-airs-cli.
 
 ## Build
 

@@ -25,6 +25,7 @@ pub(super) fn common_flags() -> Vec<Arg> {
         flags::to_file(),
         flags::secret_output(),
         flags::workspace(),
+        flags::all_in_tenant(),
         flags::folder(),
         flags::snippet(),
         flags::device(),
@@ -167,10 +168,30 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
                 .args([flags::file().required(true), flags::dry_run()]),
         );
     }
+    if let Some(note) = item_note(spec) {
+        for command in &mut commands {
+            if command.get_positionals().next().is_some() {
+                let own = command.get_after_help().map(|help| format!("{help}\n\n"));
+                let help = own.unwrap_or_default() + &note;
+                *command = std::mem::take(command).after_help(help);
+            }
+        }
+    }
     Command::new(names.name)
         .about(names.about)
         .subcommand_required(true)
         .subcommands(commands)
+}
+
+/// What the help of each command on an item says at its end. The item argument itself is the same
+/// everywhere.
+fn item_note(spec: &Spec) -> Option<String> {
+    let slug = spec.identity?.slug;
+    let slug = slug.map(|_| "The item can also be given by its slug.".to_owned());
+    let limit = spec.finding_limit();
+    let limit = limit.map(|limit| format!("Note that {limit}."));
+    let notes: Vec<String> = slug.into_iter().chain(limit).collect();
+    (!notes.is_empty()).then(|| notes.join(" "))
 }
 
 /// What is exported can be imported, or there is no `export` either.

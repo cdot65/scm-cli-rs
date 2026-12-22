@@ -42,6 +42,14 @@ _Avoid_: Common config, global config, Strata config
 The folder, snippet or device that an item of shared configuration lives in. An item lives in exactly one, and folders below it inherit it.
 _Avoid_: Location, parent, scope (which also covers workspaces and regions)
 
+**Workspace**:
+A part of a tenant's Prisma AIRS that has its own configuration, keys and access. It has a UUID, a name that need not be unique, and a slug.
+_Avoid_: Project, environment
+
+**Slug**:
+The short word that the AI Gateway gives a workspace. No other service knows it.
+_Avoid_: Handle, short name (which is another spelling of a command)
+
 **AIRS shortcut**:
 The `airs` command, which is the `airs` product domain entered directly, without naming the domain. It also reaches a few other parts of `scm` that AIRS users rely on, which still belong to `scm`.
 _Avoid_: AIRS CLI, legacy command, compatibility name

@@ -59,7 +59,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 
 ### Describing a resource
 
-Every list, get, create, update, replace, delete, export and import comes from a `scm_cli::resource::Resource` ([ADR 0006](docs/adr/0006-a-resource-is-described-by-its-sdk-calls.md)). Its documentation has an example, `iam.rs` has shipped ones, `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs` has some for SDK clients that no domain uses yet, and `resource-probe` uses every option but `.list_with_total`, `.rulebase` and `.untyped`.
+Every list, get, create, update, replace, delete, export and import comes from a `scm_cli::resource::Resource` ([ADR 0006](docs/adr/0006-a-resource-is-described-by-its-sdk-calls.md)). Its documentation has an example, `iam.rs` has shipped ones, `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs` has some for SDK clients that no domain uses yet, and `resource-probe` uses every option but `.list_with_total`, `.rulebase`, `.all_in_tenant`, `.with_slug`, `.finds_only` and `.untyped`.
 
 - Read the SDK client first: how it lists, what `get` and `update` take, and what the API does with a field that is left out. Use `.replace` if it forgets the field and `.update` if it keeps it. The wrong one loses data. If nobody says which, use `.update` and send what the item has in the other fields too, with `keep_texts` in `.prepare`, as the service accounts in `iam.rs` do.
 - Name every secret in the item, with `Field::secret` or `.secret_at`, and look up what the API does when it is left out (`WhenUnchanged`). `resource/guess.rs` also hides a text whose name looks like that of a secret, but it is a safety net: it can miss, and does not know what the API does. A typo in a pointer is not always noticed, so test each secret, and each version, with an answer of the service.
@@ -74,19 +74,22 @@ Every list, get, create, update, replace, delete, export and import comes from a
 - If a debug build says that the SDK does not know a field, look for a typo. If the service really has it, add `.untyped`.
 - A resource can have nothing but `create`. Only then can the name be a `Field`, for a flag such as `--email`. A call such as `verify`, which takes no existing item, is a command for `.hand_written`.
 - Give the API's own filters of a list to `.filters`, each a `clap` flag, and pass each on in the list call with `query.filter("role")`. Test each one: a filter that is not passed on shows everything. Only `list` ever has them, so finding an item, `export` and `import` see every item.
-- If a list that comes in one answer also says how many items there are, use `.list_with_total`, so that a part of it is an error. An SDK's `items()` may turn an answer without items into an empty list: make that an error too, as `iam.rs` does. Where the number also counts items inside others, or for the list of an action, compare them yourself.
+- If a list that comes in one answer also says how many items there are, use `.list_with_total`, so that a part of it is an error. If it says only that there are more, return `More::Yes`, which is an error there whatever the limit is. An SDK's `items()` may turn an answer without items into an empty list: make that an error too, as `iam.rs` does. Where the number also counts items inside others, or for the list of an action, compare them yourself.
 - If a list says at which offset the next page starts, return it as `More::NextOffset`, never as `More::Yes`: `scm` then goes on where the service says, and knows that 0 is the end.
 - A resource whose items have a name beside their ID needs a list call to find them by it. Without one, leave out `.named`.
 - If the user should know more than its name before an item is deleted, such as what goes with it, add `.delete_warning`.
 - If the user should know something before an item is created, such as that nothing can delete it, add `.create_note`. The help of `create` ends with it.
 - What the service sets is a `Field::read_only`, so it is never sent. Add `.only_in_json` if few people need it.
+- `.workspace` gets the form that the calls take, the UUID or the slug, and `resource/workspace.rs` looks it up. Look up which one it is: a service may take the wrong one and answer with nothing. A new form goes in `WorkspaceForm`. Never look a workspace up anywhere else.
+- If the list call leaves some items out unless a filter asks for them, such as archived ones, say which it returns with `.finds_only`: a name finds no others.
+- Items that also have a slug need `.with_slug`, and a field that shows it.
 - Rules need `.rulebase`. Another argument that every call takes becomes a common flag in `flags.rs` and a method next to `.rulebase`.
 - Put the resources in an `Area`. Shared configuration is one function that returns areas, called for `firewalls` and for `sase`.
 - A family of SDK clients with equal calls can share a small macro that adds the calls.
 - Do not test what the shared implementation does again for each resource. Test one `list` and one change, to see that the paths and fields are right.
 - An action on one item is a `Command` with only its own flags, given to `.action` with what it answers with (`Shows`: the item, a list of items, or something else with its own columns) and its call. If it destroys something or takes access away, give it `flags::force()`, and it asks first. If its flags say what it acts on, `.plan` words the question and the dry run, and can refuse before either.
 - Any other command has code of its own. Give it with its function to `.hand_written`, of the resource it belongs to or of the `Area`, at any depth. The shared implementation adds it to the tree and runs it. Never match it yourself.
-- What is still to come in a domain is an `Area::placeholder`. What lands replaces that line with `.resource(…)`, `.areas([…])` or `.hand_written(…)`. Help stops saying that an area is not available yet as soon as something in it works.
+- What is still to come in a domain is an `Area::placeholder`, but not the resources of an area that works in part. What lands replaces that line with `.resource(…)`, `.areas([…])` or `.hand_written(…)`. Help stops saying that an area is not available yet as soon as something in it works.
 
 ### The grammar test
 

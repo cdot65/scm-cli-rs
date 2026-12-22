@@ -63,7 +63,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 
 | Gap | Needed by | Direction |
 |---|---|---|
-| `--workspace` by name | every area with workspaces | One async resolver. The forms differ: the gateway wants a UUID, telemetry a slug, management an ID that may not be the UUID (unknown). It asks the Workspace Service on `sase`, or the gateway for a slug |
+| `--workspace` by name | every area with workspaces | Done in #39: `.workspace` gets a `WorkspaceForm`, and `resource/workspace.rs` looks up a name, UUID or slug. The gateway wants a UUID, telemetry a slug, management an ID that may not be the UUID (unknown, to be settled in milestone B). `Call::of` finds items of another resource in the same run |
 | A next offset from the service | runtime | Done in #37: `More::NextOffset`; 0 or none is the end, and one that does not advance is an error |
 | Parent items | red team, model security | A required flag, looked up like an item, given to every call. `--prompt-set` cannot be a common flag, because `redteam scan` repeats it |
 | Lists that belong to one item | red team, model security, runtime | The paging flags of `list`, for an action |
@@ -89,7 +89,7 @@ The full table is in [foundation-changes](areas/foundation-changes.md), section 
 
 The grammar test registers an action name once for the whole tree, so a name means the same everywhere: its item is required, optional or not allowed (`Item` in `registry.rs`). No area or resource can have the name of an action. Search all area files for a name before registering it.
 
-An area that lands leaves `PLANNED_AREAS` in `tests/usage.rs`. `airs` itself is available since `workspaces` (#38).
+An area that lands leaves `PLANNED_AREAS` in `tests/usage.rs`. `airs` itself is available since `workspaces` (#38), and `gateway` since `gateway workspaces` (#39).
 
 ## 6. Testing
 

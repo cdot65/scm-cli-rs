@@ -103,6 +103,12 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             format!("`{pointer}` cannot have a flag, because it is many fields"),
         );
     }
+    if let Some(slug) = spec.identity.and_then(|identity| identity.slug) {
+        check(
+            pointers.iter().any(|pointer| pointer == slug),
+            format!("the slug `{slug}` needs a field, or nobody sees it"),
+        );
+    }
     let every_pointer = pointers
         .iter()
         .map(String::as_str)
@@ -457,6 +463,16 @@ mod tests {
         let resource = resource().plan("detahc", |_, _| Ok(String::new()));
         let problems = problems(&resource.spec, &resource.calls).join("; ");
         assert!(problems.contains("a plan for `detahc`"), "{problems}");
+    }
+
+    #[test]
+    fn a_slug_needs_a_field_that_shows_it() {
+        let mut resource = resource();
+        let identity = Identity::id(IdForm::Uuid, "/id").named("/name");
+        resource.spec.identity = Some(identity.with_slug("/slug"));
+        assert!(found(&resource).contains("the slug `/slug` needs a field"));
+        let resource = resource.fields([Field::read_only("slug")]);
+        assert_eq!(found(&resource), "");
     }
 
     #[test]

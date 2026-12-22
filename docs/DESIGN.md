@@ -25,7 +25,7 @@ scm
 
 - **Product domains** (`airs`, `sase`, `firewalls`, `browser`, `dlp`) hold what a customer can buy on its own. **Platform domains** (`iam`, `subscription`, `incidents`) hold services several products share.
 - **Shared configuration** (objects, security, identity, the VPN and QoS parts of network, setup folders/snippets/labels/variables, commit, jobs) is the same command under both `firewalls` and `sase`. The folder a command names decides what it touches, not the domain it was typed under ([ADR 0002](adr/0002-shared-configuration-in-each-product-domain.md)). Help and docs describe each shared command once and show both spellings.
-- **What is still to come** is in the tree and marked in help: a domain, an area of `airs` or a workflow. Any command in it stops with exit 2 and says that it is not available yet.
+- **What is still to come** is in the tree and marked in help: a domain, an area of `airs` or a workflow. Any command in it stops with exit 2 and says that it is not available yet. An area that works in part has only the commands that work, so the rest of `airs gateway` is an unknown command for now.
 - **Workflows** all live in `scm workflows`: `workspace-bootstrap`, `gateway-provider-onboard`, `deploy` (was `strata-deploy`) and `migrate-to-scm-cli`.
 
 ## 3. Command grammar
@@ -40,6 +40,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
   - `--name` filters a list by exact name; `--search` by partial match. On `create` and `update`, `--name` is the name that the item gets.
   - `--limit N` is a total (default 100); `--all` fetches everything; `--offset` or `--cursor` only where the API offers them.
   - Scope: `--workspace`, `--folder`, `--snippet`, `--device`, `--region`, written after the command. Rules also need `--rulebase pre|post`. It is never assumed.
+  - `--all-in-tenant` looks at the whole tenant, where a service otherwise answers with what the service account may use. It needs more access.
   - `--to-file <path>` is the file that `export` writes, standard output unless given.
   - `--secret-output <path>` is the new file for a secret that the service makes and shows only once. Each command that gets such a secret requires it.
   - Global: `--output pretty|table|json`, `--quiet`, `--debug`, `--tenant <name>`, written before or after the command.
@@ -60,12 +61,22 @@ These rules hold for every resource that the shared implementation makes. `scm i
 - If the service answers a request for one ID with another item, or without an ID, nothing is done to it.
 - A command stays with the tenant it started with, also if somebody selects another one while it asks a question.
 
+**Finding a workspace**
+
+A workspace has a UUID, a name that need not be unique, and a slug that the AI Gateway gives it. `--workspace` takes any of them, and `scm` turns it into the one that the API of the command wants.
+
+- The UUID and the name come from the Workspace Service on the `sase` endpoint, and the slug from the AI Gateway's list on `apps`. The UUID joins the two.
+- This happens once for each command and before any other request, also for a dry run. A UUID needs no lookup where the API wants a UUID.
+- A UUID always means the workspace with that ID. Any other word can be a name or a slug, so both services are asked. If they have more than one workspace for it, that is an error that lists them with their UUIDs. If one of them does not answer, nothing is guessed: a UUID may still work.
+- The gateway lists only active workspaces that the service account may use. A command that needs the slug of another one fails, and the error for an unknown workspace names this limit.
+
 **`list`**
 
 - It asks for no more than the limit needs. Filters are applied by `scm`, so `--name` and `--search` may read many pages. `--search` ignores case and looks at the fields that `table` shows, never at a secret. `--offset` counts the items that pass the filter. An API's own filters, such as the service of a permission or the role of an access policy, are flags of that `list` only, with names that are not those of common flags. The service applies them, and an empty value is an error. No other command uses them, so a filter never makes a name look unique or missing.
 - If the limit ended the list, a status message says so, with the next `--cursor` if there is one.
 - A service that sends the same page or cursor twice, or fewer items than it announced, is an error. An item that comes twice counts once. So is a list whose total becomes smaller while it is read, because an item may then be missing. A part of a list is never shown as the whole.
 - If the service says at which offset the next page starts, `scm` goes on there. An offset of 0, or none, ends the list, and one that does not advance is an error.
+- If a list comes in one answer that says that there are more items, nothing can ask for them, so that is an error too, whatever `--limit` is.
 
 **`create`, `update` and `replace`**
 
@@ -144,6 +155,8 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
 | `airs browser …`, `airs subscription …` | `scm browser …`, `scm subscription …` |
 | `airs workspaces archive` / `delete` | None: the service cannot delete a workspace |
+| `airs gateway workspaces create` / `update` | None: Strata Cloud Manager manages the workspaces, and the gateway refuses to change them. The error names `scm airs workspaces create` / `update` |
+| `airs gateway workspaces archive` / `delete` | None: nothing can delete a workspace. The error names `scm airs workspaces` |
 | `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None: `scm` does not manage tenants in the cloud. The error names `scm tenant`, for registered tenants |
 | `airs mcp …`, and `airs runtime history …`, `jobs …`, `schedules …`, `receipts …` and `sync …` | None: `scm` does not include the commands of the MCP service. The error names prisma-airs-cli, which remains its client |
 | `airs tenant create` / `delete` | `scm tenant add` / `remove` |
@@ -299,7 +312,7 @@ prisma-airs-cli has an endpoint for each service, and `scm` one for each host. A
 
 - **Scopes** are found by name. `assign` gives a principal a role on one scope of the command's own tenant, by creating an access policy; for another resource there is `access-policies create`. `bind` and `unbind` take `--workspace-id`, or `--resource-type` with `--resource-id`. A workspace is bound by its UUID. The flag is not `--workspace`, which chooses the workspace a command runs in.
 - `unbind` fails if the scope has no such binding, so nobody takes a typo for access that is gone. A workspace UUID is compared without regard to case, and sent as the scope spells it, or in lower case if it is new there. If a scope has the same UUID in several spellings, `unbind` refuses and names `replace`, because it could only remove one.
-- **Lists** come in one answer. One with fewer items than its `count`, or without items at all, is an error.
+- **Lists** come in one answer. One with fewer items than its `count`, or without items at all, is an error. If `--limit` is reached, `list` shows that many and says that there may be more.
 - A blank value for a flag of an action, a filter or `verify` is a usage error, also with `--dry-run`.
 - The SDK sends only `name`, `description` and `resources` of a scope, and of each resource its type, ID and metadata. If a scope or a file has any other field, `create`, `update`, `replace`, `import`, `bind` and `unbind` stop before they send anything. `replace` with a file that leaves the field out goes on, and the field is lost knowingly. Each resource of a scope needs a type and an ID.
 - The name of a new **scope** or **custom role** has only letters, digits, `_`, `.` and `-`, and does not start with `.` or `-`. The SDK sends no other for a custom role. It would create such a scope, but then refuse to read, change or delete it.
@@ -316,6 +329,15 @@ prisma-airs-cli has an endpoint for each service, and `scm` one for each host. A
 - **Names:** `--name` and the search for an item ask the service for that exact name. The service's own `name` filter finds parts of names, so `scm` never uses it. A list with fewer workspaces than its total is an error.
 - **A change** sends the whole workspace without its scope, which only `create` can set. `replace` sends null for a description that the file leaves out. A new workspace cannot have null there, so `create` and `import` leave it out.
 - `scm` checks the longest name (128 characters), description (500) and scope name (64) itself, so that a dry run refuses a longer one too.
+
+### AI Gateway
+
+`scm airs gateway` has only `workspaces` so far. It calls `/ai_gw/v2` on the `apps` endpoint, and `/ai_gw/admin/v2` with `--all-in-tenant`.
+
+- **`workspaces` only shows them,** with `list` and `get`. Strata Cloud Manager manages them, and then the gateway refuses every change. It is the only place with the slug and with the gateway's settings for a workspace. `get` finds one by its name, UUID or slug.
+- **`--status active|archived`** is a filter of the service. Without it, the service lists only active ones, and the help says so. `get` finds a workspace by its name or slug only among the active ones, and its help and the error for an unknown workspace say that too.
+- **The list comes in one answer.** One that says that there are more, or that has fewer than its total, is an error, also with a `--limit` that is reached.
+- **Settings and defaults** can hold anything. A text in them is hidden if its name looks like that of a secret, as in section 3.
 
 ## 7. Requirements carried over
 

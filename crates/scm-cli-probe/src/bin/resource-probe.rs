@@ -9,7 +9,7 @@ use http::Method;
 use scm_cli::output::{Column, Output};
 use scm_cli::resource::{
     Area, ContainerKind, Field, FirstPage, Found, IdForm, Identity, More, Names, Need, Query,
-    Resource, Shows, WhenUnchanged,
+    Resource, Shows, WhenUnchanged, WorkspaceForm,
 };
 use scm_cli::tenant::Service;
 use scm_cli::{Error, Globals, Program, flags};
@@ -174,7 +174,7 @@ fn addresses() -> Resource<Client> {
     })
 }
 
-/// Has numbered pages, a filter by name, a version, an optional workspace, an API that takes only changes,
+/// Has numbered pages, a filter by name, a version, an optional workspace that the API wants as a UUID, an API that takes only changes,
 /// a list that leaves fields out, a note in the help of `create`, a warning before it is deleted, an action
 /// that says what it will do, and secrets that the API keeps when they are left out.
 fn apps() -> Resource<App> {
@@ -193,7 +193,7 @@ fn apps() -> Resource<App> {
             })
         },
     )
-    .workspace(Need::Optional, |app, workspace| {
+    .workspace(Need::Optional, WorkspaceForm::Uuid, |app, workspace| {
         Ok(App {
             workspace: Some(workspace),
             ..app
@@ -319,8 +319,9 @@ impl App {
     }
 }
 
-/// Has offsets, where each page says at which one the next page starts.
-fn reports() -> Resource<Client> {
+/// Has offsets, where each page says at which one the next page starts, and an optional workspace that the
+/// API wants as a slug.
+fn reports() -> Resource<(Client, Option<String>)> {
     Resource::new(
         Names {
             name: "reports",
@@ -329,9 +330,12 @@ fn reports() -> Resource<Client> {
         },
         Identity::name("/name"),
         Service::Apps,
-        Ok::<Client, _>,
+        |client| Ok((client, None)),
     )
-    .list_by_offset(3, async |client, query, offset| {
+    .workspace(Need::Optional, WorkspaceForm::Slug, |(client, _), slug| {
+        Ok((client, Some(slug)))
+    })
+    .list_by_offset(3, async |(client, workspace), query, offset| {
         #[derive(Deserialize)]
         struct Reports {
             data: Vec<Value>,
@@ -339,7 +343,8 @@ fn reports() -> Resource<Client> {
         }
         let request = RawRequest::read("/reports")
             .query(pair("offset", offset))
-            .query(pair("limit", query.size));
+            .query(pair("limit", query.size))
+            .query(workspace.map(|slug| ("workspace_slug".to_owned(), slug)));
         let page: Reports = client.send_json(request, None).await?;
         Ok((page.data, More::NextOffset(page.next_offset)))
     })

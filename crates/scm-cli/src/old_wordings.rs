@@ -126,6 +126,12 @@ const MCP_SERVICE: &str = "scm does not include the commands of the MCP service,
 
 const NO_DELETE: &str = "the service cannot delete a workspace";
 
+const MANAGED: &str =
+    "Strata Cloud Manager manages the workspaces, and the gateway refuses to change them";
+
+const MANAGED_FOR_EVER: &str =
+    "Strata Cloud Manager manages the workspaces, and nothing can delete one";
+
 const DROPPED: &[Dropped] = &[
     Dropped {
         old: &["mcp"],
@@ -166,6 +172,26 @@ const DROPPED: &[Dropped] = &[
         old: &["workspaces", "delete"],
         reason: NO_DELETE,
         instead: &[],
+    },
+    Dropped {
+        old: &["gateway", "workspaces", "create"],
+        reason: MANAGED,
+        instead: &["airs workspaces create"],
+    },
+    Dropped {
+        old: &["gateway", "workspaces", "update"],
+        reason: MANAGED,
+        instead: &["airs workspaces update"],
+    },
+    Dropped {
+        old: &["gateway", "workspaces", "archive"],
+        reason: MANAGED_FOR_EVER,
+        instead: &["airs workspaces"],
+    },
+    Dropped {
+        old: &["gateway", "workspaces", "delete"],
+        reason: MANAGED_FOR_EVER,
+        instead: &["airs workspaces"],
     },
     Dropped {
         old: &["tenancy"],

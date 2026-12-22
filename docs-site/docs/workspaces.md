@@ -1,11 +1,11 @@
 ---
 title: AIRS workspaces
-description: How to list, create and change Prisma AIRS workspaces with scm airs workspaces.
+description: How to list, create and change Prisma AIRS workspaces, and see their slugs and AI Gateway settings.
 ---
 
 # AIRS workspaces
 
-`scm airs workspaces` manages the workspaces of Prisma AIRS. It is the only area of `airs` that works yet. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
+`scm airs workspaces` manages the workspaces of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag. Of the rest of `airs`, only [`scm airs gateway workspaces`](#as-the-ai-gateway-has-them) works yet.
 
 ```sh
 scm airs workspaces list
@@ -41,3 +41,20 @@ The UUID is in the output of `create`. The status can be `pending` at first; `ge
 - If two people change a workspace at the same time, the last change wins.
 
 A name has at most 128 characters, a description 500, and the name of a scope 64.
+
+## As the AI Gateway has them
+
+The AI Gateway keeps settings of its own for each workspace, and gives it a slug, a short word that the other services do not know. `scm airs gateway workspaces` shows both:
+
+```sh
+scm airs gateway workspaces list
+scm airs gateway workspaces list --status archived
+scm airs gateway workspaces get web --output json
+```
+
+- It changes nothing, because Strata Cloud Manager manages the workspaces. Use `scm airs workspaces` for that.
+- A workspace is named by its name, its UUID or its slug.
+- `list` shows only active workspaces unless you give `--status archived`. `get` looks for a name or a slug among the active ones.
+- Both show what the service account may use. `--all-in-tenant` looks at the whole tenant, which needs more access.
+- The settings, defaults and limits are in the JSON output of `get`. A text whose name looks like that of a secret is `[redacted]`.
+- If the service does not send the whole list, the command fails instead of showing a part, whatever `--limit` is.

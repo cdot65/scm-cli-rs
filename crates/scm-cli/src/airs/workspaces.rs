@@ -13,7 +13,7 @@ use crate::tenant::Service;
 const LIMITS: &[(&str, usize)] = &[("name", 128), ("description", 500), ("scope_name", 64)];
 
 /// The service has no call that deletes one.
-pub(super) fn workspaces() -> Resource<WorkspaceServiceClient> {
+pub(crate) fn workspaces() -> Resource<WorkspaceServiceClient> {
     Resource::new(
         Names {
             name: "workspaces",

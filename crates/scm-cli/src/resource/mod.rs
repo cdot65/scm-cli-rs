@@ -45,6 +45,7 @@ mod import;
 mod item;
 mod page;
 mod run;
+mod workspace;
 
 use clap::{Arg, ArgMatches, Command};
 use scm_sdk::{Client, Result as SdkResult};
@@ -57,6 +58,7 @@ use api::{Api, Calls, Paging, Shape};
 pub use api::{FirstPage, Found, Key, More, Query, Rulebase};
 pub use describe::{
     Container, ContainerKind, Field, IdForm, Identity, Names, Need, Shows, WhenUnchanged,
+    WorkspaceForm,
 };
 
 pub(crate) use item::{is_plain, keep_texts};
@@ -84,9 +86,13 @@ struct Spec {
     containers: &'static [ContainerKind],
     /// The flags besides the containers that say where a command acts.
     scopes: Vec<Arg>,
+    /// What the calls take for `--workspace`, if it is one of them.
+    workspace: Option<WorkspaceForm>,
     version: Option<&'static str>,
     /// What the help of `create` says at its end.
     create_note: Option<&'static str>,
+    /// Which items a name or a slug finds, if not all of them.
+    finds_only: Option<&'static str>,
     actions: Vec<(Command, Shows)>,
     /// The flags of `list` that the API filters by.
     filters: Vec<Arg>,
@@ -97,6 +103,17 @@ struct Spec {
     prepare: Option<Prepare>,
     /// What an action will do, by its name.
     plans: Vec<(&'static str, Plan)>,
+}
+
+impl Spec {
+    /// The limit of [`Resource::finds_only`] in a sentence.
+    fn finding_limit(&self) -> Option<String> {
+        let by = match self.identity?.slug {
+            Some(_) => "a name or a slug",
+            None => "a name",
+        };
+        Some(format!("{by} finds only {}", self.finds_only?))
+    }
 }
 
 /// Finishes the body of a request, or refuses it.
@@ -151,7 +168,9 @@ impl<C: 'static> Resource<C> {
     }
 
     /// The same for an API that also says how many items there are. The call returns that beside the
-    /// items, as a [`More`] or an `Option<u64>`, and a list with fewer items is an error.
+    /// items, as a [`More`] or an `Option<u64>`, and a list with fewer items is an error. So is
+    /// [`More::Yes`], whatever the limit is, for an API that says that there are more but not how to get
+    /// them.
     #[must_use]
     pub fn list_with_total<T: Serialize + DeserializeOwned, M: Into<More>>(
         mut self,
@@ -237,6 +256,14 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// Which items the list call returns when it leaves some out, such as `active ones`. A name or a slug
+    /// finds no others, so help and the error for an unknown item say it.
+    #[must_use]
+    pub fn finds_only(mut self, which: &'static str) -> Self {
+        self.spec.finds_only = Some(which);
+        self
+    }
+
     /// `list` returns less of each item than `get`, so `export` reads every item by itself.
     #[must_use]
     pub fn list_leaves_out_fields(mut self) -> Self {
@@ -303,8 +330,10 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 shown_once: Vec::new(),
                 containers: &[],
                 scopes: Vec::new(),
+                workspace: None,
                 version: None,
                 create_note: None,
+                finds_only: None,
                 actions: Vec::new(),
                 filters: Vec::new(),
                 short_list: false,
@@ -368,14 +397,27 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
-    /// Adds `--workspace` to every command. `select` makes the client act in that workspace.
+    /// Adds `--workspace` to every command. The user types a name, a UUID or a slug, and `scm` looks up
+    /// the `form` that the calls take, once and before any other request. `select` gets it, and makes the
+    /// client act in that workspace.
     #[must_use]
     pub fn workspace(
-        self,
+        mut self,
         need: Need,
+        form: WorkspaceForm,
         select: impl Fn(C, String) -> SdkResult<C> + 'static,
     ) -> Self {
+        self.spec.workspace = Some(form);
         self.scope("workspace", flags::workspace(), need, select)
+    }
+
+    /// Adds the switch `--all-in-tenant` to every command. `select` makes the client see what is in the
+    /// whole tenant, and not only what the service account may use.
+    #[must_use]
+    pub fn all_in_tenant(self, select: impl Fn(C) -> SdkResult<C> + 'static) -> Self {
+        let select = move |client, _| select(client);
+        let flag = flags::all_in_tenant();
+        self.scope("all-in-tenant", flag, Need::Optional, select)
     }
 
     /// Adds `--region` to every command. `select` makes the client act in that region.

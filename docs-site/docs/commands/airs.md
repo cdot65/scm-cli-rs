@@ -13,7 +13,7 @@ Usage: scm airs [OPTIONS] <COMMAND>
 
 Commands:
   runtime         Runtime security (not available yet)
-  gateway         AI Gateway (not available yet)
+  gateway         AI Gateway
   redteam         AI Red Teaming (not available yet)
   model-security  AI model security (not available yet)
   supplychain     Agent and skill supply chain (not available yet)
@@ -33,7 +33,82 @@ Not available yet.
 
 ## `scm airs gateway`
 
-Not available yet.
+```text
+AI Gateway
+
+Usage: scm airs gateway [OPTIONS] <COMMAND>
+
+Commands:
+  workspaces  Workspaces
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway workspaces`
+
+```text
+Workspaces
+
+Usage: scm airs gateway workspaces [OPTIONS] <COMMAND>
+
+Commands:
+  list  List workspaces [alias: ls]
+  get   Show one workspace
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway workspaces list`
+
+```text
+List workspaces
+
+Usage: scm airs gateway workspaces list [OPTIONS]
+
+Options:
+      --all-in-tenant    Look at the whole tenant, which needs more access, and not only at what this service account may use
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --status <STATUS>  Show only workspaces with this status; without it, only active ones [possible values: active, archived]
+      --name <NAME>      Show only items with exactly this name
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --tenant <NAME>    Use this registered tenant for this command
+      --all              Show every item, however many there are
+  -h, --help             Print help
+```
+
+## `scm airs gateway workspaces get`
+
+```text
+Show one workspace
+
+Usage: scm airs gateway workspaces get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --all-in-tenant    Look at the whole tenant, which needs more access, and not only at what this service account may use
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The item can also be given by its slug. Note that a name or a slug finds only active workspaces, and without `--all-in-tenant` only those that the service account may use.
+```
 
 ## `scm airs redteam`
 

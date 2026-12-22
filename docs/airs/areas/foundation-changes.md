@@ -11,7 +11,7 @@ Path shorthand: `sdk:` = `scm-sdk-rs/crates/scm-sdk/src/`, `scm:` = `scm-cli-rs/
 - **The MCP service is not a Palo Alto Networks API and the SDK does not cover it.** Its 27 commands are left out (D1 in the PRD).
 - **Two sets of credentials are missing** from registered tenants: for the scanner and for AI Gateway inference. Neither uses OAuth.
 - **`connection.rs` can only make OAuth clients.** That is enough for every AIRS management API, but not for scanning or inference.
-- **The shared resource implementation already has `--workspace`, `--region`, offsets, page numbers and cursors, and the service's own `next_offset` (#37).** Hand-written commands inside an area came with #36. The main gaps are workspace names and paged lists that belong to one item.
+- **The shared resource implementation already has `--workspace`, `--region`, offsets, page numbers and cursors, and the service's own `next_offset` (#37).** Hand-written commands inside an area came with #36. Workspace names came with #39. The main gap is paged lists that belong to one item.
 - **Two defects to fix early:**
   1. Done in #35: an old tenant file with an `[mcp]` table blocked the whole migration (section 5).
   2. Done in #37: the `customer-apps` sketch treated `next_offset: 0` as "more follows". The old CLI found that 0 means the end (section 5).
@@ -219,10 +219,8 @@ No AIRS client needs `--region`.
 
 ### Gaps
 
-1. **A workspace by name.**
-   - The typed text goes to the SDK as it is. The closure is synchronous and cannot look anything up.
+1. **A workspace by name.** Done in #39, in `resource/workspace.rs`.
    - Management sends a header with an opaque ID of up to 256 bytes (`sdk:airs/management/mod.rs:102-124`). Red Team sends the same header only when a workspace is chosen (`sdk:airs/red_team/common.rs:45-50`). The gateway sends a query value that must be a UUID, on some routes only (`sdk:airs/gateway/common.rs:20-28`, `:49-119`). Model Security and AgentGuard have no workspace.
-   - A lookup needs the `sase` host, but a resource has one host. A bad value gives an SDK validation error that does not name the flag, and `create --dry-run` does not notice it.
 2. **The service's own next offset.** Done in #37: `More::NextOffset`. The list goes on where the service says, 0 and absence both end it, and an offset that does not advance is an error.
 3. **Hand-written commands and placeholders in an `Area`**. Done in #36: `.hand_written` of an `Area` or a `Resource`, and `Area::placeholder`. The domain never matches such a command itself.
 4. **Paged lists that belong to one item**, such as the results of a scan. An action has no `--limit`, `--all` or filters.

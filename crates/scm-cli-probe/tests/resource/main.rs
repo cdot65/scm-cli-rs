@@ -8,6 +8,7 @@ mod items;
 mod lists;
 mod once;
 mod secrets;
+mod workspaces;
 
 use std::fs;
 use std::path::PathBuf;

@@ -148,16 +148,17 @@ fn only_list_has_the_filters_of_an_api_and_none_is_empty() {
 fn numbered_pages_keep_their_size() {
     let world = World::new(1);
     let app = |number: u32| json!({"app_id": number, "title": format!("t{number}")});
+    let workspace = uuid(1);
     for (number, items) in [(1, vec![app(1), app(2)]), (2, vec![app(3), app(4)])] {
         let request = Expect::get("/apps")
             .query("page", number.to_string())
             .query("size", "2")
-            .header("x-workspace", "ws-1");
+            .header("x-workspace", &*workspace);
         world.expect(request, 200, json!({"data": items}));
     }
     let run = world.run(&args(
-        "airs apps list --workspace ws-1 --limit 3 --output json",
-        &[],
+        "airs apps list --limit 3 --output json --workspace",
+        &[&workspace],
     ));
     assert_eq!(data(&run).as_array().unwrap().len(), 3);
     world.done();

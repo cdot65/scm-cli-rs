@@ -7,7 +7,7 @@ description: The one grammar of every scm command.
 
 :::note[Mostly planned]
 
-Only [`scm iam`](iam.md), [`scm airs workspaces`](workspaces.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
+Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
 
 :::
 
@@ -40,12 +40,17 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 | `--all` | Return everything |
 | `--to-file <path>` | Export to this file instead of standard output |
 | `--secret-output <path>` | Write a secret that the service makes and shows only once to this new file; commands that get one require it |
-| `--workspace`, `--folder`, `--snippet`, `--device`, `--region` | Choose the scope |
+| `--workspace`, `--folder`, `--snippet`, `--device`, `--region` | Choose the scope. `--workspace` takes a [name, a UUID or a slug](#workspaces) |
+| `--all-in-tenant` | Look at the whole tenant, not only at what the service account may use |
 | `--rulebase pre` or `post` | Choose the rulebase; every command for rules needs it |
 | `--output pretty`, `table` or `json` | Choose the output format |
 | `--tenant <name>` | Choose the registered tenant |
 | `--quiet` | Print only data and errors |
 | `--debug` | Write a [debug trace](#debug-traces) |
+
+## Workspaces
+
+No command that works yet has `--workspace`. It will take the name of a workspace, its UUID or its slug, and `scm` looks up the one that the service wants. If a word fits more than one workspace, the command fails and lists them with their UUIDs. A UUID is always exact, and often needs no lookup.
 
 ## Files
 

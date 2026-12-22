@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use clap::{Arg, Command};
 use scm_cli::resource::{
     Area, ContainerKind, Field, IdForm, Identity, More, Names, Need, Query, Resource, Rulebase,
-    Shows,
+    Shows, WorkspaceForm,
 };
 use scm_cli::tenant::Service;
 use scm_cli::{Error, Program};
@@ -172,7 +172,7 @@ fn security_rules() -> Resource<(SecurityRuleClient, SdkRulebase)> {
 }
 
 /// Read by name, listed with a next offset instead of a total, in a workspace. Its update takes the
-/// ID that is in the item, not the name.
+/// ID that is in the item, not the name. Whether the service takes the UUID of a workspace is not known.
 fn customer_apps() -> Resource<CustomerAppsClient> {
     Resource::new(
         Names {
@@ -184,7 +184,9 @@ fn customer_apps() -> Resource<CustomerAppsClient> {
         Service::Apps,
         |client| Ok(ManagementClient::new(client)?.customer_apps()),
     )
-    .workspace(Need::Optional, |client, id| client.with_workspace(&id))
+    .workspace(Need::Optional, WorkspaceForm::Uuid, |client, id| {
+        client.with_workspace(&id)
+    })
     .fields([
         Field::text("model-name", "The model that it uses").in_list(),
         Field::text("cloud-provider", "Where it runs").in_list(),

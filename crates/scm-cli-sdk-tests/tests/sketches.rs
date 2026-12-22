@@ -180,13 +180,14 @@ fn customer_apps_are_listed_in_a_workspace() {
         json!({"customer_apps": [app("b")], "next_offset": 0}),
         json!({"customer_apps": [app("b")]}),
     ] {
-        let words = "airs customer-apps list --workspace ws-1 --all";
+        let words =
+            "airs customer-apps list --all --workspace 00000000-0000-4000-8000-000000000001";
         let shown = run_as(&words.split(' ').collect::<Vec<_>>(), |tsg_id| {
             let page = |offset: &str| {
                 Expect::get(format!("/v1/mgmt/customerapp/tsg/{tsg_id}"))
                     .query("offset", offset)
                     .query("limit", "100")
-                    .header("x-workspace-id", "ws-1")
+                    .header("x-workspace-id", "00000000-0000-4000-8000-000000000001")
             };
             let first = json!({"customer_apps": [app("a")], "next_offset": 1});
             vec![(page("0"), first), (page("1"), last)]

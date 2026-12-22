@@ -1,5 +1,7 @@
 //! Runs the verbs of a resource.
 
+use std::cell::OnceCell;
+use std::collections::HashMap;
 use std::path::PathBuf;
 
 use clap::ArgMatches;
@@ -10,7 +12,7 @@ use super::api::{Api, Failure, Found, Link, Paging, Shape};
 use super::describe::{Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, spell};
 use super::item::{PLAIN, is_plain};
 use super::page::{self, Listed, Want};
-use super::{Spec, command, file, guess, import, item};
+use super::{Spec, command, file, guess, import, item, workspace};
 use crate::cli::Globals;
 use crate::connection::Connection;
 use crate::error::Error;
@@ -43,6 +45,7 @@ pub(super) fn run(
         output: Output::new(&globals),
         tenant: Tenant::for_command(program, &globals),
         globals,
+        workspace: OnceCell::new(),
     };
     match verb {
         "list" => call.list(),
@@ -67,9 +70,28 @@ pub(super) struct Call<'a> {
     /// Read once and first: somebody may select another tenant while a question is open or a file is
     /// read. An error counts only when the tenant is needed.
     tenant: Result<Tenant, Error>,
+    /// What the calls take for `--workspace`, after it was looked up.
+    workspace: OnceCell<String>,
 }
 
-impl Call<'_> {
+impl<'a> Call<'a> {
+    /// The same run, for finding an item of another resource. Only what was typed for this one is in the
+    /// matches.
+    pub(super) fn of<'b>(&self, spec: &'b Spec, api: &'b dyn Api) -> Call<'b>
+    where
+        'a: 'b,
+    {
+        Call {
+            spec,
+            api,
+            matches: self.matches,
+            output: Output::new(&self.globals),
+            tenant: self.tenant.clone(),
+            globals: self.globals.clone(),
+            workspace: OnceCell::new(),
+        }
+    }
+
     fn list(&self) -> Result<(), Error> {
         for filter in &self.spec.filters {
             let id = filter.get_id().as_str();
@@ -164,6 +186,10 @@ impl Call<'_> {
         if self.dry_run() {
             // A command that would fail for want of a tenant should say so now.
             self.tenant()?;
+            if self.text("workspace").is_some() {
+                // The same for a workspace that is not there.
+                self.online(async |_| Ok(()))?;
+            }
             self.output
                 .status(&format!("dry run: would create {what}; nothing changed"));
             return self.show(&body);
@@ -594,7 +620,7 @@ impl Call<'_> {
         self.tenant.as_ref().map_err(Clone::clone)
     }
 
-    /// Runs `work` with a client for the tenant.
+    /// Runs `work` with a client for the tenant, in the workspace that was typed.
     pub(super) fn online<T>(
         &self,
         work: impl AsyncFnOnce(&Link) -> Result<T, Error>,
@@ -602,22 +628,37 @@ impl Call<'_> {
         let tenant = self.tenant()?;
         let mut result = None;
         runtime::block_on(|session| async {
-            let link = self.link(tenant, session)?;
+            let link = self.link(tenant, session).await?;
             result = Some(work(&link).await?);
             Ok(())
         })?;
         result.ok_or_else(|| Error::Operational("the command did not finish".into()))
     }
 
-    fn link(&self, tenant: &Tenant, session: Session) -> Result<Link, Error> {
+    async fn link(&self, tenant: &Tenant, session: Session) -> Result<Link, Error> {
+        let connection = Connection::new(tenant, session)?;
+        let mut scopes = HashMap::new();
+        for flag in &self.spec.scopes {
+            let id = flag.get_id().as_str();
+            let typed = self.text(id).map(str::to_owned);
+            let is_on = matches!(self.matches.try_get_one::<bool>(id), Ok(Some(true)));
+            if let Some(value) = typed.or_else(|| is_on.then(String::new)) {
+                scopes.insert(id.to_owned(), value);
+            }
+        }
+        if let (Some(form), Some(typed)) = (self.spec.workspace, self.text("workspace")) {
+            let known = match self.workspace.get() {
+                Some(known) => known.clone(),
+                None => {
+                    let found = workspace::find(self, &connection, typed, form).await?;
+                    self.workspace.get_or_init(|| found).clone()
+                }
+            };
+            scopes.insert("workspace".into(), known);
+        }
         Ok(Link {
-            client: Connection::new(tenant, session)?.client(self.spec.service)?,
-            scopes: (self.spec.scopes.iter())
-                .filter_map(|flag| {
-                    let id = flag.get_id().as_str();
-                    Some((id.to_owned(), self.text(id)?.to_owned()))
-                })
-                .collect(),
+            client: connection.client(self.spec.service)?,
+            scopes,
         })
     }
 
@@ -712,11 +753,11 @@ impl Call<'_> {
             let list_has_id = !direct && form.fits(typed);
             let fits = |item: &Value| {
                 item::text(item, identity.key).as_deref() == Some(typed)
-                    || self.name_of(item).as_deref() == Some(typed)
+                    || self.is_called(item, typed)
             };
             let want = Want {
-                // A list of one name would not have the item with that ID.
-                name: (!list_has_id).then(|| typed.to_owned()),
+                // A list of one name would not have the item with that ID or slug.
+                name: (!list_has_id && identity.slug.is_none()).then(|| typed.to_owned()),
                 filter: Some(&fits),
                 ..Want::all(container.clone())
             };
@@ -743,17 +784,7 @@ impl Call<'_> {
                 })?;
                 Ok(Found { id, item, is_whole })
             }
-            count => {
-                let listed = items.iter().take(MOST_MATCHES);
-                let mut labels: Vec<String> = listed.map(|item| self.label(item)).collect();
-                if count > MOST_MATCHES {
-                    labels.push(format!("{} more", count - MOST_MATCHES));
-                }
-                Err(Error::Operational(format!(
-                    "{count} items match, so give an ID that only one of them has: {}",
-                    labels.join("; ")
-                )))
-            }
+            _ => Err(several(items.iter().map(|item| self.label(item)))),
         }
     }
 
@@ -763,6 +794,7 @@ impl Call<'_> {
             Some(Identity { form: None, .. }) => "name",
             Some(Identity { name: None, .. }) => "ID",
             _ if self.container().is_none() && !self.spec.containers.is_empty() => "ID",
+            Some(Identity { slug: Some(_), .. }) => "name, ID or slug",
             _ => "name or ID",
         };
         Error::Operational(if elsewhere {
@@ -771,7 +803,12 @@ impl Call<'_> {
                  container, so name that one to act on it"
             )
         } else {
-            format!("there is no {one} with that {by}")
+            let limit = self.spec.finding_limit();
+            let limit = limit.map(|limit| format!("; {limit}"));
+            format!(
+                "there is no {one} with that {by}{}",
+                limit.unwrap_or_default()
+            )
         })
     }
 
@@ -1441,6 +1478,13 @@ impl Call<'_> {
         item::text(item, identity.name_pointer()?)
     }
 
+    /// Whether `word` is the name of the item, or its slug if it has one.
+    pub(super) fn is_called(&self, item: &Value, word: &str) -> bool {
+        let slug = self.spec.identity.and_then(|identity| identity.slug);
+        self.name_of(item).as_deref() == Some(word)
+            || slug.is_some_and(|slug| item::text(item, slug).as_deref() == Some(word))
+    }
+
     pub(super) fn id_of(&self, item: &Value) -> Option<String> {
         item::text(item, self.spec.identity?.key)
     }
@@ -1477,6 +1521,19 @@ impl Call<'_> {
             _ => format!("{count} {}", self.spec.names.about.to_lowercase()),
         }
     }
+}
+
+/// The error for a word that is right for more than one item, which `labels` name.
+pub(super) fn several(labels: impl ExactSizeIterator<Item = String>) -> Error {
+    let count = labels.len();
+    let mut labels: Vec<String> = labels.take(MOST_MATCHES).collect();
+    if count > MOST_MATCHES {
+        labels.push(format!("{} more", count - MOST_MATCHES));
+    }
+    Error::Operational(format!(
+        "{count} items match, so give an ID that only one of them has: {}",
+        labels.join("; ")
+    ))
 }
 
 const CHANGED: &str = "somebody else changed the item in the meantime; look at it again first";

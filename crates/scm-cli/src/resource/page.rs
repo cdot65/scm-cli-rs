@@ -60,7 +60,8 @@ pub(super) struct Listed {
 /// a page move to the next. A page with nothing new on it is an error, because the API is not going
 /// on. So is a next offset that does not advance, a list that ends with fewer different items than the
 /// total it gave, and one whose total becomes smaller during the walk, because then items move to pages
-/// that were read already: never take a part for the whole.
+/// that were read already: never take a part for the whole. A list in one answer that says that there are
+/// more items is an error too, whatever the limit is, because nothing can ask for them.
 pub(super) async fn read(
     api: &dyn Api,
     link: &Link,
@@ -128,6 +129,11 @@ pub(super) async fn read(
                 ));
             }
             least_total = total;
+        }
+        if matches!(paging, Paging::Whole) && matches!(page.next, Next::More(More::Yes)) {
+            return Err(Error::Operational(
+                "the service has more items than it sent, and does not say how to get them".into(),
+            ));
         }
         let received = page.items.len() as u64;
         let mut fresh = 0;
