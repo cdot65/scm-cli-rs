@@ -69,11 +69,12 @@ pub use describe::{
     WorkspaceForm,
 };
 
-pub(crate) use file::NewFile;
+pub(crate) use file::{NewFile, read as read_input};
 pub(crate) use item::{is_plain, keep_texts};
 pub(crate) use run::hide_suspects;
 
 use crate::cli::{is_available, not_available, not_available_yet, placeholder};
+use crate::connection::Connection;
 use crate::error::Error;
 use crate::flags;
 use crate::shortcut::Program;
@@ -362,6 +363,18 @@ impl<C: 'static> Resource<C> {
             identity.only_by_id();
         }
         run::on_items(program, &self.spec, &self.calls, matches, Some(id), work)
+    }
+
+    /// The one item that `typed` names, by its name or ID, for a hand-written command that has a connection of
+    /// its own because it needs items of several resources, or another client too.
+    pub(crate) async fn find(
+        &self,
+        program: Program,
+        matches: &ArgMatches,
+        connection: &Connection,
+        typed: &str,
+    ) -> Result<Value, Error> {
+        run::find(program, &self.spec, &self.calls, matches, connection, typed).await
     }
 
     /// The type of `B` is the SDK's own type for the request.

@@ -25,12 +25,12 @@ pub fn item() -> Arg {
         .help("Name or ID of the item")
 }
 
-/// The input definition.
+/// The input, such as a definition.
 #[must_use]
 pub fn file() -> Arg {
     value("file", "PATH")
         .value_parser(value_parser!(PathBuf))
-        .help("Read the definition from this file, or from standard input with `-`")
+        .help("Read the input from this file, or from standard input with `-`")
 }
 
 /// Filters a list by exact name.

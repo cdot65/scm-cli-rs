@@ -20,14 +20,14 @@ const PROMPT: &str = "Which lichen grows on the north wall?";
 const ANSWER: &str = "Mostly the orange kind.";
 const MASKED: &str = "Which lichen grows on the XXXXX wall?";
 
-const KEY: &str = "made-up-scan-key";
-const TOKEN: &str = "made-up-scan-token";
+pub(super) const KEY: &str = "made-up-scan-key";
+pub(super) const TOKEN: &str = "made-up-scan-token";
 const INFERENCE: &str = "made-up-infer-key";
 
 const SCAN_ID: &str = "3f0c8a52-6d1e-4b7f-9a20-5e8d7c6b1a04";
 const PROFILE_ID: &str = "b81d6e3a-0c4f-4f52-8d97-2a1f3e5c7b60";
 
-const BOTH: &str = "scanner.api_key = \"made-up-scan-key\"\nscanner.api_token = \"made-up-scan-token\"\n\
+pub(super) const BOTH: &str = "scanner.api_key = \"made-up-scan-key\"\nscanner.api_token = \"made-up-scan-token\"\n\
                     inference.api_key = \"made-up-infer-key\"\n";
 const ONLY_KEY: &str =
     "scanner.api_key = \"made-up-scan-key\"\ninference.api_key = \"made-up-infer-key\"\n";
@@ -35,15 +35,15 @@ const ONLY_TOKEN: &str =
     "scanner.api_token = \"made-up-scan-token\"\ninference.api_key = \"made-up-infer-key\"\n";
 
 /// Two servers: the scanner, and one that stands for every other host of the tenant.
-struct Hosts {
-    sandbox: Sandbox,
-    scanner: Fixture,
-    others: Fixture,
-    tenant: TestTenant,
+pub(super) struct Hosts {
+    pub(super) sandbox: Sandbox,
+    pub(super) scanner: Fixture,
+    pub(super) others: Fixture,
+    pub(super) tenant: TestTenant,
 }
 
 impl Hosts {
-    fn new(credentials: &str) -> Result<Self, HarnessError> {
+    pub(super) fn new(credentials: &str) -> Result<Self, HarnessError> {
         let (scanner, others) = (Fixture::start()?, Fixture::start()?);
         let tenant = others.tenant();
         let hosts = Self {
@@ -61,7 +61,12 @@ impl Hosts {
         Ok(hosts)
     }
 
-    fn register(&self, credentials: &str, token: &str, scanner: &str) -> Result<(), HarnessError> {
+    pub(super) fn register(
+        &self,
+        credentials: &str,
+        token: &str,
+        scanner: &str,
+    ) -> Result<(), HarnessError> {
         let (tenant, others) = (&self.tenant, self.others.url());
         let file = format!(
             "name = \"lab\"\ntsg_id = \"{}\"\nclient_id = \"{}\"\nclient_secret = \"{}\"\n{credentials}\
@@ -84,14 +89,14 @@ impl Hosts {
 
     /// Runs it, and looks for what must be nowhere.
     #[track_caller]
-    fn run(&self, runner: Runner<'_>) -> Run {
+    pub(super) fn run(&self, runner: Runner<'_>) -> Run {
         let run = done(runner.run());
         self.keeps_private(&run);
         run
     }
 
     #[track_caller]
-    fn keeps_private(&self, run: &Run) {
+    pub(super) fn keeps_private(&self, run: &Run) {
         let mut shown = vec![
             run.stdout_text().into_owned(),
             run.stderr_text().into_owned(),
@@ -124,7 +129,7 @@ impl Hosts {
 
     /// Ends the test: each server got what was expected and nothing else.
     #[track_caller]
-    fn done(self) {
+    pub(super) fn done(self) {
         done(self.scanner.verify());
         done(self.others.verify());
     }

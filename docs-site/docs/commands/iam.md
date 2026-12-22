@@ -156,7 +156,7 @@ Create one custom role
 Usage: scm iam custom-roles create [OPTIONS]
 
 Options:
-      --file <PATH>         Read the definition from this file, or from standard input with `-`
+      --file <PATH>         Read the input from this file, or from standard input with `-`
       --dry-run             Show what would change without changing anything
       --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
       --name <NAME>         Give the item this name
@@ -202,7 +202,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --file <PATH>      Read the definition from this file, or from standard input with `-`
+      --file <PATH>      Read the input from this file, or from standard input with `-`
       --dry-run          Show what would change without changing anything
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
@@ -261,7 +261,7 @@ Create and update custom roles from a file
 Usage: scm iam custom-roles import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the definition from this file, or from standard input with `-`
+      --file <PATH>      Read the input from this file, or from standard input with `-`
       --dry-run          Show what would change without changing anything
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
@@ -412,7 +412,7 @@ Create one user
 Usage: scm iam users create [OPTIONS]
 
 Options:
-      --file <PATH>       Read the definition from this file, or from standard input with `-`
+      --file <PATH>       Read the input from this file, or from standard input with `-`
       --dry-run           Show what would change without changing anything
       --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
       --email <TEXT>      The email address
@@ -510,7 +510,7 @@ Create one service account
 Usage: scm iam service-accounts create [OPTIONS]
 
 Options:
-      --file <PATH>           Read the definition from this file, or from standard input with `-`
+      --file <PATH>           Read the input from this file, or from standard input with `-`
       --dry-run               Show what would change without changing anything
       --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
       --name <NAME>           Give the item this name
@@ -615,7 +615,7 @@ Update service accounts from a file; new ones need `create`
 Usage: scm iam service-accounts import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the definition from this file, or from standard input with `-`
+      --file <PATH>      Read the input from this file, or from standard input with `-`
       --dry-run          Show what would change without changing anything
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
@@ -691,7 +691,7 @@ Create one access policy
 Usage: scm iam access-policies create [OPTIONS]
 
 Options:
-      --file <PATH>       Read the definition from this file, or from standard input with `-`
+      --file <PATH>       Read the input from this file, or from standard input with `-`
       --dry-run           Show what would change without changing anything
       --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
       --principal <TEXT>  The email address of a user or the client ID of a service account
@@ -796,7 +796,7 @@ Create one scope
 Usage: scm iam scopes create [OPTIONS]
 
 Options:
-      --file <PATH>         Read the definition from this file, or from standard input with `-`
+      --file <PATH>         Read the input from this file, or from standard input with `-`
       --dry-run             Show what would change without changing anything
       --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
       --name <NAME>         Give the item this name
@@ -838,7 +838,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --file <PATH>      Read the definition from this file, or from standard input with `-`
+      --file <PATH>      Read the input from this file, or from standard input with `-`
       --dry-run          Show what would change without changing anything
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
@@ -963,7 +963,7 @@ Create and update scopes from a file
 Usage: scm iam scopes import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the definition from this file, or from standard input with `-`
+      --file <PATH>      Read the input from this file, or from standard input with `-`
       --dry-run          Show what would change without changing anything
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages

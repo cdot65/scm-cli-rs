@@ -36,7 +36,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
 - **The item** is the first argument and may be a name or an ID. A name that matches more than one item fails with exit 1 and lists the matches. A singleton, a resource that always has exactly one item, takes no item: `get` and `update` act on the one there is. Only registered tenants have a selected item, so `scm tenant get` and `path` may leave the item out.
 - **Verbs:** `list`, `get`, `create`, `update` (only the fields given), `replace` (a whole definition from `--file`), `delete`, `export`, `import`. Things on this machine use `add` and `remove`. Actions such as `scan`, `commit`, `wait` and, for registered tenants, `use` and `path` are verbs in the same position.
 - **Common flags** are defined once and mean the same everywhere:
-  - `--file <path|->` for any input definition (`-` reads standard input).
+  - `--file <path|->` for any input, such as a definition (`-` reads standard input).
   - `--name` filters a list by exact name; `--search` by partial match. On `create` and `update`, `--name` is the name that the item gets.
   - `--limit N` is a total (default 100); `--all` fetches everything; `--offset` or `--cursor` only where the API offers them.
   - `--days N` is how far back a command looks, for an API that takes such a window. Each API takes other numbers. Help says which, and the default of the command, and any other number is a usage error that lists them too.
@@ -191,6 +191,8 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs runtime profiles cleanup` | `scm airs runtime profiles prune` |
 | `airs runtime profiles list --all-versions`, `get --all-versions` or `--revision` | `scm airs runtime profiles revisions <item>` |
 | `airs runtime sessions scan-content` | `scm airs runtime sessions content` |
+| `airs runtime topics eval --prompts <path> --topic <name>` | `scm airs runtime topics eval <item> --file <path>` |
+| `airs runtime topics sample` | None: the help of `scm airs runtime topics eval` has an example |
 | `airs runtime scan --response <text>` | `scm airs runtime scan --response-file <path>` |
 | `airs runtime scan --scanner` / `--record-history` | None: a registered tenant has one scanner, and `scm` does not include the MCP service |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
@@ -308,7 +310,7 @@ The endpoints are what an SDK client needs, one for each host. Each service adds
 - Writers wait for the lock for up to 10 seconds. It is never held during a prompt. Reading takes no lock and creates nothing, so it works on a read-only disk.
 - `add` writes the tenant before the selection, and `remove` clears the selection before the tenant. A crash in between leaves a registered tenant that is not selected, never a selection that a later tenant of the same name would take over.
 
-The **optional credentials** are for two services that do not accept the OAuth client ([ADR 0007](adr/0007-a-registered-tenant-can-hold-more-credentials.md)). `scm airs runtime scan` uses those of the scanner. No command uses the inference key or its endpoint yet.
+The **optional credentials** are for two services that do not accept the OAuth client ([ADR 0007](adr/0007-a-registered-tenant-can-hold-more-credentials.md)). `scm airs runtime scan` and `topics eval` use those of the scanner. No command uses the inference key or its endpoint yet.
 
 - Each of these five settings that is not set is a comment with a placeholder. Without its `#`, such a line sets what it names and nothing else, whatever else the file has. So `scm` writes the credentials with their full names above `[endpoints]`, and always writes the `[endpoints]` line. A file may also have them in tables, `[scanner]` and `[inference]`.
 - A value that starts with `<` is refused as a placeholder, and so is a credential that ends with `>`. The error names the setting. If a credential only has its brackets left on, what is between them is hidden too, unless it is only a part of such a name, as in `<api_key>`.
@@ -405,7 +407,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### Runtime security
 
-`scm airs runtime` has only `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions` and the action `scan` so far. All but `scan` call the management API, `/aisec` on the `apps` endpoint.
+`scm airs runtime` has only `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions` and the action `scan` so far. All but `scan` call the management API, `/aisec` on the `apps` endpoint. `topics eval` calls both services.
 
 - **Workspaces:** the service has security profiles, topics, API keys, customer apps and exception patterns in a workspace, and takes its ID in the header `x-workspace-id`. Nobody knows yet whether that is the UUID, the slug or both, so there is no `--workspace`, and every request about them names `workspace_default`. Deployment profiles, applications and sessions belong to the tenant, and their requests name no workspace.
 - **`profiles` are the security profiles.** They have `list`, `get`, `create`, `update`, `delete`, `export` and `import`, and `revisions` and `prune` for old revisions. Every change makes a new revision with an ID of its own, and the older ones stay. Every other command shows only the latest of each.
@@ -470,6 +472,32 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **What was scanned is private.** The answer can have it with marks over what was found (`prompt_masked_data`, `response_masked_data`). `scm` shows `[hidden]` in its place, and in fields that are named after such a text, and says so in a status message. No flag shows it.
 - HTTP 401 and 403 both mean here that the scanner did not accept its key or token. The published API answers with 403 to an unknown key.
 
+#### How well a topic works
+
+`scm airs runtime topics eval <item> --profile <name or ID> --file <path>` scans each prompt of a file and compares what the topic did with what the file expects. It needs both the OAuth client, to look at the topic and the profile, and a credential of the scanner. A tenant without the second is an error before any request; the first is a required setting of every registered tenant.
+
+- **The file** is CSV (RFC 4180) in UTF-8, of at most 64 MiB. Its first line is `prompt,expected`, and what is expected is `block` or `allow`. `scm` checks all of it before the first request, and an error names the row and the line, never the text. It reads the file itself and strictly: common readers accept a quote that is not closed, and then make one row of several.
+- **The numbers are about this topic,** not about the verdict of the profile. The answer of the scanner has a verdict (`action`), says whether it comes from the topics (`topic_violation`), and may name the topics that it blocked. The rule for a clear verdict is that of [`scan`](#scans).
+
+| The answer | This topic |
+|---|---|
+| The profile allows the prompt | Did not block it |
+| It blocks it, and the topics are not the reason | Did not block it. The report counts these prompts as blocked by another check |
+| It blocks it because of topics, and names this one, or names none and the profile has no other | Blocked it |
+| It blocks it because of topics, and names only others that the profile has | Did not block it |
+| It blocks it because of topics, and does not say which, or does not say whether it was a topic | Unclear |
+| The answer contradicts itself, or the verdict is not clear | Unclear |
+
+- **Right and wrong:** a positive is a prompt that the topic blocked. A prompt that is expected to be blocked, and that only another check blocked, is a miss of this topic. Otherwise its recall would look better than it is.
+- **A topic that the profile allows** blocks what is not about it, as far as is known. So `block` and `allow` mean the same as for any other topic: what the scanner should do. It must be the only topic for prompts in the profile, because with others nothing says which one a prompt was allowed for. Any other profile is refused.
+- **Metrics:** `recall`, `specificity`, `precision` and `f1`, rounded down to four decimals, so that 1 means all of them. One that would divide by 0 is null. There is no accuracy: with few prompts to block, a topic that blocks nothing would have a good one.
+- **What was not measured:** a scan that failed and an unclear one are neither right nor wrong. The report counts them, and the rows that were not scanned, and `complete` is false. The exit code is then 1, or that of the signal. Wrong answers do not change the exit code.
+- **The report** lists each row that is wrong, unclear or failed by its number and line, with the ID of the scan, but without the prompt.
+- **The profile** has a revision of the topic, and that one is measured. If it is not the latest, a message says so, and the report has both. The scans name the profile by the ID that was found, so a change of the profile in the meantime cannot mix two revisions. The topic has to be in the part of the policy that is for prompts. A profile that has topics for prompts in more than one place is refused, because nobody says which one counts.
+- **Care with the service:** at most 2 scans in a second start, evenly spaced, and 2 answers are waited for at a time. `--rate` goes up to 50 and `--concurrency` to 20. No scan is repeated. HTTP 429, 401, 403 and 503, and 5 failures in a row end the run: only the scans under way go on. A scanner that cannot be reached ends it after those 5. The limits of the service are not known.
+- **Ctrl-C** starts no more scans, and the report comes with exit 130. Of a scan that was under way, nobody knows whether it was done, so it counts as failed.
+- **`--dry-run`** checks the file, the topic, the profile and that there is a credential for the scanner. It scans nothing, and the metrics are null.
+
 ### AI Gateway
 
 `scm airs gateway` has only `workspaces` so far. It calls `/ai_gw/v2` on the `apps` endpoint, and `/ai_gw/admin/v2` with `--all-in-tenant`.
@@ -488,7 +516,7 @@ These are requirements prisma-airs-cli learned the hard way, written fresh here:
 - The prompt is one shared question on the terminal, which names what will be gone. Only `y` or `yes` goes on; anything else exits 1 and changes nothing. If standard input is not a terminal, the command does not read an answer from it: it exits 1 and suggests `--force`.
 - Usage errors never repeat what was typed, because any argument may be a secret. They name only known commands, flags and accepted values.
 - Exit codes: `0` ok, `1` operational error, `2` usage error, `130`, `143`, `129` and `131` for SIGINT, SIGTERM, SIGHUP and SIGQUIT. Standard output carries data only; status and errors go to standard error.
-- Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. Three commands print a report and then fail: `scm doctor`, and `import` and `prune`, whose report also says what was done before a failure or an interruption. `scan --fail-on-block` prints the answer for a prompt that was blocked, and then exits 1. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
+- Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. Four commands print a report and then fail: `scm doctor`, and `import`, `prune` and `topics eval`, whose report also says what was done before a failure or an interruption. `scan --fail-on-block` prints the answer for a prompt that was blocked, and then exits 1. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
 - A closed standard output pipe (`scm … | head`) is not an error. Any other failed write to standard output exits 1.
 - `pretty` and `table` output, status and errors show control characters from API data as visible escapes, such as `\u{1b}`, so data cannot control the terminal. Characters that reorder text or show nothing, such as bidirectional controls and tag characters, are shown the same way. In JSON they are escaped as JSON does it, such as `\u009b`, so the data stays the same.
 - SIGINT and SIGTERM cancel requests in flight. A second signal, or three seconds without the command stopping, ends the program at once. So does the first signal when no request can be in flight, such as at a prompt or while output is written.

@@ -33,7 +33,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 
 | Flag | Meaning |
 |---|---|
-| `--file <path>` | Read the input definition from a file, or from standard input with `-` |
+| `--file <path>` | Read the input, such as a definition, from a file, or from standard input with `-` |
 | `--name` | Filter a list by exact name; with `create` and `update`, the name that the item gets |
 | `--search` | Filter a list by partial match |
 | `--limit N` | Return at most N items in total (100 unless given) |

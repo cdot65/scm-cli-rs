@@ -129,6 +129,8 @@ pub const REGISTERED: Registry = Registry {
         // Of security profiles: shows the revisions of one, and deletes the old ones of one or of all.
         ("revisions", Item::Required),
         ("prune", Item::Optional),
+        // Of custom topics: scans prompts and counts how often one topic is right.
+        ("eval", Item::Required),
         // One scan of a session, the content of one that needs no session, and the number of all sessions
         // over time.
         ("transaction", Item::Required),

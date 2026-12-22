@@ -15,7 +15,7 @@ use crate::output::{self, Format};
 use crate::private::Folder;
 use crate::prompt::confirm;
 
-/// The largest definition file, in bytes.
+/// The largest file that `--file` can name, in bytes.
 const LARGEST: u64 = 64 * 1024 * 1024;
 
 /// How many values a definition file can have, with those that aliases repeat. More would take too
@@ -59,16 +59,17 @@ pub(super) fn read_all(path: &Path) -> Result<Vec<Value>, Error> {
     Ok(items)
 }
 
-fn read(path: &Path) -> Result<String, Error> {
+/// The text that a `--file` flag names. It need not be a definition, so an error does not call it one.
+pub(crate) fn read(path: &Path) -> Result<String, Error> {
     let mut bytes = Vec::new();
     // The path is not named: it may be a secret, given to the wrong flag.
     let unreadable =
-        |error: io::Error| Error::Operational(format!("cannot read the definition file: {error}"));
+        |error: io::Error| Error::Operational(format!("cannot read the file: {error}"));
     if path == Path::new("-") {
         let stdin = io::stdin();
         if stdin.is_terminal() {
             return Err(Error::Operational(
-                "standard input is a terminal; send the definition through a pipe, or name a file"
+                "standard input is a terminal; send the input through a pipe, or name a file"
                     .into(),
             ));
         }
@@ -78,9 +79,9 @@ fn read(path: &Path) -> Result<String, Error> {
     }
     .map_err(unreadable)?;
     if bytes.len() as u64 > LARGEST {
-        return Err(bad("is larger than 64 MiB"));
+        return Err(Error::Operational("the file is larger than 64 MiB".into()));
     }
-    String::from_utf8(bytes).map_err(|_| bad("is not valid UTF-8"))
+    String::from_utf8(bytes).map_err(|_| Error::Operational("the file is not valid UTF-8".into()))
 }
 
 fn bad(what: &str) -> Error {

@@ -30,6 +30,8 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs runtime profiles cleanup` | `scm airs runtime profiles prune` |
 | `airs runtime profiles list --all-versions`, `get --all-versions` or `--revision` | `scm airs runtime profiles revisions` |
 | `airs runtime topics list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#runtime-security). `create` no longer changes a topic that exists |
+| `airs runtime topics eval` | The same, with [other flags](#runtime-security) and another file |
+| `airs runtime topics sample` | None: the [example is here](runtime.md#measure-a-topic) |
 | `airs runtime api-keys list`, `create`, `regenerate`, `delete` | The same, and `get`, with [other flags](#runtime-security) |
 | `airs runtime customer-apps list`, `get`, `update`, `delete`, `consumption` | The same, with [other flags](#runtime-security) |
 | `airs runtime dashboard applications`, `apps-list` | `scm airs runtime applications list` |
@@ -115,6 +117,12 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `topics delete --updated-by` | None |
 | `topics list --all-versions`, `topics get --all-versions` or `--revision` | None: only the latest revision is shown |
 | `topics` with `--output json` | The names of the API, such as `topic_name` for `topicName` |
+| `topics eval --prompts <path> --topic <name>` | `topics eval <name or ID> --file <path>` |
+| The columns `expected` (`true` or `false`) and `intent` of that file | `expected` alone, with `block` or `allow`: what the topic should do. There is no `intent`, because the profile says what it does with the topic. With the intent `block`, `true` becomes `block` and `false` becomes `allow`. With the intent `allow` it is the other way round: `true` becomes `allow` and `false` becomes `block` |
+| `topics eval`, which stopped without numbers if a scan failed | The others go on. The report says how many failed, and the exit code is 1 |
+| `topics eval` with `--output json` | [Other fields](runtime.md#measure-a-topic): the metrics are not under `metrics`, `tpr` is `recall` and `tnr` is `specificity`. `false_positives` and `false_negatives` are numbers, not lists of prompts. A metric without anything to count is null, not 0. There is no `coverage`, and no prompt: `problems` has the numbers of the rows |
+| `topics eval` without `--rate`, which had no limit | At most 2 scans in a second, unless `--rate` says otherwise |
+| `topics eval --concurrency <n>`, from 1 to 32 and 5 without it | From 1 to 20, and 2 without it |
 | `api-keys create --config <path>` | `api-keys create --file <path>`, or a flag for each field. `dp_name` can take the place of `auth_code` |
 | `api-keys create` or `regenerate` with `--key-file <path>` | `--secret-output <path>` |
 | `api-keys regenerate <id> --interval <n> --unit <unit>` | `api-keys regenerate <name or ID> --rotation-interval <n> --rotation-unit <unit>`. Without both, the key keeps its rotation |
@@ -151,7 +159,7 @@ scm doctor                                    # checks that the selected tenant 
 
 It reads `~/.config/airs-cli`, or `airs-cli` under `$XDG_CONFIG_HOME`. If you moved that folder with `AIRS_CLI_CONFIG_DIR`, name it with `--from <dir>`. The old folder is only read, so prisma-airs-cli goes on working as before. Later changes in one CLI do not reach the other.
 
-- **The settings for one scanner and for inference are copied too:** `airsApiKey`, `airsApiToken`, `airsApiEndpoint`, `gatewayInferenceApiKey` and `gatewayInferenceEndpoint`. [`scm airs runtime scan` uses those of the scanner](tenants.md#settings-for-scanning-and-inference), and no command uses those for inference yet.
+- **The settings for one scanner and for inference are copied too:** `airsApiKey`, `airsApiToken`, `airsApiEndpoint`, `gatewayInferenceApiKey` and `gatewayInferenceEndpoint`. [`scm airs runtime scan` and `topics eval` use those of the scanner](tenants.md#settings-for-scanning-and-inference), and no command uses those for inference yet.
 - **A name that is already registered keeps what it has**, so you can run it again without losing settings. If its TSG ID is the same, it gets the scanner and inference settings that it lacks, which is of use if you copied your tenants before scm had them. The output calls this `fill`. Its file is written anew, so comments that you added to it are lost. If there is nothing to add, it is skipped.
 - **A key is never paired with another endpoint than before.** If a registered tenant and the old one use different scanner endpoints, or a key in scm would get an endpoint of the old tenant that it was not used with, the scanner settings are not filled. The same goes for inference. A message names what the tenant does not get.
 - **`--force` replaces registered tenants as a whole**, without asking. Settings that you changed or added in scm are then lost, keys included, and so are comments in their files. Run it with `--dry-run` first: `Lost` in the output, and a message, name every setting whose value would be gone.

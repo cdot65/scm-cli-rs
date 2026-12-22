@@ -74,6 +74,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | What is left when a secret that is shown once is lost | runtime API keys | Done in #51: `.if_lost`, for `create` or an action |
 | A window of days, and commands of their own about items | runtime, gateway usage, red team | Done in #56: `flags::days` and `flags::any_days`, `.days` for a `list`, and `Resource::on_items` for a hand-written command |
 | An item by the ID in a flag, a list in pages inside an item, and a new file for private data | runtime | Done in #57: `Resource::on_item_with_id`, `resource::read_all` and `resource::NewFile` |
+| Items of several resources with one sign-in, for a hand-written command that also needs another client | runtime | Done in #72: `Resource::find` |
 | Flags of one verb that are not fields | red team | Such as `--validate` |
 | Hand-written commands inside an `Area` | all | Done in #36: `.hand_written` of an `Area` or a `Resource`, and `Area::placeholder` |
 | An ID that changes with every update | runtime profiles | Done in #53: `Identity::id_changes`. A file is matched by name alone. `.change_note` and `.delete_note` came with it |

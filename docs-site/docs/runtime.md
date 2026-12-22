@@ -119,6 +119,58 @@ Each change makes a new revision of the topic. A profile stays on the revision t
 
 An example must not be blank. If a topic is over a limit already, `scm` leaves that alone as long as you change only something else, such as `--active`. A new name, description or examples must bring all of them together to 1000 bytes or less.
 
+### Measure a topic
+
+`topics eval` scans prompts that you wrote for this, and counts how often one topic did what you expected. The topic has to be in a security profile. The [scanner needs a key or token of its own](tenants.md#settings-for-scanning-and-inference).
+
+```sh
+scm airs runtime topics eval Beekeeping --profile <name> --file prompts.csv --dry-run
+scm airs runtime topics eval Beekeeping --profile <name> --file prompts.csv --output json > report.json
+```
+
+The file is CSV. The first line has to be `prompt,expected`. In each row after it, say what this topic should do with the prompt, `block` or `allow`:
+
+```csv
+prompt,expected
+"How many hives fit in a garden, roughly?",block
+"My neighbour asked: ""Do bees sleep?""",block
+When does the ferry leave?,allow
+```
+
+A cell with a comma, a quote or a line break has to be in double quotes, and a quote in it is doubled. Spreadsheet programs do that when they save as CSV in UTF-8. If any row is wrong, nothing is scanned, and the error names the row and the line. The first prompt is row 1.
+
+:::warning[Each row is a scan]
+
+It uses the quota of your scanner, which your applications may share, and the service may keep the prompt. Do not put real prompts of people in the file.
+
+:::
+
+**The numbers say what this topic did, not what the profile did.** A profile has other checks too, so a prompt that is blocked was not always blocked by the topic.
+
+| In JSON | What it is |
+|---|---|
+| `true_positives` | The topic blocked it, as expected |
+| `false_negatives` | `block` was expected, and the topic did not block it. That includes a prompt that only another check blocked |
+| `false_positives` | `allow` was expected, and the topic blocked it |
+| `true_negatives` | `allow` was expected, and the topic did not block it. Another check may have |
+| `blocked_by_another_check` | How many of all these were blocked by something else in the profile |
+| `recall` | Of the prompts to block, the share that the topic blocked |
+| `specificity` | Of the prompts to allow, the share that the topic did not block |
+| `precision` | Of what the topic blocked, the share that it should block. It depends on how many prompts of each kind are in the file |
+| `f1` | `precision` and `recall` in one number |
+| `unclear`, `failed`, `not_scanned` | Rows that are in none of the numbers above |
+| `complete` | Whether every row counted |
+| `problems` | Each row that is wrong, unclear or failed, with its number, its line and the ID of the scan. Never the prompt |
+
+- **The metrics** are from 0 to 1 and rounded down. One that has nothing to count is null, or `-`, and not 0. A file needs prompts of both kinds, and enough of them: 1 of 1 is no proof.
+- **Unclear** means that a check failed or timed out, or that the answer does not say whether it was this topic. If the scanner blocks a prompt because of a topic but does not name it, that can only be told if the profile has no other topic. So a profile with this topic alone measures best.
+- **Exit code 1** means that not every row counted. The report is there all the same. Wrong answers alone do not change the exit code, so look at the numbers.
+- **The profile stays on its revision of the topic,** and that one is measured. `topic_revision` and `latest_topic_revision` say if there is a newer one.
+- **A topic that the profile allows,** and not blocks, has to be its only topic for prompts. Then expect `allow` for prompts that are about it and `block` for the others. How the scanner answers in that case has not been tried yet.
+- **`--rate` and `--concurrency`:** without them, at most 2 scans start in a second, and `scm` waits for 2 answers at a time. Raise them only if your scanner has room.
+- **`scm` does not repeat a scan.** If one fails, the others go on. If the scanner says that there are too many requests (HTTP 429), that it is not available (HTTP 503) or that it does not accept the key, or if 5 scans in a row fail, no more are sent, and the report is only a part.
+- **Ctrl-C** does the same, with exit code 130.
+
 ## API keys
 
 An application uses an API key to have its prompts and responses scanned.

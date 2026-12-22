@@ -93,6 +93,20 @@ pub(super) fn on_items<C: 'static, T>(
     })
 }
 
+/// See [`Resource::find`](super::Resource::find).
+pub(super) async fn find<C: 'static>(
+    program: Program,
+    spec: &Spec,
+    calls: &Calls<C, String>,
+    matches: &ArgMatches,
+    connection: &Connection,
+    typed: &str,
+) -> Result<Value, Error> {
+    let call = Call::new(program, spec, calls, matches);
+    let link = call.own_link(connection).await?;
+    Ok(call.find_item(&link, typed).await?.item)
+}
+
 /// One run of a command.
 pub(super) struct Call<'a> {
     pub(super) spec: &'a Spec,

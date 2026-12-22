@@ -109,7 +109,7 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 | `api-keys regenerate <item>` | `--rotation-interval --rotation-unit --updated-by --secret-output --force --dry-run` | Replaces a live credential; the old key stops at once. Fits `.action` with `.shown_once` |
 | `topics apply <item>` | `--profile --intent block\|allow --direction --dry-run` | Changes a *profile*: read it, edit its topic list, PUT it. Adding a topic must keep all others |
 | `topics revert <item>` | `--profile --direction --dry-run --force` | Removes the topic from the profile, then deletes it. Two calls; the second often fails with 409 (section 5) |
-| `topics eval <item>` | `--profile --file --rate --concurrency` | Sends one scan per row and computes metrics. Needs the scanner |
+| `topics eval <item>` | `--profile --file --rate --concurrency` | Sends one scan per row and computes metrics. Needs the scanner. Done in #72 |
 | `customer-apps consumption [<item>]` | `--days 7\|30\|60` | Joins three dashboard calls: 1 + 2 per app |
 | `applications get <item>` / `violations <item>` | `--days` | The API needs both ID and name, and a time window. The item is either one; look up the other in the overview list. An ambiguous name is an error |
 | `applications ranking` / `trend` | `--days`; `ranking` also `--limit` | Statistics, not items |
@@ -200,7 +200,7 @@ New forms leave out `scm airs runtime`. All 46 old commands are here.
 | `topics apply` | `topics apply <item> --profile` | |
 | `topics revert` | `topics revert <item> --profile` | |
 | `topics eval` | `topics eval <item> --profile --file` | `--prompts` becomes `--file` |
-| `topics sample` | Dropped | Put the sample CSV in help and on the docs site |
+| `topics sample` | Dropped | The help of `topics eval` and the docs site have an example |
 | `api-keys list` | `api-keys list` | |
 | `api-keys create` | `api-keys create` | `--config` becomes `--file`, `--key-file` becomes `--secret-output` |
 | `api-keys regenerate` | `api-keys regenerate <item>` | |
@@ -246,7 +246,7 @@ For the dashboard, `sessions` and `scan-logs query`, `--interval N --unit days` 
 7. **A second credential and host.** Done in #68 and #70: `connection::scanner`. `doctor` does not change: it does not check the scanner.
 8. **A field that is a secret when given to `create` and hidden when read.** `Field::secret` covers this; confirm that `auth_code` works where no change call exists.
 9. **A message after a delete** (the previous revision is now the latest). `.delete_warning` covers the question, not the result. Done in #53: `.delete_note`.
-10. **Actions that change another resource** (`topics apply` changes a profile). `.action` finds the topic, but the profile has to be found by hand. Since #56, `Resource::on_items` finds an item of any resource for a hand-written command.
+10. **Actions that change another resource** (`topics apply` changes a profile). `.action` finds the topic, but the profile has to be found by hand. Since #56, `Resource::on_items` finds an item of any resource for a hand-written command, and since #72 `Resource::find` finds items of several with one connection.
 
 ## 8. Decisions for the product owner
 
@@ -285,6 +285,11 @@ Each is one pull request and includes tests against the local fixture server, gr
 
 ## UNKNOWN
 
+- Whether the scanner blocks a prompt that is about none of the topics that a profile allows, and what its answer then says. `topics eval` takes it that the verdict is `block` with `topic_violation`.
+- Whether `topic_violation` is always there, and whether the answer names the blocked topics as the profile spells them. Where it does not, `topics eval` counts the row as unclear and never guesses.
+- How many scans in a second the scanner takes, and whether its HTTP 429 says how long to wait. `topics eval` stops at the first one.
+- Whether the scanner takes the ID of a profile that was changed after it was looked up.
+- Which layout counts if an entry of a policy has topics in the older one and anything in the newer one. `topics eval` refuses such a profile.
 - Whether `topic_id` stays the same across revisions. The old CLI assumes it does, and so does `scm` since #52: otherwise every revision would be a topic of its own. The name of a changed topic would be ambiguous, and after a rename the old name would still find the old revision, on which `update` and `delete` would act. Needs a live check (D5 in the PRD).
 - Whether deleting a topic removes all its revisions, or only the latest as for profiles.
 - Whether an update addressed to an old revision's `profile_id` is accepted.

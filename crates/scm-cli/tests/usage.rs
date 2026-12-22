@@ -327,6 +327,22 @@ fn an_old_wording_names_its_new_form() {
             &["runtime", "scan", "--profile", "x", "--response=y", "z"],
             &["`scm airs runtime scan --response-file`"],
         ),
+        (
+            &[
+                "runtime",
+                "topics",
+                "eval",
+                "--profile",
+                "x",
+                "--prompts",
+                "y",
+            ],
+            &["`scm airs runtime topics eval --file`"],
+        ),
+        (
+            &["runtime", "topics", "eval", "--topic=x"],
+            &["`scm airs runtime topics eval`"],
+        ),
         (&["scopes", "list"], &["`scm iam scopes`"]),
         (&["airs", "scopes", "list"], &["`scm iam scopes`"]),
         (
@@ -416,6 +432,23 @@ fn a_dropped_flag_says_why_and_what_is_left() {
                 assert!(!stderr.contains("s3cret"), "{stderr}");
             }
         }
+    }
+}
+
+#[test]
+fn the_sample_of_a_prompt_file_is_in_the_help_now() {
+    for args in [
+        &["runtime", "topics", "sample"][..],
+        &["airs", "runtime", "topics", "sample", "--output", "s3cret"],
+    ] {
+        let stderr = usage_error(args);
+        let start = "error: `runtime topics sample` was dropped, because the help of `eval` ";
+        assert!(stderr.starts_with(start), "{stderr}");
+        assert!(
+            stderr.contains("see `scm airs runtime topics eval`\n"),
+            "{stderr}"
+        );
+        assert!(!stderr.contains("s3cret"), "{stderr}");
     }
 }
 

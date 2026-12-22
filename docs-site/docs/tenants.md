@@ -58,7 +58,7 @@ An endpoint must use `https`, unless it is on this machine, and has no user name
 
 ## Settings for scanning and inference
 
-The scanner settings are for [scans of a prompt or a response](runtime.md#scan-a-prompt-or-a-response).
+The scanner settings are for [scans of a prompt or a response](runtime.md#scan-a-prompt-or-a-response) and for [measuring a topic](runtime.md#measure-a-topic).
 
 :::note[Inference is planned]
 

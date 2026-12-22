@@ -11,4 +11,5 @@ mod profile_revisions;
 mod profiles;
 mod scan;
 mod sessions;
+mod topic_eval;
 mod topics;

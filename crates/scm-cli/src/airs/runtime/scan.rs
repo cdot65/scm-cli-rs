@@ -25,7 +25,7 @@ use crate::shortcut::Program;
 use crate::tenant::Tenant;
 
 /// The most that the scanner takes of a prompt or a response, in bytes.
-const LONGEST: usize = 2 * 1024 * 1024;
+pub(super) const LONGEST: usize = 2 * 1024 * 1024;
 
 const NOTE: &str = "The verdict is `action`: `allow` or `block`. For both, the exit code is 0, because the scan \
                     worked. With `--fail-on-block` it is 1 for `block`. A scan that failed, or that has no \
@@ -142,7 +142,7 @@ pub(super) fn scan(program: Program, matches: &ArgMatches) -> Result<(), Error> 
 }
 
 /// Whether the scanner blocked it. Fails unless the answer clearly says one or the other.
-fn is_blocked(
+pub(super) fn is_blocked(
     answer: &ScanResponse,
     profile: &str,
     session_id: Option<&str>,
@@ -203,7 +203,7 @@ fn is_blocked(
     }
 }
 
-fn failed(program: Program, error: &scm_sdk::Error) -> Error {
+pub(super) fn failed(program: Program, error: &scm_sdk::Error) -> Error {
     let mut message = String::from("the scan failed: ");
     match (error.kind(), error.status()) {
         // The scanner answers with 403 to a key that it does not know.

@@ -7,7 +7,7 @@ use scm_sdk::airs::management::{TopicListOptions, TopicsClient};
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::{Map, Value};
 
-use super::connect;
+use super::{connect, topic_eval};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
@@ -69,6 +69,7 @@ pub(super) fn topics() -> Resource<TopicsClient> {
         client.update(&found.id, &body, Some(&without_response_defaults()?)).await
     })
     .delete(async |client, found| client.delete(&found.id, None).await)
+    .hand_written(topic_eval::command(), topic_eval::run)
 }
 
 /// The latest revision of each topic, in the order in which the service first names the topics.

@@ -121,7 +121,7 @@ Create one API key
 Usage: scm airs runtime api-keys create [OPTIONS] <--auth-code-stdin|--auth-code-file <PATH>|--deployment-profile <TEXT>|--file <PATH>>
 
 Options:
-      --file <PATH>                Read the definition from this file, or from standard input with `-`
+      --file <PATH>                Read the input from this file, or from standard input with `-`
       --dry-run                    Show what would change without changing anything
       --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
       --name <NAME>                Give the item this name
@@ -521,7 +521,7 @@ Create one exception pattern
 Usage: scm airs runtime exception-patterns create [OPTIONS]
 
 Options:
-      --file <PATH>          Read the definition from this file, or from standard input with `-`
+      --file <PATH>          Read the input from this file, or from standard input with `-`
       --dry-run              Show what would change without changing anything
       --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
       --label <TEXT>         The name of the pattern
@@ -611,7 +611,7 @@ Create one security profile
 Usage: scm airs runtime profiles create [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the definition from this file, or from standard input with `-`
+      --file <PATH>      Read the input from this file, or from standard input with `-`
       --dry-run          Show what would change without changing anything
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
@@ -723,7 +723,7 @@ Create and update security profiles from a file
 Usage: scm airs runtime profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the definition from this file, or from standard input with `-`
+      --file <PATH>      Read the input from this file, or from standard input with `-`
       --dry-run          Show what would change without changing anything
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
@@ -901,6 +901,7 @@ Commands:
   delete  Delete one custom topic [alias: rm]
   export  Write custom topics to a file; all of them unless one is named
   import  Create and update custom topics from a file
+  eval    Scan the prompts of a file and count how often one custom topic is right
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -955,7 +956,7 @@ Create one custom topic
 Usage: scm airs runtime topics create [OPTIONS]
 
 Options:
-      --file <PATH>         Read the definition from this file, or from standard input with `-`
+      --file <PATH>         Read the input from this file, or from standard input with `-`
       --dry-run             Show what would change without changing anything
       --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
       --name <NAME>         Give the item this name
@@ -1043,13 +1044,52 @@ Create and update custom topics from a file
 Usage: scm airs runtime topics import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the definition from this file, or from standard input with `-`
+      --file <PATH>      Read the input from this file, or from standard input with `-`
       --dry-run          Show what would change without changing anything
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm airs runtime topics eval`
+
+```text
+Scan the prompts of a file and count how often one custom topic is right
+
+Usage: scm airs runtime topics eval [OPTIONS] --profile <PROFILE> --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --profile <PROFILE>  Name or ID of the security profile to scan with, which must have the topic
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet              Print only data and errors, not status messages
+      --rate <N>           Start at most this many scans in a second, from 1 to 50 [default: 2]
+      --concurrency <N>    Wait for at most this many answers at a time, from 1 to 20 [default: 2]
+      --debug              Write a redacted debug trace to a private file and print its path
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is CSV. Its first line is `prompt,expected`, and each row after it has a prompt and `block` or `allow`: what this topic should do with it. For example:
+
+prompt,expected
+"How many hives fit in a garden, roughly?",block
+When does the ferry leave?,allow
+
+A cell with a comma, a quote or a line break is in double quotes, and a quote in it is doubled. The whole file is checked before the first scan.
+
+The numbers are about this topic alone. A block counts only if the answer of the scanner says that it comes from this topic. If another check of the profile blocks a prompt, this topic did not block it: that is wrong where `block` is expected. A failed scan, a verdict that is not clear and a block that may come from another topic are neither right nor wrong, and are counted apart. If there is any, the exit code is 1. The answers tell the most if the profile has no other topic. A topic that the profile allows, and not blocks, must be the only one there: then `block` is for the prompts that are not about it.
+
+`recall` is the share of the prompts to block that this topic blocked, and `specificity` the share of those to allow that it did not block. `precision` is the share of what it blocked that it should block, which depends on the mix of prompts in the file. `f1` joins `precision` and `recall`. They are rounded down, and null if there is nothing to count.
+
+The profile has a revision of the topic, which may not be the latest. That one is measured, and the output says which it is.
+
+Each row is one scan. It uses the quota of the scanner, and the service may keep the prompt. `scm` does not repeat a scan. If the scanner refuses the credentials, says that there are too many requests or is not available (HTTP 503), or if 5 scans in a row fail, no more are sent. The scanner needs an API key or token of its own, which `tenant update` saves.
 ```
 
 ## `scm airs runtime scan`
@@ -1242,7 +1282,7 @@ Create one workspace
 Usage: scm airs workspaces create [OPTIONS]
 
 Options:
-      --file <PATH>         Read the definition from this file, or from standard input with `-`
+      --file <PATH>         Read the input from this file, or from standard input with `-`
       --dry-run             Show what would change without changing anything
       --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
       --name <NAME>         Give the item this name
@@ -1288,7 +1328,7 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --file <PATH>      Read the definition from this file, or from standard input with `-`
+      --file <PATH>      Read the input from this file, or from standard input with `-`
       --dry-run          Show what would change without changing anything
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
@@ -1327,7 +1367,7 @@ Create and update workspaces from a file
 Usage: scm airs workspaces import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the definition from this file, or from standard input with `-`
+      --file <PATH>      Read the input from this file, or from standard input with `-`
       --dry-run          Show what would change without changing anything
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages

@@ -254,7 +254,7 @@ fn entries(profile: &Value) -> &[Value] {
 }
 
 /// Whether there is anything in `value` but empty objects and lists.
-fn has_any(value: &Value) -> bool {
+pub(super) fn has_any(value: &Value) -> bool {
     match value {
         Value::Null => false,
         Value::Array(list) => list.iter().any(has_any),

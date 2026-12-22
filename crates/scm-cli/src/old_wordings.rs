@@ -179,6 +179,16 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         new: REVISIONS,
     },
     MovedFlag {
+        old: EVAL,
+        flag: "--prompts",
+        new: "airs runtime topics eval --file",
+    },
+    MovedFlag {
+        old: EVAL,
+        flag: "--topic",
+        new: "airs runtime topics eval",
+    },
+    MovedFlag {
         old: SCAN,
         flag: "--response",
         new: "airs runtime scan --response-file",
@@ -186,6 +196,8 @@ const MOVED_FLAGS: &[MovedFlag] = &[
 ];
 
 const SCAN: &[&str] = &["runtime", "scan"];
+
+const EVAL: &[&str] = &["runtime", "topics", "eval"];
 
 /// A flag that has no new form, of a command that is still there.
 struct DroppedFlag {
@@ -266,6 +278,11 @@ const DROPPED: &[Dropped] = &[
         old: &["runtime", "sync"],
         reason: MCP_SERVICE,
         instead: &[],
+    },
+    Dropped {
+        old: &["runtime", "topics", "sample"],
+        reason: "the help of `eval` has an example of the file",
+        instead: &["airs runtime topics eval"],
     },
     Dropped {
         old: &["workspaces", "archive"],
