@@ -10,6 +10,7 @@ export default {
     'doctor',
     'iam',
     'workspaces',
+    'runtime',
     // Written by `cargo run --package scm-cli-reference`.
     {
       type: 'category',

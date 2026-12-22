@@ -72,11 +72,12 @@ Every list, get, create, update, replace, delete, export and import comes from a
 - A field that a flag cannot say, such as a list of objects, is a `Field::only_in_file`.
 - Use `.list_leaves_out_fields()` if `get` returns more than `list`, or `export` loses the difference.
 - If a debug build says that the SDK does not know a field, look for a typo. If the service really has it, add `.untyped`.
-- A resource can have nothing but `create`. Only then can the name be a `Field`, for a flag such as `--email`. A call such as `verify`, which takes no existing item, is a command for `.hand_written`.
+- A resource can have nothing but `create`. Only then can the name be a `Field`, for a flag such as `--email`. If its items have an ID, `scm` takes an answer without one for an error, because nothing can look the item up. A call such as `verify`, which takes no existing item, is a command for `.hand_written`.
 - Give the API's own filters of a list to `.filters`, each a `clap` flag, and pass each on in the list call with `query.filter("role")`. Test each one: a filter that is not passed on shows everything. Only `list` ever has them, so finding an item, `export` and `import` see every item.
 - If a list that comes in one answer also says how many items there are, use `.list_with_total`, so that a part of it is an error. If it says only that there are more, return `More::Yes`, which is an error there whatever the limit is. An SDK's `items()` may turn an answer without items into an empty list: make that an error too, as `iam.rs` does. Where the number also counts items inside others, or for the list of an action, compare them yourself.
 - If a list says at which offset the next page starts, return it as `More::NextOffset`, never as `More::Yes`: `scm` then goes on where the service says, and knows that 0 is the end.
 - A resource whose items have a name beside their ID needs a list call to find them by it. Without one, leave out `.named`.
+- If a name is all that an item has, use `Identity::name`. If nobody says that the name is unique, leave out `.get`: a list shows that two share it, and `get` then calls it ambiguous.
 - If the user should know more than its name before an item is deleted, such as what goes with it, add `.delete_warning`.
 - If the user should know something before an item is created, such as that nothing can delete it, add `.create_note`. The help of `create` ends with it.
 - What the service sets is a `Field::read_only`, so it is never sent. Add `.only_in_json` if few people need it.

@@ -25,7 +25,7 @@ scm
 
 - **Product domains** (`airs`, `sase`, `firewalls`, `browser`, `dlp`) hold what a customer can buy on its own. **Platform domains** (`iam`, `subscription`, `incidents`) hold services several products share.
 - **Shared configuration** (objects, security, identity, the VPN and QoS parts of network, setup folders/snippets/labels/variables, commit, jobs) is the same command under both `firewalls` and `sase`. The folder a command names decides what it touches, not the domain it was typed under ([ADR 0002](adr/0002-shared-configuration-in-each-product-domain.md)). Help and docs describe each shared command once and show both spellings.
-- **What is still to come** is in the tree and marked in help: a domain, an area of `airs` or a workflow. Any command in it stops with exit 2 and says that it is not available yet. An area that works in part has only the commands that work, so the rest of `airs gateway` is an unknown command for now.
+- **What is still to come** is in the tree and marked in help: a domain, an area of `airs` or a workflow. Any command in it stops with exit 2 and says that it is not available yet. An area that works in part has only the commands that work, so the rest of `airs gateway` and of `airs runtime` is an unknown command for now.
 - **Workflows** all live in `scm workflows`: `workspace-bootstrap`, `gateway-provider-onboard`, `deploy` (was `strata-deploy`) and `migrate-to-scm-cli`.
 
 ## 3. Command grammar
@@ -56,7 +56,7 @@ These rules hold for every resource that the shared implementation makes. `scm i
 
 **Finding an item**
 
-- Every page is read before a name counts as unique or missing. The errors list up to 20 matches with their IDs, and never repeat what was typed.
+- Every page is read before a name counts as unique or missing. The errors list up to 20 matches with their IDs, and never repeat what was typed. Where a name is all that an item has, the error says how many share it, and `list --name` shows them.
 - A word that is the ID of one item and the name of another is an error too.
 - Where items live in a container (a folder, snippet or device), a name needs one of those flags. An ID does not, if its form tells it from a name. An item that the container only inherits does not count: the error says to name the container it lives in. An item for which the service names two containers, such as a folder and a snippet, lives in both.
 - If the service answers a request for one ID with another item, or without an ID, nothing is done to it.
@@ -88,7 +88,7 @@ A list that belongs to one item can also be a verb of its own, such as the attac
 
 - It asks for no more than the limit needs. Filters are applied by `scm`, so `--name` and `--search` may read many pages. `--search` ignores case and looks at the fields that `table` shows, never at a secret. `--offset` counts the items that pass the filter. An API's own filters, such as the service of a permission or the role of an access policy, are flags of that `list` only, with names that are not those of common flags. The service applies them, and an empty value is an error. No other command uses them, so a filter never makes a name look unique or missing.
 - If the limit ended the list, a status message says so, with the next `--cursor` if there is one.
-- A service that sends the same page or cursor twice, or fewer items than it announced, is an error. An item that comes twice counts once. So is a list whose total becomes smaller while it is read, because an item may then be missing. A part of a list is never shown as the whole.
+- A service that sends the same page or cursor twice, or fewer items than it announced, is an error. So is a list whose total becomes smaller while it is read, because an item may then be missing. An item that comes twice counts once. Without an ID, only an item that is exactly like one of an earlier page came twice: others that share a name may be different items, and `list` shows each. One whose name was on an earlier page may also be the same item, changed in the meantime, so it does not count towards the number that the service announced: the list then fails rather than hide that an item may be missing. A part of a list is never shown as the whole.
 - If the service says at which offset the next page starts, `scm` goes on there. An offset of 0, or none, ends the list, and one that does not advance is an error.
 - If a list comes in one answer that says that there are more items, nothing can ask for them, so that is an error too, whatever `--limit` is.
 
@@ -134,7 +134,7 @@ A description names the secrets of a resource, but it may have a mistake, and a 
 - `export` writes one item, or a list of all that live in the container. The format is YAML, or JSON with `--output json`. Inherited items are left out, with a status message.
 - The file has mode `0600`. An existing file is replaced only after a prompt or with `--force`, in one step, and only if it is an ordinary file.
 - A secret is exported as `[redacted]`, and no command takes a file with that in it. Put in the secret, or remove the field.
-- `import` matches items by name, or by ID where there are no names. It creates what is missing, updates what differs as `update` does, and leaves alone what is equal. An unknown ID is an error, not a new item. Items that share a name, in the file or in the service, are matched by their IDs, and one that has no match then fails.
+- `import` matches items by name, or by ID where there are no names. It creates what is missing, updates what differs as `update` does, and leaves alone what is equal. An unknown ID is an error, not a new item. Items that share a name, in the file or in the service, are matched by their IDs, and one that has no match then fails. So does one whose name is shared and all that it has.
 - The whole file is checked before anything is sent. After that, an item that fails does not stop the others, unless the next would fail in the same way: no sign-in, no connection, too many requests or a service that is not available. The report has every item: `created`, `updated`, `unchanged`, `failed` or `not tried`. If any failed, the exit code is 1.
 - `import` does not ask, because it deletes nothing. `--dry-run` reads what is there and says what would happen to each item.
 
@@ -343,6 +343,15 @@ prisma-airs-cli has an endpoint for each service, and `scm` one for each host. A
 - **Names:** `--name` and the search for an item ask the service for that exact name. The service's own `name` filter finds parts of names, so `scm` never uses it. A list with fewer workspaces than its total is an error.
 - **A change** sends the whole workspace without its scope, which only `create` can set. `replace` sends null for a description that the file leaves out. A new workspace cannot have null there, so `create` and `import` leave it out.
 - `scm` checks the longest name (128 characters), description (500) and scope name (64) itself, so that a dry run refuses a longer one too.
+
+### Runtime security
+
+`scm airs runtime` has only `deployment-profiles` and `exception-patterns` so far. It calls the management API, `/aisec` on the `apps` endpoint.
+
+- **Workspaces:** the service has exception patterns in a workspace, and takes its ID in the header `x-workspace-id`. Nobody knows yet whether that is the UUID, the slug or both, so there is no `--workspace`, and every request about them names `workspace_default`. Deployment profiles belong to the tenant, and their requests name no workspace.
+- **`deployment-profiles` only shows them,** with `list` and `get`. They have no ID, so a name that two of them have is an error in `get`. The auth code activates a licence and is a secret.
+- **The list of deployment profiles comes in one answer,** without a count, so `scm` cannot tell if one is missing. The site says so. An answer without the list is an error. `--unactivated` is passed on to the service. Whether it narrows the list or adds to it, and so whether the list without it leaves some out, is not known.
+- **`exception-patterns` has only `create`,** because no call that lists or deletes one is known. The help says so. `scm` takes any match type, because only `exact` is known. A blank label, pattern, match type or `--performed-by` is refused, also in a dry run. An answer without the ID of the pattern is an error that says that the service may have acted, because nothing can look the pattern up.
 
 ### AI Gateway
 

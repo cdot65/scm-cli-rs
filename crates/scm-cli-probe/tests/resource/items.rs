@@ -50,6 +50,21 @@ fn a_name_that_two_items_have_is_an_error_that_lists_them() {
 }
 
 #[test]
+fn a_name_that_two_items_without_an_id_have_is_ambiguous() {
+    let world = World::new(1);
+    let page = Expect::get("/reports")
+        .query("offset", "0")
+        .query("limit", "3");
+    let reports = json!([{"name": "web", "size": 1}, {"name": "web", "size": 2}, {"name": "b"}]);
+    world.expect(page, 200, json!({"data": reports, "next_offset": 0}));
+    let error = failure(&world.run(&args("airs reports get web", &[])), 1);
+    let expected = "2 reports have that name, and they have no ID to tell them apart; \
+                    `list --name` shows them";
+    assert!(error.contains(expected), "{error}");
+    world.done();
+}
+
+#[test]
 fn a_missing_item_is_an_error_that_does_not_repeat_what_was_typed() {
     let world = World::new(1);
     world.expect(page_of_texas(0, 3), 200, page([address(1, "a")], 1));

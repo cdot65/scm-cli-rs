@@ -324,8 +324,8 @@ impl App {
     }
 }
 
-/// Has offsets, where each page says at which one the next page starts, and an optional workspace that the
-/// API wants as a slug.
+/// Has offsets, where each page says at which one the next page starts or how many items there are, and an
+/// optional workspace that the API wants as a slug.
 fn reports() -> Resource<(Client, Option<String>)> {
     Resource::new(
         Names {
@@ -345,13 +345,15 @@ fn reports() -> Resource<(Client, Option<String>)> {
         struct Reports {
             data: Vec<Value>,
             next_offset: Option<u64>,
+            total: Option<u64>,
         }
         let request = RawRequest::read("/reports")
             .query(pair("offset", offset))
             .query(pair("limit", query.size))
             .query(workspace.map(|slug| ("workspace_slug".to_owned(), slug)));
         let page: Reports = client.send_json(request, None).await?;
-        Ok((page.data, More::NextOffset(page.next_offset)))
+        let next = More::NextOffset(page.next_offset);
+        Ok((page.data, page.total.map_or(next, More::Total)))
     })
 }
 

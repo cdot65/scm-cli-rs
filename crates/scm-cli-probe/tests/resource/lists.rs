@@ -508,3 +508,74 @@ fn empty_pages_with_a_next_offset_do_not_go_on_for_ever() {
     let error = failure(&reports(&["--all"], &pages), 1);
     assert!(error.contains("keeps sending empty pages"), "{error}");
 }
+
+/// Where a name is all that an item has, two with the same name can still be two items.
+#[test]
+fn items_without_an_id_that_share_a_name_are_all_shown() {
+    let job = uuid(1);
+    let one = json!({"path": "a", "text": "one"});
+    let other = json!({"path": "a", "text": "other"});
+    // In one answer, even two that are the same are two.
+    let lines = [one.clone(), other, one];
+    let world = World::new(1);
+    world.expect(
+        Expect::get(format!("/jobs/{job}")),
+        200,
+        json!({"id": job, "state": "done"}),
+    );
+    world.expect(Expect::get(format!("/jobs/{job}/lines")), 200, json!(lines));
+    let run = world.run(&args(
+        "airs lines list --output json --job-id",
+        &[job.as_str()],
+    ));
+    assert_eq!(data(&run), json!(lines));
+    world.done();
+
+    // On pages, one that is the same may have moved there from the page before.
+    let world = World::new(1);
+    let page = |offset: &str| {
+        Expect::get("/reports")
+            .query("offset", offset)
+            .query("limit", "3")
+    };
+    let report = |name: &str, size: u32| json!({"name": name, "size": size});
+    let first = [report("a", 1), report("a", 2), report("b", 1)];
+    let second = [report("b", 1), report("b", 2)];
+    world.expect(page("0"), 200, json!({"data": first, "next_offset": 3}));
+    world.expect(page("3"), 200, json!({"data": second, "next_offset": 0}));
+    let run = world.run(&args("airs reports list --all --output json", &[]));
+    let expected = [
+        report("a", 1),
+        report("a", 2),
+        report("b", 1),
+        report("b", 2),
+    ];
+    assert_eq!(data(&run), json!(expected));
+    world.done();
+}
+
+/// One that changed and moved to a later page looks like another item with its name, but then the one that
+/// took its place on the page before never came.
+#[test]
+fn an_item_without_an_id_that_changed_while_the_list_was_read_does_not_hide_a_missing_one() {
+    let report = |name: &str, size: u32| json!({"name": name, "size": size});
+    let read = |second: [Value; 2]| {
+        let world = World::new(1);
+        let first = [report("a", 1), report("b", 1), report("b", 2)];
+        for (offset, limit, items) in [("0", "3", &first[..]), ("3", "3", &second[..])] {
+            let request = Expect::get("/reports")
+                .query("offset", offset)
+                .query("limit", limit);
+            world.expect(request, 200, json!({"data": items, "total": 5}));
+        }
+        let run = world.run(&args("airs reports list --all --output json", &[]));
+        world.done();
+        run
+    };
+    // `c` moved to the first page when `a` left it.
+    let error = failure(&read([report("d", 1), report("a", 2)]), 1);
+    assert!(error.contains("an item may be missing"), "{error}");
+    // Two with one name on the same page are two.
+    let run = read([report("c", 1), report("d", 1)]);
+    assert_eq!(names(&data(&run)), ["a", "b", "b", "c", "d"]);
+}

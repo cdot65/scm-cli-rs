@@ -12,7 +12,7 @@ Prisma AIRS
 Usage: scm airs [OPTIONS] <COMMAND>
 
 Commands:
-  runtime         Runtime security (not available yet)
+  runtime         Runtime security
   gateway         AI Gateway
   redteam         AI Red Teaming (not available yet)
   model-security  AI model security (not available yet)
@@ -29,7 +29,121 @@ Options:
 
 ## `scm airs runtime`
 
-Not available yet.
+```text
+Runtime security
+
+Usage: scm airs runtime [OPTIONS] <COMMAND>
+
+Commands:
+  deployment-profiles  Deployment profiles
+  exception-patterns   Exception patterns
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime deployment-profiles`
+
+```text
+Deployment profiles
+
+Usage: scm airs runtime deployment-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list  List deployment profiles [alias: ls]
+  get   Show one deployment profile
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime deployment-profiles list`
+
+```text
+List deployment profiles
+
+Usage: scm airs runtime deployment-profiles list [OPTIONS]
+
+Options:
+      --unactivated      Ask the service for those that are not activated, and activated ones without an app or a key
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --search <TEXT>    Show only items that partly match this text
+      --debug            Write a redacted debug trace to a private file and print its path
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime deployment-profiles get`
+
+```text
+Show one deployment profile
+
+Usage: scm airs runtime deployment-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime exception-patterns`
+
+```text
+Exception patterns
+
+Usage: scm airs runtime exception-patterns [OPTIONS] <COMMAND>
+
+Commands:
+  create  Create one exception pattern
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime exception-patterns create`
+
+```text
+Create one exception pattern
+
+Usage: scm airs runtime exception-patterns create [OPTIONS]
+
+Options:
+      --file <PATH>          Read the definition from this file, or from standard input with `-`
+      --dry-run              Show what would change without changing anything
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --label <TEXT>         The name of the pattern
+      --quiet                Print only data and errors, not status messages
+      --debug                Write a redacted debug trace to a private file and print its path
+      --pattern <TEXT>       The text to make an exception for
+      --match-type <TEXT>    How to compare it, such as `exact`
+      --tenant <NAME>        Use this registered tenant for this command
+      --description <TEXT>   What it is for
+      --performed-by <TEXT>  Who creates it, such as an email address
+  -h, --help                 Print help
+
+scm can neither list nor delete an exception pattern afterwards, because no call for that is known.
+```
 
 ## `scm airs gateway`
 

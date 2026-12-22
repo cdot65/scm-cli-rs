@@ -120,7 +120,8 @@ fn an_airs_command_is_the_scm_airs_command() {
     for args in [
         vec!["runtime"],
         vec!["runtime", "profiles", "list"],
-        vec!["runtime", "--quiet", "profiles", "list", "--limit", "5"],
+        vec!["runtime", "deployment-profiles", "create"],
+        vec!["redteam", "--quiet", "targets", "list", "--limit", "5"],
         vec!["--output", "json", "supplychain", "list"],
         vec!["workspaces", "archive", "s3cret"],
         vec!["--tenant=lab", "redteam"],
@@ -136,8 +137,8 @@ fn an_airs_command_is_the_scm_airs_command() {
 #[test]
 fn an_area_that_has_not_landed_is_spelled_as_airs_reaches_it() {
     assert_eq!(
-        usage_error(&["runtime", "profiles", "list"]),
-        "error: `airs runtime` is not available yet\n"
+        usage_error(&["redteam", "targets", "list"]),
+        "error: `airs redteam` is not available yet\n"
     );
 }
 
@@ -155,7 +156,7 @@ fn a_word_after_two_dashes_is_no_command() {
 
 #[test]
 fn a_command_that_does_nothing_writes_no_debug_trace() {
-    for args in [["--debug", "runtime"], ["tenant", "--debug"]] {
+    for args in [["--debug", "redteam"], ["tenant", "--debug"]] {
         let sandbox = Sandbox::new().unwrap();
         let output = Runner::new(&sandbox, SCM)
             .through_airs_link()

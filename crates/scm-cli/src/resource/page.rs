@@ -53,19 +53,30 @@ pub(super) struct Listed {
     pub(super) cursor: Option<String>,
 }
 
-/// Reads until the API has no more items or the limit is reached. `call` asks for one page. `key` is where
-/// the ID or the unique name of an item is.
+/// Where to look to tell items apart.
+#[derive(Clone, Copy)]
+pub(super) enum Key {
+    Id(&'static str),
+    /// Items have no ID, and may share a name.
+    Name(&'static str),
+}
+
+/// Reads until the API has no more items or the limit is reached. `call` asks for one page.
 ///
 /// An item that comes twice counts once: when somebody adds an item during the walk, the last ones of
-/// a page move to the next. A page with nothing new on it is an error, because the API is not going
-/// on. So is a next offset that does not advance, a list that ends with fewer different items than the
-/// total it gave, and one whose total becomes smaller during the walk, because then items move to pages
-/// that were read already: never take a part for the whole. A list in one answer that says that there are
-/// more items is an error too, whatever the limit is, because nothing can ask for them.
+/// a page move to the next. Without an ID, only an item that is exactly like one of an earlier page came
+/// twice. Others with the same name are listed, because they may be different items. But one whose name was
+/// on an earlier page may also be the same item, changed since, so it does not count towards the total.
+///
+/// A page with nothing new on it is an error, because the API is not going on. So is a next offset that
+/// does not advance, a list that ends with fewer different items than the total it gave, and one whose
+/// total becomes smaller during the walk, because then items move to pages that were read already: never
+/// take a part for the whole. A list in one answer that says that there are more items is an error too,
+/// whatever the limit is, because nothing can ask for them.
 pub(super) async fn read(
     paging: Paging,
     call: &dyn Fn(Query, Position) -> Answer<Page>,
-    key: &str,
+    key: Option<Key>,
     want: Want<'_>,
 ) -> Result<Listed, Error> {
     let mut listed = Listed {
@@ -97,6 +108,9 @@ pub(super) async fn read(
     };
     let start = offset;
     let mut seen = HashSet::new();
+    // The names on the pages before, of items without an ID.
+    let mut names = HashSet::new();
+    let mut different: u64 = 0;
     let mut cursors: HashSet<String> = want.cursor.into_iter().collect();
     let mut empty_pages = 0;
     let mut least_total = 0;
@@ -136,12 +150,31 @@ pub(super) async fn read(
         }
         let received = page.items.len() as u64;
         let mut fresh = 0;
+        let mut without_id = Vec::new();
+        let mut names_here = Vec::new();
         for found in page.items {
-            let id = item::text(&found, key).unwrap_or_else(|| found.to_string());
-            if !seen.insert(id) {
+            let (id, name) = match key {
+                Some(Key::Id(key)) => (item::text(&found, key), None),
+                Some(Key::Name(key)) => (None, item::text(&found, key)),
+                None => (None, None),
+            };
+            let is_new = match id {
+                Some(id) => seen.insert(id),
+                None => {
+                    let whole = found.to_string();
+                    let is_new = !seen.contains(&whole);
+                    without_id.push(whole);
+                    is_new
+                }
+            };
+            if !is_new {
                 continue;
             }
             fresh += 1;
+            if !name.as_ref().is_some_and(|name| names.contains(name)) {
+                different += 1;
+            }
+            names_here.extend(name);
             if want.filter.is_some_and(|filter| !filter(&found)) {
                 continue;
             }
@@ -155,6 +188,8 @@ pub(super) async fn read(
             }
             listed.items.push(found);
         }
+        seen.extend(without_id);
+        names.extend(names_here);
         only_moved = received > 0 && fresh == 0;
         if only_moved && !matches!(paging, Paging::Offset { size: whole } if size < whole) {
             return Err(broken("sent the same page twice"));
@@ -185,7 +220,7 @@ pub(super) async fn read(
                 };
                 // An item that came twice may have taken the place of one that never came.
                 let is_complete = match more {
-                    More::Total(total) => start.saturating_add(seen.len() as u64) >= total,
+                    More::Total(total) => start.saturating_add(different) >= total,
                     _ => true,
                 };
                 if ends && is_complete {

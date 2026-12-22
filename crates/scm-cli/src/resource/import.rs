@@ -199,6 +199,11 @@ async fn import_one(
                 "several items have this name, and none of those that are there has the ID in the file",
             ));
         }
+        if same.len() > 1 {
+            return Err(refuse(
+                "several items have this name, and they have no ID to tell them apart",
+            ));
+        }
     }
     let Some(&found) = same.first() else {
         let has_name = call.name_of(item).is_some();

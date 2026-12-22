@@ -102,7 +102,7 @@ Each milestone leaves `main` releasable. Create Forgejo issues for one milestone
 | Milestone | Contents | Needs |
 |---|---|---|
 | **A. Groundwork** | See below | |
-| **B. Runtime management** | `runtime.md` issues 1 to 9 | A |
+| **B. Runtime management** | See below | A |
 | **C. Scanning** | Tenant settings, migration, scanner client ([foundation-changes](areas/foundation-changes.md) 3 to 5), then `runtime.md` issues 11 to 15 | B |
 | **D. Red team** | `redteam.md` issues 1 to 13. Settle the host after issue 1 (section 9) | A |
 | **E. Model security and supply chain** | `model-security-and-supplychain.md` issues 1 to 13. Of 1 and 2, build only what milestone A did not: filters with several values, a delete that is only requested, and `--secret-output` for a command without an item | A; supply chain scans need an SDK fix |
@@ -126,6 +126,21 @@ The issues of the Forgejo milestone, in order:
 8. **#40: parent items:** the shared parent flag, lists that belong to one item, and a way to switch off `get`, `export` and `import` for a resource.
 
 Build #39 and #40 with a real command that uses them, or with `resource-probe`, not on speculation.
+
+### Milestone B
+
+The issues of the Forgejo milestone, in order. Each names those that it needs.
+
+1. **#49: start `airs runtime`** with its client, `deployment-profiles` and `exception-patterns`.
+2. **#50: `customer-apps`,** and who made a change.
+3. **#51: `api-keys`.**
+4. **#52: `topics`.**
+5. **#53: `profiles`,** with an ID that changes with every update.
+6. **#54: `profiles revisions` and `prune`.**
+7. **#55: `topics apply` and `revert`.**
+8. **#56: `applications`,** `customer-apps consumption` and the flag `--days`.
+9. **#57: `sessions`.**
+10. **#58: `--workspace`** for those that belong to a workspace, after a live check under D5.
 
 ## 9. Risks
 

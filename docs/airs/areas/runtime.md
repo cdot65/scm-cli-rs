@@ -24,7 +24,7 @@ There are two separate services with separate credentials.
 | In scm today | `cli:connection.rs` can do it, with `connection::under(&client, "/aisec")` | Nothing: no tenant setting, no endpoint, no client |
 
 - Enable each feature in `crates/scm-cli/Cargo.toml` only in the change that first calls it.
-- The `customer_apps` sketch in `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs:176-210` leaves out `/aisec`. Do not copy that.
+- `cli:airs/runtime/mod.rs` has the client, `connect`, since #49. The `customer_apps` sketch in `crates/scm-cli-sdk-tests` has the path too.
 - **Workspace.** `profiles`, `topics`, `api_keys`, `customer_apps` and `exception_patterns` always send `x-workspace-id`; without a choice it is `workspace_default` (`management/mod.rs:59-62, 123-125, 200-212`). An ID is 1 to 256 bytes of visible ASCII (`:102-113`). Deployment profiles, dashboard and sessions never send it (`sdkdocs:MANAGEMENT.md:15-19`), so they must not offer `--workspace`. Scans do not take one either.
 - The dashboard also sends the TSG ID as a header (`management/mod.rs:190`). The SDK does this.
 
@@ -67,7 +67,8 @@ Notes per resource:
 - `cloud_provider` and `environment` are required. There is no create call. Apps seem to appear when an API key names one in `cust_app`; the exact mechanism is UNKNOWN. The shared code offers `export` and `import` only where `create` exists (`cli:resource/mod.rs:16`), so this resource has neither.
 
 **deployment-profiles**
-- `--unactivated` is an API filter. The vendor describes it as profiles available and not activated, plus activated ones without apps or keys (`spec:GetDeploymentProfilesByTsgId`).
+- `--unactivated` is an API filter. The vendor describes it as profiles available and not activated, plus activated ones without apps or keys (`spec:GetDeploymentProfilesByTsgId`). The same file says that the call without it gets all of them, but the SDK's frozen TypeScript contract calls the option "Include unactivated deployment profiles", as if they were left out otherwise.
+- Done in #49. Two with one name are both listed, and `get` calls the name ambiguous.
 
 **exception-patterns**
 - `label`, `pattern`, `match_type`, optional `description` and `performed_by` (`management/exception_pattern_models.rs:27-37`). A blank value is refused locally. Do not restrict `match_type` to a list: only `exact` is known.
@@ -271,6 +272,7 @@ Each is one pull request and includes tests against the local fixture server, gr
 - Whether a PUT clears fields left out, for profiles, topics and customer apps.
 - Whether `updated_by` is checked.
 - Whether deployment profile names and API key names are unique.
+- Whether `unactivated` narrows the list of deployment profiles or adds to it, and so whether the list without it has those that are not activated.
 - The largest page the offset lists accept. The SDK's default is 100.
 - Which `match_type` values exist besides `exact`, and whether patterns can be listed or deleted in another way.
 - Whether a token from the SDK's `oauth()` calls (`sdk:airs/management/oauth_management.rs:57-107`) works for scanning. If so, scanning might need no saved scanner key.

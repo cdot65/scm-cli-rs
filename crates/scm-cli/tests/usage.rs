@@ -88,7 +88,7 @@ fn a_domain_that_has_not_landed_says_so() {
 }
 
 /// The areas of `airs` that do nothing yet.
-const PLANNED_AREAS: [&str; 4] = ["runtime", "redteam", "model-security", "supplychain"];
+const PLANNED_AREAS: [&str; 3] = ["redteam", "model-security", "supplychain"];
 
 #[test]
 fn an_area_of_airs_that_has_not_landed_says_so() {
@@ -118,6 +118,7 @@ fn help_marks_only_what_is_not_available_in_airs() {
         assert!(line.unwrap().ends_with(" (not available yet)"), "{stdout}");
     }
     for line in [
+        "  runtime         Runtime security\n",
         "  gateway         AI Gateway\n",
         "  workspaces      Workspaces\n",
     ] {
@@ -157,7 +158,7 @@ fn a_command_that_does_nothing_writes_no_debug_trace() {
     let sandbox = Sandbox::new().unwrap();
     for args in [
         &["--debug", "sase"][..],
-        &["airs", "runtime", "--debug"],
+        &["airs", "redteam", "--debug"],
         &["workflows", "deploy", "--debug"],
     ] {
         let output = Runner::new(&sandbox, SCM).args(args).run().unwrap();

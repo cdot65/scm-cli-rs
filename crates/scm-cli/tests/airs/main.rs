@@ -2,6 +2,7 @@
 //! is tested in `crates/scm-cli-probe/tests/resource`.
 
 mod gateway_workspaces;
+mod runtime;
 mod workspaces;
 
 use scm_cli_test_harness::{

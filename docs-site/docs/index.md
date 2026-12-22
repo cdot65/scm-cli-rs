@@ -11,7 +11,7 @@ description: What the scm command line is for, and how much of it works today.
 
 :::warning[Under construction]
 
-`scm tenant` [registers tenants](tenants.md) on this machine, `scm workflows migrate-to-scm-cli` [copies them from prisma-airs-cli](migration.md#registered-tenants), and `scm doctor` [checks that they work](doctor.md). `scm iam` manages [identity and access](iam.md), and `scm airs workspaces` the [workspaces of Prisma AIRS](workspaces.md), which `scm airs gateway workspaces` shows as the AI Gateway has them. `scm` also prints its version and help, and names the new form when you type an old wording, or says why there is none. Nothing else works yet, and no packages are available.
+`scm tenant` [registers tenants](tenants.md) on this machine, `scm workflows migrate-to-scm-cli` [copies them from prisma-airs-cli](migration.md#registered-tenants), and `scm doctor` [checks that they work](doctor.md). `scm iam` manages [identity and access](iam.md), and `scm airs workspaces` the [workspaces of Prisma AIRS](workspaces.md), which `scm airs gateway workspaces` shows as the AI Gateway has them. `scm airs runtime` has the first commands for [runtime security](runtime.md). `scm` also prints its version and help, and names the new form when you type an old wording, or says why there is none. Nothing else works yet, and no packages are available.
 
 :::
 
@@ -43,6 +43,7 @@ target/release/scm --version
 - [Check your setup](doctor.md): how to find out why `scm` cannot reach a tenant.
 - [Identity and access](iam.md): roles, service accounts, access policies and scopes.
 - [AIRS workspaces](workspaces.md): how to create and change them.
+- [Runtime security](runtime.md): deployment profiles and exception patterns.
 - [Command reference](commands/index.md): every command there is, and which ones work.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
 - [Contributing](contributing.md): where to start in the repository.

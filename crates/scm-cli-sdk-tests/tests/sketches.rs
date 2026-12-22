@@ -184,7 +184,7 @@ fn customer_apps_are_listed_in_a_workspace() {
             "airs customer-apps list --all --workspace 00000000-0000-4000-8000-000000000001";
         let shown = run_as(&words.split(' ').collect::<Vec<_>>(), |tsg_id| {
             let page = |offset: &str| {
-                Expect::get(format!("/v1/mgmt/customerapp/tsg/{tsg_id}"))
+                Expect::get(format!("/aisec/v1/mgmt/customerapp/tsg/{tsg_id}"))
                     .query("offset", offset)
                     .query("limit", "100")
                     .header("x-workspace-id", "00000000-0000-4000-8000-000000000001")
@@ -206,7 +206,7 @@ fn an_answer_without_customer_apps_or_with_a_strange_offset_is_an_error() {
     ] {
         let words = "airs customer-apps list --all";
         let run = run_to(1, &words.split(' ').collect::<Vec<_>>(), |tsg_id| {
-            let list = Expect::get(format!("/v1/mgmt/customerapp/tsg/{tsg_id}"))
+            let list = Expect::get(format!("/aisec/v1/mgmt/customerapp/tsg/{tsg_id}"))
                 .query("offset", "0")
                 .query("limit", "100")
                 .header("x-workspace-id", "workspace_default");

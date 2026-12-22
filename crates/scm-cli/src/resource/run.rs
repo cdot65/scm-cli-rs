@@ -11,7 +11,7 @@ use serde_json::{Map, Value};
 use super::api::{Api, Failure, Found, Link, Paging, Shape};
 use super::describe::{Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, spell};
 use super::item::{PLAIN, is_plain};
-use super::page::{self, Listed, Want};
+use super::page::{self, Key, Listed, Want};
 use super::{ItemList, Spec, command, file, guess, import, item, workspace};
 use crate::cli::Globals;
 use crate::connection::Connection;
@@ -159,7 +159,7 @@ impl<'a> Call<'a> {
                 limit: self.limit(),
                 ..Want::all(None)
             };
-            let listed = page::read(list.paging, &call, list.key, want).await?;
+            let listed = page::read(list.paging, &call, Some(Key::Id(list.key)), want).await?;
             for item in &listed.items {
                 self.learn(item);
             }
@@ -267,9 +267,27 @@ impl<'a> Call<'a> {
             }
             Ok(created)
         })?;
+        self.check_can_be_found(&created)?;
         self.output.status(&format!("created {what}"));
         self.tell_made_secrets("create", &created, &body);
         self.show(answer_or(&created, &body))
+    }
+
+    /// Without a list and a `get`, nothing but the answer to `create` ever tells the ID, or that there is
+    /// an item at all.
+    fn check_can_be_found(&self, created: &Value) -> Result<(), Error> {
+        let offers = self.api.offers();
+        let Some(identity) = self.spec.identity.filter(|id| id.form.is_some()) else {
+            return Ok(());
+        };
+        let has_id = item::text(created, identity.key).is_some_and(|id| !id.trim().is_empty());
+        if has_id || offers.list.is_some() || offers.get {
+            return Ok(());
+        }
+        Err(Error::may_have_acted(&format!(
+            "the service sent no ID for the {}",
+            self.spec.names.one
+        )))
     }
 
     fn update(&self) -> Result<(), Error> {
@@ -738,7 +756,11 @@ impl<'a> Call<'a> {
 
     /// Reads a list and makes its secrets known.
     pub(super) async fn read(&self, link: &Link, want: Want<'_>) -> Result<Listed, Error> {
-        let key = self.spec.identity.map_or("", |identity| identity.key);
+        // A name does not have to be unique, even where it is all that the API gives.
+        let key = self.spec.identity.map(|identity| match identity.form {
+            Some(_) => Key::Id(identity.key),
+            None => Key::Name(identity.key),
+        });
         let paging = self.api.offers().list.unwrap_or(Paging::Whole);
         let call = |query, position| self.api.list(link, query, position);
         let listed = page::read(paging, &call, key, want).await?;
@@ -845,9 +867,10 @@ impl<'a> Call<'a> {
             for item in self.read(link, want).await?.items {
                 if !self.lives_in(&item, container.as_ref()) {
                     elsewhere = true;
-                } else if items
-                    .iter()
-                    .all(|known| item::text(known, identity.key) != item::text(&item, identity.key))
+                } else if identity.form.is_none()
+                    || items.iter().all(|known| {
+                        item::text(known, identity.key) != item::text(&item, identity.key)
+                    })
                 {
                     items.push(item);
                 }
@@ -865,6 +888,11 @@ impl<'a> Call<'a> {
                 })?;
                 Ok(Found { id, item, is_whole })
             }
+            // Their labels would all be the same.
+            count if identity.form.is_none() => Err(Error::Operational(format!(
+                "{} have that name, and they have no ID to tell them apart; `list --name` shows them",
+                self.count(count)
+            ))),
             _ => Err(several(items.iter().map(|item| self.label(item)))),
         }
     }

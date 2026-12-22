@@ -259,6 +259,28 @@ fn an_item_that_cannot_be_matched_fails_by_itself() {
     world.done();
 }
 
+/// Nothing says which of the two the file means.
+#[test]
+fn an_import_changes_no_item_that_shares_its_only_name() {
+    let world = World::new(1);
+    let scope = |text: &str| json!({"name": "s", "description": text});
+    world.expect(
+        Expect::get("/scopes"),
+        200,
+        json!([scope("one"), scope("two")]),
+    );
+    let text = "{name: s, description: new, token: new-s3cret}";
+    let run = world.run_with(&args("iam scopes import --output json --file -", &[]), text);
+    let report = failed(&run);
+    assert_eq!(results(&report), [("s", "failed")]);
+    let detail = report[0]["detail"].as_str().unwrap();
+    assert!(
+        detail.contains("several items have this name, and they have no ID"),
+        "{detail}"
+    );
+    world.done();
+}
+
 #[test]
 fn an_export_can_be_imported_as_it_is() {
     let world = World::new(3);

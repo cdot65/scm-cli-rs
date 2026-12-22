@@ -6,6 +6,7 @@
 use std::process::ExitCode;
 
 use clap::{Arg, Command};
+use scm_cli::connection::under;
 use scm_cli::resource::{
     Area, ContainerKind, Field, IdForm, Identity, More, Names, Need, Query, Resource, Rulebase,
     Shows, WorkspaceForm,
@@ -182,7 +183,7 @@ fn customer_apps() -> Resource<CustomerAppsClient> {
         },
         Identity::name("/app_name"),
         Service::Apps,
-        |client| Ok(ManagementClient::new(client)?.customer_apps()),
+        |client| Ok(ManagementClient::new(under(&client, "/aisec")?)?.customer_apps()),
     )
     .workspace(Need::Optional, WorkspaceForm::Uuid, |client, id| {
         client.with_workspace(&id)

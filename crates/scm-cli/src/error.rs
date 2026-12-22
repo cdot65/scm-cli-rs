@@ -59,6 +59,11 @@ impl Error {
         }
     }
 
+    /// An error in the answer to a request that may have changed something.
+    pub(crate) fn may_have_acted(problem: &str) -> Self {
+        Self::Operational(format!("{problem}{MAY_HAVE_ACTED}"))
+    }
+
     /// The same error for a request whose answer would have had a secret that is shown only once.
     pub(crate) fn with_lost_secret(self) -> Self {
         match self {

@@ -65,7 +65,8 @@ impl Identity {
         }
     }
 
-    /// Items have a unique name, which the API's calls take, and no ID.
+    /// Items have a name, which the API's calls take, and no ID. Give the resource a `get` call only if the
+    /// name is unique. Without one, a name that several items share is an error.
     #[must_use]
     pub const fn name(pointer: &'static str) -> Self {
         Self {
