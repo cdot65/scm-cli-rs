@@ -332,6 +332,30 @@ fn a_flag_that_ends_in_id_takes_no_name() {
 }
 
 #[test]
+fn a_parent_can_say_that_a_list_may_not_have_everything() {
+    let note = "the job is still running, so there may be more";
+    for (state, says) in [("running", true), ("done", false)] {
+        for (items, path) in [("findings", "findings"), ("lines", "lines")] {
+            let world = World::new(1);
+            let own = format!("/jobs/{}", uuid(1));
+            let job = json!({"id": uuid(1), "state": state});
+            world.expect(Expect::get(&*own), 200, job);
+            world.expect(Expect::get(format!("{own}/{path}")), 200, json!([]));
+            let words = format!("airs {items} list --output json --job-id");
+            let run = world.run(&args(&words, &[&uuid(1)]));
+            assert_eq!(data(&run), json!([]));
+            assert_eq!(
+                run.stderr_text().contains(note),
+                says,
+                "{}",
+                run.stderr_text()
+            );
+            world.done();
+        }
+    }
+}
+
+#[test]
 fn some_items_need_the_parent_only_to_be_listed() {
     let world = World::new(2);
     let finding = json!({"id": uuid(4), "text": "old"});

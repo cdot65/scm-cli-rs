@@ -150,6 +150,8 @@ pub(super) async fn read_while(
     let mut cursors: HashSet<String> = want.cursor.into_iter().collect();
     let mut empty_pages = 0;
     let mut least_total = 0;
+    // The API has said that its total is a cap. It may not say so again on each page.
+    let mut is_capped = false;
     // The last request was small, and had only items that moved there from the page before.
     let mut only_moved = false;
     loop {
@@ -171,7 +173,11 @@ pub(super) async fn read_while(
             days: want.days,
         };
         let page = call(query, position.clone()).await?;
-        if let Next::More(More::Total(total)) = page.next {
+        is_capped |= matches!(page.next, Next::More(More::AtLeast(_)));
+        if matches!(page.next, Next::More(More::Passed)) && !is_capped {
+            return Err(broken("sent more items than it announced"));
+        }
+        if let Next::More(More::Total(total) | More::AtLeast(Some(total))) = page.next {
             if total < least_total {
                 return Err(Error::Operational(
                     "the list became shorter while it was read, so an item may be missing; try again"
@@ -252,9 +258,11 @@ pub(super) async fn read_while(
                 let ends = match more {
                     _ if matches!(paging, Paging::Whole) => true,
                     More::No => true,
-                    More::Total(total) => offset >= total,
+                    More::Total(total) if !is_capped => offset >= total,
                     More::NextOffset(next) => next.unwrap_or(0) == 0,
-                    More::Unknown => received == 0,
+                    More::Unknown | More::AtLeast(_) | More::Total(_) | More::Passed => {
+                        received == 0
+                    }
                     More::Yes => false,
                 };
                 // An item that came twice may have taken the place of one that never came. The total may have

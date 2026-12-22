@@ -221,20 +221,33 @@ fn a_text_that_looks_like_a_secret_is_hidden_in_every_answer() {
 #[test]
 fn a_list_that_does_not_add_up_is_an_error() {
     let rows = [row("p-1", "ferry"), row("p-2", "crane")];
-    for answer in [
-        json!({}),
-        json!({"items": null}),
-        json!({"pagination": {"total_items": 0}}),
-        json!({"items": rows, "pagination": {"total_items": -1}}),
-        json!({"items": rows, "pagination": {"total_items": 2.5}}),
+    let (unknown, more) = ("does not understand", "more items than it announced");
+    for (answer, why) in [
+        (json!({}), unknown),
+        (json!({"items": null}), unknown),
+        (json!({"pagination": {"total_items": 0}}), unknown),
+        (
+            json!({"items": rows, "pagination": {"total_items": -1}}),
+            unknown,
+        ),
+        (
+            json!({"items": rows, "pagination": {"total_items": 2.5}}),
+            unknown,
+        ),
         // Nobody knows then how many there are.
-        json!({"items": rows, "pagination": {"total_items": 0}}),
-        json!({"items": rows, "pagination": {"total_items": 1}}),
+        (
+            json!({"items": rows, "pagination": {"total_items": 0}}),
+            more,
+        ),
+        (
+            json!({"items": rows, "pagination": {"total_items": 1}}),
+            more,
+        ),
     ] {
         let world = world(1);
         world.expect(page(&world, "30", "0", "100"), 200, answer);
         let error = failure(&run(&world, "list --all"), 1);
-        assert!(error.contains("does not understand"), "{error}");
+        assert!(error.contains(why), "{error}");
         world.done();
     }
 }

@@ -17,6 +17,7 @@ use serde_json::Value;
 
 use super::describe::Container;
 use crate::error::Error;
+use crate::flags;
 
 /// What a list call is asked for.
 #[non_exhaustive]
@@ -57,6 +58,13 @@ impl Query {
         values.into_iter().flatten().cloned().collect()
     }
 
+    /// What was typed after `--start` and after `--end`, in UTC as RFC 3339 has it, for a resource with
+    /// [`start_and_end`](super::Resource::start_and_end).
+    #[must_use]
+    pub fn start_and_end(&self) -> [Option<String>; 2] {
+        ["start", "end"].map(|flag| self.filter(flag).and_then(flags::in_utc))
+    }
+
     /// The window of `list`, or of a command that uses [`on_items`](super::Resource::on_items), for a resource
     /// with [`days`](super::Resource::days): what was typed after `--days`, or else its default. Nothing when
     /// `scm` looks for an item. Ask for the longest window then, because a shorter one could make a name look
@@ -79,6 +87,12 @@ pub enum More {
     /// the number of items so far. Nothing and 0 both end the list, and an offset that does not advance
     /// is an error.
     NextOffset(Option<u64>),
+    /// The API stopped counting at this many items, so there are as many or more. `scm` then takes no total of
+    /// this list for the real one, and reads on until a page is empty. Nothing if it does not say where it stopped.
+    AtLeast(Option<u64>),
+    /// The items up to this page are already more than the total that came with it. That is an error, unless an
+    /// earlier page said that the total of this list is a cap.
+    Passed,
     /// The API does not say. `scm` reads on until a page is empty.
     Unknown,
 }

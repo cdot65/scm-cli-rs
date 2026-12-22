@@ -143,10 +143,15 @@ fn a_total_that_does_not_add_up_is_an_error() {
     assert!(error.contains("before its own count"), "{error}");
     world.done();
     // Fewer than it sent, or no number of things.
-    for total in [json!(1), json!(0), json!(-1), json!(2.5)] {
+    for (total, why) in [
+        (json!(1), "more items than it announced"),
+        (json!(0), "more items than it announced"),
+        (json!(-1), "does not understand"),
+        (json!(2.5), "does not understand"),
+    ] {
         let world = world_with(total);
         let error = failure(&run(&world, "channels list --all"), 1);
-        assert!(error.contains("does not understand"), "{error}");
+        assert!(error.contains(why), "{error}");
         world.done();
     }
 }

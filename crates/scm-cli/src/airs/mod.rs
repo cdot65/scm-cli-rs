@@ -35,12 +35,19 @@ fn goes_on(total: Option<FiniteNumber>, offset: u64, received: usize) -> SdkResu
     let Some(total) = total else {
         return Ok(More::Unknown);
     };
-    // A total that these items already pass says nothing about what is left.
+    let total = whole(total)?;
     let seen = offset.saturating_add(received as u64);
-    let total = total.as_u64();
-    let total = total.filter(|total| *total >= seen || received == 0);
-    let total = total.ok_or_else(|| SdkError::new(ErrorKind::Decode))?;
+    if received > 0 && total < seen {
+        return Ok(More::Passed);
+    }
     Ok(More::Total(total))
+}
+
+/// A number of items, which has no fraction.
+fn whole(total: FiniteNumber) -> SdkResult<u64> {
+    total
+        .as_u64()
+        .ok_or_else(|| SdkError::new(ErrorKind::Decode))
 }
 
 /// Refuses a `body` that the SDK would not send, so that a dry run does too. `one` is what it describes.

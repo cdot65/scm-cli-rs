@@ -40,6 +40,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
   - `--name` filters a list by exact name; `--search` by partial match. On `create` and `update`, `--name` is the name that the item gets.
   - `--limit N` is a total (default 100); `--all` fetches everything; `--offset` or `--cursor` only where the API offers them.
   - `--days N` is how far back a command looks, for an API that takes such a window. Each API takes other numbers. Help says which, and the default of the command, and any other number is a usage error that lists them too.
+  - `--start` and `--end` list what is between two times, for an API that takes such a window. Each needs a date, a time and an offset from UTC (RFC 3339), and `scm` sends both in UTC. A start after the end is a usage error, because the service could answer with nothing.
   - Scope: `--workspace`, `--folder`, `--snippet`, `--device`, `--region`, written after the command. Rules also need `--rulebase pre|post`. It is never assumed.
   - A flag that is named after a parent item, such as `--prompt-set`, says which one the items belong to. It is not a common flag: each resource that needs one has its own.
   - `--all-in-tenant` looks at the whole tenant, where a service otherwise answers with what the service account may use. It needs more access.
@@ -78,7 +79,7 @@ A workspace has a UUID, a name that need not be unique, and a slug that the AI G
 
 **Items that belong to a parent item**
 
-Some items belong to one item of another resource, their parent, as a prompt belongs to a prompt set. Their commands require a flag that is named after the parent and takes its name or ID. If the parent has no usable name, the flag ends in `-id` and takes only an ID. The first is `--group` of `airs model-security rule-instances`.
+Some items belong to one item of another resource, their parent, as a prompt belongs to a prompt set. Their commands require a flag that is named after the parent and takes its name or ID. If the parent has no usable name, the flag ends in `-id` and takes only an ID. The first is `--group` of `airs model-security rule-instances`. The findings of a [model scan](#model-security) are such items too.
 
 - The parent is found like any item, once for each command and before the first request that needs it, also for a dry run. It is looked for in the workspace, the region and the other scopes that the command was given, if the parent has them too.
 - An error about the parent starts with the flag and names its kind, and never repeats what was typed.
@@ -96,6 +97,7 @@ A list that belongs to one item can also be a verb of its own, such as the attac
 - If the limit ended the list, a status message says so, with the next `--cursor` if there is one.
 - A service that sends the same page or cursor twice, or fewer items than it announced on any page, is an error. So is a list whose total becomes smaller while it is read, because an item may then be missing. An item that comes twice counts once. Without an ID, only an item that is exactly like one of an earlier page came twice: others that share a name may be different items, and `list` shows each. One whose name was on an earlier page may also be the same item, changed in the meantime, so it does not count towards the number that the service announced: the list then fails rather than hide that an item may be missing. A part of a list is never shown as the whole.
 - If the service says at which offset the next page starts, `scm` goes on there. An offset of 0, or none, ends the list, and one that does not advance is an error.
+- A service may stop counting at some number and say so. That number is then never taken for the total: `scm` reads on until a page is empty, also if the number is missing, or a later page has the same number and does not say it again. A list that ends before that number is an error.
 - If a list comes in one answer that says that there are more items, nothing can ask for them, so that is an error too, whatever `--limit` is.
 
 **`create`, `update` and `replace`**
@@ -366,7 +368,7 @@ It checks that this machine can use the selected tenant, or the one that `--tena
 - **Names** that do not fit the rule above are changed: lower case, `-` for each run of other characters, no `-` at the ends. Each change is shown as `old name -> new name`. If two tenants would get the same name, or one has no valid name, nothing is copied and the error names them. This rule is an assumption that the maintainer may change.
 - **The selection:** the tenant that is selected in prisma-airs-cli becomes the selected one only if none is selected yet. If it was skipped, it is selected only if the registered tenant of that name has the same TSG ID. If another one stays selected, a message names both and the `use` command.
 - **Settings that are not copied:** `scm` has no place for some, such as the MCP connections (`mcp`) and named scanners (`scanners`). The output names them for each tenant in `not_copied`, skipped ones included. There it also names each scanner or inference setting whose old value `scm` does not have afterwards, such as one that differs. A setting that `scm` does not know, in the old file of a registered tenant, is not in the list, because its name may be anything. If there is any of these, a message says to keep the old folder. It is `null` for a skipped tenant whose file cannot be read. Tenant files that prisma-airs-cli does not list are not copied, and a message names them.
-- **Secrets:** all files are read first, and every secret in them is hidden from then on, those that are not copied included. That covers the user name, password, query and fragment of an address. MCP connections should have no secret, so in them every text is hidden that is not a known public setting. In such a text, and in the values of an address, each word of 8 or more characters is hidden by itself too, such as the token in a header line.
+- **Secrets:** all files are read first, and every secret in them is hidden from then on, those that are not copied included. That covers the user name, password, query and fragment of an address, also ordinary words in them. MCP connections should have no secret, so in them every text is hidden that is not a known public setting. In such a text, and in the values of an address, each word of 8 or more characters is hidden by itself too, such as the token in a header line.
   - **Limit:** in MCP connections, numbers, the names of settings and the path of an address are not hidden. `scm` never prints them from there.
 - **A dry run** makes the same checks, prints the same data and names what would be filled and lost, and creates nothing.
 - **After copying,** if a tenant is selected, a message names `doctor`, because the workflow does not check that the credentials work.
@@ -590,7 +592,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### Model Security
 
-`scm airs model-security` has only `rules`, `groups` and `rule-instances` so far. The API has two planes, both on the `apps` endpoint: `/aims/data` and `/aims/mgmt`. These three are on the second.
+`scm airs model-security` has only `rules`, `groups`, `rule-instances`, `scans`, `scan-evaluations`, `scan-violations` and `scan-files` so far. The API has two planes, both on the `apps` endpoint: `/aims/data` and `/aims/mgmt`. Rules, groups and rule instances are on the second, scans on the first.
 
 - **Not proven.** Nobody has tried these commands with a real tenant. The SDK names the host of `apps`, and the vendor's documents that of `sase`. One line in `airs/model_security/mod.rs` names the endpoint for all of it.
 - **Two supply chains.** Model Security has security groups for a supply chain and the artifacts in it. They will be part of `model-security`. `scm airs supplychain` is another product, which scans the skills of agents. The help of `model-security` says so.
@@ -605,6 +607,14 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **`rule-instances` are the settings of each rule in a group,** with `list`, `get` and `update`. Every call needs the group, so `--group` is required and takes its name or ID. The service makes and deletes them with the group. They have no name and are found by their ID. `--rule-id`, `--state` and `--custom` are filters of the service, with one value each. The largest page is not documented, so `scm` asks for 100 and goes on after what came.
 - **An instance of a custom rule** has `custom_rule` in the place of `rule`. The columns with the name and the ID of the rule show the one that is there. JSON has both as the service sent them.
 - **A change of an instance sends `state` and `field_values`, both whole,** because it is a PUT and nobody knows whether the service keeps what is left out or merges the values. `--state` changes the first, and `--file` either: a list in `field_values` that the file does not name stays, and `[]` empties one. What would be sent is checked like the rules of a new group. If the service did not say what one of the two is, or has a state or a value there that the vendor's documents do not list, the change is refused, because it could be lost. The last change wins.
+- **`scans create` starts a scan that can be billed,** and its help says so. It asks nothing, as no `create` does. `--dry-run` starts none. It is sent once and never repeated. If the answer is lost, or cannot be read, the error says that there may be a scan and to look for it with `scans list` before another one is started. Nothing changes or deletes a scan.
+- **What `create` takes:** `--group-id` is the security group. A file can also have `labels`, `scan_origin` and `scan_details`, the results of a scan that was done elsewhere. A field that the service does not take, or a value that the SDK would refuse, is an error before anything is sent, also with `--dry-run`. `create` only starts the scan, so its outcome is mostly `PENDING`.
+- **The model URI can have secrets,** which are hidden as section 7 says. `scan-violations get` and `scan-evaluations get` do not read the scan, so `scm` does not know its URI there. No field of either is documented to repeat it.
+- **The outcome is shown as the service says it,** next to how many rules failed. A count that the service did not send is missing in JSON and `-` elsewhere, never 0.
+- **The total of scans can be a cap** (`count_capped`), see `list` in section 3. The vendor's documents do not say what the number means then. The SDK's say that the real one can be higher.
+- **The filters of `scans list`** are those of the service. Its groups, models and versions are named by ID only, so these flags end in `-id`. With `--model-id`, the service leaves out scans that failed before their model was known, and the help says so. The language of `--labels-query` is not documented.
+- **`scan-evaluations`, `scan-violations` and `scan-files` belong to a scan,** which `--scan-id` names. `scm` reads the scan first. If it has not finished, has failed or has no outcome that `scm` knows, a status message says that the list may not have everything, so that an empty one is no good news. The first two have `get`, which needs no scan.
+- **`scan-files list` shows only what is directly in one directory,** the top of the model or `--path`. `--recursive` also shows what is below. The help says so. The vendor's documents have no filter for the result of a file, although the SDK can send one. A service that ignores it would show every file, so there is no such flag.
 
 ### AI Gateway
 
@@ -656,6 +666,15 @@ These are requirements prisma-airs-cli learned the hard way, written fresh here:
 | Fewer than 4 characters | Refused when it is taken in: it cannot be hidden, and the gaps would show it |
 | Overlapping secrets | Everything that belongs to any of them is hidden |
 | A JSON number or key | A number that contains a secret becomes the string `[redacted]`. Keys that would become equal get a number, so none is lost. JSON rounds a number that has more than 64 bits or a fraction. A secret that is such a number is still found in that form, if it has 4 or more characters, but not a longer number that contains it |
+
+**An address** can have a secret in it: a user name, a password or a signed query. Where the description of a resource names one, such as the URI of a scanned model:
+
+- What is shown keeps the scheme, the host, the path and the names in the query. `[redacted]` stands for everything between the scheme and the last `@`, for each value in the query and for the fragment, also if they have fewer than 4 characters, are percent-encoded (up to four times; an address that is encoded more often is hidden as a whole) or come without a scheme. This rather hides too much: `hf://org/model@main` becomes `hf://[redacted]@main`.
+- A user name and a password are also known secrets, so they are hidden in every other field, error and trace of that command, field names in JSON included. An ordinary word that is one of them is then hidden there too.
+- A value in the query and the fragment are known secrets only if they can be a credential: if the name says so, such as `sig` or `token`, or if they look random. That is 8 or more characters with a letter and a digit, or 20 or more characters, and no number, date or time. Otherwise a value such as `https`, `3600` or `model` would change addresses, IDs and field names of other items. A UUID looks random, so if a query has the ID of an item, that ID is hidden everywhere.
+- If one of the parts is not a known secret, because it is ordinary or has fewer than 4 characters, the address as a whole is one. So where another text repeats the address, all of it is hidden there. Such a part alone is shown in another text.
+- A flag refuses an address with any of these parts, because other users can see a command line. A file can have it. A file with `[redacted]` or a mask in an address is refused, so the hidden form is never sent.
+- A secret in the path, or in the name of a value, cannot be told from other text and is shown. A `&` before the first `?` or `#` belongs to the path.
 
 JSON output stays valid, because values are redacted before they are written as text. Other forms are not recognised: more than two layers of encoding, hexadecimal, HTML entities, base64 wrapped into lines of fewer characters than the shortest known secret has in base64 (11 at most), compressed or encrypted text, a part of a one-line secret, and a secret divided over several fields. A secret inside a larger document, such as a key in a JSON file, has to be made known by the command that reads it.
 

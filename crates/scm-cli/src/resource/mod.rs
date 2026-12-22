@@ -89,11 +89,14 @@ struct Spec {
     fields: Vec<Field>,
     /// Secrets that no flag sets. The pointer may have `*` in it.
     secrets: Vec<(&'static str, WhenUnchanged)>,
+    /// Addresses that can have a secret in them. The pointer may have `*` in it.
+    addresses: Vec<&'static str>,
     /// What looks like a secret by its name and is none. The pointer may have `*` in it.
     public: Vec<&'static str>,
     /// The commands whose answer has a secret that is not shown again, and where it is there.
     shown_once: Vec<(&'static str, &'static str)>,
-    /// What is left if such a secret is lost, by the name of the command.
+    /// What is left if such a secret is lost, or if nobody knows whether `create` worked, by the name of the
+    /// command.
     if_lost: Vec<(&'static str, &'static str)>,
     /// Where `create` finds a secret that it was not given.
     lookup: Option<Box<Lookup>>,
@@ -126,6 +129,8 @@ struct Spec {
     filters: Vec<Arg>,
     /// The flag `--days` of `list`.
     days: Option<Arg>,
+    /// `list` has `--start` and `--end`.
+    has_start_and_end: bool,
     /// `list` returns less of each item than `get`.
     short_list: bool,
     /// There is no command `get`, although `list` could find the item.
@@ -141,6 +146,8 @@ struct Spec {
     deleted_by_name: bool,
     /// Where an item says that it is deleted, if `delete` only asks for that.
     deleted_mark: Option<&'static str>,
+    /// What to know of an item before its parts are listed.
+    parent_note: Option<fn(&Value) -> Option<&'static str>>,
     prepare: Option<Prepare>,
     /// What an action will do, by its name.
     plans: Vec<(&'static str, Plan)>,
@@ -369,6 +376,14 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// The API lists what is between two times. `list` gets `--start` and `--end`, and the call reads them with
+    /// [`Query::start_and_end`].
+    #[must_use]
+    pub fn start_and_end(mut self) -> Self {
+        self.spec.has_start_and_end = true;
+        self
+    }
+
     /// For a [`hand_written`](Self::hand_written) command about items of this resource, which may itself be
     /// under another one. `work` gets the item that was typed, found as for any verb, or else every item of
     /// the list, in the window that `--days` of the command says. None of the [`filters`](Self::filters) is
@@ -547,6 +562,14 @@ impl<C: 'static> Resource<C> {
         self.belongs_to(flag, true, parent, select)
     }
 
+    /// What to know of an item before its parts are listed, such as that a job is still running and an empty
+    /// list means nothing yet. For the [`parent`](Self::parent) of other items, as the service sends it.
+    #[must_use]
+    pub fn parent_note(mut self, note: fn(&Value) -> Option<&'static str>) -> Self {
+        self.spec.parent_note = Some(note);
+        self
+    }
+
     fn belongs_to<P: 'static>(
         mut self,
         flag: &'static str,
@@ -630,6 +653,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 service,
                 fields: Vec::new(),
                 secrets: Vec::new(),
+                addresses: Vec::new(),
                 public: Vec::new(),
                 shown_once: Vec::new(),
                 if_lost: Vec::new(),
@@ -650,6 +674,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 item_lists: Vec::new(),
                 filters: Vec::new(),
                 days: None,
+                has_start_and_end: false,
                 short_list: false,
                 no_get: false,
                 no_export: false,
@@ -657,6 +682,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 updated_by: Vec::new(),
                 deleted_by_name: false,
                 deleted_mark: None,
+                parent_note: None,
                 prepare: None,
                 plans: Vec::new(),
             },
@@ -683,6 +709,17 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// An address that can have a secret in it, such as `/model_uri`: a user name, a password or a signed query.
+    /// `pointer` may have `*` in it. Whatever is shown has a mark in the place of the user information and of
+    /// each value in the query and the fragment. What was there is hidden everywhere else too, if it is not an
+    /// ordinary or a very short value of the query. A flag takes only an address without them, because other users can see a command line. A file can have them, but
+    /// neither the mark of `scm` nor the mask of a service.
+    #[must_use]
+    pub fn address_at(mut self, pointer: &'static str) -> Self {
+        self.spec.addresses.push(pointer);
+        self
+    }
+
     /// The answer to `command`, which is `create` or an [`action`](Self::action), has a secret at
     /// `pointer` that the service makes and never shows again. The command then needs
     /// `--secret-output`, and the secret goes to that file only. `import` does not create such items.
@@ -696,6 +733,9 @@ impl<C: 'static, K: Key> Resource<C, K> {
     /// written or the answer does not come, and what to do then. It ends the error. When nobody knows whether
     /// the service acted, it says what is left if it did. Such as `the account is there without it; use
     /// \`reset\``.
+    ///
+    /// Also for a `create` without such a secret, if doing it twice does harm: it then says how to look for
+    /// what the service may have made. Only for a resource without `import`, which would not say it.
     #[must_use]
     pub fn if_lost(mut self, command: &'static str, left: &'static str) -> Self {
         self.spec.if_lost.push((command, left));

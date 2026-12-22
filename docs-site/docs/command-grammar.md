@@ -7,7 +7,7 @@ description: The one grammar of every scm command.
 
 :::note[Mostly planned]
 
-Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports` of `scm airs runtime`](runtime.md), [`channels`, `categories` and `languages` of `scm airs redteam`](redteam.md), [`groups`, `rule-instances` and `rules` of `scm airs model-security`](model-security.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
+Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports` of `scm airs runtime`](runtime.md), [`channels`, `categories` and `languages` of `scm airs redteam`](redteam.md), [`groups`, `rule-instances`, `rules`, `scans`, `scan-evaluations`, `scan-violations` and `scan-files` of `scm airs model-security`](model-security.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
 
 :::
 
@@ -39,6 +39,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 | `--limit N` | Return at most N items in total (100 unless given) |
 | `--all` | Return everything |
 | `--days N` | Look back this many days. Each command takes other numbers and has its own default, and its help says which |
+| `--start <time>`, `--end <time>` | Show only what is between these times, where a list offers it. A time needs an offset from UTC, such as `2026-03-01T08:00:00+01:00` |
 | `--to-file <path>` | Write to this file instead of standard output. For [private data](runtime.md#content) it has to be a new file |
 | `--wait-timeout <seconds>` | Stop if the service has not finished after this time. It goes on by itself |
 | `--secret-output <path>` | Write a secret that the service makes and shows only once to this new file; commands that get one require it |
@@ -57,7 +58,7 @@ No command that works yet has `--workspace`. It will take the name of a workspac
 
 ## Parent items
 
-Some items belong to an item of another resource, as a prompt belongs to a prompt set. Their commands require a flag that is named after it and takes its name or its ID, such as `--group` of [`rule-instances`](model-security.md#change-the-rules-of-a-group). If the service has marked that item as deleted, you can still look at what belongs to it, and a message says so, but nothing can be changed. If the flag ends in `-id`, it takes only an ID. These items have no `export` and no `import`.
+Some items belong to an item of another resource, as a prompt belongs to a prompt set. Their commands require a flag that is named after it and takes its name or its ID, such as `--group` of [`rule-instances`](model-security.md#change-the-rules-of-a-group). If the service has marked that item as deleted, you can still look at what belongs to it, and a message says so, but nothing can be changed. If the flag ends in `-id`, it takes only an ID, as in `scm airs model-security scan-violations list --scan-id <id>` ([what a scan found](model-security.md#see-what-a-scan-found)). These items have no `export` and no `import`.
 
 ## Files
 

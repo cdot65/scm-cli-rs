@@ -63,6 +63,7 @@ fn domains() -> [Area; 5] {
             .resource(passes())
             .resource(badges())
             .resource(visits())
+            .resource(tours())
             .hand_written(echo("scan"), say)
             .areas([Area::new("runtime", "Runtime")
                 .placeholder("sessions", "Sessions")
@@ -626,6 +627,10 @@ fn jobs() -> Resource<Client> {
         let request = RawRequest::read("/jobs").segment(&id)?;
         client.send_json::<JsonValue>(request, None).await
     })
+    .parent_note(|job| {
+        let is_running = job["state"] == "running";
+        is_running.then_some("the job is still running, so there may be more")
+    })
 }
 
 /// Belongs to a job, which only the list call takes, by its ID.
@@ -976,6 +981,61 @@ fn settings() -> Resource<Client, ()> {
 struct Listed {
     data: Vec<Value>,
     total: Option<u64>,
+}
+
+/// Has an address that can have a secret in it, a list between two times whose total can be a cap, and a
+/// `create` that must not be done twice.
+fn tours() -> Resource<Client> {
+    #[derive(Deserialize)]
+    struct Tours {
+        data: Vec<Value>,
+        total: Option<u64>,
+        #[serde(default)]
+        capped: bool,
+    }
+    Resource::new(
+        Names {
+            name: "tours",
+            one: "tour",
+            about: "Tours",
+        },
+        Identity::id(IdForm::Any, "/id"),
+        Service::Apps,
+        Ok::<Client, _>,
+    )
+    .fields([
+        Field::text("map", "Address of the map")
+            .required()
+            .in_list(),
+        Field::text("note", "A note").in_list(),
+    ])
+    .address_at("/map")
+    .address_at("/stops/*/map")
+    .start_and_end()
+    .list_by_offset(2, async |client, query, offset| {
+        let [start, end] = query.start_and_end();
+        let request = RawRequest::read("/tours")
+            .query(pair("offset", offset))
+            .query(pair("limit", query.size))
+            .query(start.map(|start| ("start".to_owned(), start)))
+            .query(end.map(|end| ("end".to_owned(), end)));
+        let page: Tours = client.send_json(request, None).await?;
+        let more = if page.capped {
+            More::AtLeast(page.total)
+        } else {
+            page.total.into()
+        };
+        Ok((page.data, more))
+    })
+    .get(async |client, id| {
+        let request = RawRequest::read("/tours").segment(&id)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+    .create(async |client, body: Value| {
+        let request = with_body(Method::POST, "/tours", &body)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+    .if_lost("create", "look for the tour with `tours list` first")
 }
 
 /// Has a window in days next to a filter of the API, items that only their ID and their name together tell apart, and a command with code

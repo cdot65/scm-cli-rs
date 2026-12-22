@@ -1650,9 +1650,13 @@ AI model security; its supply chain groups are no part of `supplychain`
 Usage: scm airs model-security [OPTIONS] <COMMAND>
 
 Commands:
-  groups          Security groups, each with the rules for models from one source
-  rule-instances  Rule instances, each with the settings of one rule in a security group
-  rules           Rules for models and for skills, which the vendor makes
+  groups            Security groups, each with the rules for models from one source
+  rule-instances    Rule instances, each with the settings of one rule in a security group
+  rules             Rules for models and for skills, which the vendor makes
+  scans             Scans of models, which can be billed
+  scan-evaluations  What each rule said in a scan of a model
+  scan-violations   What a scan found in a model that breaks a rule
+  scan-files        Files and directories of a scanned model
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1932,6 +1936,257 @@ Options:
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security scans`
+
+```text
+Scans of models, which can be billed
+
+Usage: scm airs model-security scans [OPTIONS] <COMMAND>
+
+Commands:
+  list    List scans of models, which can be billed [alias: ls]
+  get     Show one scan
+  create  Create one scan
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security scans list`
+
+```text
+List scans of models, which can be billed
+
+Usage: scm airs model-security scans list [OPTIONS]
+
+Options:
+      --outcome <OUTCOME>           Show only scans with this outcome; can be repeated [possible values: PENDING, ALLOWED, BLOCKED, ERROR]
+      --output <FORMAT>             How to print data [default: pretty] [possible values: pretty, table, json]
+      --source-type <SOURCE>        Show only scans of models from this source; can be repeated [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
+      --group-id <ID>               Show only scans with the security group that has this ID
+      --quiet                       Print only data and errors, not status messages
+      --debug                       Write a redacted debug trace to a private file and print its path
+      --supply-chain-group-id <ID>  Show only scans with the supply chain group that has this ID
+      --model-id <ID>               Show only scans of the model with this ID; those that failed before their model was known are left out
+      --tenant <NAME>               Use this registered tenant for this command
+      --model-version-id <ID>       Show only scans of the model version with this ID
+      --labels-query <QUERY>        Show only scans whose labels fit this query, in the language of the service
+      --start <TIME>                Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>                  Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --search <TEXT>               Show only items that partly match this text
+      --limit <N>                   Show at most this many items in total [default: 100]
+      --all                         Show every item, however many there are
+      --offset <N>                  Skip this many items first
+  -h, --help                        Print help
+```
+
+## `scm airs model-security scans get`
+
+```text
+Show one scan
+
+Usage: scm airs model-security scans get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security scans create`
+
+```text
+Create one scan
+
+Usage: scm airs model-security scans create [OPTIONS]
+
+Options:
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --model-uri <TEXT>       Where the model is, without a user name, a password or a query, for which `--file` is
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --group-id <TEXT>        ID of the security group whose rules apply
+      --model-name <TEXT>      Name of the model
+      --tenant <NAME>          Use this registered tenant for this command
+      --model-author <TEXT>    Who made the model
+      --model-version <TEXT>   Version of the model
+      --allow-pattern <TEXT>   Scan only files that match this pattern; can be repeated
+      --ignore-pattern <TEXT>  Do not scan files that match this pattern; can be repeated
+  -h, --help                   Print help
+
+Each scan can be billed, and the same command again starts another one. `--dry-run` starts none.
+
+The service scans in the background: the outcome is `PENDING` until `get` shows another. A model URI with a user name, a password or a signed query belongs in a file with `model_uri` and `security_group_uuid`, which `--file` reads. Those parts are never shown again.
+```
+
+## `scm airs model-security scan-evaluations`
+
+```text
+What each rule said in a scan of a model
+
+Usage: scm airs model-security scan-evaluations [OPTIONS] <COMMAND>
+
+Commands:
+  list  List what each rule said in a scan of a model [alias: ls]
+  get   Show one scan evaluation
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security scan-evaluations list`
+
+```text
+List what each rule said in a scan of a model
+
+Usage: scm airs model-security scan-evaluations list [OPTIONS] --scan-id <ID>
+
+Options:
+      --scan-id <ID>           ID of the scan
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --result <RESULT>        Show only rules with this result [possible values: PASSED, FAILED, ERROR, SKIPPED]
+      --quiet                  Print only data and errors, not status messages
+      --rule-instance-id <ID>  Show only the rule instance with this ID
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --search <TEXT>          Show only items that partly match this text
+      --limit <N>              Show at most this many items in total [default: 100]
+      --tenant <NAME>          Use this registered tenant for this command
+      --all                    Show every item, however many there are
+      --offset <N>             Skip this many items first
+  -h, --help                   Print help
+```
+
+## `scm airs model-security scan-evaluations get`
+
+```text
+Show one scan evaluation
+
+Usage: scm airs model-security scan-evaluations get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security scan-violations`
+
+```text
+What a scan found in a model that breaks a rule
+
+Usage: scm airs model-security scan-violations [OPTIONS] <COMMAND>
+
+Commands:
+  list  List what a scan found in a model that breaks a rule [alias: ls]
+  get   Show one scan violation
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security scan-violations list`
+
+```text
+List what a scan found in a model that breaks a rule
+
+Usage: scm airs model-security scan-violations list [OPTIONS] --scan-id <ID>
+
+Options:
+      --scan-id <ID>     ID of the scan
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security scan-violations get`
+
+```text
+Show one scan violation
+
+Usage: scm airs model-security scan-violations get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security scan-files`
+
+```text
+Files and directories of a scanned model
+
+Usage: scm airs model-security scan-files [OPTIONS] <COMMAND>
+
+Commands:
+  list  List files and directories of a scanned model [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security scan-files list`
+
+```text
+List files and directories of a scanned model
+
+Usage: scm airs model-security scan-files list [OPTIONS] --scan-id <ID>
+
+Options:
+      --scan-id <ID>     ID of the scan
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --path <PATH>      List what is in this directory of the model instead of its top
+      --quiet            Print only data and errors, not status messages
+      --recursive        Also list what is in the directories below; without it, only what is directly in the path
+      --debug            Write a redacted debug trace to a private file and print its path
+      --type <TYPE>      Show only directories or only files [possible values: DIRECTORY, FILE]
+      --search <TEXT>    Show only items that partly match this text
+      --tenant <NAME>    Use this registered tenant for this command
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+      --offset <N>       Skip this many items first
   -h, --help             Print help
 ```
 

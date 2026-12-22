@@ -126,6 +126,26 @@ const MOVED: &[Moved] = &[
         new: &["airs redteam channels show-stats"],
     },
     Moved {
+        old: &["model-security", "scans", "evaluations"],
+        new: &["airs model-security scan-evaluations list"],
+    },
+    Moved {
+        old: &["model-security", "scans", "evaluation"],
+        new: &["airs model-security scan-evaluations get"],
+    },
+    Moved {
+        old: &["model-security", "scans", "violations"],
+        new: &["airs model-security scan-violations list"],
+    },
+    Moved {
+        old: &["model-security", "scans", "violation"],
+        new: &["airs model-security scan-violations get"],
+    },
+    Moved {
+        old: &["model-security", "scans", "files"],
+        new: &["airs model-security scan-files list"],
+    },
+    Moved {
         old: &["scopes"],
         new: &["iam scopes"],
     },

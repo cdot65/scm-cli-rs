@@ -396,6 +396,26 @@ fn an_old_wording_names_its_new_form() {
             &["airs", "redteam", "languages", "--management"],
             &["`scm airs redteam languages list --plane management`"],
         ),
+        (
+            &["model-security", "scans", "evaluations", "x"],
+            &["`scm airs model-security scan-evaluations list`"],
+        ),
+        (
+            &["model-security", "scans", "evaluation", "x"],
+            &["`scm airs model-security scan-evaluations get`"],
+        ),
+        (
+            &["model-security", "scans", "violations", "x"],
+            &["`scm airs model-security scan-violations list`"],
+        ),
+        (
+            &["model-security", "scans", "violation", "x"],
+            &["`scm airs model-security scan-violations get`"],
+        ),
+        (
+            &["model-security", "scans", "files", "x"],
+            &["`scm airs model-security scan-files list`"],
+        ),
         (&["scopes", "list"], &["`scm iam scopes`"]),
         (&["airs", "scopes", "list"], &["`scm iam scopes`"]),
         (

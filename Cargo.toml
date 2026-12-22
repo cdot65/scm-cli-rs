@@ -28,7 +28,7 @@ serde_json = "1.0"
 # Reads and writes YAML definition files. Without its default features, which read comments.
 serde-saphyr = { version = "3.1", default-features = false, features = ["deserialize", "serialize"] }
 # Only for the time in a debug trace and in the ID of a scan batch.
-time = { version = "0.3.55", default-features = false, features = ["formatting", "std"] }
+time = { version = "0.3.55", default-features = false, features = ["formatting", "parsing", "std"] }
 # Reads and writes tenant files.
 toml = { version = "1.2", default-features = false, features = ["display", "parse", "serde", "std"] }
 tokio = { version = "1.50", features = ["macros", "rt-multi-thread", "signal", "time"] }

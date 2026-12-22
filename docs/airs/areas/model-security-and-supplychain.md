@@ -64,9 +64,9 @@ Useful filters (one value each, optional). SDK option types are in `ms/query.rs`
 
 | Resource | Filters |
 |---|---|
-| `scans` | `--outcome`*, `--source-type`*, `--group`, `--supply-chain-group`, `--model`, `--model-version-id`, `--start`, `--end`, `--labels-query` |
+| `scans` | `--outcome`*, `--source-type`*, `--group-id`, `--supply-chain-group-id`, `--model-id`, `--model-version-id`, `--start`, `--end`, `--labels-query` |
 | `scan-evaluations`, `artifact-scan-evaluations` | `--result`, `--rule-instance-id` |
-| `scan-files` | `--path`, `--recursive`, `--type`, `--result` |
+| `scan-files` | `--path`, `--recursive`, `--type`. Not `--result`: only the SDK has it, `spec` does not |
 | `models` | `--outcome`*, `--format`*, `--source-type`*, `--scanned-before`, `--start`, `--end` |
 | `groups` | `--source-type`*, `--enabled-rule`* |
 | `rule-instances`, `supply-chain-rule-instances` | `--rule-id`, `--state`, `--custom`; the second also `--artifact-type` |
@@ -76,7 +76,7 @@ Useful filters (one value each, optional). SDK option types are in `ms/query.rs`
 | `artifact-scans` | `--parent-id`, `--status`*, `--fingerprint`, `--start`, `--end` |
 | `artifact-overrides` | `--fingerprint`, `--trusted-by`, `--artifact-name` |
 
-\* The API takes several values (gap 3). `--group`, `--supply-chain-group` and `--model` take a name or an ID, as they do where they name the parent. Common `--search` stays client-side, as everywhere in scm. The server's own search is not exposed; for groups, rules and overrides it also refuses fewer than 3 characters (`spec`).
+\* The API takes several values (gap 3). `--group`, `--supply-chain-group` and `--model` take a name or an ID where they name the parent. A filter cannot look a name up, so those of `scans` (#86) take only an ID, and end in `-id`. Common `--search` stays client-side, as everywhere in scm. The server's own search is not exposed; for groups, rules and overrides it also refuses fewer than 3 characters (`spec`).
 
 ### `scm airs supplychain …`
 
@@ -118,7 +118,7 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 | `artifact-scans` | `/upload/uri` in (`dp:498`), `/uri` out (`dp:660`): same risk, inferred | in and out | no | Cannot be changed |
 
 - No resource here has a secret field that an update could lose.
-- `resource/guess.rs` works on field names. It catches none of `url`, `upload_url`, `model_uri` and `uri`. It catches an upload header only if the header's name looks secret. Mark these explicitly.
+- The URI of `scans` is done in #86 with `.address_at`, which the other addresses here can use too. `resource/guess.rs` works on field names. It catches none of `url`, `upload_url`, `model_uri` and `uri`. It catches an upload header only if the header's name looks secret. Mark these explicitly.
 - The whole `/url` is the secret, and so is the token inside it. Register the URL, its raw user info and its decoded password with the redactor before anything is printed.
 - Not credentials, but sensitive: AgentGuard findings hold source code, a suggested fix, a file path and a description (`ag:1873`); scans hold a Git URL and device metadata (`ag:425`).
 
@@ -137,7 +137,7 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 **Would mislead**
 
 8. **Deletes are soft.** After a 204, a group can still be read by UUID, for a time even as `ACTIVE` (old CLI), with `is_tombstone: true` later (`gen:4366`). `delete` must say "deletion requested" or confirm by 404 or tombstone. `get <uuid>` must point out a tombstone.
-9. **Totals can be caps.** `count_capped: true` means that `total_items` is a ceiling: scans (`ms/scans.rs:160-168`), artifact scans (`ms/artifact_scans.rs:142`), artifacts (`ms/artifacts.rs:124`). Return `More::Unknown` then, and also when the total is null.
+9. **Totals can be caps.** `count_capped: true` means that `total_items` is a ceiling: scans (`ms/scans.rs:160-168`), artifact scans (`ms/artifact_scans.rs:142`), artifacts (`ms/artifacts.rs:124`). Done in #86 for scans: return `More::AtLeast` then, which also notices a list that ends before the cap. When the total is null, return `More::AtLeast(None)`, so that a total of a later page is not taken for the real one.
 10. **Invented zeros.** The SDK fills missing evaluation counts with 0 (`gen:2038`), so "0 rules failed" can be made up. Pass `RequestOptions::without_response_defaults()` (`config.rs:406`) in every scan and model version call. `connection::without_response_defaults` does.
 11. **SKILL rules are hidden by default.** `rules` and `custom-rules` read `MODEL` only unless `artifact_type` is given (`spec`). Read both types, or say so in the help. Custom rules also hide archived ones by default.
 12. **Batches.** Model Security artifact scans leave a batch's parent out of the list (`spec`). AgentGuard lists parents **and** children, so a sum counts twice (old CLI). The two are opposites.
@@ -231,7 +231,7 @@ Each includes its registry entries, `old_wordings` rows, docs page, skill text a
 2. **Shared implementation: outcomes and secrets.** Gaps 5, 6 and 7.
 3. **Done in #84,** with gaps 3 and 6: **`model-security rules` and `groups`.** Feature flag, connection, soft delete. Needs 1 and 2.
 4. **Done in #85,** with gap 11: **`rule-instances`.** Needs 3.
-5. **`scans`, `scan-evaluations`, `scan-violations`, `scan-files`.** Capped totals, no invented zeros, URI redaction. Needs 1.
+5. **Done in #86: `scans`, `scan-evaluations`, `scan-violations`, `scan-files`.** Capped totals, no invented zeros, URI redaction. Needs 1.
 6. **Scan labels.** Three actions and two lists. Needs 5.
 7. **`models`, `model-versions`, `model-version-files`.** Needs 1.
 8. **`supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`.** Needs 1 and 2.
@@ -255,3 +255,6 @@ Before a release, check against a real tenant, with the user's agreement: what P
 - What a member-group `UPDATE` operation does.
 - Whether any supply-chain call of Model Security behaves live as specified.
 - Whether AgentGuard sends other null fields that the SDK requires.
+- What `total_items` is when `count_capped` is true. The SDK's documents say that it is incomplete, the vendor's nothing.
+- Whether the service takes a filter for the `result` of a scanned file, and which language `labels_query` has.
+- Whether a violation or an evaluation can repeat the URI of the model.

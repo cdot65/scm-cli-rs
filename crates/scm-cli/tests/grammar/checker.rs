@@ -621,6 +621,8 @@ pub fn common_flags() -> Vec<Arg> {
         flags::offset(),
         flags::cursor(),
         flags::any_days("1"),
+        flags::start(),
+        flags::end(),
         flags::force(),
         flags::dry_run(),
         flags::to_file(),

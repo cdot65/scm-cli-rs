@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use clap::{Arg, ArgMatches};
 use scm_sdk::Session;
 use serde_json::{Map, Value};
+use time::OffsetDateTime;
 
 use super::api::{Api, Calls, Failure, Found, Link, Paging, Shape};
 use super::describe::{Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, spell};
@@ -166,6 +167,7 @@ impl<'a> Call<'a> {
 
     fn list(&self) -> Result<(), Error> {
         self.refuse_empty(self.spec.filters.iter())?;
+        self.refuse_no_time()?;
         let name = self.text("name");
         let search = self.text("search").map(str::to_lowercase);
         let columns = self.columns(false);
@@ -241,6 +243,21 @@ impl<'a> Call<'a> {
             if values.any(|value| value.is_empty()) {
                 return Err(Error::Usage(format!("`--{id}` needs a value")));
             }
+        }
+        Ok(())
+    }
+
+    /// Fails if `--start` is after `--end`. The service may answer with an empty list, as if there were nothing.
+    fn refuse_no_time(&self) -> Result<(), Error> {
+        let time = |flag| {
+            let time = self.matches.try_get_one::<OffsetDateTime>(flag);
+            time.ok().flatten()
+        };
+        if self.spec.has_start_and_end
+            && let (Some(start), Some(end)) = (time("start"), time("end"))
+            && start > end
+        {
+            return Err(Error::Usage("`--start` is later than `--end`".into()));
         }
         Ok(())
     }
@@ -336,7 +353,11 @@ impl<'a> Call<'a> {
                 self.fit(Shape::Create, &mut body, &Value::Null)?;
             }
             let created = self.api.create(link, body.clone()).await;
-            let created = created.map_err(|failure| lost_with(&once, failure))?;
+            let created =
+                created.map_err(|failure| match (&once, self.spec.if_lost("create")) {
+                    (None, Some(advice)) => Error::from(failure).with_advice(advice),
+                    _ => lost_with(&once, failure),
+                })?;
             self.learn(&created);
             if let Some(once) = once {
                 let mut item = body.clone();
@@ -886,6 +907,7 @@ impl<'a> Call<'a> {
                     .map(|texts| texts.cloned().collect::<Vec<_>>().into()),
             };
             if let Some(value) = value {
+                self.refuse_secret_in_address(field, &value)?;
                 item::set(&mut item, &field.pointer, value);
             }
         }
@@ -902,6 +924,22 @@ impl<'a> Call<'a> {
             }
         }
         Ok(item)
+    }
+
+    /// Fails if a flag has an address with a secret in it, which other users of the machine could see.
+    fn refuse_secret_in_address(&self, field: &Field, value: &Value) -> Result<(), Error> {
+        let has_secret = |address: &str| redact::address(address) != address;
+        if !self.spec.addresses.contains(&field.pointer.as_str())
+            || !value.as_str().is_some_and(has_secret)
+        {
+            return Ok(());
+        }
+        Err(Error::Usage(format!(
+            "`--{}` takes no address with a user name, a password, a query or a fragment, because that can be a \
+             secret and other users can see a command line; give it in a file or on standard input, with \
+             `--file`",
+            field.flag
+        )))
     }
 
     fn is_on(&self, flag: &str) -> bool {
@@ -1591,6 +1629,14 @@ impl<'a> Call<'a> {
         found
     }
 
+    /// The pointer of every address in `item` that can have a secret in it.
+    fn addresses(&self, item: &Value) -> Vec<String> {
+        let patterns = self.spec.addresses.iter();
+        patterns
+            .flat_map(|pattern| item::find(item, pattern))
+            .collect()
+    }
+
     fn needs_secret(&self, pattern: &str) -> Error {
         let offers = self.api.offers();
         let mut fields = self.spec.fields.iter();
@@ -1654,10 +1700,16 @@ impl<'a> Call<'a> {
             Needs::WhatCanChange => self.fixed_name().is_none(),
             Needs::Nothing => false,
         };
-        if item::has_hidden(item) {
+        let hidden_address = |pointer: &String| {
+            let address = item.pointer(pointer).and_then(Value::as_str);
+            address.is_some_and(|address| redact::is_hidden_address(address, |_| false))
+        };
+        let addresses = self.addresses(item);
+        if item::has_hidden(item) || addresses.iter().any(hidden_address) {
             let mut secrets = self.all_secrets(item).into_iter();
             let field = secrets
                 .find(|pointer| item.pointer(pointer).is_some_and(item::has_hidden))
+                .or_else(|| addresses.into_iter().find(hidden_address))
                 .map(|pointer| format!("`{}`", spell(&item::pattern(item, &pointer))));
             return wrong(format!(
                 "{} is `{HIDDEN}`, which is what scm shows in place of a secret; put in the secret, \
@@ -1762,15 +1814,22 @@ impl<'a> Call<'a> {
         };
         // What is not sent, such as a field that only the service sets, does no harm.
         let body = self.new_body(item);
-        for pointer in self.all_secrets(&body) {
-            let texts = body.pointer(&pointer).map(item::texts).unwrap_or_default();
-            if texts.iter().any(|text| has_mask(text)) {
-                return wrong(
-                    &pointer,
-                    "has a mask, as a service shows in place of a secret; put in the secret, or \
-                     remove the field",
-                );
-            }
+        let is_masked = |pointer: &String| {
+            let texts = body.pointer(pointer).map(item::texts).unwrap_or_default();
+            texts.iter().any(|text| has_mask(text))
+        };
+        let is_masked_address = |pointer: &String| {
+            let address = body.pointer(pointer).and_then(Value::as_str);
+            address.is_some_and(|address| redact::is_hidden_address(address, has_mask))
+        };
+        let secrets = self.all_secrets(&body).into_iter().filter(is_masked);
+        let addresses = self.addresses(&body).into_iter().filter(is_masked_address);
+        if let Some(pointer) = secrets.chain(addresses).next() {
+            return wrong(
+                &pointer,
+                "has a mask, as a service shows in place of a secret; put in the secret, or \
+                 remove the field",
+            );
         }
         let set = |pointer: &str| item.pointer(pointer).filter(|value| !value.is_null());
         let name = self.spec.identity.and_then(|id| id.name_pointer());
@@ -1854,6 +1913,11 @@ impl<'a> Call<'a> {
                 let _ = redact::learn(text);
             }
         }
+        for pointer in self.addresses(item) {
+            if let Some(address) = item.pointer(&pointer).and_then(Value::as_str) {
+                redact::learn_address(address, guess::is_secret_in_query);
+            }
+        }
     }
 
     /// The same for an item from the user, whose secrets have to follow the rules for secrets. What
@@ -1881,6 +1945,13 @@ impl<'a> Call<'a> {
                 Some(Value::Null) | None => {}
                 Some(Value::String(text)) if text.is_empty() => {}
                 Some(secret) => *secret = HIDDEN.into(),
+            }
+        }
+        for pointer in self.addresses(item) {
+            match hidden.pointer_mut(&pointer) {
+                Some(Value::Null) | None => {}
+                Some(Value::String(address)) => *address = redact::address(address),
+                Some(other) => *other = HIDDEN.into(),
             }
         }
         hidden

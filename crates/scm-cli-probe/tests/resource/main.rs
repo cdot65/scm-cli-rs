@@ -1,5 +1,6 @@
 //! The shared resource commands (DESIGN section 3), on the made-up resources of `resource-probe`.
 
+mod addresses;
 mod areas;
 mod changes;
 mod changing_ids;
@@ -13,6 +14,7 @@ mod once;
 mod parents;
 mod secrets;
 mod soft_delete;
+mod times;
 mod who;
 mod workspaces;
 

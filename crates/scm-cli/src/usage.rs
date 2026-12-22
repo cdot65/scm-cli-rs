@@ -44,6 +44,11 @@ pub(crate) fn describe(program: Program, error: &clap::Error) -> Error {
     if error.kind() == ErrorKind::ValueValidation && known_argument() == "--days <N>" {
         message.push_str("\n  accepted values: whole numbers from 1");
     }
+    if error.kind() == ErrorKind::ValueValidation && known_argument().ends_with(" <TIME>") {
+        message.push_str(
+            "\n  accepted values: a date and time with its offset from UTC, such as 2026-03-01T00:00:00Z",
+        );
+    }
     for (kind, label) in [
         (ContextKind::ValidSubcommand, "commands"),
         (ContextKind::ValidValue, "accepted values"),

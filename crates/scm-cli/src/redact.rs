@@ -8,9 +8,9 @@
 //! remainder.
 
 use std::borrow::Cow;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::ops::Range;
-use std::sync::{PoisonError, RwLock};
+use std::sync::{LazyLock, PoisonError, RwLock};
 
 use base64::Engine as _;
 use base64::engine::general_purpose::{STANDARD_NO_PAD, URL_SAFE_NO_PAD};
@@ -29,15 +29,21 @@ const SHORTEST: usize = 4;
 /// that was wrapped over several lines is still found. In a shorter one that would hit too much.
 const LONG: usize = 8;
 
+/// A value with this many characters is hardly an ordinary word, also without a digit.
+const LONG_WORD: usize = 20;
+
 /// How many encodings may lie on top of each other, such as JSON inside a JSON string.
 const LAYERS: usize = 2;
+
+/// How many times an address may be percent-encoded. One that is encoded more often is hidden as a whole.
+const ADDRESS_LAYERS: usize = 4;
 
 /// How many characters of base64 stand for `bytes` bytes.
 const fn base64_length(bytes: usize) -> usize {
     (bytes * 8).div_ceil(6)
 }
 
-static KNOWN: RwLock<Redactor> = RwLock::new(Redactor::new());
+static KNOWN: LazyLock<RwLock<Redactor>> = LazyLock::new(|| RwLock::new(Redactor::new()));
 
 /// The secret has too few characters to be kept out of output.
 #[derive(Debug, PartialEq, Eq)]
@@ -51,12 +57,65 @@ pub(crate) fn learn(secret: &str) -> Result<(), TooShort> {
         .learn(secret)
 }
 
-/// Hides what may be a secret in an address: the user name, the password, and every value in the query
-/// and the fragment, with the words in them. What is too short to hide is left out.
-pub(crate) fn learn_address(address: &str) {
-    for secret in secrets_of_address(address) {
-        let _ = learn(&secret);
-        learn_words(&secret);
+/// Hides what may be a secret in an address: the user name and the password, and each value in the query and the
+/// fragment.
+///
+/// A value in the query can also be an ordinary word, number or date, and would then be hidden all over the
+/// output. So it is hidden by itself only if `is_secret_name` says so of its name, which can be empty, or if
+/// it looks random. The words in it are hidden only for its name. If any part is not hidden by itself, the
+/// address as a whole is hidden too.
+pub(crate) fn learn_address(address: &str, is_secret_name: impl Fn(&str) -> bool) {
+    let mut is_every_part_hidden = true;
+    for AddressSecret { text, name } in secrets_of_address(address) {
+        let is_secret = name.is_none_or(|name| is_secret_name(&name));
+        let is_hidden = (is_secret || looks_random(&text)) && learn(&text).is_ok();
+        is_every_part_hidden &= is_hidden;
+        if is_secret {
+            learn_words(&text);
+        }
+    }
+    if !is_every_part_hidden {
+        for view in address_views(address).iter().flatten() {
+            let _ = learn(&String::from_utf8_lossy(&view.bytes));
+        }
+    }
+}
+
+/// Whether `text` is unlikely to be a word, a number or a time.
+fn looks_random(text: &str) -> bool {
+    let has_digit = text.bytes().any(|byte| byte.is_ascii_digit());
+    let has_other = text.chars().any(|c| !"0123456789-:.+TZ ".contains(c));
+    let length = visible(text);
+    has_other && (length >= LONG && has_digit || length >= LONG_WORD)
+}
+
+/// `address` with a mark in the place of everything that may be a secret in it. Unlike [`text`], this also
+/// hides what is too short to be hidden everywhere.
+pub(crate) fn address(address: &str) -> String {
+    let Some(views) = address_views(address) else {
+        return HIDDEN.into();
+    };
+    let mut found = Vec::new();
+    for view in &views {
+        for AddressPart { place: part, .. } in secret_parts(&view.bytes) {
+            if let (Some(first), Some(last)) =
+                (view.places.get(part.start), view.places.get(part.end - 1))
+            {
+                found.push(first.start as usize..last.end as usize);
+            }
+        }
+    }
+    replace(address, found)
+}
+
+/// Whether `address` has the mark that [`address`] leaves, or `is_mask` says that a part that may be a secret
+/// is one of a service. Encoding does not hide either.
+pub(crate) fn is_hidden_address(address: &str, is_mask: impl Fn(&str) -> bool) -> bool {
+    let views = address_views(address).unwrap_or_default();
+    let has_mark = |view: &View| Finder::new(HIDDEN).find(&view.bytes).is_some();
+    views.iter().any(has_mark) || {
+        let secrets = secrets_of_address(address);
+        secrets.iter().any(|secret| is_mask(&secret.text))
     }
 }
 
@@ -83,35 +142,54 @@ pub(crate) fn value(value: &Value) -> Value {
 }
 
 struct Redactor {
-    known: Vec<String>,
+    known: BTreeSet<String>,
     /// Searched for as they are.
-    exact: Vec<Pattern>,
+    exact: Patterns,
     /// Written without white space, and searched for in text without white space.
-    loose: Vec<Pattern>,
+    loose: Patterns,
     /// Base64 that is decoded has a word of at least this many characters, as the shortest secret
     /// makes, or [`LONG`] bytes. The rest may be wrapped over lines. Shorter words are mostly
     /// ordinary ones.
     base64_word: usize,
 }
 
-struct Pattern {
-    finder: Finder<'static>,
-    /// The match is a piece of a longer base64 text, which is hidden as a whole.
-    base64: bool,
+/// What to search for, by its first bytes. So a search takes hardly longer with thousands of them: a list can
+/// have an address with a signed query in each item.
+///
+/// The value says whether a match is a piece of a longer base64 text, which is hidden as a whole.
+struct Patterns(HashMap<[u8; SHORTEST], BTreeMap<Vec<u8>, bool>>);
+
+impl Patterns {
+    /// Every pattern that is at the start of `text`.
+    fn at<'a>(&'a self, text: &'a [u8]) -> impl Iterator<Item = (&'a [u8], bool)> {
+        let group = text.first_chunk().and_then(|start| self.0.get(start));
+        let group = group.into_iter().flatten();
+        let group = group.map(|(pattern, base64)| (pattern.as_slice(), *base64));
+        group.filter(|(pattern, _)| text.starts_with(pattern))
+    }
+
+    /// Every form of a secret that can be hidden has at least [`SHORTEST`] bytes.
+    fn add(&mut self, pattern: Vec<u8>, base64: bool) {
+        debug_assert!(pattern.len() >= SHORTEST);
+        if let Some(start) = pattern.first_chunk() {
+            let group = self.0.entry(*start).or_default();
+            group.entry(pattern).or_insert(base64);
+        }
+    }
 }
 
 impl Redactor {
-    const fn new() -> Self {
+    fn new() -> Self {
         Self {
-            known: Vec::new(),
-            exact: Vec::new(),
-            loose: Vec::new(),
+            known: BTreeSet::new(),
+            exact: Patterns(HashMap::new()),
+            loose: Patterns(HashMap::new()),
             base64_word: base64_length(LONG),
         }
     }
 
     fn learn(&mut self, secret: &str) -> Result<(), TooShort> {
-        if self.known.iter().any(|known| known == secret) {
+        if self.known.contains(secret) {
             return Ok(());
         }
         if visible(secret) < SHORTEST {
@@ -122,19 +200,15 @@ impl Redactor {
         let texts = std::iter::once(secret).chain(trimmed);
         for (form, base64) in texts.flat_map(forms) {
             let stripped = without_white_space(&form);
-            let (patterns, form) = if stripped.len() < LONG {
-                (&mut self.exact, form)
-            } else {
-                (&mut self.loose, stripped)
-            };
             // One secret has several equal forms, and two secrets may share one.
-            if patterns.iter().all(|known| known.finder.needle() != form) {
-                let finder = Finder::new(&form).into_owned();
-                patterns.push(Pattern { finder, base64 });
+            if stripped.len() < LONG {
+                self.exact.add(form, base64);
+            } else {
+                self.loose.add(stripped, base64);
             }
         }
         self.base64_word = self.base64_word.min(base64_length(secret.trim().len()));
-        self.known.push(secret.to_owned());
+        self.known.insert(secret.to_owned());
         Ok(())
     }
 
@@ -196,59 +270,161 @@ impl Redactor {
     }
 }
 
-/// The address may be one that no parser takes, such as one with a `/` in its password. So this rather
-/// finds too much. A secret in the path is not found, because nothing tells it from other paths.
-fn secrets_of_address(address: &str) -> Vec<String> {
-    let rest = address.split_once("://").map_or(address, |(_, rest)| rest);
-    let user_info = rest.rsplit_once('@').map(|(user_info, _)| user_info);
-    let mut found: Vec<&str> = user_info.into_iter().collect();
-    if let Some((user, password)) = user_info.and_then(|both| both.split_once(':')) {
-        found.extend([user, password]);
-    }
-    // Before the first of these are the host and the path.
-    let values = rest.split(['?', '#', '&']).skip(1);
-    found.extend(values.map(|value| value.split_once('=').map_or(value, |(_, value)| value)));
-    let decoded = found.iter().filter_map(|text| {
-        let decoded = View::of(text)?.decode(percent_escape)?;
-        String::from_utf8(decoded.bytes).ok()
-    });
-    let decoded: Vec<String> = decoded.collect();
-    found
-        .into_iter()
-        .map(str::to_owned)
-        .chain(decoded)
-        .collect()
+/// A text in an address that may be a secret.
+struct AddressSecret {
+    text: String,
+    /// The name of the value in the query, or empty without one. None for a user name or a password.
+    name: Option<String>,
 }
 
-/// Adds the place in `text` of every match, overlapping ones included, unless the place before it
+/// Every text in `address` that may be a secret, as it is and decoded.
+fn secrets_of_address(address: &str) -> Vec<AddressSecret> {
+    let mut found: Vec<AddressSecret> = Vec::new();
+    let mut add = |bytes: &[u8], name: Option<&[u8]>| {
+        let text = String::from_utf8_lossy(bytes).into_owned();
+        let name = name.map(|name| String::from_utf8_lossy(name).into_owned());
+        // A whole part may have a separator that was encoded.
+        let decoded = address_views(&text).into_iter().flatten().skip(1);
+        let decoded = decoded.map(|view| String::from_utf8_lossy(&view.bytes).into_owned());
+        for text in std::iter::once(text.clone()).chain(decoded) {
+            let is_known = |known: &AddressSecret| known.text == text && known.name == name;
+            if !text.is_empty() && !found.iter().any(is_known) {
+                let name = name.clone();
+                found.push(AddressSecret { text, name });
+            }
+        }
+    };
+    let views = address_views(address);
+    if views.is_none() {
+        add(address.as_bytes(), None);
+    }
+    for view in views.iter().flatten() {
+        let bytes = &view.bytes;
+        for part in secret_parts(bytes) {
+            let Some(name) = part.name else {
+                add_user_info(&bytes[part.place], &mut add);
+                continue;
+            };
+            add(&bytes[part.place], Some(&bytes[name]));
+        }
+        // The last `@` may be one in the query, or that of an address inside this one.
+        for at in (0..bytes.len()).filter(|at| bytes[*at] == b'@') {
+            let slashes = bytes[..at].windows(2).rposition(|pair| pair == b"//");
+            let start = slashes.map_or(0, |slashes| slashes + 2);
+            add_user_info(&bytes[start..at], &mut add);
+        }
+    }
+    found
+}
+
+/// Adds `user_info`, and the user name and the password in it.
+fn add_user_info(user_info: &[u8], add: &mut impl FnMut(&[u8], Option<&[u8]>)) {
+    add(user_info, None);
+    let colon = user_info.iter().position(|byte| *byte == b':');
+    // Before `://` is a scheme, which would be hidden in every other address.
+    if let Some(colon) = colon.filter(|colon| !user_info[*colon..].starts_with(b"://")) {
+        add(&user_info[..colon], None);
+        add(&user_info[colon + 1..], None);
+    }
+}
+
+/// `address` as it is, and decoded as often as it was encoded. None if that is too often.
+fn address_views(address: &str) -> Option<Vec<View>> {
+    let mut views = vec![View::of(address)?];
+    while let Some(next) = views.last()?.decode(percent_escape) {
+        if views.len() > ADDRESS_LAYERS {
+            return None;
+        }
+        views.push(next);
+    }
+    Some(views)
+}
+
+/// Where in an address a secret may be.
+struct AddressPart {
+    place: Range<usize>,
+    /// As in [`AddressSecret`].
+    name: Option<Range<usize>>,
+}
+
+/// Where `address` may have a secret: everything before the last `@`, without the scheme, and each value after
+/// a `?` or `#`, or after a `&` that follows one of them.
+///
+/// The address may be one that no parser takes, such as one with a `/` in its password. So this rather finds
+/// too much. A secret in the path or in the name of a value is not found, because nothing tells it from others.
+fn secret_parts(address: &[u8]) -> Vec<AddressPart> {
+    let is_scheme = |text: &[u8]| {
+        text.first().is_some_and(u8::is_ascii_alphabetic)
+            && text
+                .iter()
+                .all(|byte| byte.is_ascii_alphanumeric() || b"+-.".contains(byte))
+    };
+    let scheme = Finder::new("://").find(address);
+    let start = scheme.filter(|end| is_scheme(&address[..*end]));
+    let start = start.map_or(0, |end| end + 3);
+    let user_info = address[start..].iter().rposition(|byte| *byte == b'@');
+    let user_info = user_info.map(|length| AddressPart {
+        place: start..start + length,
+        name: None,
+    });
+    let mut found: Vec<AddressPart> = user_info.into_iter().collect();
+
+    let separators = (start..address.len()).filter(|at| b"?#&".contains(&address[*at]));
+    // A path can have a `&`.
+    let separators = separators.skip_while(|at| address[*at] == b'&');
+    let separators: Vec<usize> = separators.collect();
+    for (index, separator) in separators.iter().enumerate() {
+        let from = separator + 1;
+        let end = separators.get(index + 1).copied().unwrap_or(address.len());
+        let name = address[from..end].iter().position(|byte| *byte == b'=');
+        // Without a value, a `=` at the end may be the padding of a key in base64.
+        let name = name.filter(|name| address[from + name..end].iter().any(|byte| *byte != b'='));
+        found.push(AddressPart {
+            place: name.map_or(from, |name| from + name + 1)..end,
+            name: Some(from..from + name.unwrap_or(0)),
+        });
+    }
+    found.retain(|part| !part.place.is_empty());
+    found
+}
+
+/// Adds the place in `text` of every match, overlapping ones included, unless a place before it
 /// covers it.
-fn find(patterns: &[Pattern], view: &View, text: &str, found: &mut Vec<Range<usize>>) {
-    for pattern in patterns {
-        let length = pattern.finder.needle().len();
-        let mut from = 0;
-        while let Some(at) = pattern.finder.find(&view.bytes[from..]) {
-            let places = &view.places[from + at..from + at + length];
-            from += at + 1;
-            let (Some(first), Some(last)) = (places.first(), places.last()) else {
+fn find(patterns: &Patterns, view: &View, text: &str, found: &mut Vec<Range<usize>>) {
+    if patterns.0.is_empty() {
+        return;
+    }
+    let covers = |known: &Option<Range<usize>>, place: &Range<usize>| {
+        let known = known.as_ref();
+        known.is_some_and(|known| known.start <= place.start && place.end <= known.end)
+    };
+    let mut last = None;
+    // Without this, a long base64 text that repeats a secret is measured once for each match.
+    let mut last_base64 = None;
+    for at in 0..view.bytes.len() {
+        for (pattern, base64) in patterns.at(&view.bytes[at..]) {
+            let places = &view.places[at..at + pattern.len()];
+            let (Some(first), Some(end)) = (places.first(), places.last()) else {
                 continue;
             };
             // Runs over the end of a piece of base64.
             if places.iter().any(Range::is_empty) {
                 continue;
             }
-            let place = first.start as usize..last.end as usize;
-            // Without this, a long base64 text that repeats a secret is measured once for each match.
-            if found
-                .last()
-                .is_some_and(|last| last.start <= place.start && place.end <= last.end)
-            {
+            let place = first.start as usize..end.end as usize;
+            let is_base64 = base64 || view.base64;
+            if covers(&last_base64, &place) || (!is_base64 && covers(&last, &place)) {
                 continue;
             }
-            found.push(if pattern.base64 || view.base64 {
-                whole_base64(text.as_bytes(), place)
+            let place = if is_base64 {
+                let whole = whole_base64(text.as_bytes(), place);
+                last_base64 = Some(whole.clone());
+                whole
             } else {
+                last = Some(place.clone());
                 place
-            });
+            };
+            found.push(place);
         }
     }
 }
@@ -896,6 +1072,53 @@ mod tests {
         assert!(taken.as_secs() < 10, "{taken:?}");
     }
 
+    /// As a long list of addresses has, each with a signed query of its own.
+    #[test]
+    fn many_secrets_are_looked_for_in_time() {
+        let start = std::time::Instant::now();
+        let secret = |index: u64| {
+            let mixed = (index + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+            format!("{mixed:016x}{:016x}", mixed.rotate_left(23))
+        };
+        let mut redactor = Redactor::new();
+        for index in 0..8_000 {
+            redactor.learn(&secret(index)).unwrap();
+        }
+        let texts: Value = (0..8_000)
+            .map(|index| format!("signed with {}", secret(index)))
+            .collect();
+        let shown = redactor.value(&texts);
+        let hidden = shown.as_array().unwrap().iter();
+        assert_eq!(
+            hidden
+                .filter(|text| *text == "signed with [redacted]")
+                .count(),
+            8_000
+        );
+
+        let taken = start.elapsed();
+        assert!(taken.as_secs() < 10, "{taken:?}");
+    }
+
+    /// No form of a secret is too short to be looked for.
+    #[test]
+    fn the_shortest_secrets_have_forms_that_are_long_enough() {
+        for secret in ["abcd", "1.25", " a b c d ", "\u{e9}abc", "%%%%", "12e9"] {
+            for (form, _) in forms(secret).into_iter().chain(forms(secret.trim())) {
+                assert!(form.len() >= SHORTEST, "{secret}");
+            }
+        }
+    }
+
+    /// Whole base64 is hidden, also if a part of it is a secret by itself.
+    #[test]
+    fn a_secret_that_looks_like_base64_does_not_keep_the_rest_of_it() {
+        let encoded = STANDARD_NO_PAD.encode("ann:first-secret!");
+        let piece = &encoded[4..16];
+        assert_eq!(knowing(&["first-secret", piece]).text(&encoded), HIDDEN);
+        assert_eq!(knowing(&[piece, "first-secret"]).text(&encoded), HIDDEN);
+    }
+
     /// The most memory that `view` and the views made from it take at one time.
     fn memory(view: &View, layers: usize) -> usize {
         let own = view.bytes.capacity() + view.places.capacity() * size_of::<Place>();
@@ -943,13 +1166,144 @@ mod tests {
             ("user:pass@a.example", &["user:pass", "user", "pass"]),
             (
                 "https://u:a/b?c@d@a.example",
-                &["u:a/b?c@d", "u", "a/b?c@d", "c@d@a.example"],
+                &[
+                    "u:a/b?c@d",
+                    "u",
+                    "a/b?c@d",
+                    "c@d@a.example",
+                    "u:a/b?c",
+                    "a/b?c",
+                ],
             ),
             ("https://%61b@a.example", &["%61b", "ab"]),
+            ("s3://pier/r&d/a", &[]),
+            // The scheme is no user name.
+            (" https://u:p@a.example", &[" https://u:p", "u:p", "u", "p"]),
             ("https://a.example/b?c=d&e#f=g=", &["d", "e", "g="]),
             ("https://a.example?c=d%2Be", &["d%2Be", "d+e"]),
+            // A key in base64 without a name.
+            ("https://a.example?a2V5=", &["a2V5="]),
+            // This `://` ends no scheme.
+            (
+                "u:pass@a.example?b=c://d",
+                &["u:pass", "u", "pass", "c://d"],
+            ),
+            // As it is, and with its parts found after decoding.
+            (
+                "https://a.example?b=c%26d%3De",
+                &["c%26d%3De", "c&d=e", "c", "e"],
+            ),
+            (
+                "https%3A%2F%2Fu%3Apass%40a.example",
+                &["u:pass", "u", "pass"],
+            ),
         ] {
-            assert_eq!(secrets_of_address(address), secrets, "{address}");
+            let found = secrets_of_address(address);
+            let mut found: Vec<&str> = found.iter().map(|secret| secret.text.as_str()).collect();
+            found.dedup();
+            assert_eq!(found, secrets, "{address}");
+        }
+    }
+
+    #[test]
+    fn an_address_keeps_what_is_no_secret() {
+        for (address, shown) in [
+            ("s3://pier/7/hull.onnx", "s3://pier/7/hull.onnx"),
+            ("s3://pier/r&d=7/hull.onnx", "s3://pier/r&d=7/hull.onnx"),
+            (
+                "https://a.example:8080/b%20c",
+                "https://a.example:8080/b%20c",
+            ),
+            ("", ""),
+            ("https://u:p@a.example/b", "https://[redacted]@a.example/b"),
+            ("https://@a.example/b", "https://@a.example/b"),
+            (
+                "https://a.example/b?sig=x&until=5#y",
+                "https://a.example/b?sig=[redacted]&until=[redacted]#[redacted]",
+            ),
+            (
+                "https://a.example/b?x&y=&a2V5=",
+                "https://a.example/b?[redacted]&[redacted]&[redacted]",
+            ),
+            (
+                "https%3A%2F%2Fu%3Ap%40a.example%2Fb%3Fsig%3Dx",
+                "https%3A%2F%2F[redacted]%40a.example%2Fb%3Fsig%3D[redacted]",
+            ),
+            // Hidden again, it stays the same.
+            (
+                "https://[redacted]@a.example/b?sig=[redacted]",
+                "https://[redacted]@a.example/b?sig=[redacted]",
+            ),
+        ] {
+            assert_eq!(super::address(address), shown, "{address}");
+        }
+    }
+
+    /// `text` with every byte that is not a letter or a digit as `%XX`, `times` times.
+    fn escaped(text: &str, times: usize) -> String {
+        (0..times).fold(text.to_owned(), |text, _| {
+            text.bytes()
+                .map(|byte| match byte {
+                    b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' => char::from(byte).to_string(),
+                    _ => format!("%{byte:02x}"),
+                })
+                .collect()
+        })
+    }
+
+    #[test]
+    fn no_part_of_an_address_that_can_be_a_secret_is_shown() {
+        // Each `Q` is a secret, also where it is the only character of it.
+        for address in [
+            "https://Q@a.example/b",
+            "https://Q:Q@a.example/b",
+            "https://:Q@a.example/b",
+            "https://u:Q/Q?Q#Q@Q@a.example/b",
+            "https://a.example/b?sig=Q&Q&e=Q=Q&Q=#Q",
+            "https://a.example/b?u=https://Q:Q@c.example/?k=Q",
+            "s3://Q:Q@pier/b?versionId=Q",
+            "git+ssh://Q@a.example/b#Q",
+            "x-7.y://Q:Q@a.example",
+            "Q:Q@a.example:b/c",
+            "//Q:Q@a.example/b",
+            "https:/Q:Q@a.example/b",
+            "https:Q:Q@a.example/b",
+            "Q:Q@a.example/b?to=https://c.example",
+            "[Q://Q@a.example",
+        ] {
+            for times in 0..=8 {
+                for encoded in [
+                    escaped(address, times),
+                    // Only what separates the parts from each other.
+                    address.replace('@', &escaped("@", times)),
+                    address.replace('?', &escaped("?", times)),
+                    address.replace(':', &escaped(":", times)),
+                    address.replace('&', &escaped("&", times)),
+                    address.replace('=', &escaped("=", times)),
+                ] {
+                    let shown = super::address(&encoded);
+                    assert!(!shown.contains('Q'), "{encoded}: {shown}");
+                    assert!(is_hidden_address(&shown, |_| false), "{encoded}: {shown}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_mark_in_an_address_is_known_in_each_encoding() {
+        let is_hidden = |address: &str| is_hidden_address(address, |part| part.contains("***"));
+        for address in [
+            "https://[redacted]@a.example",
+            "https://ann:***@a.example",
+            "https://a.example?sig=[redacted]",
+            "https://%5Bredacted%5D@a.example",
+            "https://a.example?sig=%5bredacted%5d",
+            "https%3A%2F%2Fa.example%3Fsig%3D%255Bredacted%255D",
+        ] {
+            assert!(is_hidden(address), "{address}");
+        }
+        for address in ["https://ann:pw@a.example?sig=x", "s3://pier/***/a", ""] {
+            assert!(!is_hidden(address), "{address}");
         }
     }
 

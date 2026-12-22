@@ -80,6 +80,9 @@ impl Parent {
             } else if let Some(deleted) = parents.deleted(&found.item) {
                 parents.output.status(&deleted);
             }
+            if let Some(note) = self.spec.parent_note.and_then(|note| note(&found.item)) {
+                call.output.status(note);
+            }
             Ok(found.id)
         });
         match found {

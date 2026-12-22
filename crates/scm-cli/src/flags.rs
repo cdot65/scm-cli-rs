@@ -10,6 +10,8 @@ use clap::builder::{
     NonEmptyStringValueParser, PossibleValue, PossibleValuesParser, TypedValueParser, ValueParser,
 };
 use clap::{Arg, ArgAction, value_parser};
+use time::format_description::well_known::Rfc3339;
+use time::{OffsetDateTime, UtcOffset};
 
 pub(crate) const OUTPUT: &str = "output";
 pub(crate) const QUIET: &str = "quiet";
@@ -94,6 +96,30 @@ pub fn days(takes: &'static [&'static str], default: &'static str) -> Arg {
 pub fn any_days(default: &'static str) -> Arg {
     days_of(value_parser!(u32).range(1..).into(), default)
         .help("Look back this many days, any whole number from 1")
+}
+
+/// Only for an API that lists what is between two times, and only together with [`end`].
+#[must_use]
+pub fn start() -> Arg {
+    time("start").help("Show only what is from this time on, such as 2026-03-01T00:00:00Z")
+}
+
+#[must_use]
+pub fn end() -> Arg {
+    time("end").help("Show only what is up to this time, such as 2026-03-31T18:30:00+02:00")
+}
+
+/// Takes only a time with a date and an offset from UTC. Any other would mean something else on another
+/// machine.
+fn time(name: &'static str) -> Arg {
+    value(name, "TIME").value_parser(|text: &str| OffsetDateTime::parse(text, &Rfc3339))
+}
+
+/// A time of [`start`] or [`end`] as a request has it.
+pub(crate) fn in_utc(time: OffsetDateTime) -> Option<String> {
+    time.checked_to_offset(UtcOffset::UTC)?
+        .format(&Rfc3339)
+        .ok()
 }
 
 fn days_of(takes: ValueParser, default: &'static str) -> Arg {

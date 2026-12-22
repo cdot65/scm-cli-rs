@@ -62,6 +62,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         days.all(|flag| flag.get_id() == "days" && offers.list.is_some()),
         "its window needs a `list` call and the flag from `flags::days`".into(),
     );
+    check(
+        !spec.has_start_and_end || offers.list.is_some(),
+        "its times need a `list` call".into(),
+    );
     let apart = spec.identity.map_or(&[][..], |id| id.told_apart_by);
     check(
         apart.iter().all(|pointer| pointer.starts_with('/')) && (apart.is_empty() || !offers.get),
@@ -176,7 +180,11 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         .map(String::as_str)
         .chain(own.iter().copied())
         .chain(spec.deleted_mark);
-    for pointer in every_pointer.chain(spec.secrets.iter().map(|(pointer, _)| *pointer)) {
+    let more = spec.secrets.iter().map(|(pointer, _)| *pointer);
+    for pointer in every_pointer
+        .chain(more)
+        .chain(spec.addresses.iter().copied())
+    {
         check(
             pointer.starts_with('/'),
             format!("`{pointer}` is not a JSON Pointer"),
@@ -196,9 +204,12 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         );
     }
     for (name, _) in &spec.if_lost {
+        let is_create = *name == "create" && offers.create && !command::can_import(spec, offers);
         check(
-            spec.shown_once(name).is_some(),
-            format!("`if_lost` is for `{name}`, which shows no secret once"),
+            is_create || spec.shown_once(name).is_some(),
+            format!(
+                "`if_lost` is for `{name}`, which shows no secret once and is no `create` without `import`"
+            ),
         );
     }
     if let Some(lookup) = &spec.lookup {
@@ -303,6 +314,17 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         .chain(spec.secrets.iter().map(|(pointer, _)| *pointer))
         .chain(spec.shown_once.iter().map(|(_, pointer)| *pointer))
         .collect();
+    for pointer in &spec.addresses {
+        check(
+            !secrets.contains(pointer),
+            format!("`{pointer}` is a secret as a whole, so it needs no `address_at`"),
+        );
+        let mut fields = spec.fields.iter().filter(|field| field.pointer == *pointer);
+        check(
+            fields.all(|field| matches!(field.kind, Kind::Text | Kind::ReadOnly | Kind::InFile)),
+            format!("`{pointer}` is an address, so it must be a text"),
+        );
+    }
     for pointer in &spec.public {
         check(
             pointer.starts_with('/') && !secrets.contains(pointer),
@@ -909,8 +931,30 @@ mod tests {
         assert!(looked_up(new(group()), id).contains("a name and no ID"));
         let bare = unlisted(Identity::name("/name"));
         assert!(looked_up(new(group()), bare).contains("does not name the secret `/code`"));
-        let lost = new(group()).if_lost("create", "nothing is left");
-        assert!(found(&lost).contains("shows no secret once"));
+    }
+
+    #[test]
+    fn only_a_create_that_import_does_not_repeat_needs_no_secret_for_if_lost() {
+        let new = |resource: Resource<Client>| resource.create(async |_, body: Value| Ok(body));
+        let lost = |resource: Resource<Client>, command| found(&resource.if_lost(command, "left"));
+        assert_eq!(lost(new(resource()), "create"), "");
+        assert!(lost(new(resource()), "update").contains("`if_lost` is for `update`"));
+        assert!(lost(resource(), "create").contains("`if_lost` is for `create`"));
+        let with_import = new(resource()).replace(async |_, _, body: Value| Ok(body));
+        assert!(lost(with_import, "create").contains("`if_lost` is for `create`"));
+    }
+
+    #[test]
+    fn an_address_is_shown_and_is_no_secret() {
+        let map = || Field::text("map", "Map");
+        let at = |pointer| found(&resource().fields([map()]).address_at(pointer));
+        assert_eq!(at("/map"), "");
+        assert_eq!(at("/stops/*/map"), "");
+        assert!(at("map").contains("`map` is not a JSON Pointer"));
+        let both = resource().secret_at("/map", WhenUnchanged::SendBack);
+        assert!(found(&both.address_at("/map")).contains("`/map` is a secret as a whole"));
+        let number = resource().fields([Field::integer("map", "Map")]);
+        assert!(found(&number.address_at("/map")).contains("`/map` is an address, so"));
     }
 
     #[test]
@@ -957,6 +1001,11 @@ mod tests {
         assert!(found(&resource().days(own)).contains("from `flags::days`"));
         let no_list = unlisted(Identity::name("/name")).days(days());
         assert!(found(&no_list).contains("its window needs a `list` call"));
+        assert_eq!(found(&resource().start_and_end()), "");
+        let no_list = unlisted(Identity::name("/name")).start_and_end();
+        assert!(found(&no_list).contains("its times need a `list` call"));
+        let own = resource().filters([Arg::new("start").long("start")]);
+        assert!(found(&own).contains("`--start` is a common flag"));
     }
 
     #[test]

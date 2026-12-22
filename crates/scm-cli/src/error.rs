@@ -79,6 +79,16 @@ impl Error {
         }
     }
 
+    /// The same error with what to do if the service did act on the request.
+    pub(crate) fn with_advice(self, advice: &str) -> Self {
+        match self {
+            Self::Operational(message) if message.ends_with(MAY_HAVE_ACTED) => {
+                Self::Operational(format!("{message}; {advice}"))
+            }
+            other => other,
+        }
+    }
+
     fn message(&self) -> String {
         match self {
             Self::Usage(message) => redact::text(message),

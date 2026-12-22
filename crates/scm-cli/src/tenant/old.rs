@@ -460,7 +460,7 @@ fn hide_secrets(key: &str, value: &Value) {
         Value::Array(values) => values.iter().for_each(|value| hide_secrets(key, value)),
         Value::String(text) => {
             if text.contains("://") {
-                redact::learn_address(text);
+                redact::learn_address(text, |_| true);
             }
             let key = key.to_ascii_lowercase();
             if ["key", "secret", "token", "password"]
@@ -491,7 +491,7 @@ fn hide_in_mcp(key: &str, value: &Value, depth: usize) {
             let is_address = depth == MCP_DEPTH && MCP_ADDRESSES.contains(&key);
             let is_public = depth == MCP_DEPTH && MCP_PUBLIC.contains(&key);
             if is_address || text.contains("://") {
-                redact::learn_address(text);
+                redact::learn_address(text, |_| true);
             }
             if !is_address && !is_public {
                 let _ = redact::learn(text);

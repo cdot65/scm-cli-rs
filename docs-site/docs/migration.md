@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances` and `rules`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `scans`, `scan-evaluations`, `scan-violations` and `scan-files`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -57,6 +57,9 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs model-security groups list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#ai-model-security) |
 | `airs model-security rule-instances list`, `get`, `update` | The same, with [`--group` and other flags](#ai-model-security) |
 | `airs model-security rules list`, `get` | The same, with [other flags](#ai-model-security) |
+| `airs model-security scans list`, `get`, `create` | The same, with [other flags](#ai-model-security) |
+| `airs model-security scans evaluations`, `violations`, `files` | `scm airs model-security scan-evaluations`, `scan-violations`, `scan-files` with `list --scan-id <ID>` |
+| `airs model-security scans evaluation`, `violation` | `scm airs model-security scan-evaluations get <ID>`, `scan-violations get <ID>` |
 | The rest of `airs model-security` | Still to come: an unknown command for now |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
@@ -193,6 +196,11 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `rules list --offset <n>` | None. `--all` or a higher `--limit` shows the rest |
 | `--search <text>`, which the service applied | `--search <text>`, which `scm` applies to the columns of the table |
 | `--sort-field`, `--sort-dir` | None |
+| `scans create --config <path>` | `scans create --file <path>`, or a flag for each field |
+| `scans list` with a filter | The same filter, with a flag of its own for [each](model-security.md#find-scans). One with several values is repeated |
+| `scans list --scan-origin <origin>` | None. `scans list --all --output json` has `scan_origin` for each scan, to filter yourself |
+| `scans files --result <result>` | None. `scan-files list --all --output json` has `result` for each file |
+| `scans` with a user name, a password or a signed query in the model URI | Hidden in all output. `create` takes such a URI only in a file |
 
 ### Registered tenants
 

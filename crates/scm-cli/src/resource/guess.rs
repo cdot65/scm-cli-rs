@@ -109,6 +109,14 @@ pub(super) fn is_suspect(pointer: &str) -> bool {
     name.is_some_and(is_secret_name)
 }
 
+/// Whether the value with this name in the query of an address looks like a secret.
+pub(super) fn is_secret_in_query(name: &str) -> bool {
+    // A field with such a name is often public, such as the signature of a threat. Here it signs the query.
+    let words = words(name);
+    let last = words.last().map(String::as_str);
+    is_secret_name(name) || matches!(last, Some("sig" | "signature"))
+}
+
 fn is_secret_name(name: &str) -> bool {
     let words = words(name);
     let mut words: Vec<&str> = words.iter().map(String::as_str).collect();

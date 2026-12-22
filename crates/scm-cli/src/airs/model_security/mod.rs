@@ -3,6 +3,10 @@
 mod groups;
 mod rule_instances;
 mod rules;
+mod scan_evaluations;
+mod scan_files;
+mod scan_violations;
+mod scans;
 mod settings;
 
 use scm_sdk::airs::model_security::ModelSecurityClient;
@@ -10,7 +14,7 @@ use scm_sdk::data::{FiniteNumber, Patch};
 use scm_sdk::{Client, Result as SdkResult};
 
 use crate::connection::under;
-use crate::resource::Area;
+use crate::resource::{Area, IdForm};
 use crate::tenant::Service;
 
 /// The host of both planes. The vendor's documents name `Sase`, and the SDK `Apps`.
@@ -39,6 +43,10 @@ pub(super) fn area() -> Area {
     .resource(groups::groups())
     .resource(rule_instances::rule_instances())
     .resource(rules::rules())
+    .resource(scans::scans())
+    .resource(scan_evaluations::scan_evaluations())
+    .resource(scan_violations::scan_violations())
+    .resource(scan_files::scan_files())
 }
 
 /// The clients of both planes, for a client of [`HOST`].
@@ -46,6 +54,13 @@ fn connect(client: Client) -> SdkResult<ModelSecurityClient> {
     let plane = |path: &str| Ok(under(&client, path)?.endpoint().clone());
     let (data, management) = (plane("/aims/data")?, plane("/aims/mgmt")?);
     ModelSecurityClient::new(client, data, management)
+}
+
+/// Reads the value of a filter that takes only an ID. The service may answer to anything else as if there
+/// were nothing.
+fn id_of_filter(text: &str) -> Result<String, &'static str> {
+    let is_id = IdForm::Uuid.fits(text);
+    is_id.then(|| text.to_owned()).ok_or("not an ID")
 }
 
 /// The service can leave the total out, or send null.
