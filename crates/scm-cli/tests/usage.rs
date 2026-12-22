@@ -88,7 +88,7 @@ fn a_domain_that_has_not_landed_says_so() {
 }
 
 /// The areas of `airs` that do nothing yet.
-const PLANNED_AREAS: [&str; 3] = ["redteam", "model-security", "supplychain"];
+const PLANNED_AREAS: [&str; 2] = ["model-security", "supplychain"];
 
 #[test]
 fn an_area_of_airs_that_has_not_landed_says_so() {
@@ -120,6 +120,7 @@ fn help_marks_only_what_is_not_available_in_airs() {
     for line in [
         "  runtime         Runtime security\n",
         "  gateway         AI Gateway\n",
+        "  redteam         AI Red Teaming\n",
         "  workspaces      Workspaces\n",
     ] {
         assert!(stdout.contains(line), "{stdout}");
@@ -158,7 +159,7 @@ fn a_command_that_does_nothing_writes_no_debug_trace() {
     let sandbox = Sandbox::new().unwrap();
     for args in [
         &["--debug", "sase"][..],
-        &["airs", "redteam", "--debug"],
+        &["airs", "supplychain", "--debug"],
         &["workflows", "deploy", "--debug"],
     ] {
         let output = Runner::new(&sandbox, SCM).args(args).run().unwrap();
@@ -362,6 +363,37 @@ fn an_old_wording_names_its_new_form() {
         (
             &["runtime", "topics", "eval", "--topic=x"],
             &["`scm airs runtime topics eval`"],
+        ),
+        (
+            &[
+                "redteam",
+                "network-broker",
+                "channels",
+                "list",
+                "--max",
+                "3",
+            ],
+            &["`scm airs redteam channels`"],
+        ),
+        (
+            &["airs", "redteam", "network-broker", "stats"],
+            &["`scm airs redteam channels show-stats`"],
+        ),
+        (
+            &["redteam", "network-broker", "--help"],
+            &["`scm airs redteam channels`"],
+        ),
+        (
+            &["redteam", "categories"],
+            &["`scm airs redteam categories list`"],
+        ),
+        (
+            &["airs", "redteam", "languages", "--output", "json"],
+            &["`scm airs redteam languages list`"],
+        ),
+        (
+            &["airs", "redteam", "languages", "--management"],
+            &["`scm airs redteam languages list --plane management`"],
         ),
         (&["scopes", "list"], &["`scm iam scopes`"]),
         (&["airs", "scopes", "list"], &["`scm iam scopes`"]),

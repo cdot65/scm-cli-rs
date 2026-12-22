@@ -82,6 +82,10 @@ _Avoid_: Bulk scan, job, checkpoint
 What each check found in one request of an earlier scan. It does not say whether the scan was allowed.
 _Avoid_: Threat report, scan log
 
+**Channel**:
+A connection of the network broker, through which AI Red Teaming reaches an application that is not open to the internet. A client in the customer's network keeps it open.
+_Avoid_: Network channel
+
 **AIRS shortcut**:
 The `airs` command, which is the `airs` product domain entered directly, without naming the domain. It also reaches a few other parts of `scm` that AIRS users rely on, which still belong to `scm`.
 _Avoid_: AIRS CLI, legacy command, compatibility name

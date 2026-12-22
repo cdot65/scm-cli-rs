@@ -21,15 +21,14 @@ mod topics;
 
 use clap::ArgMatches;
 use scm_sdk::airs::management::{DashboardClient, ManagementClient};
-use scm_sdk::data::FiniteNumber;
-use scm_sdk::{Client, Error as SdkError, ErrorKind, Result as SdkResult};
+use scm_sdk::{Client, Result as SdkResult};
 use serde_json::Value;
 
 use crate::cli::Globals;
 use crate::connection::{Connection, under};
 use crate::error::Error;
 use crate::output::{Column, Format, Output, write_data};
-use crate::resource::{Area, More};
+use crate::resource::Area;
 use crate::runtime;
 use crate::shortcut::Program;
 use crate::tenant::{Service, Tenant};
@@ -69,19 +68,6 @@ fn on_dashboard<T>(
         Ok(())
     })?;
     result.ok_or_else(|| Error::Operational("the command did not finish".into()))
-}
-
-/// Whether a list of the dashboard goes on after a page that starts at `offset` and has `received` items.
-fn goes_on(total: Option<FiniteNumber>, offset: u64, received: usize) -> SdkResult<More> {
-    let Some(total) = total else {
-        return Ok(More::Unknown);
-    };
-    // A total that these items already pass says nothing about what is left.
-    let seen = offset.saturating_add(received as u64);
-    let total = total.as_u64();
-    let total = total.filter(|total| *total >= seen || received == 0);
-    let total = total.ok_or_else(|| SdkError::new(ErrorKind::Decode))?;
-    Ok(More::Total(total))
 }
 
 /// Shows an answer that has a list in it at `rows`: first the answer itself, then a row for each. As JSON it

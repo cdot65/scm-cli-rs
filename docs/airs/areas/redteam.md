@@ -14,7 +14,7 @@ Path shorthand:
 
 | | |
 |---|---|
-| SDK feature | `red-team`, which pulls in `models-red-team` (`crates/scm-sdk/Cargo.toml:60`, `:27`). Not enabled in scm-cli yet: `crates/scm-cli/Cargo.toml:25` has only `iam`, `reqwest-transport`, `tenancy` |
+| SDK feature | `red-team`, which pulls in `models-red-team` (`crates/scm-sdk/Cargo.toml:60`, `:27`). Enabled in scm-cli since #82 |
 | Facade | `RedTeamClient::new(data, management_endpoint, broker_endpoint)` (`RT/facade.rs:44`) |
 | Resource clients | targets, custom attacks (prompt sets, prompts, properties), adapters, network broker, scans, reports, custom attack reports, instances, EULA. Each can also be built alone from a `Client` |
 | Host | `Service::Apps` (default `https://api.apps.paloaltonetworks.com`), already described as covering AI Red Team in `tenant/mod.rs:78` |
@@ -29,9 +29,11 @@ Three planes are on the one host. Get them with `connection::under(&client, path
 | Data | `/ai-red-teaming/data-plane` | scans, reports, categories, error logs, languages, quota, score trend, sentiment |
 | Network broker | `/ai-red-teaming/data-plane/network-broker` | channels |
 
-**Host caution.** The vendor specs name `https://api.sase.paloaltonetworks.com` as the server for all three planes. The SDK's recorded live runs used `api.sase…/ai-red-teaming/mgmt`, and state that the default `apps` route was not exercised (`docs/LIVE_ACCEPTANCE.md`, "Current read-only qualification"). Those Red Team probes answered HTTP 403. So the `apps` default is what the SDK and DESIGN section 6 say, but that evidence does not prove it. Check it early in the live test.
+**Host caution.** The vendor specs name `https://api.sase.paloaltonetworks.com` as the server for all three planes. The SDK's recorded live runs used `api.sase…/ai-red-teaming/mgmt`, and state that the default `apps` route was not exercised (`docs/LIVE_ACCEPTANCE.md`, "Current read-only qualification"). Those Red Team probes answered HTTP 403. So the `apps` default is what the SDK and DESIGN section 6 say, but that evidence does not prove it. Check it early in the live test. `HOST` in `airs/redteam/mod.rs` is the one place that names it.
 
 **Workspace header is not sent** on: categories, scan metadata, quota, both language lists, adapter defaults, EULA, instances, devices, registry credentials, target metadata and target templates. Do not offer `--workspace` there: it would do nothing.
+
+**Workspace form: UNKNOWN.** The vendor's specs give the header only as `type: string` (such as NB, `x-workspace-id` of `listChannels`), and the SDK takes any visible ASCII (`RT/common.rs`, `with_workspace`). So `--workspace` is left out until a live check, as in runtime (#58). Where the table below says "yes", the calls take the header, but no command has the flag yet.
 
 A workspace refusal is a 403 with a body that says whether the header or the access is missing (`RT/common.rs:17-41`). scm shows only its generic 403 text today (`error.rs`, `explain`).
 
@@ -256,7 +258,7 @@ Checked against `describe.rs`, `run.rs` and `flags.rs`. Items 1 to 3 block every
 
 Each is one pull request. All need loopback tests; none needs the live service.
 
-1. **Area and connection.** Enable `red-team`, add the area, `channels` (list, get, create, update, show-stats) and `categories`, `languages`. Smallest path through all three planes. No blockers.
+1. **Done in #82,** without `--workspace`: **area and connection.** Enable `red-team`, add the area, `channels` (list, get, create, update, show-stats) and `categories`, `languages`. Smallest path through all three planes. No blockers.
 2. **Shared: a parent item flag** (gap 1). Look first at what other areas need, so that it is built once.
 3. **Shared: conditional secrets and per-verb flags** (gaps 2 and 3). Two pull requests if large.
 4. **Prompt sets:** everyday verbs, `--archived`, archive, unarchive, template, upload. After 1.
@@ -273,6 +275,7 @@ Each is one pull request. All need loopback tests; none needs the live service.
 
 ## Unknowns
 
+- Whether `x-workspace-id` takes the UUID or the slug of a workspace, and what the service does with a wrong one.
 - Whether the `apps` host serves Red Team for real tenants; the evidence so far is for the `sase` host.
 - Merge or replace for the PUT of targets and instances; the partial reading for prompt sets and prompts comes from the shape alone.
 - Whether masked values other than `basic_password` can be sent back, and what happens to a secret that is left out.

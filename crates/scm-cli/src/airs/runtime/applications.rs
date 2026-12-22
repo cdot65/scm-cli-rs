@@ -9,7 +9,8 @@ use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{connect, goes_on, on_dashboard, show_with_rows};
+use super::{connect, on_dashboard, show_with_rows};
+use crate::airs::goes_on;
 use crate::cli::Globals;
 use crate::error::Error;
 use crate::flags;

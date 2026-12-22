@@ -104,7 +104,7 @@ Each milestone leaves `main` releasable. Create Forgejo issues for one milestone
 | **A. Groundwork** | See below | |
 | **B. Runtime management** | See below | A |
 | **C. Scanning** | See below | B |
-| **D. Red team** | `redteam.md` issues 1 to 13. Settle the host after issue 1 (section 9) | A |
+| **D. Red team** | See below, then `redteam.md` issues 2 to 13. Settle the host after issue 1 (section 9) | A |
 | **E. Model security and supply chain** | `model-security-and-supplychain.md` issues 1 to 13. Of 1 and 2, build only what milestone A did not: filters with several values, a delete that is only requested, and `--secret-output` for a command without an item | A; supply chain scans need an SDK fix |
 | **F. Gateway** | `gateway-resources.md` issues 1 to 15, telemetry, then inference | A; inference needs C |
 | **G. Workflows** | `workspace-bootstrap` (can come right after A), `gateway-provider-onboard` | F |
@@ -153,6 +153,10 @@ The issues of the Forgejo milestone, in order. [foundation-changes](areas/founda
 5. **#72: `topics eval`.**
 6. **#73: `scan-batches`,** with `start` and `resume`, and waiting for a job of a service.
 7. **#74: `scan-results search`.**
+
+### Milestone D
+
+1. **#82: start `airs redteam`** with its client for the three planes, `channels`, `categories` and `languages`. Then the live check of the host (section 9), before anything else here.
 
 ## 9. Risks
 

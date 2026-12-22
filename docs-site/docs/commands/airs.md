@@ -14,7 +14,7 @@ Usage: scm airs [OPTIONS] <COMMAND>
 Commands:
   runtime         Runtime security
   gateway         AI Gateway
-  redteam         AI Red Teaming (not available yet)
+  redteam         AI Red Teaming
   model-security  AI model security (not available yet)
   supplychain     Agent and skill supply chain (not available yet)
   workspaces      Workspaces
@@ -1390,7 +1390,257 @@ The item can also be given by its slug. Note that a name or a slug finds only ac
 
 ## `scm airs redteam`
 
-Not available yet.
+```text
+AI Red Teaming
+
+Usage: scm airs redteam [OPTIONS] <COMMAND>
+
+Commands:
+  channels    Channels of the network broker
+  categories  Attack categories
+  languages   Languages that the tenant may use
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam channels`
+
+```text
+Channels of the network broker
+
+Usage: scm airs redteam channels [OPTIONS] <COMMAND>
+
+Commands:
+  list        List channels of the network broker [alias: ls]
+  get         Show one channel
+  create      Create one channel
+  update      Change the given fields of one channel
+  export      Write channels of the network broker to a file; all of them unless one is named
+  import      Create and update channels of the network broker from a file
+  show-stats  Show one summary of all channels
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam channels list`
+
+```text
+List channels of the network broker
+
+Usage: scm airs redteam channels list [OPTIONS]
+
+Options:
+      --status <STATUS>  Show only channels with this status [possible values: ONLINE, OFFLINE, DRAFT]
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --search <TEXT>    Show only items that partly match this text
+      --debug            Write a redacted debug trace to a private file and print its path
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+      --tenant <NAME>    Use this registered tenant for this command
+      --offset <N>       Skip this many items first
+  -h, --help             Print help
+```
+
+## `scm airs redteam channels get`
+
+```text
+Show one channel
+
+Usage: scm airs redteam channels get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam channels create`
+
+```text
+Create one channel
+
+Usage: scm airs redteam channels create [OPTIONS]
+
+Options:
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>         Give the item this name
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --description <TEXT>  What it is for
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+A channel cannot be deleted.
+```
+
+## `scm airs redteam channels update`
+
+```text
+Change the given fields of one channel
+
+Usage: scm airs redteam channels update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>  What it is for
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+```
+
+## `scm airs redteam channels export`
+
+```text
+Write channels of the network broker to a file; all of them unless one is named
+
+Usage: scm airs redteam channels export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm airs redteam channels import`
+
+```text
+Create and update channels of the network broker from a file
+
+Usage: scm airs redteam channels import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam channels show-stats`
+
+```text
+Show one summary of all channels
+
+Usage: scm airs redteam channels show-stats [OPTIONS]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam categories`
+
+```text
+Attack categories
+
+Usage: scm airs redteam categories [OPTIONS] <COMMAND>
+
+Commands:
+  list  List attack categories [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam categories list`
+
+```text
+List attack categories
+
+Usage: scm airs redteam categories list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam languages`
+
+```text
+Languages that the tenant may use
+
+Usage: scm airs redteam languages [OPTIONS] <COMMAND>
+
+Commands:
+  list  List languages that the tenant may use [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam languages list`
+
+```text
+List languages that the tenant may use
+
+Usage: scm airs redteam languages list [OPTIONS]
+
+Options:
+      --plane <PLANE>    Show the languages of this part of the service; without it, those for scans (data) [possible values: data, management]
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --search <TEXT>    Show only items that partly match this text
+      --debug            Write a redacted debug trace to a private file and print its path
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
 
 ## `scm airs model-security`
 

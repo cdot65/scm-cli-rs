@@ -143,6 +143,8 @@ pub const REGISTERED: Registry = Registry {
         // Of batches of scans: begins one, whose state is kept on this machine, and goes on with one.
         ("start", Item::No),
         ("resume", Item::Required),
+        // Of red team channels: one summary of all. Not `stats`, which is a resource of the supply chain.
+        ("show-stats", Item::No),
     ],
     tasks: &[
         "doctor",

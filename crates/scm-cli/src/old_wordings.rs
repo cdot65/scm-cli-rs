@@ -118,6 +118,14 @@ const MOVED: &[Moved] = &[
         new: &["airs runtime scan-reports lookup"],
     },
     Moved {
+        old: &["redteam", "network-broker"],
+        new: &["airs redteam channels"],
+    },
+    Moved {
+        old: &["redteam", "network-broker", "stats"],
+        new: &["airs redteam channels show-stats"],
+    },
+    Moved {
         old: &["scopes"],
         new: &["iam scopes"],
     },
@@ -172,6 +180,18 @@ const MOVED: &[Moved] = &[
     },
 ];
 
+/// Old commands whose words are now the name of a resource, so they are old only without a verb.
+const MOVED_WITHOUT_VERB: &[Moved] = &[
+    Moved {
+        old: &["redteam", "categories"],
+        new: &["airs redteam categories list"],
+    },
+    Moved {
+        old: &["redteam", "languages"],
+        new: &["airs redteam languages list"],
+    },
+];
+
 /// A flag that made another command of an old one. The command without it is still right.
 struct MovedFlag {
     /// As in [`Moved`].
@@ -212,6 +232,11 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         old: SCAN,
         flag: "--response",
         new: "airs runtime scan --response-file",
+    },
+    MovedFlag {
+        old: &["redteam", "languages"],
+        flag: "--management",
+        new: "airs redteam languages list --plane management",
     },
 ];
 
@@ -374,12 +399,15 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
     if let Some(old) = DROPPED.iter().find(|dropped| is_typed(dropped.old, &words)) {
         return Some(dropped(&old.old.join(" "), old.reason, old.instead));
     }
-    if let Some(moved) = longest_match(&words) {
-        return Some(Error::Usage(format!(
+    let now = |moved: &Moved| {
+        Error::Usage(format!(
             "`{}` from prisma-airs-cli is now {}\nMigration guide: {MIGRATION_GUIDE}",
             moved.old.join(" "),
             spell(moved.new),
-        )));
+        ))
+    };
+    if let Some(moved) = longest_match(&words) {
+        return Some(now(moved));
     }
     let has = |flag: &str| {
         // What comes after `--` is no flag. It may be a prompt that looks like one.
@@ -402,6 +430,13 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
             moved.flag,
             spell(&[moved.new]),
         )));
+    }
+    // The resource has a help of its own.
+    if !has("--help") && !has("-h") {
+        let mut resources = MOVED_WITHOUT_VERB.iter();
+        if let Some(moved) = resources.find(|moved| inside_airs(&words) == moved.old) {
+            return Some(now(moved));
+        }
     }
     // The Python CLI was never called `airs`.
     if program == Program::Scm
@@ -426,8 +461,11 @@ fn longest_match(words: &[&str]) -> Option<&'static Moved> {
 
 /// `airs X` was also typed as `scm X`, so an old wording may follow a leading `airs`.
 fn is_typed(old: &[&str], words: &[&str]) -> bool {
-    let inside_airs = words.strip_prefix(&["airs"]).unwrap_or(words);
-    words.starts_with(old) || inside_airs.starts_with(old)
+    words.starts_with(old) || inside_airs(words).starts_with(old)
+}
+
+fn inside_airs<'a, 'b>(words: &'a [&'b str]) -> &'a [&'b str] {
+    words.strip_prefix(&["airs"]).unwrap_or(words)
 }
 
 /// The words that name the command: everything but the root's own flags, up to the first argument
@@ -494,7 +532,8 @@ mod tests {
     fn every_new_form_can_be_typed_as_it_is_spelled() {
         let scm = crate::command();
         let airs = crate::shortcut::root(&scm);
-        let moved = MOVED.iter().map(|moved| moved.new);
+        let moved = MOVED.iter().chain(MOVED_WITHOUT_VERB);
+        let moved = moved.map(|moved| moved.new);
         let dropped = DROPPED.iter().map(|dropped| dropped.instead);
         let dropped = dropped.chain(DROPPED_FLAGS.iter().map(|dropped| dropped.instead));
         let flags = MOVED_FLAGS.iter().map(|moved| &moved.new);

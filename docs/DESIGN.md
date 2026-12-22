@@ -25,7 +25,7 @@ scm
 
 - **Product domains** (`airs`, `sase`, `firewalls`, `browser`, `dlp`) hold what a customer can buy on its own. **Platform domains** (`iam`, `subscription`, `incidents`) hold services several products share.
 - **Shared configuration** (objects, security, identity, the VPN and QoS parts of network, setup folders/snippets/labels/variables, commit, jobs) is the same command under both `firewalls` and `sase`. The folder a command names decides what it touches, not the domain it was typed under ([ADR 0002](adr/0002-shared-configuration-in-each-product-domain.md)). Help and docs describe each shared command once and show both spellings.
-- **What is still to come** is in the tree and marked in help: a domain, an area of `airs` or a workflow. Any command in it stops with exit 2 and says that it is not available yet. An area that works in part has only the commands that work, so the rest of `airs gateway` and of `airs runtime` is an unknown command for now.
+- **What is still to come** is in the tree and marked in help: a domain, an area of `airs` or a workflow. Any command in it stops with exit 2 and says that it is not available yet. An area that works in part has only the commands that work, so the rest of `airs gateway`, `airs redteam` and `airs runtime` is an unknown command for now.
 - **Workflows** all live in `scm workflows`: `workspace-bootstrap`, `gateway-provider-onboard`, `deploy` (was `strata-deploy`) and `migrate-to-scm-cli`.
 
 ## 3. Command grammar
@@ -199,6 +199,9 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs runtime scan-logs query` | `scm airs runtime scan-results search` |
 | `airs runtime bulk-scan` / `resume-poll` | `scm airs runtime scan-batches start` / `resume` |
 | `airs runtime scan-logs results` / `reports` | `scm airs runtime scan-results lookup` / `scan-reports lookup` |
+| `airs redteam network-broker channels …` / `stats` | `scm airs redteam channels …` / `show-stats` |
+| `airs redteam categories` / `languages`, without a verb | `scm airs redteam categories list` / `languages list` |
+| `airs redteam languages --management` | `scm airs redteam languages list --plane management` |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
@@ -568,6 +571,20 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **Care with the service:** at most 2 scans in a second start, evenly spaced, and 2 answers are waited for at a time. `--rate` goes up to 50 and `--concurrency` to 20. No scan is repeated. HTTP 429, 401, 403 and 503, and 5 failures in a row end the run: only the scans under way go on. A scanner that cannot be reached ends it after those 5. The limits of the service are not known.
 - **Ctrl-C** starts no more scans, and the report comes with exit 130. Of a scan that was under way, nobody knows whether it was done, so it counts as failed.
 - **`--dry-run`** checks the file, the topic, the profile and that there is a credential for the scanner. It scans nothing, and the metrics are null.
+
+### AI Red Teaming
+
+`scm airs redteam` has only `channels`, `categories` and `languages` so far. The API has three planes, all on the `apps` endpoint: `/ai-red-teaming/data-plane`, `/ai-red-teaming/mgmt-plane` and `/ai-red-teaming/data-plane/network-broker`.
+
+- **The host is not proven.** The SDK names the one of `apps`, and the vendor's documents that of `sase`. Nobody has tried `apps` with a real tenant. A live check has to settle it before the rest of this area is built (D5 in the [PRD](airs/PRD.md)). One line in `airs/redteam/mod.rs` names the endpoint for all of it.
+- **Workspaces:** channels are in a workspace, which the header `x-workspace-id` names. The vendor's documents say only that it is a text, and the SDK takes any, so nobody knows whether that is the UUID or the slug. As in runtime security, there is no `--workspace` yet. Requests leave the header out, and the service then uses the default workspace, if the service account may use that one. A channel of another workspace is not found. Categories and languages belong to no workspace.
+- **`channels` are those of the network broker.** They have `list`, `get`, `create`, `update`, `export` and `import`. No call deletes one, and the help of `create` says so. `--status` is a filter of the service. The service can also send every channel when none passes the filter: `scm` never asks for that.
+- **A list of channels** may come without a total, and is then read until a page is empty. A total that is lower than what came already is an error. So is an answer without the list, which the SDK would turn into an empty one.
+- **A change of a channel** is a PATCH with only what is different. A channel takes a name and a description. `scm` refuses any other field that a file sets or changes, because the SDK would pass it on. What the service sets, such as the status, is never sent. A name has at most 64 characters, counted as the SDK does: some, such as an emoji, count twice. The SDK allows null for a description in an answer, but not in a request, and whether the service ever sends it is not known: `create` and `import` leave it out of a new channel, and a change to null is an error that names the field. An empty text is taken.
+- **`channels show-stats`** is one summary of all channels, with what their client is installed from. A number that the service did not send is missing in JSON and `-` elsewhere.
+- **`categories list`** shows the kinds of attacks. Each has sub-categories, which only JSON shows.
+- **`languages list`** shows the languages for scans, from the data plane. `--plane management` shows those of the management plane; whether the two ever differ is not known. The answer also says whether the tenant has more than one language turned on, and for which types of scan. `scm` does not show that yet.
+- Categories and languages have no `get`, because a list is all there is.
 
 ### AI Gateway
 
