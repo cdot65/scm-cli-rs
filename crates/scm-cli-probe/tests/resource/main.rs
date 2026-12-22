@@ -1,5 +1,6 @@
 //! The shared resource commands (DESIGN section 3), on the made-up resources of `resource-probe`.
 
+mod areas;
 mod changes;
 mod files;
 mod import;

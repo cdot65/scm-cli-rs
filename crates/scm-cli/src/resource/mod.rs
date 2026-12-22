@@ -13,6 +13,7 @@
 //! | [`update`](Resource::update), which takes only the changes | `update` |
 //! | [`delete`](Resource::delete) | `delete` |
 //! | [`action`](Resource::action) | a verb of its own |
+//! | [`hand_written`](Resource::hand_written) | a command that runs its own code |
 //! | a `list` call, `create`, and `replace` or `update` | `export`, `import` |
 //!
 //! ```
@@ -61,6 +62,7 @@ pub use describe::{
 pub(crate) use item::{is_plain, keep_texts};
 pub(crate) use run::hide_suspects;
 
+use crate::cli::{is_available, not_available, not_available_yet, placeholder};
 use crate::error::Error;
 use crate::flags;
 use crate::shortcut::Program;
@@ -121,6 +123,7 @@ impl Spec {
 pub struct Resource<C, K: Key = String> {
     spec: Spec,
     calls: Calls<C, K>,
+    hand_written: Vec<HandWritten>,
 }
 
 impl<C: 'static> Resource<C> {
@@ -299,6 +302,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 plans: Vec::new(),
             },
             calls: Calls::new(connect),
+            hand_written: Vec::new(),
         }
     }
 
@@ -477,6 +481,17 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// A command beside the verbs, with code of its own, for what no verb and no action can do.
+    #[must_use]
+    pub fn hand_written(
+        mut self,
+        command: Command,
+        run: impl Fn(Program, &ArgMatches) -> Result<(), Error> + 'static,
+    ) -> Self {
+        self.hand_written.push(HandWritten::new(command, run));
+        self
+    }
+
     /// The resource with its verbs, as [`Area::resource`] adds it.
     #[must_use]
     pub fn command(&self) -> Command {
@@ -484,15 +499,66 @@ impl<C: 'static, K: Key> Resource<C, K> {
     }
 }
 
-/// A [`Resource`] whatever its client is.
+/// What can be in an [`Area`].
 trait Node {
-    fn name(&self) -> &'static str;
+    fn name(&self) -> &str;
     fn build(&self) -> Command;
-    fn start(&self, program: Program, matches: &ArgMatches) -> Result<(), Error>;
+    /// `path` is the words of this node after `scm`.
+    fn start(&self, program: Program, path: &str, matches: &ArgMatches) -> Result<(), Error>;
+}
+
+type Run = Box<dyn Fn(Program, &ArgMatches) -> Result<(), Error>>;
+
+struct HandWritten {
+    command: Command,
+    run: Run,
+}
+
+impl HandWritten {
+    fn new(
+        command: Command,
+        run: impl Fn(Program, &ArgMatches) -> Result<(), Error> + 'static,
+    ) -> Self {
+        let run = Box::new(run);
+        Self { command, run }
+    }
+}
+
+impl Node for HandWritten {
+    fn name(&self) -> &str {
+        self.command.get_name()
+    }
+
+    fn build(&self) -> Command {
+        self.command.clone()
+    }
+
+    fn start(&self, program: Program, _: &str, matches: &ArgMatches) -> Result<(), Error> {
+        (self.run)(program, matches)
+    }
+}
+
+struct Placeholder {
+    name: &'static str,
+    about: &'static str,
+}
+
+impl Node for Placeholder {
+    fn name(&self) -> &str {
+        self.name
+    }
+
+    fn build(&self) -> Command {
+        placeholder(self.name, self.about)
+    }
+
+    fn start(&self, program: Program, path: &str, _: &ArgMatches) -> Result<(), Error> {
+        Err(not_available(program, path))
+    }
 }
 
 impl<C: 'static, K: Key> Node for Resource<C, K> {
-    fn name(&self) -> &'static str {
+    fn name(&self) -> &str {
         self.spec.names.name
     }
 
@@ -509,14 +575,20 @@ impl<C: 'static, K: Key> Node for Resource<C, K> {
             );
         }
         command::build(&self.spec, self.calls.offers())
+            .subcommands(self.hand_written.iter().map(Node::build))
     }
 
-    fn start(&self, program: Program, matches: &ArgMatches) -> Result<(), Error> {
+    fn start(&self, program: Program, path: &str, matches: &ArgMatches) -> Result<(), Error> {
+        if let Some((name, inner)) = matches.subcommand()
+            && let Some(command) = self.hand_written.iter().find(|node| node.name() == name)
+        {
+            return command.start(program, path, inner);
+        }
         run::run(program, &self.spec, &self.calls, matches)
     }
 }
 
-/// A domain or an area: a name with resources and other areas under it.
+/// A domain or an area: a name with resources, other areas and hand-written commands under it.
 ///
 /// Shared configuration is one function that returns areas, called for `firewalls` and for `sase`.
 pub struct Area {
@@ -558,30 +630,47 @@ impl Area {
         self
     }
 
+    /// A command with code of its own. `run` gets what was typed after its name.
+    #[must_use]
+    pub fn hand_written(
+        mut self,
+        command: Command,
+        run: impl Fn(Program, &ArgMatches) -> Result<(), Error> + 'static,
+    ) -> Self {
+        self.nodes.push(Box::new(HandWritten::new(command, run)));
+        self
+    }
+
+    /// A resource, an area or a command that is still to come. Whatever is typed after its name, it
+    /// says that it is not available yet.
+    #[must_use]
+    pub fn placeholder(mut self, name: &'static str, about: &'static str) -> Self {
+        self.nodes.push(Box::new(Placeholder { name, about }));
+        self
+    }
+
+    /// The area with everything in it. Its help says so while all of that is still to come.
     #[must_use]
     pub fn command(&self) -> Command {
-        Command::new(self.name)
+        let command = Command::new(self.name)
             .about(self.about)
             .visible_aliases(self.short)
             .subcommand_required(true)
-            .subcommands(self.nodes.iter().map(|node| node.build()))
+            .subcommands(self.nodes.iter().map(|node| node.build()));
+        if is_available(&command) {
+            return command;
+        }
+        command.about(not_available_yet(self.about))
     }
 
-    /// Runs what was typed after the name of the area. A command that was added to
-    /// [`command`](Self::command) by hand is the caller's to run.
+    /// Runs what was typed after the name of the area, which is directly under `scm`.
     pub fn run(&self, program: Program, matches: &ArgMatches) -> Result<(), Error> {
-        let Some((name, matches)) = matches.subcommand() else {
-            return Err(Error::Usage("a command is required".into()));
-        };
-        match self.nodes.iter().find(|node| node.name() == name) {
-            Some(node) => node.start(program, matches),
-            None => Err(Error::Operational("this command cannot be run".into())),
-        }
+        self.start(program, self.name, matches)
     }
 }
 
 impl Node for Area {
-    fn name(&self) -> &'static str {
+    fn name(&self) -> &str {
         self.name
     }
 
@@ -589,7 +678,13 @@ impl Node for Area {
         self.command()
     }
 
-    fn start(&self, program: Program, matches: &ArgMatches) -> Result<(), Error> {
-        self.run(program, matches)
+    fn start(&self, program: Program, path: &str, matches: &ArgMatches) -> Result<(), Error> {
+        let Some((name, matches)) = matches.subcommand() else {
+            return Err(Error::Usage("a command is required".into()));
+        };
+        match self.nodes.iter().find(|node| node.name() == name) {
+            Some(node) => node.start(program, &format!("{path} {name}"), matches),
+            None => Err(Error::Operational("this command cannot be run".into())),
+        }
     }
 }

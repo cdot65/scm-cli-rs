@@ -6,7 +6,7 @@ use crate::error::Error;
 use crate::flags::{self, DEBUG, OUTPUT, QUIET, TENANT};
 use crate::output::Format;
 use crate::shortcut::Program;
-use crate::{doctor, iam, tenant, workflows};
+use crate::{airs, doctor, iam, tenant, workflows};
 
 pub(crate) const VERSION: &str = "version";
 
@@ -25,9 +25,9 @@ const fn domain(name: &'static str, about: &'static str) -> Domain {
 }
 
 /// The domains in DESIGN section 2 that have not landed. A domain that lands leaves this list and
-/// adds its own [`Command`] in [`command`] and its own arm in [`dispatch`].
+/// adds its own [`Command`] in [`command`] and its own arm in [`dispatch`]. What is still to come in it
+/// is a placeholder there.
 const NOT_AVAILABLE_YET: &[Domain] = &[
-    domain("airs", "Prisma AIRS"),
     domain("sase", "Prisma Access"),
     Domain {
         name: "firewalls",
@@ -62,10 +62,11 @@ pub fn command() -> Command {
         )
         .args(flags::global())
         .subcommands([
-            iam::command(),
+            iam::area().command(),
             tenant::command(),
             doctor::command(),
             workflows::command(),
+            airs::area().command(),
         ])
         .subcommands(
             NOT_AVAILABLE_YET
@@ -78,8 +79,13 @@ pub fn command() -> Command {
 /// they get the same answer.
 pub(crate) fn placeholder(name: &'static str, about: &str) -> Command {
     Command::new(name)
-        .about(format!("{about} (not available yet)"))
+        .about(not_available_yet(about))
         .allow_external_subcommands(true)
+}
+
+/// How help marks what is still to come.
+pub(crate) fn not_available_yet(about: &str) -> String {
+    format!("{about} (not available yet)")
 }
 
 /// Whether `command`, or any command under it, does something yet.
@@ -95,7 +101,8 @@ pub fn is_available(command: &Command) -> bool {
 
 pub(crate) fn dispatch(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     match matches.subcommand() {
-        Some(("iam", matches)) => iam::run(program, matches),
+        Some(("iam", matches)) => iam::area().run(program, matches),
+        Some(("airs", matches)) => airs::area().run(program, matches),
         Some(("tenant", matches)) => tenant::run(program, matches),
         Some(("doctor", matches)) => doctor::run(program, matches),
         Some(("workflows", matches)) => workflows::run(program, matches),
@@ -153,11 +160,13 @@ mod tests {
     }
 
     #[test]
-    fn only_domains_that_have_not_landed_are_unavailable() {
+    fn only_domains_without_a_command_that_works_are_unavailable() {
         for domain in command().get_subcommands() {
-            let planned = NOT_AVAILABLE_YET
-                .iter()
-                .any(|planned| planned.name == domain.get_name());
+            // `airs` has landed, but nothing in it has.
+            let planned = domain.get_name() == "airs"
+                || NOT_AVAILABLE_YET
+                    .iter()
+                    .any(|planned| planned.name == domain.get_name());
             assert_eq!(is_available(domain), !planned, "{}", domain.get_name());
         }
         assert!(is_available(&Command::new("landed")));

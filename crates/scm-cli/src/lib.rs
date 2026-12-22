@@ -11,6 +11,7 @@
 // Commands write through `output`, which hides secrets.
 #![deny(clippy::print_stdout, clippy::print_stderr)]
 
+mod airs;
 mod cli;
 pub mod connection;
 mod doctor;

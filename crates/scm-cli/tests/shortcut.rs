@@ -118,19 +118,36 @@ fn airs_tenant_list_is_scm_tenant_list() {
 #[test]
 fn an_airs_command_is_the_scm_airs_command() {
     for args in [
-        vec![],
+        vec!["runtime"],
         vec!["runtime", "profiles", "list"],
         vec!["runtime", "--quiet", "profiles", "list", "--limit", "5"],
         vec!["--output", "json", "workspaces", "list"],
         vec!["--tenant=lab", "gateway"],
         vec!["no-such-area"],
         vec!["show", "object"],
-        // Clap reads no command after `--`, not even a forwarded one.
-        vec!["--", "tenant"],
-        vec!["--quiet", "--", "tenant", "list"],
     ] {
         let full: Vec<&str> = ["airs"].iter().chain(&args).copied().collect();
         assert_same(&args, &full, "scm airs", "airs").unwrap();
+    }
+}
+
+#[test]
+fn an_area_that_has_not_landed_is_spelled_as_airs_reaches_it() {
+    assert_eq!(
+        usage_error(&["runtime", "profiles", "list"]),
+        "error: `airs runtime` is not available yet\n"
+    );
+}
+
+/// Clap reads no command after `--`, not even a forwarded one.
+#[test]
+fn a_word_after_two_dashes_is_no_command() {
+    for args in [["--", "tenant", "list"], ["--", "runtime", "list"]] {
+        let stderr = usage_error(&args);
+        assert!(
+            stderr.starts_with("error: unexpected argument\n"),
+            "{stderr}"
+        );
     }
 }
 
@@ -259,6 +276,26 @@ fn a_dropped_command_names_what_airs_reaches() {
             assert!(stderr.contains("; see `airs tenant`\n"), "{stderr}");
             assert!(!stderr.contains("s3cret"), "{args:?}: {stderr}");
         }
+    }
+}
+
+#[test]
+fn a_command_of_the_mcp_service_names_its_client() {
+    for args in [
+        &["mcp", "login", "s3cret"][..],
+        &["runtime", "history", "query"],
+        &["--quiet", "runtime", "sync", "--mcp", "s3cret"],
+    ] {
+        let stderr = usage_error(args);
+        assert!(
+            stderr.contains("` was dropped, because scm does"),
+            "{stderr}"
+        );
+        assert!(
+            stderr.contains("prisma-airs-cli remains its client\n"),
+            "{stderr}"
+        );
+        assert!(!stderr.contains("s3cret"), "{stderr}");
     }
 }
 

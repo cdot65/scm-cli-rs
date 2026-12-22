@@ -30,6 +30,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `scm airs iam …` | `scm iam …` |
 | `airs browser …`, `airs subscription …` | `scm browser …`, `scm subscription …` |
 | `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None, see [below](#what-scm-leaves-out) |
+| `airs mcp …`, and `airs runtime` with `history`, `jobs`, `schedules`, `receipts` or `sync` | None, see [below](#what-scm-leaves-out) |
 | `airs tenant create`, `airs tenant delete` | `scm tenant add`, `scm tenant remove` |
 | `airs tenant read` | `scm tenant get` |
 | `airs tenant set`, `airs tenant unset` | `scm tenant update` |

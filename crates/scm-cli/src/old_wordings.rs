@@ -117,7 +117,40 @@ struct Dropped {
 const TENANTS: &str = "scm does not manage tenants in the cloud, only registered tenants on this \
                        machine";
 
+const MCP_SERVICE: &str = "scm does not include the commands of the MCP service, and prisma-airs-cli \
+                           remains its client";
+
 const DROPPED: &[Dropped] = &[
+    Dropped {
+        old: &["mcp"],
+        reason: MCP_SERVICE,
+        instead: &[],
+    },
+    Dropped {
+        old: &["runtime", "history"],
+        reason: MCP_SERVICE,
+        instead: &[],
+    },
+    Dropped {
+        old: &["runtime", "jobs"],
+        reason: MCP_SERVICE,
+        instead: &[],
+    },
+    Dropped {
+        old: &["runtime", "schedules"],
+        reason: MCP_SERVICE,
+        instead: &[],
+    },
+    Dropped {
+        old: &["runtime", "receipts"],
+        reason: MCP_SERVICE,
+        instead: &[],
+    },
+    Dropped {
+        old: &["runtime", "sync"],
+        reason: MCP_SERVICE,
+        instead: &[],
+    },
     Dropped {
         old: &["tenancy"],
         reason: TENANTS,

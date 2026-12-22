@@ -6,13 +6,13 @@ use std::process::ExitCode;
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use http::Method;
-use scm_cli::output::Column;
+use scm_cli::output::{Column, Output};
 use scm_cli::resource::{
     Area, ContainerKind, Field, FirstPage, Found, IdForm, Identity, More, Names, Need, Query,
     Resource, Shows, WhenUnchanged,
 };
 use scm_cli::tenant::Service;
-use scm_cli::{Error, Program, flags};
+use scm_cli::{Error, Globals, Program, flags};
 use scm_sdk::data::JsonValue;
 use scm_sdk::{Client, RawRequest, Result};
 use serde::{Deserialize, Serialize};
@@ -53,12 +53,29 @@ fn domains() -> [Area; 5] {
             .areas([Area::new("deployment", "Deployment").resource(settings())]),
         Area::new("airs", "Prisma AIRS")
             .resource(apps())
-            .resource(reports()),
+            .resource(reports())
+            .hand_written(echo("scan"), say)
+            .areas([Area::new("runtime", "Runtime")
+                .placeholder("sessions", "Sessions")
+                .areas([Area::new("later", "Later").placeholder("things", "Things")])
+                .hand_written(echo("scan"), say)]),
         Area::new("browser", "Prisma Access Browser").resource(events()),
         Area::new("iam", "Identity and access management")
             .resource(scopes())
             .resource(accounts()),
     ]
+}
+
+/// A command that no resource can make.
+fn echo(name: &'static str) -> Command {
+    let text = Arg::new("text").long("text").value_name("TEXT");
+    Command::new(name).about("Say it again").arg(text)
+}
+
+fn say(program: Program, matches: &ArgMatches) -> std::result::Result<(), Error> {
+    let text = matches.get_one::<String>("text");
+    let answer = json!({ "domain": program.spell("airs"), "text": text });
+    Output::new(&Globals::from_matches(matches)).item(&[], &answer)
 }
 
 /// Shared configuration, the same under `firewalls` and `sase`.
@@ -202,6 +219,7 @@ fn apps() -> Resource<App> {
         Ok((page.data, More::Unknown))
     })
     .list_leaves_out_fields()
+    .hand_written(echo("probe"), say)
     .get(async |app, id| {
         app.client
             .send_json::<JsonValue>(app.request(Method::GET)?.segment(&id)?, None)

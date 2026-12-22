@@ -37,22 +37,7 @@ const POLICY: &[Column] = &[
 const SCOPE_FIELDS: &[&str] = &["name", "description", "resources", "id", "tsg_id"];
 const BINDING_FIELDS: &[&str] = &["resource_type", "resource_id", "metadata"];
 
-pub(crate) fn command() -> Command {
-    area()
-        .command()
-        .mut_subcommand("users", |users| users.subcommand(verify_command()))
-}
-
-pub(crate) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
-    if let Some(("users", users)) = matches.subcommand()
-        && let Some(("verify", matches)) = users.subcommand()
-    {
-        return verify(program, matches);
-    }
-    area().run(program, matches)
-}
-
-fn area() -> Area {
+pub(crate) fn area() -> Area {
     Area::new("iam", "Identity and access management")
         .resource(roles())
         .resource(custom_roles())
@@ -252,6 +237,7 @@ fn users() -> Resource<IamClient> {
         field("lastname", "The last name"),
     ])
     .create(async |client, body| client.users().create(&body, None).await)
+    .hand_written(verify_command(), verify)
 }
 
 fn verify_command() -> Command {

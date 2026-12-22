@@ -7,8 +7,8 @@ description: Current status, commands and safety rules of scm, the Rust command 
 
 **The CLI is under construction.** Today `scm iam`, `scm tenant`, `scm doctor`,
 `scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2:
-a domain says it is not available yet, and a prisma-airs-cli wording gets the name of its new
-form, or the reason why there is none.
+a domain or a part of one says it is not available yet, and a prisma-airs-cli wording gets the
+name of its new form, or the reason why there is none.
 
 ## Registered tenants
 

@@ -58,17 +58,18 @@ fn help_goes_to_standard_output_and_lists_every_domain() {
 
 #[test]
 fn a_domain_has_its_own_help() {
-    let output = scm(&["airs", "--help"]).unwrap();
+    let output = scm(&["sase", "--help"]).unwrap();
 
     assert_eq!(output.code(), Some(0));
     assert_eq!(output.stderr(), b"");
-    assert!(output.stdout_text().contains("Usage: scm airs"));
+    assert!(output.stdout_text().contains("Usage: scm sase"));
 }
 
 #[test]
 fn a_domain_that_has_not_landed_says_so() {
     for domain in DOMAINS {
-        if AVAILABLE.contains(&domain) {
+        // The areas of `airs` say it one by one.
+        if AVAILABLE.contains(&domain) || domain == "airs" {
             continue;
         }
         for args in [
@@ -85,6 +86,48 @@ fn a_domain_that_has_not_landed_says_so() {
             );
         }
     }
+}
+
+/// The areas of `airs` that do nothing yet.
+const PLANNED_AREAS: [&str; 6] = [
+    "workspaces",
+    "runtime",
+    "gateway",
+    "redteam",
+    "model-security",
+    "supplychain",
+];
+
+#[test]
+fn an_area_of_airs_that_has_not_landed_says_so() {
+    for area in PLANNED_AREAS {
+        for args in [
+            vec!["airs", area],
+            vec!["--output", "json", "airs", area, "--quiet"],
+            vec!["airs", area, "profiles", "list", "--limit", "s3cret"],
+        ] {
+            assert_eq!(
+                usage_error(&args),
+                format!("error: `scm airs {area}` is not available yet\n"),
+                "{args:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn help_marks_airs_and_its_areas_as_not_available() {
+    let output = scm(&["airs", "--help"]).unwrap();
+    let stdout = output.stdout_text();
+    assert_eq!(output.code(), Some(0));
+    for area in PLANNED_AREAS {
+        let mut lines = stdout.lines();
+        let line = lines.find(|line| line.starts_with(&format!("  {area} ")));
+        assert!(line.unwrap().ends_with(" (not available yet)"), "{stdout}");
+    }
+    let output = scm(&["--help"]).unwrap();
+    let stdout = output.stdout_text();
+    assert!(stdout.contains("Prisma AIRS (not available yet)\n"));
 }
 
 #[test]
@@ -115,7 +158,7 @@ fn a_workflow_that_has_not_landed_says_so() {
 fn a_command_that_does_nothing_writes_no_debug_trace() {
     let sandbox = Sandbox::new().unwrap();
     for args in [
-        &["--debug", "airs"][..],
+        &["--debug", "sase"][..],
         &["airs", "runtime", "--debug"],
         &["workflows", "deploy", "--debug"],
     ] {
@@ -145,16 +188,16 @@ fn a_mistyped_command_flag_or_value_gets_help_from_known_names() {
     assert!(usage_error(&["firewals"]).contains("`firewalls`"));
     assert!(usage_error(&["--outptu", "json"]).contains("`--output`"));
 
-    let stderr = usage_error(&["airs", "--output", "yaml"]);
+    let stderr = usage_error(&["sase", "--output", "yaml"]);
     assert!(stderr.contains("--output <FORMAT>"), "{stderr}");
     assert!(stderr.contains("pretty, table, json"), "{stderr}");
 
-    assert!(usage_error(&["airs", "--tenant"]).contains("--tenant <NAME>"));
+    assert!(usage_error(&["sase", "--tenant"]).contains("--tenant <NAME>"));
 }
 
 #[test]
 fn the_word_help_points_to_the_help_flag() {
-    for args in [vec!["help"], vec!["--quiet", "help", "airs"]] {
+    for args in [vec!["help"], vec!["--quiet", "help", "sase"]] {
         let stderr = usage_error(&args);
         assert!(stderr.contains("`scm --help`"), "{stderr}");
         assert!(!stderr.contains("did you mean"), "{stderr}");
@@ -163,8 +206,8 @@ fn the_word_help_points_to_the_help_flag() {
 
 #[test]
 fn the_version_flag_cannot_be_combined_with_a_command() {
-    assert!(usage_error(&["--version", "airs"]).contains("--version"));
-    usage_error(&["airs", "--version"]);
+    assert!(usage_error(&["--version", "sase"]).contains("--version"));
+    usage_error(&["sase", "--version"]);
     usage_error(&["--quiet", "--version"]);
 }
 
@@ -181,17 +224,19 @@ fn usage_errors_never_repeat_what_was_typed() {
         &["--", "s3cret"],
         &["--", "--s3cret"],
         &["--output", "s3cret"],
-        &["--output=s3cret", "airs"],
-        &["--quiet=s3cret", "airs"],
+        &["--output=s3cret", "sase"],
+        &["--quiet=s3cret", "sase"],
         &["--tenant", "s3cret"],
-        &["--tenant=a", "--tenant=s3cret", "airs"],
+        &["--tenant=a", "--tenant=s3cret", "sase"],
         &["--version", "s3cret"],
         &["--version=s3cret"],
+        &["sase", "s3cret"],
+        &["sase", "--s3cret"],
+        &["sase", "--key=s3cret"],
         &["airs", "s3cret"],
         &["airs", "--s3cret"],
-        &["airs", "--key=s3cret"],
         &["airs", "runtime", "--key", "s3cret"],
-        &["airss3cret"],
+        &["sases3cret"],
         &["strata", "s3cret"],
         &["strata", "objects", "s3cret", "--key=s3cret"],
         &["scopes", "s3cret"],
@@ -213,7 +258,7 @@ fn usage_errors_never_repeat_what_was_typed() {
 fn an_argument_that_is_not_utf_8_is_a_usage_error() {
     use std::os::unix::ffi::OsStrExt;
     let bad = OsStr::from_bytes(b"\xff");
-    for args in [vec![bad], vec!["--tenant".as_ref(), bad, "airs".as_ref()]] {
+    for args in [vec![bad], vec!["--tenant".as_ref(), bad, "sase".as_ref()]] {
         let output = scm(&args).unwrap();
         assert_eq!(output.code(), Some(2));
         assert_eq!(output.stdout(), b"");
@@ -319,6 +364,37 @@ fn a_dropped_command_says_why_and_what_is_left() {
         text.contains("does not manage tenants in the cloud"),
         "{text}"
     );
+}
+
+/// The commands of the MCP service, which stays with prisma-airs-cli.
+#[test]
+fn a_command_of_the_mcp_service_names_its_client() {
+    for old in [
+        "mcp",
+        "runtime history",
+        "runtime jobs",
+        "runtime schedules",
+        "runtime receipts",
+        "runtime sync",
+    ] {
+        let words: Vec<&str> = old.split(' ').collect();
+        for args in [
+            words.clone(),
+            [&words[..], &["list", "--mcp", "s3cret"]].concat(),
+            [&["airs", "--quiet"], &words[..], &["--help"]].concat(),
+        ] {
+            let expected = format!(
+                "error: `{old}` was dropped, because scm does not include the commands of the MCP \
+                 service, and prisma-airs-cli remains its client\nMigration guide: https://"
+            );
+            let stderr = usage_error(&args);
+            assert!(stderr.starts_with(&expected), "{args:?}: {stderr}");
+            assert!(!stderr.contains("s3cret"), "{args:?}: {stderr}");
+        }
+    }
+    // The gateway has MCP servers of its own.
+    let stderr = usage_error(&["airs", "gateway", "mcp", "integrations", "list"]);
+    assert!(stderr.contains("`scm airs gateway` is not"), "{stderr}");
 }
 
 #[test]

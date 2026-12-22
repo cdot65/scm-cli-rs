@@ -11,7 +11,7 @@ Path shorthand: `sdk:` = `scm-sdk-rs/crates/scm-sdk/src/`, `scm:` = `scm-cli-rs/
 - **The MCP service is not a Palo Alto Networks API and the SDK does not cover it.** Its 27 commands are left out (D1 in the PRD).
 - **Two sets of credentials are missing** from registered tenants: for the scanner and for AI Gateway inference. Neither uses OAuth.
 - **`connection.rs` can only make OAuth clients.** That is enough for every AIRS management API, but not for scanning or inference.
-- **The shared resource implementation already has `--workspace`, `--region`, offsets, page numbers and cursors, and the service's own `next_offset` (#37).** The main gaps are workspace names, hand-written commands inside an area, and paged lists that belong to one item.
+- **The shared resource implementation already has `--workspace`, `--region`, offsets, page numbers and cursors, and the service's own `next_offset` (#37).** Hand-written commands inside an area came with #36. The main gaps are workspace names and paged lists that belong to one item.
 - **Two defects to fix early:**
   1. An old tenant file with an `[mcp]` table blocks the whole migration (section 5).
   2. Done in #37: the `customer-apps` sketch treated `next_offset: 0` as "more follows". The old CLI found that 0 means the end (section 5).
@@ -224,7 +224,7 @@ No AIRS client needs `--region`.
    - Management sends a header with an opaque ID of up to 256 bytes (`sdk:airs/management/mod.rs:102-124`). Red Team sends the same header only when a workspace is chosen (`sdk:airs/red_team/common.rs:45-50`). The gateway sends a query value that must be a UUID, on some routes only (`sdk:airs/gateway/common.rs:20-28`, `:49-119`). Model Security and AgentGuard have no workspace.
    - A lookup needs the `sase` host, but a resource has one host. A bad value gives an SDK validation error that does not name the flag, and `create --dry-run` does not notice it.
 2. **The service's own next offset.** Done in #37: `More::NextOffset`. The list goes on where the service says, 0 and absence both end it, and an offset that does not advance is an error.
-3. **Hand-written commands and placeholders in an `Area`** (`scm:resource/mod.rs:527-583`). `iam.rs` adds one by changing the finished command and matching it early. That gets clumsy for `airs`, which has many, deeper down.
+3. **Hand-written commands and placeholders in an `Area`**. Done in #36: `.hand_written` of an `Area` or a `Resource`, and `Area::placeholder`. The domain never matches such a command itself.
 4. **Paged lists that belong to one item**, such as the results of a scan. An action has no `--limit`, `--all` or filters.
 5. **A list that requires a filter**, such as a time range. Other commands never see filters, so they cannot find an item by name or export.
 6. **Limits and time per resource.** There is no way to choose them; see `connection.rs` above.
@@ -248,12 +248,12 @@ No AIRS client needs `--region`.
 
 | Place | Change |
 |---|---|
-| `scm:cli.rs` | Take `airs` out of `NOT_AVAILABLE_YET`; add its command and a `dispatch` arm. Use placeholders inside `airs` for areas still to come |
+| `scm:airs/mod.rs` | Replace the placeholder of the area (`airs` itself left `NOT_AVAILABLE_YET` in #36) |
 | `scm:old_wordings.rs` | `Moved` requires a new form, and a test requires it to start with a domain. Dropped commands need another kind of entry, with a reason. It runs before the command line is parsed (`scm:lib.rs:113`) and matches leading words only, so changed flags or arguments are not caught |
 | `scm:workflows.rs` | Replace the placeholders `workspace-bootstrap` and `gateway-provider-onboard`; their names are already registered |
 | `tests/grammar/registry.rs` | Register new `actions`, `tasks`, `singletons` and `short_names`. An action name has one meaning for the item in the whole tree, so search the other area files for it first. No area may use the name or short name of a domain |
 | `scm:shortcut.rs` | None expected; it reads the tree |
-| Tests that use `airs` as "not available yet" | `tests/usage.rs:30`, `:119-120`; `scm-cli-reference/src/main.rs:126`, `:158-162`, `:198`. Move them to a later domain such as `sase` |
+| Tests that use `airs` as "not available yet" | Done in #36: they use `sase`. The tests of the areas are in `tests/usage.rs` (`PLANNED_AREAS`); take out the one that lands |
 | `tests/shortcut.rs:119-135` | Compares `airs X` with `scm airs X`; check it still passes |
 | `scm-cli-sdk-tests` | Remove the `customer_apps` sketch when the real one ships, unless it proves something else |
 | `crates/scm-cli/Cargo.toml` | Turn on an SDK feature with its first use; `check-test-features.sh` checks this |
@@ -270,7 +270,7 @@ For the next session: AGENTS.md forbids an AI co-author trailer on commits. Clau
 3. **Scanner and inference settings** in the tenant file and `scm tenant`, with docs.
 4. **Migration copies them and fills in registered tenants.** After 3.
 5. **`connection.rs`: scanner and inference clients**, late sign-in, limits. After 3. If CI rejects unused code, combine it with the first scan command.
-6. **The `airs` skeleton:** inner placeholders, hand-written commands in `Area`, dropped entries in `old_wordings.rs`, and moved tests. This one unblocks every area.
+6. **The `airs` skeleton:** inner placeholders, hand-written commands in `Area`, dropped entries in `old_wordings.rs`, and moved tests. This one unblocks every area. Done in #36.
 7. **The next offset** (gap 2), and the corrected sketch. Done in #37.
 8. **`workspaces` list and get**, then **`--workspace` by name** (gap 1). Before the areas that use it.
 9. **Paged lists under one item** (gap 4), with the first command that needs it.

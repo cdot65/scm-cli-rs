@@ -25,6 +25,7 @@ scm
 
 - **Product domains** (`airs`, `sase`, `firewalls`, `browser`, `dlp`) hold what a customer can buy on its own. **Platform domains** (`iam`, `subscription`, `incidents`) hold services several products share.
 - **Shared configuration** (objects, security, identity, the VPN and QoS parts of network, setup folders/snippets/labels/variables, commit, jobs) is the same command under both `firewalls` and `sase`. The folder a command names decides what it touches, not the domain it was typed under ([ADR 0002](adr/0002-shared-configuration-in-each-product-domain.md)). Help and docs describe each shared command once and show both spellings.
+- **What is still to come** is in the tree and marked in help: a domain, an area of `airs` or a workflow. Any command in it stops with exit 2 and says that it is not available yet.
 - **Workflows** all live in `scm workflows`: `workspace-bootstrap`, `gateway-provider-onboard`, `deploy` (was `strata-deploy`) and `migrate-to-scm-cli`.
 
 ## 3. Command grammar
@@ -143,6 +144,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
 | `airs browser …`, `airs subscription …` | `scm browser …`, `scm subscription …` |
 | `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None: `scm` does not manage tenants in the cloud. The error names `scm tenant`, for registered tenants |
+| `airs mcp …`, and `airs runtime history …`, `jobs …`, `schedules …`, `receipts …` and `sync …` | None: `scm` does not include the commands of the MCP service. The error names prisma-airs-cli, which remains its client |
 | `airs tenant create` / `delete` | `scm tenant add` / `remove` |
 | `airs tenant read` | `scm tenant get` |
 | `airs tenant set` / `unset` | `scm tenant update` |

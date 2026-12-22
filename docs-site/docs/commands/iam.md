@@ -385,6 +385,61 @@ Options:
   -h, --help             Print help
 ```
 
+## `scm iam users`
+
+```text
+User accounts for single sign-on
+
+Usage: scm iam users [OPTIONS] <COMMAND>
+
+Commands:
+  create  Create one user
+  verify  Show whether an email address has a user account
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm iam users create`
+
+```text
+Create one user
+
+Usage: scm iam users create [OPTIONS]
+
+Options:
+      --file <PATH>       Read the definition from this file, or from standard input with `-`
+      --dry-run           Show what would change without changing anything
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --email <TEXT>      The email address
+      --quiet             Print only data and errors, not status messages
+      --debug             Write a redacted debug trace to a private file and print its path
+      --firstname <TEXT>  The first name
+      --lastname <TEXT>   The last name
+      --tenant <NAME>     Use this registered tenant for this command
+  -h, --help              Print help
+```
+
+## `scm iam users verify`
+
+```text
+Show whether an email address has a user account
+
+Usage: scm iam users verify [OPTIONS] --email <EMAIL>
+
+Options:
+      --email <EMAIL>    The email address
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
 ## `scm iam service-accounts`
 
 ```text
@@ -943,61 +998,6 @@ Show the user info
 Usage: scm iam user-info get [OPTIONS]
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm iam users`
-
-```text
-User accounts for single sign-on
-
-Usage: scm iam users [OPTIONS] <COMMAND>
-
-Commands:
-  create  Create one user
-  verify  Show whether an email address has a user account
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm iam users create`
-
-```text
-Create one user
-
-Usage: scm iam users create [OPTIONS]
-
-Options:
-      --file <PATH>       Read the definition from this file, or from standard input with `-`
-      --dry-run           Show what would change without changing anything
-      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
-      --email <TEXT>      The email address
-      --quiet             Print only data and errors, not status messages
-      --debug             Write a redacted debug trace to a private file and print its path
-      --firstname <TEXT>  The first name
-      --lastname <TEXT>   The last name
-      --tenant <NAME>     Use this registered tenant for this command
-  -h, --help              Print help
-```
-
-## `scm iam users verify`
-
-```text
-Show whether an email address has a user account
-
-Usage: scm iam users verify [OPTIONS] --email <EMAIL>
-
-Options:
-      --email <EMAIL>    The email address
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path

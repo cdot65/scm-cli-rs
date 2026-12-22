@@ -38,7 +38,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 
 `crates/scm-cli` is a library with a thin `main.rs`:
 
-- `cli.rs` holds the command tree, which `scm_cli::command()` returns. A domain that lands replaces its placeholder there. `workflows.rs` does the same for each workflow.
+- `cli.rs` holds the command tree, which `scm_cli::command()` returns. A domain that lands replaces its placeholder there. `workflows.rs` does the same for each workflow, and `airs/mod.rs` for each area of `airs`.
 - `flags.rs` defines the item argument and the common flags. Take them from there; never write another copy.
 - Commands write through `output.rs`, never with `println!`, and do network work inside `runtime::block_on` with the `Session` it gives them.
 - `resource/` makes the everyday commands of a resource from its description. See [Describing a resource](#describing-a-resource).
@@ -72,7 +72,7 @@ Every list, get, create, update, replace, delete, export and import comes from a
 - A field that a flag cannot say, such as a list of objects, is a `Field::only_in_file`.
 - Use `.list_leaves_out_fields()` if `get` returns more than `list`, or `export` loses the difference.
 - If a debug build says that the SDK does not know a field, look for a typo. If the service really has it, add `.untyped`.
-- A resource can have nothing but `create`. Only then can the name be a `Field`, for a flag such as `--email`. A call such as `verify`, which takes no existing item, is a hand-written `Command`.
+- A resource can have nothing but `create`. Only then can the name be a `Field`, for a flag such as `--email`. A call such as `verify`, which takes no existing item, is a command for `.hand_written`.
 - Give the API's own filters of a list to `.filters`, each a `clap` flag, and pass each on in the list call with `query.filter("role")`. Test each one: a filter that is not passed on shows everything. Only `list` ever has them, so finding an item, `export` and `import` see every item.
 - If a list that comes in one answer also says how many items there are, use `.list_with_total`, so that a part of it is an error. An SDK's `items()` may turn an answer without items into an empty list: make that an error too, as `iam.rs` does. Where the number also counts items inside others, or for the list of an action, compare them yourself.
 - If a list says at which offset the next page starts, return it as `More::NextOffset`, never as `More::Yes`: `scm` then goes on where the service says, and knows that 0 is the end.
@@ -83,7 +83,9 @@ Every list, get, create, update, replace, delete, export and import comes from a
 - Put the resources in an `Area`. Shared configuration is one function that returns areas, called for `firewalls` and for `sase`.
 - A family of SDK clients with equal calls can share a small macro that adds the calls.
 - Do not test what the shared implementation does again for each resource. Test one `list` and one change, to see that the paths and fields are right.
-- An action on one item is a `Command` with only its own flags, given to `.action` with what it answers with (`Shows`: the item, a list of items, or something else with its own columns) and its call. If it destroys something or takes access away, give it `flags::force()`, and it asks first. If its flags say what it acts on, `.plan` words the question and the dry run, and can refuse before either. Any other action is a hand-written `Command` that the domain adds to the one from `Area::command`, and runs itself.
+- An action on one item is a `Command` with only its own flags, given to `.action` with what it answers with (`Shows`: the item, a list of items, or something else with its own columns) and its call. If it destroys something or takes access away, give it `flags::force()`, and it asks first. If its flags say what it acts on, `.plan` words the question and the dry run, and can refuse before either.
+- Any other command has code of its own. Give it with its function to `.hand_written`, of the resource it belongs to or of the `Area`, at any depth. The shared implementation adds it to the tree and runs it. Never match it yourself.
+- What is still to come in a domain is an `Area::placeholder`. What lands replaces that line with `.resource(…)`, `.areas([…])` or `.hand_written(…)`. Help stops saying that an area is not available yet as soon as something in it works.
 
 ### The grammar test
 

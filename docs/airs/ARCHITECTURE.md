@@ -19,7 +19,7 @@ scm (cli.rs)
 
 This layout is a proposal. `iam.rs` is the pattern for a file: resource descriptions first, then an `Area`, then the hand-written commands.
 
-An everyday command is a `Resource`. Anything else is an action of a resource, or a hand-written `Command` that the domain runs itself. Section 3 of each area file says which is which.
+An everyday command is a `Resource`. Anything else is an action of a resource, or a command with its own code, given to `.hand_written` of its resource or `Area`. Section 3 of each area file says which is which.
 
 ## 2. Hosts and credentials
 
@@ -69,7 +69,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | Lists that belong to one item | red team, model security, runtime | The paging flags of `list`, for an action |
 | Switching off `get`, `export`, `import` | telemetry logs, model security groups | An export that leaves out rule states would reset them on import |
 | Flags of one verb that are not fields | red team, runtime | Such as `--validate`, `--updated-by` |
-| Hand-written commands inside an `Area` | all | `iam.rs` patches the finished command today; that does not scale |
+| Hand-written commands inside an `Area` | all | Done in #36: `.hand_written` of an `Area` or a `Resource`, and `Area::placeholder` |
 | An ID that changes with every update | runtime profiles | `replace` compares IDs today and would refuse its own export |
 | A write that answers with a receipt instead of the item | gateway | Read the item again |
 | Several one-time secrets in one answer | gateway deployments, model security | One JSON file through `--secret-output` |
@@ -89,7 +89,7 @@ The full table is in [foundation-changes](areas/foundation-changes.md), section 
 
 The grammar test registers an action name once for the whole tree, so a name means the same everywhere: its item is required, optional or not allowed (`Item` in `registry.rs`). No area or resource can have the name of an action. Search all area files for a name before registering it.
 
-Some tests use `airs` as the example of a domain that is not available. Move them to a later domain, such as `sase`.
+An area that lands leaves `PLANNED_AREAS` in `tests/usage.rs`. The first one also makes `airs` available: change the tests that say otherwise there and in `cli.rs`.
 
 ## 6. Testing
 

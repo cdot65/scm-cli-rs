@@ -99,13 +99,8 @@ pub(crate) fn find_other_domain(scm: &Command, args: &[OsString]) -> Option<Erro
 /// The arguments of the `scm` command that `args` stand for. `matches` is what [`root`] made of them.
 pub(crate) fn scm_args(args: &[OsString], matches: &ArgMatches) -> Vec<OsString> {
     let mut args = args.to_vec();
-    let forwarded = matches.subcommand().is_some_and(|(name, command)| {
-        // A placeholder takes any word after `--` as an external command, even a forwarded name.
-        // Clap keeps the arguments of an external command under the empty id.
-        let external = command.ids().any(|id| id.as_str().is_empty());
-        FORWARDED.contains(&name) && !external
-    });
-    if !forwarded {
+    let forwarded = matches.subcommand_name();
+    if !forwarded.is_some_and(|name| FORWARDED.contains(&name)) {
         // Right after the program's name, because the global flags may also follow the domain.
         args.insert(1, AIRS.into());
     }
