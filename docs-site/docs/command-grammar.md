@@ -7,7 +7,7 @@ description: The one grammar of every scm command.
 
 :::note[Mostly planned]
 
-Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`profiles`, `topics`, `customer-apps`, `deployment-profiles` and `exception-patterns` of `scm airs runtime`](runtime.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
+Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`profiles`, `topics`, `api-keys`, `customer-apps`, `deployment-profiles` and `exception-patterns` of `scm airs runtime`](runtime.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
 
 :::
 
@@ -78,9 +78,9 @@ Some items belong to an item of another resource, as a prompt belongs to a promp
 
 ## Secrets
 
-A command that needs a secret takes it from standard input, from a file, or from a prompt that does not show what you type. One line ending at the end is ignored. A secret needs at least 4 characters. The prompt takes one line, so give a key of several lines on standard input or in a file. Ctrl-Z does not work at the prompt; use Ctrl-C to stop.
+A command that needs a secret takes it from standard input, from a file, or from a prompt that does not show what you type. `scm airs runtime api-keys create` can also look up the secret that it needs, the auth code of a [deployment profile](runtime.md#api-keys). One line ending at the end is ignored. A secret needs at least 4 characters. The prompt takes one line, so give a key of several lines on standard input or in a file. Ctrl-Z does not work at the prompt; use Ctrl-C to stop.
 
-Some services make a secret themselves and show it only once, such as the client secret of a new service account. The command that asks for it requires `--secret-output <path>`. It creates that file, which only you can read, and never writes over an existing one. If the secret cannot be written after the service made it, the error says that it is lost. `import` does not create such items.
+Some services make a secret themselves and show it only once, such as the client secret of a new service account or the value of an API key. The command that asks for it requires `--secret-output <path>`. It creates that file, which only you can read, and never writes over an existing one. If the secret cannot be written after the service made it, the error says that it is lost. `import` does not create such items.
 
 A field whose name looks like that of a secret, such as `api_key`, is hidden too, even if `scm` does not know it.
 

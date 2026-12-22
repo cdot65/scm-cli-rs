@@ -64,12 +64,17 @@ impl Error {
         Self::Operational(format!("{problem}{MAY_HAVE_ACTED}"))
     }
 
-    /// The same error for a request whose answer would have had a secret that is shown only once.
-    pub(crate) fn with_lost_secret(self) -> Self {
+    /// The same error for a request whose answer would have had a secret that is shown only once. `left` says
+    /// what is there without it.
+    pub(crate) fn with_lost_secret(self, left: Option<&str>) -> Self {
         match self {
-            Self::Operational(message) if message.ends_with(MAY_HAVE_ACTED) => Self::Operational(
-                format!("{message}, and then the secret that it made is lost"),
-            ),
+            Self::Operational(message) if message.ends_with(MAY_HAVE_ACTED) => {
+                let left = left.map(|left| format!(" and {left}"));
+                Self::Operational(format!(
+                    "{message}, and then the secret that it made is lost{}",
+                    left.unwrap_or_default()
+                ))
+            }
             other => other,
         }
     }

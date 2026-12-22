@@ -117,6 +117,8 @@ pub const REGISTERED: Registry = Registry {
         ("unbind", Item::Required),
         // Gives a service account a new secret.
         ("reset", Item::Required),
+        // Gives an API key a new value.
+        ("regenerate", Item::Required),
         // Asks about an email address, which need not have an account.
         ("verify", Item::No),
     ],

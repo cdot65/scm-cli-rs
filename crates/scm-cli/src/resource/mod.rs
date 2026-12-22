@@ -47,6 +47,7 @@ mod file;
 mod guess;
 mod import;
 mod item;
+mod lookup;
 mod page;
 mod parent;
 mod run;
@@ -59,6 +60,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use api::{Api, Calls, Paging, Shape};
+use lookup::Lookup;
 use parent::Parent;
 
 pub use api::{FirstPage, Found, Key, More, Query, Rulebase};
@@ -89,6 +91,10 @@ struct Spec {
     public: Vec<&'static str>,
     /// The commands whose answer has a secret that is not shown again, and where it is there.
     shown_once: Vec<(&'static str, &'static str)>,
+    /// What is left if such a secret is lost, by the name of the command.
+    if_lost: Vec<(&'static str, &'static str)>,
+    /// Where `create` finds a secret that it was not given.
+    lookup: Option<Box<Lookup>>,
     containers: &'static [ContainerKind],
     /// The flags besides the containers that say where a command acts.
     scopes: Vec<Arg>,
@@ -180,6 +186,13 @@ impl Spec {
         let name = self.identity.and_then(|identity| identity.name_pointer());
         let mut fields = self.fields.iter();
         fields.any(|field| Some(&*field.pointer) == name)
+    }
+
+    fn if_lost(&self, command: &str) -> Option<&'static str> {
+        let mut commands = self.if_lost.iter();
+        commands
+            .find(|(name, _)| *name == command)
+            .map(|(_, left)| *left)
     }
 
     /// Where the answer to `command` has a secret that the service shows only once.
@@ -500,6 +513,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 secrets: Vec::new(),
                 public: Vec::new(),
                 shown_once: Vec::new(),
+                if_lost: Vec::new(),
+                lookup: None,
                 containers: &[],
                 scopes: Vec::new(),
                 workspace: None,
@@ -552,6 +567,38 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn shown_once(mut self, command: &'static str, pointer: &'static str) -> Self {
         self.spec.shown_once.push((command, pointer));
+        self
+    }
+
+    /// What is left if the secret of [`shown_once`](Self::shown_once) is lost, because its file cannot be
+    /// written or the answer does not come, and what to do then. It ends the error. When nobody knows whether
+    /// the service acted, it says what is left if it did. Such as `the account is there without it; use
+    /// \`reset\``.
+    #[must_use]
+    pub fn if_lost(mut self, command: &'static str, left: &'static str) -> Self {
+        self.spec.if_lost.push((command, left));
+        self
+    }
+
+    /// `create` can take its secret at `secret` from an item of `other`, which has it at the same place, so
+    /// that nobody has to see it. The new item names that item at `by`. Both are fields of one required
+    /// group, so a new item has one of them, from a flag or a file.
+    ///
+    /// `scm` finds the other item before it sends anything, also for a dry run. It must have a name and no ID,
+    /// as in [`Identity::name`].
+    #[must_use]
+    pub fn looked_up<P: 'static>(
+        mut self,
+        secret: &'static str,
+        by: &'static str,
+        other: Resource<P>,
+    ) -> Self {
+        self.spec.lookup = Some(Box::new(Lookup {
+            secret,
+            by,
+            spec: other.spec,
+            api: Box::new(other.calls),
+        }));
         self
     }
 

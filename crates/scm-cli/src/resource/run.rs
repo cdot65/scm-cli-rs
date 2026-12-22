@@ -235,12 +235,16 @@ impl<'a> Call<'a> {
         let mut body = self.new_body(&item);
         self.prepare(&mut body, None)?;
         self.sign("create", &who, &mut body);
+        if let Some(lookup) = &self.spec.lookup {
+            lookup.fill(self, &mut body)?;
+        }
         // The type may insist on the ID of the parent, which is not known before it is found.
         let needs_parent = self.spec.parent_at.is_some();
         if !needs_parent {
             self.fit(Shape::Create, &mut body, &Value::Null)?;
         }
-        let what = self.label(&item);
+        // Not from the file, which may have the ID of the item that it was copied from.
+        let what = self.label(&body);
         if self.dry_run() {
             // A command that would fail for want of a tenant should say so now.
             self.tenant()?;
@@ -275,7 +279,7 @@ impl<'a> Call<'a> {
         })?;
         self.check_can_be_found(&created)?;
         self.output.status(&format!("created {what}"));
-        self.tell_made_secrets("create", &created, &body);
+        self.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
         self.show(answer_or(&created, &body))
     }
 
@@ -444,9 +448,8 @@ impl<'a> Call<'a> {
         };
         let is_dry = is_on("dry-run") == Some(true);
         let force = is_on("force");
-        let (label, answer) = if is_dry || force.is_some() {
+        let (found, answer) = if is_dry || force.is_some() {
             let found = self.online(async |link| self.find(link).await)?;
-            let label = self.label(&found.item);
             let planned = plan(&found.item)? + &in_name_of(&who);
             if is_dry {
                 self.output.status(&format!(
@@ -459,16 +462,17 @@ impl<'a> Call<'a> {
             confirm(&question, force == Some(true))?;
             let once = self.secret_file(action)?;
             let answer = self.online(async |link| act(link, &found, once).await)?;
-            (label, answer)
+            (found, answer)
         } else {
             let once = self.secret_file(action)?;
             self.online(async |link| {
                 let found = self.find(link).await?;
                 plan(&found.item)?;
-                Ok((self.label(&found.item), act(link, &found, once).await?))
+                let answer = act(link, &found, once).await?;
+                Ok((found, answer))
             })?
         };
-        let done = format!("`{action}` is done for {label}");
+        let done = format!("`{action}` is done for {}", self.label(&found.item));
         let mut actions = self.spec.actions.iter();
         let shows = actions
             .find(|(command, _)| command.get_name() == action)
@@ -482,7 +486,10 @@ impl<'a> Call<'a> {
             }
             (Shows::Item | Shows::Other(_), Value::Object(fields)) if !fields.is_empty() => {
                 self.output.status(&done);
-                self.tell_made_secrets(action, &answer, &Value::Null);
+                self.tell_made_secrets(action, &answer, |pointer| {
+                    // The service made none that the item has had before.
+                    found.item.pointer(pointer) == answer.pointer(pointer)
+                });
                 self.output.item(&columns, &self.hide(&answer))
             }
             (Shows::Item | Shows::Other(_), Value::Null | Value::Object(_)) => {
@@ -618,7 +625,12 @@ impl<'a> Call<'a> {
         // Clap requires the flag.
         let path = self.matches.get_one::<PathBuf>("secret-output");
         let file = file::SecretFile::create(path.map_or("-".as_ref(), PathBuf::as_path))?;
-        Ok(Some(Once { file, pointer }))
+        let left = self.spec.if_lost(command);
+        Ok(Some(Once {
+            file,
+            pointer,
+            left,
+        }))
     }
 
     /// Writes the secret in `answer` to its file. This comes right after the answer, because nothing
@@ -634,8 +646,10 @@ impl<'a> Call<'a> {
             ))),
         };
         let path = saved.map_err(|error| {
+            let left = once.left.map(|left| format!("; {left}"));
             Error::Operational(format!(
-                "{done}, but its secret is lost, because the service shows it only once: {error}"
+                "{done}, but its secret is lost, because the service shows it only once: {error}{}",
+                left.unwrap_or_default()
             ))
         })?;
         self.output.status(&format!(
@@ -1445,15 +1459,17 @@ impl<'a> Call<'a> {
 
     /// Says so if the answer to `command` has a secret that the service made itself, because nothing
     /// shows it. One that is shown once is in its file.
-    pub(super) fn tell_made_secrets(&self, command: &str, answer: &Value, sent: &Value) {
+    pub(super) fn tell_made_secrets(
+        &self,
+        command: &str,
+        answer: &Value,
+        is_known: impl Fn(&str) -> bool,
+    ) {
         let saved = self.spec.shown_once(command);
         let mut made: Vec<String> = Vec::new();
         for pointer in self.all_secrets(answer) {
             let text = item::text(answer, &pointer).unwrap_or_default();
-            if !text.is_empty()
-                && !is_mask(&text)
-                && !item::is_set(sent, &pointer)
-                && saved != Some(&pointer)
+            if !text.is_empty() && !is_mask(&text) && !is_known(&pointer) && saved != Some(&pointer)
             {
                 made.push(spell(&item::pattern(answer, &pointer)));
             }
@@ -1510,6 +1526,14 @@ impl<'a> Call<'a> {
             {
                 if let Some(problem) = field.problem(value) {
                     return wrong(format!("`{}` {problem}", spell(&field.pointer)));
+                }
+                if needs == Needs::Everything
+                    && field.required
+                    && matches!(field.kind, Kind::Secret(_))
+                    && value == ""
+                {
+                    // A flag for a secret takes no empty one either.
+                    return wrong(format!("`{}` must not be empty", spell(&field.pointer)));
                 }
             } else if is_needed
                 && field.group.is_none()
@@ -1782,7 +1806,7 @@ impl<'a> Call<'a> {
     fn count(&self, count: usize) -> String {
         match count {
             1 => format!("1 {}", self.spec.names.one),
-            _ => format!("{count} {}", self.spec.names.about.to_lowercase()),
+            _ => format!("{count} {}", self.spec.names.many()),
         }
     }
 }
@@ -1802,19 +1826,20 @@ pub(super) fn several(labels: impl ExactSizeIterator<Item = String>) -> Error {
 
 const CHANGED: &str = "somebody else changed the item in the meantime; look at it again first";
 
-/// A secret that the service shows only once: the file for it, and where it is in the answer.
+/// A secret that the service shows only once: the file for it, where it is in the answer, and what is left
+/// without it.
 struct Once {
     file: file::SecretFile,
     pointer: &'static str,
+    left: Option<&'static str>,
 }
 
 /// The error for a failed request that would have given a secret.
 fn lost_with(once: &Option<Once>, failure: Failure) -> Error {
     let error = Error::from(failure);
-    if once.is_some() {
-        error.with_lost_secret()
-    } else {
-        error
+    match once {
+        Some(once) => error.with_lost_secret(once.left),
+        None => error,
     }
 }
 
@@ -1951,13 +1976,13 @@ pub(crate) fn hide_suspects(answer: &Value) -> Value {
 }
 
 /// Whether a service shows this in place of a secret.
-fn is_mask(text: &str) -> bool {
+pub(super) fn is_mask(text: &str) -> bool {
     let is_marked = text.to_ascii_lowercase().contains(HIDDEN);
     !text.is_empty() && (is_marked || text.chars().all(|c| "*•".contains(c)))
 }
 
 /// Whether a part of `text` is masked, as in `sk-****1234`. Such a text is never sent back.
-fn has_mask(text: &str) -> bool {
+pub(super) fn has_mask(text: &str) -> bool {
     is_mask(text) || text.contains("***") || text.contains("•••")
 }
 

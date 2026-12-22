@@ -35,6 +35,7 @@ Runtime security
 Usage: scm airs runtime [OPTIONS] <COMMAND>
 
 Commands:
+  api-keys             API keys
   customer-apps        Customer apps
   deployment-profiles  Deployment profiles
   exception-patterns   Exception patterns
@@ -47,6 +48,140 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm airs runtime api-keys`
+
+```text
+API keys
+
+Usage: scm airs runtime api-keys [OPTIONS] <COMMAND>
+
+Commands:
+  list        List API keys [alias: ls]
+  get         Show one API key
+  create      Create one API key
+  delete      Delete one API key [alias: rm]
+  regenerate  Give one API key a new value; the old one stops working at once
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime api-keys list`
+
+```text
+List API keys
+
+Usage: scm airs runtime api-keys list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime api-keys get`
+
+```text
+Show one API key
+
+Usage: scm airs runtime api-keys get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime api-keys create`
+
+```text
+Create one API key
+
+Usage: scm airs runtime api-keys create [OPTIONS] <--auth-code-stdin|--auth-code-file <PATH>|--deployment-profile <TEXT>|--file <PATH>>
+
+Options:
+      --file <PATH>                Read the definition from this file, or from standard input with `-`
+      --dry-run                    Show what would change without changing anything
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>                Give the item this name
+      --quiet                      Print only data and errors, not status messages
+      --customer-app <TEXT>        The customer app that uses the key
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --auth-code-stdin            Read the auth code of a deployment profile from standard input
+      --tenant <NAME>              Use this registered tenant for this command
+      --auth-code-file <PATH>      Read the auth code of a deployment profile from this file
+      --deployment-profile <TEXT>  Take the auth code from the deployment profile with this name; a name finds only those that `deployment-profiles list` shows without `--unactivated`
+      --rotation-interval <N>      After how many units of time the key rotates
+      --rotation-unit <TEXT>       The unit of that time, such as `days`
+      --environment <TEXT>         The environment that the app runs in
+      --cloud-provider <TEXT>      The cloud that the app runs in
+      --ai-agent-framework <TEXT>  The framework that the AI agent of the app is built with
+      --secret-output <PATH>       Write the secret, which is shown only once, to this new file that only you can read
+      --updated-by <WHO>           Tell the service that this is who makes the change, such as an email address; the tenant's client ID unless given
+  -h, --help                       Print help
+```
+
+## `scm airs runtime api-keys delete`
+
+```text
+Delete one API key
+
+Usage: scm airs runtime api-keys delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force             Do not ask for confirmation
+      --dry-run           Show what would change without changing anything
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet             Print only data and errors, not status messages
+      --updated-by <WHO>  Tell the service that this is who makes the change, such as an email address; the tenant's client ID unless given
+      --debug             Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>     Use this registered tenant for this command
+  -h, --help              Print help
+```
+
+## `scm airs runtime api-keys regenerate`
+
+```text
+Give one API key a new value; the old one stops working at once
+
+Usage: scm airs runtime api-keys regenerate [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --rotation-interval <N>  After how many units of time the key rotates; as it is unless given
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --rotation-unit <TEXT>   The unit of that time, such as `days`
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --dry-run                Show what would change without changing anything
+      --secret-output <PATH>   Write the secret, which is shown only once, to this new file that only you can read
+      --tenant <NAME>          Use this registered tenant for this command
+      --updated-by <WHO>       Tell the service that this is who makes the change, such as an email address; the tenant's client ID unless given
+  -h, --help                   Print help
 ```
 
 ## `scm airs runtime customer-apps`
@@ -209,6 +344,8 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+
+Note that a name finds only those that `deployment-profiles list` shows without `--unactivated`.
 ```
 
 ## `scm airs runtime exception-patterns`

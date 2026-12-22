@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `customer-apps`, `deployment-profiles` and `exception-patterns`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `customer-apps`, `deployment-profiles` and `exception-patterns`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -28,6 +28,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs runtime profiles list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#runtime-security) |
 | `airs runtime profiles backup`, `restore` | `scm airs runtime profiles export`, `import` |
 | `airs runtime topics list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#runtime-security). `create` no longer changes a topic that exists |
+| `airs runtime api-keys list`, `create`, `regenerate`, `delete` | The same, and `get`, with [other flags](#runtime-security) |
 | `airs runtime customer-apps list`, `get`, `update`, `delete` | The same, with [other flags](#runtime-security). `consumption` does not work yet |
 | `airs runtime deployment-profiles list` | The same, and `get`. The [auth code is hidden](#runtime-security) |
 | `airs runtime exception-patterns create` | The same, with [other flags](#runtime-security) |
@@ -102,11 +103,16 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `topics delete --updated-by` | None |
 | `topics list --all-versions`, `topics get --all-versions` or `--revision` | None: only the latest revision is shown |
 | `topics` with `--output json` | The names of the API, such as `topic_name` for `topicName` |
+| `api-keys create --config <path>` | `api-keys create --file <path>`, or a flag for each field. `dp_name` can take the place of `auth_code` |
+| `api-keys create` or `regenerate` with `--key-file <path>` | `--secret-output <path>` |
+| `api-keys regenerate <id> --interval <n> --unit <unit>` | `api-keys regenerate <name or ID> --rotation-interval <n> --rotation-unit <unit>`. Without both, the key keeps its rotation |
+| `api-keys` with `--output json` | The names of the API, such as `api_key_id` for `id` and `api_key_last8` for `last8`. There is no `keyFile` |
+| `api-keys delete <name> --updated-by <email>` | The same, also by ID. Without `--updated-by`, `scm` sends the client ID of the tenant |
 | `customer-apps update <id> --config <path>` | `customer-apps update <name or ID>` with a flag for each field to change. The other fields stay |
 | `customer-apps delete <name> --updated-by <email>` | The same. Without `--updated-by`, `scm` sends the client ID of the tenant |
 | `deployment-profiles list`, which prints the auth codes | `deployment-profiles list`, which shows `[redacted]` instead. JSON has the names of the API, such as `dp_name` for `name` |
 | `exception-patterns create --config <path>` | `exception-patterns create --file <path>` |
-| `--workspace <id>` of `topics`, `customer-apps` and `exception-patterns` | None yet: they act in `workspace_default` |
+| `--workspace <id>` of `topics`, `api-keys`, `customer-apps` and `exception-patterns` | None yet: they act in `workspace_default` |
 
 ### Registered tenants
 

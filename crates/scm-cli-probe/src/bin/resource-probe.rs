@@ -61,6 +61,7 @@ fn domains() -> [Area; 5] {
             .resource(findings())
             .resource(lines())
             .resource(passes())
+            .resource(badges())
             .hand_written(echo("scan"), say)
             .areas([Area::new("runtime", "Runtime")
                 .placeholder("sessions", "Sessions")
@@ -700,6 +701,35 @@ fn passes() -> Resource<Client> {
     .updated_by("renew")
 }
 
+/// Takes the token of a scope, and the service shows only once what it makes.
+fn badges() -> Resource<Client> {
+    Resource::new(
+        Names {
+            name: "badges",
+            one: "badge",
+            about: "Badges",
+        },
+        Identity::name("/label"),
+        Service::Apps,
+        Ok::<Client, _>,
+    )
+    .fields([
+        Field::secret("token", WhenUnchanged::LeaveOut, "the token of a scope")
+            .one_of("access")
+            .required(),
+        Field::text("scope", "Take the token of this scope")
+            .one_of("access")
+            .required(),
+    ])
+    .looked_up("/token", "/scope", scopes())
+    .create(async |client, body: Value| {
+        let request = with_body(Method::POST, "/badges", &body)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+    .shown_once("create", "/made")
+    .if_lost("create", "the badge is there without it")
+}
+
 /// Has no names, and cursors and a required region.
 fn events() -> Resource<Region> {
     Resource::new(
@@ -771,6 +801,7 @@ fn scopes() -> Resource<Client> {
         Field::text("description", "What it is for").in_list(),
         Field::secret("token", WhenUnchanged::Refuse, "the token").required(),
     ])
+    .finds_only("scopes in use")
     .list(async |client, _| {
         client
             .send_json::<Vec<Value>>(RawRequest::read("/scopes"), None)

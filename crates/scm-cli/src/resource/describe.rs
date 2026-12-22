@@ -17,6 +17,18 @@ pub struct Names {
     pub about: &'static str,
 }
 
+impl Names {
+    /// Several items in the middle of a sentence, such as `address groups`. An abbreviation at the start, as
+    /// in `API keys`, stays as it is.
+    pub(super) fn many(&self) -> String {
+        let (first, rest) = self.about.split_at(self.about.len().min(1));
+        match rest.chars().next() {
+            Some(second) if second.is_uppercase() => self.about.into(),
+            _ => first.to_lowercase() + rest,
+        }
+    }
+}
+
 /// How the API names one item, and where that is in the item. Pointers are JSON Pointers.
 #[derive(Clone, Copy)]
 pub struct Identity {
@@ -497,6 +509,18 @@ pub(super) fn spell(pointer: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_abbreviation_keeps_its_letters_in_a_sentence() {
+        for (about, many) in [
+            ("Address groups", "address groups"),
+            ("API keys", "API keys"),
+            ("", ""),
+        ] {
+            let (name, one) = ("things", "thing");
+            assert_eq!(Names { name, one, about }.many(), many);
+        }
+    }
 
     #[test]
     fn a_uuid_has_its_dashes_in_their_places() {

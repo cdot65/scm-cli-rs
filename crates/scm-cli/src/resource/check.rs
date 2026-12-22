@@ -169,6 +169,55 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             format!("`{pointer}` is not a JSON Pointer to one secret that is shown once"),
         );
     }
+    for (name, _) in &spec.if_lost {
+        check(
+            spec.shown_once(name).is_some(),
+            format!("`if_lost` is for `{name}`, which shows no secret once"),
+        );
+    }
+    if let Some(lookup) = &spec.lookup {
+        let field = |pointer: &str| spec.fields.iter().find(|field| field.pointer == pointer);
+        let (secret, by) = (field(lookup.secret), field(lookup.by));
+        let is_group = secret.zip(by).is_some_and(|(secret, by)| {
+            matches!((&secret.kind, &by.kind), (Kind::Secret(_), Kind::Text))
+                && secret.required
+                && secret.group.is_some()
+                && secret.group == by.group
+        });
+        check(
+            is_group && offers.create,
+            format!(
+                "to look up `{}` by `{}`, `create` needs a secret and a text field for them in one required \
+                 group",
+                lookup.secret, lookup.by
+            ),
+        );
+        let of = &lookup.spec;
+        let is_secret = of.secrets.iter().any(|(at, _)| *at == lookup.secret)
+            || of.fields.iter().any(|field| {
+                field.pointer == lookup.secret && matches!(field.kind, Kind::Secret(_))
+            });
+        check(
+            is_secret,
+            format!(
+                "the other resource does not name the secret `{}`",
+                lookup.secret
+            ),
+        );
+        let has_only_a_name = of.identity.is_some_and(|identity| identity.form.is_none());
+        check(
+            has_only_a_name
+                && of.scopes.is_empty()
+                && of.containers.is_empty()
+                && of.parent.is_none(),
+            "what is looked up must have a name and no ID, and be found without another flag"
+                .into(),
+        );
+        check(
+            !command::can_import(spec, offers),
+            "`import` cannot look up a secret yet".into(),
+        );
+    }
     for (name, pointer) in &spec.updated_by {
         let mut actions = spec.actions.iter();
         let mut fields = spec.fields.iter();
@@ -745,6 +794,51 @@ mod tests {
         assert!(once(&[("update", "/secret")]).contains("not `create` or an action"));
         assert!(once(&[("create", "/*/secret")]).contains("one secret"));
         assert!(once(&[("create", "/secret"), ("create", "/key")]).contains("one file"));
+    }
+
+    #[test]
+    fn a_secret_is_looked_up_for_a_new_item_by_a_name() {
+        let secret = || Field::secret("code", WhenUnchanged::LeaveOut, "the code");
+        let by = || Field::text("label", "Label");
+        let group = || [secret().one_of("x").required(), by().one_of("x").required()];
+        let named = || {
+            let codes = unlisted(Identity::name("/name"));
+            codes.secret_at("/code", WhenUnchanged::SendBack)
+        };
+        let new = |fields: [Field; 2]| {
+            let badges = unlisted(Identity::name("/name")).fields(fields);
+            badges.create(async |_, body: Value| Ok(body))
+        };
+        let looked_up =
+            |badges: Resource<Client>, other| found(&badges.looked_up("/code", "/label", other));
+        assert_eq!(looked_up(new(group()), named()), "");
+        for (badges, problem) in [
+            (new([secret(), by()]), "one required group"),
+            (
+                new([secret().one_of("x"), by().one_of("x")]),
+                "one required group",
+            ),
+            (
+                unlisted(Identity::name("/name")).fields(group()),
+                "one required group",
+            ),
+            (
+                new(group())
+                    .list(async |_, _| Ok(Vec::<Value>::new()))
+                    .replace(async |_, _, body: Value| Ok(body)),
+                "`import` cannot look up",
+            ),
+        ] {
+            let found = looked_up(badges, named());
+            assert!(found.contains(problem), "{problem}: {found}");
+        }
+        let id = unlisted(Identity::id(IdForm::Any, "/id"));
+        let id = id.secret_at("/code", WhenUnchanged::SendBack);
+        assert!(looked_up(new(group()), id).contains("a name and no ID"));
+        let bare = unlisted(Identity::name("/name"));
+        assert!(looked_up(new(group()), bare).contains("does not name the secret `/code`"));
+        let lost = new(group()).if_lost("create", "nothing is left");
+        assert!(found(&lost).contains("shows no secret once"));
     }
 
     #[test]

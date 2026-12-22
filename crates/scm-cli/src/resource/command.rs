@@ -40,7 +40,7 @@ pub(super) fn common_flags() -> Vec<Arg> {
 pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
     let names = &spec.names;
     let one = names.one;
-    let many = names.about.to_lowercase();
+    let many = names.many();
     let is_singleton = spec.identity.is_none();
     let verb = |name: &'static str, about: String, container: Need| {
         scope(spec, Command::new(name).about(about), container)
@@ -92,6 +92,10 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         for field in spec.fields.iter().filter(|_| !needs_file) {
             create = create.args(field.flags().into_iter().map(|flag| {
                 let flag = flag.conflicts_with("file");
+                let flag = match finding_limit(spec, field) {
+                    Some(limit) => flag.help(format!("{}; {limit}", field.help)),
+                    None => flag,
+                };
                 match (field.required, field.group) {
                     // A group of flags is required together, below.
                     (true, None) if field.flag_ids().len() == 1 => {
@@ -212,6 +216,13 @@ fn item_note(spec: &Spec) -> Option<String> {
     let changes = spec.id_changes().then(|| format!("The {PREFER_THE_NAME}."));
     let notes: Vec<String> = slug.into_iter().chain(limit).chain(changes).collect();
     (!notes.is_empty()).then(|| notes.join(" "))
+}
+
+/// Which items of another resource the name in `field` finds, if `create` looks one up by it.
+fn finding_limit(spec: &Spec, field: &Field) -> Option<String> {
+    let lookup = spec.lookup.as_ref()?;
+    let is_by = field.pointer == lookup.by;
+    is_by.then(|| lookup.spec.finding_limit()).flatten()
 }
 
 /// Adds the flags that say how much of a list to show.

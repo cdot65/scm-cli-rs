@@ -1,13 +1,13 @@
 ---
 title: Runtime security
-description: How to manage security profiles, custom topics and customer apps of Prisma AIRS, look at deployment profiles and create exception patterns.
+description: How to manage security profiles, custom topics, API keys and customer apps of Prisma AIRS, look at deployment profiles and create exception patterns.
 ---
 
 # Runtime security
 
 `scm airs runtime` manages the runtime security of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security profiles, custom topics, customer apps, deployment profiles and exception patterns work yet. A command that puts a topic in a profile, API keys, applications, sessions and scans are planned: until then, any other command of `scm airs runtime` is unknown.
+Only security profiles, custom topics, API keys, customer apps, deployment profiles and exception patterns work yet. A command that puts a topic in a profile, applications, sessions and scans are planned: until then, any other command of `scm airs runtime` is unknown.
 
 ## Security profiles
 
@@ -92,6 +92,35 @@ Each change makes a new revision of the topic. A profile stays on the revision t
 | All of these together | 1000 bytes |
 
 An example must not be blank. If a topic is over a limit already, `scm` leaves that alone as long as you change only something else, such as `--active`. A new name, description or examples must bring all of them together to 1000 bytes or less.
+
+## API keys
+
+An application uses an API key to have its prompts and responses scanned.
+
+```sh
+scm airs runtime api-keys list
+scm airs runtime api-keys get <name>
+scm airs runtime api-keys create --name front-desk --customer-app kiosk --deployment-profile <name> \
+  --rotation-interval 90 --rotation-unit days --secret-output front-desk.key
+scm airs runtime api-keys regenerate front-desk --secret-output front-desk-2.key
+scm airs runtime api-keys delete front-desk --dry-run
+```
+
+:::warning[The service shows the value of a key only once]
+
+`create` and `regenerate` write it to the new file that `--secret-output` names, which only you can read. Output shows `[redacted]`. Nothing can show the value again: if you lose it, run `regenerate`.
+
+:::
+
+- **Auth code:** a new key needs the auth code of a deployment profile. `--deployment-profile <name>` looks it up, so nobody has to see it. If no profile has that name, or several have it, nothing is created. A profile that `deployment-profiles list` shows only with `--unactivated` is not found. For that one, or if you have the code, use `--auth-code-file <path>` or `--auth-code-stdin` instead.
+- **Definition file:** `create --file <path>` takes the fields `api_key_name`, `cust_app`, `rotation_time_interval`, `rotation_time_unit`, and either `dp_name` or `auth_code`. `cust_env`, `cust_cloud_provider` and `cust_ai_agent_framework` are optional.
+- **`regenerate`** stops the old value at once, so it asks first. The file for the new value is made before the request. If that is not possible, the old value goes on working. The key keeps its rotation, unless you give `--rotation-interval` and `--rotation-unit`.
+- **If the new value is lost,** because the disk is full or the answer does not come, the error says so. After `create`, look with `list` whether the key is there, and use `regenerate` or `delete`. After `regenerate`, the old value no longer works if the service acted, so run it again.
+- **`delete` takes the customer app of the key with it,** as the published API says. The question and `--dry-run` name the app. Whether other keys use the same app is not checked, so look with `customer-apps get` first.
+- The service deletes a key by its name. If two keys have the same name, `scm` deletes neither, also if you give an ID. `create` does not check whether a name is taken.
+- `create`, `regenerate` and `delete` tell the service [who makes the change](#customer-apps), and have `--updated-by`.
+- No call changes a key, so there is no `update`, `replace`, `export` or `import`.
+- These commands act on the keys of the workspace that the service calls `workspace_default`. There is no `--workspace` here yet.
 
 ## Customer apps
 

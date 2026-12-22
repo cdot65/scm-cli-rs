@@ -96,7 +96,7 @@ A list that belongs to one item can also be a verb of its own, such as the attac
 **`create`, `update` and `replace`**
 
 - They print the item. A dry run also refuses what `scm` would not send, such as a file with a value of the wrong type. Fields have flags, and `create` also takes `--file`, but not both. Every field has a place in a file, also those without a flag.
-- A text that an item needs, and the name of a new one, must not be empty, have spaces around it or have control characters, whether it comes from a flag or a file. An `import` leaves such a text alone where the item has the same already. Any other text may be empty, unless the service or the SDK refuses that.
+- A text that an item needs, and the name of a new one, must not be empty, have spaces around it or have control characters, whether it comes from a flag or a file. An `import` leaves such a text alone where the item has the same already. Any other text may be empty, unless the service or the SDK refuses that. A secret that a new item needs must not be empty.
 - What an API lets only `create` set, such as the name of a service account, has no flag in `update`. A file with another value for it is an error, and `replace` keeps it if the file leaves it out, also where `create` requires it. A change does not send it, unless it is a secret.
 - `update` reads the item, changes the fields given and keeps the rest, also fields and values that `scm` does not know. If the API takes only changes, only those are sent; if nobody says whether it keeps the rest, what the item has in the other fields goes along. If nothing would change, nothing is sent. It cannot remove a field; `replace` can.
 - `replace` forgets what the file leaves out. A file for another item, or for another container, is an error.
@@ -122,10 +122,17 @@ Some services make a secret themselves, such as the client secret of a new servi
 - The command then requires `--secret-output <path>` and writes the secret to that file, as it is and without a line ending. Output shows `[redacted]`, and a status message names the file.
 - The file is new and has mode `0600`. A name that is taken, also by a symbolic link, is an error. So is `-`. The folder has to exist, and may be a link.
 - The file is created before the request is sent, so a path that does not work costs nothing. If the request fails, the empty file is removed. A program that is killed may leave it.
-- If the service made the item but the secret cannot be written, or is not in the answer, the command exits 1. The error names the item and says that its secret is lost. If nobody knows whether the service acted, the error says that a secret it made is lost.
+- If the service made the item but the secret cannot be written, or is not in the answer, the command exits 1. The error names the item and says that its secret is lost. If nobody knows whether the service acted, the error says that a secret it made is lost. For an API key, either error also says what is left: a new key is there without its value, and the old value of a regenerated one has stopped working.
 - `--dry-run` needs no file and writes none.
 - `import` changes such items but creates none: one that is not there yet fails, and the others go on.
 - Any other secret that the service makes itself is `[redacted]`, with a status message.
+
+**Secrets that `scm` looks up**
+
+A new item may need a secret that an item of another resource has, as an API key needs the auth code of a deployment profile. `create` then takes it from standard input or a file, or takes the name of that other item and looks the secret up. A definition has one of the two as well.
+
+- The look-up comes before anything is sent and before `--secret-output` makes its file, also for a dry run. A name that is missing or that several have is an error, and so is an item whose secret is missing or masked. If the name finds only some of the items, the help of the flag says so.
+- The secret is `[redacted]` in all output, also in that of the dry run.
 
 **Secrets that nobody declared**
 
@@ -357,9 +364,9 @@ prisma-airs-cli has an endpoint for each service, and `scm` one for each host. A
 
 ### Runtime security
 
-`scm airs runtime` has only `profiles`, `topics`, `customer-apps`, `deployment-profiles` and `exception-patterns` so far. It calls the management API, `/aisec` on the `apps` endpoint.
+`scm airs runtime` has only `profiles`, `topics`, `api-keys`, `customer-apps`, `deployment-profiles` and `exception-patterns` so far. It calls the management API, `/aisec` on the `apps` endpoint.
 
-- **Workspaces:** the service has security profiles, topics, customer apps and exception patterns in a workspace, and takes its ID in the header `x-workspace-id`. Nobody knows yet whether that is the UUID, the slug or both, so there is no `--workspace`, and every request about them names `workspace_default`. Deployment profiles belong to the tenant, and their requests name no workspace.
+- **Workspaces:** the service has security profiles, topics, API keys, customer apps and exception patterns in a workspace, and takes its ID in the header `x-workspace-id`. Nobody knows yet whether that is the UUID, the slug or both, so there is no `--workspace`, and every request about them names `workspace_default`. Deployment profiles belong to the tenant, and their requests name no workspace.
 - **`profiles` are the security profiles.** They have `list`, `get`, `create`, `update`, `delete`, `export` and `import`. Every change makes a new revision with an ID of its own, and the older ones stay. `scm` shows the latest of each.
 - **The policy of a profile** comes only from a file, so `create` needs `--file`, and `import` changes the policy. `scm` checks it with the schema of the SDK before it sends the profile, also in a dry run, and names the field that is wrong. In an `import` of several profiles, those before it may be changed already. Fields that nobody knows yet are sent as they are.
 - **A policy has one of two layouts,** `model-configuration` or `content-type-configurations`. `scm` never turns one into the other. Each entry of `ai-security-profiles` has its own. `scm` refuses a change from a file in which an entry is gone, or lacks the layout that it has in the profile or leaves it empty, because the protections in it would be gone. It tells the entries apart by `model-type`, or by their place if that is missing or there twice.
@@ -371,6 +378,11 @@ prisma-airs-cli has an endpoint for each service, and `scm` one for each host. A
 - **A change of a topic** is a PUT of the whole topic, and nobody knows whether the service keeps what is left out. So `update` and `import` send everything that the topic has, also fields that `scm` does not know, except what the service sets. There is no `replace`. The service makes a new revision, and a profile stays on the one it has. The help of `update` says so.
 - **Limits of a topic,** in bytes of UTF-8: 100 for the name, 250 for the description, 2 to 5 examples of 250 each, and 1000 for all of that together. `scm` checks them itself, also for a dry run, and refuses a blank example. Whether the service would take one is not known. What a topic has already may be over a limit, because the service took it: a field over its own limit is left alone if it does not change. But a change of the name, the description or the examples has to bring all of them together to 1000 bytes or less, so on a topic that stays over that only other fields can be changed, such as `active`.
 - **`create` for a topic is one request,** without a look at those that are there. Whether the service takes a second topic of the same name is not known.
+- **`api-keys` has `list`, `get`, `create`, `delete` and the action `regenerate`.** No call changes a key, so there is no `update` and no `replace`, and no `export` or `import`. The list says at which offset the next page starts, as that of customer apps does.
+- **The value of an API key** is a [secret that is shown once](#everyday-commands), by `create` and `regenerate`. If a list has it too, it is `[redacted]`. The last 8 characters, which the service gives for telling keys apart, are shown.
+- **A new API key** needs an auth code, which is a secret. `--auth-code-stdin` or `--auth-code-file` gives it, or `--deployment-profile` names the profile to take it from. `scm` then sends the name of the profile too. The list that it looks in is that of `deployment-profiles list` without `--unactivated`, and the error for an unknown profile says so. A new key is never revoked, and the rotation interval is a whole number from 1 to 2147483647. The units that the service takes are not known, so `scm` takes any. `create` is one request, without a look at the keys that are there.
+- **`regenerate` gives a key a new value, and the old one stops working at once.** So it asks first, and makes the file for the new value before it sends anything: if that fails, the old value goes on working. The service wants to be told the rotation, so `scm` sends the one that the key has, or `--rotation-interval` and `--rotation-unit`, which only go together. If the key has none, both are needed.
+- **The service deletes an API key by its name, and its customer app with it,** as the published API says. The question and a dry run name the app. Whether other keys use it is not looked at.
 - **`customer-apps` has `list`, `get`, `update` and `delete`.** No call that creates one is known, so there is no `create`, and no `export` or `import`. The list says at which offset the next page starts, and gives no total. An answer without the list is an error.
 - **A change of a customer app** goes by its ID and sends the whole app, also fields that `scm` does not know. Only a null in `created_by` or `status` is left out, because the SDK does not take it. Nobody knows whether the service clears what is left out, so there is no `replace`. The API keys of the app are not sent, because the service sets them. Each has the auth code of its deployment profile, which is a secret.
 - **The service deletes a customer app by its name.** `update` and `delete` say [who makes the change](#everyday-commands). Nobody knows what happens to the API keys of a deleted app, so the question and a dry run say how many use it.

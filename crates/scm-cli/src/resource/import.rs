@@ -244,7 +244,7 @@ async fn import_one(
         return match call.api.create(link, body.clone()).await {
             Ok(created) => {
                 call.learn(&created);
-                call.tell_made_secrets("create", &created, &body);
+                call.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
                 Ok(("created", None))
             }
             Err(failure) => Err(SendError {

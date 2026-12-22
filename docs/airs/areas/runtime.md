@@ -62,6 +62,9 @@ Notes per resource:
 
 **api-keys**
 - Create requires `auth_code`, `cust_app`, `api_key_name`, `rotation_time_interval`, `rotation_time_unit`, `created_by` and `revoked`; `dp_name`, `cust_env`, `cust_cloud_provider` and `cust_ai_agent_framework` are optional (`generated/management.rs:668`). Set `revoked: false` in `.prepare`; no flag.
+- Done in #51. The auth code is given or looked up by the name of the deployment profile (`.looked_up`), and `dp_name` is then sent too. The look-up does not use `unactivated`, see UNKNOWN.
+- `regenerate` takes the rotation as required (`generated/management.rs`, `ApiKeyRegenerateRequest`), although the vendor's text calls it optional. `scm` sends what the key has unless told. The vendor's file does not say when the old value stops working. `scm` says at once, as section 3 does.
+- The SDK refuses a list in which an optional field is null. Whether the service sends that is UNKNOWN.
 - Delete takes the **name**, regenerate takes the **ID**. Take both from the item that was found. If two keys share a name, refuse the delete: the service could remove either.
 - The vendor file says deleting a key also deletes its customer app (`spec:DeleteAPIKey`, answer 200). Say so with `.delete_warning`.
 
@@ -282,6 +285,9 @@ Each is one pull request and includes tests against the local fixture server, gr
 - Whether creating a profile with a name that is taken is refused.
 - Whether a PUT clears fields left out, for profiles, topics and customer apps.
 - Whether `updated_by` is checked.
+- Which units of time a rotation takes, and what an interval of 0 would mean.
+- Whether an API key keeps its ID when it is regenerated.
+- Whether deleting an API key deletes a customer app that other keys use too.
 - Whether deployment profile names and API key names are unique.
 - Whether `unactivated` narrows the list of deployment profiles or adds to it, and so whether the list without it has those that are not activated.
 - The largest page the offset lists accept. The SDK's default is 100.

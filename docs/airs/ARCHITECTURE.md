@@ -69,6 +69,8 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | Lists that belong to one item | red team, model security | Done in #40: `.item_list_by_offset`, an action with the paging flags of `list`. Only for offsets, because no planned list of an item has a cursor. The revisions of a runtime profile do not fit: the API lists those of all profiles |
 | Switching off `get`, `export`, `import` | telemetry logs, model security groups | Done in #40: `.without_get` and `.without_export`. An export that leaves out rule states would reset them on import |
 | Who makes a change | runtime | Done in #50: `.updated_by` and `.updated_by_at` give a command `--updated-by`, with the client ID of the tenant as the default |
+| A secret of a new item that another resource has | runtime API keys | Done in #51: `.looked_up`. The other resource must have a name and no ID |
+| What is left when a secret that is shown once is lost | runtime API keys | Done in #51: `.if_lost`, for `create` or an action |
 | Flags of one verb that are not fields | red team | Such as `--validate` |
 | Hand-written commands inside an `Area` | all | Done in #36: `.hand_written` of an `Area` or a `Resource`, and `Area::placeholder` |
 | An ID that changes with every update | runtime profiles | Done in #53: `Identity::id_changes`. A file is matched by name alone. `.change_note` and `.delete_note` came with it |
