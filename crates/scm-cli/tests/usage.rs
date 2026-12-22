@@ -27,7 +27,7 @@ fn scm(args: &[impl AsRef<OsStr>]) -> Result<Run, HarnessError> {
 }
 
 /// The domains that do something.
-const AVAILABLE: [&str; 1] = ["tenant"];
+const AVAILABLE: [&str; 2] = ["tenant", "workflows"];
 
 /// Runs `scm`, checks that it failed as a usage error with nothing on standard output, and returns
 /// standard error.
@@ -89,9 +89,37 @@ fn a_domain_that_has_not_landed_says_so() {
 }
 
 #[test]
+fn a_workflow_that_has_not_landed_says_so() {
+    for workflow in ["workspace-bootstrap", "gateway-provider-onboard", "deploy"] {
+        for more in [
+            &[][..],
+            &["s3cret", "--dry-run"],
+            &["--dir", "s3cret"],
+            &["--name=s3cret", "--dry-run", "--output", "json"],
+            &["--quiet", "-x", "s3cret"],
+        ] {
+            let args = [&["workflows", workflow], more].concat();
+            assert_eq!(
+                usage_error(&args),
+                format!("error: `scm workflows {workflow}` is not available yet\n")
+            );
+        }
+    }
+    assert!(usage_error(&["workflows"]).contains("migrate-to-scm-cli"));
+    assert!(usage_error(&["workflows", "deploy", "--output", "yaml"]).contains("accepted values"));
+    let help = scm(&["workflows", "deploy", "--help"]).unwrap();
+    assert_eq!(help.code(), Some(0));
+    assert!(help.stdout_text().contains("not available yet"));
+}
+
+#[test]
 fn a_command_that_does_nothing_writes_no_debug_trace() {
     let sandbox = Sandbox::new().unwrap();
-    for args in [&["--debug", "airs"][..], &["airs", "runtime", "--debug"]] {
+    for args in [
+        &["--debug", "airs"][..],
+        &["airs", "runtime", "--debug"],
+        &["workflows", "deploy", "--debug"],
+    ] {
         let output = Runner::new(&sandbox, SCM).args(args).run().unwrap();
         assert_eq!(output.code(), Some(2));
         assert!(!output.stderr_text().contains("debug trace"));

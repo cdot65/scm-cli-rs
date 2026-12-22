@@ -11,7 +11,7 @@ description: What the scm command line is for, and how much of it works today.
 
 :::warning[Under construction]
 
-`scm tenant` works: it [registers tenants](tenants.md) on this machine. `scm` also prints its version and help, and names the new form when you type an old wording. No other domain works yet: it cannot sign in to Strata Cloud Manager, and no packages are available.
+`scm tenant` works: it [registers tenants](tenants.md) on this machine. So does `scm workflows migrate-to-scm-cli`, which [copies them from prisma-airs-cli](migration.md#registered-tenants). `scm` also prints its version and help, and names the new form when you type an old wording. Nothing else works yet: it cannot sign in to Strata Cloud Manager, and no packages are available.
 
 :::
 

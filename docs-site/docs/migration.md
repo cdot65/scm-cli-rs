@@ -5,9 +5,9 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 # Moving to scm
 
-:::note[Nothing to move to yet]
+:::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm tenant` works ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm tenant` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -36,7 +36,35 @@ AIRS commands that name an item, update something or use files change to the [co
 
 ### Registered tenants
 
-scm keeps [registered tenants](tenants.md) in `~/.config/scm-cli` and does not read `~/.config/airs-cli`. For now, register each tenant with `scm tenant add`. A planned workflow, `scm workflows migrate-to-scm-cli`, will copy them once.
+scm keeps [registered tenants](tenants.md) in a folder of its own, `~/.config/scm-cli`. Copy those of prisma-airs-cli once:
+
+```sh
+scm workflows migrate-to-scm-cli --dry-run    # shows what it would do
+scm workflows migrate-to-scm-cli
+```
+
+It reads `~/.config/airs-cli`, or `airs-cli` under `$XDG_CONFIG_HOME`. If you moved that folder with `AIRS_CLI_CONFIG_DIR`, name it with `--from <dir>`. The old folder is only read, so prisma-airs-cli goes on working as before. Later changes in one CLI do not reach the other.
+
+- **A name that is already registered is skipped**, so you can run it again without losing changes. `--force` replaces those tenants instead, without asking.
+- **Names may change.** scm allows only lower-case letters, digits, `-` and `_`, so `My-Lab` becomes `my-lab`. Each change is shown.
+- **The tenant selected in prisma-airs-cli** is selected in scm too, unless one is selected already. The first tenant you register with `scm tenant add` is selected automatically, so it stays selected. A message then names both, and the `scm tenant switch` command that changes it.
+
+:::warning[Keep the old folder]
+
+Some settings have no place in scm yet, and are not copied: the credentials for scanning (`airsApiKey`, `airsApiToken` and `scanners`), those for AI Gateway inference, `strataBearerToken`, and preferences such as `defaultOutput`. `Not copied` in the output names them for each tenant, never with a value. If you delete the old folder, they are gone.
+
+:::
+
+#### If it stops
+
+If there is a problem with any tenant, nothing is copied, and the error says what is wrong with which.
+
+| Problem | What to do |
+|---|---|
+| A file or folder is open to others | Close it, for example with `chmod 600 <file>` |
+| `mgmtClientId` or another setting is missing or not valid | Correct it with `airs tenant set`, or register the tenant with `scm tenant add` and run the workflow again, which then skips it. If the error shows a new name, as in `My-Lab -> my-lab`, register it under that one |
+| An endpoint does not fit | scm has [one endpoint for each host](tenants.md#endpoints), and prisma-airs-cli has one for each service. They are copied only if they mean exactly the same. Otherwise, register the tenant in the same way, with the endpoints you need |
+| Two names would become the same, or one cannot become valid, such as `123` | Copy the old folder to a private place, change the names there in `config.toml` and of the files in `tenants`, and use `--from`. Delete that copy afterwards: it holds your secrets |
 
 ### Both CLIs on one machine
 

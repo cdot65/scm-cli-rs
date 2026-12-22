@@ -36,12 +36,12 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 
 `crates/scm-cli` is a library with a thin `main.rs`:
 
-- `cli.rs` holds the command tree, which `scm_cli::command()` returns. A domain that lands replaces its placeholder there.
+- `cli.rs` holds the command tree, which `scm_cli::command()` returns. A domain that lands replaces its placeholder there. `workflows.rs` does the same for each workflow.
 - `flags.rs` defines the item argument and the common flags. Take them from there; never write another copy.
 - Commands write through `output.rs`, never with `println!`, and do network work inside `runtime::block_on` with the `Session` it gives them.
 - `secret.rs` takes in secrets: `Secret::from_stdin`, `from_file` and `from_prompt`, or `Secret::new` for a value read from our own files. Make the `Secret` before anything else can fail or print. A key inside a larger document needs a `Secret` of its own.
 - Every SDK client gets `.transport(transport::guarded(...))`. It hides the credentials of each request, access tokens included, and writes the request to the debug trace.
-- `tenant/` holds registered tenants. A command that calls an API starts with `Tenant::for_command`, which gives it the tenant with its settings checked and its secret hidden. Never read credentials or endpoints from anywhere else. `store.rs` is the only code that touches the files, and `file.rs` knows their format.
+- `tenant/` holds registered tenants. A command that calls an API starts with `Tenant::for_command`, which gives it the tenant with its settings checked and its secret hidden. Never read credentials or endpoints from anywhere else. `store.rs` is the only code that touches the files, and `file.rs` knows their format. `old.rs` reads the folder of prisma-airs-cli, for `migrate.rs` only, and never writes there.
 - `private.rs` opens and writes files that only the user may read. Use it for any file of ours.
 - A command that deletes or removes something calls `confirm` with a question that names it and the value of `--force`. Look for the thing first, and hold no lock during the question.
 - `redact.rs` finds the secrets and `trace.rs` writes the trace. Redact before `terminal::escape`, and redact JSON as values, not as text. Never add a header, a query string, a body or a message to the trace.

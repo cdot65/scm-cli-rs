@@ -453,11 +453,14 @@ fn names(command: &Command) -> impl Iterator<Item = &str> {
     std::iter::once(command.get_name()).chain(command.get_all_aliases())
 }
 
-/// The form `scm_cli::is_available` recognises, with nothing in it that would need checking.
+/// The form `scm_cli::is_available` recognises, with nothing in it that would need checking. A hidden
+/// argument only takes in what is typed after the name.
 fn is_placeholder(command: &Command) -> bool {
     command.is_allow_external_subcommands_set()
         && !command.has_subcommands()
-        && command.get_arguments().next().is_none()
+        && command
+            .get_arguments()
+            .all(|arg| arg.is_positional() && arg.is_hide_set())
 }
 
 /// The global flags and `--version`, which is not global because it takes no command.

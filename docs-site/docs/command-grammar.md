@@ -7,7 +7,7 @@ description: The one grammar planned for every scm command.
 
 :::note[Planned]
 
-Only [`scm tenant`](tenants.md) works yet. The other commands on this page do not.
+Only [`scm tenant`](tenants.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
 
 :::
 

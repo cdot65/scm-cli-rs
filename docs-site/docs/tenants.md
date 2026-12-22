@@ -7,6 +7,8 @@ description: How to save the credentials of a tenant on this machine, and choose
 
 A registered tenant is the credentials and settings saved on this machine for one tenant. `scm tenant` manages them. It never changes anything in the cloud, and it does not check the credentials with Strata Cloud Manager. Every flag is in the [command reference](commands/tenant.md).
 
+If you use prisma-airs-cli, you can [copy its tenants](migration.md#registered-tenants) instead of adding each one.
+
 ## Add one
 
 You need the ID of the tenant service group (TSG), and the client ID and client secret of a service account:

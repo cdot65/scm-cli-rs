@@ -38,8 +38,13 @@ impl Store {
         Ok(Self { base })
     }
 
+    /// The folder that holds everything of ours.
+    pub(super) fn folder(&self) -> PathBuf {
+        self.base.join(FOLDER)
+    }
+
     pub(super) fn path(&self, name: &Name) -> PathBuf {
-        self.base.join(FOLDER).join(TENANTS).join(file_name(name))
+        self.folder().join(TENANTS).join(file_name(name))
     }
 
     /// The names of all registered tenants, sorted.
@@ -176,8 +181,8 @@ impl Store {
         match self.names() {
             Err(error) => error,
             Ok(names) if names.is_empty() => Error::Operational(format!(
-                "no tenant is registered; add one with `{}` (`{}`, which will copy the tenants of \
-                 prisma-airs-cli, is not available yet)",
+                "no tenant is registered; add one with `{}`, or copy those of prisma-airs-cli with \
+                 `{}`",
                 program.spell("tenant add"),
                 program.spell("workflows migrate-to-scm-cli"),
             )),

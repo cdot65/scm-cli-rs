@@ -21,7 +21,7 @@ These pages show the text that `--help` prints for each command. A command that 
 | `scm subscription` | Not available yet |
 | `scm incidents` | Not available yet |
 | `scm doctor` | Not available yet |
-| `scm workflows` | Not available yet |
+| [`scm workflows`](workflows.md) | Available |
 
 ## `scm`
 
@@ -42,7 +42,7 @@ Commands:
   subscription  Subscriptions (not available yet)
   incidents     Incidents (not available yet)
   doctor        Check that this machine is set up to use scm (not available yet)
-  workflows     Tasks of several steps (not available yet)
+  workflows     Tasks of several steps
 
 Options:
   -V, --version          Print the version; takes no other arguments

@@ -14,14 +14,7 @@ const KEYS: [&str; 5] = ["name", "tsg_id", "client_id", "client_secret", "endpoi
 /// Reads the file of the tenant `name`. An error says what is wrong with it, but never repeats
 /// anything that is in it.
 pub(super) fn parse(name: &Name, contents: &[u8]) -> Result<Tenant, String> {
-    let text = str::from_utf8(contents).map_err(|_| "is not valid UTF-8")?;
-    // The parser's own message quotes the file.
-    let table: Table = text.parse().map_err(|error: toml::de::Error| {
-        let start = error.span().map_or(0, |span| span.start);
-        let before = text.as_bytes().iter().take(start);
-        let line = 1 + before.filter(|byte| **byte == b'\n').count();
-        format!("is not valid TOML on line {line}")
-    })?;
+    let table = table(contents)?;
     // First, so that the secret is hidden whatever else is wrong.
     let secret = Secret::new(string(&table, "client_secret")?)
         .map_err(|error| format!("`client_secret` is not valid: {error}"))?;
@@ -36,6 +29,17 @@ pub(super) fn parse(name: &Name, contents: &[u8]) -> Result<Tenant, String> {
         client_id: checked("client_id", client_id(string(&table, "client_id")?))?,
         client_secret: checked("client_secret", client_secret(secret))?,
         endpoints: endpoints(&table)?,
+    })
+}
+
+pub(super) fn table(contents: &[u8]) -> Result<Table, String> {
+    let text = str::from_utf8(contents).map_err(|_| "is not valid UTF-8")?;
+    // The parser's own message quotes the file.
+    text.parse().map_err(|error: toml::de::Error| {
+        let start = error.span().map_or(0, |span| span.start);
+        let before = text.as_bytes().iter().take(start);
+        let line = 1 + before.filter(|byte| **byte == b'\n').count();
+        format!("is not valid TOML on line {line}")
     })
 }
 
@@ -60,7 +64,7 @@ fn endpoints(table: &Table) -> Result<BTreeMap<Service, super::Url>, String> {
         .collect()
 }
 
-fn known(table: &Table, prefix: &str, keys: &[&str]) -> Result<(), String> {
+pub(super) fn known(table: &Table, prefix: &str, keys: &[&str]) -> Result<(), String> {
     if table.keys().all(|key| keys.contains(&key.as_str())) {
         return Ok(());
     }
@@ -71,7 +75,7 @@ fn known(table: &Table, prefix: &str, keys: &[&str]) -> Result<(), String> {
     ))
 }
 
-fn string<'a>(table: &'a Table, key: &str) -> Result<&'a str, String> {
+pub(super) fn string<'a>(table: &'a Table, key: &str) -> Result<&'a str, String> {
     match table.get(key) {
         Some(Value::String(text)) => Ok(text),
         Some(_) => Err(format!("`{key}` must be a string")),
@@ -79,7 +83,7 @@ fn string<'a>(table: &'a Table, key: &str) -> Result<&'a str, String> {
     }
 }
 
-fn checked<T>(key: &str, value: Result<T, Invalid>) -> Result<T, String> {
+pub(super) fn checked<T>(key: &str, value: Result<T, Invalid>) -> Result<T, String> {
     value.map_err(|Invalid(rule)| format!("`{key}` {rule}"))
 }
 

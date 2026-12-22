@@ -566,7 +566,18 @@ fn remove_without_a_terminal_needs_force() {
 
 #[test]
 fn without_a_tenant_the_error_says_how_to_add_one() {
-    for (airs, add) in [(false, "`scm tenant add`"), (true, "`airs tenant add`")] {
+    for (airs, add, copy) in [
+        (
+            false,
+            "`scm tenant add`",
+            "`scm workflows migrate-to-scm-cli`",
+        ),
+        (
+            true,
+            "`airs tenant add`",
+            "`airs workflows migrate-to-scm-cli`",
+        ),
+    ] {
         let sandbox = Sandbox::new().unwrap();
         for args in [
             &["get"][..],
@@ -581,8 +592,7 @@ fn without_a_tenant_the_error_says_how_to_add_one() {
             let stderr = failing(runner, 1);
             assert!(stderr.contains("no tenant is registered"), "{stderr}");
             assert!(stderr.contains(add), "{stderr}");
-            assert!(stderr.contains("workflows migrate-to-scm-cli`"), "{stderr}");
-            assert!(stderr.contains("not available yet"), "{stderr}");
+            assert!(stderr.contains(copy), "{stderr}");
         }
         assert_eq!(json(&sandbox, &["list"]), json!([]));
         assert!(!folder(&sandbox).exists(), "reading created the folder");

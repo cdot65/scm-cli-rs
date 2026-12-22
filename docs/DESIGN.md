@@ -83,7 +83,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 - A **registered tenant** is the credentials and settings saved on this machine for one tenant. They live only in `~/.config/scm-cli` (or `$XDG_CONFIG_HOME/scm-cli`). Tenant files are the only source of credentials and endpoints; nothing is read from environment variables.
 - `scm tenant add` and `remove` manage registered tenants. `scm tenancy create` and `delete` manage tenants in the cloud.
 - The **selected tenant** is the registered tenant that commands use. `--tenant <name>` uses another one for one command.
-- `scm workflows migrate-to-scm-cli [--from <dir>]` copies tenants from `~/.config/airs-cli` once. Nothing else reads that folder. The error shown when no tenant is registered mentions the workflow, and says that it is not available until it is.
+- `scm workflows migrate-to-scm-cli` copies the tenants of prisma-airs-cli once, as described below. Nothing else reads its folder. The error shown when no tenant is registered names the workflow and `scm tenant add`.
 
 ### Commands
 
@@ -151,6 +151,34 @@ The endpoints are what an SDK client needs, one for each host. Each service adds
 - `scm` writes a hidden file first and then renames it, so a crash leaves the old file or the whole new one. A hidden file that was left may hold a secret, so the next command that changes registered tenants, `remove` included, deletes it first. `update` writes the whole file, so comments are lost.
 - Writers wait for the lock for up to 10 seconds. It is never held during a prompt. Reading takes no lock and creates nothing, so it works on a read-only disk.
 - `add` writes the tenant before the selection, and `remove` clears the selection before the tenant. A crash in between leaves a registered tenant that is not selected, never a selection that a later tenant of the same name would take over.
+
+### Copying tenants from prisma-airs-cli
+
+`scm workflows migrate-to-scm-cli [--from <dir>] [--force] [--dry-run]` reads `$XDG_CONFIG_HOME/airs-cli` or `~/.config/airs-cli`, or the folder that `--from` names. `AIRS_CLI_CONFIG_DIR`, which can move the old folder, is not used.
+
+- **The old folder is only read:** no lock, no temporary file, no change of mode. `scm`'s own folder cannot be the old folder, inside it or around it. If that cannot be told, because its path has a `..` after a folder that does not exist, the command fails.
+- **All or nothing:** every tenant that would be copied is checked before the first is written. If one is refused, nothing is copied, exit 1, and the error gives the reason for each, and its new name if that differs. The way on is to correct it in prisma-airs-cli, or to register it under the new name with `scm tenant add`: a name that is already registered is skipped, and its old settings are not checked.
+- **A registered name** is skipped with a message. `--force` replaces the whole registered tenant, without a prompt.
+- **Names** that do not fit the rule above are changed: lower case, `-` for each run of other characters, no `-` at the ends. Each change is shown as `old name -> new name`. If two tenants would get the same name, or one has no valid name, nothing is copied and the error names them. This rule is an assumption that the maintainer may change.
+- **The selection:** the tenant that is selected in prisma-airs-cli becomes the selected one only if none is selected yet. If it was skipped, it is selected only if the registered tenant of that name has the same TSG ID. If another one stays selected, a message names both and the `switch` command.
+- **Settings without a place** in `scm`, such as the AIRS scanner credentials, are not copied. The output names them for each tenant in `not_copied`, skipped ones included, and a message says to keep the old folder. It is `null` for a skipped tenant whose file cannot be read. Tenant files that prisma-airs-cli does not list are not copied, and a message names them.
+- **Secrets:** all files are read first, and every secret in them is hidden from then on, those that are not copied included.
+- **A dry run** makes the same checks and prints the same data, and creates nothing.
+- **After an interruption** some tenants may be copied and none selected. Running it again skips those, copies the rest and then selects.
+
+The data is a list with `old_name`, `name`, `tsg_id`, `action` (`copy`, `replace` or `skip`), `selected` and `not_copied`. `--tenant` is a usage error.
+
+The old files must be as prisma-airs-cli itself wants them: folders that belong to the user and that nobody else can write to, files with mode `0600` of at most 1 MiB, and no symbolic links, except that the old folder may be reached through one. The TSG ID in a tenant's file must be the one in `config.toml`. An unknown setting is refused.
+
+prisma-airs-cli has an endpoint for each service, and `scm` one for each host. An old endpoint is copied only if the one of `scm` gives every service in its row the URL it had. A service whose endpoint is not set had its default. Otherwise the tenant is refused.
+
+| Endpoint | Old settings, and the path that `scm` adds |
+|---|---|
+| `token` | `mgmtTokenEndpoint`; `strataTokenEndpoint`, if set, must be the same |
+| `apps` | `mgmtEndpoint` and `mgmtDashboardEndpoint` (`/aisec`), `redTeamDataEndpoint` (`/ai-red-teaming/data-plane`), `redTeamMgmtEndpoint` (`/ai-red-teaming/mgmt-plane`), `redTeamNetworkBrokerEndpoint` (`/ai-red-teaming/data-plane/network-broker`), `modelSecDataEndpoint` (`/aims/data`), `modelSecMgmtEndpoint` (`/aims/mgmt`), `supplychainDataEndpoint` (`/aiag/data`), `supplychainMgmtEndpoint` (`/aiag/mgmt`), `gatewayDataEndpoint` (`/ai_gw/v2`), `gatewayAdminEndpoint` (`/ai_gw/admin/v2`), `iamEndpoint` (`/iam/v1`) |
+| `sase` | `workspaceServiceEndpoint` (`/airs/workspace/v1`), `strataEndpoint`, which prisma-airs-cli also uses for the browser and remote networks once it is set |
+| `strata` | `strataEndpoint` |
+| `dlp` | `dlpEndpoint` |
 
 ## 7. Requirements carried over
 

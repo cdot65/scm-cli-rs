@@ -80,6 +80,29 @@ impl Folder {
         })
     }
 
+    /// Opens a folder of another program, only to read it. Like `base`, it may be a link, but it must
+    /// belong to the user and nobody else may change it. `shown` stands for its path in errors.
+    pub(crate) fn open_other(path: &Path, shown: &Path) -> io::Result<Option<Self>> {
+        match Self::base(path) {
+            Ok(Self { handle, .. }) => {
+                check_writers(&handle, shown)?;
+                let path = shown.to_owned();
+                Ok(Some(Self { handle, path }))
+            }
+            Err(Errno::NOENT) => Ok(None),
+            Err(error) => Err(at(shown, error)),
+        }
+    }
+
+    /// Opens a folder inside one from [`open_other`](Self::open_other), by the same rule.
+    pub(crate) fn other_inner(&self, name: &str) -> io::Result<Option<Self>> {
+        let folder = self.enter(name)?;
+        if let Some(folder) = &folder {
+            check_writers(&folder.handle, &folder.path)?;
+        }
+        Ok(folder)
+    }
+
     pub(crate) fn create_inner(&self, name: &str) -> io::Result<Self> {
         match mkdirat(&self.handle, name, Mode::RWXU) {
             Ok(()) | Err(Errno::EXIST) => {}
@@ -90,6 +113,22 @@ impl Folder {
     }
 
     fn inner(&self, name: &str) -> io::Result<Option<Self>> {
+        let Some(folder) = self.enter(name)? else {
+            return Ok(None);
+        };
+        let metadata = folder.handle.metadata();
+        let metadata = metadata.map_err(|error| at(&folder.path, error))?;
+        if !is_private(metadata.uid(), metadata.mode(), geteuid().as_raw()) {
+            return Err(at(
+                &folder.path,
+                "must belong to you and be closed to others (mode 0700)",
+            ));
+        }
+        Ok(Some(folder))
+    }
+
+    /// Opens a folder in this one that is not a symbolic link. The caller checks whose it is.
+    fn enter(&self, name: &str) -> io::Result<Option<Self>> {
         let path = self.path.join(name);
         let opened = openat(
             &self.handle,
@@ -106,13 +145,6 @@ impl Folder {
             }
             Err(error) => return Err(at(&path, error)),
         };
-        let metadata = handle.metadata().map_err(|error| at(&path, error))?;
-        if !is_private(metadata.uid(), metadata.mode(), geteuid().as_raw()) {
-            return Err(at(
-                &path,
-                "must belong to you and be closed to others (mode 0700)",
-            ));
-        }
         Ok(Some(Self { handle, path }))
     }
 
@@ -230,6 +262,15 @@ fn check_file(file: &File) -> io::Result<()> {
         return Err(io::Error::other(
             "must belong to you and be closed to others (mode 0600)",
         ));
+    }
+    Ok(())
+}
+
+/// For a folder that is only read. Others may look into it, because its files are checked as well.
+fn check_writers(folder: &File, path: &Path) -> io::Result<()> {
+    let metadata = folder.metadata().map_err(|error| at(path, error))?;
+    if metadata.uid() != geteuid().as_raw() || metadata.mode() & 0o022 != 0 {
+        return Err(at(path, "must belong to you and not be writable by others"));
     }
     Ok(())
 }

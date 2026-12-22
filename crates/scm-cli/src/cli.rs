@@ -6,7 +6,7 @@ use crate::error::Error;
 use crate::flags::{self, DEBUG, OUTPUT, QUIET, TENANT};
 use crate::output::Format;
 use crate::shortcut::Program;
-use crate::tenant;
+use crate::{tenant, workflows};
 
 pub(crate) const VERSION: &str = "version";
 
@@ -45,7 +45,6 @@ const NOT_AVAILABLE_YET: &[Domain] = &[
     domain("subscription", "Subscriptions"),
     domain("incidents", "Incidents"),
     domain("doctor", "Check that this machine is set up to use scm"),
-    domain("workflows", "Tasks of several steps"),
 ];
 
 /// The whole `scm` command tree.
@@ -66,14 +65,19 @@ pub fn command() -> Command {
         )
         .args(flags::global())
         .subcommand(tenant::command())
-        .subcommands(NOT_AVAILABLE_YET.iter().map(placeholder))
+        .subcommands(
+            NOT_AVAILABLE_YET
+                .iter()
+                .map(|domain| placeholder(domain.name, domain.about).visible_aliases(domain.short)),
+        )
+        .subcommand(workflows::command())
 }
 
-/// Accepts anything after the name, so every command of the domain gets the same answer.
-fn placeholder(domain: &Domain) -> Command {
-    Command::new(domain.name)
-        .visible_aliases(domain.short)
-        .about(format!("{} (not available yet)", domain.about))
+/// A domain, or a command in one, that is still to come. It accepts any words after the name, so that
+/// they get the same answer.
+pub(crate) fn placeholder(name: &'static str, about: &str) -> Command {
+    Command::new(name)
+        .about(format!("{about} (not available yet)"))
         .allow_external_subcommands(true)
 }
 
@@ -91,12 +95,15 @@ pub fn is_available(command: &Command) -> bool {
 pub(crate) fn dispatch(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     match matches.subcommand() {
         Some(("tenant", matches)) => tenant::run(program, matches),
+        Some(("workflows", matches)) => workflows::run(program, matches),
         // Clap requires a command and reports its full name, never what was typed.
-        other => Err(Error::Usage(format!(
-            "`{}` is not available yet",
-            program.spell(other.map_or("", |(name, _)| name))
-        ))),
+        other => Err(not_available(program, other.map_or("", |(name, _)| name))),
     }
+}
+
+/// The answer of a placeholder. `command` is its words after `scm`.
+pub(crate) fn not_available(program: Program, command: &str) -> Error {
+    Error::Usage(format!("`{}` is not available yet", program.spell(command)))
 }
 
 /// The global flags, which may be written before or after the command.

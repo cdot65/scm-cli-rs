@@ -1,11 +1,12 @@
 ---
 name: scm-cli
-description: Current status, tenant commands and safety rules of scm, the Rust command line for Strata Cloud Manager built in the scm-cli-rs repository. Only scm tenant works, which saves the credentials of tenants on this machine. Use when the user asks to run or install scm-cli, register or switch tenants with it, or asks what it can do.
+description: Current status, tenant commands and safety rules of scm, the Rust command line for Strata Cloud Manager built in the scm-cli-rs repository. Only scm tenant works, which saves the credentials of tenants on this machine, and the workflow that copies them from prisma-airs-cli. Use when the user asks to run or install scm-cli, register, switch or copy tenants with it, or asks what it can do.
 ---
 
 # scm-cli
 
-**The CLI is under construction.** Today `scm tenant`, `--version` (or `-V`) and `--help` work.
+**The CLI is under construction.** Today `scm tenant`, `scm workflows migrate-to-scm-cli`,
+`--version` (or `-V`) and `--help` work.
 Everything else exits 2: a domain says it is not available yet, and a prisma-airs-cli wording gets
 the name of its new form. It cannot sign in, read or change anything in Strata Cloud Manager.
 
@@ -30,7 +31,18 @@ scm tenant remove <name> --force        # only after the user agreed
 - Never open a tenant file. It holds the secret as plain text. `get` shows the rest.
 - The first tenant is selected when it is added. After that, only `switch` changes the selection.
 - `--tenant <name>` uses another tenant for one command: `get` or `path` without a name.
-- Tenants from prisma-airs-cli cannot be copied yet. Register them again.
+
+### Copy them from prisma-airs-cli
+
+```sh
+scm workflows migrate-to-scm-cli --dry-run --output json   # show the user, then run it without --dry-run
+```
+
+- It only reads the old folder, `~/.config/airs-cli` or `--from <dir>`. Never open or change it yourself.
+- A name that is registered already is skipped. `--force` replaces it: only after the user agreed.
+- `not_copied` names settings that scm has no place for, such as scanner keys. Tell the user to keep
+  the old folder because of them.
+- If one tenant is refused, nothing is copied. The error says why and what to do.
 
 ## What to do
 

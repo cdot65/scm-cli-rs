@@ -6,6 +6,8 @@
 
 mod command;
 mod file;
+pub(crate) mod migrate;
+mod old;
 mod store;
 
 use std::collections::BTreeMap;
