@@ -3,6 +3,7 @@
 
 use std::error::Error;
 use std::fs;
+use std::net::{TcpListener, TcpStream};
 use std::os::unix::fs::{MetadataExt, symlink};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -263,11 +264,13 @@ fn the_state_folder_can_be_moved_to_an_absolute_path() {
 
 #[test]
 fn a_request_that_fails_is_in_the_trace() {
-    // Nobody listens on this port any more.
-    let closed = {
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        listener.local_addr().unwrap()
-    };
+    // Nothing listens on this port any more, but the open connection keeps it, so no listener of another
+    // test gets it. The port of `client` would not do: Linux may give that one to the program as its own.
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let closed = listener.local_addr().unwrap();
+    let client = TcpStream::connect(closed).unwrap();
+    let (held, _) = listener.accept().unwrap();
+    drop(listener);
     let sandbox = Sandbox::new().unwrap();
     let url = format!("http://{closed}");
 
@@ -278,6 +281,7 @@ fn a_request_that_fails_is_in_the_trace() {
         .stdin(CLIENT_SECRET)
         .run()
         .unwrap();
+    drop((client, held));
     let (_, events, text) = trace(&sandbox).unwrap();
 
     assert_eq!(run.code(), Some(1));
