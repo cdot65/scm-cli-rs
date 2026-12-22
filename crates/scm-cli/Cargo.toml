@@ -1,5 +1,6 @@
 [package]
 name = "scm-cli"
+default-run = "scm"
 description = "One command line for everything managed through Strata Cloud Manager"
 version.workspace = true
 edition.workspace = true
