@@ -334,11 +334,15 @@ impl<'a> Call<'a> {
         if self.dry_run() {
             // A command that would fail for want of a tenant should say so now.
             self.tenant()?;
-            if self.text("workspace").is_some() || self.spec.parent.is_some() {
+            let checks = self.api.checks_new();
+            if checks || self.text("workspace").is_some() || self.spec.parent.is_some() {
                 // The same for a workspace or a parent that is not there.
-                self.online(async |_| {
+                self.online(async |link| {
                     if needs_parent {
                         self.fit(Shape::Create, &mut body, &Value::Null)?;
+                    }
+                    if checks {
+                        self.api.check_new(link, body.clone()).await?;
                     }
                     Ok(())
                 })?;

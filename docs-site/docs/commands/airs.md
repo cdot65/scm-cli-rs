@@ -1650,18 +1650,21 @@ AI model security; its supply chain groups are no part of `supplychain`
 Usage: scm airs model-security [OPTIONS] <COMMAND>
 
 Commands:
-  groups               Security groups, each with the rules for models from one source
-  rule-instances       Rule instances, each with the settings of one rule in a security group
-  rules                Rules for models and for skills, which the vendor makes
-  artifacts            Skills that were scanned, each with the outcome for its latest version
-  artifact-overrides   Artifact overrides, each of which allows one version of a skill whatever its scans find
-  scans                Scans of models, which can be billed
-  scan-evaluations     What each rule said in a scan of a model
-  scan-violations      What a scan found in a model that breaks a rule
-  scan-files           Files and directories of a scanned model
-  models               Scanned models, each with the latest outcome of its latest version
-  model-versions       Versions of a scanned model, each with its latest outcome
-  model-version-files  Files of a model version, each with the result of its latest scan
+  groups                       Security groups, each with the rules for models from one source
+  rule-instances               Rule instances, each with the settings of one rule in a security group
+  rules                        Rules for models and for skills, which the vendor makes
+  supply-chain-groups          Supply chain groups, each with the rules for models from several sources and for skills
+  supply-chain-group-members   Members of a supply chain group, each with the rules for models from one source or for skills
+  supply-chain-rule-instances  Supply chain rule instances, each with the settings of one rule for a member of the group
+  artifacts                    Skills that were scanned, each with the outcome for its latest version
+  artifact-overrides           Artifact overrides, each of which allows one version of a skill whatever its scans find
+  scans                        Scans of models, which can be billed
+  scan-evaluations             What each rule said in a scan of a model
+  scan-violations              What a scan found in a model that breaks a rule
+  scan-files                   Files and directories of a scanned model
+  models                       Scanned models, each with the latest outcome of its latest version
+  model-versions               Versions of a scanned model, each with its latest outcome
+  model-version-files          Files of a model version, each with the result of its latest scan
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1942,6 +1945,358 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm airs model-security supply-chain-groups`
+
+```text
+Supply chain groups, each with the rules for models from several sources and for skills
+
+Usage: scm airs model-security supply-chain-groups [OPTIONS] <COMMAND>
+
+Commands:
+  list    List supply chain groups, each with the rules for models from several sources and for skills [alias: ls]
+  get     Show one supply chain group
+  create  Create one supply chain group
+  update  Change the given fields of one supply chain group
+  delete  Delete one supply chain group [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security supply-chain-groups list`
+
+```text
+List supply chain groups, each with the rules for models from several sources and for skills
+
+Usage: scm airs model-security supply-chain-groups list [OPTIONS]
+
+Options:
+      --source-type <SOURCE>  Show only groups with a member for models from this source; can be repeated [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
+      --name <NAME>           Show only items with exactly this name
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                 Print only data and errors, not status messages
+      --search <TEXT>         Show only items that partly match this text
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --limit <N>             Show at most this many items in total [default: 100]
+      --all                   Show every item, however many there are
+      --tenant <NAME>         Use this registered tenant for this command
+      --offset <N>            Skip this many items first
+  -h, --help                  Print help
+```
+
+## `scm airs model-security supply-chain-groups get`
+
+```text
+Show one supply chain group
+
+Usage: scm airs model-security supply-chain-groups get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security supply-chain-groups create`
+
+```text
+Create one supply chain group
+
+Usage: scm airs model-security supply-chain-groups create [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file has the `name`, a `description`, and at least one member: a list of them for models, as `model_security_groups`, each with its `source_type`, and at most one for skills, as `skill_security_groups`. A member can have the settings of its rules, as `rule_configurations`: the ID of each rule with its `state` (`DISABLED`, `ALLOWING` or `BLOCKING`) and its `field_values`. Any other rule gets its default state, which need not block.
+
+The service does not show these settings with the group, so there is no `export` and no `import`. `supply-chain-rule-instances` shows and changes them.
+```
+
+## `scm airs model-security supply-chain-groups update`
+
+```text
+Change the given fields of one supply chain group
+
+Usage: scm airs model-security supply-chain-groups update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>  What it is for
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+The members stay as they are: `supply-chain-group-members` changes them, and `supply-chain-rule-instances` the settings of their rules.
+```
+
+## `scm airs model-security supply-chain-groups delete`
+
+```text
+Delete one supply chain group
+
+Usage: scm airs model-security supply-chain-groups delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service only marks the supply chain group as deleted, which may take a while. `get` with its ID still shows it.
+```
+
+## `scm airs model-security supply-chain-group-members`
+
+```text
+Members of a supply chain group, each with the rules for models from one source or for skills
+
+Usage: scm airs model-security supply-chain-group-members [OPTIONS] <COMMAND>
+
+Commands:
+  list    List members of a supply chain group, each with the rules for models from one source or for skills [alias: ls]
+  create  Create one supply chain group member
+  delete  Delete one supply chain group member [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security supply-chain-group-members list`
+
+```text
+List members of a supply chain group, each with the rules for models from one source or for skills
+
+Usage: scm airs model-security supply-chain-group-members list [OPTIONS] --supply-chain-group <NAME_OR_ID>
+
+Options:
+      --supply-chain-group <NAME_OR_ID>
+          Name or ID of the supply chain group
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>
+          Show only items that partly match this text
+      --limit <N>
+          Show at most this many items in total [default: 100]
+      --quiet
+          Print only data and errors, not status messages
+      --all
+          Show every item, however many there are
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>
+          Use this registered tenant for this command
+  -h, --help
+          Print help
+```
+
+## `scm airs model-security supply-chain-group-members create`
+
+```text
+Create one supply chain group member
+
+Usage: scm airs model-security supply-chain-group-members create [OPTIONS] --supply-chain-group <NAME_OR_ID>
+
+Options:
+      --supply-chain-group <NAME_OR_ID>
+          Name or ID of the supply chain group
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run
+          Show what would change without changing anything
+      --quiet
+          Print only data and errors, not status messages
+      --artifact-type <VALUE>
+          What it is for [possible values: MODEL, SKILL]
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --source-type <VALUE>
+          Where the models come from; required for models, and not for skills [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
+      --tenant <NAME>
+          Use this registered tenant for this command
+  -h, --help
+          Print help
+
+A group can have only one member for skills. A file can also have the settings of its rules, as `rule_configurations`: the ID of each rule with its `state` (`DISABLED`, `ALLOWING` or `BLOCKING`) and its `field_values`. Any other rule gets its default state, which need not block. `supply-chain-rule-instances` shows and changes these settings later.
+```
+
+## `scm airs model-security supply-chain-group-members delete`
+
+```text
+Delete one supply chain group member
+
+Usage: scm airs model-security supply-chain-group-members delete [OPTIONS] --supply-chain-group <NAME_OR_ID> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --supply-chain-group <NAME_OR_ID>
+          Name or ID of the supply chain group
+      --force
+          Do not ask for confirmation
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run
+          Show what would change without changing anything
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>
+          Use this registered tenant for this command
+  -h, --help
+          Print help
+```
+
+## `scm airs model-security supply-chain-rule-instances`
+
+```text
+Supply chain rule instances, each with the settings of one rule for a member of the group
+
+Usage: scm airs model-security supply-chain-rule-instances [OPTIONS] <COMMAND>
+
+Commands:
+  list    List supply chain rule instances, each with the settings of one rule for a member of the group [alias: ls]
+  get     Show one supply chain rule instance
+  update  Change the given fields of one supply chain rule instance
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security supply-chain-rule-instances list`
+
+```text
+List supply chain rule instances, each with the settings of one rule for a member of the group
+
+Usage: scm airs model-security supply-chain-rule-instances list [OPTIONS] --supply-chain-group <NAME_OR_ID>
+
+Options:
+      --supply-chain-group <NAME_OR_ID>
+          Name or ID of the supply chain group
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --rule-id <RULE_ID>
+          Show only what the members have for the vendor's rule with this ID
+      --artifact-type <TYPE>
+          Show only rules for models or only those for skills [possible values: MODEL, SKILL]
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --state <STATE>
+          Show only rules in this state [possible values: DISABLED, ALLOWING, BLOCKING]
+      --custom <BOOLEAN>
+          Show only custom rules, or with `false` only those of the vendor [possible values: true, false]
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --search <TEXT>
+          Show only items that partly match this text
+      --limit <N>
+          Show at most this many items in total [default: 100]
+      --all
+          Show every item, however many there are
+      --offset <N>
+          Skip this many items first
+  -h, --help
+          Print help
+```
+
+## `scm airs model-security supply-chain-rule-instances get`
+
+```text
+Show one supply chain rule instance
+
+Usage: scm airs model-security supply-chain-rule-instances get [OPTIONS] --supply-chain-group <NAME_OR_ID> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --supply-chain-group <NAME_OR_ID>
+          Name or ID of the supply chain group
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>
+          Use this registered tenant for this command
+  -h, --help
+          Print help
+```
+
+## `scm airs model-security supply-chain-rule-instances update`
+
+```text
+Change the given fields of one supply chain rule instance
+
+Usage: scm airs model-security supply-chain-rule-instances update [OPTIONS] --supply-chain-group <NAME_OR_ID> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --supply-chain-group <NAME_OR_ID>
+          Name or ID of the supply chain group
+      --dry-run
+          Show what would change without changing anything
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet
+          Print only data and errors, not status messages
+      --state <VALUE>
+          What happens if a model or a skill fails the rule [possible values: DISABLED, ALLOWING, BLOCKING]
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+      --tenant <NAME>
+          Use this registered tenant for this command
+  -h, --help
+          Print help
+
+A file can have the `state` and the `field_values`, which are lists of texts with names such as `deny_orgs`. A list that the file does not name stays as it is, and `[]` empties one. `rules get` shows which lists a rule of the vendor takes.
 ```
 
 ## `scm airs model-security artifacts`

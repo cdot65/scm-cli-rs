@@ -8,7 +8,7 @@ use scm_sdk::airs::model_security::models::{
 use scm_sdk::airs::model_security::{ModelSecurityGroupListOptions, ModelSecurityGroupsClient};
 use serde_json::Value;
 
-use super::settings::{self, rule_id};
+use super::settings::{self, RULES, rule_id};
 use super::{HOST, PAGE, SOURCES, connect, known};
 use crate::airs::{goes_on, refuse_wrong};
 use crate::connection::without_response_defaults;
@@ -18,7 +18,6 @@ use crate::resource::{Field, IdForm, Identity, Names, Resource};
 /// What the service takes of a new group. A change has only [`CHANGED`].
 const TAKEN: [&str; 4] = ["name", "description", "source_type", RULES];
 const CHANGED: [&str; 2] = ["name", "description"];
-const RULES: &str = "rule_configurations";
 
 /// What the SDK checks a new group and a change with before it sends one.
 const CREATE_SCHEMA: &str = "ModelSecurityGroupCreateRequestSchema";
@@ -129,16 +128,6 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
             }
         }
     }
-    let rules = body[RULES].as_object();
-    if !rules.is_none_or(|rules| {
-        rules
-            .iter()
-            .all(|(id, rule)| IdForm::Uuid.fits(id) && settings::is_known(rule))
-    }) {
-        return Err(Error::Operational(format!(
-            "`{RULES}` must have the ID of each rule, with nothing but its {}",
-            settings::known()
-        )));
-    }
+    settings::refuse_unknown_rules(body)?;
     refuse_wrong(schema, "security group", body)
 }

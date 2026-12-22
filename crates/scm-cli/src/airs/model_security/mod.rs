@@ -13,6 +13,9 @@ mod scan_files;
 mod scan_violations;
 mod scans;
 mod settings;
+mod supply_chain_group_members;
+mod supply_chain_groups;
+mod supply_chain_rule_instances;
 
 use scm_sdk::airs::model_security::ModelSecurityClient;
 use scm_sdk::data::{FiniteNumber, Patch};
@@ -48,6 +51,9 @@ pub(super) fn area() -> Area {
     .resource(groups::groups())
     .resource(rule_instances::rule_instances())
     .resource(rules::rules())
+    .resource(supply_chain_groups::groups())
+    .resource(supply_chain_group_members::members())
+    .resource(supply_chain_rule_instances::rule_instances())
     .resource(artifacts::artifacts())
     .resource(artifact_overrides::artifact_overrides())
     .resource(scans::scans())

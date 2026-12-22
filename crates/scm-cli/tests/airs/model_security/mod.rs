@@ -9,6 +9,9 @@ mod rule_instances;
 mod rules;
 mod scan_parts;
 mod scans;
+mod supply_chain_group_members;
+mod supply_chain_groups;
+mod supply_chain_rule_instances;
 
 use scm_cli_test_harness::{Expect, Run};
 use serde_json::{Value, json};
@@ -61,7 +64,7 @@ fn listed(name: &str, items: &[Value], total: impl Into<Value>) -> Value {
 #[test]
 fn what_is_still_to_come_is_an_unknown_command() {
     let world = world(0);
-    for words in ["artifact-scans list", "supply-chain-groups list"] {
+    for words in ["artifact-scans list", "custom-rules list"] {
         let error = failure(&run(&world, words), 2);
         assert!(error.contains("unknown command"), "{error}");
     }

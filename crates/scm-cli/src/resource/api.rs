@@ -194,6 +194,12 @@ impl From<scm_sdk::Error> for Failure {
     }
 }
 
+impl From<Error> for Failure {
+    fn from(error: Error) -> Self {
+        Self::Own(error)
+    }
+}
+
 impl From<Failure> for Error {
     fn from(failure: Failure) -> Self {
         match failure {
@@ -255,6 +261,9 @@ pub(super) trait Api {
     fn list(&self, link: &Link, query: Query, position: Position) -> Answer<Page>;
     fn get(&self, link: &Link, id: &str) -> Answer<Value>;
     fn create(&self, link: &Link, body: Value) -> Answer<Value>;
+    fn checks_new(&self) -> bool;
+    /// Fails if `create` would refuse `body` after a look at the service.
+    fn check_new(&self, link: &Link, body: Value) -> Answer<Value>;
     fn update(&self, link: &Link, found: &Found, changes: Value) -> Answer<Value>;
     fn replace(&self, link: &Link, found: &Found, body: Value) -> Answer<Value>;
     fn delete(&self, link: &Link, found: &Found) -> Answer<Value>;
@@ -336,6 +345,8 @@ pub(super) struct Calls<C, K: Key> {
     pub(super) list: Option<(Paging, ListCall<C>)>,
     pub(super) get: Option<ItemCall<C, K>>,
     pub(super) create: Option<WriteCall<C, ()>>,
+    /// Looks whether a new item can be created. A dry run asks it, and `create` itself does the same.
+    pub(super) check_new: Option<ItemCall<C, Value>>,
     pub(super) update: Option<WriteCall<C, K::Found>>,
     pub(super) replace: Option<WriteCall<C, K::Found>>,
     pub(super) delete: Option<ItemCall<C, K::Found>>,
@@ -355,6 +366,7 @@ impl<C, K: Key> Calls<C, K> {
             list: None,
             get: None,
             create: None,
+            check_new: None,
             update: None,
             replace: None,
             delete: None,
@@ -422,6 +434,16 @@ impl<C, K: Key> Api for Calls<C, K> {
     fn create(&self, link: &Link, body: Value) -> Answer<Value> {
         self.make(link, self.create.as_ref(), |call, client| {
             call(client, (), body)
+        })
+    }
+
+    fn checks_new(&self) -> bool {
+        self.check_new.is_some()
+    }
+
+    fn check_new(&self, link: &Link, body: Value) -> Answer<Value> {
+        self.make(link, self.check_new.as_ref(), |call, client| {
+            call(client, body)
         })
     }
 
@@ -495,26 +517,31 @@ fn to_values<T: Serialize>(items: Vec<T>) -> Result<Vec<Value>, Failure> {
     items.into_iter().map(to_value).collect()
 }
 
-pub(super) fn item_call<C: 'static, K: 'static, T: Serialize>(
-    call: impl AsyncFn(C, K) -> SdkResult<T> + 'static,
+pub(super) fn item_call<C: 'static, K: 'static, T: Serialize, E: Into<Failure> + 'static>(
+    call: impl AsyncFn(C, K) -> Result<T, E> + 'static,
 ) -> ItemCall<C, K> {
     let call = Rc::new(call);
     Box::new(move |client, key| {
         let call = Rc::clone(&call);
-        Box::pin(async move { to_value(call(client, key).await?) })
+        Box::pin(async move { to_value(call(client, key).await.map_err(Into::into)?) })
     })
 }
 
-pub(super) fn write_call<C: 'static, K: 'static, B: DeserializeOwned, T: Serialize>(
-    call: impl AsyncFn(C, K, B) -> SdkResult<T> + 'static,
-) -> WriteCall<C, K> {
+pub(super) fn write_call<C: 'static, K: 'static, B, T, E>(
+    call: impl AsyncFn(C, K, B) -> Result<T, E> + 'static,
+) -> WriteCall<C, K>
+where
+    B: DeserializeOwned,
+    T: Serialize,
+    E: Into<Failure> + 'static,
+{
     let call = Rc::new(call);
     Box::new(move |client, key, body| {
         let call = Rc::clone(&call);
         Box::pin(async move {
             // The error of the parser may quote a value.
             let body = serde_json::from_value(body).map_err(|_| Failure::Body)?;
-            to_value(call(client, key, body).await?)
+            to_value(call(client, key, body).await.map_err(Into::into)?)
         })
     })
 }

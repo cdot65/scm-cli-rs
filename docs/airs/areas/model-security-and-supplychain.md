@@ -235,7 +235,7 @@ Each includes its registry entries, `old_wordings` rows, docs page, skill text a
 5. **Done in #86: `scans`, `scan-evaluations`, `scan-violations`, `scan-files`.** Capped totals, no invented zeros, URI redaction. Needs 1.
 6. **Scan labels.** Three actions and two lists. Needs 5.
 7. **Done in #88: `models`, `model-versions`, `model-version-files`.** Needs 1.
-8. **`supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`.** Needs 1 and 2.
+8. **Done in #89: `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`.** Needs 1 and 2.
 9. **Done in #90: `artifacts` and `artifact-overrides`.** Needs 1.
 10. **`artifact-scans`** with evaluations, violations, `lookup` and `upload-url`. Needs 1 and 2.
 11. **`pypi-auth`.** Needs 2.
@@ -255,6 +255,8 @@ Before a release, check against a real tenant, with the user's agreement: what P
 - Whether the service ever leaves out `editable_fields`, `constant_values` or `default_values` of a rule. The SDK shows them as empty then, also with `without_response_defaults`.
 - What a member-group `UPDATE` operation does.
 - Whether any supply-chain call of Model Security behaves live as specified.
+- Of a supply chain group: whether it can have two members for the same source and which one counts, whether the service refuses to delete the last member, whether it ever leaves out an empty list of members, and whether a change of one member counts in the version of the others (#89).
+- Whether the PATCH of supply chain rule instances keeps `field_values` that are left out (#89 sends them whole).
 - Of an artifact override: whether it counts in every supply chain group, whether the name has to match beside the fingerprint, what `original_scan_uuid` does, and whether a second one for the same version is refused, or answered with the first (#90). The spec says nothing on these.
 - Whether AgentGuard sends other null fields that the SDK requires.
 - What `total_items` is when `count_capped` is true. The SDK's documents say that it is incomplete, the vendor's nothing.

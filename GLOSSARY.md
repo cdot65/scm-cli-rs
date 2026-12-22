@@ -95,8 +95,16 @@ The settings of the model security rules for models from one source, such as a s
 _Avoid_: Model group, rule set
 
 **Rule instance**:
-What one security group has for one model security rule or custom rule: whether the rule is switched on, whether it blocks, and its values. The service makes it with the group.
+What one security group, or one member of a supply chain group, has for one model security rule or custom rule: whether the rule is switched on, whether it blocks, and its values. The service makes it with the group or the member. That of a member is called a supply chain rule instance.
 _Avoid_: Rule configuration (which is what `create` takes for a new group), rule setting
+
+**Supply chain group**:
+The settings of the model security rules for models from several sources and for skills. It belongs to AI Model Security and has nothing to do with `airs supplychain`.
+_Avoid_: Supply chain security group, SCSG
+
+**Supply chain group member**:
+The part of a supply chain group that is for the models from one source, or for skills. It has rule instances of its own.
+_Avoid_: Artifact security group, child
 
 **Model scan**:
 A check of one model by AI Model Security, with the rules of a security group. Its outcome is `ALLOWED`, `BLOCKED` or `ERROR`, and `PENDING` until it has one.

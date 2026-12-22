@@ -61,6 +61,7 @@ fn domains() -> [Area; 5] {
             .resource(findings())
             .resource(lines())
             .resource(passes())
+            .resource(crews())
             .resource(badges())
             .resource(visits())
             .resource(tours())
@@ -678,6 +679,71 @@ fn lines() -> Resource<(Client, String)> {
             .await
     })
     .without_get()
+}
+
+/// Has rules of its own for each change, which its calls look after.
+fn crews() -> Resource<Client> {
+    Resource::new(
+        Names {
+            name: "crews",
+            one: "crew",
+            about: "Crews",
+        },
+        Identity::id(IdForm::Any, "/id").named("/name"),
+        Service::Apps,
+        Ok::<Client, _>,
+    )
+    .list(async |client, _| all_crews(&client).await)
+    .create_checked(async |client, body: Value| {
+        room_for_a_crew(&client).await?;
+        let request = with_body(Method::POST, "/crews", &body)?;
+        same_name(&body, client.send_json::<JsonValue>(request, None).await?)
+    })
+    .check_new(async |client, _| room_for_a_crew(&client).await)
+    .update_checked(async |client, found, body: Value| {
+        let request = with_body(Method::PUT, "/crews", &body)?.segment(&found.id)?;
+        same_name(&body, client.send_json::<JsonValue>(request, None).await?)
+    })
+    .without_export()
+    .delete_checked(async |client, found| {
+        not_the_last_crew(&client).await?;
+        let request = RawRequest::new(Method::DELETE, "/crews").segment(&found.id)?;
+        Ok(client.send_empty(request, None).await?)
+    })
+    .delete_warning_checked(async |client, _| not_the_last_crew(&client).await.map(|()| None))
+}
+
+async fn all_crews(client: &Client) -> Result<Vec<Value>> {
+    let request = RawRequest::read("/crews");
+    client.send_json(request, None).await
+}
+
+async fn room_for_a_crew(client: &Client) -> std::result::Result<(), Error> {
+    match all_crews(client).await?.len() {
+        0 | 1 => Ok(()),
+        count => Err(Error::Operational(format!(
+            "nothing changed: there are {count} crews"
+        ))),
+    }
+}
+
+async fn not_the_last_crew(client: &Client) -> std::result::Result<(), Error> {
+    match all_crews(client).await?.len() {
+        1 => Err(Error::Operational(
+            "nothing changed: it is the last crew".into(),
+        )),
+        _ => Ok(()),
+    }
+}
+
+fn same_name(sent: &Value, answer: JsonValue) -> std::result::Result<Value, Error> {
+    let answer = Value::from(answer);
+    if answer["name"] == sent["name"] {
+        return Ok(answer);
+    }
+    Err(Error::Operational(
+        "the service answered with another name".into(),
+    ))
 }
 
 /// Wants to be told who makes each change, and is deleted by its name.

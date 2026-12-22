@@ -116,6 +116,8 @@ struct Spec {
     create_note: Option<&'static str>,
     /// What the help of `update` says at its end.
     update_note: Option<&'static str>,
+    /// `create` takes nothing but a file.
+    create_needs_file: bool,
     /// `update` can take its changes from a file.
     update_from_file: bool,
     /// What the help of `delete` says at its end.
@@ -439,6 +441,33 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// The same as [`create`](Self::create) for a call that says itself what is wrong, because it looks at more
+    /// than the answer, such as whether other items are still what they were. If something may have changed,
+    /// that is `Error::may_have_acted`.
+    #[must_use]
+    pub fn create_checked<B: DeserializeOwned, T: Serialize + DeserializeOwned>(
+        mut self,
+        call: impl AsyncFn(C, B) -> Result<T, Error> + 'static,
+    ) -> Self {
+        let call = api::write_call(async move |client, (), body| call(client, body).await);
+        self.calls.learn::<B>(Shape::Create);
+        self.calls.learn::<T>(Shape::Answer);
+        self.calls.create = Some(call);
+        self
+    }
+
+    /// Refuses a new item that only a look at the service shows to be impossible, such as a second one where
+    /// there is room for one. A dry run asks it, with the body of the request. The call of
+    /// [`create_checked`](Self::create_checked) has to look itself, right before it sends anything.
+    #[must_use]
+    pub fn check_new(
+        mut self,
+        call: impl AsyncFn(C, Value) -> Result<(), Error> + 'static,
+    ) -> Self {
+        self.calls.check_new = Some(api::item_call(call));
+        self
+    }
+
     /// What the user should know before creating an item, such as that nothing can delete it. The help of
     /// `create` ends with it.
     #[must_use]
@@ -476,6 +505,28 @@ impl<C: 'static> Resource<C> {
         call: impl AsyncFn(C, Found) -> SdkResult<T> + 'static,
     ) -> Self {
         self.calls.delete = Some(api::item_call(call));
+        self
+    }
+
+    /// The same as [`delete`](Self::delete) for a call that says itself what is wrong, as in
+    /// [`create_checked`](Self::create_checked). It can refuse to delete an item, also with `--force`.
+    #[must_use]
+    pub fn delete_checked<T: Serialize>(
+        mut self,
+        call: impl AsyncFn(C, Found) -> Result<T, Error> + 'static,
+    ) -> Self {
+        self.calls.delete = Some(api::item_call(call));
+        self
+    }
+
+    /// The same as [`delete_warning`](Self::delete_warning), and an error refuses the deletion before the
+    /// question and in a dry run. The call of [`delete_checked`](Self::delete_checked) has to refuse it too.
+    #[must_use]
+    pub fn delete_warning_checked(
+        mut self,
+        call: impl AsyncFn(C, Found) -> Result<Option<String>, Error> + 'static,
+    ) -> Self {
+        self.calls.delete_warning = Some(api::item_call(call));
         self
     }
 
@@ -669,6 +720,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 version: None,
                 create_note: None,
                 update_note: None,
+                create_needs_file: false,
                 update_from_file: false,
                 delete_help: None,
                 change_note: None,
@@ -890,6 +942,26 @@ impl<C: 'static, K: Key> Resource<C, K> {
     ) -> Self {
         self.calls.learn::<B>(Shape::Update);
         self.calls.update = Some(api::write_call(call));
+        self
+    }
+
+    /// The same as [`update`](Self::update) for a call that says itself what is wrong, as in
+    /// [`create_checked`](Resource::create_checked).
+    #[must_use]
+    pub fn update_checked<B: DeserializeOwned, T: Serialize>(
+        mut self,
+        call: impl AsyncFn(C, K::Found, B) -> Result<T, Error> + 'static,
+    ) -> Self {
+        self.calls.learn::<B>(Shape::Update);
+        self.calls.update = Some(api::write_call(call));
+        self
+    }
+
+    /// `create` takes nothing but `--file`, because what the flags give would never be enough. One field that is
+    /// always needed and only in a file says the same by itself: this is for several of which one is needed.
+    #[must_use]
+    pub fn create_needs_file(mut self) -> Self {
+        self.spec.create_needs_file = true;
         self
     }
 

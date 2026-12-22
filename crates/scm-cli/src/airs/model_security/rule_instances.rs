@@ -6,18 +6,13 @@ use scm_sdk::airs::model_security::models::ModelSecurityRuleInstanceUpdateReques
 use scm_sdk::airs::model_security::{
     ModelSecurityGroupsClient, ModelSecurityRuleInstanceListOptions,
 };
-use serde_json::{Value, json};
 
 use super::groups::groups;
 use super::settings::{self, STATES, rule_id};
 use super::{HOST, PAGE, connect, known};
 use crate::airs::goes_on;
 use crate::connection::without_response_defaults;
-use crate::error::Error;
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
-
-/// What a change takes. It is sent whole.
-const CHANGED: [&str; 2] = ["state", "field_values"];
 
 /// The client, and the ID of the group.
 type InGroup = (ModelSecurityGroupsClient, String);
@@ -78,7 +73,7 @@ pub(super) fn rule_instances() -> Resource<InGroup> {
             .value_parser(["true", "false"])
             .help("Show only custom rules, or with `false` only those of the vendor"),
     ])
-    .prepare(prepare)
+    .prepare(settings::complete)
     .list_by_offset(PAGE, async |(client, group), query, offset| {
         let mut page = ModelSecurityRuleInstanceListOptions::default();
         (page.skip, page.limit) = (Some(offset), Some(query.size));
@@ -103,34 +98,4 @@ pub(super) fn rule_instances() -> Resource<InGroup> {
                 .await
         },
     )
-}
-
-/// Completes a change with what the instance has, because nobody says whether the service keeps what is left
-/// out. If that is not known, or is something that the service may refuse or drop, nothing is sent.
-fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
-    settings::refuse_others(body, &CHANGED, "rule instance")?;
-    if let (Some(fields), Some(current)) = (body.as_object_mut(), current) {
-        for field in CHANGED {
-            let now = current.get(field).filter(|now| !now.is_null());
-            let now = now.ok_or_else(|| {
-                Error::Operational(format!(
-                    "the service did not say what `{field}` of the rule instance is, and a change could lose it"
-                ))
-            })?;
-            if !settings::is_known(&json!({field: now})) {
-                return Err(Error::Operational(format!(
-                    "the service has something in `{field}` of the rule instance that scm does not know, and a \
-                     change could lose it"
-                )));
-            }
-            fields.entry(field).or_insert_with(|| now.clone());
-        }
-    }
-    if body["state"].is_null() || !settings::is_known(body) {
-        return Err(Error::Operational(format!(
-            "with this change, the rule instance would have something else than a {}",
-            settings::known()
-        )));
-    }
-    Ok(())
 }

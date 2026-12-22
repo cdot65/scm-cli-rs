@@ -1,13 +1,13 @@
 ---
 title: AI model security
-description: How to scan models with Prisma AIRS AI model security, see which models were scanned, manage its security groups and their rules, list the rules for models and skills, and let a skill pass that was found bad.
+description: How to scan models with Prisma AIRS AI model security, see which models were scanned, manage its security groups and supply chain groups with their rules, list the rules for models and skills, and let a skill pass that was found bad.
 ---
 
 # AI model security
 
 `scm airs model-security` is for the part of Prisma AIRS that checks AI models and skills of agents before you use them. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security groups, their rule instances, rules, scans, models, artifacts and artifact overrides work yet. Labels and the rest are planned: until then, any other command of `scm airs model-security` is unknown.
+Only security groups, supply chain groups, the rule instances of both, rules, scans, models, artifacts and artifact overrides work yet. Labels and the rest are planned: until then, any other command of `scm airs model-security` is unknown.
 
 :::note[Not tried with a real tenant yet]
 
@@ -15,7 +15,7 @@ These commands use the `apps` endpoint of the tenant. The published API names an
 
 :::
 
-AI model security has supply chain groups of its own, which are still to come. They have nothing to do with `scm airs supplychain`, which is another product with scans of its own. Both products deal with skills, but what you see here are only the scans of AI model security.
+AI model security has [supply chain groups](#supply-chain-groups) of its own. They have nothing to do with `scm airs supplychain`, which is another product with scans of its own. Both products deal with skills, but what you see here are only the scans of AI model security.
 
 ## Rules
 
@@ -116,6 +116,70 @@ scm airs model-security rule-instances update <id> --group lighthouse --file val
 ### Delete a group
 
 `delete` asks first, and then requests the deletion. The group leaves the list, but `get` with its ID can still show it, and says so once the service has marked it as deleted. A group with that mark cannot be changed or deleted again, and neither can its rule instances be changed.
+
+## Supply chain groups
+
+A supply chain group has the rules for models from several sources, and for skills. It has a member for each: any number for models, each from one source, and at most one for skills.
+
+```sh
+scm airs model-security supply-chain-groups list
+scm airs model-security supply-chain-groups list --source-type S3 --source-type GCS
+scm airs model-security supply-chain-groups get <name>
+scm airs model-security supply-chain-groups update breakwater --description "All that comes in"
+scm airs model-security supply-chain-groups delete breakwater
+```
+
+The list has only the number of members. `get` shows them. `delete` also deletes the members, and says how many there are.
+
+A new group needs a file with at least one member:
+
+```yaml
+name: breakwater
+description: All that comes in
+model_security_groups:
+  - source_type: GCS
+skill_security_groups:
+  - rule_configurations:
+      7c0d0000-0000-4000-8000-000000000003:
+        state: BLOCKING
+```
+
+```sh
+scm airs model-security supply-chain-groups create --file breakwater.yaml --dry-run
+scm airs model-security supply-chain-groups create --file breakwater.yaml
+```
+
+`rule_configurations` is the same as in a [security group](#set-the-rules-of-a-group). A rule that is not in it gets its default state, and that need not block anything. The service does not show these settings with the group, so look at them with `supply-chain-rule-instances list`. That is also why there is no `export` and no `import`.
+
+### Change the members
+
+```sh
+scm airs model-security supply-chain-group-members list --supply-chain-group breakwater
+scm airs model-security supply-chain-group-members create --supply-chain-group breakwater \
+  --artifact-type MODEL --source-type AZURE --dry-run
+scm airs model-security supply-chain-group-members create --supply-chain-group breakwater --file member.yaml
+scm airs model-security supply-chain-group-members delete <id> --supply-chain-group breakwater --dry-run
+```
+
+- A member for skills is `--artifact-type SKILL`, without a source.
+- The file has `artifact_type`, `source_type` for models, and `rule_configurations` if you want other settings than the default ones.
+- Without its member for skills, a group has no rules for skills. The dry run and the question of `delete` say so.
+- The last member cannot be deleted. Delete the group instead.
+- A member has no name, so `delete` takes its ID.
+
+The service changes members through the group. `scm` compares its answer with what was there before. If another member is gone or has another number of rules switched on, or the change is not in the answer, the command fails and says that the service may have acted. Look at the group with `get` then, before you try again. Somebody else may have changed it at the same moment.
+
+### Change the rules of a member
+
+```sh
+scm airs model-security supply-chain-rule-instances list --supply-chain-group breakwater --artifact-type SKILL
+scm airs model-security supply-chain-rule-instances list --supply-chain-group breakwater --state DISABLED
+scm airs model-security supply-chain-rule-instances get <id> --supply-chain-group breakwater
+scm airs model-security supply-chain-rule-instances update <id> --supply-chain-group breakwater \
+  --state BLOCKING --dry-run
+```
+
+This works as for a [security group](#change-the-rules-of-a-group), also with `--file` for the values, with one difference: `scm` always sends all values, but the state only if it changes. The list has the instances of all members, each with the ID of its member.
 
 ## Scan a model
 

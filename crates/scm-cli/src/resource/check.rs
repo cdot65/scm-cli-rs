@@ -294,6 +294,15 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         !spec.update_from_file || (offers.update && !offers.replace),
         "only an `update` call without a `replace` call can take its changes from a file".into(),
     );
+    check(
+        !api.checks_new()
+            || (offers.create && (spec.no_export || !command::can_import(spec, offers))),
+        "`check_new` needs a `create` without `import`, whose dry run would not ask it".into(),
+    );
+    check(
+        !spec.create_needs_file || offers.create,
+        "there is no `create` that could need a file".into(),
+    );
     for (name, _) in &spec.plans {
         let mut actions = spec.actions.iter();
         let is_create = *name == "create" && offers.create && !command::can_import(spec, offers);
@@ -782,6 +791,20 @@ mod tests {
         assert!(plan(resource()).contains("a plan for `create`"));
         let with_import = new().replace(async |_, _, body: Value| Ok(body));
         assert!(plan(with_import).contains("a plan for `create`"));
+    }
+
+    /// The dry run of an `import` would not ask it.
+    #[test]
+    fn a_look_before_create_needs_a_create_without_import() {
+        let checked = |resource: Resource<Client>| found(&resource.check_new(async |_, _| Ok(())));
+        let new = || resource().create(async |_, body: Value| Ok(body));
+        assert_eq!(checked(new()), "");
+        assert!(checked(resource()).contains("`check_new` needs"));
+        let with_import = || new().replace(async |_, _, body: Value| Ok(body));
+        assert!(checked(with_import()).contains("`check_new` needs"));
+        assert_eq!(checked(with_import().without_export()), "");
+        let problems = found(&resource().create_needs_file());
+        assert!(problems.contains("no `create`"), "{problems}");
     }
 
     #[test]

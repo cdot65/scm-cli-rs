@@ -145,6 +145,38 @@ const MOVED: &[Moved] = &[
         old: &["model-security", "scans", "files"],
         new: &["airs model-security scan-files list"],
     },
+    // The group, which was an argument, is now given with `--supply-chain-group`.
+    Moved {
+        old: &["model-security", "supply-chain-groups", "rule-instances"],
+        new: &["airs model-security supply-chain-rule-instances"],
+    },
+    Moved {
+        old: &[
+            "model-security",
+            "supply-chain-groups",
+            "rule-instances",
+            "list",
+        ],
+        new: &["airs model-security supply-chain-rule-instances list"],
+    },
+    Moved {
+        old: &[
+            "model-security",
+            "supply-chain-groups",
+            "rule-instances",
+            "get",
+        ],
+        new: &["airs model-security supply-chain-rule-instances get"],
+    },
+    Moved {
+        old: &[
+            "model-security",
+            "supply-chain-groups",
+            "rule-instances",
+            "update",
+        ],
+        new: &["airs model-security supply-chain-rule-instances update"],
+    },
     Moved {
         old: &["model-security", "models", "versions"],
         new: &["airs model-security model-versions list"],
@@ -280,6 +312,17 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         old: &["model-security", "rule-instances", "update"],
         flag: "--config",
         new: "airs model-security rule-instances update --file",
+    },
+    MovedFlag {
+        old: &["model-security", "supply-chain-groups", "create"],
+        flag: "--config",
+        new: "airs model-security supply-chain-groups create --file",
+    },
+    // Its file could have the name and the description too, which have flags.
+    MovedFlag {
+        old: &["model-security", "supply-chain-groups", "update"],
+        flag: "--config",
+        new: "airs model-security supply-chain-group-members",
     },
     MovedFlag {
         old: &["model-security", "artifact-overrides", "list"],
