@@ -28,8 +28,8 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 
 ## Making a change
 
-1. Write a failing test, then the code. Test what a user sees by running the built binary, as `crates/scm-cli/tests/version.rs` does.
-2. Update the docs in the same change: DESIGN, the site in `docs-site/` and the skill in `skills/scm-cli/`. Never describe a planned command as working. After changing a command, a flag or help text, run `cargo run --package scm-cli-reference` and commit the pages it writes; never edit `docs-site/docs/commands/` by hand. `cargo test` fails while they are out of date.
+1. Write a failing test, then the code. Test what a user sees by running the built binary through the test harness, as `crates/scm-cli/tests/version.rs` does.
+2. Update the docs in the same change: DESIGN, the site in `docs-site/` and the skill in `skills/scm-cli/`. Never describe a planned command as working. After changing a command, a flag or help text, run `cargo run --package scm-cli-reference` and commit the pages it writes; never edit `docs-site/docs/commands/` by hand. The tests fail while they are out of date.
 3. Run the required checks.
 
 `scm-sdk` is pinned to an exact version in the root `Cargo.toml`, with default features off. Turn on an SDK feature only in the change that first calls it. Commit `Cargo.lock`.
@@ -60,6 +60,17 @@ A new common flag goes in `flags.rs` and in `common_flags()` in `checker.rs`. A 
 
 In test code, Clippy allows `unwrap()` and `expect()` only inside `#[test]` functions and `#[cfg(test)]` modules. Helper functions in `tests/` return a `Result` instead.
 
+## The test harness
+
+Start `scm`, or the probe, in a test only through `crates/scm-cli-test-harness`. It gives the child an empty home and a cleared environment, answers its requests from a server on `127.0.0.1`, and ends the child if it tries to leave this machine. The crate documentation says what the network guard covers and what it does not.
+
+- `Sandbox` is the child's home, `Runner` starts the binary (also through a link named `airs`), `Running` waits for its standard error and signals it, and `Fixture` answers expected requests and fails the test on any other.
+- Use `127.0.0.1`, not `localhost`: looking up a name counts as leaving the machine.
+- An SDK client built inside a test is not guarded. Run it in a child, as `crates/scm-cli-sdk-tests` does.
+- On Linux the guard needs `ptrace`. Where that is blocked, or under a debugger or `strace`, tests fail instead of running unguarded.
+- Never test `scm-cli-sdk-tests` together with the other crates, as a plain `cargo test --workspace` does. Cargo merges features across the crates it builds together, so `scm` and the probe could pass with an SDK feature that a release lacks. Use the two test commands below, or `--package` for one crate.
+- Only `scm-cli` turns on SDK features for the product. The harness, the probe and the reference tool turn on none; a test that needs one of its own goes in `crates/scm-cli-sdk-tests`. `scripts/ci/check-test-features.sh` fails on any other crate that adds one.
+
 ## Required checks
 
 CI ([.forgejo/workflows/ci.yml](.forgejo/workflows/ci.yml)) runs these on every pull request and on every push to `main`:
@@ -67,7 +78,9 @@ CI ([.forgejo/workflows/ci.yml](.forgejo/workflows/ci.yml)) runs these on every 
 ```sh
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
+scripts/ci/check-test-features.sh
+cargo test --workspace --exclude scm-cli-sdk-tests --locked
+cargo test --package scm-cli-sdk-tests --locked
 cargo +1.89.0 check --workspace --all-targets --locked
 cargo deny --locked --all-features check
 cargo build --release --locked --package scm-cli --target x86_64-unknown-linux-musl

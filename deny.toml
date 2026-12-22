@@ -12,14 +12,23 @@ ignore = []
 
 [licenses]
 # Only the licences the graph uses today. Adding one is a reviewed decision.
-allow = ["Apache-2.0", "BSD-3-Clause", "MIT", "Unicode-3.0"]
+# The SDK's HTTPS transport, which the test harness drives, brings in two: ISC (the rustls and
+# aws-lc crates) and CDLA-Permissive-2.0 (webpki-root-certs, the list of root certificates).
+allow = [
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+]
 confidence-threshold = 0.95
 unused-allowed-license = "deny"
 
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
-# For unpublished workspace crates, which depend on each other by path alone.
+# The private crates of this workspace depend on each other by path, without a version.
 allow-wildcard-paths = true
 
 [sources]

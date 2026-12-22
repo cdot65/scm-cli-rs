@@ -1,0 +1,28 @@
+[package]
+name = "scm-cli-test-harness"
+description = "Runs the scm binary in tests against a local fixture server, and never against the network"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[[bin]]
+name = "harness-probe"
+path = "src/bin/harness-probe.rs"
+test = false
+
+[dependencies]
+base64 = "0.22.1"
+httparse = "1.10.1"
+nix = { version = "0.32.0", default-features = false, features = ["process", "ptrace", "signal"] }
+percent-encoding = "2.3.2"
+# No features here: Cargo would add them to the scm under test, but not to a release.
+scm-sdk.workspace = true
+serde_json.workspace = true
+url = "2.5.9"
+
+[lints]
+workspace = true

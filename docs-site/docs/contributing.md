@@ -32,6 +32,12 @@ The [command reference](commands/index.md) is generated, so do not edit `docs-si
 cargo run --package scm-cli-reference
 ```
 
-`cargo test` fails while the committed pages are out of date.
+The tests fail while the committed pages are out of date. To run only the ones that check them:
+
+```sh
+cargo test --package scm-cli-reference --locked
+```
+
+Before opening a pull request, run the [required checks](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/AGENTS.md#required-checks). A plain `cargo test` is not one of them: it tests every crate together, which can hide a missing SDK feature.
 
 `pnpm build` is what CI runs. It fails on a broken link or anchor. Nothing publishes the site yet.

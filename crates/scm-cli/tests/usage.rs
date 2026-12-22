@@ -1,6 +1,11 @@
 //! What a user sees for help, unknown commands, placeholders and old wordings.
 
-use std::process::{Command, Output, Stdio};
+use std::ffi::OsStr;
+use std::os::fd::OwnedFd;
+
+use scm_cli_test_harness::{HarnessError, Run, Runner, Sandbox};
+
+const SCM: &str = env!("CARGO_BIN_EXE_scm");
 
 const DOMAINS: [&str; 12] = [
     "airs",
@@ -17,17 +22,17 @@ const DOMAINS: [&str; 12] = [
     "workflows",
 ];
 
-fn scm(args: &[&str]) -> std::io::Result<Output> {
-    Command::new(env!("CARGO_BIN_EXE_scm")).args(args).output()
+fn scm(args: &[impl AsRef<OsStr>]) -> Result<Run, HarnessError> {
+    Runner::new(&Sandbox::new()?, SCM).args(args).run()
 }
 
 /// Runs `scm`, checks that it failed as a usage error with nothing on standard output, and returns
 /// standard error.
 fn usage_error(args: &[&str]) -> String {
     let output = scm(args).unwrap_or_else(|error| panic!("{args:?}: {error}"));
-    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-    assert_eq!(output.status.code(), Some(2), "{args:?}: {stderr}");
-    assert_eq!(output.stdout, b"", "{args:?}");
+    let stderr = output.stderr_text().into_owned();
+    assert_eq!(output.code(), Some(2), "{args:?}: {stderr}");
+    assert_eq!(output.stdout(), b"", "{args:?}");
     assert!(stderr.starts_with("error: "), "{args:?}: {stderr}");
     stderr
 }
@@ -36,10 +41,10 @@ fn usage_error(args: &[&str]) -> String {
 fn help_goes_to_standard_output_and_lists_every_domain() {
     for flag in ["--help", "-h"] {
         let output = scm(&[flag]).unwrap();
-        let stdout = String::from_utf8(output.stdout).unwrap();
+        let stdout = output.stdout_text();
 
-        assert_eq!(output.status.code(), Some(0), "{flag}");
-        assert_eq!(output.stderr, b"", "{flag}");
+        assert_eq!(output.code(), Some(0), "{flag}");
+        assert_eq!(output.stderr(), b"", "{flag}");
         for domain in DOMAINS {
             assert!(stdout.contains(&format!("\n  {domain} ")), "{domain}");
         }
@@ -53,9 +58,9 @@ fn help_goes_to_standard_output_and_lists_every_domain() {
 fn a_domain_has_its_own_help() {
     let output = scm(&["airs", "--help"]).unwrap();
 
-    assert_eq!(output.status.code(), Some(0));
-    assert_eq!(output.stderr, b"");
-    assert!(String::from_utf8_lossy(&output.stdout).contains("Usage: scm airs"));
+    assert_eq!(output.code(), Some(0));
+    assert_eq!(output.stderr(), b"");
+    assert!(output.stdout_text().contains("Usage: scm airs"));
 }
 
 #[test]
@@ -156,19 +161,15 @@ fn usage_errors_never_repeat_what_was_typed() {
     }
 }
 
-#[cfg(unix)]
 #[test]
 fn an_argument_that_is_not_utf_8_is_a_usage_error() {
     use std::os::unix::ffi::OsStrExt;
-    let bad = std::ffi::OsStr::from_bytes(b"\xff");
+    let bad = OsStr::from_bytes(b"\xff");
     for args in [vec![bad], vec!["--tenant".as_ref(), bad, "airs".as_ref()]] {
-        let output = Command::new(env!("CARGO_BIN_EXE_scm"))
-            .args(args)
-            .output()
-            .unwrap();
-        assert_eq!(output.status.code(), Some(2));
-        assert_eq!(output.stdout, b"");
-        assert!(!output.stderr.is_empty());
+        let output = scm(&args).unwrap();
+        assert_eq!(output.code(), Some(2));
+        assert_eq!(output.stdout(), b"");
+        assert!(!output.stderr().is_empty());
     }
 }
 
@@ -251,18 +252,16 @@ fn verb_first_wording_points_to_the_migration_guide() {
 #[test]
 fn a_closed_pipe_ends_quietly() {
     for flag in ["--help", "--version"] {
-        let mut child = Command::new("sh")
-            .args(["-c", "sleep 0.2; exec \"$0\" \"$1\""])
-            .args([env!("CARGO_BIN_EXE_scm"), flag])
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
+        let (reader, writer) = std::io::pipe().unwrap();
         // Closed before scm starts, so its first write fails.
-        drop(child.stdout.take());
-        let output = child.wait_with_output().unwrap();
+        drop(reader);
+        let output = Runner::new(&Sandbox::new().unwrap(), SCM)
+            .args([flag])
+            .stdout_to(OwnedFd::from(writer).into())
+            .run()
+            .unwrap();
 
-        assert_eq!(output.stderr, b"", "{flag}");
-        assert_eq!(output.status.code(), Some(0), "{flag}");
+        assert_eq!(output.stderr(), b"", "{flag}");
+        assert_eq!(output.code(), Some(0), "{flag}");
     }
 }

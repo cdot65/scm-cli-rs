@@ -38,8 +38,13 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Run tests
-        run: cargo test --workspace --locked
+      # scm-cli-sdk-tests is tested on its own, because Cargo would give its SDK features to the others.
+      - name: Check that scm is tested with the SDK features of a release
+        run: scripts/ci/check-test-features.sh
+      - name: Test scm and the crates around it
+        run: cargo test --workspace --exclude scm-cli-sdk-tests --locked
+      - name: Test the SDK client through the harness
+        run: cargo test --package scm-cli-sdk-tests --locked
       - name: Check the minimum supported Rust version
         run: |
           rustup toolchain install "$MSRV" --profile minimal

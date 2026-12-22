@@ -20,5 +20,8 @@ serde_json.workspace = true
 tokio.workspace = true
 unicode-width.workspace = true
 
+[dev-dependencies]
+scm-cli-test-harness.workspace = true
+
 [lints]
 workspace = true
