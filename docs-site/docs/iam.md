@@ -32,7 +32,7 @@ scm iam scopes assign billing --principal alice@example.com --role <role>
 ```
 
 - The name of a scope or a custom role has only letters, digits, `_`, `.` and `-`, and does not start with `.` or `-`. It cannot change later.
-- `--workspace-id` is the UUID of the workspace, not its name or slug. For something that is not a workspace, use `--resource-type` with `--resource-id`.
+- `--workspace-id` is the UUID of the workspace, not its name or slug. [`scm airs workspaces list`](workspaces.md) shows it. For something that is not a workspace, use `--resource-type` with `--resource-id`.
 - The principal is the email address of a user or the client ID of a service account.
 - The role is the name of a built-in role, or `<name>:<TSG ID>` for a custom role.
 - `assign` creates an access policy. To see who has access or take it away, use `access-policies`:

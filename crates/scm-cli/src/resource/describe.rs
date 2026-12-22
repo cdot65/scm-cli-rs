@@ -313,8 +313,8 @@ impl Field {
         self
     }
 
-    /// The API does not let it change later, so `update` has no flag for it, and a file with another
-    /// value is refused.
+    /// The API does not let it change later, so `update` has no flag for it, a file with another value
+    /// is refused, and no change sends it. A secret of this kind is still sent back.
     #[must_use]
     pub fn only_on_create(mut self) -> Self {
         self.only_on_create = true;

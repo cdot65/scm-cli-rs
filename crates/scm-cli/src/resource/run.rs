@@ -852,12 +852,7 @@ impl Call<'_> {
     fn replacement(&self, current: &Value, definition: &Value) -> Result<Change, Error> {
         self.refuse_fixed(current, definition)?;
         let mut result = definition.clone();
-        let kept = self.spec.fields.iter().filter(|field| {
-            // The item keeps it. Whether it keeps a secret is asked below.
-            field.only_on_create && !matches!(field.kind, Kind::Secret(_))
-        });
-        let kept = kept.map(|field| field.pointer.as_str());
-        for pointer in kept.chain(self.fixed_name()) {
+        for pointer in self.kept() {
             if let Some(now) = current.pointer(pointer) {
                 item::set(&mut result, pointer, now.clone());
             }
@@ -934,6 +929,17 @@ impl Call<'_> {
             }
         }
         Ok(())
+    }
+
+    /// What the item keeps although a change does not send it: what only `create` can set. A secret is
+    /// not among it, because nobody says whether the item keeps that.
+    fn kept(&self) -> impl Iterator<Item = &str> {
+        let fields = self.spec.fields.iter().filter(|field| {
+            let is_secret = matches!(field.kind, Kind::Secret(_));
+            field.only_on_create && !is_secret
+        });
+        let fields = fields.map(|field| field.pointer.as_str());
+        fields.chain(self.fixed_name())
     }
 
     fn fixed_name(&self) -> Option<&'static str> {
@@ -1042,11 +1048,12 @@ impl Call<'_> {
         }
     }
 
-    /// Removes what a change does not take.
+    /// Removes what a change does not take. Check first with [`refuse_fixed`](Self::refuse_fixed) that
+    /// nobody wants to change it.
     fn strip_change(&self, body: &mut Value) {
         self.strip(body);
-        if let Some(name) = self.fixed_name() {
-            item::remove(body, name);
+        for pointer in self.kept() {
+            item::remove(body, pointer);
         }
     }
 

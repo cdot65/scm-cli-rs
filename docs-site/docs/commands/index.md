@@ -14,7 +14,7 @@ These pages show the text that `--help` prints for each command. A command that 
 | [`scm tenant`](tenant.md) | Available |
 | [`scm doctor`](doctor.md) | Available |
 | [`scm workflows`](workflows.md) | Available |
-| `scm airs` | Not available yet |
+| [`scm airs`](airs.md) | Available |
 | `scm sase` | Not available yet |
 | `scm firewalls` | Not available yet |
 | `scm browser` | Not available yet |
@@ -34,7 +34,7 @@ Commands:
   tenant        Registered tenants on this machine
   doctor        Check that this machine can use the selected tenant
   workflows     Tasks of several steps
-  airs          Prisma AIRS (not available yet)
+  airs          Prisma AIRS
   sase          Prisma Access (not available yet)
   firewalls     Firewalls (not available yet) [alias: ngfw]
   browser       Prisma Access Browser (not available yet) [alias: seb]

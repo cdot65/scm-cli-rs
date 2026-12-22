@@ -174,9 +174,9 @@ fn addresses() -> Resource<Client> {
     })
 }
 
-/// Has numbered pages, a filter by name, a version, an optional workspace, an API that takes only changes, a list that leaves
-/// fields out, a warning before it is deleted, an action that says what it will do, and secrets that the API keeps when they
-/// are left out.
+/// Has numbered pages, a filter by name, a version, an optional workspace, an API that takes only changes,
+/// a list that leaves fields out, a note in the help of `create`, a warning before it is deleted, an action
+/// that says what it will do, and secrets that the API keeps when they are left out.
 fn apps() -> Resource<App> {
     Resource::new(
         Names {
@@ -229,6 +229,7 @@ fn apps() -> Resource<App> {
         let request = app.request(Method::POST)?.json_value(&body, LARGEST_BODY)?;
         app.client.send_json::<JsonValue>(request, None).await
     })
+    .create_note("A new app has no users yet.")
     .update(async |app, found, changes: Value| {
         let request = app
             .request(Method::PATCH)?
@@ -464,8 +465,8 @@ fn scopes() -> Resource<Client> {
 const GRANT: &[Column] = &[Column::new("Grant", "/grant"), Column::new("Role", "/role")];
 
 /// Has a secret that the service makes and shows only once: when it creates an account, and in two
-/// actions. The API takes a whole item, but its name and its kind never change, a field that looks like a secret is none, one
-/// has no flag, and one cannot be sent.
+/// actions. The API takes a whole item, but its name, its kind, its origin and its seed, a secret, never change, a field that
+/// looks like a secret is none, one has no flag, and one cannot be sent.
 fn accounts() -> Resource<Client> {
     let reset = async |client: Client, id: &str, how: &str| {
         let request = RawRequest::new(Method::POST, "/accounts").segment(id)?;
@@ -490,6 +491,8 @@ fn accounts() -> Resource<Client> {
         Field::text("kind", "What it is for")
             .required()
             .only_on_create(),
+        Field::only_in_file("origin").only_on_create(),
+        Field::secret("seed", WhenUnchanged::SendBack, "the seed").only_on_create(),
         Field::only_in_file("keys"),
     ])
     .prepare(|body, _| match body.get("lost") {

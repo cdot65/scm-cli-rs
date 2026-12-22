@@ -1,12 +1,12 @@
 ---
 name: scm-cli
-description: Current status, commands and safety rules of scm, the Rust command line for Strata Cloud Manager built in the scm-cli-rs repository. Only these work, scm tenant, which saves the credentials of tenants on this machine, the workflow that copies them from prisma-airs-cli, scm doctor, which checks them, and scm iam, for roles, service accounts, access policies and scopes. Use when the user asks to run or install scm-cli, register, switch, copy or check tenants, or manage identity and access with it, or asks what it can do.
+description: Current status, commands and safety rules of scm, the Rust command line for Strata Cloud Manager built in the scm-cli-rs repository. Only these work, scm tenant, which saves the credentials of tenants on this machine, the workflow that copies them from prisma-airs-cli, scm doctor, which checks them, scm iam, for roles, service accounts, access policies and scopes, and scm airs workspaces, for the workspaces of Prisma AIRS. Use when the user asks to run or install scm-cli, register, switch, copy or check tenants, or manage identity and access or AIRS workspaces with it, or asks what it can do.
 ---
 
 # scm-cli
 
-**The CLI is under construction.** Today `scm iam`, `scm tenant`, `scm doctor`,
-`scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2:
+**The CLI is under construction.** Today `scm iam`, `scm airs workspaces`, `scm tenant`,
+`scm doctor`, `scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2:
 a domain or a part of one says it is not available yet, and a prisma-airs-cli wording gets the
 name of its new form, or the reason why there is none.
 
@@ -30,7 +30,7 @@ scm tenant remove <name> --force        # only after the user agreed
   secret and hides it. Otherwise use `--client-secret-file` or `--client-secret-stdin`.
 - Never open a tenant file. It holds the secret as plain text. `get` shows the rest.
 - The first tenant is selected when it is added. After that, only `use` changes the selection.
-- `--tenant <name>` uses another tenant for one command: `iam`, `doctor`, or `get` or `path` without a name.
+- `--tenant <name>` uses another tenant for one command: `iam`, `airs`, `doctor`, or `get` or `path` without a name.
 
 ### Copy them from prisma-airs-cli
 
@@ -51,18 +51,20 @@ scm workflows migrate-to-scm-cli --dry-run --output json   # show the user, then
 check, also when it exits 1. Fix the first `failed` one; a `skipped` one was not tried. It signs in
 and reads once, and changes nothing. Add `--tenant <name>` for a tenant that is not selected.
 
-## Identity and access
+## Identity and access, AIRS workspaces
 
-`scm iam` changes Strata Cloud Manager itself, not what is saved on this machine.
+`scm iam` and `scm airs workspaces` change Strata Cloud Manager itself, not what is saved on this machine.
 
 ```sh
 scm iam access-policies list --principal <who> --output json
 scm iam scopes bind <scope> --workspace-id <uuid> --dry-run
 scm iam scopes assign <scope> --principal <who> --role <role> --dry-run
 scm iam service-accounts create --name <name> --secret-output <new-file>   # never open that file
+scm airs workspaces create --name <name> --scope-name <scope> --dry-run
 ```
 
 - Run each change with `--dry-run` first and show the user.
+- Nothing can delete a workspace. After `create`, bind it to its scope with its UUID, as above.
 
 ## What to do
 

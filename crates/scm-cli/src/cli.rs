@@ -162,11 +162,9 @@ mod tests {
     #[test]
     fn only_domains_without_a_command_that_works_are_unavailable() {
         for domain in command().get_subcommands() {
-            // `airs` has landed, but nothing in it has.
-            let planned = domain.get_name() == "airs"
-                || NOT_AVAILABLE_YET
-                    .iter()
-                    .any(|planned| planned.name == domain.get_name());
+            let planned = NOT_AVAILABLE_YET
+                .iter()
+                .any(|planned| planned.name == domain.get_name());
             assert_eq!(is_available(domain), !planned, "{}", domain.get_name());
         }
         assert!(is_available(&Command::new("landed")));

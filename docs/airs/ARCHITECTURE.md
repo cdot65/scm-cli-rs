@@ -89,11 +89,12 @@ The full table is in [foundation-changes](areas/foundation-changes.md), section 
 
 The grammar test registers an action name once for the whole tree, so a name means the same everywhere: its item is required, optional or not allowed (`Item` in `registry.rs`). No area or resource can have the name of an action. Search all area files for a name before registering it.
 
-An area that lands leaves `PLANNED_AREAS` in `tests/usage.rs`. The first one also makes `airs` available: change the tests that say otherwise there and in `cli.rs`.
+An area that lands leaves `PLANNED_AREAS` in `tests/usage.rs`. `airs` itself is available since `workspaces` (#38).
 
 ## 6. Testing
 
 - Every test talks to a `Fixture` on `127.0.0.1` through the harness.
+- The tests of an area are a module of `crates/scm-cli/tests/airs`, as `workspaces.rs` is.
 - For each resource: one `list`, one change, each secret, each version, each filter. The shared implementation has its own tests.
 - For each new credential: a test that no other host receives it.
 - For scans and inference: a lost answer, an interruption, and an unclear verdict.

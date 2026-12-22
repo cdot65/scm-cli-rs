@@ -9,6 +9,7 @@ export default {
     'tenants',
     'doctor',
     'iam',
+    'workspaces',
     // Written by `cargo run --package scm-cli-reference`.
     {
       type: 'category',

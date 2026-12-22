@@ -151,8 +151,8 @@ Not secret, but private: log records have `_user`, `request_url`, and `metadata_
 - **A created workspace is not bound.** The service leaves the scope's `resources` empty even when the workspace is `active` (`docs/PROVISIONING.md`, step 2). Until it is bound, roles on that scope do not cover it.
 - **Creating is asynchronous.** The answer can say `pending` (`gw/workspace_service.rs:97-98`).
 - **No undo.** A workspace made by mistake stays, because nothing deletes it.
-- **`scope_name` in a PUT.** `only_on_create` does not take the field out of a `replace` body, the SDK's type keeps unknown fields, and its check lets them through. What the service does with it is UNKNOWN. Build a new `UpdateWorkspaceRequest` from name and description in the call.
-- **Null descriptions.** An update must have `description`, null included. A create may leave it out but not send null. So `import` of an exported workspace without a description fails unless the create call drops the null.
+- **`scope_name` in a PUT.** The SDK's type keeps unknown fields, and its check lets them through. What the service does with it is UNKNOWN. Since #38, `only_on_create` takes the field out of every change.
+- **Null descriptions.** An update must have `description`, null included. A create may leave it out but not send null. So `import` of an exported workspace without a description fails unless something drops the null: `.prepare` in `airs/workspaces.rs` does.
 - **Long names.** `provision` makes a scope name `ws_<name>_<6 characters>` without a length limit (SDK `helpers.rs:466`), but the service takes at most 64. A name of more than 54 letters and digits then fails with an error that does not say why. Check first and ask for `--scope-name`.
 - **HTTP 409** is a documented answer to create and update. What conflicts is UNKNOWN. A scope that already has a workspace is one possibility.
 - **Concurrent changes.** There is no version field: the last change wins, for workspaces and for the scope's bindings.
@@ -220,8 +220,8 @@ Checked against `crates/scm-cli/src/resource/{describe,mod,api,run}.rs`.
 2. **A list without `get`.** A list call always gives `list` **and** `get`. For logs, `get <id>` would silently search only the default window. It needs an option such as `.only_list()`.
 3. **State that lasts for a run.** A list call gets a `Query` for each page and has nowhere to keep the window. It needs a value computed once per run.
 4. **Flags for `get`.** `.filters` is for `list` only, so a singleton's `get` cannot take a window. Section 3.1 is hand-written because of this. If other areas have the same need, extend `Resource` instead.
-5. **`.prepare` cannot tell `create` from `replace`.** Both pass no current item. Workspaces need different bodies for the two; for now do it in the calls.
-6. **`only_on_create` stays in a `replace` body** (`run.rs`, `strip_change`). Safe where the API ignores it, but better removed there for everyone.
+5. **`.prepare` cannot tell `create` from `replace`.** Both pass no current item. Workspaces need different bodies for the two. There, only the body of a new one has a `scope_name`.
+6. **`only_on_create` stayed in a `replace` body.** Done in #38.
 7. **An item with three names.** `Identity` has one ID and one name; the gateway's workspaces also have a slug. Let the resolver of point 1 handle it.
 8. **A warning beside the data.** Nothing lets a call say "the quota was exceeded" on standard error.
 9. **Not in `Resource`, but missing for this area:**

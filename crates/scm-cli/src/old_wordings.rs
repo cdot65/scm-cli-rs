@@ -124,6 +124,8 @@ const TENANTS: &str = "scm does not manage tenants in the cloud, only registered
 const MCP_SERVICE: &str = "scm does not include the commands of the MCP service, and prisma-airs-cli \
                            remains its client";
 
+const NO_DELETE: &str = "the service cannot delete a workspace";
+
 const DROPPED: &[Dropped] = &[
     Dropped {
         old: &["mcp"],
@@ -153,6 +155,16 @@ const DROPPED: &[Dropped] = &[
     Dropped {
         old: &["runtime", "sync"],
         reason: MCP_SERVICE,
+        instead: &[],
+    },
+    Dropped {
+        old: &["workspaces", "archive"],
+        reason: NO_DELETE,
+        instead: &[],
+    },
+    Dropped {
+        old: &["workspaces", "delete"],
+        reason: NO_DELETE,
         instead: &[],
     },
     Dropped {

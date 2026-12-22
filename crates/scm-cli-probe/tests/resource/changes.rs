@@ -529,12 +529,11 @@ fn what_only_create_sets_is_never_changed() {
             json!({"name": "ci", "note": "b"}),
             json!({"name": "ci", "kind": "a", "note": "b"}),
         ] {
-            let sent = json!({"kind": "a", "note": "b"});
-            data(&run(words, file, Some(sent)));
+            data(&run(words, file, Some(json!({"note": "b"}))));
         }
     }
-    let sent = json!({"kind": "a", "note": "b"});
-    let shown = data(&run("replace 7", json!({"note": "b"}), Some(sent)));
+    let sent = json!({"note": "b"});
+    let shown = data(&run("replace 7", sent.clone(), Some(sent)));
     let whole = json!({"id": "7", "name": "ci", "kind": "a", "note": "b"});
     assert_eq!(shown, whole);
 
@@ -545,6 +544,48 @@ fn what_only_create_sets_is_never_changed() {
         assert!(error.contains("unexpected argument"), "{error}");
     }
     world.done();
+}
+
+/// The origin is not sent, so what looks like a secret in it is not lost, and a mask does no harm. A
+/// field that is a secret is sent back, or the change is refused.
+#[test]
+fn what_only_create_sets_can_be_a_secret_or_have_one() {
+    let run = |words: &str, there: Value, file: &str, sent: Option<Value>| {
+        let world = World::new(1);
+        world.expect(Expect::get("/accounts/7"), 200, there.clone());
+        world.expect(Expect::get("/accounts"), 200, json!([there]));
+        if let Some(sent) = sent {
+            world.expect(Expect::put("/accounts/7").json(sent), 200, json!({}));
+        }
+        let run = world.run_with(&args(&format!("iam accounts {words}"), &[]), file);
+        world.done();
+        run
+    };
+    for origin in ["from-s3cret-1", "****"] {
+        let there = json!({
+            "id": "7", "name": "ci", "kind": "a", "note": "a", "origin": {"token": origin},
+        });
+        for words in ["replace 7 --file -", "update 7 --note b"] {
+            let sent = json!({"note": "b"});
+            let run = run(words, there.clone(), "{note: b}", Some(sent));
+            assert_eq!(run.code(), Some(0), "{words}: {}", run.stderr_text());
+        }
+    }
+
+    let there = json!({"id": "7", "name": "ci", "kind": "a", "note": "a", "seed": "s3cret-seed"});
+    let sent = json!({"note": "b", "seed": "s3cret-seed"});
+    for (words, file) in [
+        ("update 7 --note b", ""),
+        ("replace 7 --file -", "{note: b, seed: s3cret-seed}"),
+    ] {
+        let run = run(words, there.clone(), file, Some(sent.clone()));
+        assert_eq!(run.code(), Some(0), "{words}: {}", run.stderr_text());
+    }
+    let error = failure(&run("replace 7 --file -", there, "{note: b}", None), 1);
+    assert!(
+        error.contains("no `seed`, a secret that the item would lose"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -559,7 +600,7 @@ fn a_field_without_a_flag_is_shown_and_kept() {
         "{}",
         run.stdout_text()
     );
-    let sent = json!({"kind": "a", "note": "y", "keys": [{"a": 1}]});
+    let sent = json!({"note": "y", "keys": [{"a": 1}]});
     world.expect(Expect::put("/accounts/7").json(sent), 200, json!({}));
     let run = world.run(&args("iam accounts update 7 --note y", &[]));
     assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
@@ -638,5 +679,20 @@ fn a_body_that_the_description_refuses_is_not_sent() {
         let run = world.run_with(&create, "{name: new, kind: a, lost: 1}");
         assert!(failure(&run, 1).contains("would be lost"));
     }
+    world.done();
+}
+
+#[test]
+fn only_the_help_of_create_ends_with_its_note() {
+    let world = World::new(0);
+    let help = |verb: &str| {
+        let run = world.run(&["airs", "apps", verb, "--help"]);
+        assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+        run.stdout_text().into_owned()
+    };
+    let note = "A new app has no users yet.";
+    let create = help("create");
+    assert!(create.trim_end().ends_with(note), "{create}");
+    assert!(!help("update").contains(note));
     world.done();
 }

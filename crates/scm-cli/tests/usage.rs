@@ -26,7 +26,7 @@ fn scm(args: &[impl AsRef<OsStr>]) -> Result<Run, HarnessError> {
 }
 
 /// The domains that do something.
-const AVAILABLE: [&str; 4] = ["iam", "tenant", "doctor", "workflows"];
+const AVAILABLE: [&str; 5] = ["airs", "iam", "tenant", "doctor", "workflows"];
 
 /// Runs `scm`, checks that it failed as a usage error with nothing on standard output, and returns
 /// standard error.
@@ -68,8 +68,7 @@ fn a_domain_has_its_own_help() {
 #[test]
 fn a_domain_that_has_not_landed_says_so() {
     for domain in DOMAINS {
-        // The areas of `airs` say it one by one.
-        if AVAILABLE.contains(&domain) || domain == "airs" {
+        if AVAILABLE.contains(&domain) {
             continue;
         }
         for args in [
@@ -89,8 +88,7 @@ fn a_domain_that_has_not_landed_says_so() {
 }
 
 /// The areas of `airs` that do nothing yet.
-const PLANNED_AREAS: [&str; 6] = [
-    "workspaces",
+const PLANNED_AREAS: [&str; 5] = [
     "runtime",
     "gateway",
     "redteam",
@@ -116,7 +114,7 @@ fn an_area_of_airs_that_has_not_landed_says_so() {
 }
 
 #[test]
-fn help_marks_airs_and_its_areas_as_not_available() {
+fn help_marks_only_what_is_not_available_in_airs() {
     let output = scm(&["airs", "--help"]).unwrap();
     let stdout = output.stdout_text();
     assert_eq!(output.code(), Some(0));
@@ -125,9 +123,13 @@ fn help_marks_airs_and_its_areas_as_not_available() {
         let line = lines.find(|line| line.starts_with(&format!("  {area} ")));
         assert!(line.unwrap().ends_with(" (not available yet)"), "{stdout}");
     }
+    assert!(
+        stdout.contains("  workspaces      Workspaces\n"),
+        "{stdout}"
+    );
     let output = scm(&["--help"]).unwrap();
     let stdout = output.stdout_text();
-    assert!(stdout.contains("Prisma AIRS (not available yet)\n"));
+    assert!(stdout.contains("Prisma AIRS\n"));
 }
 
 #[test]
@@ -365,6 +367,25 @@ fn a_dropped_command_says_why_and_what_is_left() {
         text.contains("does not manage tenants in the cloud"),
         "{text}"
     );
+}
+
+#[test]
+fn a_workspace_cannot_be_deleted() {
+    for old in ["workspaces archive", "workspaces delete"] {
+        let words: Vec<&str> = old.split(' ').collect();
+        for args in [
+            [&["airs"], &words[..], &["s3cret", "--force"]].concat(),
+            [&["--quiet"], &words[..]].concat(),
+        ] {
+            let expected = format!(
+                "error: `{old}` was dropped, because the service cannot delete a workspace\n\
+                 Migration guide: https://"
+            );
+            let stderr = usage_error(&args);
+            assert!(stderr.starts_with(&expected), "{args:?}: {stderr}");
+            assert!(!stderr.contains("s3cret"), "{args:?}: {stderr}");
+        }
+    }
 }
 
 /// The commands of the MCP service, which stays with prisma-airs-cli.

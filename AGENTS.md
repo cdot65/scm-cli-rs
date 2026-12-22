@@ -65,7 +65,7 @@ Every list, get, create, update, replace, delete, export and import comes from a
 - Name every secret in the item, with `Field::secret` or `.secret_at`, and look up what the API does when it is left out (`WhenUnchanged`). `resource/guess.rs` also hides a text whose name looks like that of a secret, but it is a safety net: it can miss, and does not know what the API does. A typo in a pointer is not always noticed, so test each secret, and each version, with an answer of the service.
 - If a field looks like a secret and is none, add `.public_at`. Look up what is in it first.
 - If the service makes a secret and shows it only in the answer to `create` or to an action, add `.shown_once` with that command and the pointer in its answer. The command then requires `--secret-output` (DESIGN section 3). Never print such a secret or write it yourself.
-- Read the SDK's type for a change too. What it does not take, only `create` can set: use `Field::only_on_create`, and `Identity::name_is_fixed` for the name. Not every type tells, so a debug build may not notice.
+- Read the SDK's type for a change too. What it does not take, only `create` can set: use `Field::only_on_create`, and `Identity::name_is_fixed` for the name. Neither is sent with a change, unless the field is a secret. Not every type tells, so a debug build may not notice.
 - The SDK checks some values only when it sends the request, and its error does not say which. The shared implementation refuses a blank name and a blank `Field::text` that is `.required()`. Check the others in `.prepare`, so that a dry run refuses them too and the error names the field.
 - Give `.version` if items have a revision or an etag that the API checks.
 - If the SDK's type for a change drops fields that it does not know, refuse them with `.prepare`. An action that sends the whole item again needs the same check, in its `.plan`.
@@ -78,6 +78,7 @@ Every list, get, create, update, replace, delete, export and import comes from a
 - If a list says at which offset the next page starts, return it as `More::NextOffset`, never as `More::Yes`: `scm` then goes on where the service says, and knows that 0 is the end.
 - A resource whose items have a name beside their ID needs a list call to find them by it. Without one, leave out `.named`.
 - If the user should know more than its name before an item is deleted, such as what goes with it, add `.delete_warning`.
+- If the user should know something before an item is created, such as that nothing can delete it, add `.create_note`. The help of `create` ends with it.
 - What the service sets is a `Field::read_only`, so it is never sent. Add `.only_in_json` if few people need it.
 - Rules need `.rulebase`. Another argument that every call takes becomes a common flag in `flags.rs` and a method next to `.rulebase`.
 - Put the resources in an `Area`. Shared configuration is one function that returns areas, called for `firewalls` and for `sase`.

@@ -85,6 +85,8 @@ struct Spec {
     /// The flags besides the containers that say where a command acts.
     scopes: Vec<Arg>,
     version: Option<&'static str>,
+    /// What the help of `create` says at its end.
+    create_note: Option<&'static str>,
     actions: Vec<(Command, Shows)>,
     /// The flags of `list` that the API filters by.
     filters: Vec<Arg>,
@@ -227,6 +229,14 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// What the user should know before creating an item, such as that nothing can delete it. The help of
+    /// `create` ends with it.
+    #[must_use]
+    pub fn create_note(mut self, note: &'static str) -> Self {
+        self.spec.create_note = Some(note);
+        self
+    }
+
     /// `list` returns less of each item than `get`, so `export` reads every item by itself.
     #[must_use]
     pub fn list_leaves_out_fields(mut self) -> Self {
@@ -294,6 +304,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 containers: &[],
                 scopes: Vec::new(),
                 version: None,
+                create_note: None,
                 actions: Vec::new(),
                 filters: Vec::new(),
                 short_list: false,

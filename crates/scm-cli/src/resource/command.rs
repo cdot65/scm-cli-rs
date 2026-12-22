@@ -78,6 +78,9 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
     if offers.create {
         let mut create = verb("create", format!("Create one {one}"), Need::Optional)
             .args([flags::file(), flags::dry_run()]);
+        if let Some(note) = spec.create_note {
+            create = create.after_help(note);
+        }
         if name_pointer(spec) && !spec.has_name_field() {
             create = create.arg(
                 flags::new_name()

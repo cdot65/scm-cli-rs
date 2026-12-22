@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -17,7 +17,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 
 ## From prisma-airs-cli
 
-| prisma-airs-cli | scm (planned, except `scm iam` and `scm tenant`) |
+| prisma-airs-cli | scm (planned, except `scm iam`, `scm airs workspaces` and `scm tenant`) |
 |---|---|
 | `scm strata objects addresses list` | `scm firewalls objects addresses list` or `scm sase objects addresses list` |
 | `scm strata network zones list` | `scm firewalls network zones list` |
@@ -29,6 +29,8 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` | `scm iam …` |
 | `airs browser …`, `airs subscription …` | `scm browser …`, `scm subscription …` |
+| `airs workspaces list`, `get`, `create`, `update` | The same, with [other flags](#workspaces) |
+| `airs workspaces archive`, and its alias `delete` | None: the service cannot delete a workspace |
 | `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None, see [below](#what-scm-leaves-out) |
 | `airs mcp …`, and `airs runtime` with `history`, `jobs`, `schedules`, `receipts` or `sync` | None, see [below](#what-scm-leaves-out) |
 | `airs tenant create`, `airs tenant delete` | `scm tenant add`, `scm tenant remove` |
@@ -48,6 +50,23 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 - named scanners (`--scanner`), which may still come
 - windows in hours for the dashboard, sessions and scan logs. The shortest will be one day.
 - tenants in the cloud: scm does not list, create, change or delete them. `scm tenancy`, `scm tsg` and `scm tsgs`, which early builds of scm had, stop with an error too. [`scm tenant`](tenants.md) manages the registered tenants on this machine.
+
+### Workspaces
+
+[`scm airs workspaces`](workspaces.md) uses the Workspace Service only, so `--plane` is gone. So are the flags for the settings that the AI Gateway keeps for a workspace. `get` takes a name or a UUID, but no slug.
+
+| prisma-airs-cli | scm |
+|---|---|
+| `list --exact-name <name>` | `list --name <name>` |
+| `list --name <text>`, which finds a part of a name | `list --search <text>`, which also looks at the other columns of the table |
+| `list --limit <n>`, the size of a page | `list --limit <n>`, the number of workspaces in all |
+| `list --all`, `list --status` | None. `--all` now means every workspace, without a limit |
+| `create`, which also made the scope and bound the workspace to it | `create --scope-name <scope>`, which does neither. [Create one](workspaces.md#create-one) has the three commands |
+| `create --existing-scope` | None: the scope always has to exist |
+| `create --icon`, `--users`, `--defaults`, `--metadata`, `--usage-limits`, `--rate-limits` | None |
+| `update --clear-description` | `replace` with a file that has no description |
+| `update --icon`, `--defaults`, `--metadata`, `--usage-limits`, `--rate-limits` | None |
+| `update --force` | None: `update` does not ask |
 
 ### Registered tenants
 

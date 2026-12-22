@@ -71,7 +71,7 @@ These rules hold for every resource that the shared implementation makes. `scm i
 
 - They print the item. A dry run also refuses what `scm` would not send, such as a file with a value of the wrong type. Fields have flags, and `create` also takes `--file`, but not both. Every field has a place in a file, also those without a flag.
 - A text that an item needs, and the name of a new one, must not be empty, have spaces around it or have control characters, whether it comes from a flag or a file. An `import` leaves such a text alone where the item has the same already. Any other text may be empty, unless the service or the SDK refuses that.
-- What an API lets only `create` set, such as the name of a service account, has no flag in `update`. A file with another value for it is an error, and `replace` keeps it if the file leaves it out, also where `create` requires it. A name of this kind is not sent with a change.
+- What an API lets only `create` set, such as the name of a service account, has no flag in `update`. A file with another value for it is an error, and `replace` keeps it if the file leaves it out, also where `create` requires it. A change does not send it, unless it is a secret.
 - `update` reads the item, changes the fields given and keeps the rest, also fields and values that `scm` does not know. If the API takes only changes, only those are sent; if nobody says whether it keeps the rest, what the item has in the other fields goes along. If nothing would change, nothing is sent. It cannot remove a field; `replace` can.
 - `replace` forgets what the file leaves out. A file for another item, or for another container, is an error.
 - Where items have a version, a change that somebody else made in the meantime is an error and nothing changes. That includes a file with an older version in it. Without a version, the last change wins.
@@ -143,6 +143,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
 | `airs browser …`, `airs subscription …` | `scm browser …`, `scm subscription …` |
+| `airs workspaces archive` / `delete` | None: the service cannot delete a workspace |
 | `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None: `scm` does not manage tenants in the cloud. The error names `scm tenant`, for registered tenants |
 | `airs mcp …`, and `airs runtime history …`, `jobs …`, `schedules …`, `receipts …` and `sync …` | None: `scm` does not include the commands of the MCP service. The error names prisma-airs-cli, which remains its client |
 | `airs tenant create` / `delete` | `scm tenant add` / `remove` |
@@ -305,6 +306,16 @@ prisma-airs-cli has an endpoint for each service, and `scm` one for each host. A
 - **Service accounts:** the API does not say whether a change keeps a field that is left out. So `update` always sends both that can change, the contact address and the description, unless one is empty. If the account has a contact address that the SDK does not send, such as one that ends with a space, the update fails, also as a dry run, until it gets a new one.
 - **Users** can only be created and verified, because IAM lists none. `verify` fails if the answer does not say whether the account exists. The SDK's notes (`docs/IAM.md`) say that the service answered 404 on both hosts when asked about an unknown address, so these two commands may not work. The site says so.
 - Help, errors and documents name no role.
+
+### AIRS workspaces
+
+`scm airs workspaces` calls the Workspace Service, `/airs/workspace/v1` on the `sase` endpoint. It has `list`, `get`, `create`, `update`, `replace`, `export` and `import`.
+
+- **There is no `delete`,** because the service has none. A workspace made by mistake stays.
+- **`create` is one request.** The scope has to exist, and the service does not bind the new workspace to it. The help says so and names `scm iam scopes bind`. The answer may have the status `pending`.
+- **Names:** `--name` and the search for an item ask the service for that exact name. The service's own `name` filter finds parts of names, so `scm` never uses it. A list with fewer workspaces than its total is an error.
+- **A change** sends the whole workspace without its scope, which only `create` can set. `replace` sends null for a description that the file leaves out. A new workspace cannot have null there, so `create` and `import` leave it out.
+- `scm` checks the longest name (128 characters), description (500) and scope name (64) itself, so that a dry run refuses a longer one too.
 
 ## 7. Requirements carried over
 
