@@ -2,3 +2,4 @@
 
 mod deployment_profiles;
 mod exception_patterns;
+mod topics;

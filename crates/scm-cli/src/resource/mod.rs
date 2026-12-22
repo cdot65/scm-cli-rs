@@ -101,6 +101,8 @@ struct Spec {
     version: Option<&'static str>,
     /// What the help of `create` says at its end.
     create_note: Option<&'static str>,
+    /// What the help of `update` says at its end.
+    update_note: Option<&'static str>,
     /// Which items a name or a slug finds, if not all of them.
     finds_only: Option<&'static str>,
     actions: Vec<(Command, Shows)>,
@@ -283,6 +285,14 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// What the user should know before changing an item, such as what a change does not reach. The help of
+    /// `update` ends with it.
+    #[must_use]
+    pub fn update_note(mut self, note: &'static str) -> Self {
+        self.spec.update_note = Some(note);
+        self
+    }
+
     /// Which items the list call returns when it leaves some out, such as `active ones`. A name or a slug
     /// finds no others, so help and the error for an unknown item say it.
     #[must_use]
@@ -453,6 +463,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 parent_at: None,
                 version: None,
                 create_note: None,
+                update_note: None,
                 finds_only: None,
                 actions: Vec::new(),
                 item_lists: Vec::new(),

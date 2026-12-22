@@ -235,6 +235,7 @@ fn apps() -> Resource<App> {
         app.client.send_json::<JsonValue>(request, None).await
     })
     .create_note("A new app has no users yet.")
+    .update_note("The users see a change on the next day.")
     .update(async |app, found, changes: Value| {
         let request = app
             .request(Method::PATCH)?

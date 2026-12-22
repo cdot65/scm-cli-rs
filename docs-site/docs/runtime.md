@@ -1,13 +1,52 @@
 ---
 title: Runtime security
-description: How to look at Prisma AIRS deployment profiles and create exception patterns.
+description: How to manage custom topics of Prisma AIRS, look at deployment profiles and create exception patterns.
 ---
 
 # Runtime security
 
 `scm airs runtime` manages the runtime security of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only deployment profiles and exception patterns work yet. Security profiles, topics, API keys, customer apps, applications, sessions and scans are planned: until then, any other command of `scm airs runtime` is unknown.
+Only custom topics, deployment profiles and exception patterns work yet. Security profiles, putting a topic in a profile, API keys, customer apps, applications, sessions and scans are planned: until then, any other command of `scm airs runtime` is unknown.
+
+## Custom topics
+
+A custom topic describes something that people may write about, with a few example prompts. Security profiles refer to topics.
+
+```sh
+scm airs runtime topics list
+scm airs runtime topics get <name>
+scm airs runtime topics create --name Beekeeping --description "Keeping bees at home" \
+  --example "Which hive is best for a small garden?" --example "When do bees swarm?" --dry-run
+scm airs runtime topics update Beekeeping --active false --dry-run
+scm airs runtime topics export --to-file topics.yaml
+scm airs runtime topics import --file topics.yaml --dry-run
+scm airs runtime topics delete Beekeeping
+```
+
+:::note[A change does not reach the profiles]
+
+Each change makes a new revision of the topic. A profile stays on the revision that it has.
+
+:::
+
+- `list`, `get` and `export` show only the latest revision of each topic. If two topics have the same name, use the ID.
+- `--example` can be repeated. With `update`, the examples that you give take the place of all that the topic has.
+- `create` always asks for a new topic. To change one that exists, use `update`, or `import` with a file. `import` changes the topic of that name, or creates it if there is none.
+- `update` and `import` read the topic first and send all of it, so what you leave out stays. If somebody else changes it at the same moment, the last change wins.
+- The service may refuse to delete a topic that a profile still uses, also in an old revision of the profile. The error then has HTTP 409. What becomes of the older revisions of a deleted topic has not been tried yet, so look with `get` afterwards.
+- The topics are those of the workspace that the service calls `workspace_default`. There is no `--workspace` here yet.
+
+`scm` refuses a topic that is over one of these limits before it sends anything. They count bytes, and a letter such as `é` has two:
+
+| What | Limit |
+|---|---|
+| Name | 100 bytes |
+| Description | 250 bytes |
+| Examples | 2 to 5, each of 250 bytes |
+| All of these together | 1000 bytes |
+
+An example must not be blank. If a topic is over a limit already, `scm` leaves that alone as long as you change only something else, such as `--active`. A new name, description or examples must bring all of them together to 1000 bytes or less.
 
 ## Deployment profiles
 

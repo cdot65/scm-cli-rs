@@ -17,7 +17,7 @@ use crate::transport::guarded;
 
 /// How long one operation may take, with the sign-in and any retries. The SDK also gives up after 10
 /// seconds without a connection, and after 30 without an access token.
-const OPERATION_TIME: Duration = Duration::from_secs(60);
+pub(crate) const OPERATION_TIME: Duration = Duration::from_secs(60);
 
 /// How to reach one tenant. Nothing is sent before the first request.
 pub struct Connection {

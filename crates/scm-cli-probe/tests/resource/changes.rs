@@ -683,16 +683,23 @@ fn a_body_that_the_description_refuses_is_not_sent() {
 }
 
 #[test]
-fn only_the_help_of_create_ends_with_its_note() {
+fn only_the_help_of_create_and_of_update_ends_with_its_note() {
     let world = World::new(0);
     let help = |verb: &str| {
         let run = world.run(&["airs", "apps", verb, "--help"]);
         assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
         run.stdout_text().into_owned()
     };
-    let note = "A new app has no users yet.";
-    let create = help("create");
-    assert!(create.trim_end().ends_with(note), "{create}");
-    assert!(!help("update").contains(note));
+    let notes = [
+        ("create", "A new app has no users yet."),
+        ("update", "The users see a change on the next day."),
+    ];
+    for (verb, note) in notes {
+        let own = help(verb);
+        assert!(own.trim_end().ends_with(note), "{own}");
+        for other in ["create", "update", "get", "delete", "import"] {
+            assert!(other == verb || !help(other).contains(note), "{other}");
+        }
+    }
     world.done();
 }

@@ -37,6 +37,7 @@ Usage: scm airs runtime [OPTIONS] <COMMAND>
 Commands:
   deployment-profiles  Deployment profiles
   exception-patterns   Exception patterns
+  topics               Custom topics
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -143,6 +144,172 @@ Options:
   -h, --help                 Print help
 
 scm can neither list nor delete an exception pattern afterwards, because no call for that is known.
+```
+
+## `scm airs runtime topics`
+
+```text
+Custom topics
+
+Usage: scm airs runtime topics [OPTIONS] <COMMAND>
+
+Commands:
+  list    List custom topics [alias: ls]
+  get     Show one custom topic
+  create  Create one custom topic
+  update  Change the given fields of one custom topic
+  delete  Delete one custom topic [alias: rm]
+  export  Write custom topics to a file; all of them unless one is named
+  import  Create and update custom topics from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime topics list`
+
+```text
+List custom topics
+
+Usage: scm airs runtime topics list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime topics get`
+
+```text
+Show one custom topic
+
+Usage: scm airs runtime topics get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime topics create`
+
+```text
+Create one custom topic
+
+Usage: scm airs runtime topics create [OPTIONS]
+
+Options:
+      --file <PATH>         Read the definition from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>         Give the item this name
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --description <TEXT>  What the topic covers
+      --example <TEXT>      An example prompt, of which a topic needs 2 to 5; can be repeated
+      --tenant <NAME>       Use this registered tenant for this command
+      --active <BOOLEAN>    Whether the topic is in use [possible values: true, false]
+  -h, --help                Print help
+```
+
+## `scm airs runtime topics update`
+
+```text
+Change the given fields of one custom topic
+
+Usage: scm airs runtime topics update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>  What the topic covers
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --example <TEXT>      An example prompt, of which a topic needs 2 to 5; can be repeated
+      --active <BOOLEAN>    Whether the topic is in use [possible values: true, false]
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+A profile stays on the revision of the topic that it has, so a change here does not reach it.
+```
+
+## `scm airs runtime topics delete`
+
+```text
+Delete one custom topic
+
+Usage: scm airs runtime topics delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime topics export`
+
+```text
+Write custom topics to a file; all of them unless one is named
+
+Usage: scm airs runtime topics export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm airs runtime topics import`
+
+```text
+Create and update custom topics from a file
+
+Usage: scm airs runtime topics import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the definition from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
 ```
 
 ## `scm airs gateway`

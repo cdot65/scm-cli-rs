@@ -35,7 +35,7 @@ All paths are below `scm airs runtime`. "Offset" means the API takes `offset` an
 | Resource | Verbs | SDK calls | Identity | Scope | Paging | Change call |
 |---|---|---|---|---|---|---|
 | `profiles` | list, get, create, update, delete, export, import; actions `revisions`, `prune` | `profiles()`: list with `latest: true` (`management/profiles.rs:119`), create `:103`, update `:223`, delete `:242`, force delete `:258` | ID `/profile_id` (UUID, **changes with every update**), name `/profile_name` | `--workspace` optional | Offset | PUT of the whole definition; see below |
-| `topics` | list, get, create, update, delete, export, import; actions `apply`, `revert`, `eval` | `topics()`: list `management/topics.rs:104`, latest only `:120`, create `:88`, update `:263`, delete `:282`, force delete `:298` | ID `/topic_id`, name `/topic_name` | `--workspace` optional | Offset. All revisions come back; the SDK picks the latest itself after reading every page | PUT of the whole definition; see below |
+| `topics` | list, get, create, update, delete, export, import; actions `apply`, `revert`, `eval` | `topics()`: list `management/topics.rs:104`, latest only `:120`, create `:88`, update `:263`, delete `:282`, force delete `:298` | ID `/topic_id`, name `/topic_name` | `--workspace` optional | Offset. All revisions come back; `scm` picks the latest of each ID | PUT of the whole definition; see below |
 | `api-keys` | list, get, create, delete; action `regenerate` | `api_keys()`: list `management/api_keys.rs:84`, create `:68`, delete `:143`, regenerate `:160` | ID `/api_key_id`, name `/api_key_name` | `--workspace` optional | Offset | None, so no update, replace, export or import |
 | `customer-apps` | list, get, update, delete; action `consumption` | `customer_apps()`: list `management/customer_apps.rs:79`, get `:68`, update `:138`, delete `:156` | ID **`/customer_appId`** (exact spelling), name `/app_name` | `--workspace` optional | Offset | PUT with the whole app; see below |
 | `deployment-profiles` | list, get | `deployment_profiles()` (`management/inventory.rs:10-38`) | No ID; name `/dp_name` | None | One answer | None |
@@ -52,9 +52,12 @@ Notes per resource:
 - Declare the policy as `Field::only_in_file`. Check it in `.prepare` with the SDK's request parser, so a dry run finds a bad policy. The profile type refuses a sample without saying why, so `check.rs` cannot verify its pointers (ADR 0006).
 
 **topics**
-- Fields: `topic_name`, `description`, `examples` (required), `active` (`generated/management.rs:1686, 2129`).
-- Limits, in UTF-8 bytes (old CLI): name 100, description 250, 2 to 5 examples of 250 each, 1000 for all together. Check them in `.prepare`.
-- Use the latest-only list as a whole answer. Do not feed raw pages to the shared code: it drops items with an ID it has seen, so it would keep the *first* revision, not the highest.
+- Fields: `topic_name`, `description`, `examples` (required), `active` (`generated/management.rs:1686, 2129`). The type for a request takes one without a description or examples. The vendor file requires both.
+- Limits, in UTF-8 bytes (old CLI): name 100, description 250, 2 to 5 examples of 250 each, 1000 for name, description and examples together. Checked in `.prepare`, and only what a change touches.
+- **Do not use the SDK's latest-only list** (`management/topics.rs:120-164`). It keeps the highest revision of each *name*, so the old name of a topic that was renamed stays as an item of its own, and the first of two topics with one name and an equal revision hides the other. It walks with `optional_items` (`management/mod.rs:336`), which takes a page without `custom_topics` for an empty one, also with `without_response_defaults()`. Its `limit` counts in the result, and what is over it is only told by `next_offset`.
+- Do not feed raw pages to the shared code: it drops items with an ID it has seen, so it would keep the *first* revision, not the highest.
+- Done in #52: the list call reads each page itself and returns the highest revision of each ID in one answer.
+- The type for an update needs the name, so a debug build takes `.update` with it for a `replace`. The call takes a `Map`, and `.prepare` completes the body and checks it against the type.
 
 **api-keys**
 - Create requires `auth_code`, `cust_app`, `api_key_name`, `rotation_time_interval`, `rotation_time_unit`, `created_by` and `revoked`; `dp_name`, `cust_env`, `cust_cloud_provider` and `cust_ai_agent_framework` are optional (`generated/management.rs:668`). Set `revoked: false` in `.prepare`; no flag.
@@ -136,7 +139,7 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 
 10. No list has a total. Return the service's `next_offset` as `More::NextOffset`, never as `More::Yes`. The shared code goes on at that offset, and 0 or none ends the list. A value that is not a whole number is an error, as in the `customer_apps` sketch.
 11. By default the SDK turns a missing `ai_profiles`, `custom_topics` or `examples` into an empty list (`sdkdocs:RESPONSE_DEFAULTS.md`). Use `RequestOptions::without_response_defaults()` (`sdk:config.rs:406`) and fail when the list is missing, as `iam.rs` does. For keys and apps a missing list is visible; make it an error too.
-12. `latest_only` for topics fails rather than return part of the list if it reaches 10,000 items, 64 MiB or 1,000 pages (`sdkdocs:MANAGEMENT.md:29`). Keep that.
+12. `latest_only` for topics fails rather than return part of the list if it reaches 10,000 items, 64 MiB or 1,000 pages (`sdkdocs:MANAGEMENT.md:29`), or 60 seconds for all pages. `scm` does not use it (section 2, topics) and has none of these limits; each request has 60 seconds of its own.
 
 **Deletes**
 
@@ -217,7 +220,7 @@ For the dashboard, `sessions` and `scan-logs query`, `--interval N --unit days` 
 
 1. **Who made the change.** Deleting a key or an app needs `updated_by`, creating a key needs `created_by`. Delete closures get only the item. An everyday verb cannot have an extra flag, and `.prepare` does not see the tenant.
 2. **An ID that changes with each update.** `Identity` assumes it is stable; `replace` refuses a file with the previous ID (`run.rs:867`). Needed: a mark such as "the ID changes", which makes the ID in a file informative only.
-3. **Revisions.** No way to say "several items share a name, take the highest revision". Workable by returning only the latest from the list closure.
+3. **Revisions.** No way to say "several items share a name, take the highest revision". Done for topics (#52) by returning only the latest from the list closure.
 4. **Items with more than one identifier.** `applications get`, `sessions get` and `sessions transaction` stay hand-written.
 5. **`get` needs HTTP 404 for "missing"**, and the answer must carry the same ID field. Hence no `.get` for profiles, topics and sessions.
 6. **Filters with a default.** `.filters` has none. The closure can fill in the time window, but help has to state it.
@@ -265,7 +268,8 @@ Each is one pull request and includes tests against the local fixture server, gr
 
 ## UNKNOWN
 
-- Whether `topic_id` stays the same across revisions. The old CLI assumes it does.
+- Whether `topic_id` stays the same across revisions. The old CLI assumes it does, and so does `scm` since #52: otherwise every revision would be a topic of its own. The name of a changed topic would be ambiguous, and after a rename the old name would still find the old revision, on which `update` and `delete` would act. Needs a live check (D5 in the PRD).
+- Whether deleting a topic removes all its revisions, or only the latest as for profiles.
 - Whether an update addressed to an old revision's `profile_id` is accepted.
 - Whether creating a topic with a name that exists is refused.
 - Whether updating a profile without `dlp_tenant_id` clears the binding.

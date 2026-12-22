@@ -100,6 +100,9 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
     if offers.update || offers.replace {
         let about = format!("Change the given fields of {the} {one}");
         let mut update = on_item("update", about).arg(flags::dry_run());
+        if let Some(note) = spec.update_note {
+            update = update.after_help(note);
+        }
         if spec
             .identity
             .is_some_and(|identity| identity.name.is_some() && !identity.has_fixed_name)
