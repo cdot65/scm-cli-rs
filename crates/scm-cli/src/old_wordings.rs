@@ -6,6 +6,7 @@ use std::ffi::OsString;
 use clap::Command;
 
 use crate::error::Error;
+use crate::shortcut::Program;
 
 /// The migration guide in the repository, until the docs site is published (DESIGN section 8).
 const MIGRATION_GUIDE: &str =
@@ -86,19 +87,23 @@ const MOVED: &[Moved] = &[
 /// How every command of the Python CLI began. None of them is a domain.
 const PYTHON_VERBS: &[&str] = &["show", "set", "delete", "load", "backup"];
 
-/// The error for `args` if they are an old wording. It repeats only words from the tables above.
-pub(crate) fn find(root: &Command, args: &[OsString]) -> Option<Error> {
+/// The error for `args` if they are an old wording. It repeats only words from the tables above, and
+/// names each new form as `program` reaches it. `root` is always the `scm` tree.
+pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Option<Error> {
     let words = command_words(root, args);
     if let Some(moved) = longest_match(&words) {
+        let new: Vec<String> = moved.new.iter().map(|new| program.spell(new)).collect();
         return Some(Error::Usage(format!(
-            "`{}` from prisma-airs-cli is now `scm {}`\nMigration guide: {MIGRATION_GUIDE}",
+            "`{}` from prisma-airs-cli is now `{}`\nMigration guide: {MIGRATION_GUIDE}",
             moved.old.join(" "),
-            moved.new.join("` or `scm "),
+            new.join("` or `"),
         )));
     }
-    if words
-        .first()
-        .is_some_and(|word| PYTHON_VERBS.contains(word))
+    // The Python CLI was never called `airs`.
+    if program == Program::Scm
+        && words
+            .first()
+            .is_some_and(|word| PYTHON_VERBS.contains(word))
     {
         return Some(Error::Usage(format!(
             "commands no longer start with a verb; they are now `scm <domain> <area> <resource> \
@@ -119,7 +124,7 @@ fn longest_match(words: &[&str]) -> Option<&'static Moved> {
 
 /// The words that name the command: everything but the root's own flags, up to the first argument
 /// that is something else.
-fn command_words<'a>(root: &Command, args: &'a [OsString]) -> Vec<&'a str> {
+pub(crate) fn command_words<'a>(root: &Command, args: &'a [OsString]) -> Vec<&'a str> {
     let mut words = Vec::new();
     let mut args = args.iter().map_while(|arg| arg.to_str());
     while let Some(arg) = args.next() {
@@ -131,10 +136,14 @@ fn command_words<'a>(root: &Command, args: &'a [OsString]) -> Vec<&'a str> {
             Some((name, value)) => (name, Some(value)),
             None => (arg, None),
         };
-        let known = root.get_arguments().find(|known| {
-            name.strip_prefix("--")
-                .is_some_and(|name| known.get_long() == Some(name))
-        });
+        let known = root
+            .get_arguments()
+            .find(|known| match name.strip_prefix("--") {
+                Some(long) => known.get_long() == Some(long),
+                None => known.get_short().is_some_and(|short| {
+                    name.strip_prefix('-') == Some(short.to_string().as_str())
+                }),
+            });
         match known {
             Some(flag) if flag.get_action().takes_values() && value.is_none() => {
                 args.next();
@@ -161,6 +170,23 @@ mod tests {
                 assert!(root.find_subcommand(domain).is_some(), "{new}");
                 let words: Vec<&str> = new.split(' ').collect();
                 assert!(longest_match(&words).is_none(), "{new} is itself old");
+            }
+        }
+    }
+
+    #[test]
+    fn every_new_form_can_be_typed_as_it_is_spelled() {
+        let scm = crate::command();
+        let airs = crate::shortcut::root(&scm);
+        for new in MOVED.iter().flat_map(|moved| moved.new) {
+            for program in [Program::Scm, Program::Airs] {
+                let spelled = program.spell(new);
+                let (name, rest) = spelled.split_once(' ').unwrap();
+                let root = if name == "airs" { &airs } else { &scm };
+                let first = rest.split(' ').next().unwrap();
+                assert!(root.find_subcommand(first).is_some(), "{spelled}");
+                let args: Vec<OsString> = rest.split(' ').map(OsString::from).collect();
+                assert!(find(program, &scm, &args).is_none(), "{spelled}");
             }
         }
     }

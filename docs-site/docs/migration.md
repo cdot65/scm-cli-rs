@@ -13,6 +13,8 @@ This page is a stub. The new commands below are planned and do not work yet ([co
 
 No old wording keeps working silently. The prisma-airs-cli wordings in the table below stop with exit code 2 and an error that names the new form, even before the new command works. `pan-scm-cli` wordings such as `scm show …` stop the same way. Both errors link to this page.
 
+The table shows the new forms as `scm` commands. Started under the name `airs`, which [no package installs yet](concepts.md#the-airs-shortcut), the program names the ones it reaches that way instead, such as `airs dlp`.
+
 ## From prisma-airs-cli
 
 | prisma-airs-cli | scm (planned) |

@@ -5,6 +5,7 @@ use clap::{Arg, ArgAction, ArgMatches, Command};
 use crate::error::Error;
 use crate::flags::{self, DEBUG, OUTPUT, QUIET, TENANT};
 use crate::output::Format;
+use crate::shortcut::Program;
 
 pub(crate) const VERSION: &str = "version";
 
@@ -51,7 +52,7 @@ const NOT_AVAILABLE_YET: &[Domain] = &[
 #[must_use]
 pub fn command() -> Command {
     Command::new("scm")
-        // Usage always says `scm`, whatever the file is called (ADR 0001).
+        // Usage says `scm` whatever the file is called; only `airs` has a root of its own (ADR 0001).
         .bin_name("scm")
         .about("One command line for everything managed through Strata Cloud Manager")
         .disable_help_subcommand(true)
@@ -86,10 +87,13 @@ pub fn is_available(command: &Command) -> bool {
     !command.has_subcommands() || command.get_subcommands().any(is_available)
 }
 
-pub(crate) fn dispatch(matches: &ArgMatches) -> Result<(), Error> {
+pub(crate) fn dispatch(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     // Clap requires a command and reports its full name, never what was typed.
     let name = matches.subcommand_name().unwrap_or_default();
-    Err(Error::Usage(format!("`scm {name}` is not available yet")))
+    Err(Error::Usage(format!(
+        "`{}` is not available yet",
+        program.spell(name)
+    )))
 }
 
 /// The global flags, which may be written before or after the command.

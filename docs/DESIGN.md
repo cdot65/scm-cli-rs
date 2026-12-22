@@ -51,12 +51,15 @@ Started as `airs`, the program is already inside the airs domain ([ADR 0001](adr
 
 - `airs runtime profiles list` is `scm airs runtime profiles list`.
 - `airs dlp`, `airs tenant`, `airs doctor`, `airs iam` and `airs workflows` run the `scm` commands silently and are listed in `airs --help` under "From scm".
-- Any other domain under `airs` stops with exit 2 and names the `scm` command.
+- Any other domain under `airs` stops with exit 2 and names the `scm` command, with `--help` too. A second `airs`, as in `airs airs runtime`, stops with exit 2 and says to leave it out. A name that is neither an area of `airs` nor a domain is an ordinary usage error.
+- Global flags and `--version` work the same as with `scm`. Usage lines and errors spell each command as it is typed under the name the program was started with: `airs …` for what `airs` reaches, `scm …` for the rest.
+- Only the exact base name `airs` in the program's first argument starts the shortcut. Any other name is `scm`: `AIRS`, `airs.exe`, a name that is not UTF-8, an empty name or none at all.
+- An area of `airs` never has the name or short name of a domain, because `airs <name>` would then mean two things. The grammar test checks it.
 - The shortcut is built and tested from the start, but packages install only `scm` until prisma-airs-cli is retired. Anyone can try it earlier through a link named `airs`.
 
 ## 5. Moving from prisma-airs-cli
 
-Nothing old keeps working silently. An old wording stops with exit 2 and an error that names its new form. The Python CLI's verb-first wording (`scm show …`, `scm set …`) gets one message that links to the migration guide. The error names the new form even before its domain is available.
+Nothing old keeps working silently. An old wording stops with exit 2 and an error that names its new form. The Python CLI's verb-first wording (`scm show …`, `scm set …`) gets one message that links to the migration guide. The error names the new form even before its domain is available. The table shows new forms as `scm` commands. Started as `airs`, the error names the forms that `airs` reaches that way, such as `airs dlp`, `airs iam scopes` and `airs tenant add`. The Python CLI was never called `airs`, so its wordings are ordinary usage errors there.
 
 | prisma-airs-cli | scm |
 |---|---|

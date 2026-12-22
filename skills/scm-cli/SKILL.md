@@ -21,6 +21,8 @@ the name of its new form. It cannot sign in, read or change anything in Strata C
   scm --version
   ```
 
+- Do not use `airs` to reach this CLI. It does not install that command; an `airs` on the machine is
+  most likely prisma-airs-cli.
 - There are no packages. In a checkout of the repository, with Rust 1.89 or newer:
 
   ```sh

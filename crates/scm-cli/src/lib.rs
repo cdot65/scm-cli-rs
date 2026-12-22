@@ -11,9 +11,11 @@ pub mod flags;
 mod old_wordings;
 pub mod output;
 pub mod runtime;
+mod shortcut;
 pub mod terminal;
 mod usage;
 
+use std::borrow::Cow;
 use std::ffi::OsString;
 use std::process::ExitCode;
 
@@ -21,16 +23,21 @@ use clap::{ArgMatches, Command};
 
 pub use cli::{Globals, command, is_available};
 pub use error::{Error, Signal};
+use shortcut::Program;
 
 /// Runs `scm` with the program's arguments, the program name first, and returns its exit code.
 ///
-/// The root is always `scm`. The AIRS shortcut (ADR 0001) will choose it here from the name in
-/// `args[0]`; [`run_with`] takes any root.
+/// If that name is `airs`, the arguments are read inside the airs domain (ADR 0001).
 pub fn run(args: impl IntoIterator<Item = OsString>) -> ExitCode {
-    run_with(command(), args, cli::dispatch)
+    let args: Vec<OsString> = args.into_iter().collect();
+    let program = Program::started_as(args.first());
+    run_with(command(), args, |matches| cli::dispatch(program, matches))
 }
 
 /// Parses `args` against `root`, hands the matches to `dispatch` and reports any error.
+///
+/// `root` is the `scm` tree, and `dispatch` always gets matches of that tree: `airs runtime` gives it
+/// the same ones as `scm airs runtime`.
 pub fn run_with(
     root: Command,
     args: impl IntoIterator<Item = OsString>,
@@ -47,7 +54,7 @@ pub fn run_with(
 }
 
 fn execute(
-    root: Command,
+    mut root: Command,
     args: &[OsString],
     dispatch: impl FnOnce(&ArgMatches) -> Result<(), Error>,
 ) -> Result<(), Error> {
@@ -56,17 +63,44 @@ fn execute(
     {
         return output::write_data(&format!("{}\n", env!("CARGO_PKG_VERSION")));
     }
-    if let Some(error) = old_wordings::find(&root, args.get(1..).unwrap_or_default()) {
+    let program = Program::started_as(args.first());
+    let typed = args.get(1..).unwrap_or_default();
+    if program == Program::Airs
+        && let Some(error) = shortcut::find_other_domain(&root, typed)
+    {
         return Err(error);
     }
-    match root.try_get_matches_from(args) {
+    if let Some(error) = old_wordings::find(program, &root, typed) {
+        return Err(error);
+    }
+    let mut args = Cow::Borrowed(args);
+    if program == Program::Airs {
+        // Help and errors come from this root, so they say `airs`.
+        let Some(matches) = parse(program, &mut shortcut::root(&root), &args)? else {
+            return Ok(());
+        };
+        args = Cow::Owned(shortcut::scm_args(&args, &matches));
+    }
+    match parse(program, &mut root, &args)? {
+        Some(matches) => dispatch(&matches),
+        None => Ok(()),
+    }
+}
+
+/// Returns nothing if `args` asked for help, which this prints.
+fn parse(
+    program: Program,
+    root: &mut Command,
+    args: &[OsString],
+) -> Result<Option<ArgMatches>, Error> {
+    match root.try_get_matches_from_mut(args) {
         Ok(matches) if matches.get_flag(cli::VERSION) => Err(Error::Usage(
             "`--version` cannot be combined with other arguments".into(),
         )),
-        Ok(matches) => dispatch(&matches),
+        Ok(matches) => Ok(Some(matches)),
         Err(error) if error.kind() == clap::error::ErrorKind::DisplayHelp => {
-            output::write_data(&error.to_string())
+            output::write_data(&error.to_string()).map(|()| None)
         }
-        Err(error) => Err(usage::describe(&error)),
+        Err(error) => Err(usage::describe(program, &error)),
     }
 }

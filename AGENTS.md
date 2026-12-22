@@ -41,7 +41,8 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - Commands write through `output.rs`, never with `println!`, and do network work inside `runtime::block_on` with the `Session` it gives them.
 - Never print clap's own error text, because it repeats arguments. `usage.rs` rewrites it.
 - `old_wordings.rs` maps prisma-airs-cli wordings to new ones. A domain adds its entries when it lands.
-- `crates/scm-cli-probe` is a test-only program for behaviour no shipped command has yet; its tests are in the same crate. Never add a hidden test command to `scm`.
+- `shortcut.rs` makes the root of `airs` from the `scm` tree and turns what was typed into the `scm` command it stands for, so a domain never handles the shortcut itself. An error of ours that names a command spells it with `Program::spell`.
+- `crates/scm-cli-probe` is a test-only program for behaviour no shipped command has yet; its tests are in the same crate. `shortcut-probe`, next to it, stands in for `scm` with a `tenant` and an `airs` domain that have commands. Never add a hidden test command to `scm`.
 - `crates/scm-cli-reference` is a development tool, not shipped, that writes the command reference. It asks `scm_cli::is_available` which commands work.
 
 ### The grammar test
@@ -53,6 +54,8 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - A resource with exactly one item goes in `singletons` by its path, once for each domain that has it. Its commands take no item, actions included, and it has no `list`, `create` or `delete`.
 - A short name goes in `short_names` with the command it stands for, and a flag letter in `short_flags`. Hidden aliases count. Agree on a new one in DESIGN section 3 first.
 - A part of only `firewalls` or only `sase` goes in `FIREWALLS_ONLY` or `SASE_ONLY`. Everything else in those two domains is shared configuration: build it with one function and add it to both.
+
+An area of `airs` never has the name or short name of a domain, because the AIRS shortcut takes both in the same place. Rename the area; there is nothing to register.
 
 Only the global flags and `--version` may come before the verb: a command with commands under it takes no arguments. After the verb, only actions, tasks and `add` may take an argument other than the item that is not a flag.
 

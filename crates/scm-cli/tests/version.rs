@@ -64,7 +64,6 @@ fn a_failed_write_to_standard_output_exits_1() {
     assert!(!output.stderr().is_empty());
 }
 
-/// `airs` is a link to `scm`. It has no commands of its own yet.
 #[test]
 fn the_airs_link_prints_the_version_too() {
     let sandbox = Sandbox::new().unwrap();

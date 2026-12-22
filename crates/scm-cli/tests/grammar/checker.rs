@@ -23,6 +23,7 @@ pub enum Rule {
     Help,
     SharedConfiguration,
     Registration,
+    AirsShortcut,
 }
 
 #[derive(Debug)]
@@ -53,6 +54,7 @@ pub fn check(root: &Command, registry: &Registry) -> Vec<Violation> {
     checker.command(root, "");
     checker.shared_configuration(root);
     checker.singletons(root);
+    checker.airs_shortcut(root);
     checker.violations
 }
 
@@ -339,6 +341,25 @@ impl Checker<'_> {
         }
     }
 
+    /// Started as `airs`, the program takes an area of `airs` and a domain in the same place, so they
+    /// share no name (ADR 0001, DESIGN section 4).
+    fn airs_shortcut(&mut self, root: &Command) {
+        for area in child(root, "airs")
+            .into_iter()
+            .flat_map(Command::get_subcommands)
+        {
+            for domain in root.get_subcommands() {
+                for name in names(area).filter(|name| names(domain).any(|other| other == *name)) {
+                    self.report(
+                        &join("airs", area.get_name()),
+                        Rule::AirsShortcut,
+                        format!("`airs {name}` would also mean `scm {}`", domain.get_name()),
+                    );
+                }
+            }
+        }
+    }
+
     /// Everything under `firewalls` and `sase` that is not one product's own must be in both, and
     /// the same (ADR 0002).
     fn shared_configuration(&mut self, root: &Command) {
@@ -416,6 +437,11 @@ fn join(path: &str, name: &str) -> String {
 /// Finds a command by its name only, not by an alias.
 fn child<'a>(command: &'a Command, name: &str) -> Option<&'a Command> {
     command.get_subcommands().find(|c| c.get_name() == name)
+}
+
+/// A command's name and its short names, hidden ones included.
+fn names(command: &Command) -> impl Iterator<Item = &str> {
+    std::iter::once(command.get_name()).chain(command.get_all_aliases())
 }
 
 /// The form `scm_cli::is_available` recognises, with nothing in it that would need checking.

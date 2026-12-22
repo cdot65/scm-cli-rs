@@ -687,3 +687,27 @@ fn a_part_of_one_product_is_not_shared() {
     });
     assert_breaks(&root, &[("scm sase operations", Rule::SharedConfiguration)]);
 }
+
+#[test]
+fn an_area_of_airs_shares_no_name_with_a_domain() {
+    let short_names = REGISTERED
+        .short_names
+        .iter()
+        .filter(|(name, _)| registry::DOMAINS.contains(name))
+        .map(|(_, short)| short);
+    for name in registry::DOMAINS.iter().chain(short_names) {
+        let area = sample::resource(name, &[]);
+        let root = with("airs", |c| c.subcommand(area));
+        assert_breaks(&root, &[(&format!("scm airs {name}"), Rule::AirsShortcut)]);
+    }
+
+    // A short name clashes as well.
+    let root = with("airs workspaces", |c| c.alias("iam"));
+    assert_breaks(
+        &root,
+        &[
+            ("scm airs workspaces", Rule::AirsShortcut),
+            ("scm airs workspaces", Rule::ShortName),
+        ],
+    );
+}

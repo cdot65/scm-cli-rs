@@ -220,6 +220,8 @@ fn an_old_wording_names_its_new_form() {
             ],
             &["`scm tenant add`"],
         ),
+        (&["--version", "scopes"], &["`scm iam scopes`"]),
+        (&["-V", "scopes"], &["`scm iam scopes`"]),
     ];
     for (args, new) in cases {
         let stderr = usage_error(args);

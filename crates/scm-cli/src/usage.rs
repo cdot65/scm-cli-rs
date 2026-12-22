@@ -5,13 +5,15 @@
 use clap::error::{ContextKind, ContextValue, ErrorKind};
 
 use crate::error::Error;
+use crate::shortcut::Program;
 
-pub(crate) fn describe(error: &clap::Error) -> Error {
+pub(crate) fn describe(program: Program, error: &clap::Error) -> Error {
     // A common first command, for which clap would suggest an unrelated name.
     if names(error, ContextKind::InvalidSubcommand) == ["help"] {
-        return Error::Usage(
-            "there is no `help` command; use `scm --help`, or add `--help` to any command".into(),
-        );
+        return Error::Usage(format!(
+            "there is no `help` command; use `{} --help`, or add `--help` to any command",
+            program.name()
+        ));
     }
     // For these kinds clap sets the argument from its definition, such as `--output <FORMAT>`.
     // For any other kind it may be the text that was typed.
