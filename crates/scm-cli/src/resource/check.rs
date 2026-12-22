@@ -5,8 +5,9 @@ use std::collections::HashSet;
 use clap::ArgAction;
 use serde_json::{Value, json};
 
-use super::api::{Api, Probe, Shape};
-use super::describe::{Field, Kind};
+use super::api::{Api, Offers, Probe, Shape};
+use super::describe::{Field, Kind, Shows};
+use super::parent::{Parent, takes_only_an_id};
 use super::{Spec, command, guess, item};
 
 /// The mistakes in a description that the compiler cannot find.
@@ -19,7 +20,8 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         }
     };
     let can_find = offers.get || offers.list.is_some();
-    let needs_item = offers.update || offers.replace || offers.delete || !spec.actions.is_empty();
+    let has_actions = !spec.actions.is_empty() || !spec.item_lists.is_empty();
+    let needs_item = offers.update || offers.replace || offers.delete || has_actions;
     // A service may tell nothing about the items that it creates.
     let only_creates = offers.create && !can_find && !needs_item;
     check(
@@ -51,26 +53,57 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         spec.filters.is_empty() || offers.list.is_some(),
         "its filters need a `list` call".into(),
     );
-    let mut filters = HashSet::new();
-    for filter in &spec.filters {
-        let id = filter.get_id().as_str();
+    let parent = spec.parent.as_deref();
+    let parent_flag = parent.map(|parent| parent.flag);
+    if let Some(flag) = parent_flag {
         check(
-            filter.get_long() == Some(id),
-            format!("the filter `{id}` is not a flag of that name"),
-        );
-        check(
-            !reserved.iter().any(|flag| flag == id),
-            format!("`--{id}` is a common flag"),
-        );
-        check(filters.insert(id), format!("`--{id}` is there twice"));
-        let takes_one = matches!(filter.get_action(), ArgAction::Set | ArgAction::SetTrue)
-            && filter.get_num_args().is_none_or(|count| count == 1.into())
-            && filter.get_value_delimiter().is_none();
-        check(
-            takes_one && !filter.is_required_set() && filter.get_default_values().is_empty(),
-            format!("the filter `--{id}` must take one value, be optional and have no default"),
+            !reserved.iter().any(|reserved| reserved == flag),
+            format!("`--{flag}` is a common flag"),
         );
     }
+    let of_items = spec.item_lists.iter().map(|list| &list.command);
+    let lists = of_items.map(|command| command.get_arguments().collect());
+    for list in lists.chain([spec.filters.iter().collect::<Vec<_>>()]) {
+        let mut filters: HashSet<&str> = parent_flag.into_iter().collect();
+        for filter in list {
+            let id = filter.get_id().as_str();
+            check(
+                filter.get_long() == Some(id),
+                format!("the filter `{id}` is not a flag of that name"),
+            );
+            check(
+                !reserved.iter().any(|flag| flag == id),
+                format!("`--{id}` is a common flag"),
+            );
+            check(filters.insert(id), format!("`--{id}` is there twice"));
+            let takes_one = matches!(filter.get_action(), ArgAction::Set | ArgAction::SetTrue)
+                && filter.get_num_args().is_none_or(|count| count == 1.into())
+                && filter.get_value_delimiter().is_none();
+            check(
+                takes_one && !filter.is_required_set() && filter.get_default_values().is_empty(),
+                format!("the filter `--{id}` must take one value, be optional and have no default"),
+            );
+        }
+    }
+    for list in &spec.item_lists {
+        let name = list.command.get_name();
+        check(
+            !matches!(list.shows, Shows::Item),
+            format!("`{name}` is a list, so it must show items or something else"),
+        );
+        check(
+            list.key.starts_with('/'),
+            format!("`{}` is not a JSON Pointer", list.key),
+        );
+    }
+    check(
+        !spec.no_get || (offers.list.is_some() && !offers.get),
+        "to switch off `get`, leave out its call, and have a `list` call".into(),
+    );
+    check(
+        !spec.no_export || command::can_import(spec, offers),
+        "there is no `export` to switch off".into(),
+    );
     let own = [
         spec.identity.map(|identity| identity.key),
         spec.identity.and_then(|identity| identity.name),
@@ -81,7 +114,7 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     let own: Vec<&str> = own
         .chain(spec.containers.iter().map(|kind| kind.pointer()))
         .collect();
-    let mut flags = Vec::new();
+    let mut flags: Vec<String> = parent_flag.map(str::to_owned).into_iter().collect();
     let mut pointers = Vec::new();
     for field in &spec.fields {
         for flag in field.flag_ids() {
@@ -191,10 +224,81 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         names.clone().count() == names.collect::<HashSet<_>>().len(),
         "the fields of a group must stand together and all be required, or none".into(),
     );
+    if let Some(pointer) = spec.parent_at {
+        let mut fields = spec.fields.iter();
+        check(
+            parent.is_some_and(|parent| !parent.only_to_list),
+            format!("there is no `parent` whose ID could be at `{pointer}`"),
+        );
+        check(
+            fields.any(|field| field.pointer == pointer && matches!(field.kind, Kind::ReadOnly)),
+            format!("`{pointer}` has the ID of the parent, so it must be a `Field::read_only`"),
+        );
+    }
+    if let Some(parent) = parent {
+        found.extend(parent_problems(spec, offers, parent));
+    }
     if found.is_empty() {
         found.extend(unknown_fields(spec, api.types()));
         found.extend(needs_whole_item(spec, api.types()));
     }
+    found
+}
+
+/// Why the parent could not be found, or would be looked for in another place than the items.
+fn parent_problems(spec: &Spec, offers: Offers, parent: &Parent) -> Vec<String> {
+    let flag = parent.flag;
+    let only_id = takes_only_an_id(flag);
+    let of = &parent.spec;
+    let mut found = Vec::new();
+    let mut check = |right: bool, problem: String| {
+        if !right {
+            found.push(problem);
+        }
+    };
+    if only_id {
+        let form = of.identity.and_then(|identity| identity.form);
+        check(
+            form.is_some(),
+            format!("the parent of `--{flag}` has no ID"),
+        );
+    } else {
+        let name = of.identity.and_then(|identity| identity.name_pointer());
+        check(
+            name.is_some(),
+            format!("the parent of `--{flag}` has no name, so the flag must end in `-id`"),
+        );
+    }
+    for scope in &of.scopes {
+        let id = scope.get_id();
+        check(
+            spec.scopes.iter().any(|own| own.get_id() == id),
+            format!("the parent has `--{id}`, so these items need `--{id}` too"),
+        );
+    }
+    if let (Some(own), Some(other)) = (spec.workspace, of.workspace) {
+        check(
+            own == other,
+            "the parent takes another form of the workspace, which would be looked up twice".into(),
+        );
+    }
+    check(
+        of.containers.is_empty(),
+        "a parent cannot live in a container yet".into(),
+    );
+    if let Some(above) = &of.parent {
+        check(
+            above.only_to_list && only_id && parent.api.offers().get,
+            format!("the parent of `--{flag}` needs a parent itself, which nobody can give"),
+        );
+    }
+    let has_name = spec
+        .identity
+        .is_some_and(|identity| identity.name.is_some());
+    check(
+        !parent.only_to_list || (offers.get && !has_name),
+        format!("without `--{flag}`, an item must be found by its ID alone, with a `get` call"),
+    );
     found
 }
 
@@ -275,13 +379,18 @@ fn unknown_fields(spec: &Spec, types: &[(Shape, Probe)]) -> Vec<String> {
         .collect()
 }
 
-/// A type for `update` that does not take an empty change is most likely one for a whole item.
+/// A type for `update` that does not take an empty change is most likely one for a whole item. The ID of
+/// the parent is no change.
 fn needs_whole_item(spec: &Spec, types: &[(Shape, Probe)]) -> Option<String> {
     let (_, probe) = types.iter().find(|(shape, _)| *shape == Shape::Update)?;
-    let error = probe("{}").err()?;
+    let mut empty = json!({});
+    if let Some(pointer) = spec.parent_at {
+        item::set(&mut empty, pointer, "sample".into());
+    }
+    let error = probe(&empty.to_string()).err()?;
     let takes_version = spec.version.is_some_and(|pointer| {
         [json!(1), json!("a")].into_iter().any(|version| {
-            let mut change = json!({});
+            let mut change = empty.clone();
             item::set(&mut change, pointer, version);
             probe(&change.to_string()).is_ok()
         })
@@ -420,7 +529,9 @@ mod tests {
     use serde_json::Map;
 
     use super::*;
-    use crate::resource::{Area, IdForm, Identity, Names, Resource, Shows, WhenUnchanged};
+    use crate::resource::{
+        Area, IdForm, Identity, Names, Need, Resource, WhenUnchanged, WorkspaceForm,
+    };
     use crate::tenant::Service;
 
     #[derive(Serialize, Deserialize)]
@@ -787,5 +898,142 @@ mod tests {
 
         let whole = resource().update(async |_, _, _: Terse| Ok(Terse));
         assert!(found(&whole).contains("`replace`"));
+    }
+
+    /// Belongs to `parent`.
+    fn child(flag: &'static str, parent: Resource<Client>) -> Resource<Client> {
+        resource().parent(flag, parent, |client, _| Ok(client))
+    }
+
+    fn all_calls(resource: Resource<Client>) -> Resource<Client> {
+        resource
+            .get(async |_, _| Ok(Value::Null))
+            .create(async |_, body: Value| Ok(body))
+            .replace(async |_, _, body: Value| Ok(body))
+    }
+
+    #[test]
+    fn a_parent_has_a_flag_of_its_own() {
+        assert_eq!(found(&child("group", resource())), "");
+        assert_eq!(found(&child("group-id", resource())), "");
+        assert!(found(&child("limit", resource())).contains("`--limit` is a common flag"));
+        let field = child("size", resource()).create(async |_, body: Body| Ok(body));
+        let field = field.fields([Field::integer("size", "Size")]);
+        assert!(found(&field).contains("`--size` is there twice"));
+        let filter = child("role", resource()).filters([Arg::new("role").long("role")]);
+        assert!(found(&filter).contains("`--role` is there twice"));
+    }
+
+    #[test]
+    fn the_id_of_the_parent_in_a_body_is_no_change() {
+        #[derive(Serialize, Deserialize)]
+        struct Change {
+            group: String,
+            name: Option<String>,
+        }
+        let update = |resource: Resource<Client>| {
+            let resource = resource.fields([Field::read_only("group")]);
+            resource.update(async |_, _, body: Change| Ok(body))
+        };
+        let of_group = || update(child("group-id", resource()));
+        assert!(found(&of_group()).contains("missing field `group`"));
+        assert_eq!(found(&of_group().parent_id_at("/group")), "");
+        assert!(found(&of_group().parent_id_at("/gruop")).contains("a `Field::read_only`"));
+        let alone = update(resource()).parent_id_at("/group");
+        assert!(found(&alone).contains("there is no `parent`"));
+    }
+
+    #[test]
+    fn a_parent_can_be_found_by_what_its_flag_takes() {
+        let only_id = || unlisted(Identity::id(IdForm::Uuid, "/id"));
+        assert_eq!(found(&child("scan-id", only_id())), "");
+        assert!(found(&child("scan", only_id())).contains("must end in `-id`"));
+        let only_name = || resource_named(Identity::name("/name"));
+        assert_eq!(found(&child("label", only_name())), "");
+        assert!(found(&child("label-id", only_name())).contains("has no ID"));
+    }
+
+    fn resource_named(identity: Identity) -> Resource<Client> {
+        let mut resource = resource();
+        resource.spec.identity = Some(identity);
+        resource
+    }
+
+    #[test]
+    fn a_parent_is_looked_for_in_the_scopes_of_the_command() {
+        let in_form = |resource: Resource<Client>, form| {
+            resource.workspace(Need::Optional, form, |client, _| Ok(client))
+        };
+        let uuid = |resource| in_form(resource, WorkspaceForm::Uuid);
+        let slug = |resource| in_form(resource, WorkspaceForm::Slug);
+        assert_eq!(found(&uuid(child("group", uuid(resource())))), "");
+        assert_eq!(found(&uuid(child("group", resource()))), "");
+        let missing = found(&child("group", uuid(resource())));
+        assert!(missing.contains("`--workspace` too"), "{missing}");
+        let other = found(&uuid(child("group", slug(resource()))));
+        assert!(other.contains("another form"), "{other}");
+        let folder = resource().containers(crate::resource::ContainerKind::ALL);
+        assert!(found(&child("group", folder)).contains("in a container"));
+    }
+
+    #[test]
+    fn a_parent_with_a_parent_is_found_by_its_id_alone() {
+        let versions = || {
+            unlisted(Identity::id(IdForm::Uuid, "/id")).parent_only_to_list(
+                "model",
+                resource(),
+                |client, _| Ok(client),
+            )
+        };
+        let versions = || versions().list(async |_, _| Ok(Vec::<JsonValue>::new()));
+        assert_eq!(found(&versions()), "");
+        assert_eq!(found(&child("version-id", versions())), "");
+        let deep = child("version-id", child("model", resource()));
+        assert!(found(&deep).contains("needs a parent itself"));
+    }
+
+    #[test]
+    fn a_parent_that_only_the_list_needs_leaves_the_rest_to_the_id() {
+        let only = |resource: Resource<Client>| {
+            found(&resource.parent_only_to_list("job-id", resource_for_jobs(), |c, _| Ok(c)))
+        };
+        let id = Identity::id(IdForm::Uuid, "/id");
+        let get = |resource: Resource<Client>| resource.get(async |_, _| Ok(Value::Null));
+        assert_eq!(only(get(resource_named(id))), "");
+        for wrong in [resource_named(id), get(resource())] {
+            assert!(only(wrong).contains("by its ID alone"));
+        }
+    }
+
+    fn resource_for_jobs() -> Resource<Client> {
+        unlisted(Identity::id(IdForm::Uuid, "/id"))
+    }
+
+    #[test]
+    fn only_a_command_that_would_be_there_is_switched_off() {
+        assert_eq!(found(&resource().without_get()), "");
+        let with_get = resource().get(async |_, _| Ok(Value::Null));
+        assert!(found(&with_get.without_get()).contains("leave out its call"));
+        assert_eq!(found(&all_calls(resource()).without_export()), "");
+        assert!(found(&resource().without_export()).contains("no `export` to switch off"));
+    }
+
+    #[test]
+    fn a_list_of_one_item_follows_the_rules_of_lists() {
+        let list = |command, shows, key| {
+            let list = async |_, _, _, _| Ok((Vec::<Value>::new(), None));
+            found(&resource().item_list_by_offset(command, shows, key, 9, list))
+        };
+        let attacks = || clap::Command::new("attacks");
+        let flag = || Arg::new("severity").long("severity");
+        assert_eq!(list(attacks().arg(flag()), Shows::Items, "/id"), "");
+        assert!(list(attacks(), Shows::Item, "/id").contains("must show items"));
+        assert!(list(attacks(), Shows::Items, "id").contains("not a JSON Pointer"));
+        let many = attacks().arg(flag().action(ArgAction::Append));
+        assert!(list(many, Shows::Items, "/id").contains("one value"));
+        let common = attacks().arg(crate::flags::limit());
+        assert!(list(common, Shows::Items, "/id").contains("`--limit` is a common flag"));
+        let positional = attacks().arg(Arg::new("severity"));
+        assert!(list(positional, Shows::Items, "/id").contains("not a flag of that name"));
     }
 }

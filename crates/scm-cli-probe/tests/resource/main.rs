@@ -7,6 +7,7 @@ mod import;
 mod items;
 mod lists;
 mod once;
+mod parents;
 mod secrets;
 mod workspaces;
 

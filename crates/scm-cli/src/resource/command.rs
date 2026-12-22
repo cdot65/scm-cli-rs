@@ -58,22 +58,16 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
     let mut commands = Vec::new();
 
     if let Some(paging) = offers.list {
+        let parent = spec.parent.iter().filter(|parent| parent.only_to_list);
         let list = verb("list", format!("List {many}"), Need::Required)
             .visible_alias("ls")
+            .args(parent.map(|parent| parent.arg()))
             .args(&spec.filters)
             .args(name_pointer(spec).then(flags::name))
-            .args([
-                flags::search(),
-                flags::limit(),
-                flags::all().conflicts_with("limit"),
-            ]);
-        commands.push(match paging {
-            Paging::Offset { .. } => list.arg(flags::offset()),
-            Paging::Cursor { .. } => list.arg(flags::cursor()),
-            Paging::Whole | Paging::Number { .. } => list,
-        });
+            .arg(flags::search());
+        commands.push(pages(list, paging));
     }
-    if offers.get || offers.list.is_some() {
+    if (offers.get || offers.list.is_some()) && !spec.no_get {
         commands.push(on_item("get", format!("Show {the} {one}")));
     }
     if offers.create {
@@ -137,7 +131,11 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             action.arg(flags::item())
         });
     }
-    if can_import(spec, offers) {
+    for list in &spec.item_lists {
+        let command = scope(spec, list.command.clone(), Need::Optional).arg(flags::item());
+        commands.push(pages(command, list.paging));
+    }
+    if can_import(spec, offers) && !spec.no_export {
         let (export, import) = if is_singleton {
             (
                 format!("Write the {one} to a file"),
@@ -194,9 +192,20 @@ fn item_note(spec: &Spec) -> Option<String> {
     (!notes.is_empty()).then(|| notes.join(" "))
 }
 
-/// What is exported can be imported, or there is no `export` either.
-fn can_import(spec: &Spec, offers: Offers) -> bool {
-    let can_change = offers.update || offers.replace;
+/// Adds the flags that say how much of a list to show.
+fn pages(command: Command, paging: Paging) -> Command {
+    let command = command.args([flags::limit(), flags::all().conflicts_with("limit")]);
+    match paging {
+        Paging::Offset { .. } => command.arg(flags::offset()),
+        Paging::Cursor { .. } => command.arg(flags::cursor()),
+        Paging::Whole | Paging::Number { .. } => command,
+    }
+}
+
+/// What is exported can be imported, or there is no `export` either. A file does not say which parent its
+/// items belong to, so they could end up in another one.
+pub(super) fn can_import(spec: &Spec, offers: Offers) -> bool {
+    let can_change = (offers.update || offers.replace) && spec.parent.is_none();
     can_change && (spec.identity.is_none() || (offers.create && offers.list.is_some()))
 }
 
@@ -208,7 +217,10 @@ fn name_pointer(spec: &Spec) -> bool {
 
 /// Adds the flags that say where the command acts.
 fn scope(spec: &Spec, command: Command, container: Need) -> Command {
-    let command = command.args(&spec.scopes);
+    let parent = spec.parent.iter().filter(|parent| !parent.only_to_list);
+    let command = command
+        .args(parent.map(|parent| parent.arg()))
+        .args(&spec.scopes);
     if spec.containers.is_empty() {
         return command;
     }

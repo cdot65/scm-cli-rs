@@ -75,7 +75,7 @@ Facts per resource:
 | `scans wait <scan>` | `--wait-timeout`, `--workspace` | Hand-written. Much longer than the 60-second limit of one operation |
 | `scans abort <scan>` | `--force`, `--dry-run` | Action. Stops work and cannot be undone. Answer is only `{job_id, message}` (`RT/scans.rs:131`) |
 | `scans report <scan>` | `--to-file`, `--workspace` | Hand-written. Reads the scan, then picks the static, dynamic or custom report call by its type (`RT/reports.rs:134`, `:185`; `RT/custom_attack_reports.rs:63`) |
-| `scans attacks <scan>` | `--severity`, `--limit`, `--all`, `--offset` | Hand-written: a paged list under another item. Static: `RT/reports.rs:59`. Custom: `RT/custom_attack_reports.rs:154`. Dynamic scans have goals: `RT/reports.rs:236` |
+| `scans attacks <scan>` | `--severity`, `--limit`, `--all`, `--offset` | Action, `.item_list_by_offset`; its call picks the list by the type of the scan. Static: `RT/reports.rs:59`. Custom: `RT/custom_attack_reports.rs:154`. Dynamic scans have goals: `RT/reports.rs:236` |
 | `targets probe` | `--file` | Hand-written. Tests a connection that is not saved, so there is no item. `RT/targets.rs:265` |
 | `targets validate-auth [<target>]` | `--auth-type`, `--file` | Hand-written. Credentials from a file, optional existing target. `RT/targets.rs:317` |
 | `targets profile <target>` | | Action, read-only. `RT/targets.rs:280` |
@@ -223,7 +223,7 @@ In an update: a value sets it, `null` keeps the stored value, and **a key that i
 
 Checked against `describe.rs`, `run.rs` and `flags.rs`. Items 1 to 3 block everyday commands. The rest have a workaround.
 
-1. **A parent item.** `prompts` live in a prompt set. The only scope flags are workspace, region, rulebase and the containers (`ContainerKind`, `describe.rs:117`). Needed: a parent flag (`--prompt-set`), with a method like `.workspace`. It is not one of the common flags, because `scan` has a repeatable `--prompt-set`. The value reaches the calls, and a name must be looked up to an ID first.
+1. **A parent item.** `prompts` live in a prompt set. The only scope flags are workspace, region, rulebase and the containers (`ContainerKind`, `describe.rs:117`). Needed: a parent flag (`--prompt-set`), with a method like `.workspace`. It is not one of the common flags, because `scan` has a repeatable `--prompt-set`. The value reaches the calls, and a name must be looked up to an ID first. **Done in #40:** `.parent`.
 2. **Secrets that depend on a neighbouring field.** `.secret_at("/variables/*/value", …)` hides plain `VAR` values too. Needed: "secret if `/type` is `SECRET`". By reading the code, a `null` value passes the change check and is sent as `null`, which is what the adapter API wants; prove it with a test. But an export would then hold `null`, not `[redacted]`, and an import could create an adapter without its secret. Import has to refuse that.
 3. **Flags for one verb that are not fields.** `--validate`, `--draft` and `--script-file` (which becomes base64) are not in the item. `Field` always writes to the body, and create and replace calls do not see what was typed.
 4. **A required input that is never returned:** an adapter's `prompt`. `.required()` covers create. On update, `.prepare` can refuse a body without it, with a clear message.
@@ -231,7 +231,7 @@ Checked against `describe.rs`, `run.rs` and `flags.rs`. Items 1 to 3 block every
 6. **Two lists for one resource** (active and archived prompt sets), and an action that looks in a list other than `list`'s. The list call can read both, but then `--offset` and totals must cover both.
 7. **A resource without a list.** `instances` can be described with an ID-only identity and `.get`, but get no `list`, `export` or `import`. Confirm that the implementation and grammar test accept that.
 8. **Lists of plain strings.** Map property names to `{"name": …}` in the list call. No change needed.
-9. **Actions whose answer is a file or text,** and actions with their own paged list. `Shows` has `Item`, `Items` and `Other` only (`describe.rs:174`). These stay hand-written.
+9. **Actions whose answer is a file or text,** and actions with their own paged list. `Shows` has `Item`, `Items` and `Other` only (`describe.rs:174`). A file or text stays hand-written. **Done in #40** for a paged list: `.item_list_by_offset`.
 10. **Success answers that say failure.** Return an error from the closure. The error type is the SDK's, and scm shows only its kind, so script output and per-device reasons are lost. Such commands are easier by hand.
 11. **Filters that repeat.** Each filter takes one value or is a switch. The channel API accepts several statuses; one is enough for parity.
 12. **Long waits.** Hand-written, with a new time limit for each poll. `scan` for runtime and jobs in other domains will want the same helper.

@@ -10,7 +10,7 @@ mod sample;
 use clap::{Arg, ArgAction, Command};
 use scm_cli::flags;
 use scm_cli::resource::{
-    Area, ContainerKind, Field, IdForm, Identity, Names, Need, Resource, WhenUnchanged,
+    Area, ContainerKind, Field, IdForm, Identity, Names, Need, Resource, Shows, WhenUnchanged,
     WorkspaceForm,
 };
 use scm_cli::tenant::Service;
@@ -487,8 +487,49 @@ fn the_shared_resource_commands_follow_the_common_grammar() {
             domain.mut_subcommand("security", |_| shared().command())
         });
     }
+    let sets = || {
+        resource("sets", Identity::id(IdForm::Uuid, "/id").named("/name"))
+            .list_by_offset(9, async |_, _, _| Ok((Vec::<Value>::new(), None)))
+            .without_export()
+            .item_list_by_offset(
+                Command::new("ancestors").about("List what is in one"),
+                Shows::Items,
+                "/id",
+                9,
+                async |_, _, _, _| Ok((Vec::<Value>::new(), None)),
+            )
+    };
+    let prompts = Resource::new(
+        names("prompts"),
+        Identity::name("/path"),
+        Service::Sase,
+        Ok::<Client, _>,
+    )
+    .parent("prompt-set", sets(), |client, _| Ok(client))
+    .list(async |_, _| Ok(Vec::<Value>::new()))
+    .without_get();
     let iam = Area::new("iam", "IAM").resource(roles);
+    let iam = iam.resource(sets()).resource(prompts);
     root = root.mut_subcommand("iam", |_| iam.command());
+    // What is switched off is no command, which breaks no rule.
+    let verbs = |path: &str| {
+        let resource = path.split(' ').fold(&root, |command, name| {
+            command.find_subcommand(name).unwrap_or(command)
+        });
+        let verbs = resource.get_subcommands().map(Command::get_name);
+        verbs.collect::<Vec<_>>()
+    };
+    assert_eq!(verbs("iam prompts"), ["list"]);
+    let expected = [
+        "list",
+        "get",
+        "create",
+        "update",
+        "replace",
+        "delete",
+        "ancestors",
+    ];
+    assert_eq!(verbs("iam sets"), expected);
 
     let violations = check(&root, &sample::REGISTRY);
     assert!(violations.is_empty(), "{}", report(&violations));

@@ -4,7 +4,7 @@ use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use clap::ArgMatches;
+use clap::{Arg, ArgMatches};
 use scm_sdk::Session;
 use serde_json::{Map, Value};
 
@@ -12,7 +12,7 @@ use super::api::{Api, Failure, Found, Link, Paging, Shape};
 use super::describe::{Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, spell};
 use super::item::{PLAIN, is_plain};
 use super::page::{self, Listed, Want};
-use super::{Spec, command, file, guess, import, item, workspace};
+use super::{ItemList, Spec, command, file, guess, import, item, workspace};
 use crate::cli::Globals;
 use crate::connection::Connection;
 use crate::error::Error;
@@ -46,6 +46,7 @@ pub(super) fn run(
         tenant: Tenant::for_command(program, &globals),
         globals,
         workspace: OnceCell::new(),
+        parent: OnceCell::new(),
     };
     match verb {
         "list" => call.list(),
@@ -56,7 +57,13 @@ pub(super) fn run(
         "delete" => call.delete(),
         "export" => call.export(),
         "import" => import::run(&call),
-        action => call.act(action),
+        action => {
+            let mut lists = spec.item_lists.iter();
+            match lists.find(|list| list.command.get_name() == action) {
+                Some(list) => call.list_of_item(list),
+                None => call.act(action),
+            }
+        }
     }
 }
 
@@ -72,11 +79,13 @@ pub(super) struct Call<'a> {
     tenant: Result<Tenant, Error>,
     /// What the calls take for `--workspace`, after it was looked up.
     workspace: OnceCell<String>,
+    /// What the calls take for the parent of the items, after it was looked up.
+    parent: OnceCell<String>,
 }
 
 impl<'a> Call<'a> {
     /// The same run, for finding an item of another resource. Only what was typed for this one is in the
-    /// matches.
+    /// matches. A workspace that was looked up is known there too.
     pub(super) fn of<'b>(&self, spec: &'b Spec, api: &'b dyn Api) -> Call<'b>
     where
         'a: 'b,
@@ -88,19 +97,13 @@ impl<'a> Call<'a> {
             output: Output::new(&self.globals),
             tenant: self.tenant.clone(),
             globals: self.globals.clone(),
-            workspace: OnceCell::new(),
+            workspace: self.workspace.clone(),
+            parent: OnceCell::new(),
         }
     }
 
     fn list(&self) -> Result<(), Error> {
-        for filter in &self.spec.filters {
-            let id = filter.get_id().as_str();
-            let mut values = self.matches.get_raw(id).into_iter().flatten();
-            // An API may take it for no filter and answer with every item.
-            if values.any(|value| value.is_empty()) {
-                return Err(Error::Usage(format!("`--{id}` needs a value")));
-            }
-        }
+        self.refuse_empty(self.spec.filters.iter())?;
         let name = self.text("name");
         let search = self.text("search").map(str::to_lowercase);
         let columns = self.columns(false);
@@ -118,8 +121,6 @@ impl<'a> Call<'a> {
                 })
         };
         let filters = name.is_some() || search.is_some();
-        let limit = self.matches.get_one::<u64>("limit").copied();
-        let all = self.matches.get_flag("all");
         // Clap knows only the flags that the command has.
         let paging = self.api.offers().list;
         let offset = match paging {
@@ -136,12 +137,59 @@ impl<'a> Call<'a> {
             typed: Some(self.matches),
             offset: offset.unwrap_or(0),
             cursor: cursor.clone(),
-            limit: limit.filter(|_| !all),
+            limit: self.limit(),
             filter: filters.then_some(&passes),
         };
         let listed = self.online(async |link| self.read(link, want()).await)?;
+        self.show_list(&columns, listed)
+    }
+
+    /// Lists what belongs to one item.
+    fn list_of_item(&self, list: &ItemList) -> Result<(), Error> {
+        self.refuse_empty(list.command.get_arguments())?;
+        self.check_item()?;
+        let action = list.command.get_name();
+        let columns = self.columns_of(list.shows);
+        let listed = self.online(async |link| {
+            let found = self.find(link).await?;
+            let call = |query, position| self.api.list_of(link, action, &found, query, position);
+            let want = Want {
+                typed: Some(self.matches),
+                offset: self.matches.get_one("offset").copied().unwrap_or(0),
+                limit: self.limit(),
+                ..Want::all(None)
+            };
+            let listed = page::read(list.paging, &call, list.key, want).await?;
+            for item in &listed.items {
+                self.learn(item);
+            }
+            Ok(listed)
+        })?;
+        self.show_list(&columns, listed)
+    }
+
+    /// Fails if one of these flags of a list was given no text. An API may take it for no filter and answer
+    /// with every item.
+    fn refuse_empty<'f>(&self, filters: impl Iterator<Item = &'f Arg>) -> Result<(), Error> {
+        for filter in filters {
+            let id = filter.get_id().as_str();
+            let mut values = self.matches.get_raw(id).into_iter().flatten();
+            if values.any(|value| value.is_empty()) {
+                return Err(Error::Usage(format!("`--{id}` needs a value")));
+            }
+        }
+        Ok(())
+    }
+
+    /// How many items to list, or nothing for all of them.
+    fn limit(&self) -> Option<u64> {
+        let limit = self.matches.get_one("limit").copied();
+        limit.filter(|_| !self.is_on("all"))
+    }
+
+    fn show_list(&self, columns: &[Column], listed: Listed) -> Result<(), Error> {
         let items: Vec<Value> = listed.items.iter().map(|item| self.hide(item)).collect();
-        self.output.list(&columns, &items)?;
+        self.output.list(columns, &items)?;
         if listed.cut_off {
             let mut message = format!(
                 "showing {} items; there may be more, which `--all` shows",
@@ -181,14 +229,23 @@ impl<'a> Call<'a> {
         self.settle_container(&mut item)?;
         let mut body = self.new_body(&item);
         self.prepare(&mut body, None)?;
-        self.fit(Shape::Create, &mut body, &Value::Null)?;
+        // The type may insist on the ID of the parent, which is not known before it is found.
+        let needs_parent = self.spec.parent_at.is_some();
+        if !needs_parent {
+            self.fit(Shape::Create, &mut body, &Value::Null)?;
+        }
         let what = self.label(&item);
         if self.dry_run() {
             // A command that would fail for want of a tenant should say so now.
             self.tenant()?;
-            if self.text("workspace").is_some() {
-                // The same for a workspace that is not there.
-                self.online(async |_| Ok(()))?;
+            if self.text("workspace").is_some() || self.spec.parent.is_some() {
+                // The same for a workspace or a parent that is not there.
+                self.online(async |_| {
+                    if needs_parent {
+                        self.fit(Shape::Create, &mut body, &Value::Null)?;
+                    }
+                    Ok(())
+                })?;
             }
             self.output
                 .status(&format!("dry run: would create {what}; nothing changed"));
@@ -196,6 +253,9 @@ impl<'a> Call<'a> {
         }
         let once = self.secret_file("create")?;
         let created = self.online(async |link| {
+            if needs_parent {
+                self.fit(Shape::Create, &mut body, &Value::Null)?;
+            }
             let created = self.api.create(link, body.clone()).await;
             let created = created.map_err(|failure| lost_with(&once, failure))?;
             self.learn(&created);
@@ -363,11 +423,7 @@ impl<'a> Call<'a> {
         let shows = actions
             .find(|(command, _)| command.get_name() == action)
             .map_or(Shows::Item, |(_, shows)| *shows);
-        let columns = match shows {
-            Shows::Item => self.columns(true),
-            Shows::Items => self.columns(false),
-            Shows::Other(columns) => columns.to_vec(),
-        };
+        let columns = self.columns_of(shows);
         match (shows, &answer) {
             (Shows::Items | Shows::Other(_), Value::Array(items)) => {
                 self.output.status(&done);
@@ -620,7 +676,7 @@ impl<'a> Call<'a> {
         self.tenant.as_ref().map_err(Clone::clone)
     }
 
-    /// Runs `work` with a client for the tenant, in the workspace that was typed.
+    /// Runs `work` with a client for the tenant, in the workspace and for the parent that were typed.
     pub(super) fn online<T>(
         &self,
         work: impl AsyncFnOnce(&Link) -> Result<T, Error>,
@@ -637,6 +693,24 @@ impl<'a> Call<'a> {
 
     async fn link(&self, tenant: &Tenant, session: Session) -> Result<Link, Error> {
         let connection = Connection::new(tenant, session)?;
+        let mut link = self.own_link(&connection).await?;
+        if let Some(parent) = &self.spec.parent
+            && let Some(typed) = self.text(parent.flag)
+        {
+            let known = match self.parent.get() {
+                Some(known) => known.clone(),
+                None => {
+                    let found = parent.find(self, &connection, typed).await?;
+                    self.parent.get_or_init(|| found).clone()
+                }
+            };
+            link.scopes.insert(parent.flag.into(), known);
+        }
+        Ok(link)
+    }
+
+    /// The same without the parent.
+    pub(super) async fn own_link(&self, connection: &Connection) -> Result<Link, Error> {
         let mut scopes = HashMap::new();
         for flag in &self.spec.scopes {
             let id = flag.get_id().as_str();
@@ -650,7 +724,7 @@ impl<'a> Call<'a> {
             let known = match self.workspace.get() {
                 Some(known) => known.clone(),
                 None => {
-                    let found = workspace::find(self, &connection, typed, form).await?;
+                    let found = workspace::find(self, connection, typed, form).await?;
                     self.workspace.get_or_init(|| found).clone()
                 }
             };
@@ -665,7 +739,9 @@ impl<'a> Call<'a> {
     /// Reads a list and makes its secrets known.
     pub(super) async fn read(&self, link: &Link, want: Want<'_>) -> Result<Listed, Error> {
         let key = self.spec.identity.map_or("", |identity| identity.key);
-        let listed = page::read(self.api, link, key, want).await?;
+        let paging = self.api.offers().list.unwrap_or(Paging::Whole);
+        let call = |query, position| self.api.list(link, query, position);
+        let listed = page::read(paging, &call, key, want).await?;
         for item in &listed.items {
             self.learn(item);
         }
@@ -716,9 +792,15 @@ impl<'a> Call<'a> {
         }
     }
 
-    /// Finds the one item that was typed, by ID or name. Every page is read before a name counts as
-    /// unique or missing, and a word that is the ID of one item and the name of another is an error.
+    /// Finds the one item that was typed.
     pub(super) async fn find(&self, link: &Link) -> Result<Found, Error> {
+        let typed = self.text("item").unwrap_or_default();
+        self.find_item(link, typed).await
+    }
+
+    /// Finds one item by its ID or name. Every page is read before a name counts as
+    /// unique or missing, and a word that is the ID of one item and the name of another is an error.
+    pub(super) async fn find_item(&self, link: &Link, typed: &str) -> Result<Found, Error> {
         let Some(identity) = self.spec.identity else {
             let item = self.read_one(link, "").await?.ok_or_else(|| {
                 Error::Operational(format!("the tenant has no {}", self.spec.names.one))
@@ -729,7 +811,6 @@ impl<'a> Call<'a> {
                 is_whole: true,
             });
         };
-        let typed = self.text("item").unwrap_or_default();
         let has_get = self.api.offers().get;
         let container = self.container();
         let mut items = Vec::new();
@@ -788,7 +869,7 @@ impl<'a> Call<'a> {
         }
     }
 
-    fn missing(&self, elsewhere: bool) -> Error {
+    pub(super) fn missing(&self, elsewhere: bool) -> Error {
         let one = self.spec.names.one;
         let by = match self.spec.identity {
             Some(Identity { form: None, .. }) => "name",
@@ -1019,24 +1100,38 @@ impl<'a> Call<'a> {
     }
 
     /// Fails if the SDK's type for the call does not take `body`, so that a dry run refuses what the
-    /// call would. `result` is the whole item after a change.
+    /// call would. `result` is the whole item after a change. The body gets the IDs that the type wants, so
+    /// the parent has to be known.
     pub(super) fn fit(&self, shape: Shape, body: &mut Value, result: &Value) -> Result<(), Error> {
         let fits = |body: &Value| {
             let mut types = self.api.types().iter();
             types.any(|(of, probe)| *of == shape && probe(&body.to_string()).is_ok())
         };
+        let parent = self.spec.parent_at.zip(self.parent.get());
+        let parent = parent.map(|(pointer, id)| (pointer, Value::from(id.as_str())));
+        if shape == Shape::Create
+            && let Some((pointer, id)) = &parent
+        {
+            item::set(body, pointer, id.clone());
+        }
         if fits(body) {
             return Ok(());
         }
-        if shape == Shape::Replace
-            && let Some(Identity {
+        // Some of the SDK's types insist on the ID, and take it out themselves.
+        let own = match self.spec.identity {
+            Some(Identity {
                 key, form: Some(_), ..
-            }) = self.spec.identity
-            && let Some(id) = result.pointer(key)
-        {
-            // Some of the SDK's types insist on the ID, and take it out themselves.
-            item::set(body, key, id.clone());
-            if fits(body) {
+            }) if shape == Shape::Replace => result.pointer(key).map(|id| (key, id.clone())),
+            _ => None,
+        };
+        // A type may not know the one that it does not insist on, so it gets no more than it needs.
+        for ids in [[&parent, &None], [&own, &None], [&parent, &own]] {
+            let mut with = body.clone();
+            for (pointer, id) in ids.into_iter().flatten() {
+                item::set(&mut with, pointer, id.clone());
+            }
+            if fits(&with) {
+                *body = with;
                 return Ok(());
             }
         }
@@ -1444,6 +1539,14 @@ impl<'a> Call<'a> {
 
     fn show(&self, item: &Value) -> Result<(), Error> {
         self.output.item(&self.columns(true), &self.hide(item))
+    }
+
+    fn columns_of(&self, shows: Shows) -> Vec<Column> {
+        match shows {
+            Shows::Item => self.columns(true),
+            Shows::Items => self.columns(false),
+            Shows::Other(columns) => columns.to_vec(),
+        }
     }
 
     fn columns(&self, whole: bool) -> Vec<Column> {

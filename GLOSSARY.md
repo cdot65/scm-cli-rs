@@ -26,6 +26,10 @@ _Avoid_: Entity, object type, model
 One of the things that a resource holds, such as one address.
 _Avoid_: Object, instance, record
 
+**Parent item**:
+The one item of another resource that an item belongs to, such as the prompt set of a prompt. A flag names it.
+_Avoid_: Owner, container (which is a folder, snippet or device)
+
 **Definition**:
 What an item is to be, written in a file.
 _Avoid_: Spec, manifest, template, payload
@@ -40,7 +44,7 @@ _Avoid_: Common config, global config, Strata config
 
 **Container**:
 The folder, snippet or device that an item of shared configuration lives in. An item lives in exactly one, and folders below it inherit it.
-_Avoid_: Location, parent, scope (which also covers workspaces and regions)
+_Avoid_: Location, parent item (which belongs to another resource), scope (which also covers workspaces and regions)
 
 **Workspace**:
 A part of a tenant's Prisma AIRS that has its own configuration, keys and access. It has a UUID, a name that need not be unique, and a slug.

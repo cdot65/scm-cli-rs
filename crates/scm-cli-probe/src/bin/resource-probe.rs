@@ -14,7 +14,7 @@ use scm_cli::resource::{
 use scm_cli::tenant::Service;
 use scm_cli::{Error, Globals, Program, flags};
 use scm_sdk::data::JsonValue;
-use scm_sdk::{Client, RawRequest, Result};
+use scm_sdk::{Client, Error as SdkError, ErrorKind, RawRequest, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -54,6 +54,11 @@ fn domains() -> [Area; 5] {
         Area::new("airs", "Prisma AIRS")
             .resource(apps())
             .resource(reports())
+            .resource(shelves())
+            .resource(books())
+            .resource(jobs())
+            .resource(findings())
+            .resource(lines())
             .hand_written(echo("scan"), say)
             .areas([Area::new("runtime", "Runtime")
                 .placeholder("sessions", "Sessions")
@@ -348,6 +353,255 @@ fn reports() -> Resource<(Client, Option<String>)> {
         let page: Reports = client.send_json(request, None).await?;
         Ok((page.data, More::NextOffset(page.next_offset)))
     })
+}
+
+/// Has an optional workspace, a list that leaves out some items, one that belongs to one item, and all calls
+/// for `export` and `import` but not the commands, because a file would not have the books.
+fn shelves() -> Resource<InWorkspace> {
+    Resource::new(
+        Names {
+            name: "shelves",
+            one: "shelf",
+            about: "Shelves",
+        },
+        Identity::id(IdForm::Uuid, "/id").named("/name"),
+        Service::Apps,
+        |client| Ok(InWorkspace::new(client, "/shelves")),
+    )
+    .workspace(Need::Optional, WorkspaceForm::Uuid, InWorkspace::choose)
+    .finds_only("shelves in use")
+    .list_by_offset(2, async |shelves, query, offset| {
+        let request = shelves
+            .request(Method::GET)?
+            .query(pair("offset", offset))
+            .query(pair("limit", query.size));
+        let page: Listed = shelves.client.send_json(request, None).await?;
+        Ok((page.data, page.total))
+    })
+    .get(async |shelves, id| {
+        let request = shelves.request(Method::GET)?.segment(&id)?;
+        shelves.client.send_json::<JsonValue>(request, None).await
+    })
+    .create(async |shelves, body: Value| shelves.send(Method::POST, None, &body).await)
+    .replace(async |shelves, found, body: Value| {
+        shelves.send(Method::PUT, Some(&found.id), &body).await
+    })
+    .without_export()
+    .item_list_by_offset(
+        Command::new("loans")
+            .about("List the loans from one shelf")
+            .arg(Arg::new("state").long("state").help("Only those like this")),
+        Shows::Other(LOAN),
+        "/loan",
+        2,
+        async |shelves, found, query, offset| {
+            let request = shelves.request(Method::GET)?.segment(&found.id)?;
+            let state = query
+                .filter("state")
+                .map(|state| ("state".to_owned(), state));
+            let request = request
+                .segment("loans")?
+                .query(pair("offset", offset))
+                .query(pair("limit", query.size))
+                .query(state);
+            let page: Listed = shelves.client.send_json(request, None).await?;
+            Ok((page.data, page.total))
+        },
+    )
+}
+
+const LOAN: &[Column] = &[
+    Column::new("Loan", "/loan"),
+    Column::new("Reader", "/reader"),
+];
+
+/// Belongs to a shelf, which every call takes, in the same workspace. The calls would be enough for `export`
+/// and `import`. The types of the bodies insist on the ID of the shelf, as some of the SDK's do, except for
+/// the one that replaces a book.
+fn books() -> Resource<InWorkspace> {
+    #[derive(Serialize, Deserialize)]
+    struct New {
+        title: String,
+        shelf_id: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pages: Option<u32>,
+    }
+    #[derive(Serialize, Deserialize)]
+    struct Change {
+        shelf_id: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        title: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        pages: Option<u32>,
+    }
+    #[derive(Serialize, Deserialize)]
+    struct Whole {
+        title: String,
+        pages: Option<u32>,
+        #[serde(flatten)]
+        rest: Map<String, Value>,
+    }
+    Resource::new(
+        Names {
+            name: "books",
+            one: "book",
+            about: "Books",
+        },
+        Identity::id(IdForm::Any, "/id").named("/title"),
+        Service::Apps,
+        |client| Ok(InWorkspace::new(client, "/shelves")),
+    )
+    .workspace(Need::Optional, WorkspaceForm::Uuid, InWorkspace::choose)
+    .parent("shelf", shelves(), |books, shelf| {
+        Ok(InWorkspace {
+            shelf: Some(shelf),
+            ..books
+        })
+    })
+    .parent_id_at("/shelf_id")
+    .fields([
+        Field::read_only("shelf-id"),
+        Field::integer("pages", "How many pages it has"),
+    ])
+    .list(async |books, _| {
+        let request = books.request(Method::GET)?;
+        books.client.send_json::<Vec<Value>>(request, None).await
+    })
+    .create(async |books, body: New| books.send(Method::POST, None, &body).await)
+    .update(async |books, found, body: Change| {
+        books.send(Method::PATCH, Some(&found.id), &body).await
+    })
+    .replace(async |books, found, body: Whole| {
+        books.send(Method::PUT, Some(&found.id), &body).await
+    })
+    .delete(async |books, found| {
+        let request = books.request(Method::DELETE)?.segment(&found.id)?;
+        books.client.send_empty(request, None).await
+    })
+}
+
+/// The client of what is in a workspace, and on a shelf if one was chosen.
+struct InWorkspace {
+    client: Client,
+    path: &'static str,
+    workspace: Option<String>,
+    shelf: Option<String>,
+}
+
+impl InWorkspace {
+    fn new(client: Client, path: &'static str) -> Self {
+        Self {
+            client,
+            path,
+            workspace: None,
+            shelf: None,
+        }
+    }
+
+    fn choose(self, workspace: String) -> Result<Self> {
+        Ok(Self {
+            workspace: Some(workspace),
+            ..self
+        })
+    }
+
+    fn request(&self, method: Method) -> Result<RawRequest> {
+        let mut request = if method == Method::GET {
+            RawRequest::read(self.path)
+        } else {
+            RawRequest::new(method, self.path)
+        };
+        if let Some(shelf) = &self.shelf {
+            request = request.segment(shelf)?.segment("books")?;
+        }
+        match &self.workspace {
+            Some(workspace) => request.header("x-workspace", workspace),
+            None => Ok(request),
+        }
+    }
+
+    async fn send(
+        &self,
+        method: Method,
+        id: Option<&str>,
+        body: &impl Serialize,
+    ) -> Result<JsonValue> {
+        let body = serde_json::to_value(body).map_err(|_| SdkError::new(ErrorKind::Validation))?;
+        let mut request = self.request(method)?.json_value(&body, LARGEST_BODY)?;
+        if let Some(id) = id {
+            request = request.segment(id)?;
+        }
+        self.client.send_json(request, None).await
+    }
+}
+
+/// Has names that are of no use, because many have the same.
+fn jobs() -> Resource<Client> {
+    Resource::new(
+        Names {
+            name: "jobs",
+            one: "job",
+            about: "Jobs",
+        },
+        Identity::id(IdForm::Uuid, "/id").named("/name"),
+        Service::Apps,
+        Ok::<Client, _>,
+    )
+    .list(async |client, _| {
+        let request = RawRequest::read("/jobs");
+        client.send_json::<Vec<Value>>(request, None).await
+    })
+    .get(async |client, id| {
+        let request = RawRequest::read("/jobs").segment(&id)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+}
+
+/// Belongs to a job, which only the list call takes, by its ID.
+fn findings() -> Resource<(Client, String)> {
+    Resource::new(
+        Names {
+            name: "findings",
+            one: "finding",
+            about: "Findings",
+        },
+        Identity::id(IdForm::Uuid, "/id"),
+        Service::Apps,
+        |client| Ok((client, String::new())),
+    )
+    .parent_only_to_list("job-id", jobs(), |(client, _), job| Ok((client, job)))
+    .fields([Field::read_only("text").in_list()])
+    .list(async |(client, job), _| {
+        let request = RawRequest::read("/jobs").segment(&job)?;
+        let request = request.segment("findings")?;
+        client.send_json::<Vec<Value>>(request, None).await
+    })
+    .get(async |(client, _), id| {
+        let request = RawRequest::read("/findings").segment(&id)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+}
+
+/// Belongs to a job too, and nothing but a list is there.
+fn lines() -> Resource<(Client, String)> {
+    Resource::new(
+        Names {
+            name: "lines",
+            one: "line",
+            about: "Lines",
+        },
+        Identity::name("/path"),
+        Service::Apps,
+        |client| Ok((client, String::new())),
+    )
+    .parent("job-id", jobs(), |(client, _), job| Ok((client, job)))
+    .list(async |(client, job), _| {
+        let request = RawRequest::read("/jobs").segment(&job)?;
+        client
+            .send_json::<Vec<Value>>(request.segment("lines")?, None)
+            .await
+    })
+    .without_get()
 }
 
 /// Has no names, and cursors and a required region.

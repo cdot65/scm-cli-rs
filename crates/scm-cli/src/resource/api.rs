@@ -28,12 +28,13 @@ pub struct Query {
     pub name: Option<String>,
     /// How many items to ask for. Never more than the resource says a page can hold.
     pub size: u32,
-    /// What was typed after `list`. None for every other command.
+    /// What was typed after `list`, or after an action that lists. None for every other command.
     pub(super) typed: Option<ArgMatches>,
 }
 
 impl Query {
-    /// The value of a flag from [`filters`](super::Resource::filters), or nothing if it was not typed.
+    /// The value of a flag from [`filters`](super::Resource::filters), or of the command of an
+    /// [`item_list_by_offset`](super::Resource::item_list_by_offset), or nothing if it was not typed.
     /// A switch is `true` or nothing. Always nothing when `scm` looks for an item, exports or imports,
     /// because those have to see every item.
     #[must_use]
@@ -170,7 +171,7 @@ impl From<Failure> for Error {
     }
 }
 
-type Answer<T> = Pin<Box<dyn Future<Output = Result<T, Failure>>>>;
+pub(super) type Answer<T> = Pin<Box<dyn Future<Output = Result<T, Failure>>>>;
 
 /// What a request needs besides the call itself.
 pub(super) struct Link {
@@ -224,6 +225,15 @@ pub(super) trait Api {
     /// What the user should know before the deletion: a text, or null.
     fn delete_warning(&self, link: &Link, found: &Found) -> Answer<Value>;
     fn act(&self, link: &Link, action: &str, found: &Found, matches: &ArgMatches) -> Answer<Value>;
+    /// A page of the list that belongs to one item.
+    fn list_of(
+        &self,
+        link: &Link,
+        action: &str,
+        found: &Found,
+        query: Query,
+        position: Position,
+    ) -> Answer<Page>;
     /// The SDK's types.
     fn types(&self) -> &[(Shape, Probe)];
 }
@@ -275,6 +285,7 @@ type Scoped<C> = Box<dyn Fn(C, String) -> SdkResult<C>>;
 type ListCall<C> = Box<dyn Fn(C, Query, Position) -> Answer<Page>>;
 type ItemCall<C, K> = Box<dyn Fn(C, K) -> Answer<Value>>;
 type WriteCall<C, K> = Box<dyn Fn(C, K, Value) -> Answer<Value>>;
+type ItemListCall<C, F> = Box<dyn Fn(C, F, Query, Position) -> Answer<Page>>;
 type ActionCall<C, F> = Box<dyn Fn(C, F, ArgMatches) -> Answer<Value>>;
 
 pub(super) struct Calls<C, K: Key> {
@@ -290,6 +301,7 @@ pub(super) struct Calls<C, K: Key> {
     pub(super) delete_warning: Option<ItemCall<C, K::Found>>,
     /// By the names of their commands.
     pub(super) actions: Vec<(String, ActionCall<C, K::Found>)>,
+    pub(super) item_lists: Vec<(String, ItemListCall<C, K::Found>)>,
     types: Vec<(Shape, Probe)>,
 }
 
@@ -306,6 +318,7 @@ impl<C, K: Key> Calls<C, K> {
             delete: None,
             delete_warning: None,
             actions: Vec::new(),
+            item_lists: Vec::new(),
             types: Vec::new(),
         }
     }
@@ -403,6 +416,20 @@ impl<C, K: Key> Api for Calls<C, K> {
         })
     }
 
+    fn list_of(
+        &self,
+        link: &Link,
+        action: &str,
+        found: &Found,
+        query: Query,
+        position: Position,
+    ) -> Answer<Page> {
+        let call = self.item_lists.iter().find(|(name, _)| name == action);
+        self.make(link, call, |(_, call), client| {
+            call(client, K::from_found(found), query, position)
+        })
+    }
+
     fn types(&self) -> &[(Shape, Probe)] {
         &self.types
     }
@@ -469,15 +496,23 @@ pub(super) fn whole_call<C: 'static, T: Serialize>(
 pub(super) fn counted_call<C: 'static, T: Serialize, M: Into<More>>(
     call: impl AsyncFn(C, Query, u64) -> SdkResult<(Vec<T>, M)> + 'static,
 ) -> ListCall<C> {
+    let call =
+        item_list_call(async move |client, (), query, offset| call(client, query, offset).await);
+    Box::new(move |client, query, position| call(client, (), query, position))
+}
+
+pub(super) fn item_list_call<C: 'static, F: 'static, T: Serialize, M: Into<More>>(
+    call: impl AsyncFn(C, F, Query, u64) -> SdkResult<(Vec<T>, M)> + 'static,
+) -> ItemListCall<C, F> {
     let call = Rc::new(call);
-    Box::new(move |client, query, position| {
+    Box::new(move |client, found, query, position| {
         let call = Rc::clone(&call);
         let position = match position {
             Position::Offset(position) => position,
             Position::Cursor(_) => 0,
         };
         Box::pin(async move {
-            let (items, more) = call(client, query, position).await?;
+            let (items, more) = call(client, found, query, position).await?;
             Ok(Page {
                 items: to_values(items)?,
                 next: Next::More(more.into()),

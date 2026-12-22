@@ -196,11 +196,11 @@ None moves to another domain. Each issue adds its rows to `crates/scm-cli/src/ol
 
 Checked against `crates/scm-cli/src/resource/{mod,describe,command,check,run}.rs`.
 
-1. **A parent item as a scope.** `scope()` is private (`mod.rs:391`); only workspace, folder and its kin, region and rulebase exist. Needed: a required parent flag on every call. Its closure is synchronous, so a parent **name** cannot be looked up today; it has to be, as an item is.
-2. **A parent that only `list` needs.** Evaluations, violations and model versions need the parent to list but not to get. A filter must be optional (`check.rs:60-73`), so it cannot be the way.
+1. **A parent item as a scope.** `scope()` is private (`mod.rs:391`); only workspace, folder and its kin, region and rulebase exist. Needed: a required parent flag on every call. Its closure is synchronous, so a parent **name** cannot be looked up today; it has to be, as an item is. **Done in #40:** `.parent`.
+2. **A parent that only `list` needs.** Evaluations, violations and model versions need the parent to list but not to get. A filter must be optional (`check.rs:60-73`), so it cannot be the way. **Done in #40:** `.parent_only_to_list`.
 3. **Filters with several values.** `check.rs` allows one value and no separator.
-4. **List without get.** `command.rs` adds `get` to anything with a list. For `scan-files`, label values and AgentGuard resources that is noise, or a whole list read for one item. Needed: a way to switch it off.
-5. **Create and update without export and import.** `can_import` (`command.rs:174`) adds both by itself. Groups and supply chain groups must not have them until rule states travel along (section 5, item 1).
+4. **List without get.** `command.rs` adds `get` to anything with a list. For `scan-files`, label values and AgentGuard resources that is noise, or a whole list read for one item. Needed: a way to switch it off. **Done in #40:** `.without_get`.
+5. **Create and update without export and import.** `can_import` (`command.rs:174`) adds both by itself. Groups and supply chain groups must not have them until rule states travel along (section 5, item 1). **Done in #40:** `.without_export`.
 6. **Soft and unconfirmed deletes.** `delete` always reports "deleted" (`run.rs`). Needed: "requested" as an outcome, or a confirming read, and a mark for tombstones.
 7. **Secrets from a command without an item.** `shown_once` (`mod.rs:326`) covers create and actions on an item, and one pointer. `pypi-auth` and `upload-url` have no item, and the second has several secret values. The writer behind `--secret-output` must be callable from hand-written commands.
 8. **Lists of plain texts.** Label keys and values have no fields, so a description must wrap each as `{"key": …}` itself. Workable in the closure; no change needed.

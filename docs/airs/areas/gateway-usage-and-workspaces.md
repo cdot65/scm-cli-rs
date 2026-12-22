@@ -217,7 +217,7 @@ That is 5 + 5 + 20 + 6 + 1 + 2 = **39 commands**, all accounted for. `gateway in
 Checked against `crates/scm-cli/src/resource/{describe,mod,api,run}.rs`.
 
 1. **Resolving `--workspace`.** `.workspace(need, select)` takes a closure that is not async and gets the text as typed (`mod.rs`, `scope`). A name can not become a UUID or slug, because that needs a request. **This concerns every AIRS area**: some want a UUID, telemetry a slug, and red team and runtime send a workspace header. Done in #39: `.workspace` also takes a `WorkspaceForm`.
-2. **A list without `get`.** A list call always gives `list` **and** `get`. For logs, `get <id>` would silently search only the default window. It needs an option such as `.only_list()`.
+2. **A list without `get`.** A list call always gives `list` **and** `get`. For logs, `get <id>` would silently search only the default window. Done in #40: `.without_get`.
 3. **State that lasts for a run.** A list call gets a `Query` for each page and has nowhere to keep the window. It needs a value computed once per run.
 4. **Flags for `get`.** `.filters` is for `list` only, so a singleton's `get` cannot take a window. Section 3.1 is hand-written because of this. If other areas have the same need, extend `Resource` instead.
 5. **`.prepare` cannot tell `create` from `replace`.** Both pass no current item. Workspaces need different bodies for the two. There, only the body of a new one has a `scope_name`.

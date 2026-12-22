@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use clap::ArgMatches;
 use serde_json::Value;
 
-use super::api::{Api, FirstPage, Link, More, Next, Paging, Position, Query};
+use super::api::{Answer, FirstPage, More, Next, Page, Paging, Position, Query};
 use super::describe::Container;
 use super::item;
 use crate::error::Error;
@@ -18,8 +18,8 @@ pub(super) struct Want<'a> {
     pub(super) container: Option<Container>,
     /// Passed on to the API, which may ignore it.
     pub(super) name: Option<String>,
-    /// What was typed after `list`, for the API's own filters. Only that command gives it: whatever
-    /// else reads a list must see every item.
+    /// What was typed after `list` or an action that lists, for the API's own filters. Only those give it:
+    /// whatever else reads a list must see every item.
     pub(super) typed: Option<&'a ArgMatches>,
     /// Where to start.
     pub(super) offset: u64,
@@ -53,8 +53,8 @@ pub(super) struct Listed {
     pub(super) cursor: Option<String>,
 }
 
-/// Reads until the API has no more items or the limit is reached. `key` is where the ID or the unique
-/// name of an item is.
+/// Reads until the API has no more items or the limit is reached. `call` asks for one page. `key` is where
+/// the ID or the unique name of an item is.
 ///
 /// An item that comes twice counts once: when somebody adds an item during the walk, the last ones of
 /// a page move to the next. A page with nothing new on it is an error, because the API is not going
@@ -63,8 +63,8 @@ pub(super) struct Listed {
 /// that were read already: never take a part for the whole. A list in one answer that says that there are
 /// more items is an error too, whatever the limit is, because nothing can ask for them.
 pub(super) async fn read(
-    api: &dyn Api,
-    link: &Link,
+    paging: Paging,
+    call: &dyn Fn(Query, Position) -> Answer<Page>,
     key: &str,
     want: Want<'_>,
 ) -> Result<Listed, Error> {
@@ -87,7 +87,6 @@ pub(super) async fn read(
         Some(_) => u64::MAX,
         None => limit,
     };
-    let paging = api.offers().list.unwrap_or(Paging::Whole);
     let mut position = match paging {
         Paging::Offset { .. } => Position::Offset(offset),
         Paging::Number { first, .. } => Position::Offset(match first {
@@ -120,7 +119,7 @@ pub(super) async fn read(
             size,
             typed: want.typed.cloned(),
         };
-        let page = api.list(link, query, position.clone()).await?;
+        let page = call(query, position.clone()).await?;
         if let Next::More(More::Total(total)) = page.next {
             if total < least_total {
                 return Err(Error::Operational(

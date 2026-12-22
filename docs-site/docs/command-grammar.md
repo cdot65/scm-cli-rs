@@ -52,6 +52,10 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 
 No command that works yet has `--workspace`. It will take the name of a workspace, its UUID or its slug, and `scm` looks up the one that the service wants. If a word fits more than one workspace, the command fails and lists them with their UUIDs. A UUID is always exact, and often needs no lookup.
 
+## Parent items
+
+Some items belong to an item of another resource, as a prompt belongs to a prompt set. No command that works yet needs such a parent. The commands that do will require a flag that is named after it, such as `--prompt-set`, and take its name or its ID. If the flag ends in `-id`, it takes only an ID. These items have no `export` and no `import`.
+
 ## Files
 
 `create`, `replace` and `import` read a definition in YAML or JSON. `export` writes YAML, or JSON with `--output json`.

@@ -65,9 +65,9 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 |---|---|---|
 | `--workspace` by name | every area with workspaces | Done in #39: `.workspace` gets a `WorkspaceForm`, and `resource/workspace.rs` looks up a name, UUID or slug. The gateway wants a UUID, telemetry a slug, management an ID that may not be the UUID (unknown, to be settled in milestone B). `Call::of` finds items of another resource in the same run |
 | A next offset from the service | runtime | Done in #37: `More::NextOffset`; 0 or none is the end, and one that does not advance is an error |
-| Parent items | red team, model security | A required flag, looked up like an item, given to every call. `--prompt-set` cannot be a common flag, because `redteam scan` repeats it |
-| Lists that belong to one item | red team, model security, runtime | The paging flags of `list`, for an action |
-| Switching off `get`, `export`, `import` | telemetry logs, model security groups | An export that leaves out rule states would reset them on import |
+| Parent items | red team, model security | Done in #40: `.parent` and `.parent_only_to_list`, with a flag of the resource's own. `--prompt-set` cannot be a common flag, because `redteam scan` repeats it. Items with a parent have no `export` and no `import` |
+| Lists that belong to one item | red team, model security | Done in #40: `.item_list_by_offset`, an action with the paging flags of `list`. Only for offsets, because no planned list of an item has a cursor. The revisions of a runtime profile do not fit: the API lists those of all profiles |
+| Switching off `get`, `export`, `import` | telemetry logs, model security groups | Done in #40: `.without_get` and `.without_export`. An export that leaves out rule states would reset them on import |
 | Flags of one verb that are not fields | red team, runtime | Such as `--validate`, `--updated-by` |
 | Hand-written commands inside an `Area` | all | Done in #36: `.hand_written` of an `Area` or a `Resource`, and `Area::placeholder` |
 | An ID that changes with every update | runtime profiles | `replace` compares IDs today and would refuse its own export |

@@ -12,9 +12,13 @@
 //! | [`replace`](Resource::replace), which takes a whole item | `update`, `replace` |
 //! | [`update`](Resource::update), which takes only the changes | `update` |
 //! | [`delete`](Resource::delete) | `delete` |
-//! | [`action`](Resource::action) | a verb of its own |
+//! | [`action`](Resource::action), [`item_list_by_offset`](Resource::item_list_by_offset) | a verb of its own |
 //! | [`hand_written`](Resource::hand_written) | a command that runs its own code |
 //! | a `list` call, `create`, and `replace` or `update` | `export`, `import` |
+//!
+//! What would mislead is left out with [`without_get`](Resource::without_get) and
+//! [`without_export`](Resource::without_export). Items with a [`parent`](Resource::parent) have no `export`
+//! and no `import`.
 //!
 //! ```
 //! use scm_cli::resource::{Area, Field, IdForm, Identity, Names, Resource};
@@ -44,6 +48,7 @@ mod guess;
 mod import;
 mod item;
 mod page;
+mod parent;
 mod run;
 mod workspace;
 
@@ -54,6 +59,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use api::{Api, Calls, Paging, Shape};
+use parent::Parent;
 
 pub use api::{FirstPage, Found, Key, More, Query, Rulebase};
 pub use describe::{
@@ -88,16 +94,26 @@ struct Spec {
     scopes: Vec<Arg>,
     /// What the calls take for `--workspace`, if it is one of them.
     workspace: Option<WorkspaceForm>,
+    /// The item of another resource that the items belong to.
+    parent: Option<Box<Parent>>,
+    /// Where the body of a request has the ID of the parent.
+    parent_at: Option<&'static str>,
     version: Option<&'static str>,
     /// What the help of `create` says at its end.
     create_note: Option<&'static str>,
     /// Which items a name or a slug finds, if not all of them.
     finds_only: Option<&'static str>,
     actions: Vec<(Command, Shows)>,
+    /// The actions that list what belongs to one item.
+    item_lists: Vec<ItemList>,
     /// The flags of `list` that the API filters by.
     filters: Vec<Arg>,
     /// `list` returns less of each item than `get`.
     short_list: bool,
+    /// There is no command `get`, although `list` could find the item.
+    no_get: bool,
+    /// There are no commands `export` and `import`, although the calls for them are there.
+    no_export: bool,
     /// Fields that the SDK's types do not know.
     untyped: Vec<&'static str>,
     prepare: Option<Prepare>,
@@ -105,12 +121,23 @@ struct Spec {
     plans: Vec<(&'static str, Plan)>,
 }
 
+struct ItemList {
+    /// Its flags are the filters of the API.
+    command: Command,
+    shows: Shows,
+    /// Where the ID of an item in the list is.
+    key: &'static str,
+    paging: Paging,
+}
+
 impl Spec {
-    /// The limit of [`Resource::finds_only`] in a sentence.
+    /// The limit of [`Resource::finds_only`] in a sentence. None where only an ID finds an item.
     fn finding_limit(&self) -> Option<String> {
-        let by = match self.identity?.slug {
-            Some(_) => "a name or a slug",
-            None => "a name",
+        let identity = self.identity?;
+        let by = match (identity.name_pointer(), identity.slug) {
+            (_, Some(_)) => "a name or a slug",
+            (Some(_), None) => "a name",
+            (None, None) => return None,
         };
         Some(format!("{by} finds only {}", self.finds_only?))
     }
@@ -292,6 +319,97 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// The items belong to an item of `parent`, such as prompts to a prompt set. Every command then
+    /// requires `--<flag>`, which is named after it, such as `prompt-set`, and takes its name or its ID. A
+    /// flag that ends in `-id` takes only the ID, for a parent without a usable name.
+    ///
+    /// `scm` finds the parent as it finds any item, once and before the first request that needs it, with
+    /// the workspace and the other scope flags that both have. `select` gets its ID, or its name if it has
+    /// no ID, and makes the client act on what belongs to it.
+    ///
+    /// These items have no `export` and no `import`, because a file does not say which parent it is for. If
+    /// the body of a request needs the ID of the parent, say where with [`parent_id_at`](Self::parent_id_at).
+    #[must_use]
+    pub fn parent<P: 'static>(
+        self,
+        flag: &'static str,
+        parent: Resource<P>,
+        select: impl Fn(C, String) -> SdkResult<C> + 'static,
+    ) -> Self {
+        self.belongs_to(flag, false, parent, select)
+    }
+
+    /// Where a body has the ID of the [`parent`](Self::parent), such as `/prompt_set_id`, which is also a
+    /// [`Field::read_only`]. `scm` puts the ID that it found into the body of `create`, and into that of a
+    /// change if the SDK's type insists on it. It does so before it checks the body against that type, also
+    /// for a dry run. What a file says there is never sent.
+    #[must_use]
+    pub fn parent_id_at(mut self, pointer: &'static str) -> Self {
+        self.spec.parent_at = Some(pointer);
+        self
+    }
+
+    /// The same as [`parent`](Self::parent) for an API that needs the parent only to list the items, and has
+    /// a call for one item by its ID alone. Only `list` then has the flag.
+    #[must_use]
+    pub fn parent_only_to_list<P: 'static>(
+        self,
+        flag: &'static str,
+        parent: Resource<P>,
+        select: impl Fn(C, String) -> SdkResult<C> + 'static,
+    ) -> Self {
+        self.belongs_to(flag, true, parent, select)
+    }
+
+    fn belongs_to<P: 'static>(
+        mut self,
+        flag: &'static str,
+        only_to_list: bool,
+        parent: Resource<P>,
+        select: impl Fn(C, String) -> SdkResult<C> + 'static,
+    ) -> Self {
+        let parent = Parent::new(flag, only_to_list, parent.spec, parent.calls);
+        self.spec.parent = Some(Box::new(parent));
+        self.calls.scopes.push((flag, Box::new(select)));
+        self
+    }
+
+    /// No command `get`, where a list is all there is: to read a whole list for one item would mislead.
+    #[must_use]
+    pub fn without_get(mut self) -> Self {
+        self.spec.no_get = true;
+        self
+    }
+
+    /// A verb of its own that lists what belongs to one existing item, such as the attacks of a scan, from
+    /// an API that skips as many as the call is told to. It gets the paging flags of `list` and its
+    /// rules, so a part is never shown as the whole.
+    ///
+    /// The flags of `command` are the API's own filters, as in [`filters`](Self::filters), and the call
+    /// reads them with [`Query::filter`]. `shows` is [`Shows::Items`] or [`Shows::Other`], `key` is where
+    /// the ID of each is, and the rest is as in [`list_by_offset`](Self::list_by_offset).
+    #[must_use]
+    pub fn item_list_by_offset<T: Serialize, M: Into<More>>(
+        mut self,
+        command: Command,
+        shows: Shows,
+        key: &'static str,
+        most: u32,
+        call: impl AsyncFn(C, Found, Query, u64) -> SdkResult<(Vec<T>, M)> + 'static,
+    ) -> Self {
+        let name = command.get_name().to_owned();
+        self.calls
+            .item_lists
+            .push((name, api::item_list_call(call)));
+        self.spec.item_lists.push(ItemList {
+            command,
+            shows,
+            key,
+            paging: Paging::Offset { size: most },
+        });
+        self
+    }
+
     /// Items live in a folder, snippet or device. A command that has no ID to go by needs one of these
     /// flags. The item itself names its container in the field of the same name.
     #[must_use]
@@ -331,12 +449,17 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 containers: &[],
                 scopes: Vec::new(),
                 workspace: None,
+                parent: None,
+                parent_at: None,
                 version: None,
                 create_note: None,
                 finds_only: None,
                 actions: Vec::new(),
+                item_lists: Vec::new(),
                 filters: Vec::new(),
                 short_list: false,
+                no_get: false,
+                no_export: false,
                 untyped: Vec::new(),
                 prepare: None,
                 plans: Vec::new(),
@@ -518,6 +641,14 @@ impl<C: 'static, K: Key> Resource<C, K> {
         let name = command.get_name().to_owned();
         self.calls.actions.push((name, api::action_call(call)));
         self.spec.actions.push((command, shows));
+        self
+    }
+
+    /// No `export` and no `import`, although the calls for them are there. For items of which a file
+    /// would leave out something that an import then loses, such as the states of the rules in a group.
+    #[must_use]
+    pub fn without_export(mut self) -> Self {
+        self.spec.no_export = true;
         self
     }
 

@@ -1,6 +1,6 @@
 # A resource is described by its SDK calls
 
-ADR 0005 asks for one implementation driven by a description of each resource. A description is a builder in Rust, `scm_cli::resource::Resource`, that takes words (names, fields, where the ID and the name are) and closures that call the SDK. A verb exists exactly when the description has the call it needs, so there is no list of verbs that could disagree with it.
+ADR 0005 asks for one implementation driven by a description of each resource. A description is a builder in Rust, `scm_cli::resource::Resource`, that takes words (names, fields, where the ID and the name are) and closures that call the SDK. A verb exists exactly when the description has the call it needs, so there is no list of verbs that could disagree with it. Only a verb that would mislead is switched off, with `.without_get` or `.without_export`.
 
 ```rust
 Resource::new(
@@ -35,6 +35,8 @@ What the compiler checks: the closures use the SDK's own types, and the type of 
 The API's own filters are flags given with `.filters`, and the list call asks its `Query` for them. The query has them only when the user runs `list`. When the shared code finds an item by name, exports or imports, it has none, so a filter cannot make a name look unique or missing.
 
 An action on one item, such as `move`, is a `Command` with its own flags, what the answer is (`Shows`) and a closure. The shared code finds the item, adds the scope flags and asks first if the command has `--force`. With `.plan`, the description says what the action will do, or why it cannot, before that question. An answer of another kind than the description says is an error, never dropped or shown as an item of dashes.
+
+Items that belong to an item of another resource get it with `.parent`, which takes the description of that resource and a closure that applies the ID to the client. So the parent is found by the same code as every item, and no call can forget it. Where a body needs the ID too, `.parent_id_at` names the field, and the shared code fills it in before it checks the body against the SDK's type. It is a flag of the one resource, not a common flag. A list that belongs to one item is an action with a page call, `.item_list_by_offset`, which the reader of every other list reads.
 
 A secret that the service makes and shows only once is named with `.shown_once(command, pointer)`, for `create` or an action. The shared code gives that command a required `--secret-output`, creates the file before the call and writes the secret to it. `import` does not create such items, because one file cannot take the secrets of many.
 

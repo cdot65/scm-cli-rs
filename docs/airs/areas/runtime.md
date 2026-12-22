@@ -81,7 +81,7 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 
 | Command | Flags | Why it is not an everyday command |
 |---|---|---|
-| `profiles revisions <item>` | `--workspace` | Lists old revisions of one profile, which `list` hides |
+| `profiles revisions <item>` | `--workspace` | Lists old revisions of one profile, which `list` hides. Not an `.item_list_by_offset`: the API lists the revisions of all profiles, so `--offset` would count those of others |
 | `profiles prune [<item>]` | `--workspace --dry-run --force` | Deletes many old revisions, one call each; needs a report per revision and must go on after a 409 |
 | `api-keys regenerate <item>` | `--rotation-interval --rotation-unit --updated-by --secret-output --force --dry-run` | Replaces a live credential; the old key stops at once. Fits `.action` with `.shown_once` |
 | `topics apply <item>` | `--profile --intent block\|allow --direction --dry-run` | Changes a *profile*: read it, edit its topic list, PUT it. Adding a topic must keep all others |

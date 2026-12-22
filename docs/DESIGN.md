@@ -40,6 +40,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
   - `--name` filters a list by exact name; `--search` by partial match. On `create` and `update`, `--name` is the name that the item gets.
   - `--limit N` is a total (default 100); `--all` fetches everything; `--offset` or `--cursor` only where the API offers them.
   - Scope: `--workspace`, `--folder`, `--snippet`, `--device`, `--region`, written after the command. Rules also need `--rulebase pre|post`. It is never assumed.
+  - A flag that is named after a parent item, such as `--prompt-set`, says which one the items belong to. It is not a common flag: each resource that needs one has its own.
   - `--all-in-tenant` looks at the whole tenant, where a service otherwise answers with what the service account may use. It needs more access.
   - `--to-file <path>` is the file that `export` writes, standard output unless given.
   - `--secret-output <path>` is the new file for a secret that the service makes and shows only once. Each command that gets such a secret requires it.
@@ -51,7 +52,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
 
 ### Everyday commands
 
-These rules hold for every resource that the shared implementation makes. `scm iam` has the first ones. A resource has the verbs its API can do, and `export` and `import` only together.
+These rules hold for every resource that the shared implementation makes. `scm iam` has the first ones. A resource has the verbs its API can do, and `export` and `import` only together. A verb that would mislead is left out: `get` where there is nothing but a list, and `export` and `import` where a file would lack something that an import then loses, such as the states of the rules in a group.
 
 **Finding an item**
 
@@ -69,6 +70,19 @@ A workspace has a UUID, a name that need not be unique, and a slug that the AI G
 - This happens once for each command and before any other request, also for a dry run. A UUID needs no lookup where the API wants a UUID.
 - A UUID always means the workspace with that ID. Any other word can be a name or a slug, so both services are asked. If they have more than one workspace for it, that is an error that lists them with their UUIDs. If one of them does not answer, nothing is guessed: a UUID may still work.
 - The gateway lists only active workspaces that the service account may use. A command that needs the slug of another one fails, and the error for an unknown workspace names this limit.
+
+**Items that belong to a parent item**
+
+Some items belong to one item of another resource, their parent, as a prompt belongs to a prompt set. Their commands require a flag that is named after the parent and takes its name or ID. If the parent has no usable name, the flag ends in `-id` and takes only an ID. No command that works yet has such a flag.
+
+- The parent is found like any item, once for each command and before the first request that needs it, also for a dry run. It is looked for in the workspace, the region and the other scopes that the command was given, if the parent has them too.
+- An error about the parent starts with the flag and names its kind, and never repeats what was typed.
+- What a definition says about its parent is never sent. Where a request needs the ID of the parent, `scm` puts in the one that the flag names, before a dry run checks the definition.
+- Where the list of parents leaves some out, such as archived ones, a name does not find those, and the help of the flag says so.
+- Where the API needs the parent only for its list, only `list` has the flag, and the other commands take the ID of the item.
+- Such items have no `export` and no `import`, because a file does not say which parent it is for. So an import never puts them in another one. `create` with a file puts the new item in the parent that the flag names.
+
+A list that belongs to one item can also be a verb of its own, such as the attacks of a scan. It takes the item, has `--limit`, `--all` and `--offset`, and follows the rules of `list` below: a part is never shown as the whole.
 
 **`list`**
 
