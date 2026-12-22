@@ -112,6 +112,14 @@ pub const REGISTERED: Registry = Registry {
         ("switch", Item::Required),
         // Shows where the item is saved on this machine.
         ("path", Item::Optional),
+        // Of IAM scopes.
+        ("assign", Item::Required),
+        ("bind", Item::Required),
+        ("unbind", Item::Required),
+        // Gives a service account a new secret.
+        ("reset", Item::Required),
+        // Asks about an email address, which need not have an account.
+        ("verify", Item::No),
         // List the tenants above and below one tenant.
         ("ancestors", Item::Required),
         ("children", Item::Required),
@@ -123,7 +131,7 @@ pub const REGISTERED: Registry = Registry {
         "workflows deploy",
         "workflows migrate-to-scm-cli",
     ],
-    singletons: &[],
+    singletons: &["iam user-info"],
     selected: &["tenant"],
     short_names: &[
         ("list", "ls"),

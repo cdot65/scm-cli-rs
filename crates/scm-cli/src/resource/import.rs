@@ -10,7 +10,7 @@ use std::collections::btree_map::Entry;
 
 use serde_json::{Value, json};
 
-use super::api::{Found, Link};
+use super::api::{Found, Link, Shape};
 use super::describe::Container;
 use super::file;
 use super::item;
@@ -221,6 +221,8 @@ async fn import_one(
         call.check(item, Needs::Everything).map_err(this_one)?;
         let mut body = call.new_body(item);
         call.prepare(&mut body, None).map_err(this_one)?;
+        call.fit(Shape::Create, &mut body, &Value::Null)
+            .map_err(this_one)?;
         if call.dry_run() {
             return Ok("would create");
         }
@@ -282,9 +284,10 @@ async fn update(
     changes: &Value,
 ) -> Result<&'static str, SendError> {
     call.refuse_fixed(&found.item, changes).map_err(this_one)?;
-    let Some(change) = call.change(&found.item, changes).map_err(this_one)? else {
+    let Some(mut change) = call.change(&found.item, changes).map_err(this_one)? else {
         return Ok("unchanged");
     };
+    call.fit_change(&mut change).map_err(this_one)?;
     if call.dry_run() {
         return Ok("would update");
     }

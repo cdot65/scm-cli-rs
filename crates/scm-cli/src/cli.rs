@@ -6,7 +6,7 @@ use crate::error::Error;
 use crate::flags::{self, DEBUG, OUTPUT, QUIET, TENANT};
 use crate::output::Format;
 use crate::shortcut::Program;
-use crate::{doctor, tenancy, tenant, workflows};
+use crate::{doctor, iam, tenancy, tenant, workflows};
 
 pub(crate) const VERSION: &str = "version";
 
@@ -40,7 +40,6 @@ const NOT_AVAILABLE_YET: &[Domain] = &[
         about: "Prisma Access Browser",
     },
     domain("dlp", "Enterprise DLP"),
-    domain("iam", "Identity and access management"),
     domain("subscription", "Subscriptions"),
     domain("incidents", "Incidents"),
 ];
@@ -63,10 +62,11 @@ pub fn command() -> Command {
         )
         .args(flags::global())
         .subcommands([
+            iam::command(),
+            tenancy::command(),
             tenant::command(),
             doctor::command(),
             workflows::command(),
-            tenancy::command(),
         ])
         .subcommands(
             NOT_AVAILABLE_YET
@@ -96,6 +96,7 @@ pub fn is_available(command: &Command) -> bool {
 
 pub(crate) fn dispatch(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     match matches.subcommand() {
+        Some(("iam", matches)) => iam::run(program, matches),
         Some(("tenant", matches)) => tenant::run(program, matches),
         Some(("doctor", matches)) => doctor::run(program, matches),
         Some(("tenancy", matches)) => tenancy::tenants().run(program, matches),

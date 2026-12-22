@@ -1,13 +1,13 @@
 ---
 title: Command grammar
-description: The one grammar planned for every scm command.
+description: The one grammar of every scm command.
 ---
 
 # Command grammar
 
-:::note[Planned]
+:::note[Mostly planned]
 
-Only [`scm tenant`](tenants.md), [`scm tenancy`](tenancy.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
+Only [`scm iam`](iam.md), [`scm tenancy`](tenancy.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
 
 :::
 

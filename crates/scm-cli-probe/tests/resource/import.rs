@@ -295,6 +295,33 @@ fn an_export_can_be_imported_as_it_is() {
     world.done();
 }
 
+/// What the service has already is not for the user to repair.
+#[test]
+fn a_required_text_can_stay_blank_but_not_become_it() {
+    let mut there = address(1, "a");
+    there["ip_netmask"] = "".into();
+    let file = "- {name: a, ip_netmask: '', team: x}\n- {name: b, ip_netmask: ' '}\n\
+                - {name: ' c', ip_netmask: 192.0.2.1}\n";
+    let world = World::new(2);
+    world.expect(page_of_texas(0, 3).times(2), 200, page([there.clone()], 1));
+    let get = Expect::get(format!("/addresses/{}", uuid(1)));
+    world.expect(get, 200, there);
+    let import = args(
+        "firewalls objects addresses import --folder Texas --dry-run --output json --file -",
+        &[],
+    );
+    let report = failed(&world.run_with(&import, file));
+    let expected = [("a", "would update"), ("b", "failed"), (" c", "failed")];
+    assert_eq!(results(&report), expected);
+    for (row, field) in [(1, "`ip_netmask`"), (2, "`name`")] {
+        let detail = report[row]["detail"].as_str().unwrap_or_default();
+        assert!(detail.contains(field), "{detail}");
+    }
+    let report = failed(&world.run_with(&import, "{name: a, ip_netmask: ' '}"));
+    assert_eq!(results(&report), [("a", "failed")]);
+    world.done();
+}
+
 #[test]
 fn two_items_of_one_name_in_the_file_do_not_change_the_same_item() {
     let world = World::new(1);

@@ -8,6 +8,7 @@ use serde_json::{Map, Value};
 
 use super::api::{Api, Failure, Found, Link, Paging, Shape};
 use super::describe::{Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, spell};
+use super::item::{PLAIN, is_plain};
 use super::page::{self, Listed, Want};
 use super::{Spec, command, file, guess, import, item};
 use crate::cli::Globals;
@@ -158,6 +159,7 @@ impl Call<'_> {
         self.settle_container(&mut item)?;
         let mut body = self.new_body(&item);
         self.prepare(&mut body, None)?;
+        self.fit(Shape::Create, &mut body, &Value::Null)?;
         let what = self.label(&item);
         if self.dry_run() {
             // A command that would fail for want of a tenant should say so now.
@@ -192,22 +194,22 @@ impl Call<'_> {
             ));
         }
         self.check(&changes, Needs::Nothing)?;
+        self.refuse_blank(&changes, &Value::Null)?;
         self.check_item()?;
         let (changed, shown) = self.online(async |link| {
             let found = self.find(link).await?;
             let found = self.whole(link, found).await?;
-            match self.change(&found.item, &changes)? {
-                None => Ok((Outcome::Same(self.label(&found.item)), found.item)),
-                Some(change) if self.dry_run() => {
-                    Ok((Outcome::Dry(self.label(&found.item)), change.result))
-                }
-                Some(change) => {
-                    let label = self.label(&found.item);
-                    let answer = self.send(link, &found, &change).await?;
-                    let shown = answer_or(&answer, &change.result).clone();
-                    Ok((Outcome::Done(label), shown))
-                }
+            let label = self.label(&found.item);
+            let Some(mut change) = self.change(&found.item, &changes)? else {
+                return Ok((Outcome::Same(label), found.item));
+            };
+            self.fit_change(&mut change)?;
+            if self.dry_run() {
+                return Ok((Outcome::Dry(label), change.result));
             }
+            let answer = self.send(link, &found, &change).await?;
+            let shown = answer_or(&answer, &change.result).clone();
+            Ok((Outcome::Done(label), shown))
         })?;
         self.output.status(&match changed {
             Outcome::Same(label) => format!("{label} is like that already; nothing changed"),
@@ -228,7 +230,8 @@ impl Call<'_> {
             let found = self.find(link).await?;
             let found = self.whole(link, found).await?;
             let label = self.label(&found.item);
-            let change = self.replacement(&found.item, &definition)?;
+            let mut change = self.replacement(&found.item, &definition)?;
+            self.fit(Shape::Replace, &mut change.body, &change.result)?;
             if self.dry_run() {
                 return Ok((label, change.result));
             }
@@ -295,17 +298,27 @@ impl Call<'_> {
             Ok(answer)
         };
         let words = action.replace('-', " ");
+        // What it will do, after the name of the action.
+        let plan = |item: &Value| {
+            let mut plans = self.spec.plans.iter();
+            match plans.find(|(name, _)| *name == action) {
+                Some((_, plan)) => plan(item, self.matches),
+                None => Ok(self.label(item)),
+            }
+        };
         let is_dry = is_on("dry-run") == Some(true);
         let force = is_on("force");
         let (label, answer) = if is_dry || force.is_some() {
             let found = self.online(async |link| self.find(link).await)?;
             let label = self.label(&found.item);
+            let planned = plan(&found.item)?;
             if is_dry {
-                self.output
-                    .status(&format!("dry run: would {words} {label}; nothing changed"));
+                self.output.status(&format!(
+                    "dry run: would {words} {planned}; nothing changed"
+                ));
                 return Ok(());
             }
-            let mut question = format!("{words} {label}?");
+            let mut question = format!("{words} {planned}?");
             question[..1].make_ascii_uppercase();
             confirm(&question, force == Some(true))?;
             let once = self.secret_file(action)?;
@@ -315,6 +328,7 @@ impl Call<'_> {
             let once = self.secret_file(action)?;
             self.online(async |link| {
                 let found = self.find(link).await?;
+                plan(&found.item)?;
                 Ok((self.label(&found.item), act(link, &found, once).await?))
             })?
         };
@@ -542,7 +556,7 @@ impl Call<'_> {
                 continue;
             }
             let value = match field.kind {
-                Kind::Secret(_) | Kind::ReadOnly => None,
+                Kind::Secret(_) | Kind::ReadOnly | Kind::InFile => None,
                 Kind::Text | Kind::Choice(_) => self.text(field.flag).map(Value::from),
                 Kind::Boolean => self.text(field.flag).map(|text| (text == "true").into()),
                 Kind::Integer => self.matches.get_one::<i64>(field.flag).map(|n| (*n).into()),
@@ -766,6 +780,7 @@ impl Call<'_> {
     /// What `changes` make of `current`, or nothing if it is like that already. Only the changes were
     /// checked: what the service itself has in the item is not for the user to repair.
     pub(super) fn change(&self, current: &Value, changes: &Value) -> Result<Option<Change>, Error> {
+        self.refuse_blank(changes, current)?;
         let mut result = current.clone();
         for field in &self.spec.fields {
             if field.group.is_some() && item::is_set(changes, &field.pointer) {
@@ -800,13 +815,13 @@ impl Call<'_> {
                 return Err(self.needs_secret(&pattern));
             }
         }
-        if self.api.offers().update {
-            self.prepare(&mut body, Some(current))?;
-        }
+        let is_part = self.api.offers().update;
+        self.prepare(&mut body, is_part.then_some(current))?;
         Ok(Some(Change { body, result }))
     }
 
-    /// What the description does with a body before it is sent.
+    /// What the description does with a body before it is sent. `current` is given if `body` has only
+    /// changes.
     pub(super) fn prepare(&self, body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
         match self.spec.prepare {
             Some(prepare) => prepare(body, current),
@@ -899,6 +914,7 @@ impl Call<'_> {
                 )));
             }
         }
+        self.prepare(&mut body, None)?;
         Ok(Change { body, result })
     }
 
@@ -945,24 +961,43 @@ impl Call<'_> {
         found: &Found,
         change: &Change,
     ) -> Result<Value, SendError> {
-        let mut body = change.body.clone();
-        if let Some(Identity {
-            key, form: Some(_), ..
-        }) = self.spec.identity
-            && !self.is_enough(&body)
-            && let Some(id) = change.result.pointer(key)
-        {
-            // Some of the SDK's types insist on the ID, and take it out themselves.
-            item::set(&mut body, key, id.clone());
-        }
-        let answer = self.api.replace(link, found, body).await;
+        let answer = self.api.replace(link, found, change.body.clone()).await;
         self.sent(answer)
     }
 
-    /// Whether the SDK's type for `replace` takes `body`.
-    fn is_enough(&self, body: &Value) -> bool {
-        let mut types = self.api.types().iter();
-        types.any(|(shape, probe)| *shape == Shape::Replace && probe(&body.to_string()).is_ok())
+    /// The same as [`fit`](Self::fit) for what [`send`](Self::send) sends.
+    pub(super) fn fit_change(&self, change: &mut Change) -> Result<(), Error> {
+        let shape = if self.api.offers().update {
+            Shape::Update
+        } else {
+            Shape::Replace
+        };
+        self.fit(shape, &mut change.body, &change.result)
+    }
+
+    /// Fails if the SDK's type for the call does not take `body`, so that a dry run refuses what the
+    /// call would. `result` is the whole item after a change.
+    pub(super) fn fit(&self, shape: Shape, body: &mut Value, result: &Value) -> Result<(), Error> {
+        let fits = |body: &Value| {
+            let mut types = self.api.types().iter();
+            types.any(|(of, probe)| *of == shape && probe(&body.to_string()).is_ok())
+        };
+        if fits(body) {
+            return Ok(());
+        }
+        if shape == Shape::Replace
+            && let Some(Identity {
+                key, form: Some(_), ..
+            }) = self.spec.identity
+            && let Some(id) = result.pointer(key)
+        {
+            // Some of the SDK's types insist on the ID, and take it out themselves.
+            item::set(body, key, id.clone());
+            if fits(body) {
+                return Ok(());
+            }
+        }
+        Err(Failure::Body.into())
     }
 
     fn sent(&self, answer: Result<Value, Failure>) -> Result<Value, SendError> {
@@ -1198,7 +1233,35 @@ impl Call<'_> {
                 }
             }
         }
-        Ok(())
+        if needs == Needs::Everything
+            && let Some(name) = self.name_of(item)
+            && !is_plain(&name)
+        {
+            let pointer = self.spec.identity.and_then(|id| id.name_pointer());
+            return wrong(format!("`{}` {PLAIN}", spell(pointer.unwrap_or_default())));
+        }
+        if needs == Needs::Nothing {
+            // The item may have the same already, which `change` knows.
+            return Ok(());
+        }
+        self.refuse_blank(item, &Value::Null)
+    }
+
+    /// Fails if a required text in `given` is blank, unless `current` has the same.
+    fn refuse_blank(&self, given: &Value, current: &Value) -> Result<(), Error> {
+        let mut fields = self.spec.fields.iter().filter(|field| {
+            let value = given.pointer(&field.pointer);
+            field.required
+                && matches!(field.kind, Kind::Text)
+                && value
+                    .and_then(Value::as_str)
+                    .is_some_and(|text| !is_plain(text))
+                && value != current.pointer(&field.pointer)
+        });
+        fields.next().map_or(Ok(()), |field| {
+            let field = spell(&field.pointer);
+            Err(Error::Operational(format!("`{field}` {PLAIN}")))
+        })
     }
 
     /// The same for an item from a file, which can have what no flag gives: a mask that a service
@@ -1536,6 +1599,20 @@ fn is_in_list(item: &Value, pointer: &str) -> bool {
     let ends = pointer.match_indices('/').map(|(index, _)| index);
     ends.into_iter()
         .any(|end| item.pointer(&pointer[..end]).is_some_and(Value::is_array))
+}
+
+/// An answer that no description covers, without what looks like a secret by its name.
+pub(crate) fn hide_suspects(answer: &Value) -> Value {
+    let mut hidden = answer.clone();
+    for pointer in guess::find(answer) {
+        if let Some(Value::String(text)) = hidden.pointer_mut(&pointer) {
+            if !is_mask(text) {
+                let _ = redact::learn(text);
+            }
+            *text = HIDDEN.into();
+        }
+    }
+    hidden
 }
 
 /// Whether a service shows this in place of a secret.

@@ -2,7 +2,52 @@
 
 use serde_json::{Map, Value};
 
+use crate::error::Error;
 use crate::redact::HIDDEN;
+
+/// What a text that is not [plain](is_plain) breaks.
+pub(super) const PLAIN: &str =
+    "must not be empty, start or end with a space, or have control characters";
+
+/// Whether the SDK and the services take `text` where they need one.
+pub(crate) fn is_plain(text: &str) -> bool {
+    !text.is_empty() && text.trim() == text && !text.contains(char::is_control)
+}
+
+/// For [`Resource::prepare`](super::Resource::prepare), where nobody says whether the API keeps a field
+/// that a change leaves out: gives `body` what the item, which is `one` such as `tenant`, has in the
+/// texts `kept`. An empty one is nothing to keep. Then refuses each text of `plain` that is not, because
+/// the SDK would, but only with the request and without naming the field.
+pub(crate) fn keep_texts(
+    body: &mut Value,
+    current: Option<&Value>,
+    one: &str,
+    kept: &[&str],
+    plain: &[&str],
+) -> Result<(), Error> {
+    let Some(body) = body.as_object_mut() else {
+        return Ok(());
+    };
+    for key in kept {
+        let now = current.and_then(|current| current[key].as_str());
+        let now = now.filter(|now| !now.is_empty() && !body.contains_key(*key));
+        if let Some(now) = now {
+            body.insert((*key).into(), now.into());
+        }
+        let text = body.get(*key).and_then(Value::as_str);
+        if !plain.contains(key) || text.is_none_or(is_plain) {
+            continue;
+        }
+        return Err(Error::Operational(match now {
+            Some(_) => format!(
+                "the `{key}` that the {one} has cannot be sent back, because it {PLAIN}; give a new \
+                 one in the same change"
+            ),
+            None => format!("`{key}` {PLAIN}"),
+        }));
+    }
+    Ok(())
+}
 
 /// The text at `pointer`. An ID may be a number.
 pub(super) fn text(item: &Value, pointer: &str) -> Option<String> {

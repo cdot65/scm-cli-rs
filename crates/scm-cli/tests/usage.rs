@@ -27,7 +27,7 @@ fn scm(args: &[impl AsRef<OsStr>]) -> Result<Run, HarnessError> {
 }
 
 /// The domains that do something.
-const AVAILABLE: [&str; 4] = ["tenant", "doctor", "workflows", "tenancy"];
+const AVAILABLE: [&str; 5] = ["iam", "tenancy", "tenant", "doctor", "workflows"];
 
 /// Runs `scm`, checks that it failed as a usage error with nothing on standard output, and returns
 /// standard error.
@@ -250,6 +250,13 @@ fn an_old_wording_names_its_new_form() {
         (&["runtime", "dlp", "incidents"], &["`scm dlp`"]),
         (&["scopes", "list"], &["`scm iam scopes`"]),
         (&["airs", "scopes", "list"], &["`scm iam scopes`"]),
+        (
+            &["scopes", "access-policies", "list"],
+            &["`scm iam access-policies`"],
+        ),
+        (&["gateway", "scopes", "list"], &["`scm iam scopes`"]),
+        (&["airs", "gateway", "scopes"], &["`scm iam scopes`"]),
+        (&["airs", "iam", "roles", "list"], &["now `scm iam`"]),
         (&["airs", "runtime", "dlp"], &["`scm dlp`"]),
         (&["airs", "browser", "users"], &["`scm browser`"]),
         (&["airs", "tenancy", "list"], &["`scm tenancy`"]),
@@ -286,9 +293,9 @@ fn an_old_wording_names_its_new_form() {
 
 #[test]
 fn a_flag_value_is_not_mistaken_for_an_old_wording() {
-    let stderr = usage_error(&["--tenant", "strata", "iam"]);
+    let stderr = usage_error(&["--tenant", "strata", "dlp"]);
     assert!(
-        stderr.contains("`scm iam` is not available yet"),
+        stderr.contains("`scm dlp` is not available yet"),
         "{stderr}"
     );
     let listed = scm(&["--tenant", "strata", "tenant", "list"]).unwrap();

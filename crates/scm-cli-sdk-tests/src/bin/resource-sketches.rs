@@ -1,4 +1,4 @@
-//! Test-only program, never shipped: real resources of the SDK, described to see whether the
+//! Test-only program, never shipped: three real resources of the SDK, described to see whether the
 //! shape of a description (ADR 0006) holds for clients that have little in common. The domains ship
 //! their own descriptions, and a sketch goes when its resource ships and it proves nothing else. `tests/sketches.rs` runs it.
 #![forbid(unsafe_code)]
@@ -6,19 +6,14 @@
 use std::process::ExitCode;
 
 use clap::{Arg, Command};
-use scm_cli::connection::under;
 use scm_cli::resource::{
     Area, ContainerKind, Field, IdForm, Identity, More, Names, Need, Query, Resource, Rulebase,
     Shows,
 };
 use scm_cli::tenant::Service;
-use scm_cli::{Error, Program, flags};
+use scm_cli::{Error, Program};
 use scm_sdk::airs::management::models::CustomerApp;
 use scm_sdk::airs::management::{CustomerAppsClient, ManagementClient, PaginationOptions};
-use scm_sdk::shared::iam::{
-    IamAccessPoliciesClient, IamAccessPolicyListOptions, IamScopesClient, IamServiceAccountsClient,
-    IamUsersClient,
-};
 use scm_sdk::strata::objects::AddressClient;
 use scm_sdk::strata::security::SecurityRuleClient;
 use scm_sdk::strata::{Container, ListOptions, RuleMoveRequest, Rulebase as SdkRulebase};
@@ -45,7 +40,7 @@ fn main() -> ExitCode {
     })
 }
 
-fn domains() -> [Area; 3] {
+fn domains() -> [Area; 2] {
     let objects = Area::new("objects", "Objects").short("obj");
     let security = Area::new("security", "Security").short("sec");
     [
@@ -53,11 +48,6 @@ fn domains() -> [Area; 3] {
             objects.resource(addresses()),
             security.resource(security_rules()),
         ]),
-        Area::new("iam", "Identity and access management")
-            .resource(scopes())
-            .resource(access_policies())
-            .resource(service_accounts())
-            .resource(users()),
         Area::new("airs", "Prisma AIRS").resource(customer_apps()),
     ]
 }
@@ -179,122 +169,6 @@ fn security_rules() -> Resource<(SecurityRuleClient, SdkRulebase)> {
             Ok(client.move_rule(&found.id, &place, None).await?)
         },
     )
-}
-
-/// Hand-written client, only a name, everything in one page, an update that takes a whole item.
-fn scopes() -> Resource<IamScopesClient> {
-    Resource::new(
-        Names {
-            name: "scopes",
-            one: "scope",
-            about: "Scopes",
-        },
-        // The update takes the name of the item from the path only.
-        Identity::name("/name").name_is_fixed(),
-        Service::Sase,
-        |client| IamScopesClient::new(under(&client, "/iam/v1")?),
-    )
-    .fields([Field::text("description", "What it is for").in_list()])
-    .list(async |client, _| Ok(client.list(None).await?.items))
-    .get(async |client, name| client.get(&name, None).await)
-    .create(async |client, body| client.create(&body, None).await)
-    .replace(async |client, found, body| client.update(&found.id, &body, None).await)
-    .delete(async |client, found| client.delete(&found.id, None).await)
-}
-
-/// No name and no update, so there is no `update`, `replace`, `export` or `import` either.
-fn access_policies() -> Resource<IamAccessPoliciesClient> {
-    let field = |flag, help| Field::text(flag, help).required().in_list();
-    Resource::new(
-        Names {
-            name: "access-policies",
-            one: "access policy",
-            about: "Access policies",
-        },
-        Identity::id(IdForm::Any, "/id"),
-        Service::Sase,
-        |client| IamAccessPoliciesClient::new(under(&client, "/iam/v1")?),
-    )
-    .fields([
-        field("principal", "Who gets the role"),
-        field("role", "The role"),
-        field("resource", "What the role is for"),
-    ])
-    .filters([
-        Arg::new("principal")
-            .long("principal")
-            .value_name("PRINCIPAL")
-            .help("Show only what this user or service account has"),
-        Arg::new("role")
-            .long("role")
-            .value_name("ROLE")
-            .help("Show only where this role is given"),
-    ])
-    .list(async |client, query| {
-        let mut options = IamAccessPolicyListOptions::new();
-        options.principal = query.filter("principal");
-        options.role = query.filter("role");
-        Ok(client.list(&options, None).await?.items().to_vec())
-    })
-    .get(async |client, id| client.get(&id, None).await)
-    .create(async |client, body| client.create(&body, None).await)
-    .delete(async |client, found| client.delete(&found.id, None).await)
-}
-
-/// The service makes the client secret, and shows it only when it makes the account or a new secret.
-fn service_accounts() -> Resource<IamServiceAccountsClient> {
-    Resource::new(
-        Names {
-            name: "service-accounts",
-            one: "service account",
-            about: "Service accounts",
-        },
-        Identity::id(IdForm::Any, "/id")
-            .named("/name")
-            .name_is_fixed(),
-        Service::Sase,
-        |client| IamServiceAccountsClient::new(under(&client, "/iam/v1")?),
-    )
-    .fields([
-        Field::text("description", "What it is for").in_list(),
-        Field::text("contact-email", "Whom to write to"),
-        Field::read_only("client-id"),
-    ])
-    .shown_once("create", "/client_secret")
-    .shown_once("reset", "/client_secret")
-    .list(async |client, _| Ok(client.list(None).await?.items().to_vec()))
-    .get(async |client, id| client.get(&id, None).await)
-    .create(async |client, body| client.create(&body, None).await)
-    .update(async |client, found, changes| client.update(&found.id, &changes, None).await)
-    .delete(async |client, found| client.delete(&found.id, None).await)
-    .action(
-        Command::new("reset")
-            .about("Give one service account a new client secret")
-            .args([flags::force(), flags::dry_run()]),
-        Shows::Item,
-        async |client, found, _| Ok(client.reset(&found.id, None).await?),
-    )
-}
-
-/// Only `create`, and people go by their email address.
-fn users() -> Resource<IamUsersClient> {
-    let field = |flag, help| Field::text(flag, help).required();
-    Resource::new(
-        Names {
-            name: "users",
-            one: "user",
-            about: "Users",
-        },
-        Identity::name("/email"),
-        Service::Sase,
-        |client| IamUsersClient::new(under(&client, "/iam/v1")?),
-    )
-    .fields([
-        field("email", "The email address"),
-        field("firstname", "The first name"),
-        field("lastname", "The last name"),
-    ])
-    .create(async |client, body| client.create(&body, None).await)
 }
 
 /// Read by name, listed with a next offset instead of a total, in a workspace. Its update takes the

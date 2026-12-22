@@ -171,6 +171,7 @@ pub(super) async fn read(
             }
             (Next::More(more), last) => {
                 let ends = match more {
+                    _ if matches!(paging, Paging::Whole) => true,
                     More::No => true,
                     More::Total(total) => offset >= total,
                     More::Unknown => received == 0,
@@ -186,8 +187,8 @@ pub(super) async fn read(
                 }
                 if ends && (listed.items.len() as u64) < limit {
                     return Err(Error::Operational(
-                        "the service sent an item twice and fewer items than it announced, so an \
-                         item may be missing; try again"
+                        "the service sent fewer different items than it announced, so an item may \
+                         be missing; try again"
                             .into(),
                     ));
                 }

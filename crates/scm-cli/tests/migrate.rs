@@ -13,7 +13,7 @@ const SECRET: &str = "invented-s3cret/+\"value";
 const APPS: &str = "https://api.apps.paloaltonetworks.com";
 
 /// Every setting of the old CLI that holds a URL below the host of `apps`, and its path there.
-const ON_APPS: [(&str, &str); 12] = [
+const ON_APPS: [(&str, &str); 11] = [
     ("mgmtEndpoint", "/aisec"),
     ("mgmtDashboardEndpoint", "/aisec"),
     ("redTeamDataEndpoint", "/ai-red-teaming/data-plane"),
@@ -28,7 +28,6 @@ const ON_APPS: [(&str, &str); 12] = [
     ("supplychainMgmtEndpoint", "/aiag/mgmt"),
     ("gatewayDataEndpoint", "/ai_gw/v2"),
     ("gatewayAdminEndpoint", "/ai_gw/admin/v2"),
-    ("iamEndpoint", "/iam/v1"),
 ];
 
 #[track_caller]
@@ -588,9 +587,15 @@ fn an_endpoint_is_copied_only_where_it_means_the_same() {
             "the defaults of the other hosts",
             "strataEndpoint = \"https://api.strata.paloaltonetworks.com/\"\n\
              workspaceServiceEndpoint = \"https://api.sase.paloaltonetworks.com/airs/workspace/v1\"\n\
+             iamEndpoint = \"https://api.sase.paloaltonetworks.com/iam/v1\"\n\
              dlpEndpoint = \"https://api.dlp.paloaltonetworks.com\"\n\
              mgmtTokenEndpoint = \"https://auth.apps.paloaltonetworks.com/oauth2/access_token\"\n"
                 .into(),
+            default.clone(),
+        ),
+        (
+            "the old default of IAM, which is on another host than ours",
+            lines(APPS, &[("iamEndpoint", "/iam/v1")]),
             default,
         ),
         (
@@ -615,6 +620,7 @@ fn an_endpoint_is_copied_only_where_it_means_the_same() {
                 &[
                     ("strataEndpoint", ""),
                     ("workspaceServiceEndpoint", "/airs/workspace/v1"),
+                    ("iamEndpoint", "/iam/v1"),
                     ("dlpEndpoint", "/dlp"),
                     ("mgmtTokenEndpoint", "/token"),
                     ("strataTokenEndpoint", "/token"),
@@ -650,7 +656,7 @@ fn an_endpoint_is_copied_only_where_it_means_the_same() {
             &["`apps`", "`mgmtEndpoint`"][..],
         ),
         (
-            lines(custom, &ON_APPS[..11]),
+            lines(custom, &ON_APPS[..10]),
             &["`apps`", "`modelSecDataEndpoint`"],
         ),
         (
@@ -660,6 +666,11 @@ fn an_endpoint_is_copied_only_where_it_means_the_same() {
         (
             "iamEndpoint = \"https://iam/v1\"\n".into(),
             &["`iamEndpoint`"],
+        ),
+        // The rest of `sase` stays where it was.
+        (
+            lines(custom, &[("iamEndpoint", "/iam/v1")]),
+            &["`sase`", "`iamEndpoint`"],
         ),
         (
             lines(custom, &[("strataEndpoint", "")]),

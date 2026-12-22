@@ -13,7 +13,7 @@ use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::Value;
 
 use crate::error::Error;
-use crate::resource::{Field, IdForm, Identity, Names, Resource, Shows};
+use crate::resource::{Field, IdForm, Identity, Names, Resource, Shows, keep_texts};
 use crate::tenant::Service;
 
 const HIERARCHY: &str = "hierarchy";
@@ -152,6 +152,9 @@ fn include_self() -> Arg {
 /// The SDK takes any JSON object, or no body at all, for a list. That does not mean that there are no
 /// tenants. Nor does it look at the number of tenants that the service announces, and a part of a list
 /// must not be taken for the whole.
+///
+/// `Resource::list_with_total` does not fit: it compares with the items of the list itself, while this
+/// number may count the tenants inside them too. The lists of the actions need the check as well.
 fn items(answer: TenantServiceGroupListResponse) -> SdkResult<Vec<TenantServiceGroup>> {
     let Patch::Value(items) = answer.items else {
         return Err(SdkError::new(ErrorKind::Decode));
@@ -193,42 +196,19 @@ fn named(mut tenant: TenantServiceGroup) -> TenantServiceGroup {
     tenant
 }
 
-/// Adds what the tenant has in every other field that a change can set, because the API's documentation
-/// does not say whether it keeps a field that is left out. Then refuses what the SDK would.
+/// The API's documentation does not say whether a change keeps a field that is left out. The SDK takes
+/// any industry.
 fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
-    let wrong = |message: String| Err(Error::Operational(message));
-    let Some(body) = body.as_object_mut() else {
-        return Ok(());
-    };
-    for key in ["display_name", "support_contact", "vertical"] {
-        let now = current.and_then(|current| current[key].as_str());
-        let kept = now.filter(|now| !now.is_empty() && !body.contains_key(key));
-        if let Some(now) = kept {
-            body.insert(key.into(), now.into());
-        }
-        let text = body.get(key).and_then(Value::as_str);
-        // The SDK takes any industry.
-        if key == "vertical" || text.is_none_or(is_plain) {
-            continue;
-        }
-        let needs = "must not be empty, start or end with a space, or have control characters";
-        return wrong(match kept {
-            Some(_) => format!(
-                "the `{key}` that the tenant has cannot be sent back, because it {needs}; give a \
-                 new one in the same change"
-            ),
-            None => format!("`{key}` {needs}"),
-        });
-    }
-    let parent = body.get("parent_id").and_then(Value::as_str);
+    let checked = ["display_name", "support_contact"];
+    let kept = ["display_name", "support_contact", "vertical"];
+    keep_texts(body, current, "tenant", &kept, &checked)?;
+    let parent = body["parent_id"].as_str();
     if parent.is_some_and(|id| !(1..=32).contains(&id.len()) || !is_digits(id)) {
-        return wrong("`parent_id` must be a TSG ID, which has 1 to 32 digits".into());
+        return Err(Error::Operational(
+            "`parent_id` must be a TSG ID, which has 1 to 32 digits".into(),
+        ));
     }
     Ok(())
-}
-
-fn is_plain(text: &str) -> bool {
-    !text.is_empty() && text.trim() == text && !text.chars().any(char::is_control)
 }
 
 fn is_digits(text: &str) -> bool {

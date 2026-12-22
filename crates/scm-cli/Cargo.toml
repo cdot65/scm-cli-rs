@@ -21,7 +21,7 @@ memchr.workspace = true
 rustix.workspace = true
 # A domain adds the feature of each SDK client it calls. `reqwest-transport` is HTTPS with rustls and
 # the certificates of the system.
-scm-sdk = { workspace = true, features = ["reqwest-transport", "tenancy"] }
+scm-sdk = { workspace = true, features = ["iam", "reqwest-transport", "tenancy"] }
 serde.workspace = true
 serde_json.workspace = true
 serde-saphyr.workspace = true

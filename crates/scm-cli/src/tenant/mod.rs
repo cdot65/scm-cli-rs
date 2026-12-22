@@ -305,12 +305,15 @@ mod tests {
                     constants::DEFAULT_MGMT_ENDPOINT,
                     constants::DEFAULT_AI_GW_ADMIN_ENDPOINT,
                     constants::DEFAULT_AI_GW_DATA_ENDPOINT,
-                    constants::DEFAULT_IAM_ENDPOINT,
                     constants::DEFAULT_MODEL_SEC_DATA_ENDPOINT,
                     constants::DEFAULT_MODEL_SEC_MGMT_ENDPOINT,
                     constants::DEFAULT_RED_TEAM_DATA_ENDPOINT,
                     constants::DEFAULT_RED_TEAM_MGMT_ENDPOINT,
                 ][..],
+            ),
+            (
+                Service::Sase,
+                &[scm_sdk::shared::iam::DEFAULT_SASE_IAM_ENDPOINT],
             ),
             (Service::Dlp, &[constants::DEFAULT_DLP_ENDPOINT]),
         ] {

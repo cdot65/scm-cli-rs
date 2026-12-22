@@ -17,7 +17,7 @@ Resource::new(
 .delete(async |client, found| client.delete(&found.id, None).await)
 ```
 
-Sketches of eight resources that have little in common put this to the test. They are in `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs`, except those whose resource has shipped since, such as tenants (`scm tenancy`):
+Sketches of eight resources that have little in common put this to the test. They were in `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs`, until the domain of each shipped. The IAM ones are now in `crates/scm-cli/src/iam.rs`, and the tenants in `crates/scm-cli/src/tenancy.rs`:
 
 | Resource | What it asks of the shape |
 |---|---|
@@ -34,7 +34,7 @@ What the compiler checks: the closures use the SDK's own types, and the type of 
 
 The API's own filters are flags given with `.filters`, and the list call asks its `Query` for them. The query has them only when the user runs `list`. When the shared code finds an item by name, exports or imports, it has none, so a filter cannot make a name look unique or missing.
 
-An action on one item, such as `move`, is a `Command` with its own flags, what the answer is (`Shows`) and a closure. The shared code finds the item, adds the scope flags and asks first if the command has `--force`. An answer of another kind than the description says is an error, never dropped or shown as an item of dashes.
+An action on one item, such as `move`, is a `Command` with its own flags, what the answer is (`Shows`) and a closure. The shared code finds the item, adds the scope flags and asks first if the command has `--force`. With `.plan`, the description says what the action will do, or why it cannot, before that question. An answer of another kind than the description says is an error, never dropped or shown as an item of dashes.
 
 A secret that the service makes and shows only once is named with `.shown_once(command, pointer)`, for `create` or an action. The shared code gives that command a required `--secret-output`, creates the file before the call and writes the secret to it. `import` does not create such items, because one file cannot take the secrets of many.
 
@@ -50,7 +50,7 @@ Alternatives:
 
 Consequences:
 
-- Items are JSON between the call and the output, so fields that `scm` does not know survive an update, unless the SDK's own type drops them. The SDK's IAM scope client does.
+- Items are JSON between the call and the output, so fields that `scm` does not know survive an update, unless the SDK's own type drops them. The SDK's IAM scope client does, so its description refuses them with `.prepare`.
 - The SDK does not show response headers. A concurrent change is noticed only where an item has a version field, given with `.version(…)`. Elsewhere the last change wins.
 - Every secret has to be named, with what the API does when it is left out. The program cannot find that out by itself, and its guess from the name is only a safety net.
 - A new field of a service whose name looks like that of a secret is hidden until the description says that it is public.

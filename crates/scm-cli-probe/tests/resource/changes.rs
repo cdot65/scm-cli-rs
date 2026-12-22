@@ -546,3 +546,97 @@ fn what_only_create_sets_is_never_changed() {
     }
     world.done();
 }
+
+#[test]
+fn a_field_without_a_flag_is_shown_and_kept() {
+    let world = World::new(2);
+    let there = json!({"id": "7", "name": "ci", "kind": "a", "note": "x", "keys": [{"a": 1}]});
+    world.expect(Expect::get("/accounts/7").times(2), 200, there.clone());
+    world.expect(Expect::get("/accounts").times(2), 200, json!([there]));
+    let run = world.run(&args("iam accounts get 7", &[]));
+    assert!(
+        run.stdout_text().contains(r#"[{"a":1}]"#),
+        "{}",
+        run.stdout_text()
+    );
+    let sent = json!({"kind": "a", "note": "y", "keys": [{"a": 1}]});
+    world.expect(Expect::put("/accounts/7").json(sent), 200, json!({}));
+    let run = world.run(&args("iam accounts update 7 --note y", &[]));
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    world.done();
+}
+
+/// `kind` is required and `note` is not.
+#[test]
+fn a_required_text_and_a_new_name_are_not_blank() {
+    let blank = ["", " ", " a", "a ", "a\tb"];
+    let world = World::new(0);
+    for dry_run in [&[][..], &["--dry-run"]] {
+        for text in blank {
+            let words = args("iam accounts create --secret-output secret", dry_run);
+            for (given, field) in [
+                (["--name", "new", "--kind", text], "kind"),
+                (["--name", text, "--kind", "a"], "name"),
+            ] {
+                let run = world.run(&[&words[..], &given].concat());
+                let error = run.stderr_text();
+                // Clap refuses an empty name.
+                let code = if field == "name" && text.is_empty() {
+                    2
+                } else {
+                    1
+                };
+                assert_eq!(run.code(), Some(code), "{error}");
+                assert!(error.contains(field), "{error}");
+                let file = json!({"name": "new", "kind": "a", field: text}).to_string();
+                let run = world.run_with(&[&words[..], &["--file", "-"]].concat(), &file);
+                assert!(failure(&run, 1).contains(&format!("`{field}` ")));
+            }
+        }
+    }
+    // It can also be blank where it is changed.
+    let run = world.run(&args(
+        "firewalls objects addresses update 7 --folder Texas --ip-netmask",
+        &[" "],
+    ));
+    assert!(failure(&run, 1).contains("`ip_netmask` must not be empty"));
+    world.done();
+
+    let world = World::new(1);
+    let sent = json!({"name": "new", "kind": "a", "note": ""});
+    let there = json!({"id": "7", "login": {"client_secret": "made-s3cret-1"}});
+    world.expect(Expect::post("/accounts").json(sent), 200, there);
+    let words = "iam accounts create --name new --kind a --secret-output secret --note";
+    let run = world.run(&args(words, &[""]));
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    world.done();
+}
+
+/// Nothing is sent, and a dry run says so too.
+#[test]
+fn a_body_that_the_description_refuses_is_not_sent() {
+    let world = World::new(6);
+    let there = json!({"id": "7", "name": "ci", "kind": "a", "note": "x", "lost": 1});
+    world.expect(Expect::get("/accounts/7").times(4), 200, there.clone());
+    world.expect(Expect::get("/accounts").times(6), 200, json!([there]));
+    for dry_run in [&[][..], &["--dry-run"]] {
+        let update = world.run(&args("iam accounts update 7 --note y", dry_run));
+        let file = "{note: y, lost: 1}";
+        let replace = args("iam accounts replace 7 --file -", dry_run);
+        for run in [update, world.run_with(&replace, file)] {
+            let error = failure(&run, 1);
+            assert!(error.contains("`lost` would be lost"), "{error}");
+        }
+        let import = args("iam accounts import --file -", dry_run);
+        let run = world.run_with(&import, "{name: ci, note: y}");
+        assert_eq!(run.code(), Some(1));
+        assert!(run.stdout_text().contains("would be lost"));
+        let create = args(
+            "iam accounts create --file - --secret-output secret",
+            dry_run,
+        );
+        let run = world.run_with(&create, "{name: new, kind: a, lost: 1}");
+        assert!(failure(&run, 1).contains("would be lost"));
+    }
+    world.done();
+}

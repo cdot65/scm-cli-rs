@@ -57,7 +57,15 @@ const MOVED: &[Moved] = &[
         old: &["scopes"],
         new: &["iam scopes"],
     },
-    // These three are still right without `airs`.
+    Moved {
+        old: &["scopes", "access-policies"],
+        new: &["iam access-policies"],
+    },
+    Moved {
+        old: &["gateway", "scopes"],
+        new: &["iam scopes"],
+    },
+    // These four are still right without `airs`.
     Moved {
         old: &["airs", "browser"],
         new: &["browser"],
@@ -69,6 +77,10 @@ const MOVED: &[Moved] = &[
     Moved {
         old: &["airs", "subscription"],
         new: &["subscription"],
+    },
+    Moved {
+        old: &["airs", "iam"],
+        new: &["iam"],
     },
     Moved {
         old: &["tenant", "create"],

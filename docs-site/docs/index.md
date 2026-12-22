@@ -11,7 +11,7 @@ description: What the scm command line is for, and how much of it works today.
 
 :::warning[Under construction]
 
-`scm tenant` [registers tenants](tenants.md) on this machine, `scm workflows migrate-to-scm-cli` [copies them from prisma-airs-cli](migration.md#registered-tenants), and `scm doctor` [checks that they work](doctor.md). `scm tenancy` manages [the tenants in the cloud](tenancy.md). `scm` also prints its version and help, and names the new form when you type an old wording. Nothing else works yet, so tenants are all that `scm` can show or change in Strata Cloud Manager, and no packages are available.
+`scm tenant` [registers tenants](tenants.md) on this machine, `scm workflows migrate-to-scm-cli` [copies them from prisma-airs-cli](migration.md#registered-tenants), and `scm doctor` [checks that they work](doctor.md). `scm tenancy` manages [the tenants in the cloud](tenancy.md), and `scm iam` manages [identity and access](iam.md). `scm` also prints its version and help, and names the new form when you type an old wording. Nothing else works yet, and no packages are available.
 
 :::
 
@@ -42,6 +42,7 @@ target/release/scm --version
 - [Registered tenants](tenants.md): how to save the credentials of a tenant.
 - [Tenants in the cloud](tenancy.md): how to look at, create, change and delete tenants.
 - [Check your setup](doctor.md): how to find out why `scm` cannot reach a tenant.
+- [Identity and access](iam.md): roles, service accounts, access policies and scopes.
 - [Command reference](commands/index.md): every command there is, and which ones work.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
 - [Contributing](contributing.md): where to start in the repository.

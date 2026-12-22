@@ -218,6 +218,7 @@ fn an_old_wording_names_a_form_that_works_from_airs() {
     let cases: &[(&[&str], &[&str])] = &[
         (&["runtime", "dlp", "incidents"], &["`airs dlp`"]),
         (&["scopes", "list"], &["`airs iam scopes`"]),
+        (&["gateway", "scopes", "list"], &["`airs iam scopes`"]),
         (&["tenant", "create", "s3cret"], &["`airs tenant add`"]),
         (&["tenant", "delete", "s3cret"], &["`airs tenant remove`"]),
         (&["tenant", "read", "s3cret"], &["`airs tenant get`"]),

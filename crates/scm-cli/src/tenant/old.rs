@@ -71,19 +71,22 @@ const ENDPOINTS: [(Service, &[(&str, &str)]); 5] = [
             ("supplychainMgmtEndpoint", "/aiag/mgmt"),
             ("gatewayDataEndpoint", "/ai_gw/v2"),
             ("gatewayAdminEndpoint", "/ai_gw/admin/v2"),
-            ("iamEndpoint", "/iam/v1"),
         ],
     ),
     (
         Service::Sase,
         &[
             ("workspaceServiceEndpoint", "/airs/workspace/v1"),
+            (IAM, "/iam/v1"),
             (STRATA, ""),
         ],
     ),
     (Service::Strata, &[(STRATA, "")]),
     (Service::Dlp, &[("dlpEndpoint", "")]),
 ];
+
+/// By default the old CLI reaches IAM on the host of `apps`, which serves the same as that of `sase`.
+const IAM: &str = "iamEndpoint";
 
 /// Once set, the old CLI uses it for Prisma Access Browser and remote networks too, whose default is
 /// the SASE host.
@@ -381,7 +384,8 @@ fn common_endpoint(
             format!("`{key}` does not end in `{path}`, which scm adds to its own endpoint")
         })?;
         let is_default = base.0 == service.default_url()
-            || (*key == STRATA && base.0 == Service::Strata.default_url());
+            || (*key == STRATA && base.0 == Service::Strata.default_url())
+            || (*key == IAM && base.0 == Service::Apps.default_url());
         if is_default {
             found.push(None);
         } else {

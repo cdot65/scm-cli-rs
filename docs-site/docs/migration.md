@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm tenant`, `scm tenancy`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm tenancy`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -17,7 +17,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 
 ## From prisma-airs-cli
 
-| prisma-airs-cli | scm (planned, except `scm tenant` and `scm tenancy`) |
+| prisma-airs-cli | scm (planned, except `scm iam`, `scm tenancy` and `scm tenant`) |
 |---|---|
 | `scm strata objects addresses list` | `scm firewalls objects addresses list` or `scm sase objects addresses list` |
 | `scm strata network zones list` | `scm firewalls network zones list` |
@@ -25,7 +25,9 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `scm strata incidents …` | `scm incidents …` |
 | `scm strata operations commit` | `scm firewalls commit` or `scm sase commit` |
 | `airs runtime dlp …` | `scm dlp …` |
-| `airs scopes …` | `scm iam scopes …` |
+| `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
+| `airs scopes access-policies …` | `scm iam access-policies …` |
+| `scm airs iam …` | `scm iam …` |
 | `airs browser …`, `airs tenancy …`, `airs subscription …` | `scm browser …`, `scm tenancy …`, `scm subscription …` |
 | `airs tenant create`, `airs tenant delete` | `scm tenant add`, `scm tenant remove` |
 | `airs tenant read` | `scm tenant get` |

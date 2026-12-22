@@ -16,6 +16,7 @@ pub mod connection;
 mod doctor;
 mod error;
 pub mod flags;
+mod iam;
 mod old_wordings;
 pub mod output;
 mod private;

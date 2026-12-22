@@ -49,7 +49,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
 
 ### Everyday commands
 
-These rules hold for every resource that the shared implementation makes. `scm tenancy` is the first. A resource has the verbs its API can do, and `export` and `import` only together.
+These rules hold for every resource that the shared implementation makes. `scm iam` and `scm tenancy` have the first ones. A resource has the verbs its API can do, and `export` and `import` only together.
 
 **Finding an item**
 
@@ -67,13 +67,15 @@ These rules hold for every resource that the shared implementation makes. `scm t
 
 **`create`, `update` and `replace`**
 
-- They print the item. A dry run also refuses what `scm` would not send. Fields have flags, and `create` also takes `--file`, but not both. Every field has a place in a file, also those without a flag.
+- They print the item. A dry run also refuses what `scm` would not send, such as a file with a value of the wrong type. Fields have flags, and `create` also takes `--file`, but not both. Every field has a place in a file, also those without a flag.
+- A text that an item needs, and the name of a new one, must not be empty, have spaces around it or have control characters, whether it comes from a flag or a file. An `import` leaves such a text alone where the item has the same already. Any other text may be empty, unless the service or the SDK refuses that.
 - What an API lets only `create` set, such as the name of a service account, has no flag in `update`. A file with another value for it is an error, and `replace` keeps it if the file leaves it out, also where `create` requires it. A name of this kind is not sent with a change.
 - `update` reads the item, changes the fields given and keeps the rest, also fields and values that `scm` does not know. If the API takes only changes, only those are sent; if nobody says whether it keeps the rest, what the item has in the other fields goes along. If nothing would change, nothing is sent. It cannot remove a field; `replace` can.
 - `replace` forgets what the file leaves out. A file for another item, or for another container, is an error.
 - Where items have a version, a change that somebody else made in the meantime is an error and nothing changes. That includes a file with an older version in it. Without a version, the last change wins.
 - Some APIs do not return a secret and lose it if it is left out. Then `update`, `replace` and `import` insist on it, for each header or server that has one. In a file, null says that there is none.
 - An API may return a secret in a list of servers. A file that leaves it out is refused, unless there is a server exactly like that already.
+- Where the SDK would leave out a field that a file or an existing item has, the command refuses the change, also with `--dry-run`, instead of losing the field.
 - A change is sent once. If the answer is lost, the error says that the service may have acted on it.
 
 **Secrets that are shown once**
@@ -98,7 +100,7 @@ A description names the secrets of a resource, but it may have a mistake, and a 
 - As with a declared secret, a file with `[redacted]` or a mask in it is refused. A flag for a secret takes any text. The value that the service gave goes back unchanged with an `update`, but a mask, such as `****` or `sk-****12`, never does: the change is refused until the secret is given or set to null. `replace` refuses a file that leaves the secret out.
 - **Limit:** a secret in a field whose name says nothing, such as `key` at the top of an item, and one that is not text, are not recognised.
 
-**`delete`** finds the item first, and its question names it with its ID and container. Where a resource has something else to know before it is gone, such as the tenants below a tenant, the question and `--dry-run` say that too. If it cannot be told, nothing is deleted. `--force` does not ask, so it does not look. An action on one item, such as `move`, finds it in the same way. It asks first if it has `--force`. It prints what the service answers: the item, a list of items as `list` shows them, or something else with its own columns. If the service answers with anything else, the command says that the action is done, and exits 1.
+**`delete`** finds the item first, and its question names it with its ID and container. Where a resource has something else to know before it is gone, such as the tenants below a tenant, the question and `--dry-run` say that too. If it cannot be told, nothing is deleted. `--force` does not ask, so it does not look. An action on one item, such as `move`, finds it in the same way. It asks first if it has `--force`. Where its flags say what it acts on, the question and `--dry-run` say that too. It prints what the service answers: the item, a list of items as `list` shows them, or something else with its own columns. If the service answers with anything else, the command says that the action is done, and exits 1.
 
 **`export` and `import`**
 
@@ -135,7 +137,9 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `scm strata incidents …` | `scm incidents …` |
 | `scm strata operations commit` / `jobs` | `scm firewalls commit` / `scm sase commit` (duplicates dropped) |
 | `airs runtime dlp …` | `scm dlp …` |
-| `airs scopes …` | `scm iam scopes …` |
+| `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
+| `airs scopes access-policies …` | `scm iam access-policies …` |
+| `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
 | `airs browser …`, `airs tenancy …`, `airs subscription …` | `scm browser …`, `scm tenancy …`, `scm subscription …` |
 | `airs tenant create` / `delete` | `scm tenant add` / `remove` |
 | `airs tenant read` | `scm tenant get` |
@@ -204,7 +208,7 @@ The endpoints are what an SDK client needs, one for each host. Each service adds
 
 | Endpoint | Used for | Default |
 |---|---|---|
-| `token` | Access tokens | `https://auth.apps.paloaltonetworks.com/oauth2/access_token` |
+| `token` | Access tokens. `scm iam user-info` uses the same host, with a path of its own | `https://auth.apps.paloaltonetworks.com/oauth2/access_token` |
 | `apps` | AIRS management, AI Gateway, AI Red Team, Model Security | `https://api.apps.paloaltonetworks.com` |
 | `sase` | IAM, tenancy, subscriptions, Prisma Access Browser, SASE configuration | `https://api.sase.paloaltonetworks.com` |
 | `strata` | Strata Cloud Manager configuration and insights | `https://api.strata.paloaltonetworks.com` |
@@ -267,10 +271,24 @@ prisma-airs-cli has an endpoint for each service, and `scm` one for each host. A
 | Endpoint | Old settings, and the path that `scm` adds |
 |---|---|
 | `token` | `mgmtTokenEndpoint`; `strataTokenEndpoint`, if set, must be the same |
-| `apps` | `mgmtEndpoint` and `mgmtDashboardEndpoint` (`/aisec`), `redTeamDataEndpoint` (`/ai-red-teaming/data-plane`), `redTeamMgmtEndpoint` (`/ai-red-teaming/mgmt-plane`), `redTeamNetworkBrokerEndpoint` (`/ai-red-teaming/data-plane/network-broker`), `modelSecDataEndpoint` (`/aims/data`), `modelSecMgmtEndpoint` (`/aims/mgmt`), `supplychainDataEndpoint` (`/aiag/data`), `supplychainMgmtEndpoint` (`/aiag/mgmt`), `gatewayDataEndpoint` (`/ai_gw/v2`), `gatewayAdminEndpoint` (`/ai_gw/admin/v2`), `iamEndpoint` (`/iam/v1`) |
-| `sase` | `workspaceServiceEndpoint` (`/airs/workspace/v1`), `strataEndpoint`, which prisma-airs-cli also uses for the browser and remote networks once it is set |
+| `apps` | `mgmtEndpoint` and `mgmtDashboardEndpoint` (`/aisec`), `redTeamDataEndpoint` (`/ai-red-teaming/data-plane`), `redTeamMgmtEndpoint` (`/ai-red-teaming/mgmt-plane`), `redTeamNetworkBrokerEndpoint` (`/ai-red-teaming/data-plane/network-broker`), `modelSecDataEndpoint` (`/aims/data`), `modelSecMgmtEndpoint` (`/aims/mgmt`), `supplychainDataEndpoint` (`/aiag/data`), `supplychainMgmtEndpoint` (`/aiag/mgmt`), `gatewayDataEndpoint` (`/ai_gw/v2`), `gatewayAdminEndpoint` (`/ai_gw/admin/v2`) |
+| `sase` | `workspaceServiceEndpoint` (`/airs/workspace/v1`), `iamEndpoint` (`/iam/v1`), whose old default on the host of `apps` counts as the default here, `strataEndpoint`, which prisma-airs-cli also uses for the browser and remote networks once it is set |
 | `strata` | `strataEndpoint` |
 | `dlp` | `dlpEndpoint` |
+
+### IAM
+
+`scm iam` calls `/iam/v1` on the `sase` endpoint, which is where the published IAM API is. The host of `apps` serves the same.
+
+- **Scopes** are found by name. `assign` gives a principal a role on one scope of the command's own tenant, by creating an access policy; for another resource there is `access-policies create`. `bind` and `unbind` take `--workspace-id`, or `--resource-type` with `--resource-id`. A workspace is bound by its UUID. The flag is not `--workspace`, which chooses the workspace a command runs in.
+- `unbind` fails if the scope has no such binding, so nobody takes a typo for access that is gone. A workspace UUID is compared without regard to case, and sent as the scope spells it, or in lower case if it is new there. If a scope has the same UUID in several spellings, `unbind` refuses and names `replace`, because it could only remove one.
+- **Lists** come in one answer. One with fewer items than its `count`, or without items at all, is an error.
+- A blank value for a flag of an action, a filter or `verify` is a usage error, also with `--dry-run`.
+- The SDK sends only `name`, `description` and `resources` of a scope, and of each resource its type, ID and metadata. If a scope or a file has any other field, `create`, `update`, `replace`, `import`, `bind` and `unbind` stop before they send anything. `replace` with a file that leaves the field out goes on, and the field is lost knowingly. Each resource of a scope needs a type and an ID.
+- The name of a new **scope** or **custom role** has only letters, digits, `_`, `.` and `-`, and does not start with `.` or `-`. The SDK sends no other for a custom role. It would create such a scope, but then refuse to read, change or delete it.
+- **Service accounts:** the API does not say whether a change keeps a field that is left out. So `update` always sends both that can change, the contact address and the description, unless one is empty. If the account has a contact address that the SDK does not send, such as one that ends with a space, the update fails, also as a dry run, until it gets a new one.
+- **Users** can only be created and verified, because IAM lists none. `verify` fails if the answer does not say whether the account exists. The SDK's notes (`docs/IAM.md`) say that the service answered 404 on both hosts when asked about an unknown address, so these two commands may not work. The site says so.
+- Help, errors and documents name no role.
 
 ### Tenants in the cloud
 

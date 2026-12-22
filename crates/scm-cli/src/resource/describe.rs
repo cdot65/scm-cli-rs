@@ -89,7 +89,7 @@ pub enum IdForm {
 }
 
 impl IdForm {
-    pub(super) fn fits(self, text: &str) -> bool {
+    pub(crate) fn fits(self, text: &str) -> bool {
         match self {
             Self::Uuid => {
                 text.len() == 36
@@ -103,7 +103,7 @@ impl IdForm {
         }
     }
 
-    pub(super) fn is_same(self, one: &str, other: &str) -> bool {
+    pub(crate) fn is_same(self, one: &str, other: &str) -> bool {
         match self {
             Self::Uuid => one.eq_ignore_ascii_case(other),
             Self::Digits | Self::Any => one == other,
@@ -207,6 +207,8 @@ pub(super) enum Kind {
     Choice(&'static [&'static str]),
     Secret(WhenUnchanged),
     ReadOnly,
+    /// It has no flag, but `--file` can set it.
+    InFile,
 }
 
 /// One field of an item: where it is, and the flag that sets it.
@@ -284,6 +286,12 @@ impl Field {
         Self::new(name, Kind::ReadOnly, "")
     }
 
+    /// What only a file can set, because a flag cannot say it, such as a list of objects. It is shown.
+    #[must_use]
+    pub fn only_in_file(name: &'static str) -> Self {
+        Self::new(name, Kind::InFile, "")
+    }
+
     /// The JSON Pointer of the field in the item, such as `/owner/team`.
     #[must_use]
     pub fn at(mut self, pointer: &'static str) -> Self {
@@ -291,7 +299,8 @@ impl Field {
         self
     }
 
-    /// Every item needs it.
+    /// Every item needs it. A text must then not be empty, have spaces around it or have control
+    /// characters.
     #[must_use]
     pub fn required(mut self) -> Self {
         self.required = true;
@@ -346,7 +355,7 @@ impl Field {
     /// The IDs of its flags.
     pub(super) fn flag_ids(&self) -> Vec<String> {
         match self.kind {
-            Kind::ReadOnly => vec![],
+            Kind::ReadOnly | Kind::InFile => vec![],
             Kind::Secret(_) => vec![self.stdin_flag(), self.file_flag()],
             _ => vec![self.flag.into()],
         }
@@ -356,7 +365,7 @@ impl Field {
         let flag = |id: String| Arg::new(id.clone()).long(id);
         let value = |name: &'static str| flag(self.flag.into()).value_name(name).help(self.help);
         match self.kind {
-            Kind::ReadOnly => vec![],
+            Kind::ReadOnly | Kind::InFile => vec![],
             Kind::Text => vec![value("TEXT")],
             Kind::Texts => vec![
                 value("TEXT")
@@ -388,7 +397,7 @@ impl Field {
     /// What a value of this field must be, if `value` is not it.
     pub(super) fn problem(&self, value: &Value) -> Option<String> {
         let (fits, needs) = match self.kind {
-            Kind::ReadOnly => (true, ""),
+            Kind::ReadOnly | Kind::InFile => (true, ""),
             Kind::Text | Kind::Secret(_) => (value.is_string(), "text"),
             Kind::Texts => (
                 value
@@ -406,9 +415,10 @@ impl Field {
         (!fits).then(|| format!("must be {needs}"))
     }
 
-    /// A value that fits, for checking a description.
+    /// A value that fits, for checking a description. Null if there is no telling.
     pub(super) fn sample(&self) -> Value {
         match self.kind {
+            Kind::InFile => Value::Null,
             Kind::ReadOnly | Kind::Text | Kind::Secret(_) => "sample".into(),
             Kind::Texts => vec!["sample"].into(),
             Kind::Integer => 1.into(),

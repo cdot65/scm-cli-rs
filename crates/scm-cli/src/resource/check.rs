@@ -126,6 +126,13 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             format!("`{pointer}` is not a JSON Pointer to one secret that is shown once"),
         );
     }
+    for (name, _) in &spec.plans {
+        let mut actions = spec.actions.iter();
+        check(
+            actions.any(|(action, _)| action.get_name() == *name),
+            format!("there is a plan for `{name}`, which is not an action"),
+        );
+    }
     let shown_once: Vec<&str> = spec.shown_once.iter().map(|(name, _)| *name).collect();
     check(
         shown_once.iter().collect::<HashSet<_>>().len() == shown_once.len(),
@@ -291,7 +298,10 @@ fn sample(spec: &Spec) -> Value {
         }
     }
     for field in &spec.fields {
-        item::set(&mut sample, &field.pointer, field.sample());
+        let value = field.sample();
+        if !value.is_null() {
+            item::set(&mut sample, &field.pointer, value);
+        }
     }
     sample
 }
@@ -440,6 +450,20 @@ mod tests {
     #[test]
     fn a_right_description_has_no_problems() {
         assert_eq!(mistakes([Field::integer("size", "Size")]), "");
+    }
+
+    #[test]
+    fn a_plan_needs_its_action() {
+        let resource = resource().plan("detahc", |_, _| Ok(String::new()));
+        let problems = problems(&resource.spec, &resource.calls).join("; ");
+        assert!(problems.contains("a plan for `detahc`"), "{problems}");
+    }
+
+    #[test]
+    fn a_typo_in_a_field_without_a_flag_is_found() {
+        assert_eq!(mistakes([Field::only_in_file("size")]), "");
+        let problems = mistakes([Field::only_in_file("siez")]);
+        assert!(problems.contains("field `/siez`"), "{problems}");
     }
 
     #[test]

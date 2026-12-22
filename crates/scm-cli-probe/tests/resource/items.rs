@@ -532,3 +532,35 @@ fn an_action_that_answers_with_a_list_instead_of_its_item_fails() {
     assert!(error.contains("`ping` is done"), "{error}");
     world.done();
 }
+
+#[test]
+fn an_action_can_say_what_it_will_do() {
+    let world = World::new(5);
+    let app = json!({"app_id": 7, "title": "web", "queue": "jobs"});
+    let list = |page: &str| Expect::get("/apps").query("page", page).query("size", "2");
+    world.expect(list("1").times(4), 200, json!({"data": [app]}));
+    world.expect(list("2").times(4), 200, json!({"data": []}));
+    let words = |more| args("airs apps detach 7", more);
+
+    // It fails before it asks, and for a dry run too.
+    for more in [&["--from", "other"][..], &["--from", "other", "--dry-run"]] {
+        let error = failure(&world.run(&words(more)), 1);
+        assert!(error.contains("no such queue"), "{error}");
+    }
+    let run = world.run(&words(&["--from", "jobs", "--dry-run"]));
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    let status = run.stderr_text();
+    assert!(
+        status.contains("would detach the queue jobs from the app"),
+        "{status}"
+    );
+    world.expect(Expect::post("/apps/web").any_body(), 200, json!({}));
+    let run = world.answer(&words(&["--from", "jobs"]), "y\n");
+    assert_eq!(run.code(), Some(0));
+    let shown = run.stdout_text();
+    assert!(
+        shown.contains("Detach the queue jobs from the app"),
+        "{shown}"
+    );
+    world.done();
+}

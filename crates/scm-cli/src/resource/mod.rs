@@ -58,6 +58,9 @@ pub use describe::{
     Container, ContainerKind, Field, IdForm, Identity, Names, Need, Shows, WhenUnchanged,
 };
 
+pub(crate) use item::{is_plain, keep_texts};
+pub(crate) use run::hide_suspects;
+
 use crate::error::Error;
 use crate::flags;
 use crate::shortcut::Program;
@@ -88,10 +91,13 @@ struct Spec {
     /// Fields that the SDK's types do not know.
     untyped: Vec<&'static str>,
     prepare: Option<Prepare>,
+    /// What an action will do, by its name.
+    plans: Vec<(&'static str, Plan)>,
 }
 
-/// Finishes the body of a request. A change also gives the item as it is now.
+/// Finishes the body of a request, or refuses it.
 type Prepare = fn(&mut Value, Option<&Value>) -> Result<(), Error>;
+type Plan = Box<dyn Fn(&Value, &ArgMatches) -> Result<String, Error>>;
 
 impl Spec {
     /// Whether the name has a field of its own, with another flag than `--name`.
@@ -136,6 +142,19 @@ impl<C: 'static> Resource<C> {
     ) -> Self {
         self.calls.learn::<T>(Shape::Answer);
         self.calls.list = Some((Paging::Whole, api::whole_call(call)));
+        self
+    }
+
+    /// The same for an API that also says how many items there are. The call returns that beside the
+    /// items, as a [`More`] or an `Option<u64>`, and a list with fewer items is an error.
+    #[must_use]
+    pub fn list_with_total<T: Serialize + DeserializeOwned, M: Into<More>>(
+        mut self,
+        call: impl AsyncFn(C, Query) -> SdkResult<(Vec<T>, M)> + 'static,
+    ) -> Self {
+        let call = api::counted_call(async move |client, query, _| call(client, query).await);
+        self.calls.learn::<T>(Shape::Answer);
+        self.calls.list = Some((Paging::Whole, call));
         self
     }
 
@@ -276,6 +295,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 short_list: false,
                 untyped: Vec::new(),
                 prepare: None,
+                plans: Vec::new(),
             },
             calls: Calls::new(connect),
         }
@@ -413,9 +433,11 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
-    /// Finishes the body for [`create`](Self::create) or [`update`](Self::update), with the item as it
-    /// is now for an update, or refuses it. A dry run does the same, so this is the place to check what
-    /// the SDK would only refuse with the request. The error names the field and never its value.
+    /// Finishes a body, or refuses one that the SDK would not send as it is. It runs for each call that
+    /// sends one: `create`, `replace` and `update`, also from `import` and for a dry run. So this is the
+    /// place to check what the SDK would only refuse with the request, or drop. For
+    /// [`update`](Self::update), whose body has only the changes, it also gets the item as it is now.
+    /// The error names the field and never its value.
     #[must_use]
     pub fn prepare(mut self, prepare: fn(&mut Value, Option<&Value>) -> Result<(), Error>) -> Self {
         self.spec.prepare = Some(prepare);
@@ -438,6 +460,19 @@ impl<C: 'static, K: Key> Resource<C, K> {
         let name = command.get_name().to_owned();
         self.calls.actions.push((name, api::action_call(call)));
         self.spec.actions.push((command, shows));
+        self
+    }
+
+    /// Says what an [`action`](Self::action) will do to the item, or why it cannot, before it asks, stops for
+    /// `--dry-run` or calls. The text follows the name of the action, as in `unbind the workspace 7 from
+    /// the scope lab`. Without a plan it is only the item.
+    #[must_use]
+    pub fn plan(
+        mut self,
+        action: &'static str,
+        plan: impl Fn(&Value, &ArgMatches) -> Result<String, Error> + 'static,
+    ) -> Self {
+        self.spec.plans.push((action, Box::new(plan)));
         self
     }
 

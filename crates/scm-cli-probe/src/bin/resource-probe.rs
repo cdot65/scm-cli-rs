@@ -156,7 +156,8 @@ fn addresses() -> Resource<Client> {
 }
 
 /// Has numbered pages, a filter by name, a version, an optional workspace, an API that takes only changes, a list that leaves
-/// fields out, a warning before it is deleted, and secrets that the API keeps when they are left out.
+/// fields out, a warning before it is deleted, an action that says what it will do, and secrets that the API keeps when they
+/// are left out.
 fn apps() -> Resource<App> {
     Resource::new(
         Names {
@@ -241,6 +242,29 @@ fn apps() -> Resource<App> {
             ping(app, found).await
         },
     )
+    .action(
+        Command::new("detach")
+            .about("Detach a queue from one app")
+            .args([
+                Arg::new("from")
+                    .long("from")
+                    .required(true)
+                    .help("The queue"),
+                flags::force(),
+                flags::dry_run(),
+            ]),
+        Shows::Item,
+        async |app, found, _| ping(app, found).await,
+    )
+    .plan("detach", |app, matches| {
+        let queue = matches.get_one::<String>("from");
+        match (queue, app["queue"].as_str()) {
+            (Some(given), Some(own)) if given == own => {
+                Ok(format!("the queue {own} from the app {}", app["title"]))
+            }
+            _ => Err(Error::Operational("the app has no such queue".into())),
+        }
+    })
     .action(
         Command::new("ping").about("Call one app"),
         Shows::Item,
@@ -394,7 +418,8 @@ fn scopes() -> Resource<Client> {
 const GRANT: &[Column] = &[Column::new("Grant", "/grant"), Column::new("Role", "/role")];
 
 /// Has a secret that the service makes and shows only once: when it creates an account, and in two
-/// actions. The API takes a whole item, but its name and its kind never change, and a field that looks like a secret is none.
+/// actions. The API takes a whole item, but its name and its kind never change, a field that looks like a secret is none, one
+/// has no flag, and one cannot be sent.
 fn accounts() -> Resource<Client> {
     let reset = async |client: Client, id: &str, how: &str| {
         let request = RawRequest::new(Method::POST, "/accounts").segment(id)?;
@@ -419,7 +444,12 @@ fn accounts() -> Resource<Client> {
         Field::text("kind", "What it is for")
             .required()
             .only_on_create(),
+        Field::only_in_file("keys"),
     ])
+    .prepare(|body, _| match body.get("lost") {
+        Some(_) => Err(Error::Operational("`lost` would be lost".into())),
+        None => Ok(()),
+    })
     .public_at("/sample_token")
     .shown_once("create", "/login/client_secret")
     .shown_once("reset", "/made")

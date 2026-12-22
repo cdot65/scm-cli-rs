@@ -163,53 +163,6 @@ fn a_rulebase_is_never_assumed() {
 }
 
 #[test]
-fn iam_scopes_go_by_name() {
-    let binding = json!({"resource_type": "airs_workspace", "resource_id": "w"});
-    let scope = |description: &str| {
-        json!({
-            "name": "s", "description": description, "resources": [binding], "id": "s:1",
-            "tsg_id": "1",
-        })
-    };
-    let sent = json!({"name": "s", "description": "new", "resources": [binding]});
-    let shown = run(
-        &["iam", "scopes", "update", "s", "--description", "new"],
-        vec![
-            (Expect::get("/iam/v1/scopes/s"), scope("old")),
-            (Expect::put("/iam/v1/scopes/s").json(sent), scope("new")),
-        ],
-    );
-    assert_eq!(shown["description"], "new");
-}
-
-#[test]
-fn iam_access_policies_go_by_id() {
-    let policy =
-        json!({"id": "p1", "principal": "a@b.example", "role": "r", "resource": "prn:1::::"});
-    let shown = run(
-        &["iam", "access-policies", "list"],
-        vec![(
-            Expect::get("/iam/v1/access_policies"),
-            json!({"items": [policy], "count": 1}),
-        )],
-    );
-    assert_eq!(shown[0]["principal"], "a@b.example");
-}
-
-#[test]
-fn the_filters_of_an_api_become_its_queries() {
-    let list = Expect::get("/iam/v1/access_policies");
-    let words = "iam access-policies list --principal a@b.example --role r";
-    let filtered = list.query("principal", "a@b.example").query("role", "r");
-    let none = json!({"items": [], "count": 0});
-    let shown = run(
-        &words.split(' ').collect::<Vec<_>>(),
-        vec![(filtered, none)],
-    );
-    assert_eq!(shown, json!([]));
-}
-
-#[test]
 fn customer_apps_are_listed_in_a_workspace() {
     let app = |name: &str| {
         json!({
@@ -243,54 +196,4 @@ fn customer_apps_are_listed_in_a_workspace() {
         },
     );
     assert_eq!(shown.as_array().map(Vec::len), Some(2));
-}
-
-/// Its type for a change has no name, but would send one.
-#[test]
-fn a_service_account_keeps_its_name() {
-    let path = "/iam/v1/service_accounts/7";
-    let there = json!({"id": "7", "name": "ci", "description": "old"});
-    let words = "iam service-accounts update 7 --description new";
-    let shown = run(
-        &words.split(' ').collect::<Vec<_>>(),
-        vec![
-            (
-                Expect::get("/iam/v1/service_accounts"),
-                json!({"items": [there], "count": 1}),
-            ),
-            (Expect::get(path), there.clone()),
-            (Expect::put(path).json(json!({"description": "new"})), there),
-        ],
-    );
-    assert_eq!(shown["name"], "ci");
-}
-
-#[test]
-fn a_user_is_created_with_an_email_address_as_the_name() {
-    let user = json!({"email": "a@b.example", "firstname": "A", "lastname": "B"});
-    let words = "iam users create --email a@b.example --firstname A --lastname B";
-    let run = run_command(&words.split(' ').collect::<Vec<_>>(), |_| {
-        let request = Expect::post("/iam/v1/sso_users").json(user.clone());
-        vec![(request, user.clone())]
-    });
-    let status = run.stderr_text();
-    assert!(status.contains("created the user a@b.example"), "{status}");
-}
-
-/// The SDK holds this secret in a type that hides it, but gives it to who asks.
-#[test]
-fn the_client_secret_of_a_service_account_goes_to_a_file() {
-    let folder = ok(Sandbox::new());
-    let path = folder.home().join("secret");
-    let account = json!({
-        "id": "7", "name": "ci", "client_id": "svc@example", "client_secret": "made-s3cret",
-    });
-    let words = "iam service-accounts create --name ci --secret-output";
-    let mut args: Vec<&str> = words.split(' ').collect();
-    args.push(ok(path.to_str().ok_or("not UTF-8")));
-    let sent = Expect::post("/iam/v1/service_accounts").json(json!({"name": "ci"}));
-    let shown = run(&args, vec![(sent, account)]);
-    assert_eq!(shown["client_secret"], "[redacted]");
-    assert_eq!(shown["client_id"], "svc@example");
-    assert_eq!(ok(std::fs::read_to_string(&path)), "made-s3cret");
 }
