@@ -1,13 +1,13 @@
 ---
 title: Runtime security
-description: How to manage security profiles, custom topics, API keys and customer apps of Prisma AIRS, see what applications used and what was scanned in a session, look at deployment profiles and create exception patterns.
+description: How to manage security profiles, custom topics, API keys and customer apps of Prisma AIRS, scan a prompt or a response, see what applications used and what was scanned in a session, look at deployment profiles and create exception patterns.
 ---
 
 # Runtime security
 
 `scm airs runtime` manages the runtime security of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security profiles, custom topics, API keys, customer apps, applications, sessions, deployment profiles and exception patterns work yet. A command that puts a topic in a profile and scans are planned: until then, any other command of `scm airs runtime` is unknown.
+Only security profiles, custom topics, API keys, customer apps, applications, sessions, deployment profiles, exception patterns and scans of one prompt or response work yet. A command that puts a topic in a profile, scans of many prompts and a command that shows an earlier scan are planned: until then, any other command of `scm airs runtime` is unknown.
 
 ## Security profiles
 
@@ -239,6 +239,54 @@ People write about themselves and about others in a prompt, and a response can r
 - **A prompt can be an attack.** On a terminal, `scm` shows control characters as visible text, such as `\u{1b}`. The file has every text as it was sent, so open it with a program that reads JSON.
 - **`transaction`** can have the user ID and the IP address that a prompt came from. It shows `[hidden]` instead, unless you add `--show-user`.
 - None of this is ever in an error, a status message or the [debug trace](command-grammar.md#debug-traces).
+
+## Scan a prompt or a response
+
+`scan` asks the runtime scanner whether a security profile allows a prompt, a response of a model or both. The scanner needs an API key or token of its own, not the client ID and secret of the tenant, so [save one first](tenants.md#settings-for-scanning-and-inference):
+
+```sh
+scm tenant update lab --scanner-api-key-prompt
+scm airs runtime scan --profile <name> "Which birds visit in winter?"
+scm airs runtime scan --profile <name> --prompt-file prompt.txt --response-file response.txt
+scm airs runtime scan --profile <name> --session-id tour-12 --prompt-file - < prompt.txt
+```
+
+The verdict is `action` in the answer: `allow` or `block`.
+
+| What happened | Exit code | With `--fail-on-block` | Standard output |
+|---|---|---|---|
+| Allowed | 0 | 0 | The answer |
+| Blocked | 0 | 1 | The answer |
+| The scan failed, or its verdict is not clear | 1 | 1 | Nothing |
+
+If a check had an error or did not finish in time, the verdict is not clear, whatever the action says. The same goes for an action that `scm` does not know. The error says why, and names the ID of the scan.
+
+### In a script
+
+:::warning[Never give a prompt from somebody else as an argument]
+
+An argument that starts with `-` is read as a flag. If the prompt is `--help`, `scm` prints its help and exits with 0, and nothing was scanned. Other users of the machine can see arguments too. Send the prompt through a pipe, with `--prompt-file -`.
+
+:::
+
+```sh
+if printf '%s' "$prompt" | scm airs runtime scan --profile <name> --prompt-file - --fail-on-block > verdict.json; then
+  echo "allowed"
+elif [ -s verdict.json ]; then
+  echo "blocked"
+else
+  echo "nobody knows, so not allowed"
+fi
+```
+
+- **Exit code 0 means allowed only with `--fail-on-block`.** Without it, read `action` from `--output json`.
+- **`scm` does not repeat a scan.** If the answer is lost, the error says that nobody knows whether it was scanned. Each run is a new scan.
+- A file or standard input is sent as it is, with its last line ending. It must be UTF-8 text of at most 2 MiB and not blank.
+- **Use the name of the profile.** Its [ID changes](#the-id-changes) with every change.
+- An allowed prompt can have findings, because the profile decides what is blocked. `prompt_detected` and `response_detected` have them.
+- The answer can have the prompt or the response, with marks over what was found. They may be private, so `scm` shows `[hidden]` instead. They are also in no error, status message or debug trace.
+- A scan does not sign in to the tenant, so it works without the token endpoint.
+- The default scanner is in the US. `scm tenant update <tenant> --scanner-endpoint <url>` names another.
 
 ## Deployment profiles
 

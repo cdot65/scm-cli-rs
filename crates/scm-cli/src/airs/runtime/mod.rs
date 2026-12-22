@@ -9,6 +9,7 @@ mod exception_patterns;
 mod profile_prune;
 mod profile_revisions;
 mod profiles;
+mod scan;
 mod sessions;
 mod topics;
 
@@ -37,6 +38,7 @@ pub(super) fn area() -> Area {
         .resource(profiles::profiles())
         .resource(sessions::sessions())
         .resource(topics::topics())
+        .hand_written(scan::command(), scan::scan)
 }
 
 /// The clients of the management API, for a client of `Service::Apps`. Those that have a workspace send

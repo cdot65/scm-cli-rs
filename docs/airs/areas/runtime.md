@@ -117,7 +117,7 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 | `sessions transaction <item>` | the same plus `--scan-id --scan-sub-req-id` | Five identifiers |
 | `sessions content` | `--scan-id --scan-sub-req-id --show-content --to-file` | Returns stored prompts and responses. Show them only when asked |
 | `sessions chart` | `--days` | Statistics |
-| `scan` | `--profile --prompt-file --response-file --session-id`; prompt as an argument or from standard input | Action already registered. Different service and credentials |
+| `scan` | `--profile --prompt-file --response-file --session-id --fail-on-block`; prompt as an argument, or from standard input with `--prompt-file -` | Action already registered. Different service and credentials. Done in #70 |
 | `scan-batches start` | `--profile --file --to-file --session-id --batch-size` | Asynchronous job with state on this machine |
 | `scan-batches resume <item>` | `--to-file` | Continues that state |
 | `scan-results lookup`, `scan-reports lookup` | repeatable `--scan-id` (at most 5 per request), `--report-id` (at most 5 per request; the old CLI stops at 10) | Look-ups by several IDs with unordered, repeated rows; no list exists |
@@ -243,12 +243,10 @@ For the dashboard, `sessions` and `scan-logs query`, `--interval N --unit days` 
 4. **Items with more than one identifier.** `applications get`, `sessions get` and `sessions transaction` stay hand-written.
 5. **`get` needs HTTP 404 for "missing"**, and the answer must carry the same ID field. Hence no `.get` for profiles, topics and sessions.
 6. **Filters with a default.** Done for the time window in #56: `.days` and `query.days()`. `.filters` still has none.
-7. **A second credential and host.** `Connection` makes only OAuth clients. Tenant files refuse unknown settings. `doctor` does not change: it does not check the scanner.
+7. **A second credential and host.** Done in #68 and #70: `connection::scanner`. `doctor` does not change: it does not check the scanner.
 8. **A field that is a secret when given to `create` and hidden when read.** `Field::secret` covers this; confirm that `auth_code` works where no change call exists.
 9. **A message after a delete** (the previous revision is now the latest). `.delete_warning` covers the question, not the result. Done in #53: `.delete_note`.
 10. **Actions that change another resource** (`topics apply` changes a profile). `.action` finds the topic, but the profile has to be found by hand. Since #56, `Resource::on_items` finds an item of any resource for a hand-written command.
-
-Only 2 and 7 still block work. Decide them before the first issue that needs them.
 
 ## 8. Decisions for the product owner
 

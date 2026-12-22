@@ -323,6 +323,10 @@ fn an_old_wording_names_its_new_form() {
             &["runtime", "sessions", "scan-content", "--scan-id"],
             &["`scm airs runtime sessions content`"],
         ),
+        (
+            &["runtime", "scan", "--profile", "x", "--response=y", "z"],
+            &["`scm airs runtime scan --response-file`"],
+        ),
         (&["scopes", "list"], &["`scm iam scopes`"]),
         (&["airs", "scopes", "list"], &["`scm iam scopes`"]),
         (
@@ -386,6 +390,31 @@ fn an_old_wording_names_its_new_form() {
         assert!(stderr.contains("prisma-airs-cli"), "{args:?}: {stderr}");
         for name in *new {
             assert!(stderr.contains(name), "{args:?}: {stderr}");
+        }
+    }
+}
+
+#[test]
+fn a_dropped_flag_says_why_and_what_is_left() {
+    for (flag, why) in [
+        (
+            "--scanner",
+            "a registered tenant has one scanner; see `scm tenant update`\n",
+        ),
+        (
+            "--record-history",
+            "does not include the commands of the MCP service",
+        ),
+    ] {
+        for typed in [&[flag, "s3cret"][..], &[&format!("{flag}=s3cret")]] {
+            for start in [&["runtime", "scan"][..], &["airs", "runtime", "scan"]] {
+                let args = [start, &["--profile", "s3cret"], typed, &["s3cret"]].concat();
+                let stderr = usage_error(&args);
+                let expected = format!("error: `runtime scan {flag}` was dropped, because ");
+                assert!(stderr.starts_with(&expected), "{stderr}");
+                assert!(stderr.contains(why), "{stderr}");
+                assert!(!stderr.contains("s3cret"), "{stderr}");
+            }
         }
     }
 }

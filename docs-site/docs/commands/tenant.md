@@ -102,7 +102,7 @@ Options:
       --inference-endpoint <URL>       Base URL of AI Gateway inference; it has no default
   -h, --help                           Print help
 
-The scanner settings are for runtime scans, and the inference settings for AI Gateway inference. Those commands are planned: none uses these settings yet.
+The scanner settings are for runtime scans. The inference settings are for AI Gateway inference, which is planned: no command uses them yet.
 ```
 
 ## `scm tenant update`
@@ -148,7 +148,7 @@ The ID of a registered tenant is its TSG ID.
 
 The file of the tenant is written anew, so comments that you added to it are lost.
 
-The scanner settings are for runtime scans, and the inference settings for AI Gateway inference. Those commands are planned: none uses these settings yet.
+The scanner settings are for runtime scans. The inference settings are for AI Gateway inference, which is planned: no command uses them yet.
 ```
 
 ## `scm tenant remove`

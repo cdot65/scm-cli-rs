@@ -1,23 +1,31 @@
 //! The one way to build an SDK client for a registered tenant (DESIGN section 6).
 //!
 //! A command that calls an API makes a [`Connection`] inside [`crate::runtime::block_on`] and takes a
-//! client from it for each host. The clients share one access token.
+//! client from it for each host. The clients share one access token. The runtime scanner takes credentials of
+//! its own, so [`scanner`] makes its client without a sign-in.
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use hyper_util::client::proxy::matcher::Matcher;
+use scm_sdk::airs::scan::Scanner;
 use scm_sdk::auth::{Authentication, OAuthProvider};
 use scm_sdk::transport::{ReqwestTransport, Transport};
 use scm_sdk::{Client, Endpoint, ErrorKind, Limits, OriginPolicy, RequestOptions, Session};
 
 use crate::error::Error;
+use crate::secret::Secret;
+use crate::shortcut::Program;
 use crate::tenant::{Service, Tenant, parse_endpoint};
 use crate::transport::guarded;
 
 /// How long one operation may take, with the sign-in and any retries. The SDK also gives up after 10
 /// seconds without a connection, and after 30 without an access token.
 const OPERATION_TIME: Duration = Duration::from_secs(60);
+
+/// The most bytes in the request of a scan and in its answer, which may repeat the texts. JSON can need six
+/// bytes for one, so this has room for a prompt and a response of 2 MiB each, and 2 MiB for the rest.
+const SCAN_BYTES: usize = (2 * 2 * 6 + 2) * 1024 * 1024;
 
 /// How to reach one tenant. Nothing is sent before the first request.
 pub struct Connection {
@@ -32,15 +40,7 @@ impl Connection {
     /// request.
     pub fn new(tenant: &Tenant, session: Session) -> Result<Self, Error> {
         refuse_proxy(&tenant.endpoint(Service::Token)?)?;
-        // It takes no settings from us, so only what it reads from the system can be wrong.
-        let https = ReqwestTransport::new().map_err(|_| {
-            Error::Operational(
-                "HTTPS cannot be set up; check that this machine has root certificates, and \
-                 SSL_CERT_FILE and SSL_CERT_DIR if they are set"
-                    .into(),
-            )
-        })?;
-        let transport = guarded(Arc::new(https));
+        let transport = transport()?;
         let context = tenant.auth_context()?;
         let issuer = OriginPolicy::new([context.issuer().clone()]);
         let sign_in = OAuthProvider::new(
@@ -65,19 +65,77 @@ impl Connection {
 
     /// A client for the services on one host. It sends the access token to that host only.
     pub fn client(&self, service: Service) -> Result<Client, Error> {
-        let endpoint = self.tenant.endpoint(service)?;
-        refuse_proxy(&endpoint)?;
-        let mut limits = Limits::default();
-        limits.operation_timeout = OPERATION_TIME;
-        let client = Client::builder(endpoint)
+        build(
+            self.tenant.endpoint(service)?,
             // The SDK's client of a product adds the tenant's ID as a header if the product needs it.
-            .authentication(Authentication::oauth(self.sign_in.clone(), false))
-            .transport(Arc::clone(&self.transport))
-            .session(self.session.clone())
-            .limits(limits)
-            .build()?;
-        Ok(client)
+            Authentication::oauth(self.sign_in.clone(), false),
+            Arc::clone(&self.transport),
+            self.session.clone(),
+            Limits::default(),
+        )
     }
+}
+
+/// The client of the runtime scanner. It has only the scanner's own credentials, and nothing in it can sign in,
+/// so it works while the token endpoint does not.
+pub(crate) fn scanner(
+    program: Program,
+    tenant: &Tenant,
+    session: Session,
+) -> Result<Scanner, Error> {
+    let credentials = tenant.scanner_credentials();
+    if credentials.iter().all(Option::is_none) {
+        return Err(Error::Operational(format!(
+            "the registered tenant has no API key or token for the scanner; set one with `{} {}` and \
+             `--scanner-api-key-prompt` or `--scanner-api-token-prompt`, or with `-file` or `-stdin` in the \
+             place of `-prompt`",
+            program.spell("tenant update"),
+            tenant.name()
+        )));
+    }
+    let [key, token] = credentials.map(|secret| secret.map(Secret::to_sdk));
+    let mut limits = Limits::default();
+    limits.max_request_bytes = SCAN_BYTES;
+    limits.max_response_bytes = SCAN_BYTES;
+    let client = build(
+        tenant.scanner_endpoint()?,
+        Authentication::scan(key, token)?,
+        transport()?,
+        session,
+        limits,
+    )?;
+    Ok(Scanner::new(client)?)
+}
+
+fn transport() -> Result<Arc<dyn Transport>, Error> {
+    // It takes no settings from us, so only what it reads from the system can be wrong.
+    let https = ReqwestTransport::new().map_err(|_| {
+        Error::Operational(
+            "HTTPS cannot be set up; check that this machine has root certificates, and SSL_CERT_FILE and \
+             SSL_CERT_DIR if they are set"
+                .into(),
+        )
+    })?;
+    Ok(guarded(Arc::new(https)))
+}
+
+/// A client that sends its credentials to `endpoint` only.
+fn build(
+    endpoint: Endpoint,
+    authentication: Authentication,
+    transport: Arc<dyn Transport>,
+    session: Session,
+    mut limits: Limits,
+) -> Result<Client, Error> {
+    refuse_proxy(&endpoint)?;
+    limits.operation_timeout = OPERATION_TIME;
+    let client = Client::builder(endpoint)
+        .authentication(authentication)
+        .transport(transport)
+        .session(session)
+        .limits(limits)
+        .build()?;
+    Ok(client)
 }
 
 /// The same client for a service whose SDK client takes the host with a path, such as `/iam/v1`.

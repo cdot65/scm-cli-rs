@@ -212,7 +212,7 @@ fn ask_about(session: &Value, app: &Value, name: &Value) -> Result<DashboardSess
 }
 
 /// What was typed after a flag, or for the item. The service gets no blank text.
-fn text<'a>(matches: &'a ArgMatches, name: &str) -> Result<Option<&'a str>, Error> {
+pub(super) fn text<'a>(matches: &'a ArgMatches, name: &str) -> Result<Option<&'a str>, Error> {
     let text = matches.get_one::<String>(name).map(String::as_str);
     if text.is_some_and(|text| text.trim().is_empty()) {
         let what = if name == "item" {
@@ -251,7 +251,7 @@ fn refuse_another(answer: &Value, one: &str, asked: &[(&str, Value)]) -> Result<
 }
 
 /// Puts a mark in the place of what is private, and returns whether there was any.
-fn hide(value: &mut Value, names: &[&[&str]]) -> bool {
+pub(super) fn hide(value: &mut Value, names: &[&[&str]]) -> bool {
     let mut any = false;
     match value {
         Value::Array(list) => {

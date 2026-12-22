@@ -43,6 +43,7 @@ Commands:
   profiles             Security profiles
   sessions             Sessions in which prompts and responses were scanned
   topics               Custom topics
+  scan                 Scan one prompt, response or both with a security profile
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1049,6 +1050,35 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm airs runtime scan`
+
+```text
+Scan one prompt, response or both with a security profile
+
+Usage: scm airs runtime scan [OPTIONS] --profile <PROFILE> [PROMPT]
+
+Arguments:
+  [PROMPT]  Prompt to scan. Arguments are visible to other users of this machine: `--prompt-file` keeps it private
+
+Options:
+      --profile <PROFILE>     Name or ID of the security profile to scan with; use the name, because the ID changes with every change of the profile
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --prompt-file <PATH>    Read the prompt from this file, or from standard input with `-`
+      --quiet                 Print only data and errors, not status messages
+      --response-file <PATH>  Read the response of the model from this file, or from standard input with `-`
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --session-id <ID>       Add the scan to the session with this ID, which can be any text
+      --fail-on-block         Exit with 1 if the scanner blocks what was scanned
+      --tenant <NAME>         Use this registered tenant for this command
+  -h, --help                  Print help
+
+The verdict is `action`: `allow` or `block`. For both, the exit code is 0, because the scan worked. With `--fail-on-block` it is 1 for `block`. A scan that failed, or that has no clear verdict because a check failed or timed out, always has exit code 1. Then standard output is empty, which tells it from a prompt that was blocked.
+
+In a script, give the prompt with `--prompt-file -` and not as an argument: a prompt that starts with `-` would be read as a flag, such as `--help`, whose exit code is 0. A file is sent as it is, with its last line ending.
+
+The scanner needs an API key or token of its own, which `tenant update` saves. `scm` does not repeat a scan. If the answer is lost, nobody knows whether it was done.
 ```
 
 ## `scm airs gateway`

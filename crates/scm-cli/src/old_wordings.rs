@@ -178,6 +178,38 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         flag: "--revision",
         new: REVISIONS,
     },
+    MovedFlag {
+        old: SCAN,
+        flag: "--response",
+        new: "airs runtime scan --response-file",
+    },
+];
+
+const SCAN: &[&str] = &["runtime", "scan"];
+
+/// A flag that has no new form, of a command that is still there.
+struct DroppedFlag {
+    /// As in [`Moved`].
+    old: &'static [&'static str],
+    flag: &'static str,
+    /// As in [`Dropped`].
+    reason: &'static str,
+    instead: &'static [&'static str],
+}
+
+const DROPPED_FLAGS: &[DroppedFlag] = &[
+    DroppedFlag {
+        old: SCAN,
+        flag: "--scanner",
+        reason: "a registered tenant has one scanner",
+        instead: &["tenant update"],
+    },
+    DroppedFlag {
+        old: SCAN,
+        flag: "--record-history",
+        reason: MCP_SERVICE,
+        instead: &[],
+    },
 ];
 
 /// An old command that has no new form.
@@ -293,16 +325,17 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         let spelled: Vec<String> = commands.iter().map(|new| program.spell(new)).collect();
         format!("`{}`", spelled.join("` or `"))
     };
-    if let Some(dropped) = DROPPED.iter().find(|dropped| is_typed(dropped.old, &words)) {
-        let see = match dropped.instead {
+    let dropped = |old: &str, reason: &str, instead: &[&str]| {
+        let see = match instead {
             [] => String::new(),
             instead => format!("; see {}", spell(instead)),
         };
-        return Some(Error::Usage(format!(
-            "`{}` was dropped, because {}{see}\nMigration guide: {MIGRATION_GUIDE}",
-            dropped.old.join(" "),
-            dropped.reason,
-        )));
+        Error::Usage(format!(
+            "`{old}` was dropped, because {reason}{see}\nMigration guide: {MIGRATION_GUIDE}"
+        ))
+    };
+    if let Some(old) = DROPPED.iter().find(|dropped| is_typed(dropped.old, &words)) {
+        return Some(dropped(&old.old.join(" "), old.reason, old.instead));
     }
     if let Some(moved) = longest_match(&words) {
         return Some(Error::Usage(format!(
@@ -312,9 +345,18 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         )));
     }
     let has = |flag: &str| {
-        let mut args = args.iter().filter_map(|arg| arg.to_str());
-        args.any(|arg| arg.split('=').next() == Some(flag))
+        // What comes after `--` is no flag. It may be a prompt that looks like one.
+        let mut args = args.iter().take_while(|arg| *arg != "--");
+        args.any(|arg| {
+            arg.to_str()
+                .is_some_and(|arg| arg.split('=').next() == Some(flag))
+        })
     };
+    let mut flags = DROPPED_FLAGS.iter();
+    if let Some(old) = flags.find(|old| is_typed(old.old, &words) && has(old.flag)) {
+        let typed = format!("{} {}", old.old.join(" "), old.flag);
+        return Some(dropped(&typed, old.reason, old.instead));
+    }
     let mut flags = MOVED_FLAGS.iter();
     if let Some(moved) = flags.find(|moved| is_typed(moved.old, &words) && has(moved.flag)) {
         return Some(Error::Usage(format!(
@@ -417,6 +459,7 @@ mod tests {
         let airs = crate::shortcut::root(&scm);
         let moved = MOVED.iter().map(|moved| moved.new);
         let dropped = DROPPED.iter().map(|dropped| dropped.instead);
+        let dropped = dropped.chain(DROPPED_FLAGS.iter().map(|dropped| dropped.instead));
         let flags = MOVED_FLAGS.iter().map(|moved| &moved.new);
         for new in moved.chain(dropped).flatten().chain(flags) {
             for program in [Program::Scm, Program::Airs] {

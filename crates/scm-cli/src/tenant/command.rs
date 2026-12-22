@@ -116,8 +116,8 @@ const ABOUT: &str = "A registered tenant is the credentials and settings saved o
 const WHICH_ID: &str = "The ID of a registered tenant is its TSG ID.";
 
 /// Nothing may look as if it worked already.
-const PLANNED: &str = "The scanner settings are for runtime scans, and the inference settings for AI \
-                       Gateway inference. Those commands are planned: none uses these settings yet.";
+const PLANNED: &str = "The scanner settings are for runtime scans. The inference settings are for AI Gateway \
+                       inference, which is planned: no command uses them yet.";
 
 const COMMENTS: &str =
     "The file of the tenant is written anew, so comments that you added to it are lost.";

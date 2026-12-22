@@ -10,7 +10,7 @@ Path shorthand: `sdk:` = `scm-sdk-rs/crates/scm-sdk/src/`, `scm:` = `scm-cli-rs/
 
 - **The MCP service is not a Palo Alto Networks API and the SDK does not cover it.** Its 27 commands are left out (D1 in the PRD).
 - **Two sets of credentials were missing** from registered tenants: for the scanner and for AI Gateway inference. Neither uses OAuth. Registered tenants have them since #68.
-- **`connection.rs` can only make OAuth clients.** That is enough for every AIRS management API, but not for scanning or inference.
+- **`connection.rs` could only make OAuth clients.** That is enough for every AIRS management API, but not for scanning or inference. It makes the scanner's since #70.
 - **The shared resource implementation already has `--workspace`, `--region`, offsets, page numbers and cursors, and the service's own `next_offset` (#37).** Hand-written commands inside an area came with #36. Workspace names came with #39, and paged lists that belong to one item with #40.
 - **Two defects to fix early:**
   1. Done in #35: an old tenant file with an `[mcp]` table blocked the whole migration (section 5).
@@ -117,10 +117,10 @@ No change. DESIGN says it always has five checks and contacts only `token` and `
 
 Today (`scm:connection.rs`): `Connection::new` always prepares the OAuth sign-in and checks the token endpoint for a proxy. `client(service)` always uses OAuth, a 60-second operation limit, and a policy that allows only that endpoint's origin. `under(client, path)` adds a path.
 
-It needs:
+Done in #70 for the scanner: `connection::scanner` makes its client without a `Connection`, so there is no sign-in to put off. Inference needs:
 
-1. **A scanner client and an inference client**, each with its own authentication. They must get the same proxy check, guarded transport, session and one-origin policy.
-2. **A sign-in that is made only when needed.** Otherwise a problem with the token endpoint blocks a scan that does not use it.
+1. **A client with its own authentication.** It must get the same proxy check, guarded transport, session and one-origin policy.
+2. **No sign-in,** as for the scanner. Otherwise a problem with the token endpoint blocks a request that does not use it.
 3. **No mixing of credentials.** Test that the scanner host never receives the OAuth or inference secret, and the same for the other pairs. The SDK also refuses the wrong kind.
 4. **A way to raise limits for one client.** SDK defaults: 8 MiB responses, 2 retries, 30 seconds for a stream to start or be idle. The old CLI needed 32 MiB for supply chain (`old:crates/airs-runtime-core/src/clients.rs:1093`).
 5. **A time limit per command** for inference and for waiting on scans; pass `RequestOptions` for this.

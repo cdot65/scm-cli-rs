@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use crate::HarnessError;
 
 const MAX_HEAD: usize = 64 * 1024;
-const MAX_BODY: usize = 16 * 1024 * 1024;
+const MAX_BODY: usize = 32 * 1024 * 1024;
 const MAX_HEADERS: usize = 128;
 /// How long a client may take to send a whole request.
 const REQUEST_TIME: Duration = Duration::from_secs(10);

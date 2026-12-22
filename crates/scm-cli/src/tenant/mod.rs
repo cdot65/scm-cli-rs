@@ -201,6 +201,17 @@ impl Tenant {
         Ok(parse_endpoint(self.url(service))?)
     }
 
+    /// What only the runtime scanner takes: its API key and its API token, each if it is set.
+    pub(crate) fn scanner_credentials(&self) -> [Option<&Secret>; 2] {
+        [Credential::ScannerApiKey, Credential::ScannerApiToken]
+            .map(|which| self.credentials.get(&which))
+    }
+
+    pub(crate) fn scanner_endpoint(&self) -> Result<Endpoint, Error> {
+        let url = self.endpoints.get(&EndpointKey::Scanner);
+        Ok(parse_endpoint(url.map_or(DEFAULT_ENDPOINT, |url| &url.0))?)
+    }
+
     /// Who signs in, and where. [`Connection`](crate::connection::Connection) uses it.
     pub fn auth_context(&self) -> Result<AuthContext, Error> {
         let issuer = self.endpoint(Service::Token)?;

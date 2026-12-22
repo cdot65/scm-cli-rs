@@ -58,9 +58,11 @@ An endpoint must use `https`, unless it is on this machine, and has no user name
 
 ## Settings for scanning and inference
 
-:::note[For planned commands]
+The scanner settings are for [scans of a prompt or a response](runtime.md#scan-a-prompt-or-a-response).
 
-No command uses these settings yet. They are for runtime scans and for AI Gateway inference, which are planned. You can save them now, but they do nothing.
+:::note[Inference is planned]
+
+No command uses the inference settings yet. You can save them now, but they do nothing.
 
 :::
 

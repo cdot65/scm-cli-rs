@@ -9,5 +9,6 @@ mod exception_patterns;
 mod profile_prune;
 mod profile_revisions;
 mod profiles;
+mod scan;
 mod sessions;
 mod topics;
