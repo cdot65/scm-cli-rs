@@ -50,16 +50,29 @@ impl Column {
         &self.pointer
     }
 
-    /// The field as one line of text that is safe on a terminal. Known secrets are hidden first,
-    /// because escaping changes how they look.
+    /// The field as one line of text that is safe on a terminal, without the end of a very long text.
+    /// Known secrets are hidden first, because cutting and escaping change how they look.
     fn text(&self, item: &Value) -> String {
         match item.pointer(&self.pointer) {
             None | Some(Value::Null) => "-".into(),
-            Some(value) => match redact::value(value) {
+            Some(value) => match cut(redact::value(value)) {
                 Value::String(text) => terminal::escape(&text),
                 other => terminal::escape(&other.to_string()),
             },
         }
+    }
+}
+
+/// Cuts every text in the value.
+fn cut(value: Value) -> Value {
+    match value {
+        Value::String(text) => terminal::cut(text).into(),
+        Value::Array(list) => list.into_iter().map(cut).collect(),
+        Value::Object(fields) => {
+            let fields = fields.into_iter().map(|(key, value)| (key, cut(value)));
+            Value::Object(fields.collect())
+        }
+        other => other,
     }
 }
 
@@ -118,9 +131,10 @@ pub(crate) fn write_data(text: &str) -> Result<(), Error> {
     }
 }
 
-/// Without known secrets, and indented, with the keys of every object sorted, so the same data always gives the same text.
+/// Without known secrets, and indented, with the keys of every object sorted, so the same data always gives
+/// the same text. No text in it can control a terminal.
 pub(crate) fn json(value: &Value) -> String {
-    format!("{:#}\n", redact::value(value))
+    terminal::escape_json(&format!("{:#}\n", redact::value(value)))
 }
 
 /// The value without known secrets.

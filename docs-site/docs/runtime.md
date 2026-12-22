@@ -1,13 +1,13 @@
 ---
 title: Runtime security
-description: How to manage security profiles, custom topics, API keys and customer apps of Prisma AIRS, see what applications used, look at deployment profiles and create exception patterns.
+description: How to manage security profiles, custom topics, API keys and customer apps of Prisma AIRS, see what applications used and what was scanned in a session, look at deployment profiles and create exception patterns.
 ---
 
 # Runtime security
 
 `scm airs runtime` manages the runtime security of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security profiles, custom topics, API keys, customer apps, applications, deployment profiles and exception patterns work yet. A command that puts a topic in a profile, sessions and scans are planned: until then, any other command of `scm airs runtime` is unknown.
+Only security profiles, custom topics, API keys, customer apps, applications, sessions, deployment profiles and exception patterns work yet. A command that puts a topic in a profile and scans are planned: until then, any other command of `scm airs runtime` is unknown.
 
 ## Security profiles
 
@@ -196,6 +196,49 @@ scm airs runtime customer-apps consumption <name or ID> --output json
 - `violations` shows the total of the service first, then the rows. The rows need not add up to it.
 - `ranking` and `trend` pass any number of days on. Whether the service takes each has not been tried yet, so it may refuse some.
 - These commands only show something. They are about the whole tenant, not one workspace.
+
+## Sessions
+
+An application can send its scans under a session ID, so that they belong together. These commands show them.
+
+```sh
+scm airs runtime sessions list --days 7
+scm airs runtime sessions get <session ID>
+scm airs runtime sessions transaction <session ID> --scan-id <scan ID> --scan-sub-req-id 0
+scm airs runtime sessions content --scan-id <scan ID> --scan-sub-req-id 0
+scm airs runtime sessions chart --days 7
+```
+
+| Command | What it shows | Without `--days` |
+|---|---|---|
+| `list` | Each session, with its application and its violations | 1 |
+| `get` | One session and its scans in the window | 60 |
+| `transaction` | One scan of a session: its profile, model, tokens and violations | 60 |
+| `content` | How much of the prompt and the response is stored, or the texts | It has no window |
+| `chart` | The number of sessions over time | 1 |
+
+- **`--days`** takes any whole number from 1. Whether the service takes each has not been tried yet, so it may refuse some.
+- **A session is looked for among those of the last 60 days,** whatever `--days` says. If the list is very long, give the ID of its application with `--app-id <ID>`. `applications list` shows it. The application has to be among those of the last 60 days.
+- **`--days` limits which scans of a session are found.** `get` does not say that there are older ones, only if it finds none at all. For a session of more than 60 days ago, give both `--app-id <ID>` and a larger number, such as `--days 90`.
+- Two applications can use the same session ID. The error then names both, and `--app-id` says which one you mean. If a session is listed under two names of one application, `scm` cannot show it.
+- A scan has an ID and a sub-request, and `get` shows both. 0 is a sub-request like any other. `transaction` and `content` always need both, so that nothing is guessed.
+- These commands only show something. They are about the whole tenant, not one workspace.
+
+### Content
+
+:::warning[Reading content can mean reading somebody's private words]
+
+People write about themselves and about others in a prompt, and a response can repeat it. Look at the content only if you need it for your work and may read it. Your organisation may have rules for that, and so may the law where you or those people are. The service may keep a record of who reads it.
+
+:::
+
+`content` only says how many characters the prompt and the response have. `-`, or null in JSON, means that there is none. To count them, `scm` asks the service for the texts all the same, and does not show them. If there is other content, `Other characters`, or `other` in JSON, says how much. `pretty` and `table` never show that content itself: use `--show-content --output json` or `--to-file`.
+
+- **`--show-content`** shows the texts. They then stay in your terminal, and in the log of a program that runs `scm`. A text of more than 2000 characters is cut in `pretty` and `table`, but not in JSON.
+- **`--to-file <path>`** writes the answer of the service as JSON to a new file that only you can read. An existing file is an error. Delete the file when you no longer need it.
+- **A prompt can be an attack.** On a terminal, `scm` shows control characters as visible text, such as `\u{1b}`. The file has every text as it was sent, so open it with a program that reads JSON.
+- **`transaction`** can have the user ID and the IP address that a prompt came from. It shows `[hidden]` instead, unless you add `--show-user`.
+- None of this is ever in an error, a status message or the [debug trace](command-grammar.md#debug-traces).
 
 ## Deployment profiles
 

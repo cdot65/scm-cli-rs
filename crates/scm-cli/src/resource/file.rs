@@ -1,4 +1,5 @@
-//! Definition files: YAML and JSON in, YAML or JSON out. Also the file for a secret that is shown once.
+//! Definition files: YAML and JSON in, YAML or JSON out. Also the new file for a secret or for
+//! private data.
 
 use std::fmt;
 use std::fs::{self, File};
@@ -245,30 +246,42 @@ impl Target {
     }
 }
 
-/// The new file for a secret that the service shows only once. It is opened before the request, so
-/// that a path that does not work costs nothing. Unless the secret is saved, it is removed again.
-pub(super) struct SecretFile {
+/// A new file for a secret that the service shows only once, or for private data. It is opened before the
+/// request, so that a path that does not work costs nothing. Unless something is saved in it, it is removed
+/// again.
+pub(crate) struct NewFile {
+    /// The flag that names it.
+    flag: &'static str,
     folder: Folder,
     path: PathBuf,
     file: File,
     is_saved: bool,
 }
 
-impl SecretFile {
-    pub(super) fn create(path: &Path) -> Result<Self, Error> {
+impl NewFile {
+    /// For a secret.
+    pub(super) fn for_secret(path: &Path) -> Result<Self, Error> {
+        let why = "a secret is never written to standard output";
+        Self::create(SECRET_OUTPUT, path, why)
+    }
+
+    /// For the private data that `--to-file` asks for. `why` says why standard output will not do.
+    pub(crate) fn for_data(path: &Path, why: &str) -> Result<Self, Error> {
+        Self::create(TO_FILE, path, why)
+    }
+
+    fn create(flag: &'static str, path: &Path, why: &str) -> Result<Self, Error> {
         if path == Path::new("-") {
-            return Err(Error::Usage(
-                "`--secret-output` needs a file; a secret is never written to standard output"
-                    .into(),
-            ));
+            return Err(Error::Usage(format!("`{flag}` needs a file; {why}")));
         }
         let create = || {
             let (folder, name) = place(path)?;
             let file = folder.new_file(name)?;
             Ok((folder, file))
         };
-        let (folder, file) = create().map_err(|error| unwritable(SECRET_OUTPUT, error))?;
+        let (folder, file) = create().map_err(|error| unwritable(flag, error))?;
         Ok(Self {
+            flag,
             folder,
             path: path.to_owned(),
             file,
@@ -276,23 +289,23 @@ impl SecretFile {
         })
     }
 
-    /// Writes the secret as it is, without a line ending, and returns where it is now.
-    pub(super) fn save(mut self, secret: &str) -> Result<PathBuf, Error> {
+    /// Writes the text as it is, without a line ending, and returns where it is now.
+    pub(crate) fn save(mut self, text: &str) -> Result<PathBuf, Error> {
         self.file
-            .write_all(secret.as_bytes())
+            .write_all(text.as_bytes())
             .and_then(|()| self.file.sync_all())
-            .map_err(|error| unwritable(SECRET_OUTPUT, error))?;
+            .map_err(|error| unwritable(self.flag, error))?;
         self.is_saved = true;
         Ok(self.path.clone())
     }
 }
 
-impl Drop for SecretFile {
+impl Drop for NewFile {
     fn drop(&mut self) {
         if !self.is_saved
             && let Some(name) = self.path.file_name().and_then(|name| name.to_str())
         {
-            // Why there is no secret is the error to report.
+            // Why there is nothing in it is the error to report.
             let _ = self.folder.remove(name);
         }
     }

@@ -94,6 +94,10 @@ const MOVED: &[Moved] = &[
         new: &["airs runtime profiles prune"],
     },
     Moved {
+        old: &["runtime", "sessions", "scan-content"],
+        new: &["airs runtime sessions content"],
+    },
+    Moved {
         old: &["scopes"],
         new: &["iam scopes"],
     },

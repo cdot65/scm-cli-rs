@@ -50,6 +50,12 @@ Notes per resource:
 - The SDK fills in nothing in these answers: a list that is missing is an error, and every number but those of the ranking may be missing.
 - Whether an ID can have two names is UNKNOWN. The list keeps each pair of ID and name (`Identity::told_apart_by`), so an ID can be ambiguous. Sessions need the same with three fields.
 
+**sessions**
+- Done in #57. The SDK takes any whole number of days from 1 for the list, one session, one transaction and the chart, and sends 1, 30, 30 and 1 if none is given. The content of a scan has no window.
+- `content` needs only the scan ID and the sub-request, and no session.
+- The scans of a session come in pages too, with a total that may be missing. `get` reads them all.
+- The SDK requires the pagination in both lists, so one without it is an error, but not the total in it.
+
 **profiles**
 - Definition: `profile_name`, `active`, `policy` (required, large and nested), plus fields the service sets (`generated/management.rs:1879` request, `:10666` answer). Unknown fields survive in both.
 - Do not declare `.get`. The SDK's `get` and `get_by_name` read every page and report a missing profile as a validation error, not HTTP 404 (`management/profiles.rs:176-222`). scm recognises "missing" only by 404. Let the shared code find items through the list.
@@ -302,5 +308,10 @@ Each is one pull request and includes tests against the local fixture server, gr
 - Which numbers of days the service takes for `applications ranking` and `trend`. The SDK takes any from 1.
 - Whether the ranking has every application with violations or only the top ones, and how many. Its answer has no total and no paging. Help says that some may be missing.
 - Whether the window of the overview decides which applications are listed. `scm` assumes that it does, and looks for an application in the last 60 days.
+- Which numbers of days the service takes for sessions, and which is the longest. `scm` looks for a session in the last 60 days.
+- Whether the window of a request about one session leaves out its older scans. `scm` takes it that it does, and asks for 60 days without `--days`.
+- Whether the total of a session counts its scans. `scm` takes it so, and `get` fails if fewer come.
+- Whether two applications can have a session with the same ID. `scm` takes it that they can.
+- Which other fields than the prompt and the response the content of a scan can have.
 - Whether `dashboard apps-list` and `dashboard applications` return the same apps.
 - Whether `x-workspace-id` takes a workspace's slug, its UUID or both.

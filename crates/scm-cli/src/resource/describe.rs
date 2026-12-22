@@ -129,6 +129,11 @@ impl Identity {
         }
     }
 
+    /// Nothing takes a word for the name of an item from here on, and no list is read to look for it.
+    pub(super) fn only_by_id(&mut self) {
+        (self.name, self.slug) = (None, None);
+    }
+
     /// Where the name is, whether or not there is an ID.
     pub(super) fn name_pointer(&self) -> Option<&'static str> {
         self.name.or(self.form.is_none().then_some(self.key))

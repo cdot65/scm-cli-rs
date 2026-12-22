@@ -28,8 +28,7 @@ impl Parent {
         if takes_only_an_id(flag)
             && let Some(identity) = &mut spec.identity
         {
-            // Then nothing takes a word for the name of one, and no list is read to look for it.
-            (identity.name, identity.slug) = (None, None);
+            identity.only_by_id();
         }
         let api = Box::new(api);
         Self {

@@ -41,6 +41,7 @@ Commands:
   deployment-profiles  Deployment profiles
   exception-patterns   Exception patterns
   profiles             Security profiles
+  sessions             Sessions in which prompts and responses were scanned
   topics               Custom topics
 
 Options:
@@ -756,6 +757,132 @@ Every change of a profile leaves the revision before it behind. An old revision 
 Revisions belong together by their name, because nothing else in them says so. If it can be seen that this leaves a doubt, nothing is deleted. It cannot always be seen: if two profiles share a name, but the service calls only one of their revisions the latest and no two have the same number, revisions of both may be deleted. `revisions` shows all with one name, so look there first.
 
 The ID changes with every change to the item, so its name is the better choice.
+```
+
+## `scm airs runtime sessions`
+
+```text
+Sessions in which prompts and responses were scanned
+
+Usage: scm airs runtime sessions [OPTIONS] <COMMAND>
+
+Commands:
+  list         List sessions in which prompts and responses were scanned [alias: ls]
+  get          Show one session and its scans within `--days`
+  transaction  Show one scan of a session, without its content
+  content      Say how much of the prompt and the response of one scan is stored, or show them
+  chart        Show the number of sessions over time
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime sessions list`
+
+```text
+List sessions in which prompts and responses were scanned
+
+Usage: scm airs runtime sessions list [OPTIONS]
+
+Options:
+      --days <N>         Look back this many days, any whole number from 1 [default: 1]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs runtime sessions get`
+
+```text
+Show one session and its scans within `--days`
+
+Usage: scm airs runtime sessions get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --app-id <ID>      ID of the application that the session belongs to
+      --days <N>         Look back this many days, any whole number from 1 [default: 60]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The session is looked for among those of the last 60 days, whatever `--days` says. `--days` limits which of its scans are found. With `--app-id` the session is not looked for, but the application is, among those of the last 60 days. Use it if two applications have a session with the same ID, if there are very many sessions, or for an older session, together with a `--days` that goes back far enough. A session that is listed under two names of one application cannot be shown.
+```
+
+## `scm airs runtime sessions transaction`
+
+```text
+Show one scan of a session, without its content
+
+Usage: scm airs runtime sessions transaction [OPTIONS] --scan-id <ID> --scan-sub-req-id <N> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --app-id <ID>          ID of the application that the session belongs to
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --scan-id <ID>         ID of the scan, as `sessions get` shows it
+      --quiet                Print only data and errors, not status messages
+      --scan-sub-req-id <N>  Number of the sub-request in the scan, which can be 0
+      --days <N>             Look back this many days, any whole number from 1 [default: 60]
+      --debug                Write a redacted debug trace to a private file and print its path
+      --show-user            Show the user ID and the IP address that the prompt came from, which may be private
+      --tenant <NAME>        Use this registered tenant for this command
+  -h, --help                 Print help
+
+The session is looked for among those of the last 60 days, whatever `--days` says. `--days` limits which of its scans are found. With `--app-id` the session is not looked for, but the application is, among those of the last 60 days. Use it if two applications have a session with the same ID, if there are very many sessions, or for an older session, together with a `--days` that goes back far enough. A session that is listed under two names of one application cannot be shown.
+```
+
+## `scm airs runtime sessions content`
+
+```text
+Say how much of the prompt and the response of one scan is stored, or show them
+
+Usage: scm airs runtime sessions content [OPTIONS] --scan-id <ID> --scan-sub-req-id <N>
+
+Options:
+      --scan-id <ID>         ID of the scan, as `sessions get` shows it
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --scan-sub-req-id <N>  Number of the sub-request in the scan, which can be 0
+      --quiet                Print only data and errors, not status messages
+      --show-content         Show the prompt and the response
+      --debug                Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>       Write to this file, which only you can read, instead of standard output
+      --tenant <NAME>        Use this registered tenant for this command
+  -h, --help                 Print help
+
+A prompt and its response may be private: people write about themselves and others. Without `--show-content` or `--to-file`, this says only how much there is. In `pretty` and `table`, a very long text is cut. The file is JSON and has all of it, also characters that can control a terminal. Of content other than the prompt and the response, `pretty` and `table` show only how much there is.
+```
+
+## `scm airs runtime sessions chart`
+
+```text
+Show the number of sessions over time
+
+Usage: scm airs runtime sessions chart [OPTIONS]
+
+Options:
+      --days <N>         Look back this many days, any whole number from 1 [default: 1]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
 ```
 
 ## `scm airs runtime topics`

@@ -43,11 +43,11 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
   - Scope: `--workspace`, `--folder`, `--snippet`, `--device`, `--region`, written after the command. Rules also need `--rulebase pre|post`. It is never assumed.
   - A flag that is named after a parent item, such as `--prompt-set`, says which one the items belong to. It is not a common flag: each resource that needs one has its own.
   - `--all-in-tenant` looks at the whole tenant, where a service otherwise answers with what the service account may use. It needs more access.
-  - `--to-file <path>` is the file that `export` writes, standard output unless given.
+  - `--to-file <path>` is the file that `export` writes, standard output unless given. For private data, such as the content of a scan, it has to be a new file.
   - `--secret-output <path>` is the new file for a secret that the service makes and shows only once. Each command that gets such a secret requires it.
   - `--updated-by <who>` tells a service that asks for it who makes the change, on `create` too. Only commands whose API asks have it.
   - Global: `--output pretty|table|json`, `--quiet`, `--debug`, `--tenant <name>`, written before or after the command.
-- **Output:** `json` is the data itself, with every field and sorted keys: an array for a list, an object for one item. `table` prints a row per item. `pretty`, the default, prints a block per item. These two leave out what is too much to read there.
+- **Output:** `json` is the data itself, with every field and sorted keys: an array for a list, an object for one item. `table` prints a row per item. `pretty`, the default, prints a block per item. These two leave out what is too much to read there, and cut a text after 2000 characters, with a note of how many more there are.
 - **Short names** stay where they help (`ls`, `rm`, `obj`, `sec`, `net`, `seb`). `rm` stands for `delete` and for `remove`, and `firewalls` also answers to `ngfw`.
 - **Everyday commands** come from one shared implementation driven by a description of each resource; only what actions and workflows do is hand-written ([ADR 0005](adr/0005-one-implementation-for-everyday-commands.md), [ADR 0006](adr/0006-a-resource-is-described-by-its-sdk-calls.md)).
 - **A test walks the whole command tree** and fails on any command that breaks these rules. Actions, singletons and short names are lists in that test, so adding one is a visible change.
@@ -61,8 +61,8 @@ These rules hold for every resource that the shared implementation makes. `scm i
 - Every page is read before a name counts as unique or missing. The errors list up to 20 matches with their IDs, and never repeat what was typed. Where a name is all that an item has, the error says how many share it, and `list --name` shows them.
 - A word that is the ID of one item and the name of another is an error too.
 - Where items live in a container (a folder, snippet or device), a name needs one of those flags. An ID does not, if its form tells it from a name. An item that the container only inherits does not count: the error says to name the container it lives in. An item for which the service names two containers, such as a folder and a snippet, lives in both.
-- Where an API sends an ID more than once, and only the ID and another field together say which item is meant, `list` shows each, and an ID that several of them have is ambiguous like a name. An application of `airs runtime` is such an item.
-- An item that is listed only in a window of days is looked for in the longest one that the API has, whatever `--days` says, so that a short window makes no name look unique or missing.
+- Where an API sends an ID more than once, and only the ID and another field together say which item is meant, `list` shows each, and an ID that several of them have is ambiguous like a name. An application and a session of `airs runtime` are such items.
+- An item that is listed only in a window of days is looked for in the longest one that the API has, whatever `--days` says, so that a short window makes no name look unique or missing. If no longest one is known, the help of the command says which one it is.
 - If the service answers a request for one ID with another item, or without an ID, nothing is done to it.
 - A command stays with the tenant it started with, also if somebody selects another one while it asks a question.
 
@@ -190,6 +190,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs runtime dashboard top-applications` / `violations-trend` | `scm airs runtime applications ranking` / `trend` |
 | `airs runtime profiles cleanup` | `scm airs runtime profiles prune` |
 | `airs runtime profiles list --all-versions`, `get --all-versions` or `--revision` | `scm airs runtime profiles revisions <item>` |
+| `airs runtime sessions scan-content` | `scm airs runtime sessions content` |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
@@ -372,9 +373,9 @@ prisma-airs-cli has an endpoint for each service, and `scm` one for each host. A
 
 ### Runtime security
 
-`scm airs runtime` has only `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles` and `exception-patterns` so far. It calls the management API, `/aisec` on the `apps` endpoint.
+`scm airs runtime` has only `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns` and `sessions` so far. It calls the management API, `/aisec` on the `apps` endpoint.
 
-- **Workspaces:** the service has security profiles, topics, API keys, customer apps and exception patterns in a workspace, and takes its ID in the header `x-workspace-id`. Nobody knows yet whether that is the UUID, the slug or both, so there is no `--workspace`, and every request about them names `workspace_default`. Deployment profiles and applications belong to the tenant, and their requests name no workspace.
+- **Workspaces:** the service has security profiles, topics, API keys, customer apps and exception patterns in a workspace, and takes its ID in the header `x-workspace-id`. Nobody knows yet whether that is the UUID, the slug or both, so there is no `--workspace`, and every request about them names `workspace_default`. Deployment profiles, applications and sessions belong to the tenant, and their requests name no workspace.
 - **`profiles` are the security profiles.** They have `list`, `get`, `create`, `update`, `delete`, `export` and `import`, and `revisions` and `prune` for old revisions. Every change makes a new revision with an ID of its own, and the older ones stay. Every other command shows only the latest of each.
 - **The policy of a profile** comes only from a file, so `create` needs `--file`, and `import` changes the policy. `scm` checks it with the schema of the SDK before it sends the profile, also in a dry run, and names the field that is wrong. In an `import` of several profiles, those before it may be changed already. Fields that nobody knows yet are sent as they are.
 - **A policy has one of two layouts,** `model-configuration` or `content-type-configurations`. `scm` never turns one into the other. Each entry of `ai-security-profiles` has its own. `scm` refuses a change from a file in which an entry is gone, or lacks the layout that it has in the profile or leaves it empty, because the protections in it would be gone. It tells the entries apart by `model-type`, or by their place if that is missing or there twice.
@@ -408,6 +409,11 @@ prisma-airs-cli has an endpoint for each service, and `scm` one for each host. A
 - **`applications violations`** shows the total of the service before the rows, also as `table`, because the rows need not add up to it. It is data, so `--quiet` keeps it.
 - **`customer-apps consumption` joins three calls:** the list, and two for each application. Without an item it shows every application in the window of `--days`. If one call fails, or the list has an application that cannot be asked about, the command fails and shows nothing.
 - **A number that the service did not send** is null or missing in JSON and `-` elsewhere, never 0. The service gives the tokens with a scale, which is always shown beside the number.
+- **`sessions` only shows what was scanned,** as the dashboard knows it. `list` follows the total as `applications list` does. It takes any number of days from 1, because the SDK does, and uses 1 without the flag, as `chart` does. `get` and `transaction` use 60, the window in which they look for the session, so that one that was found is not shown without its older scans. Whether the service leaves out the scans before the window has not been tried.
+- **A session has an ID and no name.** The service also wants the ID and the name of its application, so `sessions get` and `transaction` find the session in the list of the last 60 days. That is the longest window of the list of applications; the longest one of this list is not known. An ID that sessions of two applications have is an error that names both. With `--app-id` the session is not looked for: the application is, by its ID, among those of the last 60 days. That is the way to an older session, together with a `--days` that goes back far enough. A session that is listed under two names of one application is an error with and without `--app-id`, because no flag takes the name.
+- **`sessions get`** reads every page of the scans that the session has in the window of `--days`, and shows them all or fails. If there are none, a status message says so and names the window. Scans have an ID and the number of a sub-request, and 0 is a number like any other. `transaction` and `content` therefore require both, and there is no default.
+- **An answer about another session or scan** than the one asked for is an error. So is a scan in the answer of `get` that names another session or application ID.
+- **Prompts, responses, user IDs and IP addresses are private** ([section 7](#private-data)). `sessions content` says how many characters the prompt and the response have, null if there is none. `--show-content` shows those texts. Other content is counted together, as `other` in JSON, and only if there is any. `pretty` and `table` never show it, and say so with `--show-content`; JSON and the file have it. `--to-file` writes the whole answer as JSON to a new file, which is made before the request, and nothing to standard output; if there is no content, that is an error and there is no file. The two do not go together. `sessions transaction` shows `[hidden]` for a user ID or an IP address, unless `--show-user` asks for them. A field with one of these names is hidden wherever it is in an answer about sessions, and `content` leaves out fields that `scm` does not know unless it is told to show them.
 - **`deployment-profiles` only shows them,** with `list` and `get`. They have no ID, so a name that two of them have is an error in `get`. The auth code activates a licence and is a secret.
 - **The list of deployment profiles comes in one answer,** without a count, so `scm` cannot tell if one is missing. The site says so. An answer without the list is an error. `--unactivated` is passed on to the service. Whether it narrows the list or adds to it, and so whether the list without it leaves some out, is not known.
 - **`exception-patterns` has only `create`,** because no call that lists or deletes one is known. The help says so. `scm` takes any match type, because only `exact` is known. A blank label, pattern, match type or `--performed-by` is refused, also in a dry run. An answer without the ID of the pattern is an error that says that the service may have acted, because nothing can look the pattern up.
@@ -432,7 +438,7 @@ These are requirements prisma-airs-cli learned the hard way, written fresh here:
 - Exit codes: `0` ok, `1` operational error, `2` usage error, `130`, `143`, `129` and `131` for SIGINT, SIGTERM, SIGHUP and SIGQUIT. Standard output carries data only; status and errors go to standard error.
 - Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. Three commands print a report and then fail: `scm doctor`, and `import` and `prune`, whose report also says what was done before a failure or an interruption. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
 - A closed standard output pipe (`scm … | head`) is not an error. Any other failed write to standard output exits 1.
-- `pretty` and `table` output, status and errors show control characters from API data as visible escapes, such as `\u{1b}`, so data cannot control the terminal. Characters that reorder text or show nothing, such as bidirectional controls and tag characters, are shown the same way.
+- `pretty` and `table` output, status and errors show control characters from API data as visible escapes, such as `\u{1b}`, so data cannot control the terminal. Characters that reorder text or show nothing, such as bidirectional controls and tag characters, are shown the same way. In JSON they are escaped as JSON does it, such as `\u009b`, so the data stays the same.
 - SIGINT and SIGTERM cancel requests in flight. A second signal, or three seconds without the command stopping, ends the program at once. So does the first signal when no request can be in flight, such as at a prompt or while output is written.
 - SIGHUP and SIGQUIT (Ctrl-\) end the program at once by their default action, and `nohup` works. From the first prompt on they are treated as SIGINT and SIGTERM are, because the terminal has to be given back.
 - A panic is a bug in `scm`. It exits 1 and says where it happened, but not the panic's message, which may quote any value.
@@ -464,6 +470,14 @@ These are requirements prisma-airs-cli learned the hard way, written fresh here:
 | A JSON number or key | A number that contains a secret becomes the string `[redacted]`. Keys that would become equal get a number, so none is lost. JSON rounds a number that has more than 64 bits or a fraction. A secret that is such a number is still found in that form, if it has 4 or more characters, but not a longer number that contains it |
 
 JSON output stays valid, because values are redacted before they are written as text. Other forms are not recognised: more than two layers of encoding, hexadecimal, HTML entities, base64 wrapped into lines of fewer characters than the shortest known secret has in base64 (11 at most), compressed or encrypted text, a part of a one-line secret, and a secret divided over several fields. A secret inside a larger document, such as a key in a JSON file, has to be made known by the command that reads it.
+
+### Private data
+
+What people wrote and who they are is not a secret, so `scm` cannot hide it everywhere as it hides those. But it must be treated with care: the prompts and responses of scans, and the user ID and IP address in them.
+
+- It is shown only if a flag of that command asks for it. Otherwise the command says that there is some, also in JSON.
+- It is never in an error, a status message or a debug trace.
+- A file for it is new and has mode `0600`. It has the texts as they are, with everything in them that a terminal must not get, and also a secret that `scm` would hide in output.
 
 ### Debug traces
 

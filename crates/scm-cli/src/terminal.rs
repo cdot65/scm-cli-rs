@@ -16,6 +16,41 @@ pub fn escape(text: &str) -> String {
     safe
 }
 
+/// How many characters of one text a terminal gets.
+const MOST: usize = 2_000;
+
+/// The start of a very long text, which would push everything else off the screen, and how much is left
+/// out. Hide secrets first, because a part of one is not found.
+#[must_use]
+pub(crate) fn cut(text: String) -> String {
+    let Some((end, _)) = text.char_indices().nth(MOST) else {
+        return text;
+    };
+    let more = text[end..].chars().count();
+    format!("{}… [{more} more characters]", &text[..end])
+}
+
+/// Whether [`cut`] shortens the text.
+pub(crate) fn is_too_long(text: &str) -> bool {
+    text.chars().nth(MOST).is_some()
+}
+
+/// Makes the same characters as [`escape`] visible in JSON that is written out, and the JSON still means
+/// the same. Its own layout has only spaces and line endings.
+pub(crate) fn escape_json(json: &str) -> String {
+    let mut safe = String::with_capacity(json.len());
+    for c in json.chars() {
+        if c != '\n' && (c.is_control() || changes_layout(c)) {
+            for unit in c.encode_utf16(&mut [0; 2]) {
+                safe.push_str(&format!("\\u{unit:04x}"));
+            }
+        } else {
+            safe.push(c);
+        }
+    }
+    safe
+}
+
 /// Bidirectional controls, line and paragraph separators, and characters that show nothing.
 ///
 /// The tag characters (U+E0000 to U+E007F) can spell a whole hidden message, so they are included
@@ -58,6 +93,30 @@ mod tests {
         );
         // Tag characters can spell a whole hidden message.
         assert_eq!(escape("a\u{e0041}\u{e007f}"), r"a\u{e0041}\u{e007f}");
+    }
+
+    #[test]
+    fn json_keeps_its_meaning_without_the_characters() {
+        let text = "a\u{1b}\u{9b}2J\u{7f}\u{202e}\u{e0041}é\n";
+        let value = serde_json::json!({ "text": text });
+        let shown = escape_json(&format!("{value:#}"));
+        assert_eq!(
+            shown,
+            "{\n  \"text\": \"a\\u001b\\u009b2J\\u007f\\u202e\\udb40\\udc41é\\n\"\n}"
+        );
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&shown).unwrap(),
+            value
+        );
+    }
+
+    #[test]
+    fn only_a_very_long_text_is_cut() {
+        let whole = "é".repeat(MOST);
+        assert_eq!(cut(whole.clone()), whole);
+        let longer = format!("{whole}abc");
+        assert!(is_too_long(&longer) && !is_too_long(&whole));
+        assert_eq!(cut(longer), format!("{whole}… [3 more characters]"));
     }
 
     #[test]

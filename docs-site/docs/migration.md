@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles` and `exception-patterns`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns` and `sessions`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -37,6 +37,8 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs runtime dashboard application-violations` | `scm airs runtime applications violations <name or ID>` |
 | `airs runtime dashboard top-applications` | `scm airs runtime applications ranking` |
 | `airs runtime dashboard violations-trend` | `scm airs runtime applications trend` |
+| `airs runtime sessions list`, `get`, `transaction`, `chart` | The same, with [other flags](#runtime-security) |
+| `airs runtime sessions scan-content` | `scm airs runtime sessions content` |
 | `airs runtime deployment-profiles list` | The same, and `get`. The [auth code is hidden](#runtime-security) |
 | `airs runtime exception-patterns create` | The same, with [other flags](#runtime-security) |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
@@ -123,6 +125,10 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `dashboard … --interval <n> --unit days` | `applications … --days <n>`. Windows in hours are gone: the shortest is `--days 1`, where the command takes it |
 | `dashboard applications` without `--interval`, which looked back 1 day | `applications list --days 1`. Without `--days` it looks back 30 days |
 | `dashboard application` with an ID and a name | `applications get <name or ID>`. `scm` looks up the other one |
+| `sessions … --interval <n> --unit days` | `sessions … --days <n>` |
+| `sessions get` or `transaction` with `--session-id`, `--app-id` and `--app-name` | `sessions get <ID>` or `transaction <ID>`. `scm` looks up the application. `--app-id` is needed only for an ambiguous session or one of more than 60 days ago, which also needs a larger `--days`. Without `--days` both look back 60 days. There is no `--app-name` |
+| `sessions scan-content --output-file <path>` | `sessions content --to-file <path>`. Without it and without `--show-content`, the command says how much content there is |
+| `sessions transaction` | The same, but the user ID and the IP address are `[hidden]` without `--show-user` |
 | `deployment-profiles list`, which prints the auth codes | `deployment-profiles list`, which shows `[redacted]` instead. JSON has the names of the API, such as `dp_name` for `name` |
 | `exception-patterns create --config <path>` | `exception-patterns create --file <path>` |
 | `--workspace <id>` of `topics`, `api-keys`, `customer-apps` and `exception-patterns` | None yet: they act in `workspace_default` |

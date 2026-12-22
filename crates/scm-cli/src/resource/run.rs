@@ -23,6 +23,7 @@ use crate::runtime;
 use crate::secret::Secret;
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
+use crate::terminal;
 
 /// What tells the items of a list apart. A name does not have to be unique, even where it is all that the API
 /// gives.
@@ -72,11 +73,14 @@ pub(super) fn on_items<C: 'static, T>(
     spec: &Spec,
     calls: &Calls<C, String>,
     matches: &ArgMatches,
+    id: Option<&str>,
     work: impl AsyncFnOnce(C, Vec<Value>) -> Result<T, Error>,
 ) -> Result<T, Error> {
     let call = Call::new(program, spec, calls, matches);
     call.online(async |link| {
-        let items = if call.has_item() {
+        let items = if let Some(id) = id {
+            vec![call.find_item(link, id).await?.item]
+        } else if call.has_item() {
             vec![call.find(link).await?.item]
         } else {
             let want = Want {
@@ -668,7 +672,7 @@ impl<'a> Call<'a> {
         };
         // Clap requires the flag.
         let path = self.matches.get_one::<PathBuf>("secret-output");
-        let file = file::SecretFile::create(path.map_or("-".as_ref(), PathBuf::as_path))?;
+        let file = file::NewFile::for_secret(path.map_or("-".as_ref(), PathBuf::as_path))?;
         let left = self.spec.if_lost(command);
         Ok(Some(Once {
             file,
@@ -1035,6 +1039,21 @@ impl<'a> Call<'a> {
                 "{} have that name, and they have no ID to tell them apart; `list --name` shows them",
                 self.count(count)
             ))),
+            // Their labels would all be the same here too.
+            count if identity.name.is_none() && !identity.told_apart_by.is_empty() => {
+                let labels = items.iter().take(MOST_MATCHES).map(|item| {
+                    let fields = identity.told_apart_by.iter().map(|pointer| {
+                        let text = item::text(item, pointer).unwrap_or_default();
+                        format!("{} {}", spell(pointer), terminal::cut(redact::text(&text)))
+                    });
+                    fields.collect::<Vec<_>>().join(", ")
+                });
+                Err(Error::Operational(format!(
+                    "more than one {} has that ID, {count} in all; `--help` says what to do then: {}",
+                    self.spec.names.one,
+                    labels.collect::<Vec<_>>().join("; ")
+                )))
+            }
             _ => {
                 let by = if identity.told_apart_by.is_empty() {
                     "an ID"
@@ -1876,7 +1895,7 @@ const CHANGED: &str = "somebody else changed the item in the meantime; look at i
 /// A secret that the service shows only once: the file for it, where it is in the answer, and what is left
 /// without it.
 struct Once {
-    file: file::SecretFile,
+    file: file::NewFile,
     pointer: &'static str,
     left: Option<&'static str>,
 }

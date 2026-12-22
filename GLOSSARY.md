@@ -62,6 +62,14 @@ _Avoid_: Application (which is what was scanned)
 What the dashboard of runtime security knows under one name and one ID, because it was scanned. It need not be a customer app.
 _Avoid_: Customer app
 
+**Session**:
+Scans that an application sent under one session ID. Two applications can use the same ID.
+_Avoid_: Conversation
+
+**Content**:
+The prompt and the response of one scan, as the service has stored them. It is private.
+_Avoid_: Payload, scan content, message
+
 **AIRS shortcut**:
 The `airs` command, which is the `airs` product domain entered directly, without naming the domain. It also reaches a few other parts of `scm` that AIRS users rely on, which still belong to `scm`.
 _Avoid_: AIRS CLI, legacy command, compatibility name

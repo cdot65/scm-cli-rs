@@ -9,16 +9,14 @@ use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::connect;
+use super::{connect, goes_on, on_dashboard, show_with_rows};
 use crate::cli::Globals;
-use crate::connection::Connection;
 use crate::error::Error;
 use crate::flags;
-use crate::output::{Column, Format, Output, write_data};
-use crate::resource::{Field, IdForm, Identity, More, Names, Resource, hide_suspects};
-use crate::runtime;
+use crate::output::{Column, Output};
+use crate::resource::{Field, IdForm, Identity, Names, Resource, hide_suspects};
 use crate::shortcut::Program;
-use crate::tenant::{Service, Tenant};
+use crate::tenant::Service;
 
 /// The longest window of the list, in which an application is looked for.
 const LONGEST: u32 = 60;
@@ -29,7 +27,7 @@ const NOTE: &str = "An application comes from what was scanned, so it need not b
 const ANY: &str =
     "The applications come from what was scanned, so they need not be registered customer apps.";
 
-const VIOLATIONS: [Column; 6] = [
+pub(super) const VIOLATIONS: [Column; 6] = [
     Column::new("Detection type", "/detection_type"),
     Column::new("Critical", "/violation_breakdown/critical"),
     Column::new("High", "/violation_breakdown/high"),
@@ -73,15 +71,8 @@ pub(super) fn applications() -> Resource<DashboardClient> {
         let answer = client.applications_overview(&page, None).await?;
         let pagination = answer.pagination.into_option();
         let total = pagination.and_then(|pagination| pagination.total_items.into_option());
-        let Some(total) = total else {
-            return Ok((answer.items, More::Unknown));
-        };
-        // A total that these items already pass says nothing about what is left.
-        let seen = offset.saturating_add(answer.items.len() as u64);
-        let total = total.as_u64();
-        let total = total.filter(|total| *total >= seen || answer.items.is_empty());
-        let total = total.ok_or_else(|| SdkError::new(ErrorKind::Decode))?;
-        Ok((answer.items, More::Total(total)))
+        let more = goes_on(total, offset, answer.items.len())?;
+        Ok((answer.items, more))
     })
     // The service wants the ID, the name and a window.
     .without_get()
@@ -128,13 +119,13 @@ pub(super) fn days_of_one() -> clap::Arg {
 }
 
 /// The interval and the unit of a request.
-fn window(days: u32) -> (Option<u64>, Option<String>) {
+pub(super) fn window(days: u32) -> (Option<u64>, Option<String>) {
     let unit = if days == 1 { "day" } else { "days" };
     (Some(days.into()), Some(unit.into()))
 }
 
 /// The window that was typed, or else the default of the command.
-fn typed_window(matches: &ArgMatches) -> (Option<u64>, Option<String>) {
+pub(super) fn typed_window(matches: &ArgMatches) -> (Option<u64>, Option<String>) {
     // Clap always has a value.
     window(matches.get_one("days").copied().unwrap_or_default())
 }
@@ -183,7 +174,7 @@ pub(super) async fn breakdown(
     json(client.application_violation_breakdown(query, None).await?)
 }
 
-fn json(answer: impl Serialize) -> Result<Value, Error> {
+pub(super) fn json(answer: impl Serialize) -> Result<Value, Error> {
     serde_json::to_value(answer).map_err(|_| SdkError::new(ErrorKind::Decode).into())
 }
 
@@ -215,24 +206,14 @@ fn violations(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     let answer = applications().on_items(program, matches, async |client, found| {
         breakdown(&client, &ask_about(&found[0], matches)?).await
     })?;
-    let answer = hide_suspects(&answer);
-    let globals = Globals::from_matches(matches);
-    let output = Output::new(&globals);
-    if globals.format == Format::Json {
-        return output.item(&[], &answer);
-    }
     // The rows need not add up to it.
-    output.item(
+    show_with_rows(
+        matches,
+        &hide_suspects(&answer),
         &[Column::new("Total violating", "/total_violating")],
-        &answer,
-    )?;
-    match answer["detection_type_violation_breakdown"].as_array() {
-        Some(rows) if !rows.is_empty() => {
-            write_data("\n")?;
-            output.list(&VIOLATIONS, rows)
-        }
-        _ => Ok(()),
-    }
+        "detection_type_violation_breakdown",
+        &VIOLATIONS,
+    )
 }
 
 fn ranking(program: Program, matches: &ArgMatches) -> Result<(), Error> {
@@ -278,16 +259,10 @@ fn statistics<T: Serialize>(
     matches: &ArgMatches,
     call: impl AsyncFnOnce(DashboardClient, DashboardTimeRangeQuery) -> SdkResult<Vec<T>>,
 ) -> Result<Vec<Value>, Error> {
-    let tenant = Tenant::for_command(program, &Globals::from_matches(matches))?;
     let mut query = DashboardTimeRangeQuery::default();
     (query.time_interval, query.time_unit) = typed_window(matches);
-    let mut rows = Vec::new();
-    runtime::block_on(|session| async {
-        let client = Connection::new(&tenant, session)?.client(Service::Apps)?;
-        for row in call(connect(client)?.dashboard(), query).await? {
-            rows.push(hide_suspects(&json(row)?));
-        }
-        Ok(())
-    })?;
-    Ok(rows)
+    on_dashboard(program, matches, async |client| {
+        let rows = call(client, query).await?.into_iter();
+        rows.map(|row| Ok(hide_suspects(&json(row)?))).collect()
+    })
 }

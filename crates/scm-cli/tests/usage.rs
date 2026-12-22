@@ -319,6 +319,10 @@ fn an_old_wording_names_its_new_form() {
             &["runtime", "dashboard", "--help"],
             &["`scm airs runtime applications`"],
         ),
+        (
+            &["runtime", "sessions", "scan-content", "--scan-id"],
+            &["`scm airs runtime sessions content`"],
+        ),
         (&["scopes", "list"], &["`scm iam scopes`"]),
         (&["airs", "scopes", "list"], &["`scm iam scopes`"]),
         (

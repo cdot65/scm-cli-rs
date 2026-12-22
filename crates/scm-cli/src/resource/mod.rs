@@ -69,6 +69,7 @@ pub use describe::{
     WorkspaceForm,
 };
 
+pub(crate) use file::NewFile;
 pub(crate) use item::{is_plain, keep_texts};
 pub(crate) use run::hide_suspects;
 
@@ -158,12 +159,14 @@ impl Spec {
         self.identity.is_some_and(|identity| identity.id_changes)
     }
 
-    /// The limit of [`Resource::finds_only`] in a sentence. None where only an ID finds an item.
+    /// The limit of [`Resource::finds_only`] in a sentence. None where an ID finds every item.
     fn finding_limit(&self) -> Option<String> {
         let identity = self.identity?;
         let by = match (identity.name_pointer(), identity.slug) {
             (_, Some(_)) => "a name or a slug",
             (Some(_), None) => "a name",
+            // Such an ID is looked for in the list as well.
+            (None, None) if !identity.told_apart_by.is_empty() => "an ID",
             (None, None) => return None,
         };
         Some(format!("{by} finds only {}", self.finds_only?))
@@ -204,6 +207,27 @@ impl Spec {
             .find(|(name, _)| *name == command)
             .map(|(_, pointer)| *pointer)
     }
+}
+
+/// Every item of a list that belongs to one item, for a [`hand_written`](Resource::hand_written) command that
+/// shows them with the rest of it. The rules are those of [`Resource::item_list_by_offset`]. `key` is where the
+/// ID of each is, and one of `others` differs where that is the same.
+pub(crate) async fn read_all<C: Clone + 'static, T: Serialize, M: Into<More>>(
+    client: C,
+    most: u32,
+    key: &'static str,
+    others: &'static [&'static str],
+    call: impl AsyncFn(C, u32, u64) -> SdkResult<(Vec<T>, M)> + 'static,
+) -> Result<Vec<Value>, Error> {
+    let call = api::counted_call(async move |client, query: Query, offset| {
+        call(client, query.size, offset).await
+    });
+    let call = |query, position| call(client.clone(), query, position);
+    let paging = Paging::Offset { size: most };
+    let key = Some(page::Key::Id(key, others));
+    Ok(page::read(paging, &call, key, page::Want::all(None))
+        .await?
+        .items)
 }
 
 /// The description of one resource. `C` is its SDK client, and `K` what the client's calls take to
@@ -322,7 +346,22 @@ impl<C: 'static> Resource<C> {
         matches: &ArgMatches,
         work: impl AsyncFnOnce(C, Vec<Value>) -> Result<T, Error>,
     ) -> Result<T, Error> {
-        run::on_items(program, &self.spec, &self.calls, matches, work)
+        run::on_items(program, &self.spec, &self.calls, matches, None, work)
+    }
+
+    /// The same for the one item with this ID, which was typed after a flag such as `--app-id`. A name finds
+    /// nothing here.
+    pub fn on_item_with_id<T>(
+        mut self,
+        program: Program,
+        matches: &ArgMatches,
+        id: &str,
+        work: impl AsyncFnOnce(C, Vec<Value>) -> Result<T, Error>,
+    ) -> Result<T, Error> {
+        if let Some(identity) = &mut self.spec.identity {
+            identity.only_by_id();
+        }
+        run::on_items(program, &self.spec, &self.calls, matches, Some(id), work)
     }
 
     /// The type of `B` is the SDK's own type for the request.
