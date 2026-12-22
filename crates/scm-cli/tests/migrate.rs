@@ -242,9 +242,9 @@ fn every_tenant_is_copied_and_the_old_folder_is_only_read() {
         data,
         json!([
             {"old_name": "lab", "name": "lab", "tsg_id": "100", "action": "copy",
-             "selected": false, "not_copied": []},
+             "selected": false, "filled": [], "lost": [], "not_copied": []},
             {"old_name": "prod", "name": "prod", "tsg_id": "200", "action": "copy",
-             "selected": true, "not_copied": []},
+             "selected": true, "filled": [], "lost": [], "not_copied": []},
         ])
     );
     assert!(stderr.contains("copied 2"), "{stderr}");
@@ -486,10 +486,7 @@ fn a_setting_without_a_place_is_named_and_its_value_never_shown() {
     old.tenant(
         "lab",
         "100",
-        "airsApiKey = \"s3cret-key\"\nairsApiToken = \"s3cret-token\"\n\
-         airsApiEndpoint = \"https://typed.example\"\nairsNumRetries = 3\n\
-         gatewayInferenceEndpoint = \"https://typed.example/v1\"\n\
-         gatewayInferenceApiKey = \"s3cret-inference\"\ngatewayInferenceModel = \"typed\"\n\
+        "airsNumRetries = 3\ngatewayInferenceModel = \"typed\"\n\
          gatewayEmbeddingModel = \"typed\"\nstrataRegion = \"typed\"\n\
          strataDefaultFolder = \"typed\"\nstrataBearerToken = \"s3cret-bearer\"\n\
          scanConcurrency = 7\ndefaultOutput = \"json\"\n\
@@ -497,14 +494,9 @@ fn a_setting_without_a_place_is_named_and_its_value_never_shown() {
          [scanners.monitor]\napplicationId = \"typed\"\napiKey = \"s3cret-scanner\"\n",
     );
     let all = [
-        "airsApiEndpoint",
-        "airsApiKey",
-        "airsApiToken",
         "airsNumRetries",
         "defaultOutput",
         "gatewayEmbeddingModel",
-        "gatewayInferenceApiKey",
-        "gatewayInferenceEndpoint",
         "gatewayInferenceModel",
         "mcp",
         "scanConcurrency",
@@ -523,7 +515,7 @@ fn a_setting_without_a_place_is_named_and_its_value_never_shown() {
         assert!(!stderr.contains("typed"), "{stderr}");
     }
     let run = migrating(&sandbox, &["--output", "table"]).run().unwrap();
-    assert!(run.stdout_text().contains("airsApiKey"));
+    assert!(run.stdout_text().contains("strataBearerToken"));
 }
 
 /// Every secret is known before the first message. The names here are the secrets themselves.
@@ -558,6 +550,571 @@ fn a_secret_of_an_old_file_is_hidden_wherever_it_turns_up() {
     );
     old.tenant("s3cret-mgmt", "3", "airsApiToken = \"s3cret-key\"\n");
     refused(&sandbox, &[]);
+
+    // Each setting that is copied, valid or not. The first message is about names that clash.
+    for setting in [
+        "airsApiKey = \"s3cret-value\"",
+        "airsApiToken = \"s3cret-value\"",
+        "gatewayInferenceApiKey = \"s3cret-value\"",
+        "airsApiKey = \"<s3cret-value>\"",
+        "airsApiToken = \"s3cret-value>\"",
+        "gatewayInferenceApiKey = \" s3cret-value\\n\"",
+        "airsApiEndpoint = \"https://user:s3cret-value@scan.example\"",
+        "gatewayInferenceEndpoint = \"https://infer.example/v1?key=s3cret-value\"",
+    ] {
+        let sandbox = Sandbox::new().unwrap();
+        let old = Old::with(&sandbox, &[("lab", "1"), ("s3cret-value", "2")]);
+        old.tenant("lab", "1", &format!("{setting}\n"));
+        old.index(
+            None,
+            &[("lab", "1"), ("s3cret-value", "2"), ("S3CRET-VALUE", "3")],
+        );
+        let stderr = refused(&sandbox, &[]);
+        assert!(stderr.contains("-> [redacted]"), "{setting}: {stderr}");
+    }
+}
+
+const SCANNER: &str = "https://service.api.aisecurity.paloaltonetworks.com";
+
+/// The settings of the runtime scanner and of AI Gateway inference, all of them.
+const OPTIONAL: &str = "airsApiKey = \"s3cret-scan-key\"\nairsApiToken = \"s3cret-scan-token\"\n\
+     airsApiEndpoint = \"https://scan.example/\"\n\
+     gatewayInferenceApiKey = \"s3cret-infer-key\"\n\
+     gatewayInferenceEndpoint = \"https://infer.example/v1\"\n";
+
+/// Their new names, in the order of the output.
+const FILLED: [&str; 5] = [
+    "scanner.api_key",
+    "scanner.api_token",
+    "endpoints.scanner",
+    "inference.api_key",
+    "endpoints.inference",
+];
+
+/// A tenant as `scm` saved it before it knew these settings, changed by the user since.
+const REGISTERED: &str = "# A registered tenant of scm. Keep this file private: it holds a secret.\n\
+     name = \"lab\"\ntsg_id = \"100\"\nclient_id = \"changed\"\n\
+     client_secret = \"own-s3cret\"\n\n\
+     [endpoints]\nsase = \"https://sase.example\"\ndlp = \"https://api.dlp.paloaltonetworks.com\"\n";
+
+/// What the file of the tenant `lab` sets.
+#[track_caller]
+fn saved(sandbox: &Sandbox) -> Value {
+    let text = done(fs::read_to_string(own(sandbox).join("tenants/lab.toml")));
+    let table: toml::Table = done(text.parse());
+    done(serde_json::to_value(table))
+}
+
+/// A registered tenant `lab` with the file `text`, and an old one of that name with these settings.
+#[track_caller]
+fn both(text: &str, old_settings: &str) -> (Sandbox, Old) {
+    let sandbox = done(Sandbox::new());
+    done(sandbox.write_config("selected-tenant", "lab\n"));
+    done(sandbox.write_config("tenants/lab.toml", text));
+    let old = Old::with(&sandbox, &[("lab", "100")]);
+    old.tenant("lab", "100", old_settings);
+    (sandbox, old)
+}
+
+#[test]
+fn the_scanner_and_inference_settings_are_copied() {
+    let sandbox = Sandbox::new().unwrap();
+    let old = Old::with(&sandbox, &[("lab", "100")]);
+    old.tenant("lab", "100", OPTIONAL);
+    let (data, stderr) = migrate(&sandbox, &[]);
+    assert_eq!(data[0]["action"], "copy");
+    assert_eq!(data[0]["not_copied"], json!([]));
+    assert!(!stderr.contains("keep the old folder"), "{stderr}");
+    let saved = saved(&sandbox);
+    let scanner = json!({"api_key": "s3cret-scan-key", "api_token": "s3cret-scan-token"});
+    assert_eq!(saved["scanner"], scanner);
+    assert_eq!(saved["inference"], json!({"api_key": "s3cret-infer-key"}));
+    assert_eq!(
+        saved["endpoints"],
+        json!({"scanner": "https://scan.example", "inference": "https://infer.example/v1"})
+    );
+}
+
+#[test]
+fn the_default_scanner_endpoint_needs_no_entry() {
+    let setting = format!("airsApiEndpoint = \"{SCANNER}/\"\n");
+    let sandbox = Sandbox::new().unwrap();
+    let old = Old::with(&sandbox, &[("lab", "100")]);
+    old.tenant("lab", "100", &setting);
+    let (data, _) = migrate(&sandbox, &[]);
+    assert_eq!(data[0]["not_copied"], json!([]));
+    assert_eq!(saved(&sandbox)["endpoints"], json!({}));
+
+    // It is not missing from a registered tenant either.
+    let (sandbox, _old) = both(REGISTERED, &setting);
+    let before = own_state(&sandbox);
+    let (data, _) = migrate(&sandbox, &[]);
+    assert_eq!(data[0]["action"], "skip");
+    assert_eq!(data[0]["not_copied"], json!([]));
+    assert_eq!(own_state(&sandbox), before);
+}
+
+/// Each has a setting that is not valid, and the name of it.
+const BAD: [(&str, &str); 9] = [
+    ("airsApiKey = \"s3cret key\"\n", "airsApiKey"),
+    ("airsApiKey = \"\"\n", "airsApiKey"),
+    ("airsApiKey = \"<s3cret-key>\"\n", "airsApiKey"),
+    ("airsApiToken = 12345678\n", "airsApiToken"),
+    ("airsApiToken = \"abc\"\n", "airsApiToken"),
+    (
+        "airsApiEndpoint = \"http://typed.example\"\n",
+        "airsApiEndpoint",
+    ),
+    (
+        "gatewayInferenceApiKey = \"s3cret\\nkey\"\n",
+        "gatewayInferenceApiKey",
+    ),
+    (
+        "gatewayInferenceEndpoint = \"https://a:s3cret-pw@typed.example\"\n",
+        "gatewayInferenceEndpoint",
+    ),
+    (
+        "gatewayInferenceEndpoint = [\"typed\"]\n",
+        "gatewayInferenceEndpoint",
+    ),
+];
+
+#[test]
+fn a_scanner_or_inference_setting_that_is_not_valid_refuses_the_tenant() {
+    for (setting, key) in BAD {
+        let sandbox = Sandbox::new().unwrap();
+        let old = Old::with(&sandbox, &[("lab", "100"), ("good", "200")]);
+        old.tenant("lab", "100", setting);
+        let stderr = refused(&sandbox, &[]);
+        assert!(stderr.contains(&format!("lab: `{key}` ")), "{stderr}");
+        assert!(!stderr.contains("typed"), "{stderr}");
+    }
+}
+
+#[test]
+fn a_registered_tenant_gets_the_settings_that_it_lacks_and_nothing_else_changes() {
+    let (sandbox, old) = both(REGISTERED, OPTIONAL);
+    let (old_before, before) = (state(&old.0), own_state(&sandbox));
+
+    let (planned, stderr) = migrate(&sandbox, &["--dry-run"]);
+    assert_eq!(own_state(&sandbox), before);
+    assert_eq!(planned[0]["action"], "fill");
+    assert_eq!(planned[0]["filled"], json!(FILLED));
+    assert_eq!(planned[0]["not_copied"], json!([]));
+    assert!(
+        stderr.contains("filling lab adds scanner.api_key, "),
+        "{stderr}"
+    );
+    assert!(stderr.contains("comments"), "{stderr}");
+    assert!(stderr.contains("fill 1"), "{stderr}");
+
+    let (data, stderr) = migrate(&sandbox, &["--debug"]);
+    assert_eq!(data, planned);
+    assert!(stderr.contains("filled 1"), "{stderr}");
+    assert_eq!(state(&old.0), old_before);
+    assert_eq!(
+        saved(&sandbox),
+        json!({
+            "name": "lab", "tsg_id": "100", "client_id": "changed", "client_secret": "own-s3cret",
+            "scanner": {"api_key": "s3cret-scan-key", "api_token": "s3cret-scan-token"},
+            "inference": {"api_key": "s3cret-infer-key"},
+            "endpoints": {
+                "sase": "https://sase.example", "dlp": "https://api.dlp.paloaltonetworks.com",
+                "scanner": "https://scan.example", "inference": "https://infer.example/v1",
+            },
+        })
+    );
+    let file = own(&sandbox).join("tenants/lab.toml");
+    assert_eq!(fs::metadata(&file).unwrap().mode() & 0o7777, 0o600);
+    let traces = sandbox.home().join(".local/state/scm-cli/traces");
+    for trace in fs::read_dir(traces).unwrap() {
+        let text = fs::read_to_string(trace.unwrap().path()).unwrap();
+        assert!(!text.contains("s3cret"), "{text}");
+    }
+
+    let before = own_state(&sandbox);
+    let (data, stderr) = migrate(&sandbox, &[]);
+    assert_eq!(data[0]["action"], "skip");
+    assert_eq!(data[0]["filled"], json!([]));
+    assert_eq!(data[0]["not_copied"], json!([]));
+    assert!(!stderr.contains("keep the old folder"), "{stderr}");
+    assert_eq!(own_state(&sandbox), before);
+}
+
+#[test]
+fn a_setting_that_scm_has_already_stays_and_the_user_is_told_if_it_differs() {
+    // Both use the same endpoints. The scanner key differs, and only the token is missing.
+    let own_settings = "scanner.api_key = \"own-s3cret-key\"\ninference.api_key = \"own-s3cret-infer\"\n\n\
+         [endpoints]\nscanner = \"https://scan.example\"\ninference = \"https://infer.example/v1\"\n";
+    let text = REGISTERED.replace("\n[endpoints]\n", own_settings);
+    let (sandbox, _old) = both(&text, OPTIONAL);
+    let kept = "lab keeps its own scanner.api_key, inference.api_key";
+    let left = json!(["airsApiKey", "gatewayInferenceApiKey"]);
+
+    let (data, stderr) = migrate(&sandbox, &[]);
+    assert_eq!(data[0]["action"], "fill");
+    assert_eq!(data[0]["filled"], json!(["scanner.api_token"]));
+    assert_eq!(data[0]["not_copied"], left);
+    assert!(stderr.contains(kept), "{stderr}");
+    assert!(stderr.contains("keep the old folder"), "{stderr}");
+    assert!(!stderr.contains(".example"), "{stderr}");
+    let scanner = json!({"api_key": "own-s3cret-key", "api_token": "s3cret-scan-token"});
+    assert_eq!(saved(&sandbox)["scanner"], scanner);
+
+    // Also when nothing is missing any more.
+    let before = own_state(&sandbox);
+    let (data, stderr) = migrate(&sandbox, &[]);
+    assert_eq!(data[0]["action"], "skip");
+    assert_eq!(data[0]["not_copied"], left);
+    assert!(stderr.contains(kept), "{stderr}");
+    assert_eq!(own_state(&sandbox), before);
+}
+
+/// A registered tenant with these credentials, and with these lines at the end of `[endpoints]`.
+fn registered_with(credentials: &str, endpoints: &str) -> String {
+    let text = REGISTERED.replace("\n[endpoints]\n", &format!("{credentials}\n[endpoints]\n"));
+    text + endpoints
+}
+
+/// Otherwise a later command would send the key of one side to the host of the other.
+#[test]
+fn a_credential_is_never_paired_with_an_endpoint_of_the_other_side() {
+    // What scm has, the old settings, and what stays out: by its new names, then by its old ones.
+    let cases = [
+        // The key of scm is for the default host.
+        (
+            registered_with("scanner.api_key = \"own-s3cret-key\"\n", ""),
+            "airsApiKey = \"s3cret-key\"\nairsApiEndpoint = \"https://old.example\"\n",
+            "endpoints.scanner",
+            json!(["airsApiEndpoint", "airsApiKey"]),
+        ),
+        // So is the old one.
+        (
+            registered_with("", "scanner = \"https://own.example\"\n"),
+            "airsApiKey = \"s3cret-key\"\nairsApiToken = \"s3cret-token\"\n",
+            "scanner.api_key, scanner.api_token",
+            json!(["airsApiKey", "airsApiToken"]),
+        ),
+        // Nobody knows for which host the old one is.
+        (
+            registered_with("", "scanner = \"https://own.example\"\n"),
+            "airsApiKey = \"s3cret-key\"\nairsApiEndpoint = \"typed\"\n",
+            "scanner.api_key",
+            json!(["airsApiEndpoint", "airsApiKey"]),
+        ),
+        // One of two is the same, but the other is not.
+        (
+            registered_with(
+                "scanner.api_key = \"s3cret-key\"\nscanner.api_token = \"own-s3cret-token\"\n",
+                "",
+            ),
+            "airsApiKey = \"s3cret-key\"\nairsApiEndpoint = \"https://old.example\"\n",
+            "endpoints.scanner",
+            json!(["airsApiEndpoint"]),
+        ),
+        (
+            registered_with("", "inference = \"https://own.example\"\n"),
+            "gatewayInferenceApiKey = \"s3cret-key\"\n\
+             gatewayInferenceEndpoint = \"https://old.example\"\n",
+            "inference.api_key",
+            json!(["gatewayInferenceApiKey", "gatewayInferenceEndpoint"]),
+        ),
+        (
+            registered_with("", "inference = \"https://own.example\"\n"),
+            "gatewayInferenceApiKey = \"s3cret-key\"\n",
+            "inference.api_key",
+            json!(["gatewayInferenceApiKey"]),
+        ),
+        (
+            registered_with("inference.api_key = \"own-s3cret-key\"\n", ""),
+            "gatewayInferenceEndpoint = \"https://old.example\"\n",
+            "endpoints.inference",
+            json!(["gatewayInferenceEndpoint"]),
+        ),
+    ];
+    for (text, old_settings, out, left) in cases {
+        let (sandbox, _old) = both(&text, old_settings);
+        let before = own_state(&sandbox);
+        let (data, stderr) = migrate(&sandbox, &[]);
+        assert_eq!(data[0]["action"], "skip", "{old_settings}");
+        assert_eq!(data[0]["filled"], json!([]));
+        assert_eq!(data[0]["not_copied"], left);
+        assert!(
+            stderr.contains(&format!("lab does not get {out}, ")),
+            "{stderr}"
+        );
+        assert!(stderr.contains("keep the old folder"), "{stderr}");
+        assert!(!stderr.contains(".example"), "{stderr}");
+        assert_eq!(own_state(&sandbox), before);
+    }
+}
+
+/// The services do not depend on each other, and the same key may get the endpoint that it had.
+#[test]
+fn an_endpoint_is_added_to_the_credential_that_it_had() {
+    let text = registered_with(
+        "scanner.api_key = \"s3cret-scan-key\"\ninference.api_key = \"own-s3cret-infer\"\n",
+        "",
+    );
+    let (sandbox, _old) = both(&text, OPTIONAL);
+    let (data, stderr) = migrate(&sandbox, &[]);
+    assert_eq!(
+        data[0]["filled"],
+        json!(["scanner.api_token", "endpoints.scanner"])
+    );
+    assert_eq!(
+        data[0]["not_copied"],
+        json!(["gatewayInferenceApiKey", "gatewayInferenceEndpoint"])
+    );
+    assert!(
+        stderr.contains("lab does not get endpoints.inference, "),
+        "{stderr}"
+    );
+    let saved = saved(&sandbox);
+    assert_eq!(saved["endpoints"]["scanner"], "https://scan.example");
+    assert_eq!(saved["endpoints"]["inference"], Value::Null);
+
+    // The default host is the same, whether it is written or not.
+    let text = registered_with("", &format!("scanner = \"{SCANNER}\"\n"));
+    let (sandbox, _old) = both(&text, "airsApiKey = \"s3cret-key\"\n");
+    let (data, _) = migrate(&sandbox, &[]);
+    assert_eq!(data[0]["filled"], json!(["scanner.api_key"]));
+}
+
+/// A change to what the old folder has, and what is expected then.
+type Case<'a, On, Expected> = (&'a dyn Fn(&On), Expected);
+
+#[test]
+fn a_registered_tenant_is_skipped_with_the_reason_if_its_old_file_cannot_be_read() {
+    let open = |file: &Path| chmod(file, 0o644);
+    let missing = |file: &Path| done(fs::remove_file(file));
+    let broken = |file: &Path| done(fs::write(file, "not TOML s3cret"));
+    let cases: [Case<Path, &str>; 3] = [
+        (&open, "0600"),
+        (&missing, "its file is missing"),
+        (&broken, "not valid TOML"),
+    ];
+    for (change, reason) in cases {
+        let (sandbox, old) = both(REGISTERED, OPTIONAL);
+        change(&old.0.join("tenants/lab.toml"));
+        let before = own_state(&sandbox);
+        let (data, stderr) = migrate(&sandbox, &[]);
+        assert_eq!(data[0]["action"], "skip");
+        assert_eq!(data[0]["not_copied"], Value::Null);
+        let line = stderr.lines().find(|line| line.contains("skipped lab"));
+        assert!(line.is_some_and(|line| line.contains(reason)), "{stderr}");
+        assert_eq!(own_state(&sandbox), before);
+    }
+}
+
+/// `--force` checks the whole old tenant, so it is no way on if that is not valid.
+#[test]
+fn force_is_advised_only_if_it_would_work() {
+    let bad_key = |old: &Old| drop(old.tenant("lab", "100", "airsApiKey = \"s3cret key\"\n"));
+    let other_tsg_id = |old: &Old| old.index(None, &[("lab", "999")]);
+    let open = |old: &Old| chmod(&old.0.join("tenants/lab.toml"), 0o644);
+    // Nothing is missing here.
+    let no_secret = |old: &Old| drop(old.write("tenants/lab.toml", "mgmtTsgId = \"100\"\n"));
+    let good = |_: &Old| {};
+    let cases: [Case<Old, bool>; 5] = [
+        (&bad_key, false),
+        (&other_tsg_id, false),
+        (&open, false),
+        (&no_secret, false),
+        (&good, true),
+    ];
+    for (change, works) in cases {
+        let (sandbox, old) = both(REGISTERED, "mcp = {}\n");
+        change(&old);
+        let (_, stderr) = migrate(&sandbox, &[]);
+        assert_eq!(stderr.contains("`--force` replaces it"), works, "{stderr}");
+        assert_eq!(
+            stderr.contains("`--force` cannot replace it"),
+            !works,
+            "{stderr}"
+        );
+        if works {
+            migrate(&sandbox, &["--force"]);
+        } else {
+            refused(&sandbox, &["--force"]);
+        }
+    }
+}
+
+/// Its name may be a secret typed in the wrong place, so no message repeats it.
+#[test]
+fn an_unknown_old_setting_of_a_registered_tenant_is_a_reason_to_keep_the_folder() {
+    let (sandbox, _old) = both(REGISTERED, "airsApiKey = \"s3cret-key\"\ntyped = 1\n");
+    for action in ["fill", "skip"] {
+        let (data, stderr) = migrate(&sandbox, &[]);
+        assert_eq!(data[0]["action"], action);
+        assert_eq!(data[0]["not_copied"], json!([]));
+        assert!(stderr.contains("keep the old folder"), "{stderr}");
+        assert!(!stderr.contains("typed"), "{stderr}");
+    }
+}
+
+/// The default is a value too, if the old file has it.
+#[test]
+fn an_endpoint_of_scm_stays_if_the_old_one_is_the_default() {
+    let text = format!("{REGISTERED}scanner = \"https://own.example\"\n");
+    let (sandbox, _old) = both(&text, &format!("airsApiEndpoint = \"{SCANNER}\"\n"));
+    let (data, stderr) = migrate(&sandbox, &[]);
+    assert_eq!(data[0]["action"], "skip");
+    assert_eq!(data[0]["not_copied"], json!(["airsApiEndpoint"]));
+    assert!(
+        stderr.contains("lab keeps its own endpoints.scanner"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn a_registered_tenant_that_may_be_another_one_is_not_filled() {
+    let index_differs = |old: &Old| old.index(None, &[("lab", "999")]);
+    let file_differs = |old: &Old| {
+        old.write("tenants/lab.toml", &(credentials("999") + OPTIONAL));
+    };
+    let both_differ = |old: &Old| {
+        index_differs(old);
+        file_differs(old);
+    };
+    let cases: [&dyn Fn(&Old); 3] = [&index_differs, &file_differs, &both_differ];
+    for change in cases {
+        let (sandbox, old) = both(REGISTERED, OPTIONAL);
+        change(&old);
+        let before = own_state(&sandbox);
+        let (data, stderr) = migrate(&sandbox, &[]);
+        assert_eq!(data[0]["action"], "skip");
+        assert_eq!(data[0]["filled"], json!([]));
+        assert_eq!(data[0]["not_copied"].as_array().unwrap().len(), 5);
+        assert!(stderr.contains("skipped lab"), "{stderr}");
+        assert!(stderr.contains("TSG ID"), "{stderr}");
+        assert!(stderr.contains("keep the old folder"), "{stderr}");
+        assert_eq!(own_state(&sandbox), before);
+    }
+}
+
+/// Registering a tenant by hand is the way on if the old one is refused, so it must not stop the rest.
+#[test]
+fn a_registered_tenant_is_skipped_if_a_missing_setting_is_not_valid() {
+    for (setting, key) in BAD {
+        let good = "airsApiToken = \"s3cret-good\"\n";
+        let has_token = key == "airsApiToken";
+        let (sandbox, old) = both(
+            REGISTERED,
+            &format!("{setting}{}", if has_token { "" } else { good }),
+        );
+        old.index(None, &[("lab", "100"), ("prod", "200")]);
+        old.tenant("prod", "200", "");
+        let before = saved(&sandbox);
+        let (data, stderr) = migrate(&sandbox, &[]);
+        assert_eq!(actions(&data), [("lab", "skip"), ("prod", "copy")]);
+        assert!(stderr.contains(&format!("`{key}` ")), "{stderr}");
+        assert!(!stderr.contains("typed"), "{stderr}");
+        let left = data[0]["not_copied"].as_array().unwrap();
+        assert!(left.contains(&json!(key)), "{data}");
+        assert_eq!(left.len(), if has_token { 1 } else { 2 }, "{data}");
+        assert_eq!(saved(&sandbox), before);
+    }
+
+    // Once scm has that setting, the old value no longer matters, and the rest is added.
+    let (sandbox, _old) = both(
+        REGISTERED,
+        "airsApiKey = \"s3cret key\"\nairsApiToken = \"s3cret-good\"\n",
+    );
+    let run = Runner::new(&sandbox, SCM)
+        .args(["tenant", "update", "lab", "--scanner-api-key-stdin"])
+        .stdin("own-s3cret-key")
+        .run()
+        .unwrap();
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    let (data, _) = migrate(&sandbox, &[]);
+    assert_eq!(data[0]["filled"], json!(["scanner.api_token"]));
+    assert_eq!(data[0]["not_copied"], json!(["airsApiKey"]));
+}
+
+#[test]
+fn a_registered_tenant_that_cannot_be_read_is_skipped() {
+    let (sandbox, _old) = both("typed = \"s3cret", OPTIONAL);
+    let before = own_state(&sandbox);
+    let (data, stderr) = migrate(&sandbox, &[]);
+    assert_eq!(data[0]["action"], "skip");
+    assert_eq!(data[0]["not_copied"].as_array().unwrap().len(), 5);
+    assert!(stderr.contains("skipped lab"), "{stderr}");
+    assert!(stderr.contains("not valid TOML"), "{stderr}");
+    assert_eq!(own_state(&sandbox), before);
+
+    // Nobody can say what is lost then, but it is not silent.
+    let (data, stderr) = migrate(&sandbox, &["--force"]);
+    assert_eq!(data[0]["action"], "replace");
+    assert_eq!(data[0]["lost"], Value::Null);
+    assert!(stderr.contains("replacing lab loses"), "{stderr}");
+}
+
+#[test]
+fn force_replaces_the_whole_tenant_and_says_what_is_lost() {
+    let own_settings = "scanner.api_key = \"own-s3cret-key\"\nscanner.api_token = \"s3cret-scan-token\"\n\
+         inference.api_key = \"own-s3cret-infer\"\n\n[endpoints]\n";
+    let text = REGISTERED.replace("\n[endpoints]\n", own_settings);
+    let settings = "airsApiKey = \"s3cret-scan-key\"\nairsApiToken = \"s3cret-scan-token\"\n";
+    let (sandbox, _old) = both(&text, settings);
+    let before = own_state(&sandbox);
+    let lost = [
+        "client_id",
+        "client_secret",
+        "scanner.api_key",
+        "inference.api_key",
+        "endpoints.sase",
+    ];
+    let (planned, stderr) = migrate(&sandbox, &["--force", "--dry-run"]);
+    assert_eq!(own_state(&sandbox), before);
+    assert_eq!(planned[0]["lost"], json!(lost));
+    let message = format!(
+        "replacing lab loses the values that scm has for {}",
+        lost.join(", ")
+    );
+    assert!(stderr.contains(&message), "{stderr}");
+
+    let (data, stderr) = migrate(&sandbox, &["--force"]);
+    assert_eq!(data, planned);
+    assert!(stderr.contains(&message), "{stderr}");
+    assert!(
+        stderr.find(&message) < stderr.find("replaced 1"),
+        "{stderr}"
+    );
+    let now = saved(&sandbox);
+    assert_eq!(now["client_secret"], SECRET);
+    assert_eq!(now["scanner"]["api_key"], "s3cret-scan-key");
+    assert_eq!(now["inference"], Value::Null);
+
+    let (data, stderr) = migrate(&sandbox, &["--force"]);
+    assert_eq!(data[0]["lost"], json!([]));
+    assert!(stderr.contains("replacing lab loses comments"), "{stderr}");
+}
+
+/// The user learns what is lost before it happens, so also if a later write fails.
+#[test]
+fn a_failed_write_changes_no_tenant_in_part() {
+    for args in [&[][..], &["--force"]] {
+        let (sandbox, _old) = both(REGISTERED, OPTIONAL);
+        let tenants = own(&sandbox).join("tenants");
+        // Whoever may write here anyway, such as root, sees no failure.
+        chmod(&tenants, 0o500);
+        if fs::File::create(tenants.join(".probe")).is_ok() {
+            return;
+        }
+        let run = migrating(&sandbox, args).run().unwrap();
+        let stderr = run.stderr_text().into_owned();
+        assert_eq!(run.code(), Some(1), "{stderr}");
+        assert_eq!(run.stdout(), b"");
+        assert!(!stderr.contains("s3cret"), "{stderr}");
+        assert!(stderr.contains("error: cannot change"), "{stderr}");
+        assert_eq!(stderr.contains("replacing lab loses"), !args.is_empty());
+        let text = fs::read_to_string(tenants.join("lab.toml")).unwrap();
+        assert_eq!(text, REGISTERED);
+        assert_eq!(fs::read_dir(&tenants).unwrap().count(), 1);
+        chmod(&tenants, 0o700);
+    }
 }
 
 /// The MCP connections of a tenant, as prisma-airs-cli writes them. They are no reason to stop, and
@@ -680,8 +1237,10 @@ fn credentials_in_an_old_endpoint_are_hidden() {
     let old = Old::with(&sandbox, &[("lab", "100"), ("s3cret-value", "200")]);
     let setting = "airsApiEndpoint = \"https://user:s3cret-value@typed.example\"\n";
     old.tenant("lab", "100", setting);
-    let (data, _) = migrate(&sandbox, &["--dry-run"]);
-    assert_eq!(data[1]["name"], "[redacted]");
+    old.tenant("s3cret-value", "200", "typed = 1\n");
+    let stderr = refused(&sandbox, &["--dry-run"]);
+    assert!(stderr.contains("lab: `airsApiEndpoint` "), "{stderr}");
+    assert!(stderr.contains("[redacted]: has a setting"), "{stderr}");
 }
 
 #[test]
@@ -859,9 +1418,10 @@ fn one_refused_tenant_stops_the_copy_until_it_is_registered_by_hand() {
     add(&sandbox, "odd", "2");
     add(&sandbox, "poor", "3");
     let (data, _) = migrate(&sandbox, &[]);
-    let expected = [("good", "copy"), ("odd", "skip"), ("poor", "skip")];
+    // What else is wrong with the old one does not matter for the settings that are added.
+    let expected = [("good", "copy"), ("odd", "fill"), ("poor", "skip")];
     assert_eq!(actions(&data), expected);
-    assert_eq!(data[1]["not_copied"], json!(["airsApiKey"]));
+    assert_eq!(data[1]["not_copied"], json!([]));
     // Its settings cannot be read, which is not the same as having none.
     assert_eq!(data[2]["not_copied"], Value::Null);
 }
@@ -1095,7 +1655,9 @@ fn a_failed_write_says_what_was_copied() {
     fs::create_dir_all(&blocked).unwrap();
     chmod(&own(&sandbox), 0o700);
     chmod(&own(&sandbox).join("tenants"), 0o700);
-    let stderr = failing(&sandbox, &["--force"], 1);
+    let run = migrating(&sandbox, &["--force"]).run().unwrap();
+    let stderr = run.stderr_text();
+    assert_eq!(run.code(), Some(1), "{stderr}");
     assert!(stderr.contains("copied before that: a"), "{stderr}");
     assert!(own(&sandbox).join("tenants/a.toml").exists());
     assert!(!own(&sandbox).join("tenants/.unfinished").exists());

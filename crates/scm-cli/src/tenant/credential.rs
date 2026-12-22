@@ -3,7 +3,7 @@
 
 use scm_sdk::constants::{MAX_API_KEY_LENGTH, MAX_TOKEN_LENGTH};
 
-use super::{Invalid, PLACEHOLDER};
+use super::{EndpointKey, Invalid, PLACEHOLDER};
 use crate::redact;
 use crate::secret::Secret;
 
@@ -26,6 +26,14 @@ impl Credential {
         match self {
             Self::ScannerApiKey | Self::ScannerApiToken => "scanner",
             Self::InferenceApiKey => "inference",
+        }
+    }
+
+    /// The endpoint of the one service that takes it.
+    pub(super) fn endpoint(self) -> EndpointKey {
+        match self {
+            Self::ScannerApiKey | Self::ScannerApiToken => EndpointKey::Scanner,
+            Self::InferenceApiKey => EndpointKey::Inference,
         }
     }
 

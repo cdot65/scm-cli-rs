@@ -54,5 +54,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The old folder is only read. A tenant whose name is already registered is skipped; with `--force` it is replaced.
+The old folder is only read. A tenant whose name is already registered gets the scanner and inference settings that it lacks, if it has the same TSG ID. It does not get one that would use a credential with another endpoint than before. Every other setting of it stays, but its file is written anew, so comments that you added to it are lost. If there is nothing to add, it is skipped.
+
+With `--force` such a tenant is replaced as a whole, without a question. The values that only `scm` has are then lost, secrets included, and so are comments in its file. Add `--dry-run` to see which values, without a change.
 ```

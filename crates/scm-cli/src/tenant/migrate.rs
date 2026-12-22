@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 use clap::{Arg, ArgMatches, Command, value_parser};
 use serde_json::{Value, json};
 
-use super::Name;
-use super::old::{self, Old, OldTenant};
+use super::old::{self, Old, OldTenant, Place};
 use super::store::{Change, Store};
+use super::{Name, Tenant};
 use crate::cli::Globals;
 use crate::error::Error;
 use crate::flags;
@@ -28,6 +28,8 @@ const COLUMNS: &[Column] = &[
     Column::new("TSG ID", "/tsg_id"),
     Column::new("Action", "/action"),
     Column::new("Selected", "/selected"),
+    Column::new("Filled", "/filled"),
+    Column::new("Lost", "/lost"),
     Column::new("Not copied", "/not_copied"),
 ];
 
@@ -43,8 +45,14 @@ pub(crate) fn command() -> Command {
         )
         .args([flags::force(), flags::dry_run()])
         .after_help(
-            "The old folder is only read. A tenant whose name is already registered is skipped; \
-             with `--force` it is replaced.",
+            "The old folder is only read. A tenant whose name is already registered gets the scanner \
+             and inference settings that it lacks, if it has the same TSG ID. It does not get one that \
+             would use a credential with another endpoint than before. Every other setting of it \
+             stays, but its file is written anew, so comments that you added to it are lost. If there \
+             is nothing to add, it is skipped.\n\n\
+             With `--force` such a tenant is replaced as a whole, without a question. The values that \
+             only `scm` has are then lost, secrets included, and so are comments in its file. Add `--dry-run` to \
+             see which values, without a change.",
         )
 }
 
@@ -69,20 +77,26 @@ pub(crate) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         }
     };
 
+    let output = Output::new(&globals);
     let mut plan = Plan::new(program, &store, &old, force)?;
     if !dry_run && plan.changes_something() {
         let change = store.change()?;
         // Another program may have changed something until now.
         plan = Plan::new(program, &store, &old, force)?;
+        // Before the first write, so that the user learns it even if a later one fails.
+        plan.announce(&output);
         plan.carry_out(&change)?;
+    } else {
+        plan.announce(&output);
     }
-    plan.report(program, &old, dry_run, &Output::new(&globals))
+    plan.report(program, &old, dry_run, &output)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Action {
     Copy,
     Replace,
+    Fill,
     Skip,
 }
 
@@ -91,14 +105,180 @@ impl Action {
         match self {
             Self::Copy => "copy",
             Self::Replace => "replace",
+            Self::Fill => "fill",
             Self::Skip => "skip",
         }
     }
 }
 
+/// What to do with one old tenant. Settings have the names that they have in a tenant file.
+struct Step<'a> {
+    old: &'a OldTenant,
+    action: Action,
+    /// What to write. Nothing if it is skipped, or if the old tenant is not valid.
+    save: Option<Tenant>,
+    /// The settings that a registered tenant gets.
+    filled: Vec<String>,
+    /// Those of a registered tenant whose values would be gone, or nothing if its file cannot be read.
+    lost: Option<Vec<String>>,
+    /// Those of a registered tenant that stay although the old ones differ.
+    kept: Vec<String>,
+    /// Those that it lacks but does not get, because a credential would be used with another endpoint.
+    left_out: Vec<String>,
+    /// Why a registered tenant does not get what it may lack.
+    problem: Option<String>,
+    /// Whether the registered tenant after this is the same tenant as the old one.
+    is_same: bool,
+    /// The old names of the settings whose values `scm` does not have after this.
+    not_copied: Option<Vec<&'static str>>,
+}
+
+impl<'a> Step<'a> {
+    fn copy(old: &'a OldTenant) -> Self {
+        Self {
+            old,
+            action: Action::Copy,
+            save: old.tenant.as_ref().ok().cloned(),
+            filled: Vec::new(),
+            lost: Some(Vec::new()),
+            kept: Vec::new(),
+            left_out: Vec::new(),
+            problem: None,
+            is_same: true,
+            not_copied: old.no_place.clone(),
+        }
+    }
+
+    fn replace(old: &'a OldTenant, registered: Result<Tenant, Error>) -> Self {
+        let mut step = Self::copy(old);
+        step.action = Action::Replace;
+        if let Some(new) = &step.save {
+            step.lost = registered.ok().map(|registered| lost(&registered, new));
+        }
+        step
+    }
+
+    /// Adds what is missing to a registered tenant, or skips it.
+    fn fill(old: &'a OldTenant, registered: Result<Tenant, Error>) -> Self {
+        let mut step = Self::copy(old);
+        step.action = Action::Skip;
+        step.save = None;
+        step.is_same = false;
+        let after = match registered {
+            Ok(registered) => {
+                step.is_same = registered.tsg_id == old.tsg_id;
+                Some(step.add_missing(registered))
+            }
+            Err(error) => {
+                step.problem = Some(error.to_string());
+                None
+            }
+        };
+        if let Some(not_copied) = &mut step.not_copied {
+            let left = old.optional.iter().filter(|setting| {
+                let after = after.as_ref();
+                !after.is_some_and(|after| setting.is_same_in(after))
+            });
+            not_copied.extend(left.map(|setting| setting.old_key));
+            not_copied.sort_unstable();
+        }
+        step
+    }
+
+    /// The tenant as it is after this step.
+    fn add_missing(&mut self, registered: Tenant) -> Tenant {
+        let old = self.old;
+        if old.no_place.is_none() {
+            // Its file cannot be read, so nobody knows what is missing.
+            self.problem = old.tenant.as_ref().err().cloned();
+            return registered;
+        }
+        if old.optional.is_empty() {
+            return registered;
+        }
+        if !self.is_same {
+            self.problem = Some("it is registered with another TSG ID".into());
+            return registered;
+        }
+        if !old.has_one_tsg_id {
+            self.problem = Some("the old files do not agree on its TSG ID".into());
+            return registered;
+        }
+        let mut filled = registered.clone();
+        for setting in &old.optional {
+            if setting.is_same_in(&registered) {
+                continue;
+            }
+            let name = setting.place.setting();
+            if setting.is_set_in(&registered) {
+                self.kept.push(name);
+            } else if !old.fits(&registered, setting.place.endpoint()) {
+                self.left_out.push(name);
+            } else if let Err(problem) = setting.add_to(&mut filled) {
+                self.problem = Some(problem);
+            } else {
+                self.filled.push(name);
+            }
+        }
+        if self.problem.is_some() {
+            self.filled.clear();
+            self.left_out.clear();
+        }
+        if self.filled.is_empty() {
+            return registered;
+        }
+        self.action = Action::Fill;
+        self.save = Some(filled.clone());
+        filled
+    }
+}
+
+/// What `--force` would do with a tenant that was skipped, because of `problem` if there is one. It
+/// needs the whole old tenant to be valid.
+fn force_advice(old: &OldTenant, problem: Option<&String>) -> String {
+    match &old.tenant {
+        Ok(_) => "`--force` replaces it".into(),
+        Err(reason) if Some(reason) == problem => {
+            "`--force` cannot replace it until that is corrected in the old folder".into()
+        }
+        Err(reason) => format!(
+            "`--force` cannot replace it until this is corrected in the old folder: {reason}"
+        ),
+    }
+}
+
+/// The settings of `before` whose values are not in `after`.
+fn lost(before: &Tenant, after: &Tenant) -> Vec<String> {
+    let mut lost = Vec::new();
+    for (setting, is_same) in [
+        ("tsg_id", before.tsg_id == after.tsg_id),
+        ("client_id", before.client_id == after.client_id),
+        (
+            "client_secret",
+            before.client_secret.expose() == after.client_secret.expose(),
+        ),
+    ] {
+        if !is_same {
+            lost.push(setting.to_owned());
+        }
+    }
+    for (which, secret) in &before.credentials {
+        let after = after.credentials.get(which);
+        if after.is_none_or(|after| after.expose() != secret.expose()) {
+            lost.push(which.setting());
+        }
+    }
+    for which in before.endpoints.keys() {
+        if before.effective_url(*which) != after.effective_url(*which) {
+            lost.push(Place::Endpoint(*which).setting());
+        }
+    }
+    lost
+}
+
 /// What to do, given the tenants that are registered now.
 struct Plan<'a> {
-    steps: Vec<(&'a OldTenant, Action)>,
+    steps: Vec<Step<'a>>,
     /// The tenant that is selected already.
     selected: Option<Name>,
     /// The one to select, only if none is.
@@ -120,19 +300,25 @@ impl<'a> Plan<'a> {
         let steps: Vec<_> = old
             .tenants
             .iter()
-            .map(|tenant| match names.contains(&tenant.name) {
-                false => (tenant, Action::Copy),
-                true if force => (tenant, Action::Replace),
-                true => (tenant, Action::Skip),
+            .map(|tenant| {
+                if !names.contains(&tenant.name) {
+                    return Step::copy(tenant);
+                }
+                let registered = store.load(program, &tenant.name);
+                if force {
+                    Step::replace(tenant, registered)
+                } else {
+                    Step::fill(tenant, registered)
+                }
             })
             .collect();
 
         let refused: Vec<String> = steps
             .iter()
-            .filter(|(_, action)| *action != Action::Skip)
-            .filter_map(|(tenant, _)| {
-                let problem = tenant.tenant.as_ref().err()?;
-                let shown = renamed(tenant).unwrap_or_else(|| tenant.old_name.clone());
+            .filter(|step| matches!(step.action, Action::Copy | Action::Replace))
+            .filter_map(|step| {
+                let problem = step.old.tenant.as_ref().err()?;
+                let shown = renamed(step.old).unwrap_or_else(|| step.old.old_name.clone());
                 Some(format!("{shown}: {problem}"))
             })
             .collect();
@@ -145,7 +331,7 @@ impl<'a> Plan<'a> {
             return Err(Error::Operational(format!(
                 "nothing was copied, because scm cannot take over every tenant: {}; correct it in \
                  prisma-airs-cli, or register it with `{}`, under the new name if one is shown, and run \
-                 this again without `--force`, which skips it{selects}",
+                 this again without `--force`, which keeps what you registered{selects}",
                 refused.join("; "),
                 program.spell("tenant add"),
             )));
@@ -154,14 +340,10 @@ impl<'a> Plan<'a> {
         let mut select = None;
         if selected.is_none()
             && let Some(wanted) = &old.selected
-            && let Some((tenant, action)) = steps.iter().find(|(old, _)| old.name == *wanted)
+            && let Some(step) = steps.iter().find(|step| step.old.name == *wanted)
         {
             // One that was there already may be another tenant with the same name, or broken.
-            let is_same = *action != Action::Skip
-                || store
-                    .load(program, wanted)
-                    .is_ok_and(|registered| registered.tsg_id == tenant.tsg_id);
-            select = is_same.then(|| wanted.clone());
+            select = step.is_same.then(|| wanted.clone());
         }
         Ok(Self {
             steps,
@@ -171,7 +353,34 @@ impl<'a> Plan<'a> {
     }
 
     fn changes_something(&self) -> bool {
-        self.select.is_some() || self.steps.iter().any(|(_, action)| *action != Action::Skip)
+        self.select.is_some() || self.steps.iter().any(|step| step.action != Action::Skip)
+    }
+
+    /// Says what happens to the registered tenants, never with a value.
+    fn announce(&self, output: &Output) {
+        for step in &self.steps {
+            let name = step.old.name.as_str();
+            match (&step.lost, step.action) {
+                (Some(lost), Action::Replace) => {
+                    let values = match lost.as_slice() {
+                        [] => String::new(),
+                        lost => format!("the values that scm has for {}, and ", lost.join(", ")),
+                    };
+                    output.status(&format!(
+                        "replacing {name} loses {values}comments that you added to its file"
+                    ));
+                }
+                (None, _) => output.status(&format!(
+                    "replacing {name} loses what is in its file, which scm cannot read"
+                )),
+                (_, Action::Fill) => output.status(&format!(
+                    "filling {name} adds {}; its file is written anew, so comments that you added to \
+                     it are lost",
+                    step.filled.join(", ")
+                )),
+                _ => {}
+            }
+        }
     }
 
     /// The selection comes last. A program that is killed leaves tenants of which none is selected,
@@ -182,10 +391,8 @@ impl<'a> Plan<'a> {
             change.deselect()?;
         }
         let mut copied = Vec::new();
-        for (old, action) in &self.steps {
-            if *action != Action::Skip
-                && let Ok(tenant) = &old.tenant
-            {
+        for step in &self.steps {
+            if let Some(tenant) = &step.save {
                 change
                     .save(tenant)
                     .map_err(|error| stopped(&error, &copied))?;
@@ -207,35 +414,55 @@ impl<'a> Plan<'a> {
         dry_run: bool,
         output: &Output,
     ) -> Result<(), Error> {
-        for (tenant, action) in &self.steps {
-            let name = tenant.name.as_str();
-            if let Some(renamed) = renamed(tenant) {
+        for step in &self.steps {
+            let name = step.old.name.as_str();
+            if let Some(renamed) = renamed(step.old) {
                 output.status(&renamed);
             }
-            if *action == Action::Skip {
+            if step.action == Action::Skip {
+                let reason = match &step.problem {
+                    Some(problem) => format!(", and added nothing to it: {problem}"),
+                    None => " and may differ".into(),
+                };
                 output.status(&format!(
-                    "skipped {name}, which is already registered and may differ; `--force` replaces it"
+                    "skipped {name}, which is already registered{reason}; {}",
+                    force_advice(step.old, step.problem.as_ref())
+                ));
+            }
+            if !step.kept.is_empty() {
+                output.status(&format!(
+                    "{name} keeps its own {}, which prisma-airs-cli has with another value",
+                    step.kept.join(", ")
+                ));
+            }
+            if !step.left_out.is_empty() {
+                output.status(&format!(
+                    "{name} does not get {}, because a credential would then be used with another \
+                     endpoint than before; if that is what you want, use `{}`",
+                    step.left_out.join(", "),
+                    program.spell(&format!("tenant update {name}"))
                 ));
             }
         }
         let count = |wanted| {
             self.steps
                 .iter()
-                .filter(|(_, action)| *action == wanted)
+                .filter(|step| step.action == wanted)
                 .count()
         };
-        let (copy, replace, skip) = (
+        let (copy, replace, fill, skip) = (
             count(Action::Copy),
             count(Action::Replace),
+            count(Action::Fill),
             count(Action::Skip),
         );
         output.status(&if dry_run {
             format!(
-                "dry run, nothing was changed; a real one would copy {copy}, replace {replace} and \
-                 skip {skip}"
+                "dry run, nothing was changed; a real one would copy {copy}, replace {replace}, \
+                 fill {fill} and skip {skip}"
             )
         } else {
-            format!("copied {copy}, replaced {replace}, skipped {skip}")
+            format!("copied {copy}, replaced {replace}, filled {fill}, skipped {skip}")
         });
         let selected = self.selected.as_ref().or(self.select.as_ref());
         if let Some(name) = &self.select {
@@ -262,15 +489,14 @@ impl<'a> Plan<'a> {
                 program.spell("doctor")
             ));
         }
-        let left = |tenant: &OldTenant| {
-            tenant
-                .not_copied
-                .as_ref()
-                .is_none_or(|left| !left.is_empty())
+        let has_left = |step: &Step| {
+            let left = step.not_copied.as_ref();
+            step.old.has_unknown || left.is_none_or(|left| !left.is_empty())
         };
-        if self.steps.iter().any(|(tenant, _)| left(tenant)) {
+        if self.steps.iter().any(has_left) {
             output.status(
-                "keep the old folder: it has settings that are not copied, or that scm could not read",
+                "keep the old folder: it has settings that scm does not have, which are listed as not \
+                 copied, or that scm does not know or could not read",
             );
         }
         if !old.unlisted.is_empty() {
@@ -282,14 +508,16 @@ impl<'a> Plan<'a> {
         let items: Vec<Value> = self
             .steps
             .iter()
-            .map(|(tenant, action)| {
+            .map(|step| {
                 json!({
-                    "old_name": tenant.old_name,
-                    "name": tenant.name.as_str(),
-                    "tsg_id": tenant.tsg_id,
-                    "action": action.name(),
-                    "selected": selected == Some(&tenant.name),
-                    "not_copied": tenant.not_copied,
+                    "old_name": step.old.old_name,
+                    "name": step.old.name.as_str(),
+                    "tsg_id": step.old.tsg_id,
+                    "action": step.action.name(),
+                    "selected": selected == Some(&step.old.name),
+                    "filled": step.filled,
+                    "lost": step.lost,
+                    "not_copied": step.not_copied,
                 })
             })
             .collect();

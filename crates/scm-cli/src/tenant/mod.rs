@@ -214,6 +214,12 @@ impl Tenant {
             .get(&EndpointKey::Service(service))
             .map_or(service.default_url(), |url| &url.0)
     }
+
+    /// The endpoint in use, which is nothing if none is set and there is no default.
+    fn effective_url(&self, which: EndpointKey) -> Option<&str> {
+        let set = self.endpoints.get(&which).map(|url| url.0.as_str());
+        set.or(which.default_url())
+    }
 }
 
 /// The URL of an endpoint that has been checked.

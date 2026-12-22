@@ -10,6 +10,7 @@ use std::path::{Component, Path};
 
 use toml::{Table, Value};
 
+use super::credential::Credential;
 use super::file::{checked, known, string, table};
 use super::store::Store;
 use super::{EndpointKey, Name, Service, Tenant, Url, client_id, client_secret, endpoint, tsg_id};
@@ -28,16 +29,29 @@ const TSG_ID: &str = "mgmtTsgId";
 const CLIENT_ID: &str = "mgmtClientId";
 const CLIENT_SECRET: &str = "mgmtClientSecret";
 
-/// Settings that are not copied. `scm` has a place for some of them, but the workflow does not fill it yet.
-const NOT_COPIED: [&str; 15] = [
-    "airsApiEndpoint",
-    "airsApiKey",
-    "airsApiToken",
+/// The settings that a registered tenant need not have, with their places in one.
+const OPTIONAL: [(&str, Place); 5] = [
+    ("airsApiKey", Place::Credential(Credential::ScannerApiKey)),
+    (
+        "airsApiToken",
+        Place::Credential(Credential::ScannerApiToken),
+    ),
+    ("airsApiEndpoint", Place::Endpoint(EndpointKey::Scanner)),
+    (
+        "gatewayInferenceApiKey",
+        Place::Credential(Credential::InferenceApiKey),
+    ),
+    (
+        "gatewayInferenceEndpoint",
+        Place::Endpoint(EndpointKey::Inference),
+    ),
+];
+
+/// Settings that `scm` has no place for.
+const NO_PLACE: [&str; 10] = [
     "airsNumRetries",
     "defaultOutput",
     "gatewayEmbeddingModel",
-    "gatewayInferenceApiKey",
-    "gatewayInferenceEndpoint",
     "gatewayInferenceModel",
     MCP,
     "scanConcurrency",
@@ -129,10 +143,140 @@ pub(super) struct OldTenant {
     pub(super) old_name: String,
     pub(super) name: Name,
     pub(super) tsg_id: String,
-    /// The settings that are not copied, or nothing if the file cannot be read.
-    pub(super) not_copied: Option<Vec<&'static str>>,
+    /// Whether the file of the tenant has the same TSG ID as the list of tenants.
+    pub(super) has_one_tsg_id: bool,
+    /// The settings that `scm` has no place for, or nothing if the file cannot be read.
+    pub(super) no_place: Option<Vec<&'static str>>,
+    /// Whether it has a setting that `scm` does not know.
+    pub(super) has_unknown: bool,
+    /// Those of the scanner and of inference that are set.
+    pub(super) optional: Vec<OldSetting>,
     /// The tenant as `scm` saves it, or why it cannot.
     pub(super) tenant: Result<Tenant, String>,
+}
+
+/// Where an optional setting is in a registered tenant.
+#[derive(Clone, Copy)]
+pub(super) enum Place {
+    Credential(Credential),
+    Endpoint(EndpointKey),
+}
+
+impl Place {
+    /// The endpoint that it is, or that it is for.
+    pub(super) fn endpoint(self) -> EndpointKey {
+        match self {
+            Self::Credential(which) => which.endpoint(),
+            Self::Endpoint(which) => which,
+        }
+    }
+
+    /// The name of the setting in a tenant file.
+    pub(super) fn setting(self) -> String {
+        match self {
+            Self::Credential(which) => which.setting(),
+            Self::Endpoint(which) => format!("endpoints.{}", which.key()),
+        }
+    }
+}
+
+enum Optional {
+    Credential(Credential, Secret),
+    Endpoint(EndpointKey, Url),
+}
+
+pub(super) struct OldSetting {
+    pub(super) old_key: &'static str,
+    pub(super) place: Place,
+    /// The checked value, or why `scm` does not take it.
+    value: Result<Optional, String>,
+}
+
+impl OldSetting {
+    fn read(old_key: &'static str, place: Place, settings: &Table) -> Self {
+        let read = || {
+            let text = string(settings, old_key)?;
+            match place {
+                Place::Credential(which) => {
+                    let secret = Secret::new(text)
+                        .map_err(|error| format!("`{old_key}` is not valid: {error}"))?;
+                    let secret = checked(old_key, which.check(secret))?;
+                    Ok(Optional::Credential(which, secret))
+                }
+                Place::Endpoint(which) => {
+                    let url = checked(old_key, endpoint(text))?;
+                    Ok(Optional::Endpoint(which, url))
+                }
+            }
+        };
+        Self {
+            old_key,
+            place,
+            value: read(),
+        }
+    }
+
+    pub(super) fn is_set_in(&self, tenant: &Tenant) -> bool {
+        match self.place {
+            Place::Credential(which) => tenant.credentials.contains_key(&which),
+            Place::Endpoint(which) => tenant.endpoints.contains_key(&which),
+        }
+    }
+
+    /// Whether `tenant` has this value, also as the default of an endpoint that is not set.
+    pub(super) fn is_same_in(&self, tenant: &Tenant) -> bool {
+        match &self.value {
+            Ok(Optional::Credential(which, secret)) => {
+                let own = tenant.credentials.get(which);
+                own.is_some_and(|own| own.expose() == secret.expose())
+            }
+            Ok(Optional::Endpoint(which, url)) => tenant.effective_url(*which) == Some(&url.0),
+            Err(_) => false,
+        }
+    }
+
+    /// Sets it in `tenant`. The default of an endpoint needs no entry.
+    pub(super) fn add_to(&self, tenant: &mut Tenant) -> Result<(), String> {
+        match &self.value {
+            Ok(Optional::Credential(which, secret)) => {
+                tenant.credentials.insert(*which, secret.clone());
+            }
+            Ok(Optional::Endpoint(which, url)) => {
+                if which.default_url() != Some(&url.0) {
+                    tenant.endpoints.insert(*which, url.clone());
+                }
+            }
+            Err(problem) => return Err(problem.clone()),
+        }
+        Ok(())
+    }
+}
+
+impl OldTenant {
+    /// Whether `registered` can get the settings that it lacks for the service at `endpoint`, and
+    /// still send each credential only where the side that it is from sent it.
+    pub(super) fn fits(&self, registered: &Tenant, endpoint: EndpointKey) -> bool {
+        let mut old = self.optional.iter();
+        let is_same_endpoint = old
+            .find(|setting| matches!(setting.place, Place::Endpoint(which) if which == endpoint))
+            .map_or_else(
+                || registered.effective_url(endpoint) == endpoint.default_url(),
+                |setting| setting.is_same_in(registered),
+            );
+        if is_same_endpoint {
+            return true;
+        }
+        // The old endpoint can be added, but only to credentials that the old tenant has too.
+        let is_old = |own: Credential| {
+            self.optional.iter().any(|setting| {
+                matches!(setting.place, Place::Credential(which) if which == own)
+                    && setting.is_same_in(registered)
+            })
+        };
+        let mut own = registered.credentials.keys();
+        !registered.endpoints.contains_key(&endpoint)
+            && own.all(|own| own.endpoint() != endpoint || is_old(*own))
+    }
 }
 
 /// Reads everything in `folder`, which messages call `shown`. From then on, all secrets in it are
@@ -163,7 +307,16 @@ pub(super) fn read(store: &Store, folder: &Path, shown: &Path) -> Result<Old, Er
     // All of them before anything else, so that every secret is hidden from the first message on.
     let settings: Vec<_> = listed
         .iter()
-        .map(|(name, _)| read_settings(files.as_ref(), name))
+        .map(|(name, _)| {
+            let settings = read_settings(files.as_ref(), name)?;
+            // The check of a credential hides what is between the brackets of a placeholder.
+            let set = OPTIONAL
+                .into_iter()
+                .filter(|(key, _)| settings.contains_key(*key));
+            let optional = set.map(|(key, place)| OldSetting::read(key, place, &settings));
+            let optional: Vec<_> = optional.collect();
+            Ok((settings, optional))
+        })
         .collect();
     let names = new_names(&listed)?;
     let selected = listed
@@ -184,15 +337,26 @@ pub(super) fn read(store: &Store, folder: &Path, shown: &Path) -> Result<Old, Er
     unlisted.sort();
 
     let tenants = listed.into_iter().zip(names).zip(settings);
-    let tenants = tenants.map(|(((old_name, tsg_id), name), settings)| OldTenant {
-        not_copied: settings.as_ref().ok().map(|settings| {
-            let keys = NOT_COPIED.into_iter();
-            keys.filter(|key| settings.contains_key(*key)).collect()
-        }),
-        tenant: settings.and_then(|settings| convert(&name, &tsg_id, &settings)),
-        old_name,
-        name,
-        tsg_id,
+    let tenants = tenants.map(|(((old_name, tsg_id), name), read)| {
+        let (settings, optional) = match read {
+            Ok((settings, optional)) => (Ok(settings), optional),
+            Err(problem) => (Err(problem), Vec::new()),
+        };
+        OldTenant {
+            has_one_tsg_id: settings
+                .as_ref()
+                .is_ok_and(|settings| string(settings, TSG_ID) == Ok(&tsg_id)),
+            no_place: settings.as_ref().ok().map(|settings| {
+                let keys = NO_PLACE.into_iter();
+                keys.filter(|key| settings.contains_key(*key)).collect()
+            }),
+            has_unknown: settings.as_ref().is_ok_and(has_unknown),
+            tenant: settings.and_then(|settings| convert(&name, &tsg_id, &settings, &optional)),
+            optional,
+            old_name,
+            name,
+            tsg_id,
+        }
     });
     Ok(Old {
         tenants: tenants.collect(),
@@ -384,12 +548,22 @@ fn simplify(old: &str) -> String {
     new.trim_matches('-').to_owned()
 }
 
-fn convert(name: &Name, listed_tsg_id: &str, settings: &Table) -> Result<Tenant, String> {
+fn has_unknown(settings: &Table) -> bool {
     let endpoints = ENDPOINTS.iter().flat_map(|(_, old)| old.iter());
     let mut keys = vec![TSG_ID, CLIENT_ID, CLIENT_SECRET];
     keys.extend(endpoints.map(|(key, _)| *key));
-    keys.extend(NOT_COPIED);
-    if !settings.keys().all(|key| keys.contains(&key.as_str())) {
+    keys.extend(OPTIONAL.map(|(key, _)| key));
+    keys.extend(NO_PLACE);
+    !settings.keys().all(|key| keys.contains(&key.as_str()))
+}
+
+fn convert(
+    name: &Name,
+    listed_tsg_id: &str,
+    settings: &Table,
+    optional: &[OldSetting],
+) -> Result<Tenant, String> {
+    if has_unknown(settings) {
         return Err("has a setting that scm does not know".into());
     }
     let secret = Secret::new(string(settings, CLIENT_SECRET)?)
@@ -404,14 +578,18 @@ fn convert(name: &Name, listed_tsg_id: &str, settings: &Table) -> Result<Tenant,
             endpoints.insert(EndpointKey::Service(service), url);
         }
     }
-    Ok(Tenant {
+    let mut tenant = Tenant {
         name: name.clone(),
         tsg_id,
         client_id: checked(CLIENT_ID, client_id(string(settings, CLIENT_ID)?))?,
         client_secret: checked(CLIENT_SECRET, client_secret(secret))?,
         credentials: BTreeMap::new(),
         endpoints,
-    })
+    };
+    for setting in optional {
+        setting.add_to(&mut tenant)?;
+    }
+    Ok(tenant)
 }
 
 /// Our endpoint that gives every service the URL it had, or nothing if that is the default. Fails if

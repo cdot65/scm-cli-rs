@@ -145,26 +145,29 @@ scm doctor                                    # checks that the selected tenant 
 
 It reads `~/.config/airs-cli`, or `airs-cli` under `$XDG_CONFIG_HOME`. If you moved that folder with `AIRS_CLI_CONFIG_DIR`, name it with `--from <dir>`. The old folder is only read, so prisma-airs-cli goes on working as before. Later changes in one CLI do not reach the other.
 
-- **A name that is already registered is skipped**, so you can run it again without losing changes. `--force` replaces those tenants instead, without asking. That also removes the settings for scanning and inference that you gave them in scm.
+- **The settings for one scanner and for inference are copied too:** `airsApiKey`, `airsApiToken`, `airsApiEndpoint`, `gatewayInferenceApiKey` and `gatewayInferenceEndpoint`. [No command uses them yet](tenants.md#settings-for-scanning-and-inference).
+- **A name that is already registered keeps what it has**, so you can run it again without losing settings. If its TSG ID is the same, it gets the scanner and inference settings that it lacks, which is of use if you copied your tenants before scm had them. The output calls this `fill`. Its file is written anew, so comments that you added to it are lost. If there is nothing to add, it is skipped.
+- **A key is never paired with another endpoint than before.** If a registered tenant and the old one use different scanner endpoints, or a key in scm would get an endpoint of the old tenant that it was not used with, the scanner settings are not filled. The same goes for inference. A message names what the tenant does not get.
+- **`--force` replaces registered tenants as a whole**, without asking. Settings that you changed or added in scm are then lost, keys included, and so are comments in their files. Run it with `--dry-run` first: `Lost` in the output, and a message, name every setting whose value would be gone.
 - **Names may change.** scm allows only lower-case letters, digits, `-` and `_`, so `My-Lab` becomes `my-lab`. Each change is shown.
 - **The tenant selected in prisma-airs-cli** is selected in scm too, unless one is selected already. The first tenant you register with `scm tenant add` is selected automatically, so it stays selected. A message then names both, and the `scm tenant use` command that changes it.
 
 :::warning[Keep the old folder]
 
-Some settings are not copied: the credentials for scanning (`airsApiKey`, `airsApiToken` and `scanners`), those for AI Gateway inference (`gatewayInferenceApiKey`), `strataBearerToken`, the MCP connections (`mcp`), and preferences such as `defaultOutput`. `Not copied` in the output names them for each tenant, never with a value. If you delete the old folder, they are gone.
+scm has no place for some settings: named scanners (`scanners`), `strataBearerToken`, the MCP connections (`mcp`), and preferences such as `defaultOutput`. `Not copied` in the output names them for each tenant, never with a value. If you delete the old folder, they are gone.
 
-scm has [a place for one scanner and for inference](tenants.md#settings-for-scanning-and-inference), but the workflow does not fill it yet, and no command uses it yet.
+`Not copied` also names a scanner or inference setting if a registered tenant did not get it, because it has another value of its own, uses another endpoint, has another TSG ID or cannot be read, or because an old value is not valid. A message says which it is. A setting that scm does not know at all is not named, but the message to keep the old folder counts it. To use the old value, give it to [`scm tenant update`](tenants.md#settings-for-scanning-and-inference) yourself.
 
 :::
 
 #### If it stops
 
-If there is a problem with any tenant, nothing is copied, and the error says what is wrong with which.
+If there is a problem with any tenant that would be copied or replaced, nothing is copied, and the error says what is wrong with which. A tenant that is already registered does not stop the others: without `--force` it is skipped, and a message gives the reason. Correct that and run the workflow again to fill it.
 
 | Problem | What to do |
 |---|---|
 | A file or folder is open to others | Close it, for example with `chmod 600 <file>` |
-| `mgmtClientId` or another setting is missing or not valid | Correct it with `airs tenant set`, or register the tenant with `scm tenant add` and run the workflow again, which then skips it. If the error shows a new name, as in `My-Lab -> my-lab`, register it under that one |
+| `mgmtClientId` or another setting is missing or not valid | Correct it with `airs tenant set`, or register the tenant with `scm tenant add` and run the workflow again, which then leaves it as it is, or only adds scanner and inference settings. If the error shows a new name, as in `My-Lab -> my-lab`, register it under that one |
 | An endpoint does not fit | scm has [one endpoint for each host](tenants.md#endpoints), and prisma-airs-cli has one for each service. They are copied only if they mean exactly the same. Otherwise, register the tenant in the same way, with the endpoints you need |
 | Two names would become the same, or one cannot become valid, such as `123` | Copy the old folder to a private place, change the names there in `config.toml` and of the files in `tenants`, and use `--from`. Delete that copy afterwards: it holds your secrets |
 

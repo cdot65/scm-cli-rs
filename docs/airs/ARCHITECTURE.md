@@ -54,8 +54,8 @@ inference = "https://..."
 
 - Existing files stay valid. An older `scm` refuses a file that uses the new settings.
 - A setting that is not set is written as a comment with a placeholder. Each such line works alone when its `#` is removed.
-- `migrate-to-scm-cli` is to copy them (#69). For a tenant that is already registered it then adds only what is missing, and only if the TSG ID is the same. Tenants that were migrated before this change need that: their scanner and inference settings were reported as `not_copied`.
-- Until then, the old folder may hold the only copy of those settings, so never tell anyone to delete it.
+- `migrate-to-scm-cli` copies them (#69). For a tenant that is already registered it adds only what is missing, and only if the TSG ID is the same and no credential gets another endpoint than before. Tenants that were migrated before #68 need that: their scanner and inference settings were reported as `not_copied`.
+- The old folder may still hold the only copy of what `not_copied` names, so never tell anyone to delete it.
 - In code, `EndpointKey` in `tenant/mod.rs` has the two endpoints, and `Service` does not, so `Connection::client` cannot send the OAuth token to them.
 
 ## 4. What the shared implementation needs

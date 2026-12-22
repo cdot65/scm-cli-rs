@@ -93,13 +93,16 @@ A command that needs a missing setting should fail before any request, and name 
 
 ### `workflows migrate-to-scm-cli`
 
+Done in #69. DESIGN section 6 says how it works.
+
 - Copy the five flat scanner and inference settings. A bad value refuses that tenant, as other bad values do now.
 - Keep listing everything that has no place in `not_copied`. `mcp` is there since #35.
 - Fill in tenants that are already registered (below).
 
-**Tenants migrated before this change** keep working, but have no scanner or inference settings. Running the workflow again skips them. `--force` replaces the whole tenant and loses later edits. Recommended: a new action, for example `fill`, that:
+**Tenants migrated before this change** keep working, but have no scanner or inference settings. `--force` replaces the whole tenant and loses later edits. So there is a new action, `fill`, that:
 
 - adds only settings that are missing, and never overwrites one;
+- never pairs a credential with an endpoint that it was not used with;
 - acts only if the TSG ID is the same;
 - appears in `--dry-run` like the other actions;
 - leaves a tenant without missing settings as `skip`.
@@ -153,7 +156,7 @@ Traps:
 4. **Management always sends a workspace.** Without a choice, the SDK sends `x-workspace-id: workspace_default` (`sdk:airs/management/mod.rs:57-62`). So a list without `--workspace` shows the default workspace, not all of them. Help must say so. The dashboard, deployment profiles, DLP profiles and OAuth management never send it, so do not offer the flag there.
 5. **A workspace takes different forms.** The gateway wants a UUID, management an opaque ID (section 7).
 6. **A new-style file and an old scm.** See section 2.
-7. **Keep the old folder.** Until migration copies the new settings, deleting it loses the scanner and inference keys. The message, `migration.md` and the skill say so now, and must change together.
+7. **Keep the old folder.** Done in #69: the migration copies the scanner and inference keys. The old folder may still hold the only copy of what `not_copied` names and of settings that `scm` does not know. The message, `migration.md` and the skill say so, and must change together.
 8. **Scan and inference requests are not repeated** by the SDK by default. A timeout therefore means "outcome unknown", not "failed". The error must say so.
 
 ## 6. Old to new commands

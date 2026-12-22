@@ -38,8 +38,8 @@ scm workflows migrate-to-scm-cli --dry-run --output json   # show the user, then
 ```
 
 - It only reads the old folder, `~/.config/airs-cli` or `--from <dir>`. Never open or change it yourself.
-- A name that is registered already is skipped. `--force` replaces it, and so drops its scanner and inference keys: only after the user agreed.
-- `not_copied` names settings that were not copied, such as scanner keys or MCP connections. Tell the user to keep the old folder because of them.
+- A registered name with the same TSG ID gets only the scanner and inference settings that it lacks (`fill`), and none that would use a key with another endpoint than before; comments in its file are lost. `--force` replaces it as a whole: first show the user `lost` from `--dry-run --force`, which names what would be gone, and go on only if they agree.
+- `not_copied` names old settings that scm does not have, such as MCP connections, named scanners or a key that differs. It leaves out settings that scm does not know. If it is not empty, or a message says to keep the old folder, tell the user so. Never call the old folder safe to delete.
 - If one tenant is refused, nothing is copied, and the error says why. Afterwards, check each copied tenant as below.
 
 ## Check a tenant

@@ -686,10 +686,7 @@ fn ask(
 fn describe(tenant: &Tenant, selected: Option<&Name>) -> Value {
     let endpoints: Map<String, Value> = EndpointKey::ALL
         .into_iter()
-        .map(|which| {
-            let set = tenant.endpoints.get(&which).map(|url| url.0.as_str());
-            (which.key().to_owned(), set.or(which.default_url()).into())
-        })
+        .map(|which| (which.key().to_owned(), tenant.effective_url(which).into()))
         .collect();
     let secret = |which| tenant.credentials.get(&which).map(|_| redact::HIDDEN);
     json!({
