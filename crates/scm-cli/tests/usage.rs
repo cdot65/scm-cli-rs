@@ -1,0 +1,268 @@
+//! What a user sees for help, unknown commands, placeholders and old wordings.
+
+use std::process::{Command, Output, Stdio};
+
+const DOMAINS: [&str; 12] = [
+    "airs",
+    "sase",
+    "firewalls",
+    "browser",
+    "dlp",
+    "iam",
+    "tenancy",
+    "subscription",
+    "incidents",
+    "tenant",
+    "doctor",
+    "workflows",
+];
+
+fn scm(args: &[&str]) -> std::io::Result<Output> {
+    Command::new(env!("CARGO_BIN_EXE_scm")).args(args).output()
+}
+
+/// Runs `scm`, checks that it failed as a usage error with nothing on standard output, and returns
+/// standard error.
+fn usage_error(args: &[&str]) -> String {
+    let output = scm(args).unwrap_or_else(|error| panic!("{args:?}: {error}"));
+    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert_eq!(output.status.code(), Some(2), "{args:?}: {stderr}");
+    assert_eq!(output.stdout, b"", "{args:?}");
+    assert!(stderr.starts_with("error: "), "{args:?}: {stderr}");
+    stderr
+}
+
+#[test]
+fn help_goes_to_standard_output_and_lists_every_domain() {
+    for flag in ["--help", "-h"] {
+        let output = scm(&[flag]).unwrap();
+        let stdout = String::from_utf8(output.stdout).unwrap();
+
+        assert_eq!(output.status.code(), Some(0), "{flag}");
+        assert_eq!(output.stderr, b"", "{flag}");
+        for domain in DOMAINS {
+            assert!(stdout.contains(&format!("\n  {domain} ")), "{domain}");
+        }
+        for global in ["--output", "--quiet", "--debug", "--tenant", "--version"] {
+            assert!(stdout.contains(global), "{global}");
+        }
+    }
+}
+
+#[test]
+fn a_domain_has_its_own_help() {
+    let output = scm(&["airs", "--help"]).unwrap();
+
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(output.stderr, b"");
+    assert!(String::from_utf8_lossy(&output.stdout).contains("Usage: scm airs"));
+}
+
+#[test]
+fn a_domain_that_has_not_landed_says_so() {
+    for domain in DOMAINS {
+        for args in [
+            vec![domain],
+            vec!["--output", "json", domain],
+            vec![domain, "--quiet", "--output", "json"],
+            vec![domain, "area", "resource", "list", "--limit", "5"],
+        ] {
+            // `tenant list` and the like are not old wordings, so the placeholder answers.
+            let stderr = usage_error(&args);
+            assert_eq!(
+                stderr,
+                format!("error: `scm {domain}` is not available yet\n"),
+                "{args:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn short_names_reach_their_domain() {
+    assert!(usage_error(&["ngfw"]).contains("`scm firewalls` is not available yet"));
+    assert!(usage_error(&["seb"]).contains("`scm browser` is not available yet"));
+}
+
+#[test]
+fn no_command_lists_the_commands() {
+    let stderr = usage_error(&[]);
+    for domain in DOMAINS {
+        assert!(stderr.contains(domain), "{domain}: {stderr}");
+    }
+}
+
+#[test]
+fn a_mistyped_command_flag_or_value_gets_help_from_known_names() {
+    assert!(usage_error(&["firewals"]).contains("`firewalls`"));
+    assert!(usage_error(&["--outptu", "json"]).contains("`--output`"));
+
+    let stderr = usage_error(&["airs", "--output", "yaml"]);
+    assert!(stderr.contains("--output <FORMAT>"), "{stderr}");
+    assert!(stderr.contains("pretty, table, json"), "{stderr}");
+
+    assert!(usage_error(&["airs", "--tenant"]).contains("--tenant <NAME>"));
+}
+
+#[test]
+fn the_word_help_points_to_the_help_flag() {
+    for args in [vec!["help"], vec!["--quiet", "help", "airs"]] {
+        let stderr = usage_error(&args);
+        assert!(stderr.contains("`scm --help`"), "{stderr}");
+        assert!(!stderr.contains("did you mean"), "{stderr}");
+    }
+}
+
+#[test]
+fn the_version_flag_cannot_be_combined_with_a_command() {
+    assert!(usage_error(&["--version", "airs"]).contains("--version"));
+    usage_error(&["airs", "--version"]);
+    usage_error(&["--quiet", "--version"]);
+}
+
+/// Any argument may be a secret typed in the wrong place.
+#[test]
+fn usage_errors_never_repeat_what_was_typed() {
+    let cases: &[&[&str]] = &[
+        &["s3cret"],
+        &["--s3cret"],
+        &["--token=s3cret"],
+        &["--token", "s3cret"],
+        &["-xs3cret"],
+        &["-Vs3cret"],
+        &["--", "s3cret"],
+        &["--", "--s3cret"],
+        &["--output", "s3cret"],
+        &["--output=s3cret", "airs"],
+        &["--quiet=s3cret", "airs"],
+        &["--tenant", "s3cret"],
+        &["--tenant=a", "--tenant=s3cret", "airs"],
+        &["--version", "s3cret"],
+        &["--version=s3cret"],
+        &["airs", "s3cret"],
+        &["airs", "--s3cret"],
+        &["airs", "--key=s3cret"],
+        &["airs", "runtime", "--key", "s3cret"],
+        &["airss3cret"],
+        &["strata", "s3cret"],
+        &["strata", "objects", "s3cret", "--key=s3cret"],
+        &["scopes", "s3cret"],
+        &["show", "s3cret"],
+        &["tenant", "create", "s3cret"],
+    ];
+    for args in cases {
+        let stderr = usage_error(args);
+        assert!(!stderr.contains("s3cret"), "{args:?}: {stderr}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn an_argument_that_is_not_utf_8_is_a_usage_error() {
+    use std::os::unix::ffi::OsStrExt;
+    let bad = std::ffi::OsStr::from_bytes(b"\xff");
+    for args in [vec![bad], vec!["--tenant".as_ref(), bad, "airs".as_ref()]] {
+        let output = Command::new(env!("CARGO_BIN_EXE_scm"))
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        assert_eq!(output.stdout, b"");
+        assert!(!output.stderr.is_empty());
+    }
+}
+
+#[test]
+fn an_old_wording_names_its_new_form() {
+    let cases: &[(&[&str], &[&str])] = &[
+        (
+            &["strata", "objects", "addresses", "list"],
+            &["`scm firewalls objects`", "`scm sase objects`"],
+        ),
+        (
+            &["strata", "network", "zones", "list"],
+            &["`scm firewalls network zones`"],
+        ),
+        (
+            &["strata", "deployment", "remote-networks", "list"],
+            &["`scm sase deployment`"],
+        ),
+        (&["strata", "incidents", "list"], &["`scm incidents`"]),
+        (
+            &["strata", "operations", "commit"],
+            &["`scm firewalls commit`", "`scm sase commit`"],
+        ),
+        (
+            &["strata", "operations", "jobs", "list"],
+            &["`scm firewalls jobs`", "`scm sase jobs`"],
+        ),
+        (&["strata", "security"], &["`scm firewalls`", "`scm sase`"]),
+        (&["runtime", "dlp", "incidents"], &["`scm dlp`"]),
+        (&["scopes", "list"], &["`scm iam scopes`"]),
+        (&["airs", "scopes", "list"], &["`scm iam scopes`"]),
+        (&["airs", "runtime", "dlp"], &["`scm dlp`"]),
+        (&["airs", "browser", "users"], &["`scm browser`"]),
+        (&["airs", "tenancy", "list"], &["`scm tenancy`"]),
+        (&["airs", "subscription"], &["`scm subscription`"]),
+        (&["tenant", "create", "x"], &["`scm tenant add`"]),
+        (&["tenant", "delete", "x"], &["`scm tenant remove`"]),
+        (&["workflows", "strata-deploy"], &["`scm workflows deploy`"]),
+        // Flags around the words do not hide them.
+        (
+            &[
+                "--output",
+                "json",
+                "tenant",
+                "--quiet",
+                "--tenant=x",
+                "create",
+            ],
+            &["`scm tenant add`"],
+        ),
+    ];
+    for (args, new) in cases {
+        let stderr = usage_error(args);
+        assert!(stderr.contains("prisma-airs-cli"), "{args:?}: {stderr}");
+        for name in *new {
+            assert!(stderr.contains(name), "{args:?}: {stderr}");
+        }
+    }
+}
+
+#[test]
+fn a_flag_value_is_not_mistaken_for_an_old_wording() {
+    let stderr = usage_error(&["--tenant", "strata", "tenant", "list"]);
+    assert!(
+        stderr.contains("`scm tenant` is not available yet"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn verb_first_wording_points_to_the_migration_guide() {
+    let first = usage_error(&["show", "object", "address"]);
+    assert!(first.contains("https://"), "{first}");
+    for verb in ["set", "delete", "load", "backup"] {
+        assert_eq!(usage_error(&[verb, "object", "address"]), first, "{verb}");
+    }
+}
+
+/// `scm --help | head -1` must not panic or print an error.
+#[test]
+fn a_closed_pipe_ends_quietly() {
+    for flag in ["--help", "--version"] {
+        let mut child = Command::new("sh")
+            .args(["-c", "sleep 0.2; exec \"$0\" \"$1\""])
+            .args([env!("CARGO_BIN_EXE_scm"), flag])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        // Closed before scm starts, so its first write fails.
+        drop(child.stdout.take());
+        let output = child.wait_with_output().unwrap();
+
+        assert_eq!(output.stderr, b"", "{flag}");
+        assert_eq!(output.status.code(), Some(0), "{flag}");
+    }
+}

@@ -14,7 +14,11 @@ name = "scm"
 path = "src/main.rs"
 
 [dependencies]
+clap.workspace = true
 scm-sdk.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+unicode-width.workspace = true
 
 [lints]
 workspace = true

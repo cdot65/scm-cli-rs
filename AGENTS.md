@@ -34,6 +34,14 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 
 `scm-sdk` is pinned to an exact version in the root `Cargo.toml`, with default features off. Turn on an SDK feature only in the change that first calls it. Commit `Cargo.lock`.
 
+`crates/scm-cli` is a library with a thin `main.rs`:
+
+- `cli.rs` holds the command tree, which `scm_cli::command()` returns. A domain that lands replaces its placeholder there.
+- Commands write through `output.rs`, never with `println!`, and do network work inside `runtime::block_on` with the `Session` it gives them.
+- Never print clap's own error text, because it repeats arguments. `usage.rs` rewrites it.
+- `old_wordings.rs` maps prisma-airs-cli wordings to new ones. A domain adds its entries when it lands.
+- `crates/scm-cli-probe` is a test-only program for behaviour no shipped command has yet; its tests are in the same crate. Never add a hidden test command to `scm`.
+
 In test code, Clippy allows `unwrap()` and `expect()` only inside `#[test]` functions and `#[cfg(test)]` modules. Helper functions in `tests/` return a `Result` instead.
 
 ## Required checks

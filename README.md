@@ -2,7 +2,7 @@
 
 `scm`: one command line for everything managed through Strata Cloud Manager, including Prisma AIRS, Prisma Access, firewalls, Prisma Access Browser and Enterprise DLP. Built on [scm-sdk-rs](https://git.cdot.io/cdot.io/scm-sdk-rs).
 
-Early development: the binary only answers `--version` so far. This is a clean-room project: it starts with no code or history from prisma-airs-cli.
+Early development: the command tree, global flags and error handling are in place, but every domain still answers "not available yet" with exit 2. This is a clean-room project: it starts with no code or history from prisma-airs-cli.
 
 ## Build
 

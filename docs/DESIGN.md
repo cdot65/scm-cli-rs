@@ -39,7 +39,8 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
   - `--name` filters a list by exact name; `--search` by partial match.
   - `--limit N` is a total (default 100); `--all` fetches everything; `--offset` or `--cursor` only where the API offers them.
   - Scope: `--workspace`, `--folder`, `--snippet`, `--device`, `--region`, written after the command.
-  - Global: `--output pretty|table|json`, `--quiet`, `--debug`, `--tenant <name>`.
+  - Global: `--output pretty|table|json`, `--quiet`, `--debug`, `--tenant <name>`, written before or after the command.
+- **Output:** `json` is the data itself, with every field and sorted keys: an array for a list, an object for one item. `table` prints a row per item. `pretty`, the default, prints a block per item.
 - **Short names** stay where they help (`ls`, `rm`, `obj`, `sec`, `net`, `seb`), and `firewalls` also answers to `ngfw`.
 - **Everyday commands** come from one shared implementation driven by a description of each resource; only actions and workflows are hand-written ([ADR 0005](adr/0005-one-implementation-for-everyday-commands.md)).
 - **A test walks the whole command tree** and fails on any command that breaks these rules.
@@ -55,7 +56,7 @@ Started as `airs`, the program is already inside the airs domain ([ADR 0001](adr
 
 ## 5. Moving from prisma-airs-cli
 
-Nothing old keeps working silently. An old wording stops with exit 2 and an error that names its new form. The Python CLI's verb-first wording (`scm show …`, `scm set …`) gets one message that links to the migration guide.
+Nothing old keeps working silently. An old wording stops with exit 2 and an error that names its new form. The Python CLI's verb-first wording (`scm show …`, `scm set …`) gets one message that links to the migration guide. The error names the new form even before its domain is available.
 
 | prisma-airs-cli | scm |
 |---|---|
@@ -84,7 +85,12 @@ These are requirements prisma-airs-cli learned the hard way, written fresh here:
 
 - Secrets never appear on the command line (`*-stdin`, `*-file`, `--file -`), in output, in debug traces or in error messages. Sensitive values are redacted, and API models are never printed with debug formatting.
 - Deletes and other destructive changes prompt unless `--force`. `--dry-run` changes nothing. When unsure, commands fail rather than guess.
+- Usage errors never repeat what was typed, because any argument may be a secret. They name only known commands, flags and accepted values.
 - Exit codes: `0` ok, `1` operational error, `2` usage error, `130` and `143` for signals. Standard output carries data only; status and errors go to standard error.
+- Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
+- A closed standard output pipe (`scm … | head`) is not an error. Any other failed write to standard output exits 1.
+- `pretty` and `table` output, status and errors show control characters from API data as visible escapes, such as `\u{1b}`, so data cannot control the terminal. Characters that reorder text or show nothing, such as bidirectional controls and tag characters, are shown the same way.
+- SIGINT and SIGTERM cancel requests in flight. A second signal, or three seconds without the command stopping, ends the program at once. So does the first signal when no request can be in flight, such as at a prompt or while output is written.
 - Tests never contact a host other than the local machine.
 - No `unsafe`, and no `unwrap()` or `expect()` outside tests.
 - The agent skill `scm-cli` keeps `SKILL.md` to 100 lines or fewer and never suggests IAM role names.

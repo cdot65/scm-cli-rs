@@ -1,0 +1,73 @@
+//! Turns clap's errors into messages that never repeat what was typed, because any argument may be a
+//! secret. Clap's own text does repeat it, so this uses only the parts that come from the command
+//! tree: the definition of a known argument, accepted values, suggestions and the usage line.
+
+use clap::error::{ContextKind, ContextValue, ErrorKind};
+
+use crate::error::Error;
+
+pub(crate) fn describe(error: &clap::Error) -> Error {
+    // A common first command, for which clap would suggest an unrelated name.
+    if names(error, ContextKind::InvalidSubcommand) == ["help"] {
+        return Error::Usage(
+            "there is no `help` command; use `scm --help`, or add `--help` to any command".into(),
+        );
+    }
+    // For these kinds clap sets the argument from its definition, such as `--output <FORMAT>`.
+    // For any other kind it may be the text that was typed.
+    let known_argument = || names(error, ContextKind::InvalidArg).join("`, `");
+    let mut message = match error.kind() {
+        ErrorKind::InvalidSubcommand => "unknown command".into(),
+        ErrorKind::MissingSubcommand => "a command is required".into(),
+        ErrorKind::UnknownArgument => "unexpected argument".into(),
+        ErrorKind::InvalidUtf8 => "an argument is not valid UTF-8".into(),
+        ErrorKind::MissingRequiredArgument => format!("`{}` is required", known_argument()),
+        ErrorKind::ArgumentConflict => format!(
+            "`{}` is given more than once or cannot be used with the other arguments",
+            known_argument()
+        ),
+        ErrorKind::InvalidValue | ErrorKind::ValueValidation => {
+            format!("invalid or missing value for `{}`", known_argument())
+        }
+        ErrorKind::NoEquals
+        | ErrorKind::TooFewValues
+        | ErrorKind::TooManyValues
+        | ErrorKind::WrongNumberOfValues => {
+            format!("wrong number of values for `{}`", known_argument())
+        }
+        _ => "the arguments are not valid".into(),
+    };
+
+    for (kind, label) in [
+        (ContextKind::ValidSubcommand, "commands"),
+        (ContextKind::ValidValue, "accepted values"),
+    ] {
+        let accepted = names(error, kind);
+        if !accepted.is_empty() {
+            message.push_str(&format!("\n  {label}: {}", accepted.join(", ")));
+        }
+    }
+    for kind in [
+        ContextKind::SuggestedSubcommand,
+        ContextKind::SuggestedArg,
+        ContextKind::SuggestedValue,
+    ] {
+        let similar = names(error, kind);
+        if !similar.is_empty() {
+            message.push_str(&format!("\n  did you mean `{}`?", similar.join("` or `")));
+        }
+    }
+    if let Some(ContextValue::StyledStr(usage)) = error.get(ContextKind::Usage) {
+        message.push_str(&format!("\n\n{usage}"));
+    }
+    message.push_str("\n\nFor more information, try `--help`.");
+    Error::Usage(message)
+}
+
+fn names(error: &clap::Error, kind: ContextKind) -> Vec<&str> {
+    match error.get(kind) {
+        Some(ContextValue::String(name)) => vec![name],
+        Some(ContextValue::Strings(names)) => names.iter().map(String::as_str).collect(),
+        _ => Vec::new(),
+    }
+}
