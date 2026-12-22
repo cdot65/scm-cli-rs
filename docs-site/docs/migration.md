@@ -27,6 +27,8 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs runtime dlp …` | `scm dlp …` |
 | `airs runtime profiles list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#runtime-security) |
 | `airs runtime profiles backup`, `restore` | `scm airs runtime profiles export`, `import` |
+| `airs runtime profiles cleanup` | `scm airs runtime profiles prune` |
+| `airs runtime profiles list --all-versions`, `get --all-versions` or `--revision` | `scm airs runtime profiles revisions` |
 | `airs runtime topics list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#runtime-security). `create` no longer changes a topic that exists |
 | `airs runtime api-keys list`, `create`, `regenerate`, `delete` | The same, and `get`, with [other flags](#runtime-security) |
 | `airs runtime customer-apps list`, `get`, `update`, `delete`, `consumption` | The same, with [other flags](#runtime-security) |
@@ -100,7 +102,9 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | prisma-airs-cli | [scm](runtime.md) |
 |---|---|
 | `profiles create` and `update` with flags for the policy | `profiles create --file <path>`, and `profiles import --file <path>` for one that is there. [How to change a policy](runtime.md#change-the-policy) |
-| `profiles` with old revisions | None yet: `scm` shows only the latest revision of each |
+| `profiles list --all-versions` | `profiles revisions <name>`, for one profile at a time |
+| `profiles get --all-versions` or `--revision <n>` | `profiles revisions <name> --output json`, which shows every revision with its policy |
+| `profiles cleanup` | `profiles prune` for all profiles, or `profiles prune <name>` for one. It has no `--updated-by`, and `--force` only means that `scm` does not ask |
 | `topics create` for a name that exists, which changed that topic | `topics import --file <path>`, which changes the topic of that name or creates it. `topics update` changes only one that exists. `create` always asks the service for a new topic |
 | `topics create --examples <a> <b>` | `topics create --example <a> --example <b>` |
 | `topics update <id> --config <path>` | `topics update <name or ID>` with a flag for each field, or `topics import --file <path>` |

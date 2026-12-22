@@ -20,6 +20,8 @@ scm airs runtime profiles export <name> --to-file profile.yaml
 scm airs runtime profiles import --file profile.yaml --dry-run
 scm airs runtime profiles update <name> --active false --dry-run
 scm airs runtime profiles delete <name> --dry-run
+scm airs runtime profiles revisions <name>
+scm airs runtime profiles prune <name> --dry-run
 ```
 
 `get`, and `create` and `update` with `--dry-run`, show the policy only with `--output json`. `export` writes it to a file.
@@ -52,7 +54,31 @@ The revision before it then becomes the latest, so the profile is still there wi
 
 :::
 
-To remove the profile, repeat the command until `scm` says that no security profile has that name any more.
+To remove the profile, repeat the command until `scm` says that no security profile has that name any more. `prune` first leaves only one revision to delete.
+
+### Old revisions
+
+Each change leaves the revision before it behind. An old revision still refers to the topics that were in the profile, so the service may refuse to delete such a topic. It may still refuse after you delete the old revisions, for example because the latest one has the topic too.
+
+```sh
+scm airs runtime profiles revisions <name>          # every revision, the latest first
+scm airs runtime profiles prune <name> --dry-run    # what would go
+scm airs runtime profiles prune <name>
+scm airs runtime profiles prune                     # those of every profile
+```
+
+`prune` never deletes the latest revision. It asks first, and looks up the latest again before it deletes anything. If somebody changes the profile in the meantime, it stops.
+
+:::warning[There is no way back]
+
+A deleted revision is gone, with its policy. `revisions <name> --output json` shows the policy of each, so keep that output if you may need it.
+
+:::
+
+- **The report** has a line for each revision: `deleted`, `failed`, `not known` or `not tried`. If the service refuses one, for example with HTTP 409 because something may still use it, the others are still tried. `not known` means that the answer was lost: look with `revisions` what is there. If a revision was not deleted, the exit code is 1. You can run `prune` again.
+- **Ctrl-C** stops it, and the report says what was deleted.
+- **Revisions belong together by their name,** because nothing else in them says so. If `prune` can see that it is not clear which ones are old, it deletes nothing and says why. Without a name, that also happens if a profile got a new one and the service still has revisions under the old name. Then prune the other profiles one by one.
+- **Do not give two profiles the same name.** `prune` refuses if it can see that two share one. If the service calls only one of their revisions the latest and no two have the same number, it cannot see that, and may delete revisions of both.
 
 ## Custom topics
 

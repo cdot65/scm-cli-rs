@@ -543,13 +543,15 @@ Security profiles
 Usage: scm airs runtime profiles [OPTIONS] <COMMAND>
 
 Commands:
-  list    List security profiles [alias: ls]
-  get     Show one security profile
-  create  Create one security profile
-  update  Change the given fields of one security profile
-  delete  Delete one security profile [alias: rm]
-  export  Write security profiles to a file; all of them unless one is named
-  import  Create and update security profiles from a file
+  list       List security profiles [alias: ls]
+  get        Show one security profile
+  create     Create one security profile
+  update     Change the given fields of one security profile
+  delete     Delete one security profile [alias: rm]
+  revisions  List every revision of one security profile, the latest first
+  export     Write security profiles to a file; all of them unless one is named
+  import     Create and update security profiles from a file
+  prune      Delete the old revisions of one security profile, or of all, and never the latest
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -665,6 +667,28 @@ This deletes only the latest revision. The one before it, if there is one, then 
 The ID changes with every change to the item, so its name is the better choice.
 ```
 
+## `scm airs runtime profiles revisions`
+
+```text
+List every revision of one security profile, the latest first
+
+Usage: scm airs runtime profiles revisions [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Revisions belong together by their name, because nothing else in them says so. If two profiles have the same name, this shows the revisions of both. Those from before a change of the name may still have the old one, and are then not shown.
+
+The ID changes with every change to the item, so its name is the better choice.
+```
+
 ## `scm airs runtime profiles export`
 
 ```text
@@ -706,6 +730,32 @@ Options:
   -h, --help             Print help
 
 Note that the service does not show the `dlp_tenant_id` of a profile, so a change has none unless a file gives it. What the service then does with the DLP tenant of the profile is not known.
+```
+
+## `scm airs runtime profiles prune`
+
+```text
+Delete the old revisions of one security profile, or of all, and never the latest
+
+Usage: scm airs runtime profiles prune [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Every change of a profile leaves the revision before it behind. An old revision still refers to the topics that were in the profile, so the service may refuse to delete such a topic. It may still refuse after this, for example because the latest revision has the topic too.
+
+Revisions belong together by their name, because nothing else in them says so. If it can be seen that this leaves a doubt, nothing is deleted. It cannot always be seen: if two profiles share a name, but the service calls only one of their revisions the latest and no two have the same number, revisions of both may be deleted. `revisions` shows all with one name, so look there first.
+
+The ID changes with every change to the item, so its name is the better choice.
 ```
 
 ## `scm airs runtime topics`

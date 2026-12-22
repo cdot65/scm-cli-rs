@@ -637,8 +637,6 @@ fn help_says_what_a_user_has_to_know_first() {
     let text = help(&["delete", "--help"]);
     assert!(text.contains("only the latest revision"), "{text}");
     let text = help(&["--help"]);
-    for verb in ["replace", "revisions", "prune"] {
-        assert!(!text.contains(verb), "{text}");
-    }
+    assert!(!text.contains("replace"), "{text}");
     world.done();
 }

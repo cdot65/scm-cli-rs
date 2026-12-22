@@ -126,6 +126,9 @@ pub const REGISTERED: Registry = Registry {
         ("ranking", Item::No),
         ("trend", Item::No),
         ("consumption", Item::Optional),
+        // Of security profiles: shows the revisions of one, and deletes the old ones of one or of all.
+        ("revisions", Item::Required),
+        ("prune", Item::Optional),
     ],
     tasks: &[
         "doctor",

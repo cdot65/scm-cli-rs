@@ -337,6 +337,22 @@ fn an_old_wording_names_its_new_form() {
             &["airs", "runtime", "profiles", "restore", "x"],
             &["`scm airs runtime profiles import`"],
         ),
+        (
+            &["runtime", "profiles", "cleanup", "--updated-by", "x"],
+            &["`scm airs runtime profiles prune`"],
+        ),
+        (
+            &["airs", "runtime", "profiles", "list", "--all-versions"],
+            &["`scm airs runtime profiles revisions`"],
+        ),
+        (
+            &["runtime", "profiles", "get", "x", "--revision=3"],
+            &["`scm airs runtime profiles revisions`"],
+        ),
+        (
+            &["runtime", "profiles", "get", "x", "--all-versions"],
+            &["`scm airs runtime profiles revisions`"],
+        ),
         (&["airs", "browser", "users"], &["`scm browser`"]),
         (&["airs", "subscription"], &["`scm subscription`"]),
         (&["tenant", "create", "x"], &["`scm tenant add`"]),

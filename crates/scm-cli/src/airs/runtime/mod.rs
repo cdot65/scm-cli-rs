@@ -6,6 +6,8 @@ mod consumption;
 mod customer_apps;
 mod deployment_profiles;
 mod exception_patterns;
+mod profile_prune;
+mod profile_revisions;
 mod profiles;
 mod topics;
 

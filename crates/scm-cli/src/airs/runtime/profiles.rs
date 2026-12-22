@@ -9,7 +9,7 @@ use scm_sdk::validation::{self, Mode};
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::Value;
 
-use super::connect;
+use super::{connect, profile_prune, profile_revisions};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::resource::{Field, Found, IdForm, Identity, More, Names, Resource};
@@ -34,6 +34,9 @@ const LAYOUTS: [&str; 2] = ["model-configuration", "content-type-configurations"
 
 /// How many profiles to ask for at once.
 const PAGE: u32 = 100;
+
+/// As in the shared lists: a few empty pages may come before the next profile, but not for ever.
+const MOST_EMPTY_PAGES: u32 = 100;
 
 pub(super) fn profiles() -> Resource<ProfilesClient> {
     Resource::new(
@@ -78,6 +81,12 @@ pub(super) fn profiles() -> Resource<ProfilesClient> {
     .delete(async |client, found| client.delete(&found.id, None).await)
     .delete_warning(async |client, found| before_deletion(&client, &found).await.map(Some))
     .delete_note(async |client, found| after_deletion(&client, &found).await.map(Some))
+    .action(
+        profile_revisions::command(),
+        profile_revisions::SHOWS,
+        async |client, found, _| profile_revisions::revisions(client, found).await,
+    )
+    .hand_written(profile_prune::command(), profile_prune::run)
 }
 
 /// A page of the profiles, and where the next one starts. Without `latest`, every revision is one of them.
@@ -102,36 +111,53 @@ fn unknown() -> SdkError {
     SdkError::new(ErrorKind::Decode)
 }
 
-/// Every profile with the name of `found`, or every revision of them.
-async fn namesakes(
+/// Every profile, or every revision of them, from all pages. A page with nothing new on it means that the service
+/// does not go on, so it is an error: a part is never taken for all.
+pub(super) async fn every(
     client: &ProfilesClient,
-    found: &Found,
     latest: bool,
 ) -> SdkResult<Vec<SecurityProfile>> {
-    let name = found.item["profile_name"].as_str();
     let mut offset = 0;
-    let mut same = Vec::new();
+    let mut empty_pages = 0;
+    let mut all: Vec<SecurityProfile> = Vec::new();
     loop {
         let (profiles, next) = page(client, latest, offset, PAGE).await?;
-        let named = |profile: &SecurityProfile| Some(&*profile.profile_name) == name;
-        same.extend(profiles.into_iter().filter(named));
+        let (before, is_empty) = (all.len(), profiles.is_empty());
+        for profile in profiles {
+            // One can move to the next page while the list is read.
+            if !all.contains(&profile) {
+                all.push(profile);
+            }
+        }
+        empty_pages = if is_empty { empty_pages + 1 } else { 0 };
+        if (!is_empty && all.len() == before) || empty_pages > MOST_EMPTY_PAGES {
+            return Err(unknown());
+        }
         match next.unwrap_or(0) {
-            0 => return Ok(same),
+            0 => return Ok(all),
             next if next > offset => offset = next,
             _ => return Err(unknown()),
         }
     }
 }
 
+/// Every profile with the name of `found`, or every revision of them.
+pub(super) async fn namesakes(
+    client: &ProfilesClient,
+    found: &Found,
+    latest: bool,
+) -> SdkResult<Vec<SecurityProfile>> {
+    let name = found.item["profile_name"].as_str();
+    let mut same = every(client, latest).await?;
+    same.retain(|profile| Some(&*profile.profile_name) == name);
+    Ok(same)
+}
+
 /// The highest revision of `profiles`.
 fn latest_of(profiles: &[SecurityProfile]) -> SdkResult<Option<(u64, &SecurityProfile)>> {
     let mut latest = None;
     for profile in profiles {
-        let revision = match &profile.revision {
-            Optional::Value(revision) => revision.as_u64(),
-            Optional::Unset => None,
-        };
-        let revision = revision.ok_or_else(unknown)?;
+        let revision = profile_revisions::number(profile).ok_or_else(unknown)?;
         if latest.is_none_or(|(highest, _)| revision > highest) {
             latest = Some((revision, profile));
         }
@@ -171,7 +197,7 @@ async fn after_deletion(client: &ProfilesClient, found: &Found) -> SdkResult<Str
     })
 }
 
-fn is_same(profile: &SecurityProfile, found: &Found) -> bool {
+pub(super) fn is_same(profile: &SecurityProfile, found: &Found) -> bool {
     matches!(&profile.profile_id, Optional::Value(id) if id.eq_ignore_ascii_case(&found.id))
 }
 

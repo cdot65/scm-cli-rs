@@ -54,7 +54,7 @@ Notes per resource:
 - Definition: `profile_name`, `active`, `policy` (required, large and nested), plus fields the service sets (`generated/management.rs:1879` request, `:10666` answer). Unknown fields survive in both.
 - Do not declare `.get`. The SDK's `get` and `get_by_name` read every page and report a missing profile as a validation error, not HTTP 404 (`management/profiles.rs:176-222`). scm recognises "missing" only by 404. Let the shared code find items through the list.
 - Request `latest: true`. Without it every old revision is listed, and one name matches many items.
-- Done in #53, without `revisions` and `prune`. An import that would lose the layout of the policy is refused.
+- Done in #53, and `revisions` and `prune` in #54. An import that would lose the layout of the policy is refused.
 - Declare the policy as `Field::only_in_file`. Check it in `.prepare` with the SDK's request parser, so a dry run finds a bad policy. The profile type refuses a sample without saying why, so `check.rs` cannot verify its pointers (ADR 0006).
 
 **topics**
@@ -98,8 +98,8 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 
 | Command | Flags | Why it is not an everyday command |
 |---|---|---|
-| `profiles revisions <item>` | `--workspace` | Lists old revisions of one profile, which `list` hides. Not an `.item_list_by_offset`: the API lists the revisions of all profiles, so `--offset` would count those of others |
-| `profiles prune [<item>]` | `--workspace --dry-run --force` | Deletes many old revisions, one call each; needs a report per revision and must go on after a 409 |
+| `profiles revisions <item>` | `--workspace` | Lists old revisions of one profile, which `list` hides. Not an `.item_list_by_offset`: the API lists the revisions of all profiles, so `--offset` would count those of others. Done in #54 as an `.action` that reads every page |
+| `profiles prune [<item>]` | `--workspace --dry-run --force` | Deletes many old revisions, one call each; needs a report per revision and must go on after a 409. Done in #54 |
 | `api-keys regenerate <item>` | `--rotation-interval --rotation-unit --updated-by --secret-output --force --dry-run` | Replaces a live credential; the old key stops at once. Fits `.action` with `.shown_once` |
 | `topics apply <item>` | `--profile --intent block\|allow --direction --dry-run` | Changes a *profile*: read it, edit its topic list, PUT it. Adding a topic must keep all others |
 | `topics revert <item>` | `--profile --direction --dry-run --force` | Removes the topic from the profile, then deletes it. Two calls; the second often fails with 409 (section 5) |
@@ -286,7 +286,8 @@ Each is one pull request and includes tests against the local fixture server, gr
 - Whether an update addressed to an old revision's `profile_id` is accepted.
 - Whether creating a topic with a name that exists is refused.
 - Whether updating a profile without `dlp_tenant_id` clears the binding.
-- What renaming a profile does to its older revisions: whether they keep the old name and are then listed as a profile of their own.
+- What renaming a profile does to its older revisions: whether they keep the old name and are then listed as a profile of their own. If they keep it and none is called the latest, `prune` without an item refuses, and nothing in `scm` deletes them.
+- Whether `latest=true` goes by the name or by something that the answers do not show. If two profiles share a name and only one revision is called the latest, `prune` cannot tell them apart unless two revisions have the same number.
 - Whether creating a profile with a name that is taken is refused.
 - Whether a PUT clears fields left out, for profiles, topics and customer apps.
 - Whether `updated_by` is checked.

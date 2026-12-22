@@ -90,6 +90,10 @@ const MOVED: &[Moved] = &[
         new: &["airs runtime applications list"],
     },
     Moved {
+        old: &["runtime", "profiles", "cleanup"],
+        new: &["airs runtime profiles prune"],
+    },
+    Moved {
         old: &["scopes"],
         new: &["iam scopes"],
     },
@@ -141,6 +145,34 @@ const MOVED: &[Moved] = &[
     Moved {
         old: &["workflows", "strata-deploy"],
         new: &["workflows deploy"],
+    },
+];
+
+/// A flag that made another command of an old one. The command without it is still right.
+struct MovedFlag {
+    /// As in [`Moved`].
+    old: &'static [&'static str],
+    flag: &'static str,
+    new: &'static str,
+}
+
+const REVISIONS: &str = "airs runtime profiles revisions";
+
+const MOVED_FLAGS: &[MovedFlag] = &[
+    MovedFlag {
+        old: &["runtime", "profiles", "list"],
+        flag: "--all-versions",
+        new: REVISIONS,
+    },
+    MovedFlag {
+        old: &["runtime", "profiles", "get"],
+        flag: "--all-versions",
+        new: REVISIONS,
+    },
+    MovedFlag {
+        old: &["runtime", "profiles", "get"],
+        flag: "--revision",
+        new: REVISIONS,
     },
 ];
 
@@ -275,6 +307,19 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
             spell(moved.new),
         )));
     }
+    let has = |flag: &str| {
+        let mut args = args.iter().filter_map(|arg| arg.to_str());
+        args.any(|arg| arg.split('=').next() == Some(flag))
+    };
+    let mut flags = MOVED_FLAGS.iter();
+    if let Some(moved) = flags.find(|moved| is_typed(moved.old, &words) && has(moved.flag)) {
+        return Some(Error::Usage(format!(
+            "`{} {}` from prisma-airs-cli is now {}\nMigration guide: {MIGRATION_GUIDE}",
+            moved.old.join(" "),
+            moved.flag,
+            spell(&[moved.new]),
+        )));
+    }
     // The Python CLI was never called `airs`.
     if program == Program::Scm
         && words
@@ -368,7 +413,8 @@ mod tests {
         let airs = crate::shortcut::root(&scm);
         let moved = MOVED.iter().map(|moved| moved.new);
         let dropped = DROPPED.iter().map(|dropped| dropped.instead);
-        for new in moved.chain(dropped).flatten() {
+        let flags = MOVED_FLAGS.iter().map(|moved| &moved.new);
+        for new in moved.chain(dropped).flatten().chain(flags) {
             for program in [Program::Scm, Program::Airs] {
                 let spelled = program.spell(new);
                 let (name, rest) = spelled.split_once(' ').unwrap();

@@ -64,7 +64,7 @@ scm airs runtime customer-apps update <app> --environment <text> --updated-by <e
 ```
 
 - Run each change with `--dry-run` first and show the user, with its messages: a change to a profile may affect its DLP tenant. Ask the user for the email address of `--updated-by`.
-- Name a security profile by its name: its ID changes with every change. `delete` removes only its latest revision, and the one before takes its place. Read what the command says is there now.
+- Name a security profile by its name: its ID changes with every change. `delete` removes only its latest revision, and the one before takes its place: read what the command says is there now. `revisions` lists all, and `prune` deletes the old ones for good, of every profile unless one is named. After `not known`, look with `revisions`.
 - Nothing can delete a workspace. After `create`, bind it to its scope with its UUID, as above. `scm airs gateway workspaces get` shows its slug.
 - API keys: name the deployment profile with `--deployment-profile` (`deployment-profiles list` shows them), so that nobody sees its auth code. `regenerate` stops the old value at once, and `delete` also deletes the customer app: only after the user agreed. Never open the file with the key.
 - `topics` has `create`, `update`, `delete`, `export` and `import` too. A change makes a new revision, and profiles stay on the one they have. No command only puts a topic in a profile yet.
