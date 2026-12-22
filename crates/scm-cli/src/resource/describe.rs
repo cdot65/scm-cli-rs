@@ -288,6 +288,8 @@ pub(super) enum Kind {
 pub struct Field {
     pub(super) flag: &'static str,
     pub(super) pointer: String,
+    /// Where it is in an item that has nothing at `pointer`.
+    pub(super) or: Option<&'static str>,
     pub(super) kind: Kind,
     pub(super) help: &'static str,
     pub(super) required: bool,
@@ -303,6 +305,7 @@ impl Field {
         Self {
             flag,
             pointer: format!("/{}", flag.replace('-', "_")),
+            or: None,
             kind,
             help,
             required: false,
@@ -365,6 +368,15 @@ impl Field {
     #[must_use]
     pub fn at(mut self, pointer: &'static str) -> Self {
         self.pointer = pointer.into();
+        self
+    }
+
+    /// Where a [`read_only`](Self::read_only) field is in an item that has nothing at its own place, such as
+    /// the name of the one or the other object that it can be about. `pretty`, `table` and `--search` look at
+    /// both.
+    #[must_use]
+    pub fn or_at(mut self, pointer: &'static str) -> Self {
+        self.or = Some(pointer);
         self
     }
 

@@ -26,6 +26,8 @@ pub enum Format {
 pub struct Column {
     heading: Cow<'static, str>,
     pointer: Cow<'static, str>,
+    /// Where the field is in an item that has nothing at `pointer`.
+    or: Option<&'static str>,
 }
 
 impl Column {
@@ -35,26 +37,30 @@ impl Column {
         Self {
             heading: Cow::Borrowed(heading),
             pointer: Cow::Borrowed(pointer),
+            or: None,
         }
     }
 
     /// For a column that is put together while the program runs.
-    pub(crate) fn owned(heading: String, pointer: String) -> Self {
+    pub(crate) fn owned(heading: String, pointer: String, or: Option<&'static str>) -> Self {
         Self {
             heading: Cow::Owned(heading),
             pointer: Cow::Owned(pointer),
+            or,
         }
     }
 
-    pub(crate) fn pointer(&self) -> &str {
-        &self.pointer
+    /// The field in `item`, if it is there and not null.
+    pub(crate) fn value<'a>(&self, item: &'a Value) -> Option<&'a Value> {
+        let at = |pointer: &str| item.pointer(pointer).filter(|value| !value.is_null());
+        at(&self.pointer).or_else(|| at(self.or?))
     }
 
     /// The field as one line of text that is safe on a terminal, without the end of a very long text.
     /// Known secrets are hidden first, because cutting and escaping change how they look.
     fn text(&self, item: &Value) -> String {
-        match item.pointer(&self.pointer) {
-            None | Some(Value::Null) => "-".into(),
+        match self.value(item) {
+            None => "-".into(),
             Some(value) => match cut(redact::value(value)) {
                 Value::String(text) => terminal::escape(&text),
                 other => terminal::escape(&other.to_string()),

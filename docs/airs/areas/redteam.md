@@ -189,7 +189,7 @@ In an update: a value sets it, `null` keeps the stored value, and **a key that i
 | `report` with no job (alias `dashboard`; HTML of the environment) | Dropped, see R4 |
 | `categories` | `P categories list` |
 | `languages` | `P languages list`; `--management` → `--plane management` (R9) |
-| `targets list`, `get`, `create`, `update`, `delete` | `P targets` with the same verb; `--config` → `--file` of `create`, and of `import` for a change, because `update` takes no file |
+| `targets list`, `get`, `create`, `update`, `delete` | `P targets` with the same verb; `--config` → `--file` of `create`, and of `import` for a change, which targets have, so `update` takes no file (`.update_from_file`, #85, is for resources without `import`) |
 | `targets probe` | `P targets probe --file` |
 | `targets profile` | `P targets profile <target>` |
 | `targets update-profile` | `P targets update-profile <target> --file` |

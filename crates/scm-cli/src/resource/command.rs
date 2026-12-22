@@ -126,6 +126,19 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         }
         let changing = spec.fields.iter().filter(|field| !field.only_on_create);
         update = update.args(changing.flat_map(Field::flags));
+        if spec.update_from_file {
+            let own: Vec<_> = spec.fields.iter().flat_map(Field::flag_ids).collect();
+            update = update.mut_args(|flag| {
+                let id = flag.get_id().as_str();
+                let is_field = id == "name" || own.iter().any(|own| own == id);
+                if is_field {
+                    flag.conflicts_with("file")
+                } else {
+                    flag
+                }
+            });
+            update = update.arg(flags::file());
+        }
         commands.push(groups(spec, update, false));
     }
     if offers.replace {

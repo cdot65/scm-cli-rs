@@ -145,7 +145,7 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 14. **AgentGuard scans fail to decode.** The service sends `"fingerprint": null` (old CLI, seen live 2026-10-20), but the SDK requires text (`ag:455`), so one such scan fails the whole list.
 15. **AgentGuard rules have no total**: the number is the page's own count (`airs/agentguard/client.rs:126`). Use `More::Unknown`.
 16. **AgentGuard findings can be large.** The old CLI raised the response limit to 32 MiB for them; scm's default is 8 MiB (`config.rs:290`).
-17. A rule instance of a custom rule has `custom_rule` in place of `rule` (old CLI; `gen:4837`), so a name column must look at both.
+17. A rule instance of a custom rule has `custom_rule` in place of `rule` (old CLI; `gen:4837`), so a name column must look at both. **Done in #85:** `.or_at` of a field.
 18. **Repeat safety.** The SDK does not repeat a change. Repeating `artifact-scans create` with the same upload ID returns the existing scan (`spec`). Repeating `scans create` makes, and bills, a second one.
 19. Version histories (rules, groups, custom rules) use a cursor in which an **empty text is a valid token** (`docs/MODEL_SECURITY.md`, "Paging and saved positions").
 
@@ -204,9 +204,9 @@ Checked against `crates/scm-cli/src/resource/{mod,describe,command,check,run}.rs
 6. **Soft and unconfirmed deletes.** `delete` always reports "deleted" (`run.rs`). Needed: "requested" as an outcome, or a confirming read, and a mark for tombstones. **Done in #84:** `.deleted_softly`.
 7. **Secrets from a command without an item.** `shown_once` (`mod.rs:326`) covers create and actions on an item, and one pointer. `pypi-auth` and `upload-url` have no item, and the second has several secret values. The writer behind `--secret-output` must be callable from hand-written commands.
 8. **Lists of plain texts.** Label keys and values have no fields, so a description must wrap each as `{"key": …}` itself. Workable in the closure; no change needed.
-9. **`rule-instances` update body.** The SDK's type needs `security_group_uuid`, so the check that `update` takes an empty change (`check.rs`, `needs_whole_item`) will reject it. Use a small local type and add the group in the closure. No change needed.
+9. **`rule-instances` update body.** The SDK's type needs `security_group_uuid`, so the check that `update` takes an empty change (`check.rs`, `needs_whole_item`) would reject it. `.parent_id_at` tells the check about it and adds the group, so the SDK's type fits as it is (#85).
 10. **Per-request options and response limit.** A closure can pass `RequestOptions` itself for quirk 10. The larger limit for findings needs support in `connection.rs`.
-11. **A change from a file without `replace`.** `update` has flags only, and `rule-instances` have no `import`. So `field_values`, an object of lists, needs an `update` that takes `--file`, or a hand-written one.
+11. **A change from a file without `replace`.** `update` has flags only, and `rule-instances` have no `import`. So `field_values`, an object of lists, needs an `update` that takes `--file`, or a hand-written one. **Done in #85:** `.update_from_file`, the smaller of the two. Flags such as `--deny-org` would need no change, but cannot empty a list.
 
 ## 8. Product decisions needed
 
@@ -230,7 +230,7 @@ Each includes its registry entries, `old_wordings` rows, docs page, skill text a
 1. **Shared implementation: parents and lists.** Gaps 1, 2, 3 and 4. No product command.
 2. **Shared implementation: outcomes and secrets.** Gaps 5, 6 and 7.
 3. **Done in #84,** with gaps 3 and 6: **`model-security rules` and `groups`.** Feature flag, connection, soft delete. Needs 1 and 2.
-4. **`rule-instances`.** Needs 3.
+4. **Done in #85,** with gap 11: **`rule-instances`.** Needs 3.
 5. **`scans`, `scan-evaluations`, `scan-violations`, `scan-files`.** Capped totals, no invented zeros, URI redaction. Needs 1.
 6. **Scan labels.** Three actions and two lists. Needs 5.
 7. **`models`, `model-versions`, `model-version-files`.** Needs 1.
@@ -247,6 +247,7 @@ Before a release, check against a real tenant, with the user's agreement: what P
 ### UNKNOWN
 
 - Whether PUT on groups, rule instances and custom rules keeps omitted fields, and whether `field_values` merges.
+- Whether the service ever leaves out `field_values` of a rule instance. The spec does not require it, and `scm` then refuses a change (#85).
 - Whether `GET /v1/evaluations/{id}` and `/v1/violations/{id}` accept those of artifact scans.
 - The page maximum for `rules`, `rule-instances` and `supply-chain-rule-instances`. The spec states none; 100 is a choice.
 - When a deleted group gets `is_tombstone`, and how long its ID finds it.

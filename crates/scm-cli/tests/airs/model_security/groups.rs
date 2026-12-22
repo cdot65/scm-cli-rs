@@ -299,8 +299,10 @@ fn only_create_can_set_the_source_and_the_rules() {
     let create = help(&world, "groups create");
     assert!(create.contains("`rule_configurations`"), "{create}");
     assert!(create.contains("no `export` and no `import`"), "{create}");
+    assert!(create.contains("`rule-instances`"), "{create}");
     let update = help(&world, "groups update");
     assert!(update.contains("Only `create`"), "{update}");
+    assert!(update.contains("`rule-instances`"), "{update}");
     for verb in ["export", "import", "replace"] {
         let error = failure(&run(&world, &format!("groups {verb}")), 2);
         assert!(error.contains("unknown command"), "{error}");

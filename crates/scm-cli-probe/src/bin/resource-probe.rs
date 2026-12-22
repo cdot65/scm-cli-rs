@@ -247,6 +247,7 @@ fn apps() -> Resource<App> {
     })
     .create_note("A new app has no users yet.")
     .update_note("The users see a change on the next day.")
+    .update_from_file()
     .update(async |app, found, changes: Value| {
         let request = app
             .request(Method::PATCH)?
@@ -481,6 +482,10 @@ fn books() -> Resource<InWorkspace> {
     .parent_id_at("/shelf_id")
     .fields([
         Field::read_only("shelf-id"),
+        Field::read_only("by")
+            .at("/author/name")
+            .or_at("/editor/name")
+            .in_list(),
         Field::integer("pages", "How many pages it has"),
     ])
     .list(async |books, _| {

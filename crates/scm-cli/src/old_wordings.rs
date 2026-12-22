@@ -238,6 +238,17 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         flag: "--management",
         new: "airs redteam languages list --plane management",
     },
+    // The group, which was an argument, is now given with `--group`. The usage says so.
+    MovedFlag {
+        old: &["model-security", "rule-instances", "list"],
+        flag: "--security-rule-uuid",
+        new: "airs model-security rule-instances list --rule-id",
+    },
+    MovedFlag {
+        old: &["model-security", "rule-instances", "update"],
+        flag: "--config",
+        new: "airs model-security rule-instances update --file",
+    },
 ];
 
 const SCAN: &[&str] = &["runtime", "scan"];

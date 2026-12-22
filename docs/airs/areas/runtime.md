@@ -96,7 +96,7 @@ Notes per resource:
 - `performed_by` is optional and stays an ordinary field with its own flag, `--performed-by`. Whether it should become `--updated-by`, with the client ID as the default, is open.
 - Help must say that scm cannot list or delete a pattern afterwards.
 
-Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use `.update` with the whole item sent from `.prepare`, and offer no `replace` until a live check (D5 in the PRD) shows that omitted fields are cleared. Then switch to `.replace`. Until then a field without a flag, such as the policy, is changed with `import`, because `update` takes no `--file`.
+Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use `.update` with the whole item sent from `.prepare`, and offer no `replace` until a live check (D5 in the PRD) shows that omitted fields are cleared. Then switch to `.replace`. Until then a field without a flag, such as the policy, is changed with `import`. `update` takes `--file` only with `.update_from_file` (#85), which is for a resource without `import`.
 
 ## 3. Actions and hand-written commands
 

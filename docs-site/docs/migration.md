@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups` and `rules`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances` and `rules`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -55,6 +55,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs redteam languages` | `scm airs redteam languages list`, and `--plane management` for `--management` |
 | The rest of `airs redteam` | Still to come: an unknown command for now |
 | `airs model-security groups list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#ai-model-security) |
+| `airs model-security rule-instances list`, `get`, `update` | The same, with [`--group` and other flags](#ai-model-security) |
 | `airs model-security rules list`, `get` | The same, with [other flags](#ai-model-security) |
 | The rest of `airs model-security` | Still to come: an unknown command for now |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
@@ -185,6 +186,9 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `groups create --config <path>` | `groups create --file <path>` |
 | `groups` and `rules` with an ID | The same, also by name |
 | `groups delete` | The same. It says that the deletion was requested, because the group can still be read by its ID |
+| `rule-instances list <group>`, `get <group> <id>` | `rule-instances list --group <group>`, `get <id> --group <group>`. The group can also be given by its name |
+| `rule-instances list --security-rule-uuid <id>` | `rule-instances list --rule-id <id>` |
+| `rule-instances update <group> <id> --config <path>` | `rule-instances update <id> --group <group> --file <path>`. Lists that the file does not name stay as they are |
 | `rules list`, which showed the rules for models | `rules list` also shows those for skills. `--artifact-type MODEL` leaves them out |
 | `rules list --offset <n>` | None. `--all` or a higher `--limit` shows the rest |
 | `--search <text>`, which the service applied | `--search <text>`, which `scm` applies to the columns of the table |

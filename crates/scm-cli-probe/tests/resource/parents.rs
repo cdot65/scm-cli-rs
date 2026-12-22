@@ -511,3 +511,92 @@ fn what_has_only_a_list_can_be_listed() {
     assert_eq!(data(&world.run(&args(list, &[&uuid(1)]))), json!([line]));
     world.done();
 }
+
+/// Expects the lookup of the shelf 1 by its ID, after it was marked as deleted.
+fn expect_gone(world: &World) {
+    let mut gone = shelf(1, "maps");
+    gone["gone"] = true.into();
+    world.expect(Expect::get(format!("/shelves/{}", uuid(1))), 200, gone);
+    expect_shelves(world, &[]);
+}
+
+/// Its items may still be there.
+#[test]
+fn a_parent_that_is_marked_as_deleted_is_pointed_out() {
+    let atlas = json!({"id": "7", "title": "atlas"});
+    for (words, answer) in [
+        (LIST, json!([atlas])),
+        ("airs books get 7 --output json", atlas.clone()),
+    ] {
+        let world = World::new(1);
+        expect_gone(&world);
+        world.expect(Expect::get(books(1)), 200, json!([atlas]));
+        let run = world.run(&args(words, &["--shelf", &uuid(1)]));
+        assert_eq!(data(&run), answer, "{words}");
+        let status = run.stderr_text();
+        assert!(
+            status.contains("the shelf maps") && status.contains("is marked as deleted"),
+            "{words}: {status}"
+        );
+        world.done();
+    }
+}
+
+/// A change to what belongs to it may do nothing.
+#[test]
+fn nothing_is_changed_in_a_parent_that_is_marked_as_deleted() {
+    let id = uuid(1);
+    for words in [
+        "airs books create --name atlas",
+        "airs books update 7 --name atlas",
+        "airs books delete 7 --force",
+    ] {
+        for more in [&["--quiet"][..], &["--dry-run"]] {
+            let world = World::new(1);
+            expect_gone(&world);
+            let words = args(words, &[&["--shelf", id.as_str()], more].concat());
+            let error = failure(&world.run(&words), 1);
+            let expected = "`--shelf`: nothing changed: the shelf maps";
+            assert!(error.contains(expected), "{words:?}: {error}");
+            assert!(error.contains("is marked as deleted"), "{words:?}: {error}");
+            world.done();
+        }
+    }
+}
+
+/// A book has an author or an editor.
+#[test]
+fn a_column_shows_the_field_that_an_item_has() {
+    let world = World::new(3);
+    let all = json!([
+        {"id": "7", "title": "atlas", "author": {"name": "Imhof"}, "editor": null},
+        {"id": "8", "title": "charts", "editor": {"name": "Tharp"}},
+        {"id": "9", "title": "globes"},
+    ]);
+    let run = |words: &str| {
+        expect_shelves(&world, &three());
+        world.expect(Expect::get(books(1)), 200, all.clone());
+        world.run(&args(words, &["--shelf", "maps"]))
+    };
+    let table = run("airs books list --output table");
+    let table = table.stdout_text();
+    let rows: Vec<Vec<&str>> = table
+        .lines()
+        .map(|row| row.split_whitespace().collect())
+        .collect();
+    assert_eq!(rows[0], ["Name", "ID", "By"]);
+    assert_eq!(
+        rows[1..],
+        [
+            ["atlas", "7", "Imhof"],
+            ["charts", "8", "Tharp"],
+            ["globes", "9", "-"]
+        ]
+    );
+    assert_eq!(
+        data(&run("airs books list --search tharp --output json")),
+        json!([all[1]])
+    );
+    assert_eq!(data(&run(LIST)), all);
+    world.done();
+}

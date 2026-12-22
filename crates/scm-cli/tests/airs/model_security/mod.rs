@@ -1,6 +1,7 @@
 //! `scm airs model-security`: one module for each resource.
 
 mod groups;
+mod rule_instances;
 mod rules;
 
 use scm_cli_test_harness::{Expect, Run};
@@ -49,11 +50,7 @@ fn listed(name: &str, items: &[Value], total: impl Into<Value>) -> Value {
 #[test]
 fn what_is_still_to_come_is_an_unknown_command() {
     let world = world(0);
-    for words in [
-        "scans list",
-        "rule-instances list",
-        "supply-chain-groups list",
-    ] {
+    for words in ["scans list", "supply-chain-groups list"] {
         let error = failure(&run(&world, words), 2);
         assert!(error.contains("unknown command"), "{error}");
     }

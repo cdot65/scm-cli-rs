@@ -703,3 +703,94 @@ fn only_the_help_of_create_and_of_update_ends_with_its_note() {
     }
     world.done();
 }
+
+/// An app that the service shows with everything, and what it takes to find it by its ID.
+fn expect_app(world: &World) -> Value {
+    let there = json!({
+        "app_id": "x", "title": "web", "mode": "alert", "created_at": "2020", "meta": {"etag": "v1"},
+        "limits": {"calls": [1, 2], "users": [3]}, "url": "a",
+    });
+    let list = |page: &str| Expect::get("/apps").query("page", page).query("size", "2");
+    world.expect(list("1"), 200, json!({"data": [there]}));
+    world.expect(list("2"), 200, json!({"data": []}));
+    world.expect(Expect::get("/apps/x"), 200, there.clone());
+    there
+}
+
+/// What the file does not name stays, also inside an object.
+#[test]
+fn update_takes_the_changes_from_a_file() {
+    let world = World::new(2);
+    let words = "airs apps update web --file - --output json";
+    let file = "mode: block\nlimits: {calls: []}\ncreated_at: '1999'\n";
+    let mut result = expect_app(&world);
+    result["mode"] = "block".into();
+    result["limits"]["calls"] = json!([]);
+    let dry = world.run_with(&args(words, &["--dry-run"]), file);
+    assert_eq!(data(&dry), result);
+    expect_app(&world);
+    let sent = json!({
+        "mode": "block", "limits": {"calls": [], "users": [3]}, "meta": {"etag": "v1"},
+    });
+    world.expect(Expect::patch("/apps/x").json(sent), 200, json!({}));
+    assert_eq!(data(&world.run_with(&args(words, &[]), file)), result);
+    world.done();
+}
+
+/// The file may have been made from the item as `get` showed it, or from another one.
+#[test]
+fn a_file_with_changes_is_for_this_item_and_this_version() {
+    let words = args("airs apps update web --file -", &[]);
+    for (file, problem) in [
+        ("{app_id: y, mode: block}", "it is for another item"),
+        ("{meta: {etag: v0}, mode: block}", "another `meta.etag`"),
+    ] {
+        let world = World::new(1);
+        expect_app(&world);
+        let error = failure(&world.run_with(&words, file), 1);
+        assert!(error.contains(problem), "{error}");
+        world.done();
+    }
+    let world = World::new(1);
+    let whole = expect_app(&world).to_string();
+    let same = world.run_with(&words, &whole);
+    assert_eq!(same.code(), Some(0), "{}", same.stderr_text());
+    assert!(same.stderr_text().contains("nothing changed"));
+    world.done();
+}
+
+#[test]
+fn a_file_with_changes_is_checked_before_anything_is_sent() {
+    let world = World::new(0);
+    let words = args("airs apps update web --file -", &[]);
+    for (file, problem) in [
+        ("{}", "nothing in the file can be changed"),
+        (
+            "{app_id: x, created_at: 1}",
+            "nothing in the file can be changed",
+        ),
+        ("{mode: s3cret}", "`mode` must be one of alert, block"),
+        ("[{mode: block}]", "exactly one item"),
+        ("{api_key: '[redacted]'}", "`api_key`"),
+    ] {
+        let error = failure(&world.run_with(&words, file), 1);
+        assert!(error.contains(problem), "{error}");
+        assert!(!error.contains("s3cret"), "{error}");
+    }
+    for flag in ["--mode", "--name"] {
+        let error = failure(
+            &world.run_with(&args("airs apps update web --file -", &[flag, "block"]), ""),
+            2,
+        );
+        assert!(error.contains("cannot be used"), "{error}");
+    }
+    let error = failure(&world.run(&args("airs apps update web", &[])), 2);
+    assert!(error.contains("nothing to change"), "{error}");
+    // Where `replace` takes a file, `update` has flags only.
+    let error = failure(
+        &world.run(&args("airs shelves update maps --file x", &[])),
+        2,
+    );
+    assert!(error.contains("unexpected argument"), "{error}");
+    world.done();
+}

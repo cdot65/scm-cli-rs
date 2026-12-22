@@ -6,7 +6,7 @@ const PATH: &str = "/aims/mgmt/v1/security-rules";
 const LIST: &str = "rules list --output json";
 
 /// A rule with a field that neither `scm` nor the SDK knows.
-fn rule(number: usize, name: &str, artifact: &str) -> Value {
+pub(super) fn rule(number: usize, name: &str, artifact: &str) -> Value {
     json!({
         "uuid": uuid(number), "name": name, "description": "Looks below the waterline",
         "rule_type": "ARTIFACT", "compatible_sources": ["S3", "LOCAL"], "default_state": "BLOCKING",

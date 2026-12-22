@@ -78,10 +78,11 @@ A workspace has a UUID, a name that need not be unique, and a slug that the AI G
 
 **Items that belong to a parent item**
 
-Some items belong to one item of another resource, their parent, as a prompt belongs to a prompt set. Their commands require a flag that is named after the parent and takes its name or ID. If the parent has no usable name, the flag ends in `-id` and takes only an ID. No command that works yet has such a flag.
+Some items belong to one item of another resource, their parent, as a prompt belongs to a prompt set. Their commands require a flag that is named after the parent and takes its name or ID. If the parent has no usable name, the flag ends in `-id` and takes only an ID. The first is `--group` of `airs model-security rule-instances`.
 
 - The parent is found like any item, once for each command and before the first request that needs it, also for a dry run. It is looked for in the workspace, the region and the other scopes that the command was given, if the parent has them too.
 - An error about the parent starts with the flag and names its kind, and never repeats what was typed.
+- If the service has marked the parent as deleted, only `get` and the lists still work, and a status message says so. Any other command is refused, also as a dry run, because a change to what belongs to it may do nothing.
 - What a definition says about its parent is never sent. Where a request needs the ID of the parent, `scm` puts in the one that the flag names, before a dry run checks the definition.
 - Where the list of parents leaves some out, such as archived ones, a name does not find those, and the help of the flag says so.
 - Where the API needs the parent only for its list, only `list` has the flag, and the other commands take the ID of the item.
@@ -103,6 +104,7 @@ A list that belongs to one item can also be a verb of its own, such as the attac
 - A text that an item needs, and the name of a new one, must not be empty, have spaces around it or have control characters, whether it comes from a flag or a file. An `import` leaves such a text alone where the item has the same already. Any other text may be empty, unless the service or the SDK refuses that. A secret that a new item needs must not be empty.
 - What an API lets only `create` set, such as the name of a service account, has no flag in `update`. A file with another value for it is an error, and `replace` keeps it if the file leaves it out, also where `create` requires it. A change does not send it, unless it is a secret.
 - `update` reads the item, changes the fields given and keeps the rest, also fields and values that `scm` does not know. If the API takes only changes, only those are sent; if nobody says whether it keeps the rest, what the item has in the other fields goes along. If nothing would change, nothing is sent. It cannot remove a field; `replace` can.
+- `update` has flags, and takes `--file` instead only where a flag cannot say a field and neither `replace` nor `import` is there. The file has only what should change: what it leaves out stays, also inside an object, and a list takes the place of the whole list. A file for another item, or with another version, is an error. What only the service sets is ignored, so the file can be what `get` printed.
 - `replace` forgets what the file leaves out. A file for another item, or for another container, is an error.
 - Where items have a version, a change that somebody else made in the meantime is an error and nothing changes. That includes a file with an older version in it. Without a version, the last change wins.
 - Some APIs do not return a secret and lose it if it is left out. Then `update`, `replace` and `import` insist on it, for each header or server that has one. In a file, null says that there is none.
@@ -588,7 +590,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### Model Security
 
-`scm airs model-security` has only `rules` and `groups` so far. The API has two planes, both on the `apps` endpoint: `/aims/data` and `/aims/mgmt`. Rules and groups are on the second.
+`scm airs model-security` has only `rules`, `groups` and `rule-instances` so far. The API has two planes, both on the `apps` endpoint: `/aims/data` and `/aims/mgmt`. These three are on the second.
 
 - **Not proven.** Nobody has tried these commands with a real tenant. The SDK names the host of `apps`, and the vendor's documents that of `sase`. One line in `airs/model_security/mod.rs` names the endpoint for all of it.
 - **Two supply chains.** Model Security has security groups for a supply chain and the artifacts in it. They will be part of `model-security`. `scm airs supplychain` is another product, which scans the skills of agents. The help of `model-security` says so.
@@ -596,10 +598,13 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **The list of rules is read as a whole.** The vendor's documents do not say how many a page may have: `scm` asks for 100 and goes on after what came. A list without a total is read until a page is empty. The rules of section 3 for a list that does not add up apply to each kind. Because the two lists are joined, there is no `--offset`.
 - **What a rule leaves out:** the SDK shows `editable_fields`, `constant_values` and `default_values` as empty if the service did not send them, and `scm` cannot tell the two apart.
 - **`groups` are the security groups for models.** They have `list`, `get`, `create`, `update` and `delete`. `--source-type` and `--enabled-rule` are filters of the service, and both can be repeated. The second takes the ID of a rule and finds the groups in which it is not `DISABLED`.
-- **The rules of a group are set only by `create`,** in a file, as `rule_configurations`. The service never shows them with the group. So a file from an export would make a group with other rules, and there is no `export` and no `import`. The help of `create` says so. The source is also set only by `create`.
+- **A new group gets its rules from `create`,** in a file, as `rule_configurations`. The service never shows them with the group, and a change of the group does not take them: `rule-instances` does both. So a file from an export would make a group with other rules, and there is no `export` and no `import`. The help of `create` says so. The source is also set only by `create`.
 - **An `update` sends the name and the description,** the one that is not given as it is now. It is a PUT, and whether the service keeps what is left out is not known.
 - **What would be sent is checked first,** also with `--dry-run`: a field that the service does not take, a rule that is not named by its ID, an unknown state, and in `field_values` a name that the vendor's documents do not list or a value that is not a list of texts are errors. The SDK would pass them on, and a rule with a typing error in it could then let something through. A new group without a description gets an empty one, which is also what the service gives it.
 - **`delete` only requests the deletion,** as in section 3. The group leaves the list and can still be read by its ID. The vendor's documents do not say for how long, or when it gets its mark, `is_tombstone`. Until then, `get` cannot know that it is deleted.
+- **`rule-instances` are the settings of each rule in a group,** with `list`, `get` and `update`. Every call needs the group, so `--group` is required and takes its name or ID. The service makes and deletes them with the group. They have no name and are found by their ID. `--rule-id`, `--state` and `--custom` are filters of the service, with one value each. The largest page is not documented, so `scm` asks for 100 and goes on after what came.
+- **An instance of a custom rule** has `custom_rule` in the place of `rule`. The columns with the name and the ID of the rule show the one that is there. JSON has both as the service sent them.
+- **A change of an instance sends `state` and `field_values`, both whole,** because it is a PUT and nobody knows whether the service keeps what is left out or merges the values. `--state` changes the first, and `--file` either: a list in `field_values` that the file does not name stays, and `[]` empties one. What would be sent is checked like the rules of a new group. If the service did not say what one of the two is, or has a state or a value there that the vendor's documents do not list, the change is refused, because it could be lost. The last change wins.
 
 ### AI Gateway
 

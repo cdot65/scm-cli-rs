@@ -1,5 +1,5 @@
 //! `scm airs model-security groups`: the security groups for models. The service never shows the rule settings
-//! of a group with the group.
+//! of a group with the group, but as rule instances.
 
 use clap::{Arg, ArgAction};
 use scm_sdk::airs::model_security::models::{
@@ -8,6 +8,7 @@ use scm_sdk::airs::model_security::models::{
 use scm_sdk::airs::model_security::{ModelSecurityGroupListOptions, ModelSecurityGroupsClient};
 use serde_json::Value;
 
+use super::settings::{self, rule_id};
 use super::{HOST, PAGE, SOURCES, connect, known};
 use crate::airs::{goes_on, refuse_wrong};
 use crate::connection::without_response_defaults;
@@ -18,19 +19,6 @@ use crate::resource::{Field, IdForm, Identity, Names, Resource};
 const TAKEN: [&str; 4] = ["name", "description", "source_type", RULES];
 const CHANGED: [&str; 2] = ["name", "description"];
 const RULES: &str = "rule_configurations";
-
-const STATES: [&str; 3] = ["DISABLED", "ALLOWING", "BLOCKING"];
-
-/// The settings that a rule can have, each a list of texts. The descriptions in the vendor's documents leave the
-/// last one out, but their list of names has it.
-const FIELD_VALUES: [&str; 6] = [
-    "approved_formats",
-    "approved_locations",
-    "approved_licenses",
-    "deny_orgs",
-    "denied_org_models",
-    "approved_org_models",
-];
 
 /// What the SDK checks a new group and a change with before it sends one.
 const CREATE_SCHEMA: &str = "ModelSecurityGroupCreateRequestSchema";
@@ -66,11 +54,13 @@ pub(super) fn groups() -> Resource<ModelSecurityGroupsClient> {
         Field::read_only("tsg-id").only_in_json(),
     ])
     .create_note(
-        "The settings of its rules can be given only here, in a file, as `rule_configurations`: the ID of each \
-         rule with its `state` (`DISABLED`, `ALLOWING` or `BLOCKING`) and its `field_values`. The service does \
-         not show them with the group, so there is no `export` and no `import`.",
+        "A file can also have the settings of its rules, as `rule_configurations`: the ID of each rule with its \
+         `state` (`DISABLED`, `ALLOWING` or `BLOCKING`) and its `field_values`. The service does not show them \
+         with the group, so there is no `export` and no `import`. `rule-instances` shows and changes them.",
     )
-    .update_note("Only `create` can set the source type and the settings of the rules.")
+    .update_note(
+        "Only `create` can set the source type. The settings of the rules are changed with `rule-instances`.",
+    )
     .without_export()
     .filters([
         Arg::new("source-type")
@@ -116,11 +106,6 @@ pub(super) fn groups() -> Resource<ModelSecurityGroupsClient> {
     .deleted_softly("/is_tombstone")
 }
 
-fn rule_id(text: &str) -> Result<String, &'static str> {
-    let is_id = IdForm::Uuid.fits(text);
-    is_id.then(|| text.to_owned()).ok_or("not the ID of a rule")
-}
-
 /// Completes a change with what the group has, because nobody says whether the service keeps what is left out.
 /// Refuses what the SDK would send although the service does not know it.
 fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
@@ -128,12 +113,7 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
         Some(_) => (&CHANGED[..], UPDATE_SCHEMA),
         None => (&TAKEN[..], CREATE_SCHEMA),
     };
-    let mut fields = body.as_object().into_iter().flat_map(|body| body.keys());
-    if let Some(field) = fields.find(|field| !taken.contains(&field.as_str())) {
-        return Err(Error::Operational(format!(
-            "the service does not take the field `{field}` of a security group"
-        )));
-    }
+    settings::refuse_others(body, taken, "security group")?;
     if let Some(fields) = body.as_object_mut() {
         match current {
             Some(current) => {
@@ -153,30 +133,12 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
     if !rules.is_none_or(|rules| {
         rules
             .iter()
-            .all(|(id, rule)| IdForm::Uuid.fits(id) && is_known(rule))
+            .all(|(id, rule)| IdForm::Uuid.fits(id) && settings::is_known(rule))
     }) {
         return Err(Error::Operational(format!(
-            "`{RULES}` must have the ID of each rule, with nothing but its `state` ({}) and its \
-             `field_values`, which take only lists of texts, named {}",
-            STATES.join(", "),
-            FIELD_VALUES.map(|name| format!("`{name}`")).join(", ")
+            "`{RULES}` must have the ID of each rule, with nothing but its {}",
+            settings::known()
         )));
     }
     refuse_wrong(schema, "security group", body)
-}
-
-/// Whether the settings of a rule have nothing that the service would not know. The SDK sends it anyway.
-fn is_known(rule: &Value) -> bool {
-    let mut settings = rule.as_object().into_iter().flatten();
-    settings.all(|(key, value)| match key.as_str() {
-        "state" => value.is_null() || value.as_str().is_some_and(|state| STATES.contains(&state)),
-        "field_values" => value.as_object().is_some_and(|values| {
-            values.iter().all(|(name, value)| {
-                let texts = value.as_array();
-                FIELD_VALUES.contains(&name.as_str())
-                    && texts.is_some_and(|texts| texts.iter().all(Value::is_string))
-            })
-        }),
-        _ => false,
-    })
 }

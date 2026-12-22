@@ -205,7 +205,7 @@ Checked against `crates/scm-cli/src/resource/{describe,mod,api,run,import}.rs`.
 10. **A plan that needs a request.** `.plan` sees the item and the flags, not the client. `set-workspaces --remove-others --dry-run` cannot name the bindings it would drop.
 11. **A list without `get`, and required filters.** Both needed for audit logs, hence the hand-written command.
 12. **An item with a name and a slug.** `Identity` has one name. Integrations, providers and MCP integrations are usually called by slug. Same gap as for workspaces.
-13. **A change from a file.** `update` has flags only, and without `.replace` there is no `replace`. A field that only a file can set, such as `checks` or `config`, is then changed with `import`.
+13. **A change from a file.** `update` takes `--file` only with `.update_from_file` (#85), which is for resources with neither `replace` nor `import`. A field that only a file can set, such as `checks` or `config`, is changed with `import` where `.replace` is not offered.
 
 Not gaps: hiding an object, `list` leaving fields out, a singleton, delete warnings, page numbers from zero.
 

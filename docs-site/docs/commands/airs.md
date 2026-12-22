@@ -1650,8 +1650,9 @@ AI model security; its supply chain groups are no part of `supplychain`
 Usage: scm airs model-security [OPTIONS] <COMMAND>
 
 Commands:
-  groups  Security groups, each with the rules for models from one source
-  rules   Rules for models and for skills, which the vendor makes
+  groups          Security groups, each with the rules for models from one source
+  rule-instances  Rule instances, each with the settings of one rule in a security group
+  rules           Rules for models and for skills, which the vendor makes
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1742,7 +1743,7 @@ Options:
       --tenant <NAME>        Use this registered tenant for this command
   -h, --help                 Print help
 
-The settings of its rules can be given only here, in a file, as `rule_configurations`: the ID of each rule with its `state` (`DISABLED`, `ALLOWING` or `BLOCKING`) and its `field_values`. The service does not show them with the group, so there is no `export` and no `import`.
+A file can also have the settings of its rules, as `rule_configurations`: the ID of each rule with its `state` (`DISABLED`, `ALLOWING` or `BLOCKING`) and its `field_values`. The service does not show them with the group, so there is no `export` and no `import`. `rule-instances` shows and changes them.
 ```
 
 ## `scm airs model-security groups update`
@@ -1765,7 +1766,7 @@ Options:
       --tenant <NAME>       Use this registered tenant for this command
   -h, --help                Print help
 
-Only `create` can set the source type and the settings of the rules.
+Only `create` can set the source type. The settings of the rules are changed with `rule-instances`.
 ```
 
 ## `scm airs model-security groups delete`
@@ -1788,6 +1789,92 @@ Options:
   -h, --help             Print help
 
 The service only marks the security group as deleted, which may take a while. `get` with its ID still shows it.
+```
+
+## `scm airs model-security rule-instances`
+
+```text
+Rule instances, each with the settings of one rule in a security group
+
+Usage: scm airs model-security rule-instances [OPTIONS] <COMMAND>
+
+Commands:
+  list    List rule instances, each with the settings of one rule in a security group [alias: ls]
+  get     Show one rule instance
+  update  Change the given fields of one rule instance
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security rule-instances list`
+
+```text
+List rule instances, each with the settings of one rule in a security group
+
+Usage: scm airs model-security rule-instances list [OPTIONS] --group <NAME_OR_ID>
+
+Options:
+      --group <NAME_OR_ID>  Name or ID of the security group
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --rule-id <RULE_ID>   Show only what the group has for the vendor's rule with this ID
+      --quiet               Print only data and errors, not status messages
+      --state <STATE>       Show only rules in this state [possible values: DISABLED, ALLOWING, BLOCKING]
+      --custom <BOOLEAN>    Show only custom rules, or with `false` only those of the vendor [possible values: true, false]
+      --debug               Write a redacted debug trace to a private file and print its path
+      --search <TEXT>       Show only items that partly match this text
+      --tenant <NAME>       Use this registered tenant for this command
+      --limit <N>           Show at most this many items in total [default: 100]
+      --all                 Show every item, however many there are
+      --offset <N>          Skip this many items first
+  -h, --help                Print help
+```
+
+## `scm airs model-security rule-instances get`
+
+```text
+Show one rule instance
+
+Usage: scm airs model-security rule-instances get [OPTIONS] --group <NAME_OR_ID> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --group <NAME_OR_ID>  Name or ID of the security group
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+```
+
+## `scm airs model-security rule-instances update`
+
+```text
+Change the given fields of one rule instance
+
+Usage: scm airs model-security rule-instances update [OPTIONS] --group <NAME_OR_ID> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --group <NAME_OR_ID>  Name or ID of the security group
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet               Print only data and errors, not status messages
+      --state <VALUE>       What happens if a model fails the rule [possible values: DISABLED, ALLOWING, BLOCKING]
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+A file can have the `state` and the `field_values`, which are lists of texts with names such as `deny_orgs`. A list that the file does not name stays as it is, and `[]` empties one. `rules get` shows which lists a rule of the vendor takes.
 ```
 
 ## `scm airs model-security rules`

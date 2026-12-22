@@ -1,7 +1,9 @@
 //! `scm airs model-security`: AI model security (DESIGN section 6). Each resource has a file of its own.
 
 mod groups;
+mod rule_instances;
 mod rules;
+mod settings;
 
 use scm_sdk::airs::model_security::ModelSecurityClient;
 use scm_sdk::data::{FiniteNumber, Patch};
@@ -35,6 +37,7 @@ pub(super) fn area() -> Area {
         "AI model security; its supply chain groups are no part of `supplychain`",
     )
     .resource(groups::groups())
+    .resource(rule_instances::rule_instances())
     .resource(rules::rules())
 }
 

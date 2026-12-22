@@ -85,7 +85,8 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | A filter with several values | model security, red team | Done in #84: a flag of `.filters` with `ArgAction::Append` can be repeated, and `Query::filter_values` reads it |
 | A delete that is only requested | model security | Done in #84: `.deleted_softly` with the place of the mark |
 | `--secret-output` for a command without an item | model security | Call the writer of `.shown_once` from a hand-written command |
-| A change from a file where `replace` is not offered | gateway, runtime, red team, model security | `update` takes no `--file` today. `import` can stand in, except for model security rule instances, which have none |
+| A change from a file where `replace` is not offered | gateway, runtime, red team, model security | Done in #85: `.update_from_file` gives `update` the flag `--file`, with only the changes. Where there is an `import`, that can stand in |
+| A column for what is in one of two places | model security, for the instances of a rule in groups and in supply chain groups | Done in #85: `.or_at` of a `Field::read_only` |
 | Limits and time for each resource | supply chain, inference, waiting | Larger answers, longer waits |
 | Text output, and text that arrives in parts | inference | Must hide a secret that is split over two parts |
 

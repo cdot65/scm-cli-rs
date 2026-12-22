@@ -94,6 +94,10 @@ _Avoid_: Policy, check, security rule (which is one of a firewall or of Prisma A
 The settings of the model security rules for models from one source, such as a storage service.
 _Avoid_: Model group, rule set
 
+**Rule instance**:
+What one security group has for one model security rule or custom rule: whether the rule is switched on, whether it blocks, and its values. The service makes it with the group.
+_Avoid_: Rule configuration (which is what `create` takes for a new group), rule setting
+
 **AIRS shortcut**:
 The `airs` command, which is the `airs` product domain entered directly, without naming the domain. It also reaches a few other parts of `scm` that AIRS users rely on, which still belong to `scm`.
 _Avoid_: AIRS CLI, legacy command, compatibility name

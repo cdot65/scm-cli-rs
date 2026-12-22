@@ -151,6 +151,15 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             format!("the field `{pointer}` is there twice"),
         );
         pointers.push(pointer.clone());
+        if let Some(or) = field.or {
+            check(or.starts_with('/'), format!("`{or}` is not a JSON Pointer"));
+            check(
+                matches!(field.kind, Kind::ReadOnly),
+                format!(
+                    "`{pointer}` can be in two places, so it must be only a `Field::read_only`"
+                ),
+            );
+        }
         check(
             !pointer.contains('*'),
             format!("`{pointer}` cannot have a flag, because it is many fields"),
@@ -268,6 +277,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     check(
         spec.deleted_mark.is_none() || (offers.delete && offers.get),
         "an item that is `deleted_softly` needs a `delete` call, and a `get` call that shows its mark".into(),
+    );
+    check(
+        !spec.update_from_file || (offers.update && !offers.replace),
+        "only an `update` call without a `replace` call can take its changes from a file".into(),
     );
     for (name, _) in &spec.plans {
         let mut actions = spec.actions.iter();
@@ -416,7 +429,8 @@ fn unknown_fields(spec: &Spec, types: &[(Shape, Probe)]) -> Vec<String> {
     let fields = || spec.fields.iter().filter(|field| !is_read_only(field));
     let read_only = spec.fields.iter().filter(is_read_only);
     let others: Vec<&str> = read_only
-        .map(|field| field.pointer.as_str())
+        .flat_map(|field| [Some(field.pointer.as_str()), field.or])
+        .flatten()
         .chain(spec.secrets.iter().map(|(pointer, _)| *pointer))
         .chain(spec.shown_once("create"))
         .chain(spec.public.iter().copied())
@@ -695,6 +709,27 @@ mod tests {
         assert!(found(&marked("/revision").get(get)).contains("needs a `delete` call"));
         let without_get = marked("/revision").delete(async |_, _| Ok(()));
         assert!(found(&without_get).contains("a `get` call"));
+    }
+
+    #[test]
+    fn a_file_with_changes_is_for_an_api_that_takes_only_those() {
+        let update = || resource().update(async |_, _, body: Value| Ok(body));
+        assert_eq!(found(&update().update_from_file()), "");
+        let whole = update().replace(async |_, _, body: Value| Ok(body));
+        for wrong in [resource(), whole] {
+            assert!(found(&wrong.update_from_file()).contains("changes from a file"));
+        }
+    }
+
+    #[test]
+    fn the_other_place_of_a_field_is_no_typo_and_never_sent() {
+        let with = |field: Field| found(&typed(RIGHT).fields([field]));
+        let maker = || Field::read_only("maker").at("/revision");
+        assert_eq!(with(maker().or_at("/id")), "");
+        assert!(with(maker().or_at("/revison")).contains("the field `/revison`;"));
+        assert!(with(maker().or_at("id")).contains("`id` is not a JSON Pointer"));
+        let sent = Field::integer("size", "Size").or_at("/id");
+        assert!(with(sent).contains("must be only a `Field::read_only`"));
     }
 
     #[test]

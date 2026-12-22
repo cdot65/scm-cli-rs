@@ -73,8 +73,17 @@ impl Parent {
             let link = parents.own_link(connection).await?;
             parents.find_item(&link, typed).await
         };
+        let found = found.and_then(|found| {
+            if !call.only_reads {
+                // A change to what belongs to it may do nothing.
+                parents.refuse_deleted(&found.item)?;
+            } else if let Some(deleted) = parents.deleted(&found.item) {
+                parents.output.status(&deleted);
+            }
+            Ok(found.id)
+        });
         match found {
-            Ok(found) => Ok(found.id),
+            Ok(id) => Ok(id),
             // It is not about the item of the command.
             Err(Error::Operational(why)) => {
                 Err(Error::Operational(format!("`--{}`: {why}", self.flag)))

@@ -5,7 +5,7 @@ description: Status, commands and safety rules of scm, the Rust command line for
 
 # scm-cli
 
-**The CLI is under construction.** Today `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `customer-apps`, `applications`, `sessions`, `deployment-profiles`, `exception-patterns`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups` and `rules`, `scm tenant`, `scm doctor`, `scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2: a domain or a part of one says it is not available yet, the rest of `scm airs gateway`, `scm airs model-security`, `scm airs redteam` and `scm airs runtime` is an unknown command, and a prisma-airs-cli wording gets its new form, or the reason why there is none.
+**The CLI is under construction.** Today `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `customer-apps`, `applications`, `sessions`, `deployment-profiles`, `exception-patterns`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances` and `rules`, `scm tenant`, `scm doctor`, `scm workflows migrate-to-scm-cli`, `--version` (or `-V`) and `--help` work. Everything else exits 2: a domain or a part of one says it is not available yet, the rest of `scm airs gateway`, `scm airs model-security`, `scm airs redteam` and `scm airs runtime` is an unknown command, and a prisma-airs-cli wording gets its new form, or the reason why there is none.
 
 ## Registered tenants
 
@@ -47,7 +47,7 @@ and reads once, and changes nothing. Add `--tenant <name>` for a tenant that is 
 
 ## Identity and access, AIRS workspaces, runtime security, red team channels, model security
 
-`scm iam`, `scm airs workspaces`, `scm airs runtime`, `scm airs redteam channels` and `scm airs model-security groups` change Strata Cloud Manager itself, not what is saved on this machine.
+`scm iam`, `scm airs workspaces`, `scm airs runtime`, `scm airs redteam channels` and `scm airs model-security` change Strata Cloud Manager itself, not what is saved on this machine.
 
 ```sh
 scm iam access-policies list --principal <who> --output json
@@ -73,7 +73,7 @@ scm airs runtime customer-apps update <app> --environment <text> --updated-by <e
 - `scan-results lookup --scan-id <id>` and `scan-reports lookup --report-id <id>` show earlier scans; repeat the flag for more. If an ID has nothing, nothing is shown and the exit code is 1. Exit 0 does not mean allowed: read `verdict` of every result, and treat `unclear` as not allowed. A report has no verdict. Without an ID, `scan-results search --days <n> --app-name <name> --action block --output json` finds scans in sessions; `--action` also takes `allow` and `unclear`. A scan without a result is `unclear`. Read the messages: they say if `--limit` or `--action` left something out. It can take many requests.
 - `exception-patterns create --file <path>` is the only command for those: scm can neither show nor delete one afterwards. Profiles, topics, API keys, customer apps and patterns are in `workspace_default`.
 - `scm airs redteam channels` has `list`, `get`, `create`, `update`, `export`, `import` and `show-stats`, for the default workspace only. Nothing can delete a channel. `categories list` and `languages list` only show what red team scans can use; no command starts such a scan yet.
-- `scm airs model-security groups` has `list`, `get`, `create`, `update` and `delete`. Only `create --file` can set its rules, as `rule_configurations`, and no command shows them afterwards: tell the user to keep the file. `delete` only requests the deletion, so never say that the group is gone. `rules list` shows the rules and their IDs. No command scans a model yet.
+- `scm airs model-security groups` has `list`, `get`, `create`, `update` and `delete`. `create --file` can set its rules, as `rule_configurations`. `rule-instances list --group <group>` shows them, and `rule-instances update <id> --group <group>` changes one, with `--state`, or with `--file` for `field_values`: a list in the file replaces that list, and others stay. `delete` only requests the deletion, so never say that the group is gone. `rules list` shows the rules and their IDs. No command scans a model yet.
 - HTTP 403 or 404 from `redteam` or `model-security` may mean that `scm` asks the wrong host, not that a role is missing: tell the user both.
 
 ## What to do

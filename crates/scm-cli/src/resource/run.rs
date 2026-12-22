@@ -2,7 +2,7 @@
 
 use std::cell::{Cell, OnceCell};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgMatches};
 use scm_sdk::Session;
@@ -47,7 +47,10 @@ pub(super) fn run(
     let Some((verb, matches)) = matches.subcommand() else {
         return Ok(());
     };
-    let call = Call::new(program, spec, api, matches);
+    let mut call = Call::new(program, spec, api, matches);
+    let mut lists = spec.item_lists.iter();
+    let item_list = lists.find(|list| list.command.get_name() == verb);
+    call.only_reads = matches!(verb, "list" | "get") || item_list.is_some();
     match verb {
         "list" => call.list(),
         "get" => call.get(),
@@ -57,13 +60,10 @@ pub(super) fn run(
         "delete" => call.delete(),
         "export" => call.export(),
         "import" => import::run(&call),
-        action => {
-            let mut lists = spec.item_lists.iter();
-            match lists.find(|list| list.command.get_name() == action) {
-                Some(list) => call.list_of_item(list),
-                None => call.act(action),
-            }
-        }
+        action => match item_list {
+            Some(list) => call.list_of_item(list),
+            None => call.act(action),
+        },
     }
 }
 
@@ -123,6 +123,8 @@ pub(super) struct Call<'a> {
     parent: OnceCell<String>,
     /// What to know before a change was said.
     has_noted: Cell<bool>,
+    /// The command is known to change nothing.
+    pub(super) only_reads: bool,
 }
 
 impl<'a> Call<'a> {
@@ -138,6 +140,7 @@ impl<'a> Call<'a> {
             workspace: OnceCell::new(),
             parent: OnceCell::new(),
             has_noted: Cell::new(false),
+            only_reads: false,
         }
     }
 
@@ -157,6 +160,7 @@ impl<'a> Call<'a> {
             workspace: self.workspace.clone(),
             parent: OnceCell::new(),
             has_noted: Cell::new(false),
+            only_reads: self.only_reads,
         }
     }
 
@@ -173,7 +177,7 @@ impl<'a> Call<'a> {
                     self.learn(found);
                     let shown = output::hidden(&self.hide(found));
                     columns.iter().any(|column| {
-                        let value = shown.pointer(column.pointer());
+                        let value = column.value(&shown);
                         value.is_some_and(|value| has_text(value, text))
                     })
                 })
@@ -367,19 +371,19 @@ impl<'a> Call<'a> {
 
     fn update(&self) -> Result<(), Error> {
         let who = self.who("update")?;
-        let changes = self.typed_fields(false)?;
-        if changes.as_object().is_none_or(Map::is_empty) {
-            return Err(Error::Usage(
-                "nothing to change; give at least one field".into(),
-            ));
-        }
-        self.check(&changes, Needs::Nothing)?;
-        self.refuse_blank(&changes, &Value::Null)?;
+        let path = self.matches.try_get_one::<PathBuf>("file").ok().flatten();
+        let given = match path {
+            Some(path) => self.changes_in(path)?,
+            None => self.typed_changes()?,
+        };
+        let changes = self.new_body(&given);
         self.check_item()?;
         let (changed, shown) = self.online(async |link| {
             let found = self.find(link).await?;
             let found = self.whole(link, found).await?;
             let label = self.label(&found.item);
+            self.refuse_other(&found.item, &given)?;
+            self.refuse_fixed(&found.item, &given)?;
             let Some(mut change) = self.change(&found.item, &changes)? else {
                 return Ok((Outcome::Same(label), found.item));
             };
@@ -400,6 +404,33 @@ impl<'a> Call<'a> {
             Outcome::Done(label) => format!("updated {label}"),
         });
         self.show(&shown)
+    }
+
+    fn typed_changes(&self) -> Result<Value, Error> {
+        let changes = self.typed_fields(false)?;
+        if changes.as_object().is_none_or(Map::is_empty) {
+            return Err(Error::Usage(
+                "nothing to change; give at least one field".into(),
+            ));
+        }
+        self.check(&changes, Needs::Nothing)?;
+        self.refuse_blank(&changes, &Value::Null)?;
+        Ok(changes)
+    }
+
+    /// The changes in a file, which may also have what is never sent.
+    fn changes_in(&self, path: &Path) -> Result<Value, Error> {
+        let mut changes = file::read_one(path)?;
+        self.forget_old_id(&mut changes);
+        self.learn_given(&changes)?;
+        self.check_file(&changes, Needs::Nothing)?;
+        let body = self.new_body(&changes);
+        if body.as_object().is_none_or(Map::is_empty) {
+            return Err(Error::Operational(
+                "nothing in the file can be changed; it needs at least one field that can".into(),
+            ));
+        }
+        Ok(changes)
     }
 
     fn replace(&self) -> Result<(), Error> {
@@ -666,14 +697,14 @@ impl<'a> Call<'a> {
     }
 
     /// Says that the service has marked `item` as deleted, if it has.
-    fn deleted(&self, item: &Value) -> Option<String> {
+    pub(super) fn deleted(&self, item: &Value) -> Option<String> {
         let mark = item.pointer(self.spec.deleted_mark?);
         let is_deleted = mark == Some(&Value::Bool(true));
         is_deleted.then(|| format!("{} is marked as deleted", self.label(item)))
     }
 
     /// Nobody says what the service does with a change to such an item.
-    fn refuse_deleted(&self, item: &Value) -> Result<(), Error> {
+    pub(super) fn refuse_deleted(&self, item: &Value) -> Result<(), Error> {
         self.deleted(item).map_or(Ok(()), |deleted| {
             Err(Error::Operational(format!("nothing changed: {deleted}")))
         })
@@ -1027,6 +1058,10 @@ impl<'a> Call<'a> {
 
         let is_key = identity.name.is_none();
         let form = identity.form.unwrap_or(IdForm::Any);
+        if is_key && identity.slug.is_none() && !form.fits(typed) {
+            // The SDK would only say that the request is not valid.
+            return Err(self.missing(false));
+        }
         let only_id = !self.spec.containers.is_empty() && container.is_none();
         // An ID of any form would mean a request for every name, so the list answers for both.
         let direct = has_get && (is_key || only_id || (form != IdForm::Any && form.fits(typed)));
@@ -1208,6 +1243,43 @@ impl<'a> Call<'a> {
         }
     }
 
+    /// Fails if a file is for another item than `current`, for another version of it, or for another container.
+    fn refuse_other(&self, current: &Value, given: &Value) -> Result<(), Error> {
+        let own = self.own_containers(current);
+        let mut named = self.containers_of(given).into_iter();
+        if let Some(other) = named.find(|named| !own.contains(named)) {
+            return Err(Error::Operational(format!(
+                "the definition has another `{}` than the item: an item cannot move to another \
+                 container",
+                other.kind.key()
+            )));
+        }
+        let key = self.spec.identity.map(|identity| identity.key);
+        let same = [
+            key.map(|key| (key, "it is for another item")),
+            self.spec.version.map(|version| (version, CHANGED)),
+        ];
+        for (pointer, why) in same.into_iter().flatten() {
+            let now = current.pointer(pointer);
+            if item::is_set(given, pointer) && now.is_some() && given.pointer(pointer) != now {
+                return Err(Error::Operational(format!(
+                    "the definition has another `{}` than the item: {why}",
+                    spell(pointer)
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// The containers that the item names, or else the one that was typed.
+    fn own_containers(&self, current: &Value) -> Vec<Container> {
+        let mut own = self.containers_of(current);
+        if own.is_empty() {
+            own.extend(self.container());
+        }
+        own
+    }
+
     /// What replaces `current` by `definition`.
     fn replacement(&self, current: &Value, definition: &Value) -> Result<Change, Error> {
         self.refuse_deleted(current)?;
@@ -1218,40 +1290,16 @@ impl<'a> Call<'a> {
                 item::set(&mut result, pointer, now.clone());
             }
         }
-        let mut same = vec![];
-        if let Some(identity) = self.spec.identity {
-            same.push((identity.key, "it is for another item"));
-        }
-        if let Some(version) = self.spec.version {
-            same.push((version, CHANGED));
-        }
-        let mut own = self.containers_of(current);
-        if own.is_empty() {
-            own.extend(self.container());
-        }
-        let mut named = self.containers_of(definition).into_iter();
-        if let Some(other) = named.find(|named| !own.contains(named)) {
-            return Err(Error::Operational(format!(
-                "the definition has another `{}` than the item: an item cannot move to another \
-                 container",
-                other.kind.key()
-            )));
-        }
-        for container in own {
+        self.refuse_other(current, definition)?;
+        for container in self.own_containers(current) {
             item::set(&mut result, container.kind.pointer(), container.name.into());
         }
-        for (pointer, why) in same {
-            match (item::is_set(definition, pointer), current.pointer(pointer)) {
-                (true, Some(now)) if definition.pointer(pointer) != Some(now) => {
-                    return Err(Error::Operational(format!(
-                        "the definition has another `{}` than the item: {why}",
-                        spell(pointer)
-                    )));
-                }
-                (false, Some(now)) if !now.is_null() => {
-                    item::set(&mut result, pointer, now.clone())
-                }
-                _ => {}
+        let key = self.spec.identity.map(|identity| identity.key);
+        for pointer in key.into_iter().chain(self.spec.version) {
+            if let Some(now) = current.pointer(pointer).filter(|now| !now.is_null())
+                && !item::is_set(definition, pointer)
+            {
+                item::set(&mut result, pointer, now.clone());
             }
         }
         let mut body = result.clone();
@@ -1454,6 +1502,9 @@ impl<'a> Call<'a> {
         for field in &self.spec.fields {
             if matches!(field.kind, Kind::ReadOnly) {
                 item::remove(body, &field.pointer);
+                if let Some(pointer) = field.or {
+                    item::remove(body, pointer);
+                }
             }
         }
     }
@@ -1862,15 +1913,17 @@ impl<'a> Call<'a> {
         for kind in self.spec.containers {
             let mut heading = kind.key().to_owned();
             heading[..1].make_ascii_uppercase();
-            columns.push(Column::owned(heading, kind.pointer().into()));
+            columns.push(Column::owned(heading, kind.pointer().into(), None));
         }
         let fields = self
             .spec
             .fields
             .iter()
             .filter(|field| (whole || field.in_list) && !field.only_in_json);
-        columns
-            .extend(fields.map(|field| Column::owned(field.heading_text(), field.pointer.clone())));
+        columns.extend(
+            fields
+                .map(|field| Column::owned(field.heading_text(), field.pointer.clone(), field.or)),
+        );
         columns
     }
 

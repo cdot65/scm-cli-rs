@@ -7,7 +7,7 @@ description: The one grammar of every scm command.
 
 :::note[Mostly planned]
 
-Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports` of `scm airs runtime`](runtime.md), [`channels`, `categories` and `languages` of `scm airs redteam`](redteam.md), [`groups` and `rules` of `scm airs model-security`](model-security.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
+Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports` of `scm airs runtime`](runtime.md), [`channels`, `categories` and `languages` of `scm airs redteam`](redteam.md), [`groups`, `rule-instances` and `rules` of `scm airs model-security`](model-security.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
 
 :::
 
@@ -57,13 +57,13 @@ No command that works yet has `--workspace`. It will take the name of a workspac
 
 ## Parent items
 
-Some items belong to an item of another resource, as a prompt belongs to a prompt set. No command that works yet needs such a parent. The commands that do will require a flag that is named after it, such as `--prompt-set`, and take its name or its ID. If the flag ends in `-id`, it takes only an ID. These items have no `export` and no `import`.
+Some items belong to an item of another resource, as a prompt belongs to a prompt set. Their commands require a flag that is named after it and takes its name or its ID, such as `--group` of [`rule-instances`](model-security.md#change-the-rules-of-a-group). If the service has marked that item as deleted, you can still look at what belongs to it, and a message says so, but nothing can be changed. If the flag ends in `-id`, it takes only an ID. These items have no `export` and no `import`.
 
 ## Files
 
 `create`, `replace` and `import` read a definition in YAML or JSON. `export` writes YAML, or JSON with `--output json`.
 
-- `update` keeps every field you do not give. `replace` removes what the file leaves out.
+- `update` keeps every field you do not give. For a few items it also takes `--file`, with only what should change: a list in the file replaces the whole list, and what the file leaves out stays. `replace` removes what the file leaves out.
 - `export` creates a file that only you can read. It asks before it replaces an existing one.
 - A secret is exported as `[redacted]`. Put in the secret or remove the field before you use the file, or the command refuses it. It also refuses a mask, such as `****`, in place of a secret.
 - If the service would lose a secret that a file leaves out, the command refuses the file. Null says that there is no secret.

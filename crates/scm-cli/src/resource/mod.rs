@@ -111,6 +111,8 @@ struct Spec {
     create_note: Option<&'static str>,
     /// What the help of `update` says at its end.
     update_note: Option<&'static str>,
+    /// `update` can take its changes from a file.
+    update_from_file: bool,
     /// What the help of `delete` says at its end.
     delete_help: Option<&'static str>,
     /// What the user should know before a change.
@@ -508,7 +510,8 @@ impl<C: 'static> Resource<C> {
     ///
     /// `scm` finds the parent as it finds any item, once and before the first request that needs it, with
     /// the workspace and the other scope flags that both have. `select` gets its ID, or its name if it has
-    /// no ID, and makes the client act on what belongs to it.
+    /// no ID, and makes the client act on what belongs to it. If the parent is
+    /// [marked as deleted](Self::deleted_softly), `get` and the lists say so, and every other command is refused.
     ///
     /// These items have no `export` and no `import`, because a file does not say which parent it is for. If
     /// the body of a request needs the ID of the parent, say where with [`parent_id_at`](Self::parent_id_at).
@@ -639,6 +642,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 version: None,
                 create_note: None,
                 update_note: None,
+                update_from_file: false,
                 delete_help: None,
                 change_note: None,
                 finds_only: None,
@@ -835,6 +839,15 @@ impl<C: 'static, K: Key> Resource<C, K> {
     ) -> Self {
         self.calls.learn::<B>(Shape::Update);
         self.calls.update = Some(api::write_call(call));
+        self
+    }
+
+    /// `update` also takes `--file`, with only the fields to change. For a field that a flag cannot say, where
+    /// there is neither `replace` nor `import`. What the file leaves out stays, also inside an object, and a
+    /// list takes the place of the whole list. [`update_note`](Self::update_note) should say what to put in it.
+    #[must_use]
+    pub fn update_from_file(mut self) -> Self {
+        self.spec.update_from_file = true;
         self
     }
 
