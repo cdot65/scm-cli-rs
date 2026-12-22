@@ -184,6 +184,7 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     for pointer in every_pointer
         .chain(more)
         .chain(spec.addresses.iter().copied())
+        .chain(spec.addresses_or_names.iter().copied())
     {
         check(
             pointer.starts_with('/'),
@@ -317,7 +318,14 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         .chain(spec.secrets.iter().map(|(pointer, _)| *pointer))
         .chain(spec.shown_once.iter().map(|(_, pointer)| *pointer))
         .collect();
-    for pointer in &spec.addresses {
+    for pointer in &spec.addresses_or_names {
+        let mut fields = spec.fields.iter().filter(|field| field.pointer == *pointer);
+        check(
+            fields.all(|field| matches!(field.kind, Kind::ReadOnly | Kind::InFile)),
+            format!("`{pointer}` may be an address, so no flag can set it without `address_at`"),
+        );
+    }
+    for pointer in spec.addresses.iter().chain(&spec.addresses_or_names) {
         check(
             !secrets.contains(pointer),
             format!("`{pointer}` is a secret as a whole, so it needs no `address_at`"),
@@ -970,6 +978,9 @@ mod tests {
         assert!(found(&both.address_at("/map")).contains("`/map` is a secret as a whole"));
         let number = resource().fields([Field::integer("map", "Map")]);
         assert!(found(&number.address_at("/map")).contains("`/map` is an address, so"));
+        let either = |field| found(&resource().fields([field]).address_or_name_at("/map"));
+        assert_eq!(either(Field::read_only("map")), "");
+        assert!(either(map()).contains("`/map` may be an address, so no flag can set it"));
     }
 
     #[test]

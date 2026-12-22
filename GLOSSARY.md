@@ -102,6 +102,10 @@ _Avoid_: Rule configuration (which is what `create` takes for a new group), rule
 A check of one model by AI Model Security, with the rules of a security group. Its outcome is `ALLOWED`, `BLOCKED` or `ERROR`, and `PENDING` until it has one.
 _Avoid_: Verdict (which is what the scanner decides), job
 
+**Scanned model**:
+A model that AI Model Security knows because it was scanned. Each of its model versions has an outcome of its own, which is only the latest one: another model scan can have ended in another way.
+_Avoid_: Registered model, catalog
+
 **Artifact**:
 A skill of an agent that AI Model Security has scanned. The service has room for other types, but knows none. It has a fingerprint for each version.
 _Avoid_: Package, model (which has scans of its own)

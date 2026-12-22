@@ -115,6 +115,7 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 | `pypi-auth` | `/url` (`gen:6016`). User name and access token are inside the URL | out | Time-limited (`/expires_at`); a new call gives a new one | Not a stored field |
 | `artifact-scans upload-url` | `/upload_url` and `/upload_headers/*` (`dp:1313`) | out | Expires at `/upload_expires_at` | Not a stored field |
 | `scans` | `/model_uri` can carry a user name, password or signed query (old CLI) | in and out | no | Scans cannot be changed |
+| `models`, `model-versions` | `/name`, `/latest_version_revision`, `/revision`: inferred, because a scan need not name its model or version, and the service may take them from the URI. **Done in #88:** `.address_or_name_at`, because `cutter@2` is a name | out | no | Cannot be changed |
 | `artifact-scans` | `/upload/uri` in (`dp:498`), `/uri` out (`dp:660`): same risk, inferred | in and out | no | Cannot be changed |
 
 - No resource here has a secret field that an update could lose.
@@ -233,7 +234,7 @@ Each includes its registry entries, `old_wordings` rows, docs page, skill text a
 4. **Done in #85,** with gap 11: **`rule-instances`.** Needs 3.
 5. **Done in #86: `scans`, `scan-evaluations`, `scan-violations`, `scan-files`.** Capped totals, no invented zeros, URI redaction. Needs 1.
 6. **Scan labels.** Three actions and two lists. Needs 5.
-7. **`models`, `model-versions`, `model-version-files`.** Needs 1.
+7. **Done in #88: `models`, `model-versions`, `model-version-files`.** Needs 1.
 8. **`supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`.** Needs 1 and 2.
 9. **Done in #90: `artifacts` and `artifact-overrides`.** Needs 1.
 10. **`artifact-scans`** with evaluations, violations, `lookup` and `upload-url`. Needs 1 and 2.
@@ -259,3 +260,6 @@ Before a release, check against a real tenant, with the user's agreement: what P
 - What `total_items` is when `count_capped` is true. The SDK's documents say that it is incomplete, the vendor's nothing.
 - Whether the service takes a filter for the `result` of a scanned file, and which language `labels_query` has.
 - Whether a violation or an evaluation can repeat the URI of the model.
+- Whether the name of a model is unique, and whether it or a revision can be a URI.
+- Which time of a model `start_time` and `end_time` are about, and which formats there are.
+- Whether the files of a model version are those of every directory or only of the top one. The call has no path and no `recursive`.

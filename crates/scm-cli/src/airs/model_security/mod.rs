@@ -3,6 +3,9 @@
 mod artifact_overrides;
 mod artifacts;
 mod groups;
+mod model_version_files;
+mod model_versions;
+mod models;
 mod rule_instances;
 mod rules;
 mod scan_evaluations;
@@ -51,6 +54,9 @@ pub(super) fn area() -> Area {
     .resource(scan_evaluations::scan_evaluations())
     .resource(scan_violations::scan_violations())
     .resource(scan_files::scan_files())
+    .resource(models::models())
+    .resource(model_versions::model_versions())
+    .resource(model_version_files::model_version_files())
 }
 
 /// The clients of both planes, for a client of [`HOST`].

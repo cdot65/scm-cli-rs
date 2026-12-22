@@ -146,6 +146,18 @@ const MOVED: &[Moved] = &[
         new: &["airs model-security scan-files list"],
     },
     Moved {
+        old: &["model-security", "models", "versions"],
+        new: &["airs model-security model-versions list"],
+    },
+    Moved {
+        old: &["model-security", "models", "version"],
+        new: &["airs model-security model-versions get"],
+    },
+    Moved {
+        old: &["model-security", "models", "files"],
+        new: &["airs model-security model-version-files list"],
+    },
+    Moved {
         old: &["scopes"],
         new: &["iam scopes"],
     },

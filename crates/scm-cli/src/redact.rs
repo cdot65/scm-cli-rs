@@ -108,6 +108,21 @@ pub(crate) fn address(address: &str) -> String {
     replace(address, found)
 }
 
+/// Whether `text`, which is an address or a name, is a name. One such as `cutter@2` has a revision and no user
+/// name in it. It is no name if it has a `//`, a `?` or a `#`, a `:` before the last `@`, or a host and a path
+/// after it. Encoding does not hide them.
+pub(crate) fn is_name(text: &str) -> bool {
+    let is_name = |view: &View| {
+        let text = String::from_utf8_lossy(&view.bytes);
+        let has_colon_or_host = text.rsplit_once('@').is_some_and(|(before, after)| {
+            let host = after.split_once('/').map(|(host, _)| host);
+            before.contains(':') || host.is_some_and(|host| host.contains('.'))
+        });
+        !text.contains("//") && !text.contains(['?', '#']) && !has_colon_or_host
+    };
+    address_views(text).is_some_and(|views| views.iter().all(is_name))
+}
+
 /// Whether `address` has the mark that [`address`] leaves, or `is_mask` says that a part that may be a secret
 /// is one of a service. Encoding does not hide either.
 pub(crate) fn is_hidden_address(address: &str, is_mask: impl Fn(&str) -> bool) -> bool {
@@ -1236,6 +1251,39 @@ mod tests {
             ),
         ] {
             assert_eq!(super::address(address), shown, "{address}");
+        }
+    }
+
+    #[test]
+    fn a_name_is_told_from_an_address() {
+        for name in [
+            "",
+            "cutter",
+            "cutter@2",
+            "harbour/cutter@1.2",
+            "harbour/cutter@refs/pr/7",
+            "cutter:7b",
+            "cutter 100%",
+            "cutter%402",
+        ] {
+            assert!(is_name(name), "{name}");
+        }
+        for address in [
+            "https://a.example/b",
+            "https://u@a.example/b",
+            "hf://harbour/cutter@main",
+            "//u@a.example",
+            "u:p@a.example",
+            "u:p@a",
+            "u@a.example/b",
+            "u@a.example:8080/b",
+            "a.example/b?sig=x",
+            "b#x",
+            "https%3A%2F%2Fu%40a.example",
+            "u%253Ap%2540a",
+            &escaped("u@a", ADDRESS_LAYERS + 1),
+        ] {
+            assert!(!is_name(address), "{address}");
         }
     }
 

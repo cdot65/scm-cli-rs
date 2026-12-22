@@ -12,7 +12,7 @@ use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::resource::{Field, IdForm, Identity, More, Names, Resource};
 
-const OUTCOMES: [&str; 4] = ["PENDING", "ALLOWED", "BLOCKED", "ERROR"];
+pub(super) const OUTCOMES: [&str; 4] = ["PENDING", "ALLOWED", "BLOCKED", "ERROR"];
 
 /// What the service takes of a new scan. The SDK would send anything else too.
 const TAKEN: [&str; 10] = [

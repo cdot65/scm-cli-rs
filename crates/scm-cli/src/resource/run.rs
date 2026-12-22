@@ -1657,9 +1657,15 @@ impl<'a> Call<'a> {
 
     /// The pointer of every address in `item` that can have a secret in it.
     fn addresses(&self, item: &Value) -> Vec<String> {
-        let patterns = self.spec.addresses.iter();
-        patterns
-            .flat_map(|pattern| item::find(item, pattern))
+        let find = |pattern: &&str| item::find(item, pattern);
+        let is_name = |pointer: &String| {
+            let text = item.pointer(pointer).and_then(Value::as_str);
+            text.is_some_and(redact::is_name)
+        };
+        let either = self.spec.addresses_or_names.iter().flat_map(find);
+        let addresses = self.spec.addresses.iter().flat_map(find);
+        addresses
+            .chain(either.filter(|pointer| !is_name(pointer)))
             .collect()
     }
 

@@ -91,6 +91,8 @@ struct Spec {
     secrets: Vec<(&'static str, WhenUnchanged)>,
     /// Addresses that can have a secret in them. The pointer may have `*` in it.
     addresses: Vec<&'static str>,
+    /// The same for texts that can also be a name.
+    addresses_or_names: Vec<&'static str>,
     /// What looks like a secret by its name and is none. The pointer may have `*` in it.
     public: Vec<&'static str>,
     /// The commands whose answer has a secret that is not shown again, and where it is there.
@@ -654,6 +656,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 fields: Vec::new(),
                 secrets: Vec::new(),
                 addresses: Vec::new(),
+                addresses_or_names: Vec::new(),
                 public: Vec::new(),
                 shown_once: Vec::new(),
                 if_lost: Vec::new(),
@@ -717,6 +720,14 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn address_at(mut self, pointer: &'static str) -> Self {
         self.spec.addresses.push(pointer);
+        self
+    }
+
+    /// The same as [`address_at`](Self::address_at) for a text that can also be a name such as `cutter@2`, which
+    /// has nothing to hide. Use it only where the service can put either, and for a text that no flag sets.
+    #[must_use]
+    pub fn address_or_name_at(mut self, pointer: &'static str) -> Self {
+        self.spec.addresses_or_names.push(pointer);
         self
     }
 

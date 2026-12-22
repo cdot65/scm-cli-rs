@@ -111,11 +111,11 @@ pub fn end() -> Arg {
 
 /// Takes only a time with a date and an offset from UTC. Any other would mean something else on another
 /// machine.
-fn time(name: &'static str) -> Arg {
+pub(crate) fn time(name: &'static str) -> Arg {
     value(name, "TIME").value_parser(|text: &str| OffsetDateTime::parse(text, &Rfc3339))
 }
 
-/// A time of [`start`] or [`end`] as a request has it.
+/// What such a flag gives, such as [`start`], as a request has it.
 pub(crate) fn in_utc(time: OffsetDateTime) -> Option<String> {
     time.checked_to_offset(UtcOffset::UTC)?
         .format(&Rfc3339)

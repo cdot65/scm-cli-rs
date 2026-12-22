@@ -1012,7 +1012,9 @@ fn tours() -> Resource<Client> {
             .required()
             .in_list(),
         Field::text("note", "A note").in_list(),
+        Field::read_only("source"),
     ])
+    .address_or_name_at("/source")
     .address_at("/map")
     .address_at("/stops/*/map")
     .start_and_end()

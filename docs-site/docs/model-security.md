@@ -1,13 +1,13 @@
 ---
 title: AI model security
-description: How to scan models with Prisma AIRS AI model security, manage its security groups and their rules, list the rules for models and skills, and let a skill pass that was found bad.
+description: How to scan models with Prisma AIRS AI model security, see which models were scanned, manage its security groups and their rules, list the rules for models and skills, and let a skill pass that was found bad.
 ---
 
 # AI model security
 
 `scm airs model-security` is for the part of Prisma AIRS that checks AI models and skills of agents before you use them. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security groups, their rule instances, rules, scans, artifacts and artifact overrides work yet. Labels, models and the rest are planned: until then, any other command of `scm airs model-security` is unknown.
+Only security groups, their rule instances, rules, scans, models, artifacts and artifact overrides work yet. Labels and the rest are planned: until then, any other command of `scm airs model-security` is unknown.
 
 :::note[Not tried with a real tenant yet]
 
@@ -172,7 +172,7 @@ scm airs model-security scans list --group-id <group-id> --all
 ```
 
 - The other filters are `--end`, `--supply-chain-group-id`, `--model-id`, `--model-version-id` and `--labels-query`. Those that end in `-id` take no names.
-- `--model-id` leaves out the scans that failed before the service knew which model it was.
+- `--model-id` leaves out the scans that failed before the service knew which model it was. [`models` and `model-versions`](#see-which-models-were-scanned) show the IDs.
 - If there are very many scans, the service stops counting. `--all` still reads every one of them.
 
 ### See what a scan found
@@ -186,6 +186,47 @@ scm airs model-security scan-files list --scan-id <scan-id> --recursive
 - `scan-evaluations` are the results of the rules, and `scan-violations` what was found in which file. `get <id>` shows one with its details, such as what to do about it.
 - `scan-files list` shows only what is directly in the top directory of the model, or in the one that `--path` names. `--recursive` also shows what is below.
 - If the scan has not finished or has failed, a message says that the list may not have everything. An empty list then does not mean that the model is fine.
+
+## See which models were scanned
+
+```sh
+scm airs model-security models list
+scm airs model-security models list --outcome BLOCKED --format onnx
+scm airs model-security models list --scanned-before 2026-01-01T00:00:00Z
+scm airs model-security models get <name-or-id>
+```
+
+The service adds a model when it is scanned. You can only look at models: no command changes or deletes one.
+
+:::warning[The outcome is only the latest one]
+
+`Latest outcome` is the outcome of the latest version of the model, and only the latest one. An earlier scan, one of an older version, or one with the rules of another security group can have ended in another way. To see them all, list the scans:
+
+```sh
+scm airs model-security scans list --model-id <model-id> --all
+scm airs model-security scans list --model-version-id <version-id> --all
+```
+
+`--model-id` leaves out [scans that failed early](#find-scans).
+
+:::
+
+- Several models can have the same name. `get` then fails and lists them with their IDs. Use the ID.
+- `--outcome`, `--format`, `--source-type` and `--scanned-before` look at the latest version. The first three can be repeated.
+- `--start` and `--end` are passed to the service, which does not document whether they are about when a model was added or when it changed.
+- If a name or a revision is a URI, its user name, password and query are hidden, as in [the URI of a scan](#a-model-uri-with-a-password). `--search` does not find what is hidden. A name such as `buoy@2` is no URI and is shown whole.
+
+### Versions and their files
+
+```sh
+scm airs model-security model-versions list --model <name-or-id>
+scm airs model-security model-versions get <version-id>
+scm airs model-security model-version-files list --model-version-id <version-id>
+```
+
+- A version shows its revision, its latest outcome and how many rules failed. As with scans, a number that is `-`, or missing in JSON, was not sent by the service.
+- The result of a file is that of its latest scan, whose ID is in the same row. `scan-violations list --scan-id <scan-id>` shows what that scan found.
+- If the latest scan of the version has not finished or has failed, a message says that the list of files may not have everything. An empty list then does not mean that the version is fine.
 
 ## Artifacts
 

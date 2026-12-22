@@ -83,6 +83,26 @@ fn nobody_finds_an_address_by_its_secret() {
 }
 
 #[test]
+fn a_text_that_can_be_a_name_is_hidden_only_if_it_is_an_address() {
+    for (source, shown, note) in [
+        ("buoy@2", "buoy@2", "from the buoy"),
+        (
+            "https://buoy@maps.example/a",
+            "https://[redacted]@maps.example/a",
+            "from the [redacted]",
+        ),
+    ] {
+        let world = World::new(1);
+        let tour = json!({"id": "t1", "source": source, "note": "from the buoy"});
+        world.expect(Expect::get("/tours/t1"), 200, tour);
+        let run = world.run(&args("airs tours get t1 --output json", &[]));
+        assert_eq!(data(&run)["source"], shown);
+        assert_eq!(data(&run)["note"], note);
+        world.done();
+    }
+}
+
+#[test]
 fn a_file_can_have_a_secret_in_an_address_and_only_the_service_gets_it() {
     let world = World::new(1);
     let body = json!({"map": MAP, "note": "for merle77"});

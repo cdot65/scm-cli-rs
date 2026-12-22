@@ -3,6 +3,8 @@
 mod artifact_overrides;
 mod artifacts;
 mod groups;
+mod model_versions;
+mod models;
 mod rule_instances;
 mod rules;
 mod scan_parts;
@@ -59,7 +61,7 @@ fn listed(name: &str, items: &[Value], total: impl Into<Value>) -> Value {
 #[test]
 fn what_is_still_to_come_is_an_unknown_command() {
     let world = world(0);
-    for words in ["models list", "supply-chain-groups list"] {
+    for words in ["artifact-scans list", "supply-chain-groups list"] {
         let error = failure(&run(&world, words), 2);
         assert!(error.contains("unknown command"), "{error}");
     }

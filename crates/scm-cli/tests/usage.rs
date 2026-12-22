@@ -416,6 +416,18 @@ fn an_old_wording_names_its_new_form() {
             &["model-security", "scans", "files", "x"],
             &["`scm airs model-security scan-files list`"],
         ),
+        (
+            &["model-security", "models", "versions", "x"],
+            &["`scm airs model-security model-versions list`"],
+        ),
+        (
+            &["model-security", "models", "version", "x"],
+            &["`scm airs model-security model-versions get`"],
+        ),
+        (
+            &["model-security", "models", "files", "x"],
+            &["`scm airs model-security model-version-files list`"],
+        ),
         (&["scopes", "list"], &["`scm iam scopes`"]),
         (&["airs", "scopes", "list"], &["`scm iam scopes`"]),
         (

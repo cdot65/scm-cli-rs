@@ -1650,15 +1650,18 @@ AI model security; its supply chain groups are no part of `supplychain`
 Usage: scm airs model-security [OPTIONS] <COMMAND>
 
 Commands:
-  groups              Security groups, each with the rules for models from one source
-  rule-instances      Rule instances, each with the settings of one rule in a security group
-  rules               Rules for models and for skills, which the vendor makes
-  artifacts           Skills that were scanned, each with the outcome for its latest version
-  artifact-overrides  Artifact overrides, each of which allows one version of a skill whatever its scans find
-  scans               Scans of models, which can be billed
-  scan-evaluations    What each rule said in a scan of a model
-  scan-violations     What a scan found in a model that breaks a rule
-  scan-files          Files and directories of a scanned model
+  groups               Security groups, each with the rules for models from one source
+  rule-instances       Rule instances, each with the settings of one rule in a security group
+  rules                Rules for models and for skills, which the vendor makes
+  artifacts            Skills that were scanned, each with the outcome for its latest version
+  artifact-overrides   Artifact overrides, each of which allows one version of a skill whatever its scans find
+  scans                Scans of models, which can be billed
+  scan-evaluations     What each rule said in a scan of a model
+  scan-violations      What a scan found in a model that breaks a rule
+  scan-files           Files and directories of a scanned model
+  models               Scanned models, each with the latest outcome of its latest version
+  model-versions       Versions of a scanned model, each with its latest outcome
+  model-version-files  Files of a model version, each with the result of its latest scan
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -2360,6 +2363,164 @@ Options:
       --all              Show every item, however many there are
       --offset <N>       Skip this many items first
   -h, --help             Print help
+```
+
+## `scm airs model-security models`
+
+```text
+Scanned models, each with the latest outcome of its latest version
+
+Usage: scm airs model-security models [OPTIONS] <COMMAND>
+
+Commands:
+  list  List scanned models, each with the latest outcome of its latest version [alias: ls]
+  get   Show one model
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security models list`
+
+```text
+List scanned models, each with the latest outcome of its latest version
+
+Usage: scm airs model-security models list [OPTIONS]
+
+Options:
+      --outcome <OUTCOME>      Show only models whose latest version has this latest outcome; an earlier scan can have ended in another way; can be repeated [possible values: PENDING, ALLOWED, BLOCKED, ERROR]
+      --format <FORMAT>        Show only models whose latest version has files of this format; can be repeated
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --source-type <SOURCE>   Show only models whose latest version is from this source; can be repeated [possible values: LOCAL, HUGGING_FACE, S3, GCS, AZURE, ARTIFACTORY, GITLAB, ALL]
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --scanned-before <TIME>  Show only models whose latest version was scanned before this time
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --tenant <NAME>          Use this registered tenant for this command
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --name <NAME>            Show only items with exactly this name
+      --search <TEXT>          Show only items that partly match this text
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+      --offset <N>             Skip this many items first
+  -h, --help                   Print help
+```
+
+## `scm airs model-security models get`
+
+```text
+Show one model
+
+Usage: scm airs model-security models get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security model-versions`
+
+```text
+Versions of a scanned model, each with its latest outcome
+
+Usage: scm airs model-security model-versions [OPTIONS] <COMMAND>
+
+Commands:
+  list  List versions of a scanned model, each with its latest outcome [alias: ls]
+  get   Show one model version
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security model-versions list`
+
+```text
+List versions of a scanned model, each with its latest outcome
+
+Usage: scm airs model-security model-versions list [OPTIONS] --model <NAME_OR_ID>
+
+Options:
+      --model <NAME_OR_ID>  Name or ID of the model
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>       Show only items that partly match this text
+      --limit <N>           Show at most this many items in total [default: 100]
+      --quiet               Print only data and errors, not status messages
+      --all                 Show every item, however many there are
+      --debug               Write a redacted debug trace to a private file and print its path
+      --offset <N>          Skip this many items first
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+```
+
+## `scm airs model-security model-versions get`
+
+```text
+Show one model version
+
+Usage: scm airs model-security model-versions get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security model-version-files`
+
+```text
+Files of a model version, each with the result of its latest scan
+
+Usage: scm airs model-security model-version-files [OPTIONS] <COMMAND>
+
+Commands:
+  list  List files of a model version, each with the result of its latest scan [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security model-version-files list`
+
+```text
+List files of a model version, each with the result of its latest scan
+
+Usage: scm airs model-security model-version-files list [OPTIONS] --model-version-id <ID>
+
+Options:
+      --model-version-id <ID>  ID of the model version
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>          Show only items that partly match this text
+      --limit <N>              Show at most this many items in total [default: 100]
+      --quiet                  Print only data and errors, not status messages
+      --all                    Show every item, however many there are
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --offset <N>             Skip this many items first
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 ```
 
 ## `scm airs supplychain`
