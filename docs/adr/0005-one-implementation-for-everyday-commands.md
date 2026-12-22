@@ -1,0 +1,3 @@
+# Everyday commands come from one shared implementation
+
+Most of scm's roughly 1,250 commands list, get, create, update, replace, delete, export or import one kind of resource. Those commands are produced by one shared implementation from a description of each resource (its name, scope flags and fields); hand-written code is kept for actions such as `scan` and `commit` and for workflows. We chose this so commands follow the common grammar by construction and a clean-room rebuild means describing resources rather than writing each command, at the cost of an adapter for every SDK client that is not built from the SDK's shared Strata configuration macros.

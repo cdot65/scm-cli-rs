@@ -1,0 +1,67 @@
+# scm CLI
+
+The language of the `scm` command line: one CLI for everything managed through Strata Cloud Manager, of which Prisma AIRS is one product.
+
+## Language
+
+### Structure
+
+**Domain**:
+A top-level area of the CLI, holding the operations for one product or one shared platform service. Each operation belongs to exactly one domain, except **shared configuration**, which is reached through every product domain that uses it.
+_Avoid_: Module, plane, umbrella, category
+
+**Product domain**:
+A domain for something a customer can buy on its own.
+_Avoid_: Product group
+
+**Platform domain**:
+A domain for a service that several products share.
+_Avoid_: Common, core, shared services
+
+**Resource**:
+A kind of thing a domain manages, such as address objects, security rules or red team targets. Every resource is handled with the same verbs.
+_Avoid_: Entity, object type, model
+
+**Shared configuration**:
+Configuration that both firewalls and Prisma Access use, such as objects, security rules and VPN tunnels. It has no domain of its own: the same command is reached through `firewalls` and through `sase`.
+_Avoid_: Common config, global config, Strata config
+
+**AIRS shortcut**:
+The `airs` command, which is the `airs` product domain entered directly, without naming the domain. It also reaches a few other parts of `scm` that AIRS users rely on, which still belong to `scm`.
+_Avoid_: AIRS CLI, legacy command, compatibility name
+
+**Workflow**:
+One command that carries out a task of several steps, which may span domains, and reports the outcome of each step.
+_Avoid_: Recipe, playbook, wizard
+
+### Tenancy
+
+**Tenant**:
+One Strata Cloud Manager tenant, which is one tenant service group (TSG). Every command acts on exactly one tenant, whichever domain it belongs to.
+_Avoid_: Account, organization, environment, context, profile
+
+**Registered tenant**:
+The credentials and settings saved on this machine for reaching one tenant. Adding or removing a registered tenant never changes the tenant itself.
+_Avoid_: Profile, context, login, saved tenant
+
+### Verbs
+
+**Create / Delete**:
+Make or destroy something in the cloud.
+_Avoid_: Add, remove (for things in the cloud)
+
+**Add / Remove**:
+Register or forget something on this machine, such as a registered tenant. Never changes anything in the cloud.
+_Avoid_: Create, delete (for things on this machine)
+
+**Update**:
+Change only the fields given, leaving the rest of the item as it is.
+_Avoid_: Patch, set, edit
+
+**Replace**:
+Swap in a whole new definition of an item.
+_Avoid_: Put, set, overwrite
+
+**Export / Import**:
+Write items to a file, or create and update items from one.
+_Avoid_: Backup, load, restore, bulk-create

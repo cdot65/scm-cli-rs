@@ -1,0 +1,3 @@
+# Clean-room rebuild instead of a fork of prisma-airs-cli
+
+scm-cli starts with no code, tests, docs or git history from prisma-airs-cli, even though prisma-airs-cli already does most of what scm-cli needs. We chose a clean room so the new domains and the common grammar are not bent around old structure; the only thing the two CLIs share is scm-sdk-rs. prisma-airs-cli may still be read to learn how an API behaves, and the safety rules it learned (secrets never on the command line or in output, failing safely, tests that only talk to the local machine, confirming before deletes) are carried over as written requirements, not as copied code.
