@@ -47,6 +47,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 | `--workspace`, `--folder`, `--snippet`, `--device`, `--region` | Choose the scope. `--workspace` takes a [name, a UUID or a slug](#workspaces) |
 | `--all-in-tenant` | Look at the whole tenant, not only at what the service account may use |
 | `--rulebase pre` or `post` | Choose the rulebase; every command for rules needs it |
+| `--validate` | Let the service test what it saves, where it can. The help of the command says what it contacts and sends |
 | `--output pretty`, `table` or `json` | Choose the output format |
 | `--tenant <name>` | Choose the registered tenant |
 | `--quiet` | Print only data and errors |

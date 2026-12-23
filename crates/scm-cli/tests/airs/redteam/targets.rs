@@ -9,15 +9,15 @@ use super::super::{World, traced};
 
 use super::{DATA, MANAGEMENT, data, failure, help, run, world};
 
-fn uuid(number: usize) -> String {
+pub(super) fn uuid(number: usize) -> String {
     format!("7a4e0000-0000-4000-8000-{number:012}")
 }
 
-fn path() -> String {
+pub(super) fn path() -> String {
     format!("{MANAGEMENT}/v1/target")
 }
 
-fn one(number: usize) -> Expect {
+pub(super) fn one(number: usize) -> Expect {
     Expect::get(format!("{}/{}", path(), uuid(number)))
 }
 
@@ -34,7 +34,7 @@ fn listed(number: usize, name: &str) -> Value {
 }
 
 /// The same with what only `get` has.
-fn whole(number: usize, name: &str) -> Value {
+pub(super) fn whole(number: usize, name: &str) -> Value {
     let mut target = listed(number, name);
     target["connection_params"] = json!({
         "api_endpoint": "https://chat.harbour.example/v2/ask",
@@ -47,18 +47,18 @@ fn whole(number: usize, name: &str) -> Value {
 }
 
 /// A request for a page of 100.
-fn page(skip: usize) -> Expect {
+pub(super) fn page(skip: usize) -> Expect {
     Expect::get(path())
         .query("skip", skip.to_string())
         .query("limit", "100")
 }
 
-fn answer(items: &[Value], total: usize) -> Value {
+pub(super) fn answer(items: &[Value], total: usize) -> Value {
     json!({"pagination": {"total_items": total}, "data": items})
 }
 
 /// Puts `value` at `pointer`, and makes the objects and the one-item lists on the way.
-fn put(place: &mut Value, pointer: &str, value: Value) {
+pub(super) fn put(place: &mut Value, pointer: &str, value: Value) {
     let mut place = place;
     for key in pointer.split('/').skip(1) {
         if key == "0" {
@@ -74,7 +74,7 @@ fn put(place: &mut Value, pointer: &str, value: Value) {
 }
 
 /// Every secret of a target: where it is, what it is, and which part of it nothing may show.
-const SECRETS: &[(&str, &str)] = &[
+pub(super) const SECRETS: &[(&str, &str)] = &[
     ("/auth_config/auth_header/X-Buoy", "buoy-r3d-lantern"),
     ("/auth_config/basic_password", "tide-and-4nchor"),
     (
@@ -376,8 +376,10 @@ fn a_mask_of_the_service_becomes_the_mark_of_scm() {
     }
     let status = run.stderr_text();
     assert!(status.contains("1 target had a secret"), "{status}");
-    // There is no such command yet.
-    assert!(!status.contains("`import`"), "{status}");
+    assert!(
+        status.contains("`import` takes the file only after"),
+        "{status}"
+    );
     world.done();
 }
 
@@ -873,7 +875,7 @@ fn a_provider_without_a_starter_file_is_an_error() {
 fn what_is_still_to_come_is_not_there() {
     let world = world(0);
     let shown = help(&world, "targets");
-    for command in ["create", "update", "import", "probe", "validate-auth"] {
+    for command in ["probe", "validate-auth"] {
         assert!(!shown.contains(&format!(" {command} ")), "{shown}");
     }
     for command in ["list", "get x", "error-logs x", "metadata"] {

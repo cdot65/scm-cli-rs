@@ -163,6 +163,8 @@ pub const REGISTERED: Registry = Registry {
         // Of prompt sets: writes a CSV file with the columns for the prompts of one, and sends such a file to one.
         ("template", Item::Required),
         ("upload", Item::Required),
+        // Of targets of attacks: changes only what is known of the background of one.
+        ("update-profile", Item::Required),
         // Of the properties of prompts: lists the values of one, and gives it another.
         ("values", Item::Required),
         ("create-value", Item::Required),

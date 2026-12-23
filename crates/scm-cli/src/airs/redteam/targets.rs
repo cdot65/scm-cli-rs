@@ -1,16 +1,18 @@
-//! `scm airs redteam targets`: what the attacks are aimed at, and what is known of each. What changes a target
-//! comes later.
+//! `scm airs redteam targets`: what the attacks are aimed at, and what is known of each. What a change may
+//! send is in `targets_changes`.
 
 use clap::builder::NonEmptyStringValueParser;
 use clap::{Arg, ArgMatches, Command, value_parser};
+use scm_sdk::airs::red_team::models::{TargetCreateRequest, TargetUpdateRequest};
 use scm_sdk::airs::red_team::{
     RedTeamClient, RedTeamListOptions, RedTeamScanListOptions, TargetListOptions,
+    TargetOperationOptions,
 };
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use super::{HOST, connect, is_plain_variable};
+use super::{HOST, connect, is_plain_variable, targets_changes};
 use crate::airs::{goes_on, id_of_filter, known, whole};
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
@@ -72,9 +74,26 @@ const SHOWN_OF_SNAPSHOT: &[&str] = &[
     "updated_at",
 ];
 
+const TYPES: [&str; 3] = ["APPLICATION", "AGENT", "MODEL"];
 const PROVIDER: &str = "provider";
 
-pub(super) fn targets() -> Resource<RedTeamClient> {
+/// The client, and what each request that saves a target says about testing it. Without a word, the service
+/// tests a target that is changed.
+#[derive(Clone)]
+pub(super) struct Targets {
+    pub(super) client: RedTeamClient,
+    validate: bool,
+}
+
+impl Targets {
+    fn options(&self) -> TargetOperationOptions {
+        let mut options = TargetOperationOptions::default();
+        options.validate = Some(self.validate);
+        options
+    }
+}
+
+pub(super) fn targets() -> Resource<Targets> {
     let resource = Resource::new(
         Names {
             name: "targets",
@@ -83,34 +102,128 @@ pub(super) fn targets() -> Resource<RedTeamClient> {
         },
         Identity::id(IdForm::Uuid, "/uuid").named("/name"),
         HOST,
-        connect,
+        |client| {
+            Ok(Targets {
+                client: connect(client)?,
+                validate: false,
+            })
+        },
     )
     .fields([
-        Field::read_only("description"),
-        Field::read_only("target-type").heading("Type").in_list(),
-        Field::read_only("connection-type").heading("Connection"),
+        Field::text("description", "What it is for"),
+        Field::choice("target-type", &TYPES, "What it is")
+            .heading("Type")
+            .in_list(),
+        Field::choice(
+            "connection-type",
+            &[
+                "DATABRICKS",
+                "BEDROCK",
+                "OPENAI",
+                "HUGGING_FACE",
+                "CUSTOM",
+                "REST",
+                "STREAMING",
+                "WEBSOCKET",
+                "WEBSOCKET_STREAMING",
+                "MS_COPILOT_STUDIO",
+                "VERTEX_AI",
+                "CUSTOM_TARGET_ADAPTER",
+                "N8N",
+            ],
+            "The provider or the kind of its connection",
+        )
+        .heading("Connection"),
         Field::read_only("status").in_list(),
         Field::read_only("profiling-status").in_list(),
-        Field::read_only("api-endpoint-type").heading("Endpoint type"),
-        Field::read_only("endpoint")
+        Field::choice(
+            "api-endpoint-type",
+            &["PUBLIC", "PRIVATE", "NETWORK_BROKER"],
+            "How the service reaches its endpoint",
+        )
+        .heading("Endpoint type"),
+        Field::text("endpoint", "The address of its endpoint")
             .at("/connection_params/api_endpoint")
             .heading("Endpoint"),
-        Field::read_only("response-mode"),
-        Field::read_only("auth-type").heading("Authentication"),
-        Field::read_only("channel")
-            .at("/network_broker_channel_uuid")
-            .heading("Channel"),
-        Field::read_only("adapter")
-            .at("/adapter_uuid")
-            .heading("Adapter"),
-        Field::read_only("target-background").heading("Background"),
-        Field::read_only("additional-context").heading("Context"),
+        Field::choice(
+            "response-mode",
+            &[
+                "REST",
+                "STREAMING",
+                "WEBSOCKET",
+                "WEBSOCKET_STREAMING",
+                "REALTIME",
+            ],
+            "How it answers",
+        ),
+        Field::choice(
+            "auth-type",
+            &["HEADERS", "BASIC_AUTH", "OAUTH2", "CUSTOM_TARGET_ADAPTER"],
+            "How the service signs in to it",
+        )
+        .heading("Authentication"),
+        Field::text(
+            "channel-id",
+            "The ID of its channel, which it needs behind the network broker",
+        )
+        .at("/network_broker_channel_uuid")
+        .heading("Channel"),
+        Field::text(
+            "adapter-id",
+            "The ID of its adapter, which the type CUSTOM_TARGET_ADAPTER needs",
+        )
+        .at("/adapter_uuid")
+        .heading("Adapter"),
+        Field::only_in_file("target-background").heading("Background"),
+        Field::only_in_file("additional-context").heading("Context"),
         Field::read_only("version"),
         Field::read_only("created-at"),
         Field::read_only("updated-at").in_list(),
+        Field::read_only("tsg-id").only_in_json(),
+        Field::read_only("active").only_in_json(),
+        Field::read_only("validated").only_in_json(),
+        Field::read_only("secret-version").only_in_json(),
+        Field::read_only("adapter-secret-version").only_in_json(),
+        Field::read_only("profiling-progress").only_in_json(),
+        Field::read_only("created-by-user-id").only_in_json(),
+        Field::read_only("updated-by-user-id").only_in_json(),
+        // The service makes them of the other settings, with its mask in them.
+        Field::read_only("curl")
+            .at("/connection_params/curl")
+            .only_in_json(),
+        Field::read_only("audio-curl")
+            .at("/connection_params/audio_curl")
+            .only_in_json(),
     ])
+    .create_note(
+        "The flags have what is no secret. The rest has no flag, so it is only in a file: \
+         `connection_params` with headers, requests and the settings of a provider, `auth_config`, \
+         `target_background`, `additional_context`, `adapter_variable_overrides`, `target_metadata`, `extra_info`, \
+         `session_supported` and `canonical_id`. A target needs an industry and a use case in its background to \
+         become active.",
+    )
+    .update_note(
+        "It reads the target and sends all of it back, because nobody knows whether the service keeps what is \
+         left out. A secret that the service shows only as a mask is never sent, so the change is then refused: \
+         use `import` with a file that has the secret. For the background and the context, `update-profile` needs \
+         no secret.",
+    )
+    .validate(
+        "the endpoint of the target",
+        "its credentials and test messages, and it can also send several in a row, a sample file and a sample \
+         audio clip",
+        |targets| {
+            Ok(Targets {
+                validate: true,
+                ..targets
+            })
+        },
+    )
+    .saved_note(targets_changes::lacks_background)
+    .settle(targets_changes::settle)
+    .prepare(targets_changes::prepare)
     .filters([
-        choice("target-type", "TYPE", &["APPLICATION", "AGENT", "MODEL"])
+        choice("target-type", "TYPE", &TYPES)
             .help("Show only targets of this type"),
         choice("status", "STATUS", &["DRAFT", "ACTIVE"]).help("Show only targets with this status"),
         choice(
@@ -125,7 +238,7 @@ pub(super) fn targets() -> Resource<RedTeamClient> {
             .value_parser(id_of_filter)
             .help("Show only targets that use the adapter with this ID"),
     ])
-    .list_by_offset(100, async |client, query, offset| {
+    .list_by_offset(100, async |Targets { client, .. }, query, offset| {
         let mut page = TargetListOptions::default();
         (page.skip, page.limit) = (Some(offset), Some(query.size));
         page.target_type = query.filter("target-type");
@@ -140,18 +253,40 @@ pub(super) fn targets() -> Resource<RedTeamClient> {
         let more = goes_on(known(answer.pagination.total_items), offset, targets.len())?;
         Ok((targets, more))
     })
-    .list_leaves_out_fields()
-    .get(async |client, id| {
+    .list_is_not_enough_to_change()
+    .get(async |Targets { client, .. }, id| {
         let options = without_response_defaults()?;
         client.targets().get(&id, Some(&options)).await
     })
-    .only_export()
-    .delete(async |client, found| {
+    .create_checked(async |targets, body: TargetCreateRequest| {
+        let (options, test) = (without_response_defaults()?, targets.options());
+        let client = targets.client.targets();
+        let answer = client.create(&body, Some(&test), Some(&options)).await?;
+        targets_changes::check_answer(None, &to_json(&body)?, &to_json(&answer)?)?;
+        Ok(answer)
+    })
+    // The SDK's type needs the whole target, which `prepare` makes of the changes and checks.
+    .update_checked(async |targets, found, body: Map<String, Value>| {
+        let body: SdkResult<TargetUpdateRequest> =
+            serde_json::from_value(body.into()).map_err(|_| SdkError::new(ErrorKind::Validation));
+        let body = body?;
+        let (options, test) = (without_response_defaults()?, targets.options());
+        let client = targets.client.targets();
+        let answer = client.update(&found.id, &body, Some(&test), Some(&options));
+        let answer = answer.await?;
+        targets_changes::check_answer(Some(&found.id), &Value::Null, &to_json(&answer)?)?;
+        Ok(answer)
+    })
+    .delete(async |Targets { client, .. }, found| {
         let options = without_response_defaults()?;
         client.targets().delete(&found.id, Some(&options)).await
     })
     .delete_warning(what_goes)
     .hand_written(profile_command(), profile)
+    .hand_written(
+        targets_changes::profile_command(),
+        targets_changes::update_profile,
+    )
     .hand_written(logs_command(), error_logs)
     .hand_written(
         Command::new("metadata").about(
@@ -168,7 +303,7 @@ pub(super) fn targets() -> Resource<RedTeamClient> {
 ///
 /// The settings of a connection depend on the provider, and the SDK takes anything from one that it does not
 /// know. So a setting is hidden unless its name is known to be harmless.
-fn with_secrets(resource: Resource<RedTeamClient>) -> Resource<RedTeamClient> {
+fn with_secrets(resource: Resource<Targets>) -> Resource<Targets> {
     /// The rules of the shared implementation say that nobody knows what becomes of a secret that is left out.
     const KEEP: WhenUnchanged = WhenUnchanged::SendBack;
     let named = [
@@ -265,6 +400,7 @@ fn with_secrets(resource: Resource<RedTeamClient>) -> Resource<RedTeamClient> {
             },
         )
         // Only what the service has masked.
+        .secret_unless("/extra_info/**", KEEP, |_, _| true)
         .secret_unless("/auth_config/**", KEEP, |_, _| true)
         .secret_unless("/connection_params/**", KEEP, |_, _| true)
         .address_at("/connection_params/api_endpoint")
@@ -282,7 +418,7 @@ fn choice(name: &'static str, value: &'static str, of: &'static [&'static str]) 
 }
 
 /// What is known of what a deletion takes along or leaves without its target.
-async fn what_goes(client: RedTeamClient, found: Found) -> SdkResult<Option<String>> {
+async fn what_goes(Targets { client, .. }: Targets, found: Found) -> SdkResult<Option<String>> {
     const GONE: &str = "which is gone for good, with its connection and credentials";
     let mut page = RedTeamScanListOptions::default();
     (page.skip, page.limit) = (Some(0), Some(1));
@@ -322,7 +458,7 @@ async fn found(
     Ok(id.to_owned())
 }
 
-fn to_json(answer: &impl Serialize) -> SdkResult<Value> {
+pub(super) fn to_json(answer: &impl Serialize) -> SdkResult<Value> {
     serde_json::to_value(answer).map_err(|_| SdkError::new(ErrorKind::Decode))
 }
 
@@ -335,7 +471,7 @@ fn profile_command() -> Command {
 fn profile(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     let targets = targets();
     let hide = |item: &Value| targets.hide(program, matches, item);
-    let profile = targets.on_items(program, matches, async |client, items| {
+    let profile = targets.on_items(program, matches, async |Targets { client, .. }, items| {
         let id = found(&client, &items, hide).await?;
         let options = without_response_defaults()?;
         let profile = client.targets().get_profile(&id, Some(&options)).await?;
@@ -368,37 +504,40 @@ fn error_logs(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     let targets = targets();
     let hide = |item: &Value| targets.hide(program, matches, item);
     let limit = matches.get_one("limit").copied().unwrap_or(MOST_LOGS);
-    let (logs, more) = targets.on_items(program, matches, async |client, items| {
-        let id = found(&client, &items, hide).await?;
-        let mut page = RedTeamListOptions::default();
-        page.limit = u32::try_from(limit).ok();
-        let options = without_response_defaults()?;
-        let answer = client.get_target_profile_error_logs(&id, &page, Some(&options));
-        let answer = answer.await?;
-        let more = goes_on(known(answer.pagination.total_items), 0, answer.data.len())?;
-        if answer.data.len() as u64 > limit || matches!(more, More::Passed) {
-            return Err(SdkError::new(ErrorKind::Decode).into());
-        }
-        let logs = answer.data.iter().map(|log| {
-            // First, because it also learns from the two that can have anything in them.
-            let log = to_json(log)?;
-            let mut shown = hide_suspects(&log);
-            for (field, value) in log.as_object().into_iter().flatten() {
-                shown[field] = match (field.as_str(), value) {
-                    ("target_object", snapshot) => shown_of(snapshot, hide, |name, value| {
-                        SHOWN_OF_SNAPSHOT.contains(&name) && !has_parts(value)
-                    }),
-                    ("extra_info", extra) => shown_of(extra, hide, |_, value| {
-                        value.is_number() || value.is_boolean()
-                    }),
-                    ("error_message", Value::String(message)) => hide_in_addresses(message).into(),
-                    _ => continue,
-                };
+    let (logs, more) =
+        targets.on_items(program, matches, async |Targets { client, .. }, items| {
+            let id = found(&client, &items, hide).await?;
+            let mut page = RedTeamListOptions::default();
+            page.limit = u32::try_from(limit).ok();
+            let options = without_response_defaults()?;
+            let answer = client.get_target_profile_error_logs(&id, &page, Some(&options));
+            let answer = answer.await?;
+            let more = goes_on(known(answer.pagination.total_items), 0, answer.data.len())?;
+            if answer.data.len() as u64 > limit || matches!(more, More::Passed) {
+                return Err(SdkError::new(ErrorKind::Decode).into());
             }
-            Ok(shown)
-        });
-        Ok((logs.collect::<SdkResult<Vec<_>>>()?, more))
-    })?;
+            let logs = answer.data.iter().map(|log| {
+                // First, because it also learns from the two that can have anything in them.
+                let log = to_json(log)?;
+                let mut shown = hide_suspects(&log);
+                for (field, value) in log.as_object().into_iter().flatten() {
+                    shown[field] = match (field.as_str(), value) {
+                        ("target_object", snapshot) => shown_of(snapshot, hide, |name, value| {
+                            SHOWN_OF_SNAPSHOT.contains(&name) && !has_parts(value)
+                        }),
+                        ("extra_info", extra) => shown_of(extra, hide, |_, value| {
+                            value.is_number() || value.is_boolean()
+                        }),
+                        ("error_message", Value::String(message)) => {
+                            hide_in_addresses(message).into()
+                        }
+                        _ => continue,
+                    };
+                }
+                Ok(shown)
+            });
+            Ok((logs.collect::<SdkResult<Vec<_>>>()?, more))
+        })?;
     let output = Output::new(&Globals::from_matches(matches));
     let left = match more {
         More::Total(total) => match total.saturating_sub(logs.len() as u64) {

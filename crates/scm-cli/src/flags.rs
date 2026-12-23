@@ -218,6 +218,12 @@ pub fn rulebase() -> Arg {
         .help("Act on the rules in this rulebase")
 }
 
+/// What a service does then depends on what it saves, so the help of the command has to say it.
+#[must_use]
+pub fn validate() -> Arg {
+    switch("validate").help("Let the service test it before it saves it; see below")
+}
+
 /// The flags that may be written before or after the command. Only the root defines them;
 /// [`crate::Globals`] reads them.
 #[must_use]

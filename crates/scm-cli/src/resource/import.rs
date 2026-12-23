@@ -247,13 +247,15 @@ async fn import_one(
         call.fit(Shape::Create, &mut body, &Value::Null)
             .map_err(this_one)?;
         if call.dry_run() {
-            return Ok(("would create", None));
+            call.tell_test();
+            return Ok(("would create", call.saved_note(&body)));
         }
+        call.tell_test();
         return match call.api.create(link, body.clone()).await {
             Ok(created) => {
                 call.learn(&created);
                 call.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
-                Ok(("created", None))
+                Ok(("created", call.saved_note(&body)))
             }
             Err(failure) => Err(SendError {
                 is_general: failure.is_general(),
@@ -263,7 +265,7 @@ async fn import_one(
     };
     let changes = call.new_body(item);
     let version_given = call.spec.version.filter(|at| item::is_set(item, at));
-    if call.change(found, &changes).map_err(this_one)?.is_none() {
+    if !call.spec.change_needs_whole && call.change(found, &changes).map_err(this_one)?.is_none() {
         return Ok(("unchanged", None));
     }
     let Some(id) = call.id_of(found) else {
@@ -314,10 +316,12 @@ async fn update(
     call.fit_change(&mut change).map_err(this_one)?;
     call.note_change();
     if call.dry_run() {
-        return Ok(("would update", None));
+        return Ok(("would update", call.saved_note(&change.result)));
     }
     let answer = call.send(link, found, &change).await?;
-    Ok(("updated", call.new_id(&answer)))
+    let notes = [call.new_id(&answer), call.saved_note(&change.result)];
+    let notes: Vec<String> = notes.into_iter().flatten().collect();
+    Ok(("updated", (!notes.is_empty()).then(|| notes.join("; "))))
 }
 
 /// What makes two items the same: the name if items have one, or else the ID.

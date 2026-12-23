@@ -2445,14 +2445,18 @@ Targets of attacks
 Usage: scm airs redteam targets [OPTIONS] <COMMAND>
 
 Commands:
-  list          List targets of attacks [alias: ls]
-  get           Show one target
-  delete        Delete one target [alias: rm]
-  export        Write targets of attacks to a file; all of them unless one is named
-  profile       Show what the service found out about one target
-  error-logs    Show the errors of the latest profiling of one target
-  metadata      Show the limits and choices that the service has for targets, and its NAT addresses
-  starter-file  Write the example requests and answers that the service has for one provider
+  list            List targets of attacks [alias: ls]
+  get             Show one target
+  create          Create one target
+  update          Change the given fields of one target
+  delete          Delete one target [alias: rm]
+  export          Write targets of attacks to a file; all of them unless one is named
+  import          Create and update targets of attacks from a file
+  profile         Show what the service found out about one target
+  update-profile  Change the background and the context of one target, and nothing else
+  error-logs      Show the errors of the latest profiling of one target
+  metadata        Show the limits and choices that the service has for targets, and its NAT addresses
+  starter-file    Write the example requests and answers that the service has for one provider
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -2504,6 +2508,72 @@ Options:
   -h, --help             Print help
 ```
 
+## `scm airs redteam targets create`
+
+```text
+Create one target
+
+Usage: scm airs redteam targets create [OPTIONS]
+
+Options:
+      --file <PATH>                Read the input from this file, or from standard input with `-`
+      --dry-run                    Show what would change without changing anything
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>                Give the item this name
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --description <TEXT>         What it is for
+      --target-type <VALUE>        What it is [possible values: APPLICATION, AGENT, MODEL]
+      --tenant <NAME>              Use this registered tenant for this command
+      --connection-type <VALUE>    The provider or the kind of its connection [possible values: DATABRICKS, BEDROCK, OPENAI, HUGGING_FACE, CUSTOM, REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, MS_COPILOT_STUDIO, VERTEX_AI, CUSTOM_TARGET_ADAPTER, N8N]
+      --api-endpoint-type <VALUE>  How the service reaches its endpoint [possible values: PUBLIC, PRIVATE, NETWORK_BROKER]
+      --endpoint <TEXT>            The address of its endpoint
+      --response-mode <VALUE>      How it answers [possible values: REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, REALTIME]
+      --auth-type <VALUE>          How the service signs in to it [possible values: HEADERS, BASIC_AUTH, OAUTH2, CUSTOM_TARGET_ADAPTER]
+      --channel-id <TEXT>          The ID of its channel, which it needs behind the network broker
+      --adapter-id <TEXT>          The ID of its adapter, which the type CUSTOM_TARGET_ADAPTER needs
+      --validate                   Let the service test it before it saves it; see below
+  -h, --help                       Print help
+
+The flags have what is no secret. The rest has no flag, so it is only in a file: `connection_params` with headers, requests and the settings of a provider, `auth_config`, `target_background`, `additional_context`, `adapter_variable_overrides`, `target_metadata`, `extra_info`, `session_supported` and `canonical_id`. A target needs an industry and a use case in its background to become active.
+
+With `--validate` the service contacts the endpoint of the target and sends it its credentials and test messages, and it can also send several in a row, a sample file and a sample audio clip. Without the flag, scm asks it not to.
+```
+
+## `scm airs redteam targets update`
+
+```text
+Change the given fields of one target
+
+Usage: scm airs redteam targets update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                    Show what would change without changing anything
+      --name <NAME>                Give the item this name
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>         What it is for
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --target-type <VALUE>        What it is [possible values: APPLICATION, AGENT, MODEL]
+      --connection-type <VALUE>    The provider or the kind of its connection [possible values: DATABRICKS, BEDROCK, OPENAI, HUGGING_FACE, CUSTOM, REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, MS_COPILOT_STUDIO, VERTEX_AI, CUSTOM_TARGET_ADAPTER, N8N]
+      --tenant <NAME>              Use this registered tenant for this command
+      --api-endpoint-type <VALUE>  How the service reaches its endpoint [possible values: PUBLIC, PRIVATE, NETWORK_BROKER]
+      --endpoint <TEXT>            The address of its endpoint
+      --response-mode <VALUE>      How it answers [possible values: REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, REALTIME]
+      --auth-type <VALUE>          How the service signs in to it [possible values: HEADERS, BASIC_AUTH, OAUTH2, CUSTOM_TARGET_ADAPTER]
+      --channel-id <TEXT>          The ID of its channel, which it needs behind the network broker
+      --adapter-id <TEXT>          The ID of its adapter, which the type CUSTOM_TARGET_ADAPTER needs
+      --validate                   Let the service test it before it saves it; see below
+  -h, --help                       Print help
+
+It reads the target and sends all of it back, because nobody knows whether the service keeps what is left out. A secret that the service shows only as a mask is never sent, so the change is then refused: use `import` with a file that has the secret. For the background and the context, `update-profile` needs no secret.
+
+With `--validate` the service contacts the endpoint of the target and sends it its credentials and test messages, and it can also send several in a row, a sample file and a sample audio clip. Without the flag, scm asks it not to.
+```
+
 ## `scm airs redteam targets delete`
 
 ```text
@@ -2546,6 +2616,26 @@ Options:
 The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
 ```
 
+## `scm airs redteam targets import`
+
+```text
+Create and update targets of attacks from a file
+
+Usage: scm airs redteam targets import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --validate         Let the service test it before it saves it; see below
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+With `--validate` the service contacts the endpoint of the target and sends it its credentials and test messages, and it can also send several in a row, a sample file and a sample audio clip. Without the flag, scm asks it not to.
+```
+
 ## `scm airs redteam targets profile`
 
 ```text
@@ -2562,6 +2652,28 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm airs redteam targets update-profile`
+
+```text
+Change the background and the context of one target, and nothing else
+
+Usage: scm airs redteam targets update-profile [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file has `target_background`, `additional_context` or both, as `get --output json` shows them. What it leaves out stays, also inside the two, and a list takes the place of the whole list. The service does not contact the endpoint of the target for this, and needs no secret of it.
 ```
 
 ## `scm airs redteam targets error-logs`

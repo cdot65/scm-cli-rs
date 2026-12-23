@@ -12,7 +12,7 @@ use super::api::{Api, Calls, Failure, Found, Link, Paging, Shape};
 use super::describe::{Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, spell};
 use super::item::{PLAIN, is_plain};
 use super::page::{self, Key, Listed, Want};
-use super::secrets::Rule;
+use super::secrets::{Rule, shows_mask};
 use super::workspace::{self, Workspace};
 use super::{ItemList, PREFER_THE_NAME, Spec, command, file, guess, import, item};
 use crate::cli::Globals;
@@ -209,6 +209,8 @@ pub(super) struct Call<'a> {
     parent: OnceCell<String>,
     /// What to know before a change was said.
     has_noted: Cell<bool>,
+    /// The same for what the service contacts.
+    has_told_test: Cell<bool>,
     /// The command is known to change nothing.
     pub(super) only_reads: bool,
 }
@@ -229,6 +231,7 @@ impl<'a> Call<'a> {
             workspace: workspace.map_or_else(OnceCell::new, OnceCell::from),
             parent: OnceCell::new(),
             has_noted: Cell::new(false),
+            has_told_test: Cell::new(false),
             only_reads: false,
         }
     }
@@ -249,6 +252,7 @@ impl<'a> Call<'a> {
             workspace: self.workspace.clone(),
             parent: OnceCell::new(),
             has_noted: Cell::new(false),
+            has_told_test: Cell::new(false),
             only_reads: self.only_reads,
         }
     }
@@ -444,9 +448,11 @@ impl<'a> Call<'a> {
                 })?;
             }
             let place = self.place("in");
+            self.tell_test();
             self.output.status(&format!(
                 "dry run: would create {what}{place}; nothing changed"
             ));
+            self.tell_saved(&body);
             return self.show(&body);
         }
         let once = self.secret_file("create")?;
@@ -454,6 +460,7 @@ impl<'a> Call<'a> {
             if needs_parent {
                 self.fit(Shape::Create, &mut body, &Value::Null)?;
             }
+            self.tell_test();
             let created = self.api.create(link, body.clone()).await;
             let created =
                 created.map_err(|failure| match (&once, self.spec.if_lost("create")) {
@@ -477,6 +484,7 @@ impl<'a> Call<'a> {
         self.check_is_as_planned(&body, &created)?;
         self.output
             .status(&format!("created {what}{}", self.place("in")));
+        self.tell_saved(&body);
         self.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
         self.show(answer_or(&created, &body))
     }
@@ -564,6 +572,7 @@ impl<'a> Call<'a> {
             Ok((Outcome::Done(label, new_id), shown))
         })?;
         let place = self.place("in");
+        let is_same = matches!(changed, Outcome::Same(_));
         self.output.status(&match changed {
             Outcome::Same(label) => {
                 format!("{label}{place} is like that already; nothing changed")
@@ -571,6 +580,9 @@ impl<'a> Call<'a> {
             Outcome::Dry(label) => format!("dry run: would update {label}{place}; nothing changed"),
             Outcome::Done(label, new_id) => format!("updated {label}{place}{new_id}"),
         });
+        if !is_same {
+            self.tell_saved(&shown);
+        }
         self.show(&shown)
     }
 
@@ -628,6 +640,7 @@ impl<'a> Call<'a> {
         } else {
             format!("replaced {label}")
         });
+        self.tell_saved(&shown);
         self.show(&shown)
     }
 
@@ -868,13 +881,9 @@ impl<'a> Call<'a> {
             ));
         }
         if secrets > 0 {
-            let next = if self.spec.only_export {
-                "no command of scm takes the file yet"
-            } else {
-                "`import` takes the file only after you put in the secret or remove the field"
-            };
             self.output.status(&format!(
-                "{} had a secret, which is `{HIDDEN}` in the export; {next}",
+                "{} had a secret, which is `{HIDDEN}` in the export; `import` takes the file only after you put \
+                 in the secret or remove the field",
                 self.count(secrets)
             ));
         }
@@ -1185,6 +1194,11 @@ impl<'a> Call<'a> {
                 scopes.insert("workspace".into(), known.value.clone());
             }
         }
+        if self.spec.test.is_some()
+            && matches!(self.matches.try_get_one::<bool>("validate"), Ok(Some(true)))
+        {
+            scopes.insert("validate".into(), String::new());
+        }
         Ok(Link {
             client: connection.client(self.spec.service)?,
             scopes,
@@ -1415,6 +1429,10 @@ impl<'a> Call<'a> {
             self.keep_changes(&mut body, &before);
         }
         let is_whole = !self.api.offers().update;
+        // What only the service sets is not sent, so it is not lost either.
+        let mut current = current.clone();
+        self.strip(&mut current);
+        let current = &current;
         // First, because it may add what the item has, and that can be a mask as well.
         self.prepare(&mut body, (!is_whole).then_some(&before))?;
         for rule in self.secrets() {
@@ -1439,6 +1457,15 @@ impl<'a> Call<'a> {
                 && changes.pointer(&field.pointer).is_some()
             {
                 item::remove(&mut result, or);
+            }
+        }
+        for pointer in self.addresses(&body) {
+            // Its mask can be encoded. One that the user gave was checked already.
+            let address = body.pointer(&pointer).and_then(Value::as_str);
+            if changes.pointer(&pointer).is_none()
+                && address.is_some_and(|address| redact::is_hidden_address(address, shows_mask))
+            {
+                return Err(self.needs_secret(&item::pattern(&body, &pointer)));
             }
         }
         Ok(Some(Change { body, result }))
@@ -1613,6 +1640,37 @@ impl<'a> Call<'a> {
             && !self.has_noted.replace(true)
         {
             self.output.status(note);
+        }
+        self.tell_test();
+    }
+
+    /// Says once whether the service will contact a system of the customer to test what it saves.
+    pub(super) fn tell_test(&self) {
+        let Some(test) = self.spec.test.filter(|_| !self.has_told_test.replace(true)) else {
+            return;
+        };
+        let (whom, what) = (test.whom, test.what);
+        self.output
+            .status(&match (self.is_on("validate"), self.dry_run()) {
+                (true, true) => format!("the service would contact {whom} and send it {what}"),
+                (true, false) => format!("the service contacts {whom} and sends it {what}"),
+                (false, true) => {
+                    format!(
+                        "the service would not contact {whom}, because `--validate` is not given"
+                    )
+                }
+                (false, false) => return,
+            });
+    }
+
+    /// What the description wants known of an item as it is after a change.
+    pub(super) fn saved_note(&self, item: &Value) -> Option<String> {
+        self.spec.saved_note.and_then(|note| note(item))
+    }
+
+    fn tell_saved(&self, item: &Value) {
+        if let Some(note) = self.saved_note(item) {
+            self.output.status(&note);
         }
     }
 
@@ -2173,7 +2231,8 @@ impl<'a> Call<'a> {
         for rule in self.secrets().filter(|rule| !rule.has_free_names()) {
             for pointer in rule.find(item) {
                 match item.pointer(&pointer) {
-                    Some(Value::String(text)) if text != HIDDEN && !text.is_empty() => {
+                    // A mask is no secret, and `check_file` refuses it with the name of its field.
+                    Some(Value::String(text)) if !text.is_empty() && !has_mask(text) => {
                         Secret::new(text.clone())?;
                     }
                     _ => {}
@@ -2419,7 +2478,10 @@ fn loses_secret(
     if key == "*" || key == "**" {
         return had.iter().any(|pointer| {
             let holder = pointer.rsplit_once('/').map_or("", |(holder, _)| holder);
-            body.pointer(pointer).is_none() && body.pointer(holder).is_some_and(is_container)
+            // As below, a call can want what was set to null left out.
+            body.pointer(pointer).is_none()
+                && !given.pointer(pointer).is_some_and(Value::is_null)
+                && body.pointer(holder).is_some_and(is_container)
         });
     }
     // What had no secret before can stay without one, wherever it is in its list now.
@@ -2477,6 +2539,16 @@ pub(crate) fn hide_suspects(answer: &Value) -> Value {
         }
     }
     hidden
+}
+
+/// The field of the first text in `value` that has a mask and looks like a secret by its name.
+pub(crate) fn masked_suspect(value: &Value) -> Option<String> {
+    let mut suspects = guess::find(value).into_iter();
+    let masked = suspects.find(|pointer| {
+        let text = value.pointer(pointer).and_then(Value::as_str);
+        text.is_some_and(has_mask)
+    });
+    masked.map(|pointer| spell(&item::pattern(value, &pointer)))
 }
 
 /// A message of a service, without what may be a secret in the addresses in it.

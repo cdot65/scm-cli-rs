@@ -60,6 +60,6 @@ impl<'a> Rule<'a> {
 }
 
 /// Like [`has_mask`] for a text that need not be a secret: a `*` alone is an ordinary one.
-fn shows_mask(text: &str) -> bool {
+pub(super) fn shows_mask(text: &str) -> bool {
     has_mask(text) && text.chars().count() > 2
 }

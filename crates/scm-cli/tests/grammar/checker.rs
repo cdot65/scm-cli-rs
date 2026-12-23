@@ -636,6 +636,7 @@ pub fn common_flags() -> Vec<Arg> {
         flags::device(),
         flags::region(),
         flags::rulebase(),
+        flags::validate(),
     ];
     common.extend(flags::global());
     common

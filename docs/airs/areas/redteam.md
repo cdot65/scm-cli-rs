@@ -81,7 +81,7 @@ Facts per resource:
 | `targets probe` | `--file` | Hand-written. Tests a connection that is not saved, so there is no item. `RT/targets.rs:265` |
 | `targets validate-auth [<target>]` | `--auth-type`, `--file` | Hand-written. Credentials from a file, optional existing target. `RT/targets.rs:317` |
 | `targets profile <target>` | | Hand-written since #109, to know the secrets of the target first. Read-only. `RT/targets.rs:280` |
-| `targets update-profile <target>` | `--file`, `--dry-run` | Action. PUT of background and context only, with no connection test. `RT/targets.rs:297` |
+| `targets update-profile <target>` | `--file`, `--dry-run` | Hand-written since #110. PUT of background and context only, with no connection test. `RT/targets.rs:297` |
 | `targets error-logs <target>` | `--limit` | Hand-written since #109, to say that there may be more. The service takes only `limit`: no offset, no search. `--limit` is the common flag with its default of 100, which is also the most the service gives; refuse more. Do not keep the service's default of 5. `RT/facade.rs:279` |
 | `targets starter-file` | `--provider`, `--to-file` | Hand-written. Prints the examples of one provider: `url`, `request_json`, `response_json` and more. These are not the fields of a target (seen on 2026-12-22). Not `template`, which takes an item in `prompt-sets`. `RT/targets.rs:347` |
 | `targets metadata` | | Hand-written: limits, model names and `nat_ips` of the service, not one item (seen on 2026-12-22). `RT/targets.rs:333` |
@@ -230,7 +230,7 @@ Checked against `describe.rs`, `run.rs` and `flags.rs`. Items 1 to 3 block every
 
 1. **A parent item.** `prompts` live in a prompt set. The only scope flags are workspace, region, rulebase and the containers (`ContainerKind`, `describe.rs:117`). Needed: a parent flag (`--prompt-set`), with a method like `.workspace`. It is not one of the common flags, because `scan` has a repeatable `--prompt-set`. The value reaches the calls, and a name must be looked up to an ID first. **Done in #40:** `.parent`.
 2. **Secrets that depend on a neighbouring field.** `.secret_at("/variables/*/value", …)` hides plain `VAR` values too. Needed: "secret if `/type` is `SECRET`". By reading the code, a `null` value passes the change check and is sent as `null`, which is what the adapter API wants; prove it with a test. But an export would then hold `null`, not `[redacted]`, and an import could create an adapter without its secret. Import has to refuse that.
-3. **Flags for one verb that are not fields.** `--validate`, `--draft` and `--script-file` (which becomes base64) are not in the item. `Field` always writes to the body, and create and replace calls do not see what was typed.
+3. **Flags for one verb that are not fields.** `--validate`, `--draft` and `--script-file` (which becomes base64) are not in the item. `Field` always writes to the body, and create and replace calls do not see what was typed. **Done in #110** for `--validate`: `.validate`.
 4. **A required input that is never returned:** an adapter's `prompt`. `.required()` covers create. On update, `.prepare` can refuse a body without it, with a clear message.
 5. **"Send the mask back to keep the secret"** is not a `WhenUnchanged` value. There are `SendBack`, `LeaveOut` and `Refuse` (`describe.rs:193`), and masks are never sent. Deliberate, but it makes target updates ask for all credentials again.
 6. **Two lists for one resource** (active and archived prompt sets), and an action that looks in a list other than `list`'s. The list call can read both, but then `--offset` and totals must cover both. **Done in #107:** `Query::wants_all`.
@@ -267,7 +267,7 @@ Each is one pull request. All need loopback tests; none needs the live service.
 4. **Prompt sets:** everyday verbs, `--archived`, archive, unarchive, template, upload. After 1. **Done in #107.** The PUT sends every field, `upload` asks first, and both wait for the live test.
 5. **Prompts and properties.** After 2 and 4. **Done in #108.** A change sends every field but a goal that the service made.
 6. **Done in #109,** without `--workspace`: **targets, reading:** list, get, delete, export, profile, error logs, metadata, starter-file. Every secret pointer and the no-defaults option. After 1.
-7. **Targets, writing:** create, update, import, update-profile, with R1 and R8. After 3 and 6.
+7. **Done in #110,** without `--workspace`: **targets, writing:** create, update, import, update-profile, with R1 and R8. `update-profile` is hand-written, to hide the secrets of the target. What a PUT keeps, and whether the service shows every field that a target has, waits for the live test. After 3 and 6.
 8. **Targets, testing:** probe and validate-auth. After 6.
 9. **Adapters:** everyday verbs and validate. After 1 and 3.
 10. **Done in #113,** without `--workspace` and without `--to-file` for the report: **scans, reading:** list, get, abort, report, attacks. After 1. DESIGN section 6 says what each does for a type that is not known, a locked report and a scan that is not complete.

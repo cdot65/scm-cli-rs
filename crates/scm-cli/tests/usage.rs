@@ -483,7 +483,7 @@ fn an_old_wording_names_its_new_form() {
         ),
         (
             &["redteam", "targets", "restore", "x.json"],
-            &["`scm airs redteam targets import`, which is still to come"],
+            &["`scm airs redteam targets import`"],
         ),
         (
             &["redteam", "prompts", "add", "x", "--prompt", "y"],

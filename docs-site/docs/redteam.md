@@ -1,13 +1,13 @@
 ---
 title: AI Red Teaming
-description: How to start and stop a scan of Prisma AIRS AI Red Teaming, wait for it, read its attacks and report, look at targets, manage prompt sets, their prompts and the channels of the network broker, instances and devices, read the agreement, and list attack categories and languages.
+description: How to start and stop a scan of Prisma AIRS AI Red Teaming, wait for it, read its attacks and report, manage targets, prompt sets, their prompts and the channels of the network broker, instances and devices, read the agreement, and list attack categories and languages.
 ---
 
 # AI Red Teaming
 
 `scm airs redteam` is for the AI Red Teaming of Prisma AIRS, which attacks an AI application to find its weak points. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only scans, channels, prompt sets with their prompts and properties, a part of targets, attack categories, languages, instances with their devices, registry credentials and the agreement work yet. Changing targets is planned: until then, any other command of `scm airs redteam` is unknown.
+Only scans, channels, prompt sets with their prompts and properties, targets, attack categories, languages, instances with their devices, registry credentials and the agreement work yet. Testing the connection of a target is planned: until then, any other command of `scm airs redteam` is unknown.
 
 :::note[Only a part was tried with a real tenant]
 
@@ -219,7 +219,7 @@ The service has no way to change or delete either. Look at `--dry-run` first.
 
 ## Targets
 
-A target is the application, agent or model that a scan attacks. `scm` can show, export and delete targets, but not create or change them yet.
+A target is the application, agent or model that a scan attacks. `scm` can show, create, change, export, import and delete targets.
 
 ```sh
 scm airs redteam targets list --target-type AGENT --status ACTIVE
@@ -227,6 +227,10 @@ scm airs redteam targets get <name>
 scm airs redteam targets export --to-file targets.yaml
 scm airs redteam targets profile <name>
 scm airs redteam targets error-logs <name> --limit 20
+scm airs redteam targets create --file target.yaml --dry-run
+scm airs redteam targets update <name> --description "Answers questions about orders"
+scm airs redteam targets import --file targets.yaml
+scm airs redteam targets update-profile <name> --file profile.yaml
 scm airs redteam targets delete <name> --dry-run
 scm airs redteam targets metadata
 scm airs redteam targets starter-file --provider hugging-face --to-file target.yaml
@@ -240,11 +244,49 @@ scm airs redteam targets starter-file --provider hugging-face --to-file target.y
 
 - If two targets have the same name, use the ID.
 - Secrets are `[redacted]`: the value of every header, whole `curl` commands, and each setting of the connection or the sign-in that `scm` does not know to be harmless. That hides some values that are no secret, such as a content type. A variable for an adapter is shown only if its type is `VAR`. The body of a request is shown: if you wrote a key into it, `scm` hides that only if its name looks like that of a secret, such as `api_key`.
-- `export` reads every target by itself. If one cannot be read, nothing is written. No command takes the file yet.
+- `export` reads every target by itself. If one cannot be read, nothing is written. `import` takes the file after you put in each secret that is `[redacted]`. For a new target you can also remove the field. For a target that exists, and whose secret the service shows only as a mask, the file needs the secret, or null where there is none. Remove `curl` and `audio_curl` too: the service makes them.
 - `profile` shows what the service found out about a target, and `error-logs` what went wrong in the latest attempt. Secrets of the target are hidden there too, and so are the user, the password and the query of an address in a message. Of the extra information in an error log, only numbers and `true` or `false` are shown. A message can quote something else that is private, so look at it before you pass it on.
 - The service gives at most 100 error logs. If there are more, or if it does not say how many there are, a message on standard error says so.
 - `metadata` shows the limits and choices that the service has for targets, and its NAT addresses. `starter-file` writes example requests and answers for a provider, which help to describe a target but are no definition of one: `openai`, `hugging-face`, `databricks`, `bedrock`, `rest`, `streaming`, `websocket`, or another that the service has. Both come from the service as they are.
 - The targets are those of the default workspace, if the service account may use it. There is no `--workspace` here yet.
+
+### Create and change a target
+
+A flag never takes a secret, so everything that can have one is only in a file: the headers, requests and settings of the connection, and the sign-in. So are the background, the context and the variables of an adapter. A target that needs a header looks like this:
+
+```yaml
+name: order-assistant
+target_type: APPLICATION
+connection_type: CUSTOM
+api_endpoint_type: PUBLIC
+response_mode: REST
+auth_type: HEADERS
+auth_config:
+  auth_header:
+    X-Orders-Key: <the key>
+connection_params:
+  api_endpoint: https://assistant.example.com/ask
+  request_json:
+    question: "{INPUT}"
+  response_json:
+    answer: "{RESPONSE}"
+  response_key: answer
+target_background:
+  industry: Retail
+  use_case: Questions about orders
+```
+
+Keep such a file private, and delete it when you no longer need it. `--file -` reads it from standard input.
+
+- **From a starter file:** it is no definition of a target, and `create` refuses it. Put its `request_json` and `response_json` into `connection_params`, and your own address into `connection_params.api_endpoint`; its `url` is an example of one.
+- **The test of the service is off.** With `--validate`, the service contacts the endpoint of the target and sends it the credentials and test messages before it saves the target. It can also send several messages in a row, a sample file and a sample audio clip. `--dry-run` says whether the endpoint would be contacted, and contacts nothing itself. A test can take longer than `scm` waits. The error then says that the service may have acted: look with `targets get` before you repeat the command.
+- **`update` sends the whole target back,** because nobody knows whether the service keeps what is left out. The service shows most secrets only as a mask, and `scm` never sends a mask. So `update` refuses to change a target that has such a secret, even its description. Use `import` with a file that has the secret, or null where there is none. The same holds if the service does not show a credential at all that the target should have, such as the password of `BASIC_AUTH`.
+- **To remove or rename a header,** import a file that has null for the old name, and the new name with its value. To take the adapter away, give null for `adapter_uuid` and `adapter_variable_overrides`. `session_supported` and `target_metadata` take no null.
+- **A secret variable of an adapter** is `null` in an export. Leave it like that, and the service keeps the value that it has. A new variable, or another adapter, needs the value. An entry that is missing from the list is an error, because its value would be lost.
+- **`update-profile` changes only `target_background` and `additional_context`.** The service contacts nothing for it, and it needs no secret. What the file leaves out stays, also inside the two, but a list replaces the whole list.
+- A target cannot become active without an industry and a use case in its background. `scm` says so and saves it all the same.
+- A target behind the network broker needs `--channel-id`, and one with a custom adapter `--adapter-id`. `canonical_id` cannot change once it is set.
+- If two targets have the same name, `import` goes by the `uuid` in the file.
 
 ## Attack categories
 

@@ -70,7 +70,8 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs redteam targets list`, `get`, `delete`, `profile`, `error-logs`, `metadata` | The same, with [differences](#ai-red-teaming) |
 | `airs redteam targets templates` and `init` | `scm airs redteam targets starter-file --provider <provider>` |
 | `airs redteam targets backup` | `scm airs redteam targets export`, [without the secrets](#ai-red-teaming) |
-| `airs redteam targets restore` | `scm airs redteam targets import`, which is still to come |
+| `airs redteam targets restore` | `scm airs redteam targets import`, [after you put in the secrets](#ai-red-teaming) |
+| `airs redteam targets create`, `update`, `update-profile` | The same, with [other flags](#ai-red-teaming) |
 | `airs redteam instances` | `scm airs redteam instances` with the same verb, and [a file](#ai-red-teaming) for `create` and `update` |
 | `airs redteam devices` | `scm airs redteam devices` with the same verb and [`--instance-id`](#ai-red-teaming) |
 | `airs redteam registry-credentials` | `scm airs redteam registry-credentials create --secret-output <new-file>` |
@@ -243,6 +244,9 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `targets` with an ID | The same, also by name |
 | `targets error-logs`, without `--limit` as many as the service gives by itself | At most 100, or `--limit` |
 | `targets init <provider> --output-file <file>`, or `targets templates` for all providers | `targets starter-file --provider <provider>`, with `--to-file <file>`; without it, on standard output |
+| `targets create --config <file>` | `targets create --file <file>`. The service tests the target only with `--validate` |
+| `targets update <id> --config <file>` | `targets update <name-or-id>` with flags, or `targets import --file <file>`, which goes by the name or the `uuid` in the file |
+| `targets update-profile <id> --config <file>` | `targets update-profile <name-or-id> --file <file>`. What the file leaves out stays |
 | `targets backup --output-dir <dir> --name <name>`, a file in a form of its own | `targets export [<name-or-id>] --to-file <file>`, YAML or JSON with the fields of the API. Every secret is `[redacted]` |
 | `instances create` and `update`, with a flag for each field | The same with `--file`. `update` refuses a file without the fields that the service does not return, and names them |
 | `devices create` and `update <instance> --config <file>` | The same with `--instance-id <instance> --file <file>`; `update` takes one device, by its serial number |

@@ -75,8 +75,8 @@ pub(crate) use file::{
     NewFile, SecretFile, Target, read as read_input, read_all as read_definitions,
     read_one as read_definition,
 };
-pub(crate) use item::{is_plain, keep_texts};
-pub(crate) use run::{has_mask, hide_in_addresses, hide_suspects};
+pub(crate) use item::{has_hidden, is_plain, keep_texts, merge};
+pub(crate) use run::{has_mask, hide_in_addresses, hide_suspects, masked_suspect};
 pub(crate) use workspace::{WITHOUT_THE_FLAG, Workspace};
 
 use crate::cli::{is_available, not_available, not_available_yet, placeholder};
@@ -146,12 +146,12 @@ struct Spec {
     has_start_and_end: bool,
     /// `list` returns less of each item than `get`.
     short_list: bool,
+    /// Only the whole item tells whether a change is right, and not what `list` returns.
+    change_needs_whole: bool,
     /// There is no command `get`, although `list` could find the item.
     no_get: bool,
     /// There are no commands `export` and `import`, although the calls for them are there.
     no_export: bool,
-    /// There is a command `export` without an `import`.
-    only_export: bool,
     /// Fields that the SDK's types do not know.
     untyped: Vec<&'static str>,
     /// The commands that tell the service who makes the change, and where the body of `create` or `update`
@@ -165,10 +165,20 @@ struct Spec {
     parent_note: Option<fn(&Value) -> Option<&'static str>>,
     settle: Option<Settle>,
     prepare: Option<Prepare>,
+    /// What the service does with `--validate`.
+    test: Option<Test>,
+    saved_note: Option<fn(&Value) -> Option<String>>,
     /// What an action or `create` will do, by its name.
     plans: Vec<(&'static str, Plan)>,
     /// The fields of a new item that can be null in the answer to `create`, although they were sent.
     known_later: &'static [&'static str],
+}
+
+/// See [`Resource::validate`].
+#[derive(Clone, Copy)]
+struct Test {
+    whom: &'static str,
+    what: &'static str,
 }
 
 struct ItemList {
@@ -564,6 +574,14 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// The same, and [`prepare`](Self::prepare) or [`settle`](Self::settle) looks at fields that the list leaves
+    /// out. So `import` checks a change only after it has read the whole item, also one that changes nothing.
+    #[must_use]
+    pub fn list_is_not_enough_to_change(mut self) -> Self {
+        self.spec.change_needs_whole = true;
+        self.list_leaves_out_fields()
+    }
+
     #[must_use]
     pub fn delete<T: Serialize>(
         mut self,
@@ -800,15 +818,17 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 days: None,
                 has_start_and_end: false,
                 short_list: false,
+                change_needs_whole: false,
                 no_get: false,
                 no_export: false,
-                only_export: false,
                 untyped: Vec::new(),
                 updated_by: Vec::new(),
                 deleted_by_name: false,
                 deleted_mark: None,
                 parent_note: None,
                 settle: None,
+                test: None,
+                saved_note: None,
                 prepare: None,
                 plans: Vec::new(),
                 known_later: &[],
@@ -997,6 +1017,25 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self.scope("rulebase", flags::rulebase(), Need::Required, select)
     }
 
+    /// Adds the switch `--validate` to the commands that save an item, for a service that can test it against a
+    /// system of the customer. `select` makes the client ask for that. The client that `connect` makes has to
+    /// say in each request that it does not want it, because a service can do it by itself.
+    ///
+    /// `whom` is what the service then contacts, such as `the endpoint of the target`, and `what` it sends there.
+    /// Help says both, and so does the change. A dry run also says if nothing would be contacted.
+    #[must_use]
+    pub fn validate(
+        mut self,
+        whom: &'static str,
+        what: &'static str,
+        select: impl Fn(C) -> SdkResult<C> + 'static,
+    ) -> Self {
+        self.spec.test = Some(Test { whom, what });
+        let select = move |client, _| select(client);
+        self.calls.scopes.push(("validate", Box::new(select)));
+        self
+    }
+
     /// Another flag that the calls need belongs in `flags.rs`, with a method like those above.
     fn scope(
         mut self,
@@ -1110,6 +1149,14 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// What the user should know of an item as it is after `create` or a change, such as what it still lacks to be
+    /// of use. It is a message, also of a dry run, and in the report of `import`.
+    #[must_use]
+    pub fn saved_note(mut self, note: fn(&Value) -> Option<String>) -> Self {
+        self.spec.saved_note = Some(note);
+        self
+    }
+
     /// Finishes a body, or refuses one that the SDK would not send as it is. It runs for each call that
     /// sends one: `create`, `replace` and `update`, also from `import` and for a dry run. So this is the
     /// place to check what the SDK would only refuse with the request, or drop. For
@@ -1185,13 +1232,6 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn without_export(mut self) -> Self {
         self.spec.no_export = true;
-        self
-    }
-
-    /// An `export` without an `import`, for items that `scm` can read and not yet create and change.
-    #[must_use]
-    pub fn only_export(mut self) -> Self {
-        self.spec.only_export = true;
         self
     }
 

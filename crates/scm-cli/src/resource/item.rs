@@ -157,7 +157,7 @@ pub(super) fn pattern(item: &Value, pointer: &str) -> String {
 }
 
 /// Puts `changes` into `item`: objects field by field, anything else as a whole.
-pub(super) fn merge(item: &mut Value, changes: &Value) {
+pub(crate) fn merge(item: &mut Value, changes: &Value) {
     match (item, changes) {
         (Value::Object(fields), Value::Object(changes)) => {
             for (key, change) in changes {
@@ -174,7 +174,7 @@ pub(super) fn merge(item: &mut Value, changes: &Value) {
 }
 
 /// Whether any text in `value` has the mark that `scm` shows instead of a secret.
-pub(super) fn has_hidden(value: &Value) -> bool {
+pub(crate) fn has_hidden(value: &Value) -> bool {
     match value {
         Value::String(text) => text.contains(HIDDEN),
         Value::Array(list) => list.iter().any(has_hidden),

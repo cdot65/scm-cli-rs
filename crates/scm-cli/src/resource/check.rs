@@ -125,9 +125,8 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         "there is no `export` to switch off".into(),
     );
     check(
-        !spec.only_export
-            || (offers.list.is_some() && offers.get && !command::can_import(spec, offers)),
-        "`only_export` is for items that `scm` can list and get, and not import".into(),
+        spec.test.is_none() || offers.create || offers.update || offers.replace,
+        "a test of what is saved needs a call that saves something".into(),
     );
     let own = [
         spec.identity.map(|identity| identity.key),
@@ -1428,11 +1427,9 @@ mod tests {
         assert!(found(&with_get.without_get()).contains("leave out its call"));
         assert_eq!(found(&all_calls(resource()).without_export()), "");
         assert!(found(&resource().without_export()).contains("no `export` to switch off"));
-        let with_get = || resource().get(async |_, _| Ok(Value::Null));
-        assert_eq!(found(&with_get().only_export()), "");
-        for wrong in [resource(), all_calls(resource())] {
-            assert!(found(&wrong.only_export()).contains("`only_export` is for items"));
-        }
+        let tested = |resource: Resource<Client>| resource.validate("it", "words", Ok);
+        assert_eq!(found(&tested(all_calls(resource()))), "");
+        assert!(found(&tested(resource())).contains("a test of what is saved"));
     }
 
     #[test]

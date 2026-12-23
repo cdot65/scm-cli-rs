@@ -35,6 +35,7 @@ pub(super) fn common_flags() -> Vec<Arg> {
         flags::device(),
         flags::region(),
         flags::rulebase(),
+        flags::validate(),
     ];
     common.extend(flags::global());
     common
@@ -174,7 +175,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         let command = scope(spec, list.command.clone(), Need::Optional).arg(flags::item());
         commands.push(pages(command, list.paging));
     }
-    if spec.only_export || (can_import(spec, offers) && !spec.no_export) {
+    if can_import(spec, offers) && !spec.no_export {
         let (export, import) = if is_singleton {
             (
                 format!("Write the {one} to a file"),
@@ -200,18 +201,22 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             command = command.arg(flags::item().required(false));
         }
         commands.push(command);
-        if !spec.only_export {
-            commands.push(
-                verb("import", import, Need::Optional)
-                    .args([flags::file().required(true), flags::dry_run()]),
-            );
-        }
+        commands.push(
+            verb("import", import, Need::Optional)
+                .args([flags::file().required(true), flags::dry_run()]),
+        );
     }
     for command in &mut commands {
         if spec.updated_by(command.get_name()).is_some() {
             *command = std::mem::take(command).arg(flags::updated_by());
         }
         let is_change = ["update", "replace", "import"].contains(&command.get_name());
+        let test = spec
+            .test
+            .filter(|_| is_change || command.get_name() == "create");
+        if test.is_some() {
+            *command = std::mem::take(command).arg(flags::validate());
+        }
         let is_file = ["export", "import"].contains(&command.get_name());
         let is_delete = command.get_name() == "delete";
         let is_export = command.get_name() == "export";
@@ -232,6 +237,13 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             }),
             has_default.then(|| WITHOUT_THE_FLAG.to_owned()),
             spec.export_note.filter(|_| is_file).map(str::to_owned),
+            test.map(|test| {
+                format!(
+                    "With `--validate` the service contacts {} and sends it {}. Without the flag, scm asks it not \
+                     to.",
+                    test.whom, test.what
+                )
+            }),
         ];
         for note in notes.into_iter().flatten() {
             let own = command.get_after_help().map(|help| format!("{help}\n\n"));
