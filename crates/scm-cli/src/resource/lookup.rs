@@ -6,6 +6,7 @@ use super::api::Api;
 use super::describe::spell;
 use super::run::{Call, has_mask};
 use super::{Spec, item};
+use crate::connection::Connection;
 use crate::error::Error;
 use crate::secret::Secret;
 
@@ -26,26 +27,39 @@ impl Lookup {
             return Ok(());
         };
         let others = call.of(&self.spec, &*self.api);
-        let found = others.online(async |link| {
-            let found = others.find_item(link, &name).await?;
-            let secret = item::text(&found.item, self.secret).unwrap_or_default();
-            if secret.is_empty() || has_mask(&secret) {
-                return Err(Error::Operational(format!(
-                    "the service did not send its `{}`",
-                    spell(self.secret)
-                )));
-            }
-            Secret::new(secret)
-        });
-        let secret = found.map_err(|error| match error {
-            // It is not about the new item.
-            Error::Operational(why) => {
-                Error::Operational(format!("`{}`: {why}", self.source(call)))
-            }
-            other => other,
+        let secret = call.connected(async |connection| {
+            // For the workspace of the new item, which comes before any other request.
+            call.own_link(connection).await?;
+            let found = self.find(&others, connection, &name).await;
+            found.map_err(|error| match error {
+                // It is not about the new item.
+                Error::Operational(why) => {
+                    Error::Operational(format!("`{}`: {why}", self.source(call)))
+                }
+                other => other,
+            })
         })?;
         item::set(body, self.secret, secret.expose().into());
         Ok(())
+    }
+
+    /// The secret of the one item that has this name.
+    async fn find(
+        &self,
+        others: &Call<'_>,
+        connection: &Connection,
+        name: &str,
+    ) -> Result<Secret, Error> {
+        let link = others.own_link(connection).await?;
+        let found = others.find_item(&link, name).await?;
+        let secret = item::text(&found.item, self.secret).unwrap_or_default();
+        if secret.is_empty() || has_mask(&secret) {
+            return Err(Error::Operational(format!(
+                "the service did not send its `{}`",
+                spell(self.secret)
+            )));
+        }
+        Secret::new(secret)
     }
 
     /// What named the other item: the flag, or the field in a file.

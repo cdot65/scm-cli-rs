@@ -24,7 +24,7 @@ How to read this file. SDK facts are cited as `path:line` under `scm-sdk-rs/crat
 
 - Each SDK client sets the tenant header itself, so scm must not add its own.
 - Turn on each feature only in the change that first calls it. scm-cli-rs pins the SDK with default features off.
-- The vendor spec names `api.sase.paloaltonetworks.com` as the host; the SDK defaults to `api.apps`. Keep `apps`, as DESIGN's endpoint table does. Whether both hosts serve the API is UNKNOWN.
+- The vendor spec names `api.sase.paloaltonetworks.com` as the host; the SDK defaults to `api.apps`. Keep `apps`, as DESIGN's endpoint table does. In a live check (one development tenant, read only, on 2026-12-22) `apps` answered every list of Model Security that `scm` had then. Nothing that changes something was tried, and nothing of AgentGuard. Whether `sase` serves the API too is UNKNOWN.
 - **Two different "supply chains".** *Supply chain security groups* and *artifacts* belong to Model Security. `supplychain` is AgentGuard, which scans AI skills. They share no IDs that the SDK documents. Help text must say so.
 - No resource takes `--workspace`, `--folder` or another common scope flag. Some need a parent item (section 7, gap 1).
 
@@ -257,9 +257,9 @@ Before a release, check against a real tenant, with the user's agreement: what P
 - Whether the ID of a scan is the `scan_uuid` of its upload. The spec calls it "a new scan ID", but `scm` does not count on it (#91).
 - The page maximum for `rules`, `rule-instances` and `supply-chain-rule-instances`. The spec states none; 100 is a choice.
 - When a deleted group gets `is_tombstone`, and how long its ID finds it.
-- Whether the service ever leaves out `editable_fields`, `constant_values` or `default_values` of a rule. The SDK shows them as empty then, also with `without_response_defaults`.
+- Whether the service ever leaves out `editable_fields`, `constant_values` or `default_values` of a rule. The SDK shows them as empty then, also with `without_response_defaults`. In the live check, `scm` knew every name in the `default_values` of the 26 rules.
 - What a member-group `UPDATE` operation does.
-- Whether any supply-chain call of Model Security behaves live as specified.
+- Whether the supply-chain calls of Model Security that change or start something behave live as specified. The lists did in the live check: artifact scans had the status `ANALYZING`, `COMPLETED` or `FAILED` and null in many fields, all of which `scm` read.
 - Of a supply chain group: whether it can have two members for the same source and which one counts, whether the service refuses to delete the last member, whether it ever leaves out an empty list of members, and whether a change of one member counts in the version of the others (#89).
 - Whether the PATCH of supply chain rule instances keeps `field_values` that are left out (#89 sends them whole).
 - Of an artifact override: whether it counts in every supply chain group, whether the name has to match beside the fingerprint, what `original_scan_uuid` does, and whether a second one for the same version is refused, or answered with the first (#90). The spec says nothing on these.

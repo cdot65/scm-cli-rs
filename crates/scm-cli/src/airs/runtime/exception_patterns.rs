@@ -2,8 +2,8 @@
 
 use scm_sdk::airs::management::ExceptionPatternsClient;
 
-use super::connect;
-use crate::resource::{Field, IdForm, Identity, Names, Resource, keep_texts};
+use super::{WORKSPACE, connect};
+use crate::resource::{Field, IdForm, Identity, Names, Need, Resource, keep_texts};
 use crate::tenant::Service;
 
 const ONE: &str = "exception pattern";
@@ -19,6 +19,7 @@ pub(super) fn exception_patterns() -> Resource<ExceptionPatternsClient> {
         Service::Apps,
         |client| Ok(connect(client)?.exception_patterns()),
     )
+    .workspace(Need::Optional, WORKSPACE, |client, id| client.with_workspace(&id))
     .fields([
         Field::text("label", "The name of the pattern").required(),
         Field::text("pattern", "The text to make an exception for").required(),

@@ -23,7 +23,7 @@ use crate::cli::Globals;
 use crate::connection::{self, Connection};
 use crate::error::Error;
 use crate::output::{Column, Output};
-use crate::resource::{IdForm, read_input};
+use crate::resource::{IdForm, WITHOUT_THE_FLAG, read_input};
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
 use crate::{flags, runtime};
@@ -105,13 +105,16 @@ pub(super) fn command() -> Command {
                 .value_name("PROFILE")
                 .required(true)
                 .help("Name or ID of the security profile to scan with, which must have the topic"),
+            flags::workspace(),
             flags::file().required(true),
             number("rate", 50, "2").help("Start at most this many scans in a second, from 1 to 50"),
             number("concurrency", 20, "2")
                 .help("Wait for at most this many answers at a time, from 1 to 20"),
             flags::dry_run(),
         ])
-        .after_help(NOTE)
+        .after_help(format!(
+            "{NOTE}\n\n{WITHOUT_THE_FLAG} The topic and the profile are looked for there."
+        ))
 }
 
 pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
@@ -133,17 +136,22 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         connection::scanner(program, &tenant, session.clone())?;
         let connection = Connection::new(&tenant, session)?;
         let topic = topics::topics();
-        let topic = topic.find(program, matches, &connection, item).await?;
+        let workspace = topic.find_workspace(program, matches, &connection).await?;
+        let within = Some(&workspace);
+        let topic = topic.find(program, matches, &connection, within, item);
+        let topic = topic.await?;
         let found = profiles::profiles();
-        let found = found.find(program, matches, &connection, profile).await;
+        let found = found.find(program, matches, &connection, within, profile);
+        let found = found.await;
         let found = found.map_err(|error| match error {
             Error::Operational(why) => Error::Operational(format!("`--profile`: {why}")),
             other => other,
         })?;
-        target = Some(Target::new(&topic, &found)?);
+        target = Some((Target::new(&topic, &found)?, workspace.label));
         Ok(())
     })?;
-    let target = target.ok_or_else(|| Error::Operational("the command did not finish".into()))?;
+    let (target, place) =
+        target.ok_or_else(|| Error::Operational("the command did not finish".into()))?;
     if target.revision != target.latest {
         output.status(&format!(
             "the profile has revision {} of the topic, which is measured here, and the latest is revision {}",
@@ -154,10 +162,10 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     let mut tally = Tally::default();
     let count = rows.len();
     let prompts = if count == 1 { "prompt" } else { "prompts" };
+    let name = target.profile_name.as_str().unwrap_or_default();
+    let what = format!("{count} {prompts} with the security profile {name} in {place}");
     if matches.get_flag("dry-run") {
-        output.status(&format!(
-            "dry run: would scan {count} {prompts}; nothing was scanned"
-        ));
+        output.status(&format!("dry run: would scan {what}; nothing was scanned"));
         return show_with_rows(
             matches,
             &tally.report(&target, count),
@@ -166,9 +174,7 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
             PROBLEMS,
         );
     }
-    output.status(&format!(
-        "scanning {count} {prompts}, at most {rate} in a second"
-    ));
+    output.status(&format!("scanning {what}, at most {rate} in a second"));
     let pace = (rate, concurrency as usize);
     let result = runtime::block_on(|session| {
         scan_all(program, &tenant, session, &target, &rows, pace, &mut tally)

@@ -32,7 +32,7 @@ pub(super) fn deployment_profiles() -> Resource<DeploymentProfilesClient> {
         .help(
             "Ask the service for those that are not activated, and activated ones without an app or a key",
         )])
-    // Whether that leaves any out is not known.
+    // With one tenant, the two lists were equal. Whether this one can lack any is not known.
     .finds_only("those that `deployment-profiles list` shows without `--unactivated`")
     // The SDK refuses an answer without the list.
     .list(async |client, query| {

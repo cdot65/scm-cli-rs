@@ -3,8 +3,8 @@
 use clap::{Arg, ArgGroup, Command};
 
 use super::api::{Offers, Paging};
-use super::describe::{ContainerKind, Field, Need};
-use super::{PREFER_THE_NAME, Spec};
+use super::describe::{ContainerKind, Field, Need, WorkspaceForm};
+use super::{PREFER_THE_NAME, Spec, WITHOUT_THE_FLAG};
 use crate::flags;
 
 /// The group of `--folder`, `--snippet` and `--device`, of which an item has one.
@@ -211,6 +211,8 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         }
         let is_change = ["update", "replace", "import"].contains(&command.get_name());
         let is_delete = command.get_name() == "delete";
+        let is_export = command.get_name() == "export";
+        let has_default = matches!(spec.workspace, Some(WorkspaceForm::UuidUnlessDefault(_)));
         let on_item = command.get_positionals().next().is_some();
         let notes = [
             spec.delete_help.filter(|_| is_delete).map(str::to_owned),
@@ -222,6 +224,10 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             }),
             item_note(spec).filter(|_| on_item),
             spec.change_note.filter(|_| is_change).map(str::to_owned),
+            spec.workspace.filter(|_| is_export).map(|_| {
+                "The file does not say which workspace it comes from, and `import` takes it for any.".into()
+            }),
+            has_default.then(|| WITHOUT_THE_FLAG.to_owned()),
         ];
         for note in notes.into_iter().flatten() {
             let own = command.get_after_help().map(|help| format!("{help}\n\n"));

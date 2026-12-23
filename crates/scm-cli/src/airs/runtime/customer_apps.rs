@@ -4,9 +4,9 @@ use scm_sdk::airs::management::{CustomerAppsClient, PaginationOptions};
 use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::Value;
 
-use super::{connect, consumption};
+use super::{WORKSPACE, connect, consumption};
 use crate::error::Error;
-use crate::resource::{Field, IdForm, Identity, More, Names, Resource, WhenUnchanged};
+use crate::resource::{Field, IdForm, Identity, More, Names, Need, Resource, WhenUnchanged};
 use crate::tenant::Service;
 
 /// The API keys that use the app, each with the auth code of its deployment profile.
@@ -26,6 +26,9 @@ pub(super) fn customer_apps() -> Resource<CustomerAppsClient> {
         Service::Apps,
         |client| Ok(connect(client)?.customer_apps()),
     )
+    .workspace(Need::Optional, WORKSPACE, |client, id| {
+        client.with_workspace(&id)
+    })
     .fields([
         Field::text("cloud-provider", "The cloud that it runs in")
             .required()

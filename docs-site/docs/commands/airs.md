@@ -86,16 +86,19 @@ List API keys
 Usage: scm airs runtime api-keys list [OPTIONS]
 
 Options:
-      --name <NAME>      Show only items with exactly this name
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --search <TEXT>    Show only items that partly match this text
-      --limit <N>        Show at most this many items in total [default: 100]
-      --quiet            Print only data and errors, not status messages
-      --all              Show every item, however many there are
-      --debug            Write a redacted debug trace to a private file and print its path
-      --offset <N>       Skip this many items first
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --name <NAME>            Show only items with exactly this name
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --search <TEXT>          Show only items that partly match this text
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+      --tenant <NAME>          Use this registered tenant for this command
+      --offset <N>             Skip this many items first
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime api-keys get`
@@ -109,11 +112,14 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime api-keys create`
@@ -124,15 +130,16 @@ Create one API key
 Usage: scm airs runtime api-keys create [OPTIONS] <--auth-code-stdin|--auth-code-file <PATH>|--deployment-profile <TEXT>|--file <PATH>>
 
 Options:
+      --workspace <WORKSPACE>      Act in the workspace with this name, UUID or slug
       --file <PATH>                Read the input from this file, or from standard input with `-`
-      --dry-run                    Show what would change without changing anything
       --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
-      --name <NAME>                Give the item this name
+      --dry-run                    Show what would change without changing anything
       --quiet                      Print only data and errors, not status messages
-      --customer-app <TEXT>        The customer app that uses the key
       --debug                      Write a redacted debug trace to a private file and print its path
-      --auth-code-stdin            Read the auth code of a deployment profile from standard input
+      --name <NAME>                Give the item this name
+      --customer-app <TEXT>        The customer app that uses the key
       --tenant <NAME>              Use this registered tenant for this command
+      --auth-code-stdin            Read the auth code of a deployment profile from standard input
       --auth-code-file <PATH>      Read the auth code of a deployment profile from this file
       --deployment-profile <TEXT>  Take the auth code from the deployment profile with this name; a name finds only those that `deployment-profiles list` shows without `--unactivated`
       --rotation-interval <N>      After how many units of time the key rotates
@@ -143,6 +150,8 @@ Options:
       --secret-output <PATH>       Write the secret, which is shown only once, to this new file that only you can read
       --updated-by <WHO>           Tell the service that this is who makes the change, such as an email address; the tenant's client ID unless given
   -h, --help                       Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime api-keys delete`
@@ -156,14 +165,17 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --force             Do not ask for confirmation
-      --dry-run           Show what would change without changing anything
-      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet             Print only data and errors, not status messages
-      --updated-by <WHO>  Tell the service that this is who makes the change, such as an email address; the tenant's client ID unless given
-      --debug             Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>     Use this registered tenant for this command
-  -h, --help              Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --updated-by <WHO>       Tell the service that this is who makes the change, such as an email address; the tenant's client ID unless given
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime api-keys regenerate`
@@ -186,8 +198,11 @@ Options:
       --dry-run                Show what would change without changing anything
       --secret-output <PATH>   Write the secret, which is shown only once, to this new file that only you can read
       --tenant <NAME>          Use this registered tenant for this command
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
       --updated-by <WHO>       Tell the service that this is who makes the change, such as an email address; the tenant's client ID unless given
   -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime applications`
@@ -342,16 +357,19 @@ List customer apps
 Usage: scm airs runtime customer-apps list [OPTIONS]
 
 Options:
-      --name <NAME>      Show only items with exactly this name
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --search <TEXT>    Show only items that partly match this text
-      --limit <N>        Show at most this many items in total [default: 100]
-      --quiet            Print only data and errors, not status messages
-      --all              Show every item, however many there are
-      --debug            Write a redacted debug trace to a private file and print its path
-      --offset <N>       Skip this many items first
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --name <NAME>            Show only items with exactly this name
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --search <TEXT>          Show only items that partly match this text
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+      --tenant <NAME>          Use this registered tenant for this command
+      --offset <N>             Skip this many items first
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime customer-apps get`
@@ -365,11 +383,14 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime customer-apps update`
@@ -383,18 +404,21 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --workspace <WORKSPACE>      Act in the workspace with this name, UUID or slug
       --dry-run                    Show what would change without changing anything
-      --name <NAME>                Give the item this name
       --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
-      --cloud-provider <TEXT>      The cloud that it runs in
+      --name <NAME>                Give the item this name
       --quiet                      Print only data and errors, not status messages
+      --cloud-provider <TEXT>      The cloud that it runs in
       --debug                      Write a redacted debug trace to a private file and print its path
       --environment <TEXT>         The environment that it runs in
-      --model-name <TEXT>          The AI model that it uses
       --tenant <NAME>              Use this registered tenant for this command
+      --model-name <TEXT>          The AI model that it uses
       --ai-agent-framework <TEXT>  The framework that its AI agent is built with
       --updated-by <WHO>           Tell the service that this is who makes the change, such as an email address; the tenant's client ID unless given
   -h, --help                       Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime customer-apps delete`
@@ -408,14 +432,17 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --force             Do not ask for confirmation
-      --dry-run           Show what would change without changing anything
-      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet             Print only data and errors, not status messages
-      --updated-by <WHO>  Tell the service that this is who makes the change, such as an email address; the tenant's client ID unless given
-      --debug             Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>     Use this registered tenant for this command
-  -h, --help              Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --updated-by <WHO>       Tell the service that this is who makes the change, such as an email address; the tenant's client ID unless given
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime customer-apps consumption`
@@ -524,20 +551,23 @@ Create one exception pattern
 Usage: scm airs runtime exception-patterns create [OPTIONS]
 
 Options:
-      --file <PATH>          Read the input from this file, or from standard input with `-`
-      --dry-run              Show what would change without changing anything
-      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
-      --label <TEXT>         The name of the pattern
-      --quiet                Print only data and errors, not status messages
-      --debug                Write a redacted debug trace to a private file and print its path
-      --pattern <TEXT>       The text to make an exception for
-      --match-type <TEXT>    How to compare it, such as `exact`
-      --tenant <NAME>        Use this registered tenant for this command
-      --description <TEXT>   What it is for
-      --performed-by <TEXT>  Who creates it, such as an email address
-  -h, --help                 Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --label <TEXT>           The name of the pattern
+      --pattern <TEXT>         The text to make an exception for
+      --tenant <NAME>          Use this registered tenant for this command
+      --match-type <TEXT>      How to compare it, such as `exact`
+      --description <TEXT>     What it is for
+      --performed-by <TEXT>    Who creates it, such as an email address
+  -h, --help                   Print help
 
 scm can neither list nor delete an exception pattern afterwards, because no call for that is known.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime profiles`
@@ -574,16 +604,19 @@ List security profiles
 Usage: scm airs runtime profiles list [OPTIONS]
 
 Options:
-      --name <NAME>      Show only items with exactly this name
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --search <TEXT>    Show only items that partly match this text
-      --limit <N>        Show at most this many items in total [default: 100]
-      --quiet            Print only data and errors, not status messages
-      --all              Show every item, however many there are
-      --debug            Write a redacted debug trace to a private file and print its path
-      --offset <N>       Skip this many items first
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --name <NAME>            Show only items with exactly this name
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --search <TEXT>          Show only items that partly match this text
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+      --tenant <NAME>          Use this registered tenant for this command
+      --offset <N>             Skip this many items first
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime profiles get`
@@ -597,13 +630,16 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 The ID changes with every change to the item, so its name is the better choice.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime profiles create`
@@ -614,13 +650,16 @@ Create one security profile
 Usage: scm airs runtime profiles create [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime profiles update`
@@ -634,18 +673,21 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --dry-run           Show what would change without changing anything
-      --name <NAME>       Give the item this name
-      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
-      --active <BOOLEAN>  Whether the profile is active [possible values: true, false]
-      --quiet             Print only data and errors, not status messages
-      --debug             Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>     Use this registered tenant for this command
-  -h, --help              Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>            Give the item this name
+      --quiet                  Print only data and errors, not status messages
+      --active <BOOLEAN>       Whether the profile is active [possible values: true, false]
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 The ID changes with every change to the item, so its name is the better choice.
 
 Note that the service does not show the `dlp_tenant_id` of a profile, so a change has none unless a file gives it. What the service then does with the DLP tenant of the profile is not known.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime profiles delete`
@@ -659,17 +701,20 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --force            Do not ask for confirmation
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 This deletes only the latest revision. The one before it, if there is one, then becomes the latest.
 
 The ID changes with every change to the item, so its name is the better choice.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime profiles revisions`
@@ -683,15 +728,18 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 Revisions belong together by their name, because nothing else in them says so. If two profiles have the same name, this shows the revisions of both. Those from before a change of the name may still have the old one, and are then not shown.
 
 The ID changes with every change to the item, so its name is the better choice.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime profiles export`
@@ -705,17 +753,22 @@ Arguments:
   [NAME_OR_ID]  Name or ID of the item
 
 Options:
-      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
-      --force            Do not ask for confirmation
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>         Write to this file, which only you can read, instead of standard output
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
 
 The ID changes with every change to the item, so its name is the better choice.
+
+The file does not say which workspace it comes from, and `import` takes it for any.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime profiles import`
@@ -726,15 +779,18 @@ Create and update security profiles from a file
 Usage: scm airs runtime profiles import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 Note that the service does not show the `dlp_tenant_id` of a profile, so a change has none unless a file gives it. What the service then does with the DLP tenant of the profile is not known.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime profiles prune`
@@ -748,19 +804,22 @@ Arguments:
   [NAME_OR_ID]  Name or ID of the item
 
 Options:
-      --force            Do not ask for confirmation
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 Every change of a profile leaves the revision before it behind. An old revision still refers to the topics that were in the profile, so the service may refuse to delete such a topic. It may still refuse after this, for example because the latest revision has the topic too.
 
 Revisions belong together by their name, because nothing else in them says so. If it can be seen that this leaves a doubt, nothing is deleted. It cannot always be seen: if two profiles share a name, but the service calls only one of their revisions the latest and no two have the same number, revisions of both may be deleted. `revisions` shows all with one name, so look there first.
 
 The ID changes with every change to the item, so its name is the better choice.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime sessions`
@@ -922,15 +981,18 @@ List custom topics
 Usage: scm airs runtime topics list [OPTIONS]
 
 Options:
-      --name <NAME>      Show only items with exactly this name
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --search <TEXT>    Show only items that partly match this text
-      --limit <N>        Show at most this many items in total [default: 100]
-      --quiet            Print only data and errors, not status messages
-      --all              Show every item, however many there are
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --name <NAME>            Show only items with exactly this name
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --search <TEXT>          Show only items that partly match this text
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime topics get`
@@ -944,11 +1006,14 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime topics create`
@@ -959,17 +1024,20 @@ Create one custom topic
 Usage: scm airs runtime topics create [OPTIONS]
 
 Options:
-      --file <PATH>         Read the input from this file, or from standard input with `-`
-      --dry-run             Show what would change without changing anything
-      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
-      --name <NAME>         Give the item this name
-      --quiet               Print only data and errors, not status messages
-      --debug               Write a redacted debug trace to a private file and print its path
-      --description <TEXT>  What the topic covers
-      --example <TEXT>      An example prompt, of which a topic needs 2 to 5; can be repeated
-      --tenant <NAME>       Use this registered tenant for this command
-      --active <BOOLEAN>    Whether the topic is in use [possible values: true, false]
-  -h, --help                Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --name <NAME>            Give the item this name
+      --description <TEXT>     What the topic covers
+      --tenant <NAME>          Use this registered tenant for this command
+      --example <TEXT>         An example prompt, of which a topic needs 2 to 5; can be repeated
+      --active <BOOLEAN>       Whether the topic is in use [possible values: true, false]
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime topics update`
@@ -983,18 +1051,21 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --dry-run             Show what would change without changing anything
-      --name <NAME>         Give the item this name
-      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
-      --description <TEXT>  What the topic covers
-      --quiet               Print only data and errors, not status messages
-      --debug               Write a redacted debug trace to a private file and print its path
-      --example <TEXT>      An example prompt, of which a topic needs 2 to 5; can be repeated
-      --active <BOOLEAN>    Whether the topic is in use [possible values: true, false]
-      --tenant <NAME>       Use this registered tenant for this command
-  -h, --help                Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>            Give the item this name
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --description <TEXT>     What the topic covers
+      --example <TEXT>         An example prompt, of which a topic needs 2 to 5; can be repeated
+      --tenant <NAME>          Use this registered tenant for this command
+      --active <BOOLEAN>       Whether the topic is in use [possible values: true, false]
+  -h, --help                   Print help
 
 A profile stays on the revision of the topic that it has, so a change here does not reach it.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime topics delete`
@@ -1008,13 +1079,16 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --force            Do not ask for confirmation
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime topics export`
@@ -1028,15 +1102,20 @@ Arguments:
   [NAME_OR_ID]  Name or ID of the item
 
 Options:
-      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
-      --force            Do not ask for confirmation
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>         Write to this file, which only you can read, instead of standard output
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 
 The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The file does not say which workspace it comes from, and `import` takes it for any.
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime topics import`
@@ -1047,13 +1126,16 @@ Create and update custom topics from a file
 Usage: scm airs runtime topics import [OPTIONS] --file <PATH>
 
 Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--workspace`, this acts in the default workspace.
 ```
 
 ## `scm airs runtime topics eval`
@@ -1067,16 +1149,17 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --profile <PROFILE>  Name or ID of the security profile to scan with, which must have the topic
-      --file <PATH>        Read the input from this file, or from standard input with `-`
-      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet              Print only data and errors, not status messages
-      --rate <N>           Start at most this many scans in a second, from 1 to 50 [default: 2]
-      --concurrency <N>    Wait for at most this many answers at a time, from 1 to 20 [default: 2]
-      --debug              Write a redacted debug trace to a private file and print its path
-      --dry-run            Show what would change without changing anything
-      --tenant <NAME>      Use this registered tenant for this command
-  -h, --help               Print help
+      --profile <PROFILE>      Name or ID of the security profile to scan with, which must have the topic
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --rate <N>               Start at most this many scans in a second, from 1 to 50 [default: 2]
+      --concurrency <N>        Wait for at most this many answers at a time, from 1 to 20 [default: 2]
+      --tenant <NAME>          Use this registered tenant for this command
+      --dry-run                Show what would change without changing anything
+  -h, --help                   Print help
 
 The file is CSV. Its first line is `prompt,expected`, and each row after it has a prompt and `block` or `allow`: what this topic should do with it. For example:
 
@@ -1093,6 +1176,8 @@ The numbers are about this topic alone. A block counts only if the answer of the
 The profile has a revision of the topic, which may not be the latest. That one is measured, and the output says which it is.
 
 Each row is one scan. It uses the quota of the scanner, and the service may keep the prompt. `scm` does not repeat a scan. If the scanner refuses the credentials, says that there are too many requests or is not available (HTTP 503), or if 5 scans in a row fail, no more are sent. The scanner needs an API key or token of its own, which `tenant update` saves.
+
+Without `--workspace`, this acts in the default workspace. The topic and the profile are looked for there.
 ```
 
 ## `scm airs runtime scan`

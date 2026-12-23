@@ -20,7 +20,7 @@ mod topic_rows;
 mod topics;
 
 use clap::ArgMatches;
-use scm_sdk::airs::management::{DashboardClient, ManagementClient};
+use scm_sdk::airs::management::{DEFAULT_WORKSPACE_ID, DashboardClient, ManagementClient};
 use scm_sdk::{Client, Result as SdkResult};
 use serde_json::Value;
 
@@ -28,7 +28,7 @@ use crate::cli::Globals;
 use crate::connection::{Connection, under};
 use crate::error::Error;
 use crate::output::{Column, Format, Output, write_data};
-use crate::resource::Area;
+use crate::resource::{Area, WorkspaceForm};
 use crate::runtime;
 use crate::shortcut::Program;
 use crate::tenant::{Service, Tenant};
@@ -48,8 +48,11 @@ pub(super) fn area() -> Area {
         .areas(scan_lookup::areas())
 }
 
-/// The clients of the management API, for a client of `Service::Apps`. Those that have a workspace send
-/// `workspace_default`, because nobody knows yet which form of another one the service takes.
+/// What the header `x-workspace-id` takes, as seen on a dev tenant on 2026-12-22: the UUID, but for the default
+/// workspace only its own word, which is no UUID and no slug. Anything else gets an empty list and no error.
+const WORKSPACE: WorkspaceForm = WorkspaceForm::UuidUnlessDefault(DEFAULT_WORKSPACE_ID);
+
+/// The clients of the management API, for a client of `Service::Apps`.
 fn connect(client: Client) -> SdkResult<ManagementClient> {
     ManagementClient::new(under(&client, "/aisec")?)
 }

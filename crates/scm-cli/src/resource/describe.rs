@@ -254,6 +254,10 @@ pub enum WorkspaceForm {
     Uuid,
     /// The word that the AI Gateway made for it.
     Slug,
+    /// The UUID, but this word for the default workspace, which such an API does not know by its UUID. A
+    /// command without `--workspace` then acts in the default one, and sends the word too. As the API
+    /// answers a wrong one with nothing, `scm` looks up a UUID as well.
+    UuidUnlessDefault(&'static str),
 }
 
 /// What `update` does with a secret that it was not given, when the API takes a whole item. It

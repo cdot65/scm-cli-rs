@@ -70,10 +70,10 @@ fn prune(item: &[&str], typed: &str, deleted: &[u64]) -> (Option<i32>, String) {
 
 #[test]
 fn it_asks_first_and_says_how_many_go_and_what_stays() {
-    let one = "Delete 2 old revisions (1, 2) of the security profile kiosk and keep only the latest, \
-               revision 3? [y/N]";
-    let all = "Delete 3 old revisions of 2 security profiles (intranet, kiosk) and keep only the latest \
-               of each? [y/N]";
+    let one = "Delete 2 old revisions (1, 2) of the security profile kiosk in the default workspace and \
+               keep only the latest, revision 3? [y/N]";
+    let all = "Delete 3 old revisions of 2 security profiles (intranet, kiosk) in the default workspace and \
+               keep only the latest of each? [y/N]";
     for (item, question, deleted) in [(&["kiosk"][..], one, &[1, 2][..]), (&[], all, &[4, 1, 2])] {
         let (ended, shown) = prune(item, "y\n", deleted);
         assert_eq!(ended, Some(0), "{shown}");

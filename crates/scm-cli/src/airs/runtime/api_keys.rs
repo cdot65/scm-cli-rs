@@ -6,12 +6,12 @@ use scm_sdk::airs::management::{ApiKeysClient, PaginationOptions};
 use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::{Value, json};
 
-use super::connect;
 use super::deployment_profiles::deployment_profiles;
+use super::{WORKSPACE, connect};
 use crate::error::Error;
 use crate::flags;
 use crate::resource::{
-    Field, IdForm, Identity, More, Names, Resource, Shows, WhenUnchanged, is_plain,
+    Field, IdForm, Identity, More, Names, Need, Resource, Shows, WhenUnchanged, is_plain,
 };
 use crate::tenant::Service;
 
@@ -29,6 +29,7 @@ pub(super) fn api_keys() -> Resource<ApiKeysClient> {
         Service::Apps,
         |client| Ok(connect(client)?.api_keys()),
     )
+    .workspace(Need::Optional, WORKSPACE, |client, id| client.with_workspace(&id))
     .fields([
         Field::text("customer-app", "The customer app that uses the key")
             .at("/cust_app")
@@ -91,12 +92,13 @@ pub(super) fn api_keys() -> Resource<ApiKeysClient> {
     .shown_once("create", "/api_key")
     .if_lost(
         "create",
-        "the API key is there without it; `regenerate` gives it another value, and `delete` removes it",
+        "the API key is there without it; in the same workspace, `regenerate` gives it another value, and \
+         `delete` removes it",
     )
     .shown_once("regenerate", "/api_key")
     .if_lost(
         "regenerate",
-        "the old value of the key has stopped working; run `regenerate` again",
+        "the old value of the key has stopped working; run `regenerate` again in the same workspace",
     )
     // The list may have it too.
     .secret_at("/api_key", WhenUnchanged::LeaveOut)

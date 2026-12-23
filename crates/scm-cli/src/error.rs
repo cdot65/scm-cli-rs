@@ -102,6 +102,20 @@ impl Error {
         }
     }
 
+    /// The same error with the place, such as ` in the default workspace`, in which the service may have acted.
+    pub(crate) fn in_place(self, place: &str) -> Self {
+        match self {
+            Self::Operational(message) => {
+                let acted = format!("{MAY_HAVE_ACTED}{place}");
+                Self::Operational(message.replacen(MAY_HAVE_ACTED, &acted, 1))
+            }
+            Self::Interrupted(signal, Some(cause)) => {
+                Self::Interrupted(signal, Some(Box::new(cause.in_place(place))))
+            }
+            other => other,
+        }
+    }
+
     fn message(&self) -> String {
         match self {
             Self::Usage(message) => redact::text(message),
@@ -217,5 +231,18 @@ mod tests {
         let cause = Error::from(scm_sdk::Error::new(ErrorKind::Cancelled));
         let error = Error::Interrupted(Signal::Interrupt, Some(Box::new(cause)));
         assert_eq!(error.message(), "interrupted: the request was cancelled");
+    }
+
+    #[test]
+    fn only_an_error_after_which_something_may_have_changed_gets_the_place() {
+        let lost = Error::may_have_acted("no answer").with_lost_secret(Some("a key is there"));
+        let interrupted = Error::Interrupted(Signal::Interrupt, Some(Box::new(lost)));
+        assert_eq!(
+            interrupted.in_place(" in the shed").message(),
+            "interrupted: no answer; the service may already have acted on it in the shed, and then the secret \
+             that it made is lost and a key is there"
+        );
+        let refused = Error::Operational("no".into());
+        assert_eq!(refused.in_place(" in the shed").message(), "no");
     }
 }

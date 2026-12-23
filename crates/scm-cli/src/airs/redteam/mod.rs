@@ -21,8 +21,8 @@ pub(super) fn area() -> Area {
         .resource(languages::languages())
 }
 
-/// The clients of the three planes, for a client of [`HOST`]. They name no workspace, because nobody knows yet
-/// which form of one the service takes. It then uses the default one.
+/// The clients of the three planes, for a client of [`HOST`]. They name no workspace, because the service
+/// took only `workspace_default` when it was tried. Without one, it uses the default one too.
 fn connect(client: Client) -> SdkResult<RedTeamClient> {
     let plane = |path: &str| under(&client, &format!("/ai-red-teaming{path}"));
     RedTeamClient::new(

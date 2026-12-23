@@ -141,7 +141,7 @@ fn help_says_what_belongs_together() {
     let help = run(&world, &["revisions", "--help"]);
     let help = help.stdout_text();
     assert!(help.contains("name"), "{help}");
-    for flag in ["--limit", "--all", "--offset", "--workspace"] {
+    for flag in ["--limit", "--all", "--offset"] {
         assert!(!help.contains(flag), "{help}");
     }
     world.done();

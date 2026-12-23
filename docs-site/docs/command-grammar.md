@@ -54,7 +54,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 
 ## Workspaces
 
-No command that works yet has `--workspace`. It will take the name of a workspace, its UUID or its slug, and `scm` looks up the one that the service wants. If a word fits more than one workspace, the command fails and lists them with their UUIDs. A UUID is always exact, and often needs no lookup.
+`--workspace` takes the name of a workspace, its UUID or its slug, and `scm` looks up what the service wants. So far only [runtime security](runtime.md#workspaces) has it. Without it, those commands act in the default workspace. If a word fits more than one workspace, the command fails and lists them with their UUIDs. A UUID is always exact.
 
 ## Parent items
 

@@ -26,6 +26,8 @@ There are two separate services with separate credentials.
 - Enable each feature in `crates/scm-cli/Cargo.toml` only in the change that first calls it.
 - `cli:airs/runtime/mod.rs` has the client, `connect`, since #49.
 - **Workspace.** `profiles`, `topics`, `api_keys`, `customer_apps` and `exception_patterns` always send `x-workspace-id`; without a choice it is `workspace_default` (`management/mod.rs:59-62, 123-125, 200-212`). An ID is 1 to 256 bytes of visible ASCII (`:102-113`). Deployment profiles, dashboard and sessions never send it (`sdkdocs:MANAGEMENT.md:15-19`), so they must not offer `--workspace`. Scans do not take one either.
+  - **Seen live** (one development tenant, read only, on 2026-12-22; profiles, topics, API keys and customer apps): the header takes the UUID of the Workspace Service. The default workspace answers only to `workspace_default`, not to its own UUID or slug. No header is the same as `workspace_default`. Any other value gets an empty list with HTTP 200 and no error.
+  - **Done in #58:** `--workspace` on every command of these five resources but `customer-apps consumption`. `WORKSPACE` in `airs/runtime/mod.rs` is the one place that says what the header takes. `is_default` of the Workspace Service tells which workspace is the default one; the list of the gateway has it too, but only for active workspaces.
 - The dashboard also sends the TSG ID as a header (`management/mod.rs:190`). The SDK does this.
 
 ## 2. Resources
@@ -305,7 +307,7 @@ Each is one pull request and includes tests against the local fixture server, gr
 - Whether an API key keeps its ID when it is regenerated.
 - Whether deleting an API key deletes a customer app that other keys use too.
 - Whether deployment profile names and API key names are unique.
-- Whether `unactivated` narrows the list of deployment profiles or adds to it, and so whether the list without it has those that are not activated.
+- Whether `unactivated` narrows the list of deployment profiles or adds to it. In a live check (one development tenant, read only, on 2026-12-22) both lists had the same two, one `init` and one `activated`, so the list without it can have one that is not activated.
 - The largest page the offset lists accept. The SDK's default is 100.
 - Which `match_type` values exist besides `exact`, and whether patterns can be listed or deleted in another way.
 - Whether a token from the SDK's `oauth()` calls (`sdk:airs/management/oauth_management.rs:57-107`) works for scanning. If so, scanning might need no saved scanner key.
@@ -324,4 +326,4 @@ Each is one pull request and includes tests against the local fixture server, gr
 - Whether the scanner knows a scan at once after it gave its ID, or answers HTTP 404 for a while. `scan-batches` ends the waiting at a 404, and `resume` asks again.
 - How long the scanner keeps the results of a batch. `resume` can only get what is still there.
 - Whether `dashboard apps-list` and `dashboard applications` return the same apps.
-- Whether `x-workspace-id` takes a workspace's slug, its UUID or both.
+- Whether `exception-patterns` takes the same form of `x-workspace-id` as the others (section 1), what the statuses of a workspace mean here (one that was `broken` still showed its profile), and what the service does with a change in one that is not the default. The live check only read.

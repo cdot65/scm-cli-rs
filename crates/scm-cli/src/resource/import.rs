@@ -54,7 +54,15 @@ pub(super) fn run(call: &Call<'_>) -> Result<(), Error> {
     // Also when something failed: only this says what was changed.
     call.output.list(REPORT, &report)?;
     if call.dry_run() {
-        call.output.status("dry run: nothing changed");
+        let place = call.place("in");
+        call.output
+            .status(&format!("dry run: nothing changed{place}"));
+    } else {
+        // Not that something went into it: the report may say that nothing did.
+        let place = call.place("for");
+        if !place.is_empty() {
+            call.output.status(&format!("this import was{place}"));
+        }
     }
     result?;
     if failed == 0 && unfinished == 0 {

@@ -29,11 +29,11 @@ Three planes are on the one host. Get them with `connection::under(&client, path
 | Data | `/ai-red-teaming/data-plane` | scans, reports, categories, error logs, languages, quota, score trend, sentiment |
 | Network broker | `/ai-red-teaming/data-plane/network-broker` | channels |
 
-**Host caution.** The vendor specs name `https://api.sase.paloaltonetworks.com` as the server for all three planes. The SDK's recorded live runs used `api.sase…/ai-red-teaming/mgmt`, and state that the default `apps` route was not exercised (`docs/LIVE_ACCEPTANCE.md`, "Current read-only qualification"). Those Red Team probes answered HTTP 403. So the `apps` default is what the SDK and DESIGN section 6 say, but that evidence does not prove it. Check it early in the live test. `HOST` in `airs/redteam/mod.rs` is the one place that names it.
+**Host caution.** The vendor specs name `https://api.sase.paloaltonetworks.com` as the server for all three planes. The SDK's recorded live runs used `api.sase…/ai-red-teaming/mgmt`, and state that the default `apps` route was not exercised (`docs/LIVE_ACCEPTANCE.md`, "Current read-only qualification"). Those Red Team probes answered HTTP 403. So the `apps` default is what the SDK and DESIGN section 6 say, but that evidence does not prove it. **Settled for reading:** in a live check (one development tenant, read only, on 2026-12-22) `apps` answered the lists of channels, categories and languages. Nothing that changes something was tried. `HOST` in `airs/redteam/mod.rs` is the one place that names it.
 
 **Workspace header is not sent** on: categories, scan metadata, quota, both language lists, adapter defaults, EULA, instances, devices, registry credentials, target metadata and target templates. Do not offer `--workspace` there: it would do nothing.
 
-**Workspace form: UNKNOWN.** The vendor's specs give the header only as `type: string` (such as NB, `x-workspace-id` of `listChannels`), and the SDK takes any visible ASCII (`RT/common.rs`, `with_workspace`). So `--workspace` is left out until a live check, as in runtime (#58). Where the table below says "yes", the calls take the header, but no command has the flag yet.
+**Workspace form: UNKNOWN, except for the default one.** The vendor's specs give the header only as `type: string` (such as NB, `x-workspace-id` of `listChannels`), and the SDK takes any visible ASCII (`RT/common.rs`, `with_workspace`). In the live check, only `workspace_default` and no header at all worked. Every other value got HTTP 404, the UUID of the default workspace included. So `--workspace` is left out until somebody knows how another workspace is named; runtime takes a UUID (#58). Where the table below says "yes", the calls take the header, but no command has the flag yet.
 
 A workspace refusal is a 403 with a body that says whether the header or the access is missing (`RT/common.rs:17-41`). scm shows only its generic 403 text today (`error.rs`, `explain`).
 
@@ -250,7 +250,7 @@ Checked against `describe.rs`, `run.rs` and `flags.rs`. Items 1 to 3 block every
 | R6 | Does `scan` wait by default? | Yes, as before, with `--no-wait` and `--wait-timeout`. Status goes to standard error |
 | R7 | Should `prompt-sets list` show archived sets? | No, as the service does. Add `--archived` to show only those. `get` and `unarchive` also look among the archived ones |
 | R8 | Should saving a target or adapter test it by default? | Targets: no, `--validate` turns it on, always sent explicitly. Adapters: yes, as the API does, with `--draft` to skip. Say in the help that the test contacts the customer's system |
-| R9 | Two language lists: which flag? | `--plane management`, or drop it if the live test shows equal lists. `--management` breaks no rule, so keeping it is acceptable |
+| R9 | Two language lists: which flag? | `--plane management`, or drop it if the live test shows equal lists. `--management` breaks no rule, so keeping it is acceptable. The lists were equal in the live check (13 languages, one tenant); `--plane` stays as built, because one tenant proves little |
 | R10 | Offer the SDK calls the old CLI never had? | Later, one issue each. Start with `targets start-profiling` and scan error logs. Never unlock a partial report without a question that says it costs a credit |
 | R11 | Ask before `eula accept`? | Always show the text and ask. `--force` is needed without a terminal. Refuse empty text |
 
@@ -271,12 +271,12 @@ Each is one pull request. All need loopback tests; none needs the live service.
 11. **Scans, running:** scan and wait, with a shared polling helper. After 4, 6 and 10.
 12. **Provisioning:** instances, devices, registry credentials, EULA. After 1. Split off the EULA if it grows.
 13. **Migration page and old wordings.** Each issue adds its own; this one checks that all 60 are covered.
-14. **Live test,** only with the owner's permission: the `apps` host, R1, R9, PUT behaviour of prompt sets, prompts and instances, uniqueness of names.
+14. **Live test,** only with the owner's permission: R1, PUT behaviour of prompt sets, prompts and instances, uniqueness of names.
 
 ## Unknowns
 
-- Whether `x-workspace-id` takes the UUID or the slug of a workspace, and what the service does with a wrong one.
-- Whether the `apps` host serves Red Team for real tenants; the evidence so far is for the `sase` host.
+- How `x-workspace-id` names a workspace that is not the default one. A wrong value gets HTTP 404 (section 1).
+- Whether the `apps` host also takes changes; only lists were tried.
 - Merge or replace for the PUT of targets and instances; the partial reading for prompt sets and prompts comes from the shape alone.
 - Whether masked values other than `basic_password` can be sent back, and what happens to a secret that is left out.
 - Whether an adapter variable sent without `value` (not `null`) is kept.

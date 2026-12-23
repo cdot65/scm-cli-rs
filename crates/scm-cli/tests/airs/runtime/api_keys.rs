@@ -283,7 +283,10 @@ fn a_definition_copied_from_another_key_takes_nothing_that_the_service_set() {
     assert_eq!(created.code(), Some(0), "{}", created.stderr_text());
     // The ID of the old key would lead to the wrong one.
     for (run, status) in [
-        (dry, "would create the API key front;"),
+        (
+            dry,
+            "would create the API key front in the default workspace;",
+        ),
         (created, "created the API key front"),
     ] {
         let text = run.stderr_text();
@@ -404,7 +407,7 @@ fn a_regenerated_key_goes_to_its_file_and_keeps_its_rotation_unless_told() {
         let text = dry.stderr_text();
         let would = format!(
             "would regenerate the API key back (ID k-2), whose value stops working at once, with a rotation \
-             of {interval} {unit}, in the name of {who};"
+             of {interval} {unit}, in the default workspace, in the name of {who};"
         );
         assert!(text.contains(&would), "{text}");
         world.expect(
@@ -474,7 +477,8 @@ fn a_deletion_takes_the_name_of_the_key_and_says_what_goes_with_it() {
         assert_eq!(dry.code(), Some(0), "{}", dry.stderr_text());
         let text = dry.stderr_text();
         let would = format!(
-            "would delete the API key front (ID k-1), and with it its customer app kiosk, in the name of {who};"
+            "would delete the API key front (ID k-1), and with it its customer app kiosk, \
+             in the default workspace, in the name of {who};"
         );
         assert!(text.contains(&would), "{text}");
         world.expect(delete("front", &who), 200, json!({"message": "gone"}));
@@ -507,8 +511,9 @@ fn a_lost_key_is_reported_with_the_state_that_it_leaves() {
     let again = format!("regenerate front --force{}", output(&world, "key"));
     let who = world.tenant.client_id.clone();
     listed(&world, 3, &[key("k-1", "front")]);
-    let new = "the API key is there without it; `regenerate` gives it another value, and `delete` removes it";
-    let old = "the old value of the key has stopped working; run `regenerate` again";
+    let new = "the API key is there without it; in the same workspace, `regenerate` gives it another value, and \
+               `delete` removes it";
+    let old = "the old value of the key has stopped working; run `regenerate` again in the same workspace";
     // Without the value of the key.
     let short = key("k-1", "front");
     for (words, request, state) in [
@@ -520,7 +525,7 @@ fn a_lost_key_is_reported_with_the_state_that_it_leaves() {
                 500,
                 json!({}),
                 false,
-                "may already have acted on it, and then the secret that it made is lost and",
+                "may already have acted on it in the default workspace, and then the secret that it made is lost and",
             ),
             (200, short.clone(), false, "did not send `api_key`;"),
             (

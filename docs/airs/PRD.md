@@ -140,7 +140,7 @@ The issues of the Forgejo milestone, in order. Each names those that it needs.
 7. **#55: `topics apply` and `revert`.**
 8. **#56: `applications`,** `customer-apps consumption` and the flag `--days`.
 9. **#57: `sessions`.**
-10. **#58: `--workspace`** for those that belong to a workspace, after a live check under D5.
+10. **#58: `--workspace`** for those that belong to a workspace, after a live check under D5. Done: the check was on 2026-12-22, and [runtime](areas/runtime.md) has what it showed.
 
 ### Milestone C
 
@@ -156,7 +156,7 @@ The issues of the Forgejo milestone, in order. [foundation-changes](areas/founda
 
 ### Milestone D
 
-1. **#82: start `airs redteam`** with its client for the three planes, `channels`, `categories` and `languages`. Then the live check of the host (section 9), before anything else here.
+1. **#82: start `airs redteam`** with its client for the three planes, `channels`, `categories` and `languages`. The live check of the host (section 9) is done.
 
 ### Milestone E
 
@@ -179,7 +179,7 @@ The issues of the Forgejo milestone, in order. [model-security-and-supplychain](
 | Risk | What to do |
 |---|---|
 | The API behaves differently from what the SDK and vendor files say. The area files were written by reading only. | Each area file lists its unknowns. Take the safe reading, say so in DESIGN, and settle it with a live check under D5. |
-| The `apps` host may not serve red team. The recorded live runs used `sase` and ended in HTTP 403. | Build only issue 1 of `redteam.md` first. Then ask under D5 to run `scm airs redteam channels list --limit 1` and `scm airs redteam categories list`, and settle the host before the rest of milestone D. |
+| The `apps` host may not serve red team or model security for everything. | Settled for reading: a live check (one development tenant, read only, on 2026-12-22) got an answer from `apps` for all lists that `scm` had. Nothing that changes something was tried. |
 | The SDK cannot read what AgentGuard sends: `null` where it wants text. | Needs a fix and a release of scm-sdk-rs (its issue #12) before supply chain scans. |
 | The shared implementation grows an option for each odd API. | Two resources need it, or it stays in the domain's own code. |
 | A new secret field is missed. | Declare each one from section 4 of its area file, and test each. The guess from the name misses `auth_code` and signed URLs. |

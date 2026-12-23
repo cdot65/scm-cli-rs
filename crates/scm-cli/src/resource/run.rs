@@ -5,7 +5,6 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgMatches};
-use scm_sdk::Session;
 use serde_json::{Map, Value};
 use time::OffsetDateTime;
 
@@ -13,7 +12,8 @@ use super::api::{Api, Calls, Failure, Found, Link, Paging, Shape};
 use super::describe::{Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, spell};
 use super::item::{PLAIN, is_plain};
 use super::page::{self, Key, Listed, Want};
-use super::{ItemList, PREFER_THE_NAME, Spec, command, file, guess, import, item, workspace};
+use super::workspace::{self, Workspace};
+use super::{ItemList, PREFER_THE_NAME, Spec, command, file, guess, import, item};
 use crate::cli::Globals;
 use crate::connection::Connection;
 use crate::error::Error;
@@ -52,7 +52,7 @@ pub(super) fn run(
     let mut lists = spec.item_lists.iter();
     let item_list = lists.find(|list| list.command.get_name() == verb);
     call.only_reads = matches!(verb, "list" | "get") || item_list.is_some();
-    match verb {
+    let result = match verb {
         "list" => call.list(),
         "get" => call.get(),
         "create" => call.create(),
@@ -65,7 +65,8 @@ pub(super) fn run(
             Some(list) => call.list_of_item(list),
             None => call.act(action),
         },
-    }
+    };
+    result.map_err(|error| error.in_place(&call.place("in")))
 }
 
 /// See [`Resource::on_items`](super::Resource::on_items).
@@ -101,11 +102,29 @@ pub(super) async fn find<C: 'static>(
     calls: &Calls<C, String>,
     matches: &ArgMatches,
     connection: &Connection,
+    within: Option<&Workspace>,
     typed: &str,
 ) -> Result<Value, Error> {
-    let call = Call::new(program, spec, calls, matches);
+    let mut call = Call::new(program, spec, calls, matches);
+    if let Some(within) = within {
+        call.workspace = OnceCell::from(within.clone());
+    }
     let link = call.own_link(connection).await?;
     Ok(call.find_item(&link, typed).await?.item)
+}
+
+/// See [`Resource::find_workspace`](super::Resource::find_workspace).
+pub(super) async fn find_workspace(
+    program: Program,
+    spec: &Spec,
+    api: &dyn Api,
+    matches: &ArgMatches,
+    connection: &Connection,
+) -> Result<Workspace, Error> {
+    let call = Call::new(program, spec, api, matches);
+    call.own_link(connection).await?;
+    let found = call.workspace.into_inner();
+    found.ok_or_else(|| Error::Operational("it is not known which workspace to act in".into()))
 }
 
 /// See [`Resource::show`](super::Resource::show).
@@ -131,8 +150,9 @@ pub(super) struct Call<'a> {
     /// Read once and first: somebody may select another tenant while a question is open or a file is
     /// read. An error counts only when the tenant is needed.
     tenant: Result<Tenant, Error>,
-    /// What the calls take for `--workspace`, after it was looked up.
-    workspace: OnceCell<String>,
+    /// The workspace that it acts in, after `--workspace` was looked up. Without the flag it is there from
+    /// the start if the API has a word for the default one.
+    workspace: OnceCell<Workspace>,
     /// What the calls take for the parent of the items, after it was looked up.
     parent: OnceCell<String>,
     /// What to know before a change was said.
@@ -144,6 +164,9 @@ pub(super) struct Call<'a> {
 impl<'a> Call<'a> {
     fn new(program: Program, spec: &'a Spec, api: &'a dyn Api, matches: &'a ArgMatches) -> Self {
         let globals = Globals::from_matches(matches);
+        let is_typed = matches!(matches.try_get_one::<String>("workspace"), Ok(Some(_)));
+        let form = spec.workspace.filter(|_| !is_typed);
+        let workspace = form.and_then(Workspace::without_the_flag);
         Self {
             spec,
             api,
@@ -151,7 +174,7 @@ impl<'a> Call<'a> {
             output: Output::new(&globals),
             tenant: Tenant::for_command(program, &globals),
             globals,
-            workspace: OnceCell::new(),
+            workspace: workspace.map_or_else(OnceCell::new, OnceCell::from),
             parent: OnceCell::new(),
             has_noted: Cell::new(false),
             only_reads: false,
@@ -360,8 +383,10 @@ impl<'a> Call<'a> {
                     Ok(())
                 })?;
             }
-            self.output
-                .status(&format!("dry run: would create {what}; nothing changed"));
+            let place = self.place("in");
+            self.output.status(&format!(
+                "dry run: would create {what}{place}; nothing changed"
+            ));
             return self.show(&body);
         }
         let once = self.secret_file("create")?;
@@ -379,14 +404,19 @@ impl<'a> Call<'a> {
             if let Some(once) = once {
                 let mut item = body.clone();
                 item::merge(&mut item, &created);
-                let done = format!("the service created {}", self.label(&item));
+                let done = format!(
+                    "the service created {}{}",
+                    self.label(&item),
+                    self.place("in")
+                );
                 self.save_secret(once, &created, &done)?;
             }
             Ok(created)
         })?;
         self.check_can_be_found(&created)?;
         self.check_is_as_planned(&body, &created)?;
-        self.output.status(&format!("created {what}"));
+        self.output
+            .status(&format!("created {what}{}", self.place("in")));
         self.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
         self.show(answer_or(&created, &body))
     }
@@ -466,12 +496,15 @@ impl<'a> Call<'a> {
             }
             let answer = self.send(link, &found, &change).await?;
             let (shown, new_id) = self.after_change(&answer, change);
-            Ok((Outcome::Done(label + &new_id), shown))
+            Ok((Outcome::Done(label, new_id), shown))
         })?;
+        let place = self.place("in");
         self.output.status(&match changed {
-            Outcome::Same(label) => format!("{label} is like that already; nothing changed"),
-            Outcome::Dry(label) => format!("dry run: would update {label}; nothing changed"),
-            Outcome::Done(label) => format!("updated {label}"),
+            Outcome::Same(label) => {
+                format!("{label}{place} is like that already; nothing changed")
+            }
+            Outcome::Dry(label) => format!("dry run: would update {label}{place}; nothing changed"),
+            Outcome::Done(label, new_id) => format!("updated {label}{place}{new_id}"),
         });
         self.show(&shown)
     }
@@ -514,7 +547,7 @@ impl<'a> Call<'a> {
         let (label, shown) = self.online(async |link| {
             let found = self.find(link).await?;
             let found = self.whole(link, found).await?;
-            let label = self.label(&found.item);
+            let label = self.label(&found.item) + &self.place("in");
             let mut change = self.replacement(&found.item, &definition)?;
             self.fit(Shape::Replace, &mut change.body, &change.result)?;
             self.note_change();
@@ -550,9 +583,16 @@ impl<'a> Call<'a> {
             };
             Ok((found, warning))
         })?;
-        let label = self.label(&found.item);
+        let label = self.label(&found.item) + &self.place("in");
         let warned = match warning.as_str() {
-            Some(warning) => format!("{label}, {warning}"),
+            // What it says is about the item, not about the workspace.
+            Some(warning) => {
+                format!(
+                    "{}, {warning}{}",
+                    self.label(&found.item),
+                    self.place_apart()
+                )
+            }
             None => label.clone(),
         };
         let warned = warned + &in_name_of(&who);
@@ -621,7 +661,8 @@ impl<'a> Call<'a> {
                 self.learn(item);
             }
             if let Some(once) = once {
-                let done = format!("`{action}` is done for {}", self.label(&found.item));
+                let label = self.label(&found.item) + &self.place("in");
+                let done = format!("`{action}` is done for {label}");
                 self.save_secret(once, &answer, &done)?;
             }
             Ok(answer)
@@ -632,7 +673,7 @@ impl<'a> Call<'a> {
         let force = is_on("force");
         let (found, answer) = if is_dry || force.is_some() {
             let found = self.online(async |link| self.find(link).await)?;
-            let planned = plan(&found.item)? + &in_name_of(&who);
+            let planned = plan(&found.item)? + &self.place_apart() + &in_name_of(&who);
             if is_dry {
                 self.output.status(&format!(
                     "dry run: would {words} {planned}; nothing changed"
@@ -654,7 +695,8 @@ impl<'a> Call<'a> {
                 Ok((found, answer))
             })?
         };
-        let done = format!("`{action}` is done for {}", self.label(&found.item));
+        let label = self.label(&found.item) + &self.place("in");
+        let done = format!("`{action}` is done for {label}");
         let mut actions = self.spec.actions.iter();
         let shows = actions
             .find(|(command, _)| command.get_name() == action)
@@ -728,8 +770,11 @@ impl<'a> Call<'a> {
         };
         target.write(&data, self.globals.format)?;
         if to.is_some() {
-            self.output
-                .status(&format!("exported {}", self.count(items.len())));
+            self.output.status(&format!(
+                "exported {}{}",
+                self.count(items.len()),
+                self.place("from")
+            ));
         }
         if others > 0 {
             self.output.status(&format!(
@@ -990,26 +1035,36 @@ impl<'a> Call<'a> {
         &self,
         work: impl AsyncFnOnce(&Link) -> Result<T, Error>,
     ) -> Result<T, Error> {
+        self.connected(async |connection| {
+            let link = self.link(connection).await?;
+            work(&link).await
+        })
+    }
+
+    /// Runs `work` with a connection for the tenant.
+    pub(super) fn connected<T>(
+        &self,
+        work: impl AsyncFnOnce(&Connection) -> Result<T, Error>,
+    ) -> Result<T, Error> {
         let tenant = self.tenant()?;
         let mut result = None;
         runtime::block_on(|session| async {
-            let link = self.link(tenant, session).await?;
-            result = Some(work(&link).await?);
+            let connection = Connection::new(tenant, session)?;
+            result = Some(work(&connection).await?);
             Ok(())
         })?;
         result.ok_or_else(|| Error::Operational("the command did not finish".into()))
     }
 
-    async fn link(&self, tenant: &Tenant, session: Session) -> Result<Link, Error> {
-        let connection = Connection::new(tenant, session)?;
-        let mut link = self.own_link(&connection).await?;
+    async fn link(&self, connection: &Connection) -> Result<Link, Error> {
+        let mut link = self.own_link(connection).await?;
         if let Some(parent) = &self.spec.parent
             && let Some(typed) = self.text(parent.flag)
         {
             let known = match self.parent.get() {
                 Some(known) => known.clone(),
                 None => {
-                    let found = parent.find(self, &connection, typed).await?;
+                    let found = parent.find(self, connection, typed).await?;
                     self.parent.get_or_init(|| found).clone()
                 }
             };
@@ -1029,15 +1084,14 @@ impl<'a> Call<'a> {
                 scopes.insert(id.to_owned(), value);
             }
         }
-        if let (Some(form), Some(typed)) = (self.spec.workspace, self.text("workspace")) {
-            let known = match self.workspace.get() {
-                Some(known) => known.clone(),
-                None => {
-                    let found = workspace::find(self, connection, typed, form).await?;
-                    self.workspace.get_or_init(|| found).clone()
-                }
-            };
-            scopes.insert("workspace".into(), known);
+        if let Some(form) = self.spec.workspace {
+            if let (None, Some(typed)) = (self.workspace.get(), self.text("workspace")) {
+                let found = workspace::find(self, connection, typed, form).await?;
+                self.workspace.get_or_init(|| found);
+            }
+            if let Some(known) = self.workspace.get() {
+                scopes.insert("workspace".into(), known.value.clone());
+            }
         }
         Ok(Link {
             client: connection.client(self.spec.service)?,
@@ -2079,6 +2133,19 @@ impl<'a> Call<'a> {
         label
     }
 
+    /// The workspace that the command acts in, for the end of a sentence about a change, such as ` in the
+    /// default workspace`. Nothing if there is none, or if it is not looked up yet.
+    pub(super) fn place(&self, word: &str) -> String {
+        let known = self.spec.workspace.and(self.workspace.get());
+        let place = known.map(|known| format!(" {word} {}", known.label));
+        place.unwrap_or_default()
+    }
+
+    /// The same after a clause that is not only the name of the item.
+    fn place_apart(&self) -> String {
+        self.place("in").replacen(' ', ", ", 1)
+    }
+
     fn count(&self, count: usize) -> String {
         match count {
             1 => format!("1 {}", self.spec.names.one),
@@ -2127,7 +2194,8 @@ fn in_name_of(who: &Option<String>) -> String {
 enum Outcome {
     Same(String),
     Dry(String),
-    Done(String),
+    /// The second says the new ID, if there is one.
+    Done(String, String),
 }
 
 /// Which required fields an item must have.

@@ -519,7 +519,7 @@ fn delete_says_that_nothing_is_left_of_a_profile_with_one_revision() {
     let dry = run(&world, &["delete", "chat", "--dry-run"]);
     let expected = format!(
         "would delete the security profile chat (ID {FIRST}), which has no other revision with that \
-         name; nothing changed"
+         name, in the default workspace; nothing changed"
     );
     assert!(
         dry.stderr_text().contains(&expected),
@@ -562,7 +562,7 @@ fn delete_says_which_revision_comes_back() {
     let dry = run(&world, &["delete", "chat", "--dry-run"]);
     let expected = format!(
         "would delete the security profile chat (ID {THIRD}), but only its revision 10: revision 9 stays \
-         and then becomes the latest; nothing changed"
+         and then becomes the latest, in the default workspace; nothing changed"
     );
     assert!(
         dry.stderr_text().contains(&expected),
@@ -632,7 +632,6 @@ fn help_says_what_a_user_has_to_know_first() {
     for verb in ["get", "update", "delete", "export"] {
         let text = help(&[verb, "--help"]);
         assert!(text.contains("ID changes with every change"), "{text}");
-        assert!(!text.contains("--workspace"), "{text}");
     }
     let text = help(&["delete", "--help"]);
     assert!(text.contains("only the latest revision"), "{text}");

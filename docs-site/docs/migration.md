@@ -182,7 +182,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `scan-logs results` and `reports` | `scan-results lookup` and `scan-reports lookup`, with `--scan-id` and `--report-id` as before. If an ID has nothing, they [show nothing](runtime.md#look-up-earlier-scans) and exit 1. Snippets are `[hidden]` |
 | `deployment-profiles list`, which prints the auth codes | `deployment-profiles list`, which shows `[redacted]` instead. JSON has the names of the API, such as `dp_name` for `name` |
 | `exception-patterns create --config <path>` | `exception-patterns create --file <path>` |
-| `--workspace <id>` of `topics`, `api-keys`, `customer-apps` and `exception-patterns` | None yet: they act in `workspace_default` |
+| `--workspace <id>` of `topics`, `api-keys`, `customer-apps` and `exception-patterns` | [`--workspace <name>`](runtime.md#workspaces), or a UUID or slug. For `workspace_default`, leave it out. `profiles` has it too |
 
 ### AI Red Teaming
 

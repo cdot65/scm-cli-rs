@@ -154,7 +154,7 @@ Traps:
    - Done in #37: the `customer_apps` sketch returns the value as `More::NextOffset`, and its test ends a list with 0. Do the same in every management list. `More::Yes` for any present value would ask for one more page after the last.
 3. **A missing list must not look like an empty one.** AGENTS.md wants an error, as in `iam.rs`. The same sketch does this since #37.
 4. **Management always sends a workspace.** Without a choice, the SDK sends `x-workspace-id: workspace_default` (`sdk:airs/management/mod.rs:57-62`). So a list without `--workspace` shows the default workspace, not all of them. Help must say so. The dashboard, deployment profiles, DLP profiles and OAuth management never send it, so do not offer the flag there.
-5. **A workspace takes different forms.** The gateway wants a UUID, management an opaque ID (section 7).
+5. **A workspace takes different forms.** The gateway wants a UUID, runtime management a UUID or, for the default workspace, `workspace_default` (#58).
 6. **A new-style file and an old scm.** See section 2.
 7. **Keep the old folder.** Done in #69: the migration copies the scanner and inference keys. The old folder may still hold the only copy of what `not_copied` names and of settings that `scm` does not know. The message, `migration.md` and the skill say so, and must change together.
 8. **Scan and inference requests are not repeated** by the SDK by default. A timeout therefore means "outcome unknown", not "failed". The error must say so.
@@ -225,7 +225,7 @@ No AIRS client needs `--region`.
 ### Gaps
 
 1. **A workspace by name.** Done in #39, in `resource/workspace.rs`.
-   - Management sends a header with an opaque ID of up to 256 bytes (`sdk:airs/management/mod.rs:102-124`). Red Team sends the same header only when a workspace is chosen (`sdk:airs/red_team/common.rs:45-50`). The gateway sends a query value that must be a UUID, on some routes only (`sdk:airs/gateway/common.rs:20-28`, `:49-119`). Model Security and AgentGuard have no workspace.
+   - Management sends a header with an ID of up to 256 bytes (`sdk:airs/management/mod.rs:102-124`), which is the UUID or `workspace_default` (#58). Red Team sends the same header only when a workspace is chosen (`sdk:airs/red_team/common.rs:45-50`). The gateway sends a query value that must be a UUID, on some routes only (`sdk:airs/gateway/common.rs:20-28`, `:49-119`). Model Security and AgentGuard have no workspace.
 2. **The service's own next offset.** Done in #37: `More::NextOffset`. The list goes on where the service says, 0 and absence both end it, and an offset that does not advance is an error.
 3. **Hand-written commands and placeholders in an `Area`**. Done in #36: `.hand_written` of an `Area` or a `Resource`, and `Area::placeholder`. The domain never matches such a command itself.
 4. **Paged lists that belong to one item**, such as the results of a scan. Done in #40: `.item_list_by_offset`, with `--limit`, `--all`, `--offset` and the API's filters.
@@ -288,4 +288,4 @@ Issues 1, 2, 3, 6 and 7 do not depend on each other.
 - Whether `next_offset` ever differs from offset plus items received.
 - The first page number of gateway integrations.
 - Whether any old command uses public model pricing (gateway area).
-- Whether management and Red Team take the Workspace Service ID as `x-workspace-id`. The SDK says that ID is the one the gateway expects (`sdk:airs/gateway/workspace_service.rs:28-32`), but says it only for the gateway. Issue 8 depends on this.
+- How Red Team names a workspace that is not the default one. Management takes the Workspace Service ID as `x-workspace-id`, but only `workspace_default` for the default one ([runtime](runtime.md), #58).

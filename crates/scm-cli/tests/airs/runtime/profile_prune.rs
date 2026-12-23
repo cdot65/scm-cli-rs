@@ -575,6 +575,5 @@ fn help_says_why_and_promises_nothing() {
     ] {
         assert!(help.contains(text), "{text}: {help}");
     }
-    assert!(!help.contains("--workspace"), "{help}");
     world.done();
 }

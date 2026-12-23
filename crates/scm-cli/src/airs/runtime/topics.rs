@@ -7,10 +7,10 @@ use scm_sdk::airs::management::{TopicListOptions, TopicsClient};
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::{Map, Value};
 
-use super::{connect, topic_eval};
+use super::{WORKSPACE, connect, topic_eval};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
-use crate::resource::{Field, IdForm, Identity, Names, Resource};
+use crate::resource::{Field, IdForm, Identity, Names, Need, Resource};
 use crate::tenant::Service;
 
 /// The most bytes that the service takes in a text.
@@ -39,6 +39,7 @@ pub(super) fn topics() -> Resource<TopicsClient> {
         Service::Apps,
         |client| Ok(connect(client)?.topics()),
     )
+    .workspace(Need::Optional, WORKSPACE, |client, id| client.with_workspace(&id))
     .fields([
         Field::text("description", "What the topic covers")
             .required()

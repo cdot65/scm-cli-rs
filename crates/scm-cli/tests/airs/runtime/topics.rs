@@ -525,7 +525,6 @@ fn help_says_what_a_change_does_not_reach_and_offers_no_replace() {
     let help = run(&world, "update --help").stdout_text().into_owned();
     let expected = "A profile stays on the revision of the topic that it has";
     assert!(help.contains(expected), "{help}");
-    assert!(!help.contains("--workspace"), "{help}");
     let help = run(&world, "--help").stdout_text().into_owned();
     for verb in [
         "list", "get", "create", "update", "delete", "export", "import",

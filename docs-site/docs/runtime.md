@@ -9,6 +9,24 @@ description: How to manage security profiles, custom topics, API keys and custom
 
 Only security profiles, custom topics, API keys, customer apps, applications, sessions, deployment profiles, exception patterns, scans of prompts and responses, and their results and reports work yet. A command that puts a topic in a profile is planned: until then, any other command of `scm airs runtime` is unknown.
 
+## Workspaces
+
+Security profiles, topics, API keys, customer apps and exception patterns belong to a [workspace](workspaces.md). `--workspace` takes its name, its UUID or its slug:
+
+```sh
+scm airs runtime profiles list --workspace orchard
+scm airs runtime topics delete Beekeeping --workspace orchard --dry-run
+scm airs runtime profiles prune --workspace orchard --dry-run
+```
+
+- **Without `--workspace`, these commands act in the default workspace,** not in all of them. Changes, questions and dry runs say which workspace it is, so read that before you agree to a deletion. An error after a change says it too: give the same `--workspace` to the command that you run next.
+- `scm` looks the workspace up first, and does nothing if it does not find it. For that, the service account has to be allowed to see workspaces with `scm airs workspaces`. A name or a slug also needs the list of `scm airs gateway workspaces`.
+- If the status of the workspace is not `active`, a message says so. An empty list may then not mean that nothing is there.
+- The service calls its default workspace `workspace_default`. `--workspace` does not take that word: leave the flag out, or give the name of the workspace.
+- An exported file does not say which workspace it comes from. To copy a profile to another workspace, export it from one and import it into the other. The policy may name topics by the ID that they have in the first one, so check those before you import.
+- `topics eval` takes the topic and the profile from the same workspace.
+- Applications, sessions and deployment profiles belong to the tenant, and scans name only a profile. They have no `--workspace`.
+
 ## Security profiles
 
 A security profile says what AIRS checks in the traffic of an application, and what it does about it. That is its policy.
@@ -40,7 +58,7 @@ No flag changes the policy: export the profile, edit the file and import it. To 
 - If a file has several profiles, those before the wrong one may be changed already. `import --dry-run` finds every mistake in a policy without changing anything, so run it first.
 - `import` replaces the lists in a policy as a whole. `ai-security-profiles` is such a list, so a protection that the file leaves out is gone. Start from a fresh export.
 - A policy has its protections in `model-configuration` or in `content-type-configurations`. `scm` never turns one layout into the other, and refuses a file in which an entry of `ai-security-profiles` is gone, or lacks the layout that it has in the profile or leaves it empty. To move to the other one, create a profile with a new name.
-- Profiles are in the workspace that the service calls `workspace_default`. There is no `--workspace` here yet.
+- Profiles are in a [workspace](#workspaces): the default one, unless you give `--workspace`.
 
 ### The ID changes
 
@@ -106,7 +124,7 @@ Each change makes a new revision of the topic. A profile stays on the revision t
 - `create` always asks for a new topic. To change one that exists, use `update`, or `import` with a file. `import` changes the topic of that name, or creates it if there is none.
 - `update` and `import` read the topic first and send all of it, so what you leave out stays. If somebody else changes it at the same moment, the last change wins.
 - The service may refuse to delete a topic that a profile still uses, also in an old revision of the profile. The error then has HTTP 409. What becomes of the older revisions of a deleted topic has not been tried yet, so look with `get` afterwards.
-- The topics are those of the workspace that the service calls `workspace_default`. There is no `--workspace` here yet.
+- The topics are those of one [workspace](#workspaces): the default one, unless you give `--workspace`.
 
 `scm` refuses a topic that is over one of these limits before it sends anything. They count bytes, and a letter such as `é` has two:
 
@@ -193,12 +211,12 @@ scm airs runtime api-keys delete front-desk --dry-run
 - **Auth code:** a new key needs the auth code of a deployment profile. `--deployment-profile <name>` looks it up, so nobody has to see it. If no profile has that name, or several have it, nothing is created. A profile that `deployment-profiles list` shows only with `--unactivated` is not found. For that one, or if you have the code, use `--auth-code-file <path>` or `--auth-code-stdin` instead.
 - **Definition file:** `create --file <path>` takes the fields `api_key_name`, `cust_app`, `rotation_time_interval`, `rotation_time_unit`, and either `dp_name` or `auth_code`. `cust_env`, `cust_cloud_provider` and `cust_ai_agent_framework` are optional.
 - **`regenerate`** stops the old value at once, so it asks first. The file for the new value is made before the request. If that is not possible, the old value goes on working. The key keeps its rotation, unless you give `--rotation-interval` and `--rotation-unit`.
-- **If the new value is lost,** because the disk is full or the answer does not come, the error says so. After `create`, look with `list` whether the key is there, and use `regenerate` or `delete`. After `regenerate`, the old value no longer works if the service acted, so run it again.
+- **If the new value is lost,** because the disk is full or the answer does not come, the error says so. After `create`, look with `list` whether the key is there, and use `regenerate` or `delete`. After `regenerate`, the old value no longer works if the service acted, so run it again. Do either in the same workspace.
 - **`delete` takes the customer app of the key with it,** as the published API says. The question and `--dry-run` name the app. Whether other keys use the same app is not checked, so look with `customer-apps get` first.
 - The service deletes a key by its name. If two keys have the same name, `scm` deletes neither, also if you give an ID. `create` does not check whether a name is taken.
 - `create`, `regenerate` and `delete` tell the service [who makes the change](#customer-apps), and have `--updated-by`.
 - No call changes a key, so there is no `update`, `replace`, `export` or `import`.
-- These commands act on the keys of the workspace that the service calls `workspace_default`. There is no `--workspace` here yet.
+- The keys are those of one [workspace](#workspaces): the default one, unless you give `--workspace`. Deployment profiles belong to the tenant, so `--deployment-profile` finds the same ones for every workspace.
 
 ## Customer apps
 
@@ -214,7 +232,7 @@ scm airs runtime customer-apps delete <name> --dry-run
 - **Who makes the change:** the service wants an email address. `scm` sends the client ID of the tenant, or what you give with `--updated-by`. Whether the service accepts a client ID has not been tried yet. `--dry-run` shows what would be sent.
 - The service deletes an app by its name. If two apps have the same name, `scm` deletes neither, also if you give an ID.
 - `get` shows the API keys that use an app. What happens to them when the app is deleted is not known, so the question says how many there are. The auth code of each is `[redacted]` in all output.
-- These commands act on the customer apps of the workspace that the service calls `workspace_default`. There is no `--workspace` here yet.
+- The customer apps are those of one [workspace](#workspaces): the default one, unless you give `--workspace`. `consumption` has no such flag.
 
 ## Applications
 
@@ -457,8 +475,8 @@ scm airs runtime deployment-profiles get <name>
 - They can only be shown, not changed. They belong to the tenant, not to a workspace.
 - A deployment profile has no ID. If two have the same name, `get` fails and says so. `list --name <name>` shows both.
 - The auth code activates a licence, so it is `[redacted]` in all output.
-- `--unactivated` asks the service for those that are not activated, and activated ones that no app and no API key uses. Whether the list then has only those, or has them as well as the others, has not been tried yet.
-- The service sends all of them in one answer, without a count, so `scm` cannot tell if one is missing. A list without `--unactivated` may leave out some that are not activated. That would also hide them from `get`.
+- `--unactivated` asks the service for those that are not activated, and activated ones that no app and no API key uses. With one tenant that was tried, the list was the same with and without it.
+- The service sends all of them in one answer, without a count, so `scm` cannot tell if one is missing. The list without `--unactivated` can have some that are not activated, but whether it has all of them is not known. `get` finds only what is in that list.
 
 ## Exception patterns
 
@@ -475,4 +493,4 @@ No call for that is known, so there is only `create`. Try it with `--dry-run` fi
 - `--label`, `--pattern` and `--match-type` are required. `exact` is the only match type that is known, but `scm` sends any other too.
 - `--description` says what it is for, and `--performed-by` who creates it.
 - `--file <path>` takes the whole definition instead, with the fields `label`, `pattern`, `match_type`, `description` and `performed_by`. Use it if other users of the machine must not see the pattern, because they can see arguments.
-- The pattern is created in the workspace that the service calls `workspace_default`. There is no `--workspace` here yet.
+- The pattern is created in one [workspace](#workspaces): the default one, unless you give `--workspace`.

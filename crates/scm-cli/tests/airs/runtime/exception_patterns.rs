@@ -140,7 +140,6 @@ fn help_says_that_it_stays_and_offers_nothing_else() {
     let help = create(&world, &["--help"]);
     let help = help.stdout_text().into_owned();
     assert!(help.contains("can neither list nor delete"), "{help}");
-    assert!(!help.contains("--workspace"), "{help}");
     let help = done(
         world
             .runner(&["airs", "runtime", "exception-patterns", "--help"])

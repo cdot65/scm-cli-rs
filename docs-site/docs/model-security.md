@@ -9,9 +9,9 @@ description: How to scan models and skills with Prisma AIRS AI model security, s
 
 Only security groups, supply chain groups, the rule instances of both, rules, scans and their labels, models, artifacts, artifact scans, artifact overrides and the address of the package index work yet. The rest is planned: until then, any other command of `scm airs model-security` is unknown.
 
-:::note[Not tried with a real tenant yet]
+:::note[Only lists were tried with a real tenant]
 
-These commands use the `apps` endpoint of the tenant. The published API names another host, so it is possible that they do not work yet. HTTP 403 or 404 can be a sign of that.
+These commands use the `apps` endpoint of the tenant, although the published API names another host. On 2026-12-22, the lists that `scm` had then worked there with one tenant. Commands that change or start something have not been tried yet.
 
 :::
 

@@ -16,3 +16,4 @@ mod scan_search;
 mod sessions;
 mod topic_eval;
 mod topics;
+mod workspace;

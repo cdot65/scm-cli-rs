@@ -72,6 +72,7 @@ pub use describe::{
 pub(crate) use file::{NewFile, SecretFile, read as read_input};
 pub(crate) use item::{is_plain, keep_texts};
 pub(crate) use run::{has_mask, hide_suspects};
+pub(crate) use workspace::{WITHOUT_THE_FLAG, Workspace};
 
 use crate::cli::{is_available, not_available, not_available_yet, placeholder};
 use crate::connection::Connection;
@@ -419,15 +420,30 @@ impl<C: 'static> Resource<C> {
     }
 
     /// The one item that `typed` names, by its name or ID, for a hand-written command that has a connection of
-    /// its own because it needs items of several resources, or another client too.
+    /// its own because it needs items of several resources, or another client too. If the resource has a
+    /// [`workspace`](Self::workspace), `within` is the one that [`find_workspace`](Self::find_workspace) gave.
     pub(crate) async fn find(
         &self,
         program: Program,
         matches: &ArgMatches,
         connection: &Connection,
+        within: Option<&Workspace>,
         typed: &str,
     ) -> Result<Value, Error> {
-        run::find(program, &self.spec, &self.calls, matches, connection, typed).await
+        let (spec, calls) = (&self.spec, &self.calls);
+        run::find(program, spec, calls, matches, connection, within, typed).await
+    }
+
+    /// The workspace that a hand-written command with a connection of its own acts in: the one that was typed,
+    /// or else the default one. Look it up once, first, and give it to every client of the command. For a
+    /// resource with [`WorkspaceForm::UuidUnlessDefault`].
+    pub(crate) async fn find_workspace(
+        &self,
+        program: Program,
+        matches: &ArgMatches,
+        connection: &Connection,
+    ) -> Result<Workspace, Error> {
+        run::find_workspace(program, &self.spec, &self.calls, matches, connection).await
     }
 
     /// Shows one item that a hand-written command got, as `get` does and without its secrets.
@@ -866,7 +882,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
 
     /// Adds `--workspace` to every command. The user types a name, a UUID or a slug, and `scm` looks up
     /// the `form` that the calls take, once and before any other request. `select` gets it, and makes the
-    /// client act in that workspace.
+    /// client act in that workspace. What `scm` says about a change names the workspace.
     #[must_use]
     pub fn workspace(
         mut self,

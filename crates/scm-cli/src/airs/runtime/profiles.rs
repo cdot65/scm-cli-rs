@@ -7,11 +7,11 @@ use scm_sdk::data::Optional;
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::Value;
 
-use super::{connect, profile_prune, profile_revisions};
+use super::{WORKSPACE, connect, profile_prune, profile_revisions};
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
-use crate::resource::{Field, Found, IdForm, Identity, More, Names, Resource};
+use crate::resource::{Field, Found, IdForm, Identity, More, Names, Need, Resource};
 use crate::tenant::Service;
 
 /// What the SDK checks a profile with before it sends one.
@@ -50,6 +50,7 @@ pub(super) fn profiles() -> Resource<ProfilesClient> {
         Service::Apps,
         |client| Ok(connect(client)?.profiles()),
     )
+    .workspace(Need::Optional, WORKSPACE, |client, id| client.with_workspace(&id))
     .fields([
         Field::read_only("revision").in_list(),
         Field::boolean("active", "Whether the profile is active").in_list(),

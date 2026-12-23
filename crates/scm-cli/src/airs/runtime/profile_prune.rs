@@ -16,13 +16,13 @@ use serde_json::{Value, json};
 
 use super::connect;
 use super::profile_revisions::number;
-use super::profiles::every;
+use super::profiles::{every, profiles as resource};
 use crate::cli::Globals;
 use crate::connection::Connection;
 use crate::error::Error;
 use crate::output::{Column, Output};
 use crate::prompt::confirm;
-use crate::resource::IdForm;
+use crate::resource::{IdForm, WITHOUT_THE_FLAG, Workspace};
 use crate::shortcut::Program;
 use crate::tenant::{Service, Tenant};
 use crate::{flags, runtime};
@@ -45,10 +45,11 @@ pub(super) fn command() -> Command {
         .about("Delete the old revisions of one security profile, or of all, and never the latest")
         .args([
             flags::item().required(false),
+            flags::workspace(),
             flags::force(),
             flags::dry_run(),
         ])
-        .after_help(
+        .after_help(format!(
             "Every change of a profile leaves the revision before it behind. An old revision still refers to \
              the topics that were in the profile, so the service may refuse to delete such a topic. It may \
              still refuse after this, for example because the latest revision has the topic too.\n\n\
@@ -57,8 +58,9 @@ pub(super) fn command() -> Command {
              share a name, but the service calls only one of their revisions the latest and no two have the \
              same number, revisions of both may be deleted. `revisions` shows all with one name, so look \
              there first.\n\n\
-             The ID changes with every change to the item, so its name is the better choice.",
-        )
+             The ID changes with every change to the item, so its name is the better choice.\n\n\
+             {WITHOUT_THE_FLAG}",
+        ))
 }
 
 /// One revision of a profile.
@@ -82,17 +84,27 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     let output = Output::new(&globals);
     let tenant = Tenant::for_command(program, &globals)?;
     let item = matches.get_one::<String>("item").map(String::as_str);
-    let mut profiles = Vec::new();
-    online(&tenant, async |client| {
-        profiles = settle(&client, item).await?;
+    let mut settled = None;
+    runtime::block_on(|session| async {
+        let connection = Connection::new(&tenant, session)?;
+        let resource = resource();
+        let workspace = resource.find_workspace(program, matches, &connection);
+        let workspace = workspace.await?;
+        let profiles = settle(&client(&connection, &workspace)?, item).await?;
+        settled = Some((workspace, profiles));
         Ok(())
     })?;
+    let unfinished = || Error::Operational("the command did not finish".into());
+    let (workspace, profiles) = settled.ok_or_else(unfinished)?;
     let count: usize = profiles.iter().map(|profile| profile.old.len()).sum();
     if count == 0 {
-        output.status("there are no old revisions; nothing changed");
+        output.status(&format!(
+            "there are no old revisions in {}; nothing changed",
+            workspace.label
+        ));
         return output.list(REPORT, &[]);
     }
-    let what = describe(&profiles, count);
+    let what = describe(&profiles, count, &workspace);
     if matches.get_flag("dry-run") {
         output.status(&format!("dry run: would delete {what}; nothing changed"));
         return output.list(REPORT, &rows(&profiles, "would delete"));
@@ -100,8 +112,12 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     confirm(&format!("Delete {what}?"), matches.get_flag("force"))?;
 
     let report = RefCell::new(Vec::new());
-    let result = online(&tenant, async |client| {
-        delete(&client, &profiles, &report).await
+    let result = runtime::block_on(|session| async {
+        let client = client(&Connection::new(&tenant, session)?, &workspace)?;
+        let deleted = delete(&client, &profiles, &report).await;
+        deleted.map_err(|error| {
+            Error::Operational(format!("`prune` stopped in {}: {error}", workspace.label))
+        })
     });
     let mut report = report.into_inner();
     if report.is_empty() {
@@ -115,22 +131,23 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     let failed = report.iter().filter(|row| row["result"] == FAILED).count();
     if failed > 0 {
         return Err(Error::Operational(format!(
-            "{failed} of {} could not be deleted",
-            old_revisions(count)
+            "{failed} of {} in {} could not be deleted",
+            old_revisions(count),
+            workspace.label
         )));
     }
-    output.status(&format!("deleted {}", old_revisions(count)));
+    output.status(&format!(
+        "deleted {} in {}",
+        old_revisions(count),
+        workspace.label
+    ));
     Ok(())
 }
 
-fn online(
-    tenant: &Tenant,
-    work: impl AsyncFnOnce(ProfilesClient) -> Result<(), Error>,
-) -> Result<(), Error> {
-    runtime::block_on(|session| async {
-        let client = Connection::new(tenant, session)?.client(Service::Apps)?;
-        work(connect(client)?.profiles()).await
-    })
+/// The client that acts in `workspace`.
+fn client(connection: &Connection, workspace: &Workspace) -> Result<ProfilesClient, Error> {
+    let client = connect(connection.client(Service::Apps)?)?.profiles();
+    Ok(client.with_workspace(&workspace.value)?)
 }
 
 /// The profiles that have old revisions: of the one that was typed, or of all.
@@ -251,7 +268,8 @@ impl Profile {
             return Ok(());
         }
         Err(Error::Operational(format!(
-            "the security profile {} changed in the meantime; look at it with `revisions` before you try again",
+            "the security profile {} changed in the meantime; look at it with `revisions` in the same \
+             workspace before you try again",
             self.name
         )))
     }
@@ -325,7 +343,7 @@ async fn delete(
                 Some(_) if result == UNKNOWN => {
                     return Err(Error::Operational(format!(
                         "it is not known whether revision {} of the security profile {} was deleted; look \
-                         at it with `revisions` before you try again",
+                         at it with `revisions` in the same workspace before you try again",
                         revision.number, profile.name
                     )));
                 }
@@ -371,12 +389,13 @@ fn rows(profiles: &[Profile], result: &str) -> Vec<Value> {
 }
 
 /// What goes and what stays, in a sentence.
-fn describe(profiles: &[Profile], count: usize) -> String {
+fn describe(profiles: &[Profile], count: usize, workspace: &Workspace) -> String {
     let count = old_revisions(count);
+    let place = &workspace.label;
     if let [profile] = profiles {
         let numbers: Vec<String> = profile.old.iter().map(|r| r.number.to_string()).collect();
         return format!(
-            "{count} ({}) of the security profile {} and keep only the latest, revision {}",
+            "{count} ({}) of the security profile {} in {place} and keep only the latest, revision {}",
             some(&numbers, ", "),
             profile.name,
             profile.latest.number
@@ -387,7 +406,7 @@ fn describe(profiles: &[Profile], count: usize) -> String {
         .map(|profile| profile.name.clone())
         .collect();
     format!(
-        "{count} of {} security profiles ({}) and keep only the latest of each",
+        "{count} of {} security profiles ({}) in {place} and keep only the latest of each",
         names.len(),
         some(&names, ", ")
     )

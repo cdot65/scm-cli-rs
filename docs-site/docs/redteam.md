@@ -9,9 +9,9 @@ description: How to manage the channels of the network broker, and list the atta
 
 Only channels, attack categories and languages work yet. Targets, prompt sets and scans are planned: until then, any other command of `scm airs redteam` is unknown.
 
-:::note[Not tried with a real tenant yet]
+:::note[Only the lists were tried with a real tenant]
 
-These commands use the `apps` endpoint of the tenant. The published API names another host, so it is possible that they do not work yet. HTTP 403 or 404 can be a sign of that.
+These commands use the `apps` endpoint of the tenant, although the published API names another host. The lists worked there with one tenant. Commands that change something have not been tried yet.
 
 :::
 
@@ -42,7 +42,7 @@ The service has no way to delete a channel, so one made by mistake stays. Try `c
 - A file with a new value for a field that the service does not take is refused, so a typing error is not sent.
 - If two channels have the same name, use the ID. `list --name <name>` shows both.
 - `show-stats` counts all channels and those that are online. It also shows the server, the registry, the image and the chart that the client needs. A `-` means that the service did not say.
-- The channels are those of the default workspace, if the service account may use it. There is no `--workspace` here yet, and a channel of another workspace is not found.
+- The channels are those of the default workspace, if the service account may use it. There is no `--workspace` here yet, because nobody knows how the service wants another one to be named, and a channel of another workspace is not found.
 
 ## Attack categories
 
@@ -60,7 +60,7 @@ scm airs redteam languages list
 scm airs redteam languages list --plane management
 ```
 
-This lists the languages that the tenant may use for scans. The service has a second list, for the part that manages targets and prompts, and `--plane management` shows that one. Whether the two ever differ is not known.
+This lists the languages that the tenant may use for scans. The service has a second list, for the part that manages targets and prompts, and `--plane management` shows that one. They were the same with one tenant that was tried. Whether they ever differ is not known.
 
 The service also says whether more than one language is turned on for the tenant, and for which types of scan. `scm` does not show that yet.
 

@@ -228,7 +228,7 @@ fn a_deletion_takes_the_name_of_the_app_and_says_who_makes_it() {
         let text = dry.stderr_text();
         let would = format!(
             "would delete the customer app kiosk 7 (ID a-1), which 2 API keys use, and nobody knows what \
-             happens to those, in the name of {who};"
+             happens to those, in the default workspace, in the name of {who};"
         );
         assert!(text.contains(&would), "{text}");
         world.expect(delete("kiosk 7", &who), 200, json!({"message": "gone"}));

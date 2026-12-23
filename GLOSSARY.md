@@ -47,7 +47,7 @@ The folder, snippet or device that an item of shared configuration lives in. An 
 _Avoid_: Location, parent item (which belongs to another resource), scope (which also covers workspaces and regions)
 
 **Workspace**:
-A part of a tenant's Prisma AIRS that has its own configuration, keys and access. It has a UUID, a name that need not be unique, and a slug.
+A part of a tenant's Prisma AIRS that has its own configuration, keys and access. It has a UUID, a name that need not be unique, and a slug. One workspace of a tenant is the **default workspace**, which commands with an optional `--workspace` use without it.
 _Avoid_: Project, environment
 
 **Slug**:
