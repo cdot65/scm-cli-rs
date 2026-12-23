@@ -789,6 +789,9 @@ impl<'a> Call<'a> {
                 self.count(secrets)
             ));
         }
+        if let Some(note) = self.spec.export_note {
+            self.output.status(note);
+        }
         Ok(())
     }
 

@@ -126,6 +126,10 @@ const MOVED: &[Moved] = &[
         new: &["airs redteam channels show-stats"],
     },
     Moved {
+        old: &["redteam", "prompt-sets", "download"],
+        new: &["airs redteam prompt-sets template"],
+    },
+    Moved {
         old: &["model-security", "scans", "evaluations"],
         new: &["airs model-security scan-evaluations list"],
     },
@@ -333,6 +337,11 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         old: &["redteam", "languages"],
         flag: "--management",
         new: "airs redteam languages list --plane management",
+    },
+    MovedFlag {
+        old: &["redteam", "prompt-sets", "archive"],
+        flag: "--unarchive",
+        new: "airs redteam prompt-sets unarchive",
     },
     // The group, which was an argument, is now given with `--group`. The usage says so.
     MovedFlag {

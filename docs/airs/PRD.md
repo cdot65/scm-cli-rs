@@ -157,6 +157,16 @@ The issues of the Forgejo milestone, in order. [foundation-changes](areas/founda
 ### Milestone D
 
 1. **#82: start `airs redteam`** with its client for the three planes, `channels`, `categories` and `languages`. The live check of the host (section 9) is done.
+2. **#107: `prompt-sets`,** with `archive`, `unarchive`, `template` and `upload`.
+3. **#108: `prompts` and `properties`.**
+4. **#109: `targets`, reading.**
+5. **#110: `targets`, writing.**
+6. **#111: `targets probe` and `validate-auth`.**
+7. **#112: `adapters`.**
+8. **#113: `scans`, reading and stopping.**
+9. **#114: `scan` and `scans wait`.**
+10. **#115: `instances`, `devices`, registry credentials and the EULA.**
+11. **#116: check the area for parity.**
 
 ### Milestone E
 

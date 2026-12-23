@@ -8,8 +8,8 @@ use clap::{Arg, ArgAction, ArgMatches, Command};
 use http::Method;
 use scm_cli::output::{Column, Output};
 use scm_cli::resource::{
-    Area, ContainerKind, Field, FirstPage, Found, IdForm, Identity, More, Names, Need, Query,
-    Resource, Shows, WhenUnchanged, WorkspaceForm,
+    Area, ContainerKind, Failure, Field, FirstPage, Found, IdForm, Identity, More, Names, Need,
+    Query, Resource, Shows, WhenUnchanged, WorkspaceForm,
 };
 use scm_cli::tenant::Service;
 use scm_cli::{Error, Globals, Program, flags};
@@ -736,14 +736,12 @@ async fn not_the_last_crew(client: &Client) -> std::result::Result<(), Error> {
     }
 }
 
-fn same_name(sent: &Value, answer: JsonValue) -> std::result::Result<Value, Error> {
+fn same_name(sent: &Value, answer: JsonValue) -> std::result::Result<Value, Failure> {
     let answer = Value::from(answer);
     if answer["name"] == sent["name"] {
         return Ok(answer);
     }
-    Err(Error::Operational(
-        "the service answered with another name".into(),
-    ))
+    Err(Error::Operational("the service answered with another name".into()).into())
 }
 
 /// Wants to be told who makes each change, and is deleted by its name.

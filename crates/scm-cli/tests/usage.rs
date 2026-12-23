@@ -389,6 +389,21 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs redteam categories list`"],
         ),
         (
+            &["redteam", "prompt-sets", "download", "locks"],
+            &["`scm airs redteam prompt-sets template`"],
+        ),
+        (
+            &[
+                "airs",
+                "redteam",
+                "prompt-sets",
+                "archive",
+                "locks",
+                "--unarchive",
+            ],
+            &["`scm airs redteam prompt-sets unarchive`"],
+        ),
+        (
             &["airs", "redteam", "languages", "--output", "json"],
             &["`scm airs redteam languages list`"],
         ),

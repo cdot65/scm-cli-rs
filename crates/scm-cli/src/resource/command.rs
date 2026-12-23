@@ -210,6 +210,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             *command = std::mem::take(command).arg(flags::updated_by());
         }
         let is_change = ["update", "replace", "import"].contains(&command.get_name());
+        let is_file = ["export", "import"].contains(&command.get_name());
         let is_delete = command.get_name() == "delete";
         let is_export = command.get_name() == "export";
         let has_default = matches!(spec.workspace, Some(WorkspaceForm::UuidUnlessDefault(_)));
@@ -228,6 +229,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
                 "The file does not say which workspace it comes from, and `import` takes it for any.".into()
             }),
             has_default.then(|| WITHOUT_THE_FLAG.to_owned()),
+            spec.export_note.filter(|_| is_file).map(str::to_owned),
         ];
         for note in notes.into_iter().flatten() {
             let own = command.get_after_help().map(|help| format!("{help}\n\n"));

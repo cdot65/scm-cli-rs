@@ -204,8 +204,8 @@ impl<'de> Visitor<'de> for StrictVisitor {
     }
 }
 
-/// Where an export goes.
-pub(super) enum Target {
+/// Where an export goes, or the text of a command that has `--to-file` and `--force` as `export` does.
+pub(crate) enum Target {
     StandardOutput,
     New(PathBuf),
     /// The user agreed to lose this file.
@@ -215,7 +215,7 @@ pub(super) enum Target {
 impl Target {
     /// Asks before an existing file is replaced, unless `force`. This comes before the work, so that
     /// nobody waits for an export that cannot be written.
-    pub(super) fn new(path: Option<&Path>, force: bool) -> Result<Self, Error> {
+    pub(crate) fn new(path: Option<&Path>, force: bool) -> Result<Self, Error> {
         let Some(path) = path.filter(|path| *path != Path::new("-")) else {
             return Ok(Self::StandardOutput);
         };
@@ -237,13 +237,18 @@ impl Target {
             Format::Json => output::json(data),
             Format::Pretty | Format::Table => yaml(&output::hidden(data))?,
         };
+        self.write_text(&text)
+    }
+
+    /// Writes the text as it is. Hide what is secret in it first.
+    pub(crate) fn write_text(&self, text: &str) -> Result<(), Error> {
         let (path, exists) = match self {
-            Self::StandardOutput => return output::write_data(&text),
+            Self::StandardOutput => return output::write_data(text),
             Self::New(path) => (path, false),
             Self::Existing(path) => (path, true),
         };
         place(path)
-            .and_then(|(folder, name)| folder.write_new(name, &text, exists))
+            .and_then(|(folder, name)| folder.write_new(name, text, exists))
             .map_err(|error| unwritable(TO_FILE, error))
     }
 }

@@ -1481,9 +1481,10 @@ AI Red Teaming
 Usage: scm airs redteam [OPTIONS] <COMMAND>
 
 Commands:
-  channels    Channels of the network broker
-  categories  Attack categories
-  languages   Languages that the tenant may use
+  channels     Channels of the network broker
+  prompt-sets  Prompt sets of your own for red team scans
+  categories   Attack categories
+  languages    Languages that the tenant may use
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1650,6 +1651,250 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm airs redteam prompt-sets`
+
+```text
+Prompt sets of your own for red team scans
+
+Usage: scm airs redteam prompt-sets [OPTIONS] <COMMAND>
+
+Commands:
+  list       List prompt sets of your own for red team scans [alias: ls]
+  get        Show one prompt set
+  create     Create one prompt set
+  update     Change the given fields of one prompt set
+  archive    Archive a prompt set, which takes it out of the list
+  unarchive  Bring an archived prompt set back
+  export     Write prompt sets of your own for red team scans to a file; all of them unless one is named
+  import     Create and update prompt sets of your own for red team scans from a file
+  template   Write an empty CSV file with the columns for the prompts of a set
+  upload     Send a CSV file with prompts to a prompt set
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam prompt-sets list`
+
+```text
+List prompt sets of your own for red team scans
+
+Usage: scm airs redteam prompt-sets list [OPTIONS]
+
+Options:
+      --archived         Show only archived prompt sets; without it, only the others
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --search <TEXT>    Show only items that partly match this text
+      --debug            Write a redacted debug trace to a private file and print its path
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam prompt-sets get`
+
+```text
+Show one prompt set
+
+Usage: scm airs redteam prompt-sets get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam prompt-sets create`
+
+```text
+Create one prompt set
+
+Usage: scm airs redteam prompt-sets create [OPTIONS]
+
+Options:
+      --file <PATH>           Read the input from this file, or from standard input with `-`
+      --dry-run               Show what would change without changing anything
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>           Give the item this name
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --description <TEXT>    What it is for
+      --language <VALUE>      The language of its prompts; the service takes English if none is given [possible values: ar, bn, zh-CN, zh-TW, nl, en, fr, de, hi, id, it, ja, ko, pl, pt, ru, es, sv, th, tr, vi]
+      --tenant <NAME>         Use this registered tenant for this command
+      --property-name <TEXT>  A property that its prompts can have, at most two in all; can be repeated
+  -h, --help                  Print help
+
+A prompt set cannot be deleted, only archived: `archive` takes it out of the list, and `unarchive` brings it back. In a file, the language is an object with its code, as `get` shows it.
+```
+
+## `scm airs redteam prompt-sets update`
+
+```text
+Change the given fields of one prompt set
+
+Usage: scm airs redteam prompt-sets update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run               Show what would change without changing anything
+      --name <NAME>           Give the item this name
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>    What it is for
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --property-name <TEXT>  A property that its prompts can have, at most two in all; can be repeated
+      --tenant <NAME>         Use this registered tenant for this command
+  -h, --help                  Print help
+
+The names given with `--property-name` take the place of all that the set has.
+```
+
+## `scm airs redteam prompt-sets archive`
+
+```text
+Archive a prompt set, which takes it out of the list
+
+Usage: scm airs redteam prompt-sets archive [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+An archived set can have the name of one that is not archived. Then give the ID, which `list` and `list --archived` show.
+```
+
+## `scm airs redteam prompt-sets unarchive`
+
+```text
+Bring an archived prompt set back
+
+Usage: scm airs redteam prompt-sets unarchive [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+An archived set can have the name of one that is not archived. Then give the ID, which `list` and `list --archived` show.
+```
+
+## `scm airs redteam prompt-sets export`
+
+```text
+Write prompt sets of your own for red team scans to a file; all of them unless one is named
+
+Usage: scm airs redteam prompt-sets export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The prompts of a set are not in the file, so a set that `import` creates from it has none.
+```
+
+## `scm airs redteam prompt-sets import`
+
+```text
+Create and update prompt sets of your own for red team scans from a file
+
+Usage: scm airs redteam prompt-sets import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The prompts of a set are not in the file, so a set that `import` creates from it has none.
+```
+
+## `scm airs redteam prompt-sets template`
+
+```text
+Write an empty CSV file with the columns for the prompts of a set
+
+Usage: scm airs redteam prompt-sets template [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This is the text of the service, whatever `--output` says. Add a row for each prompt, and give the file to `upload`. The columns can have names that somebody chose for the properties of the set. A spreadsheet program can take such a name for a formula, and `scm` then says so.
+```
+
+## `scm airs redteam prompt-sets upload`
+
+```text
+Send a CSV file with prompts to a prompt set
+
+Usage: scm airs redteam prompt-sets upload [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is CSV in UTF-8 with a first line that names the columns, as `template` writes it, and at most 8387584 bytes. It is sent once, without its name.
+
+It is not known whether the service adds the prompts to those of the set or replaces them, and whether it takes all rows or none. So this asks first, unless `--force` is given. The output is what the service answers. `get` shows how many prompts the set has.
 ```
 
 ## `scm airs redteam categories`

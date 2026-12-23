@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `prompt-sets`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -51,6 +51,9 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs runtime exception-patterns create` | The same, with [other flags](#runtime-security) |
 | `airs redteam network-broker channels list`, `get`, `create`, `update` | `scm airs redteam channels` with the same verb, with [other flags](#ai-red-teaming) |
 | `airs redteam network-broker stats` | `scm airs redteam channels show-stats` |
+| `airs redteam prompt-sets list`, `get`, `create`, `update`, `archive`, `upload` | `scm airs redteam prompt-sets` with the same verb, with [other flags](#ai-red-teaming) |
+| `airs redteam prompt-sets archive --unarchive` | `scm airs redteam prompt-sets unarchive` |
+| `airs redteam prompt-sets download` | `scm airs redteam prompt-sets template` |
 | `airs redteam categories` | `scm airs redteam categories list` |
 | `airs redteam languages` | `scm airs redteam languages list`, and `--plane management` for `--management` |
 | The rest of `airs redteam` | Still to come: an unknown command for now |
@@ -191,9 +194,11 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `network-broker channels list --status <a> <b>` | `channels list --status <status>`, one status at a time |
 | `network-broker channels list --search <text>`, which the service applied | `channels list --search <text>`, which `scm` applies to the columns of the table |
 | `network-broker channels get` or `update <id>` | The same under `channels`, also by name |
+| `prompt-sets list --offset <n>` | None. `--all` or a higher `--limit` shows the rest |
+| `prompt-sets upload <id> <file>` | `prompt-sets upload <name-or-id> --file <file>`, which asks first unless `--force` is given |
 | `languages`, which also showed whether more than one language is turned on, and for which types of scan | `languages list` shows only the languages |
 | `channels`, `stats` and `languages` with `--output json` | The names of the API, such as `last_online_at` |
-| `--workspace <id>` | None yet: channels are those of the default workspace |
+| `--workspace <id>` | None yet: channels and prompt sets are those of the default workspace |
 
 ### AI model security
 

@@ -20,7 +20,7 @@ use super::supply_chain_groups::{
 use super::{HOST, SOURCES, connect};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
-use crate::resource::{Field, Found, IdForm, Identity, Names, Resource};
+use crate::resource::{Failure, Field, Found, IdForm, Identity, Names, Resource};
 
 const ONE: &str = "supply chain group member";
 
@@ -195,7 +195,7 @@ fn refuse_second_for_skills(body: &Value, group: &Value) -> Result<(), Error> {
     })
 }
 
-async fn create(in_group: InGroup, new: NewMember) -> Result<Value, Error> {
+async fn create(in_group: InGroup, new: NewMember) -> Result<Value, Failure> {
     let before = read(&in_group).await?;
     let sent = as_json(&new)?;
     refuse_second_for_skills(&sent, &before)?;
@@ -224,7 +224,8 @@ async fn create(in_group: InGroup, new: NewMember) -> Result<Value, Error> {
         _ => Err(Error::may_have_acted(
             "the service answered with a supply chain group that does not have exactly one new member like the \
              one that was sent",
-        )),
+        )
+        .into()),
     }
 }
 

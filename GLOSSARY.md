@@ -86,6 +86,10 @@ _Avoid_: Threat report, scan log
 A connection of the network broker, through which AI Red Teaming reaches an application that is not open to the internet. A client in the customer's network keeps it open.
 _Avoid_: Network channel. Only the flag `--channel` of `artifacts` and `artifact-scans` means another thing, how a scan was started, because the service calls it so.
 
+**Prompt set**:
+Prompts that a customer writes for red team scans, kept together under one name. It cannot be deleted, only archived, which takes it out of the everyday list.
+_Avoid_: Custom attack, prompt list
+
 **Model security rule**:
 A check of AI Model Security for models or for skills. The vendor makes it, and a security group says what happens if it fails.
 _Avoid_: Policy, check, security rule (which is one of a firewall or of Prisma Access)

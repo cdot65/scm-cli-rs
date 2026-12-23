@@ -82,6 +82,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | A write that answers with a receipt instead of the item | gateway | Read the item again |
 | Several one-time secrets in one answer | gateway deployments, model security | Done in #91: one JSON file through `--secret-output`, whose text the command makes |
 | A secret only if its sibling says so | red team adapters | Decide from the item, not from a pointer alone |
+| Items that the API lists apart, such as archived ones | red team | Done in #107: `Query::wants_all` tells `.list_parts_by_offset` to read every list when `scm` looks for an item, exports or imports |
 | A filter with several values | model security, red team | Done in #84: a flag of `.filters` with `ArgAction::Append` can be repeated, and `Query::filter_values` reads it |
 | A delete that is only requested | model security | Done in #84: `.deleted_softly` with the place of the mark |
 | Secrets inside an address | model security: scans, artifact scans, `pypi-auth` | Done in #86: `.address_at`, and `redact::address` and `redact::learn_address` for a hand-written command. #92 adds `redact::learn_encoded` for one part |

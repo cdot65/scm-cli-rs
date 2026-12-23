@@ -152,6 +152,12 @@ pub const REGISTERED: Registry = Registry {
         ("resume", Item::Required),
         // Of red team channels: one summary of all. Not `stats`, which is a resource of the supply chain.
         ("show-stats", Item::No),
+        // Take one item out of the everyday list, where nothing can delete it, and bring it back.
+        ("archive", Item::Required),
+        ("unarchive", Item::Required),
+        // Of prompt sets: writes an empty CSV file for the prompts of one, and sends such a file to one.
+        ("template", Item::Required),
+        ("upload", Item::Required),
     ],
     tasks: &[
         "doctor",

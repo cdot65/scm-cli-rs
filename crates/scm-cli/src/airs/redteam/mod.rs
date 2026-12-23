@@ -3,6 +3,8 @@
 mod categories;
 mod channels;
 mod languages;
+mod prompt_set_files;
+mod prompt_sets;
 
 use scm_sdk::airs::red_team::RedTeamClient;
 use scm_sdk::{Client, Result as SdkResult};
@@ -17,6 +19,7 @@ const HOST: Service = Service::Apps;
 pub(super) fn area() -> Area {
     Area::new("redteam", "AI Red Teaming")
         .resource(channels::channels())
+        .resource(prompt_sets::prompt_sets())
         .resource(categories::categories())
         .resource(languages::languages())
 }

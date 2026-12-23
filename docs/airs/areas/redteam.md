@@ -230,7 +230,7 @@ Checked against `describe.rs`, `run.rs` and `flags.rs`. Items 1 to 3 block every
 3. **Flags for one verb that are not fields.** `--validate`, `--draft` and `--script-file` (which becomes base64) are not in the item. `Field` always writes to the body, and create and replace calls do not see what was typed.
 4. **A required input that is never returned:** an adapter's `prompt`. `.required()` covers create. On update, `.prepare` can refuse a body without it, with a clear message.
 5. **"Send the mask back to keep the secret"** is not a `WhenUnchanged` value. There are `SendBack`, `LeaveOut` and `Refuse` (`describe.rs:193`), and masks are never sent. Deliberate, but it makes target updates ask for all credentials again.
-6. **Two lists for one resource** (active and archived prompt sets), and an action that looks in a list other than `list`'s. The list call can read both, but then `--offset` and totals must cover both.
+6. **Two lists for one resource** (active and archived prompt sets), and an action that looks in a list other than `list`'s. The list call can read both, but then `--offset` and totals must cover both. **Done in #107:** `Query::wants_all`.
 7. **A resource without a list.** `instances` can be described with an ID-only identity and `.get`, but get no `list`, `export` or `import`. Confirm that the implementation and grammar test accept that.
 8. **Lists of plain strings.** Map property names to `{"name": …}` in the list call. No change needed.
 9. **Actions whose answer is a file or text,** and actions with their own paged list. `Shows` has `Item`, `Items` and `Other` only (`describe.rs:174`). A file or text stays hand-written. **Done in #40** for a paged list: `.item_list_by_offset`.
@@ -261,7 +261,7 @@ Each is one pull request. All need loopback tests; none needs the live service.
 1. **Done in #82,** without `--workspace`: **area and connection.** Enable `red-team`, add the area, `channels` (list, get, create, update, show-stats) and `categories`, `languages`. Smallest path through all three planes. No blockers.
 2. **Shared: a parent item flag** (gap 1). Look first at what other areas need, so that it is built once.
 3. **Shared: conditional secrets and per-verb flags** (gaps 2 and 3). Two pull requests if large.
-4. **Prompt sets:** everyday verbs, `--archived`, archive, unarchive, template, upload. After 1.
+4. **Prompt sets:** everyday verbs, `--archived`, archive, unarchive, template, upload. After 1. **Done in #107.** The PUT sends every field, `upload` asks first, and both wait for the live test.
 5. **Prompts and properties.** After 2 and 4.
 6. **Targets, reading:** list, get, delete, export, profile, error logs, metadata, starter-file. Every secret pointer and the no-defaults option. After 1.
 7. **Targets, writing:** create, update, import, update-profile, with R1 and R8. After 3 and 6.

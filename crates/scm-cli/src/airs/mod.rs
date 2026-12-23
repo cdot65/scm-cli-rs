@@ -1,5 +1,6 @@
 //! `scm airs`: Prisma AIRS (DESIGN section 2).
 
+mod csv;
 pub(crate) mod gateway;
 mod model_security;
 mod redteam;

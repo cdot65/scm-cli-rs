@@ -20,7 +20,7 @@ use super::{HOST, PAGE, connect, known};
 use crate::airs::goes_on;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
-use crate::resource::{Field, Found, IdForm, Identity, Names, Resource};
+use crate::resource::{Failure, Field, Found, IdForm, Identity, Names, Resource};
 
 /// The client, and the ID of the group.
 type InGroup = (ModelSecuritySupplyChainGroupsClient, String);
@@ -128,7 +128,7 @@ async fn update(
     (client, group): InGroup,
     found: Found,
     change: ScsgRuleInstancePatchItem,
-) -> Result<Value, Error> {
+) -> Result<Value, Failure> {
     let sent = as_json(&change)?;
     let body = json!({"rule_instances": {&found.id: sent}});
     let body = ScsgRuleInstancesBulkPatchRequest::parse(body, Mode::Request)?;
@@ -161,7 +161,8 @@ async fn update(
         None => Ok(changed),
         Some((field, _)) => Err(Error::may_have_acted(&format!(
             "the service answered with a rule instance whose `{field}` is not what it should be"
-        ))),
+        ))
+        .into()),
     }
 }
 

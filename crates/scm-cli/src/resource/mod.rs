@@ -63,13 +63,13 @@ use api::{Api, Calls, Paging, Shape};
 use lookup::Lookup;
 use parent::Parent;
 
-pub use api::{FirstPage, Found, Key, More, Query, Rulebase};
+pub use api::{Failure, FirstPage, Found, Key, More, Query, Rulebase};
 pub use describe::{
     Container, ContainerKind, Field, IdForm, Identity, Names, Need, Shows, WhenUnchanged,
     WorkspaceForm,
 };
 
-pub(crate) use file::{NewFile, SecretFile, read as read_input};
+pub(crate) use file::{NewFile, SecretFile, Target, read as read_input};
 pub(crate) use item::{is_plain, keep_texts};
 pub(crate) use run::{has_mask, hide_suspects};
 pub(crate) use workspace::{WITHOUT_THE_FLAG, Workspace};
@@ -125,6 +125,7 @@ struct Spec {
     delete_help: Option<&'static str>,
     /// What the user should know before a change.
     change_note: Option<&'static str>,
+    export_note: Option<&'static str>,
     /// Which items a name or a slug finds, if not all of them.
     finds_only: Option<&'static str>,
     actions: Vec<(Command, Shows)>,
@@ -471,11 +472,12 @@ impl<C: 'static> Resource<C> {
 
     /// The same as [`create`](Self::create) for a call that says itself what is wrong, because it looks at more
     /// than the answer, such as whether other items are still what they were. If something may have changed,
-    /// that is `Error::may_have_acted`.
+    /// that is `Error::may_have_acted`. Pass on an error of the SDK with `?` as it is: made into ours first, it
+    /// would no longer stop an `import` that cannot go on.
     #[must_use]
     pub fn create_checked<B: DeserializeOwned, T: Serialize + DeserializeOwned>(
         mut self,
-        call: impl AsyncFn(C, B) -> Result<T, Error> + 'static,
+        call: impl AsyncFn(C, B) -> Result<T, Failure> + 'static,
     ) -> Self {
         let call = api::write_call(async move |client, (), body| call(client, body).await);
         self.calls.learn::<B>(Shape::Create);
@@ -752,6 +754,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 update_from_file: false,
                 delete_help: None,
                 change_note: None,
+                export_note: None,
                 finds_only: None,
                 actions: Vec::new(),
                 item_lists: Vec::new(),
@@ -979,7 +982,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn update_checked<B: DeserializeOwned, T: Serialize>(
         mut self,
-        call: impl AsyncFn(C, K::Found, B) -> Result<T, Error> + 'static,
+        call: impl AsyncFn(C, K::Found, B) -> Result<T, Failure> + 'static,
     ) -> Self {
         self.calls.learn::<B>(Shape::Update);
         self.calls.update = Some(api::write_call(call));
@@ -1017,6 +1020,15 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn change_note(mut self, note: &'static str) -> Self {
         self.spec.change_note = Some(note);
+        self
+    }
+
+    /// What of an item is not in the file of `export`, such as the prompts of a prompt set. It is a sentence in
+    /// the help of `export` and `import`, and a message with every export. If `import` would lose it in an item
+    /// that is there, use [`without_export`](Resource::without_export).
+    #[must_use]
+    pub fn export_note(mut self, note: &'static str) -> Self {
+        self.spec.export_note = Some(note);
         self
     }
 

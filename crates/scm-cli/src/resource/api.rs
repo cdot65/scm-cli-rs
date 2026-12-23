@@ -58,6 +58,15 @@ impl Query {
         values.into_iter().flatten().cloned().collect()
     }
 
+    /// Whether every item is wanted, because `scm` looks for one, exports or imports, and not a list with the
+    /// filters that were typed. For an API that lists some items apart, such as archived ones: the parts of
+    /// [`list_parts_by_offset`](super::Resource::list_parts_by_offset) are then all of them, or a name could look
+    /// unique or missing.
+    #[must_use]
+    pub fn wants_all(&self) -> bool {
+        self.typed.is_none()
+    }
+
     /// What was typed after `--start` and after `--end`, in UTC as RFC 3339 has it, for a resource with
     /// [`start_and_end`](super::Resource::start_and_end).
     #[must_use]
@@ -153,7 +162,12 @@ pub(super) struct Page {
 }
 
 /// Why a call failed. The status is needed to tell a missing item from other failures.
-pub(super) enum Failure {
+///
+/// `?` makes one of an error of the SDK and of one of ours. So a call of
+/// [`create_checked`](super::Resource::create_checked) keeps the first as it is, and `import` can see whether the
+/// next item would fail in the same way.
+#[non_exhaustive]
+pub enum Failure {
     Sdk(scm_sdk::Error),
     /// The body does not fit the type that the call takes.
     Body,
