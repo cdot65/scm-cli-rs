@@ -235,7 +235,10 @@ fn a_second_airs_is_not_accepted() {
 #[test]
 fn an_old_wording_names_a_form_that_works_from_airs() {
     let cases: &[(&[&str], &[&str])] = &[
-        (&["runtime", "dlp", "incidents"], &["`airs dlp`"]),
+        (
+            &["runtime", "dlp", "incidents"],
+            &["`airs dlp`, which is not available yet"],
+        ),
         (&["scopes", "list"], &["`airs iam scopes`"]),
         (&["gateway", "scopes", "list"], &["`airs iam scopes`"]),
         (&["tenant", "create", "s3cret"], &["`airs tenant add`"]),
@@ -245,14 +248,20 @@ fn an_old_wording_names_a_form_that_works_from_airs() {
         (&["tenant", "switch", "s3cret"], &["`airs tenant use`"]),
         (
             &["workflows", "strata-deploy"],
-            &["`airs workflows deploy`"],
+            &["`airs workflows deploy`, which is not available yet"],
         ),
-        (&["strata", "s3cret"], &["`scm firewalls` or `scm sase`"]),
+        (
+            &["strata", "s3cret"],
+            &["`scm firewalls` or `scm sase`, which is not available yet"],
+        ),
         (
             &["--quiet", "strata", "objects", "s3cret"],
-            &["`scm firewalls objects` or `scm sase objects`"],
+            &["`scm firewalls objects` or `scm sase objects`, which is not available yet"],
         ),
-        (&["strata", "incidents"], &["`scm incidents`"]),
+        (
+            &["strata", "incidents"],
+            &["`scm incidents`, which is not available yet"],
+        ),
     ];
     for (args, new) in cases {
         let stderr = usage_error(args);

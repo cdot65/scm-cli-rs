@@ -1,5 +1,5 @@
 # Every supply chain command of prisma-airs-cli with its flags, without the word `supplychain`. The form is that of
-# gateway/old_commands.txt.
+# gateway.txt.
 
 scans list --limit 5 --offset 5 --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
 scans list --all

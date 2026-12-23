@@ -20,7 +20,7 @@ inference = "https://..."   # no default
 
 ## Considered options
 
-- Named scanners, several for each tenant, as in prisma-airs-cli: one more thing to select and to name in every scan, for a need that nobody has shown yet. This is decided again before 1.0.
+- Named scanners, several for each tenant, as in prisma-airs-cli: one more thing to select and to name in every scan, for a need that nobody has shown yet. The maintainer decided on 2026-12-23 to leave them out for good.
 - A registered tenant of its own for each service: a tenant would no longer stand for one TSG, and one task could need two of them.
 - Environment variables: a second source of credentials, which DESIGN section 6 rules out.
 

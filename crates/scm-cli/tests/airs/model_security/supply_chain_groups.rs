@@ -425,15 +425,15 @@ fn the_old_wordings_name_the_new_ones() {
         ),
         (
             format!("rule-instances list {group}"),
-            "`scm airs model-security supply-chain-rule-instances list`",
+            "`scm airs model-security supply-chain-rule-instances list --supply-chain-group`",
         ),
         (
             format!("rule-instances get {group} {id}"),
-            "`scm airs model-security supply-chain-rule-instances get`",
+            "`scm airs model-security supply-chain-rule-instances get --supply-chain-group`",
         ),
         (
             format!("rule-instances update {group} --config s3cret"),
-            "`scm airs model-security supply-chain-rule-instances update`",
+            "`scm airs model-security supply-chain-rule-instances update --supply-chain-group`",
         ),
     ] {
         let error = failure(&run(&world, &format!("supply-chain-groups {words}")), 2);

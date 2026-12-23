@@ -562,7 +562,7 @@ fn an_old_wording_names_its_new_form() {
         ),
         (
             &["model-security", "scans", "evaluations", "x"],
-            &["`scm airs model-security scan-evaluations list`"],
+            &["`scm airs model-security scan-evaluations list --scan-id`"],
         ),
         (
             &["model-security", "scans", "evaluation", "x"],
@@ -570,7 +570,7 @@ fn an_old_wording_names_its_new_form() {
         ),
         (
             &["model-security", "scans", "violations", "x"],
-            &["`scm airs model-security scan-violations list`"],
+            &["`scm airs model-security scan-violations list --scan-id`"],
         ),
         (
             &["model-security", "scans", "violation", "x"],
@@ -578,7 +578,7 @@ fn an_old_wording_names_its_new_form() {
         ),
         (
             &["model-security", "scans", "files", "x"],
-            &["`scm airs model-security scan-files list`"],
+            &["`scm airs model-security scan-files list --scan-id`"],
         ),
         (
             &["model-security", "labels", "add", "x"],
@@ -606,15 +606,15 @@ fn an_old_wording_names_its_new_form() {
         ),
         (
             &["model-security", "artifact-scans", "evaluations", "x"],
-            &["`scm airs model-security artifact-scan-evaluations list`"],
+            &["`scm airs model-security artifact-scan-evaluations list --artifact-scan-id`"],
         ),
         (
             &["model-security", "artifact-scans", "violations", "x"],
-            &["`scm airs model-security artifact-scan-violations list`"],
+            &["`scm airs model-security artifact-scan-violations list --artifact-scan-id`"],
         ),
         (
             &["model-security", "models", "versions", "x"],
-            &["`scm airs model-security model-versions list`"],
+            &["`scm airs model-security model-versions list --model`"],
         ),
         (
             &["model-security", "models", "version", "x"],
@@ -622,13 +622,13 @@ fn an_old_wording_names_its_new_form() {
         ),
         (
             &["model-security", "models", "files", "x"],
-            &["`scm airs model-security model-version-files list`"],
+            &["`scm airs model-security model-version-files list --model-version-id`"],
         ),
         (&["scopes", "list"], &["`scm iam scopes`"]),
         (&["airs", "scopes", "list"], &["`scm iam scopes`"]),
         (
             &["scopes", "access-policies", "list"],
-            &["`scm iam access-policies`"],
+            &["`scm iam access-policies list`"],
         ),
         (&["gateway", "scopes", "list"], &["`scm iam scopes`"]),
         (
@@ -1226,7 +1226,7 @@ fn an_old_wording_names_its_new_form() {
         ),
         (
             &["airs", "runtime", "profiles", "restore", "x"],
-            &["`scm airs runtime profiles import`"],
+            &["`scm airs runtime profiles import --file`"],
         ),
         (
             &["runtime", "profiles", "cleanup", "--updated-by", "x"],
@@ -1318,6 +1318,22 @@ fn an_old_wording_names_its_new_form() {
         for name in *new {
             assert!(stderr.contains(name), "{args:?}: {stderr}");
         }
+    }
+}
+
+#[test]
+fn what_was_in_airs_and_is_not_now_names_its_domain() {
+    let name = "--workspace-name=x";
+    for (args, new) in [
+        (
+            ["airs", "workflows", "workspace-bootstrap", name],
+            "workflows",
+        ),
+        (["airs", "tenant", "list", "--quiet"], "tenant"),
+    ] {
+        let stderr = usage_error(&args);
+        let is_now = format!("`airs {new}` from prisma-airs-cli is now `scm {new}`");
+        assert!(stderr.contains(&is_now), "{args:?}: {stderr}");
     }
 }
 

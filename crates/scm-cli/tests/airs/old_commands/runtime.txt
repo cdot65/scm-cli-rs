@@ -1,0 +1,223 @@
+# Every runtime command of prisma-airs-cli with its flags, without the word `runtime`. The form is that of gateway.txt.
+# Everything in `dlp`, `history`, `jobs`, `schedules`, `receipts` and `sync` has one answer, whatever its flags are, so
+# those are left out.
+
+api-keys list --limit 5 --offset 5 --workspace bay
+api-keys list --all
+api-keys ls
+api-keys list --all --max 5 | airs runtime api-keys list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | api-keys list --limit 5
+api-keys create --config F --key-file key --workspace bay | airs runtime api-keys create` has other flags than in prisma-airs-cli ; `--config` is now `--file` ; `--key-file` is now `--secret-output` | api-keys create --file - --secret-output key --workspace bay
+api-keys regenerate mast --interval 5 --unit days --updated-by mate@example.com --key-file key --force --workspace bay | airs runtime api-keys regenerate` has other flags than in prisma-airs-cli ; `--interval` is now `--rotation-interval` ; `--unit` is now `--rotation-unit` ; `--key-file` is now `--secret-output` | api-keys regenerate mast --rotation-interval 5 --rotation-unit days --updated-by mate@example.com --secret-output key --force --workspace bay
+api-keys delete mast --updated-by mate@example.com --force --workspace bay
+api-keys rm mast --updated-by mate@example.com
+
+bulk-scan --profile keel --file waves.csv --output-file tide.csv --session-id dawn --batch-size 5 | airs runtime scan-batches start` ; `--output-file` is now `--to-file` | scan-batches start --profile keel --file - --to-file tide.json --session-id dawn --batch-size 5
+bulk-scan --profile keel --file waves.csv --scanner lamp --record-history pier | airs runtime scan-batches start` ; `--scanner` is gone, because a registered tenant has one scanner ; `--record-history` is gone, because scm does not include the MCP service | scan-batches start --profile keel --file - --to-file tide.json
+
+customer-apps list --limit 5 --offset 5 --workspace bay
+customer-apps list --all
+customer-apps ls
+customer-apps list --all --max 5 | airs runtime customer-apps list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | customer-apps list --limit 5
+customer-apps get ferry --workspace bay
+customer-apps update ferry --config F --force --workspace bay | airs runtime customer-apps update` has other flags than in prisma-airs-cli ; `--config` is now a flag for each field ; `--force` is gone, because `update` does not ask | customer-apps update ferry --environment north --workspace bay
+customer-apps delete ferry --updated-by mate@example.com --force --workspace bay
+customer-apps rm ferry --updated-by mate@example.com
+customer-apps consumption
+customer-apps consumption ferry --time-interval 7 | airs runtime customer-apps consumption` has other flags than in prisma-airs-cli ; `--time-interval` is now `--days` | customer-apps consumption ferry --days 7
+
+dashboard applications --interval 7 --unit days | runtime dashboard applications` from prisma-airs-cli ; airs runtime applications list` ; `--interval` is now `--days`, which counts whole days ; `--unit` is gone, and so are windows in hours | applications list --days 7
+dashboard applications --limit 5 --offset 5 | airs runtime applications list` | applications list --limit 5 --offset 5
+dashboard application --app-id 7 --app-name ferry --interval 7 --unit days | runtime dashboard application` from prisma-airs-cli ; airs runtime applications get` ; `--interval` is now `--days`, which counts whole days ; `--unit` is gone, and so are windows in hours ; `--app-id` is now the item, the first argument ; `--app-name` is gone, because scm looks it up | applications get ferry --days 7
+dashboard application-violations --app-id 7 --app-name ferry --interval 7 --unit days | runtime dashboard application-violations` from prisma-airs-cli ; airs runtime applications violations` ; `--interval` is now `--days`, which counts whole days ; `--unit` is gone, and so are windows in hours ; `--app-id` is now the item, the first argument ; `--app-name` is gone, because scm looks it up | applications violations ferry --days 7
+dashboard top-applications --interval 7 --unit days | runtime dashboard top-applications` from prisma-airs-cli ; airs runtime applications ranking` ; `--interval` is now `--days`, which counts whole days ; `--unit` is gone, and so are windows in hours | applications ranking --days 7
+dashboard violations-trend --interval 7 --unit days | runtime dashboard violations-trend` from prisma-airs-cli ; airs runtime applications trend` ; `--interval` is now `--days`, which counts whole days ; `--unit` is gone, and so are windows in hours | applications trend --days 7
+dashboard apps-list --interval 7 --unit days | runtime dashboard apps-list` from prisma-airs-cli ; airs runtime applications list` ; `--interval` is now `--days`, which counts whole days ; `--unit` is gone, and so are windows in hours | applications list --days 7
+
+deployment-profiles list --unactivated
+deployment-profiles ls
+
+exception-patterns create --label Buoy --pattern B- --match-type exact --description Red --performed-by mate --workspace bay
+exception-patterns create --config F | airs runtime exception-patterns create` has other flags than in prisma-airs-cli ; `--config` is now `--file` | exception-patterns create --file -
+
+profiles list --limit 5 --offset 5 --workspace bay
+profiles list --all
+profiles ls
+profiles list --all --max 5 | airs runtime profiles list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | profiles list --limit 5
+profiles list --all-versions | airs runtime profiles revisions` | profiles revisions keel
+profiles get keel --workspace bay
+profiles get keel --revision 5 | airs runtime profiles revisions` | profiles revisions keel
+profiles get keel --all-versions | airs runtime profiles revisions` | profiles revisions keel --output json
+profiles create --config F --workspace bay | airs runtime profiles create` has other flags than in prisma-airs-cli ; `--config` is now `--file` | profiles create --file - --workspace bay
+profiles create --name keel --no-active --direction prompt | airs runtime profiles create` has other flags than in prisma-airs-cli ; `--name` is now `--file` ; `--no-active` is now `--file` ; `--direction` is now `--file` | profiles create --file -
+profiles create --prompt-injection V --toxic-content V --contextual-grounding V --malicious-code V --url-action V --allow-url-categories V | airs runtime profiles create` has other flags than in prisma-airs-cli ; `--prompt-injection` is now `--file` ; `--toxic-content` is now `--file` ; `--contextual-grounding` is now `--file` ; `--malicious-code` is now `--file` ; `--url-action` is now `--file` ; `--allow-url-categories` is now `--file` | profiles create --file -
+profiles create --block-url-categories V --alert-url-categories V --agent-security V --dlp-action V --dlp-profiles V --db-security-create V | airs runtime profiles create` has other flags than in prisma-airs-cli ; `--block-url-categories` is now `--file` ; `--alert-url-categories` is now `--file` ; `--agent-security` is now `--file` ; `--dlp-action` is now `--file` ; `--dlp-profiles` is now `--file` ; `--db-security-create` is now `--file` | profiles create --file -
+profiles create --db-security-read V --db-security-update V --db-security-delete V --inline-timeout-action V --max-inline-latency V | airs runtime profiles create` has other flags than in prisma-airs-cli ; `--db-security-read` is now `--file` ; `--db-security-update` is now `--file` ; `--db-security-delete` is now `--file` ; `--inline-timeout-action` is now `--file` ; `--max-inline-latency` is now `--file` | profiles create --file -
+profiles create --mask-data-inline --no-mask-data-inline --mask-data-in-storage --no-mask-data-in-storage --enable-full-conversation-inspection --no-enable-full-conversation-inspection | airs runtime profiles create` has other flags than in prisma-airs-cli ; `--mask-data-inline` is now `--file` ; `--no-mask-data-inline` is now `--file` ; `--mask-data-in-storage` is now `--file` ; `--no-mask-data-in-storage` is now `--file` ; `--enable-full-conversation-inspection` is now `--file` ; `--no-enable-full-conversation-inspection` is now `--file` | profiles create --file -
+profiles update keel --name hull --workspace bay
+profiles update keel --active | accepted values: true, false | profiles update keel --active true
+profiles update keel --no-active | airs runtime profiles update` has other flags than in prisma-airs-cli ; `--no-active` is now `--active false` | profiles update keel --active false
+profiles update keel --config F --ai-profile-index 0 --direction prompt | airs runtime profiles update` has other flags than in prisma-airs-cli ; `--config` is now `import --file` ; `--ai-profile-index` is now `import --file` ; `--direction` is now `import --file` | profiles import --file -
+profiles update keel --prompt-injection V --toxic-content V --contextual-grounding V --malicious-code V --url-action V --allow-url-categories V | airs runtime profiles update` has other flags than in prisma-airs-cli ; `--prompt-injection` is now `import --file` ; `--toxic-content` is now `import --file` ; `--contextual-grounding` is now `import --file` ; `--malicious-code` is now `import --file` ; `--url-action` is now `import --file` ; `--allow-url-categories` is now `import --file` | profiles import --file -
+profiles update keel --block-url-categories V --alert-url-categories V --agent-security V --dlp-action V --dlp-profiles V --db-security-create V | airs runtime profiles update` has other flags than in prisma-airs-cli ; `--block-url-categories` is now `import --file` ; `--alert-url-categories` is now `import --file` ; `--agent-security` is now `import --file` ; `--dlp-action` is now `import --file` ; `--dlp-profiles` is now `import --file` ; `--db-security-create` is now `import --file` | profiles import --file -
+profiles update keel --db-security-read V --db-security-update V --db-security-delete V --inline-timeout-action V --max-inline-latency V | airs runtime profiles update` has other flags than in prisma-airs-cli ; `--db-security-read` is now `import --file` ; `--db-security-update` is now `import --file` ; `--db-security-delete` is now `import --file` ; `--inline-timeout-action` is now `import --file` ; `--max-inline-latency` is now `import --file` | profiles import --file -
+profiles update keel --mask-data-inline --no-mask-data-inline --mask-data-in-storage --no-mask-data-in-storage --enable-full-conversation-inspection --no-enable-full-conversation-inspection | airs runtime profiles update` has other flags than in prisma-airs-cli ; `--mask-data-inline` is now `import --file` ; `--no-mask-data-inline` is now `import --file` ; `--mask-data-in-storage` is now `import --file` ; `--no-mask-data-in-storage` is now `import --file` ; `--enable-full-conversation-inspection` is now `import --file` ; `--no-enable-full-conversation-inspection` is now `import --file` | profiles import --file -
+profiles delete keel --workspace bay
+profiles rm keel
+profiles delete keel --force --updated-by mate@example.com | airs runtime profiles delete` has other flags than in prisma-airs-cli ; `--updated-by` is gone ; `--force` now only leaves out the question | profiles delete keel --force
+profiles cleanup --dry-run --force --updated-by mate@example.com --workspace bay | airs runtime profiles prune` ; `--updated-by` is gone | profiles prune --force --workspace bay
+profiles backup keel --output-file F --file-format json --workspace bay | airs runtime profiles export` ; `--output-file` is now `--to-file` ; `--file-format` is now `--output json` | profiles export keel --to-file F --output json --workspace bay
+profiles backup --all --max-pages 5 | airs runtime profiles export` ; `--all` is gone, because `export` takes every profile unless you name one ; `--max-pages` is gone | profiles export
+profiles restore F --dry-run --workspace bay | airs runtime profiles import --file` | profiles import --file - --dry-run --workspace bay
+profiles restore F --on-conflict update --force --expect-tsg 7 --allow-other-tenant | airs runtime profiles import --file` ; `--on-conflict` is gone, because `import` always changes the profiles that are there ; `--force` is gone, because `import` does not ask ; `--expect-tsg` is gone, because `import` takes a file from any tenant ; `--allow-other-tenant` is gone, because `import` takes a file from any tenant | profiles import --file -
+profiles restore F --name-prefix new- --dlp-map a=b --on-missing-dlp basic --max-pages 5 | airs runtime profiles import --file` ; `--name-prefix` is gone ; `--dlp-map` is gone ; `--on-missing-dlp` is gone ; `--max-pages` is gone | profiles import --file -
+
+report --app-id 7 --interval 7 --unit days --output-file F --title Tide --strict --max-pages 5 --max-events 5 --max-reports 5 --max-requests 5 --concurrency 5 --timeout 5 --workspace bay | no HTML report of the whole environment ; airs runtime applications list` ; airs runtime scan-results search`
+report --bundle-dir D --from-evidence D --review-file F --mcp pier --since T --until T --wait --no-wait | no HTML report of the whole environment
+
+resume-poll F --output-file tide.csv --record-history pier | airs runtime scan-batches resume` ; a batch that prisma-airs-cli started cannot go on in scm ; `--output-file` is now `--to-file` ; `--record-history` is gone, because scm does not include the MCP service | scan-batches resume dawn --to-file tide.json
+
+scan --profile keel Ahoy
+scan --profile keel --response Aye Ahoy | airs runtime scan --response-file` | scan --profile keel --response-file - Ahoy
+scan --profile keel --scanner lamp Ahoy | a registered tenant has one scanner | scan --profile keel Ahoy
+scan --profile keel --record-history pier Ahoy | the commands of the MCP service
+
+scan-logs query --interval 24 --unit hours --filter threat --limit 5 | airs runtime scan-results search` ; `--interval` is now `--days`, which counts whole days ; `--unit` is gone, and so are windows in hours ; `--filter` is now `--action block` or `--action allow` | scan-results search --days 1 --action block --limit 5
+scan-logs query --interval 7 --unit days --offset 5 --all --app-id 7 | airs runtime scan-results search` ; `--offset` is gone ; `--all` is gone, because a high `--limit` shows everything ; `--app-id` is now `--app-name` | scan-results search --days 7 --app-name ferry
+scan-logs query --interval 7 --unit days --max-pages 5 --max-events 5 --max-requests 5 --concurrency 5 --timeout 5 | airs runtime scan-results search` ; `--max-pages` is gone ; `--max-events` is gone ; `--concurrency` is gone, because ; `--max-requests` is gone, because ; `--timeout` is gone, because | scan-results search --days 7
+scan-logs results --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --scanner lamp --concurrency 5 --max-requests 5 --timeout 5 | airs runtime scan-results lookup` ; `--scanner` is gone, because a registered tenant has one scanner ; `--concurrency` is gone, because ; `--max-requests` is gone, because ; `--timeout` is gone, because | scan-results lookup --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+scan-logs reports --report-id R7 --scanner lamp --concurrency 5 --max-requests 5 --timeout 5 | airs runtime scan-reports lookup` ; `--scanner` is gone, because a registered tenant has one scanner ; `--concurrency` is gone, because ; `--max-requests` is gone, because ; `--timeout` is gone, because | scan-reports lookup --report-id R7
+
+sessions list --limit 5 --offset 5
+sessions list --all
+sessions ls
+sessions list --interval 7 --unit days | airs runtime sessions list` has other flags than in prisma-airs-cli ; `--interval` is now `--days`, which counts whole days ; `--unit` is gone, and so are windows in hours | sessions list --days 7
+sessions list --all --max 5 | airs runtime sessions list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | sessions list --limit 5
+sessions get --session-id dawn --app-id 7 --app-name ferry --interval 7 --unit days | airs runtime sessions get` has other flags than in prisma-airs-cli ; `--session-id` is now the item, the first argument ; `--app-name` is gone, because scm looks it up ; `--interval` is now `--days`, which counts whole days ; `--unit` is gone, and so are windows in hours | sessions get dawn --app-id 7 --days 7
+sessions get --session-id dawn --app-id 7 --app-name ferry --limit 5 --offset 5 | airs runtime sessions get` has other flags than in prisma-airs-cli ; `--limit` is gone, because `get` shows every scan of the session ; `--offset` is gone, because `get` shows every scan of the session | sessions get dawn
+sessions transaction --session-id dawn --app-id 7 --app-name ferry --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --scan-sub-req-id 0 --interval 7 --unit days | airs runtime sessions transaction` has other flags than in prisma-airs-cli ; `--session-id` is now the item, the first argument ; `--app-name` is gone, because scm looks it up ; `--interval` is now `--days`, which counts whole days ; `--unit` is gone, and so are windows in hours | sessions transaction dawn --app-id 7 --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --scan-sub-req-id 0 --days 7
+sessions chart
+sessions chart --interval 7 --unit days | airs runtime sessions chart` has other flags than in prisma-airs-cli ; `--interval` is now `--days`, which counts whole days ; `--unit` is gone, and so are windows in hours | sessions chart --days 7
+sessions scan-content --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --scan-sub-req-id 0 --show-content --output-file F | airs runtime sessions content` ; `--output-file` is now `--to-file` | sessions content --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --scan-sub-req-id 0 --to-file F
+
+topics list --limit 5 --workspace bay
+topics list --all
+topics ls
+topics list --all --max 5 | airs runtime topics list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | topics list --limit 5
+topics list --offset 5 --all-versions | airs runtime topics list` has other flags than in prisma-airs-cli ; `--offset` is gone, because `--limit` and `--all` show the rest ; `--all-versions` is gone, because scm shows only the latest revision of a topic
+topics get reef --workspace bay
+topics get reef --all-versions --revision 5 | airs runtime topics get` has other flags than in prisma-airs-cli ; `--all-versions` is gone, because scm shows only the latest revision of a topic ; `--revision` is gone, because scm shows only the latest revision of a topic
+topics create --name reef --description Rocks --examples Shoal Bank --workspace bay | airs runtime topics create` has other flags than in prisma-airs-cli ; `--examples` is now `--example`, once for each ; `--name` no longer changes a topic that is there, but `import --file` does | topics create --name reef --description Rocks --example Shoal --example Bank --workspace bay
+topics update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --config F --workspace bay | airs runtime topics update` has other flags than in prisma-airs-cli ; `--config` is now `import --file` | topics import --file - --workspace bay
+topics delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --workspace bay
+topics rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+topics delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force --updated-by mate@example.com | airs runtime topics delete` has other flags than in prisma-airs-cli ; `--updated-by` is gone ; `--force` now only leaves out the question | topics delete reef --force
+topics apply --profile keel --name reef --intent block --direction prompt --workspace bay | airs runtime topics apply` | topics apply reef --profile keel --intent block --direction prompt --workspace bay
+topics apply --profile keel --name reef --ai-profile-index 0 | a policy with more than one entry
+topics revert --profile keel --name reef --force --workspace bay | airs runtime topics revert` | topics revert reef --profile keel --force --workspace bay
+topics revert --profile keel --name reef --direction prompt | every part of the policy
+topics revert --profile keel --name reef --ai-profile-index 0 | every part of the policy
+topics eval --profile keel --prompts F --rate 5 --concurrency 5 | airs runtime topics eval --file` | topics eval reef --profile keel --file - --rate 5 --concurrency 5
+topics eval --profile keel --prompts=F --topic reef | airs runtime topics eval --file` | topics eval reef --profile keel --file -
+topics sample --output-file F | an example of the file ; airs runtime topics eval`
+
+--workspace bay topics list | `runtime --workspace` from prisma-airs-cli now goes after the whole command. Only commands of `api-keys`, `customer-apps` (without `consumption`), `exception-patterns`, `profiles` and `topics` have it | topics list --workspace bay
+--workspace bay sessions list | `runtime --workspace` from prisma-airs-cli now goes after the whole command. Only commands of | sessions list
+topics --workspace bay list | `runtime topics --workspace` from prisma-airs-cli now goes after the whole command. Only commands of `api-keys`, `customer-apps` (without `consumption`), `exception-patterns`, `profiles` and `topics` have it | topics list --workspace bay
+
+history status | the commands of the MCP service
+history coverage | the commands of the MCP service
+history query | the commands of the MCP service
+history reports | the commands of the MCP service
+history download | the commands of the MCP service
+history import | the commands of the MCP service
+history export | the commands of the MCP service
+history prune | the commands of the MCP service
+history compact | the commands of the MCP service
+history backup | the commands of the MCP service
+history recover | the commands of the MCP service
+history restore | the commands of the MCP service
+jobs list | the commands of the MCP service
+jobs get | the commands of the MCP service
+jobs cancel | the commands of the MCP service
+receipts upload | the commands of the MCP service
+schedules list | the commands of the MCP service
+schedules set | the commands of the MCP service
+schedules disable | the commands of the MCP service
+sync | the commands of the MCP service
+
+dlp backup | dlp`, which is not available yet
+dlp dictionaries create | dlp`, which is not available yet
+dlp dictionaries delete | dlp`, which is not available yet
+dlp dictionaries rm | dlp`, which is not available yet
+dlp dictionaries get | dlp`, which is not available yet
+dlp dictionaries list | dlp`, which is not available yet
+dlp dictionaries ls | dlp`, which is not available yet
+dlp dictionaries patch | dlp`, which is not available yet
+dlp dictionaries replace | dlp`, which is not available yet
+dlp document-types create | dlp`, which is not available yet
+dlp document-types delete | dlp`, which is not available yet
+dlp document-types rm | dlp`, which is not available yet
+dlp document-types get | dlp`, which is not available yet
+dlp document-types list | dlp`, which is not available yet
+dlp document-types ls | dlp`, which is not available yet
+dlp document-types patch | dlp`, which is not available yet
+dlp document-types replace | dlp`, which is not available yet
+dlp edm-datasets delete | dlp`, which is not available yet
+dlp edm-datasets rm | dlp`, which is not available yet
+dlp edm-datasets get | dlp`, which is not available yet
+dlp edm-datasets list | dlp`, which is not available yet
+dlp edm-datasets ls | dlp`, which is not available yet
+dlp endpoint-policies create | dlp`, which is not available yet
+dlp endpoint-policies delete | dlp`, which is not available yet
+dlp endpoint-policies rm | dlp`, which is not available yet
+dlp endpoint-policies get | dlp`, which is not available yet
+dlp endpoint-policies list | dlp`, which is not available yet
+dlp endpoint-policies ls | dlp`, which is not available yet
+dlp endpoint-policies patch | dlp`, which is not available yet
+dlp endpoint-policies replace | dlp`, which is not available yet
+dlp filtering-profiles get | dlp`, which is not available yet
+dlp filtering-profiles list | dlp`, which is not available yet
+dlp filtering-profiles ls | dlp`, which is not available yet
+dlp filtering-profiles replace | dlp`, which is not available yet
+dlp incidents export | dlp`, which is not available yet
+dlp incidents get | dlp`, which is not available yet
+dlp incidents query | dlp`, which is not available yet
+dlp incidents results | dlp`, which is not available yet
+dlp incidents update | dlp`, which is not available yet
+dlp legacy-incidents delete-notes | dlp`, which is not available yet
+dlp legacy-incidents get | dlp`, which is not available yet
+dlp legacy-incidents get-assignee | dlp`, which is not available yet
+dlp legacy-incidents list | dlp`, which is not available yet
+dlp legacy-incidents ls | dlp`, which is not available yet
+dlp legacy-incidents list-assignees | dlp`, which is not available yet
+dlp legacy-incidents save-assignee | dlp`, which is not available yet
+dlp legacy-incidents set-assignee | dlp`, which is not available yet
+dlp legacy-incidents set-notes | dlp`, which is not available yet
+dlp legacy-incidents set-resolution-status | dlp`, which is not available yet
+dlp ocr get | dlp`, which is not available yet
+dlp ocr update | dlp`, which is not available yet
+dlp patterns create | dlp`, which is not available yet
+dlp patterns delete | dlp`, which is not available yet
+dlp patterns rm | dlp`, which is not available yet
+dlp patterns get | dlp`, which is not available yet
+dlp patterns list | dlp`, which is not available yet
+dlp patterns ls | dlp`, which is not available yet
+dlp patterns patch | dlp`, which is not available yet
+dlp patterns replace | dlp`, which is not available yet
+dlp peripherals create | dlp`, which is not available yet
+dlp peripherals delete | dlp`, which is not available yet
+dlp peripherals rm | dlp`, which is not available yet
+dlp peripherals get | dlp`, which is not available yet
+dlp peripherals list | dlp`, which is not available yet
+dlp peripherals ls | dlp`, which is not available yet
+dlp peripherals replace | dlp`, which is not available yet
+dlp profiles create | dlp`, which is not available yet
+dlp profiles delete | dlp`, which is not available yet
+dlp profiles rm | dlp`, which is not available yet
+dlp profiles get | dlp`, which is not available yet
+dlp profiles list | dlp`, which is not available yet
+dlp profiles ls | dlp`, which is not available yet
+dlp profiles patch | dlp`, which is not available yet
+dlp profiles replace | dlp`, which is not available yet
+dlp reports get | dlp`, which is not available yet
+dlp restore | dlp`, which is not available yet

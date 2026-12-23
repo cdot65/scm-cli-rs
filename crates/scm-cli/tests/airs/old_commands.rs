@@ -1,7 +1,7 @@
-//! Every old command of an area with its flags: it works as it was typed, or it stops as a wrong command and says
-//! what to type now, or why there is nothing. The migration page has to say the same.
+//! Every old command with its flags: it works as it was typed, or it stops as a wrong command and says what to type
+//! now, or why there is nothing. The migration page has to say the same. The commands are in `old_commands/<area>.txt`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 use std::thread;
@@ -10,21 +10,46 @@ use scm_cli_test_harness::{Run, Runner, Sandbox};
 
 use super::{SCM, done};
 
+/// Each area, the number of rows in its table, and the table. The number makes sure that no row gets lost.
+const TABLES: &[(&str, usize, &str)] = &[
+    ("gateway", 335, include_str!("old_commands/gateway.txt")),
+    ("mcp", 7, include_str!("old_commands/mcp.txt")),
+    (
+        "model-security",
+        121,
+        include_str!("old_commands/model-security.txt"),
+    ),
+    ("redteam", 124, include_str!("old_commands/redteam.txt")),
+    ("runtime", 204, include_str!("old_commands/runtime.txt")),
+    ("scopes", 25, include_str!("old_commands/scopes.txt")),
+    (
+        "supplychain",
+        12,
+        include_str!("old_commands/supplychain.txt"),
+    ),
+    ("workflows", 13, include_str!("old_commands/workflows.txt")),
+    (
+        "workspaces",
+        24,
+        include_str!("old_commands/workspaces.txt"),
+    ),
+];
+
 /// What was typed, what the error has to say, and what works now. The last is empty if nothing does.
 type Changed<'a> = (&'a str, Vec<&'a str>, &'a str);
 
 /// The old commands of an area, without its name.
-pub(super) struct Table<'a> {
-    pub(super) area: &'a str,
+struct Table<'a> {
+    area: &'a str,
     /// These are right as they are.
-    pub(super) kept: Vec<&'a str>,
-    pub(super) changed: Vec<Changed<'a>>,
+    kept: Vec<&'a str>,
+    changed: Vec<Changed<'a>>,
 }
 
 /// Runs `<area> <words>` in an empty home, as `scm airs` or under the name `airs`. Words that start with `scm`
 /// are the whole command.
 #[track_caller]
-pub(super) fn typed(area: &str, words: &str, is_airs: bool) -> Run {
+fn typed(area: &str, words: &str, is_airs: bool) -> Run {
     let line = match words.strip_prefix("scm ") {
         Some(whole) => whole.to_owned(),
         None => format!("airs {area} {words}"),
@@ -40,10 +65,19 @@ pub(super) fn typed(area: &str, words: &str, is_airs: bool) -> Run {
     done(runner.args(line.split(' ')).run())
 }
 
+impl Table<'static> {
+    #[track_caller]
+    fn of(area: &str) -> Self {
+        let table = TABLES.iter().find(|(name, _, _)| *name == area);
+        let (area, _, text) = table.unwrap_or_else(|| panic!("no table for `{area}`"));
+        Self::read(area, text)
+    }
+}
+
 impl<'a> Table<'a> {
     /// Reads `text`, which has a command on each line. What changed has three parts with `|` between them, and
     /// `;` between the texts of the error.
-    pub(super) fn read(area: &'a str, text: &'a str) -> Self {
+    fn read(area: &'a str, text: &'a str) -> Self {
         let mut table = Self {
             area,
             kept: Vec::new(),
@@ -86,34 +120,19 @@ impl<'a> Table<'a> {
             .collect()
     }
 
-    #[track_caller]
-    pub(super) fn has_every_old_command(&self, count: usize) {
-        let old = self.old_commands();
-        assert_eq!(old.len(), count);
-        for (command, about) in old {
-            let (before, last) = command.rsplit_once(' ').unwrap_or(("", &command));
-            let aliases = about.split_once("[aliases: ").map(|(_, names)| names);
-            let aliases = aliases.map(|names| names.trim_end_matches(']'));
-            for name in [last].into_iter().chain(aliases) {
-                let command = format!("{before} {name}");
-                let command = command.trim();
-                let rows = self.changed.iter().map(|(typed, _, _)| typed);
-                let mut rows = self.kept.iter().chain(rows);
-                assert!(
-                    rows.any(|row| starts_with(row, command)),
-                    "`{command}` is in no table"
-                );
-            }
-        }
+    /// Everything that was typed.
+    fn typed(&self) -> impl Iterator<Item = &'a str> {
+        let changed = self.changed.iter().map(|(typed, _, _)| *typed);
+        self.kept.iter().copied().chain(changed)
     }
 
     #[track_caller]
-    pub(super) fn what_is_kept_works(&self) {
+    fn what_is_kept_works(&self) {
         nothing_wrong(&self.kept, |words| self.does_not_work(words));
     }
 
     #[track_caller]
-    pub(super) fn what_changed_says_what_to_type(&self) {
+    fn what_changed_says_what_to_type(&self) {
         nothing_wrong(&self.changed, |(words, says, _)| {
             let runs = [false, true].map(|is_airs| (is_airs, typed(self.area, words, is_airs)));
             let wrong = runs.iter().filter(|(is_airs, run)| {
@@ -131,7 +150,7 @@ impl<'a> Table<'a> {
     }
 
     #[track_caller]
-    pub(super) fn what_it_became_works(&self) {
+    fn what_it_became_works(&self) {
         let now = self.changed.iter().map(|(_, _, now)| *now);
         let now: BTreeSet<&str> = now.filter(|now| !now.is_empty()).collect();
         let now: Vec<&str> = now.into_iter().collect();
@@ -141,7 +160,7 @@ impl<'a> Table<'a> {
     /// The page has each old command in its first table, with the new forms that the error names, and each old flag
     /// that the error names there or in the section that the row links to.
     #[track_caller]
-    pub(super) fn migration_page_says_the_same(&self) {
+    fn migration_page_says_the_same(&self) {
         let page = read("docs-site/docs/migration.md");
         nothing_wrong(&self.old_commands(), |(command, _)| {
             let mut wrong = Vec::new();
@@ -182,6 +201,155 @@ impl<'a> Table<'a> {
             wrong
         });
     }
+}
+
+macro_rules! areas {
+    ($($name:ident: $area:literal,)*) => {
+        /// The areas that have the checks below.
+        const CHECKED: &[&str] = &[$($area),*];
+
+        $(mod $name {
+            use super::Table;
+
+            #[test]
+            fn an_old_command_that_is_still_right_works() {
+                Table::of($area).what_is_kept_works();
+            }
+
+            #[test]
+            fn an_old_command_that_changed_says_what_to_type() {
+                Table::of($area).what_changed_says_what_to_type();
+            }
+
+            #[test]
+            fn what_an_old_command_became_works() {
+                Table::of($area).what_it_became_works();
+            }
+
+            #[test]
+            fn the_migration_page_says_the_same() {
+                Table::of($area).migration_page_says_the_same();
+            }
+        })*
+    };
+}
+
+areas! {
+    gateway: "gateway",
+    mcp: "mcp",
+    model_security: "model-security",
+    redteam: "redteam",
+    runtime: "runtime",
+    scopes: "scopes",
+    supplychain: "supplychain",
+    workflows: "workflows",
+    workspaces: "workspaces",
+}
+
+#[test]
+fn each_table_is_checked_and_has_all_its_rows() {
+    let areas: Vec<&str> = TABLES.iter().map(|(area, _, _)| *area).collect();
+    assert_eq!(areas, CHECKED);
+    for (area, rows, _) in TABLES {
+        assert_eq!(Table::of(area).typed().count(), *rows, "{area}");
+    }
+}
+
+/// Everything in the two lists of prisma-airs-cli is typed in a table: each command, also with its short name, and
+/// each flag with its command.
+#[test]
+fn no_old_command_and_no_old_flag_is_missing() {
+    let tables = TABLES.iter().map(|(area, _, _)| Table::of(area));
+    let typed: Vec<String> = tables
+        .flat_map(|table| {
+            let area = table.area;
+            let typed: Vec<_> = table.typed().map(|row| format!("{area} {row}")).collect();
+            typed
+        })
+        .collect();
+    let rows = |command: &str| {
+        let rows = typed.iter().filter(|row| starts_with(row, command));
+        rows.map(String::as_str).collect::<Vec<_>>()
+    };
+    let mut missing = Vec::new();
+    let mut names = BTreeMap::new();
+    for line in read("docs/airs/old-commands.txt").lines() {
+        let Some((command, about)) = line.split_once(" —") else {
+            continue;
+        };
+        let (group, last) = command.rsplit_once(' ').unwrap_or(("", command));
+        let aliases = about
+            .split_once("[aliases: ")
+            .map_or("", |(_, names)| names);
+        let aliases = aliases.trim_end_matches(']').split(", ");
+        let aliases = aliases.filter(|alias| !alias.is_empty());
+        let all: Vec<String> = [last]
+            .into_iter()
+            .chain(aliases)
+            .map(|name| format!("{group} {name}"))
+            .collect();
+        let without = all.iter().filter(|name| rows(name).is_empty());
+        missing.extend(without.cloned());
+        names.insert(command.to_owned(), all);
+    }
+    // One for each command of prisma-airs-cli 9.8.1.
+    assert_eq!(names.len(), 381);
+    let flags = read("docs/airs/old-flags.txt");
+    for line in flags.lines().filter(|line| !line.starts_with('#')) {
+        let (command, flags) = line.split_once(": ").unwrap_or((line, ""));
+        let Some(names) = names.get(command) else {
+            missing.push(format!("{command} in old-commands.txt"));
+            continue;
+        };
+        let rows: Vec<&str> = names.iter().flat_map(|name| rows(name)).collect();
+        let without = flags
+            .split(' ')
+            .filter(|flag| !rows.iter().any(|row| has_flag(row, flag)));
+        missing.extend(without.map(|flag| format!("{command} {flag}")));
+    }
+    assert!(missing.is_empty(), "in no table:\n{}", missing.join("\n"));
+}
+
+/// Every command took it, also before its own words.
+#[test]
+fn the_old_flag_for_a_workspace_of_redteam_says_why_there_is_none() {
+    const WHY: &str =
+        "--workspace` was dropped, because nobody knows yet how the service names a workspace";
+    let table = Table::of("redteam");
+    let mut kept = vec!["--workspace=W targets list".to_owned()];
+    kept.extend(
+        table
+            .kept
+            .iter()
+            .map(|words| format!("{words} --workspace W")),
+    );
+    nothing_wrong(&kept, |words| {
+        let run = typed("redteam", words, false);
+        let error = run.stderr_text();
+        let is_right = run.code() == Some(2) && error.contains(WHY);
+        (!is_right)
+            .then(|| format!("{words}: {error}"))
+            .into_iter()
+            .collect()
+    });
+    nothing_wrong(&table.changed, |(words, says, _)| {
+        let run = typed("redteam", &format!("{words} --workspace W"), false);
+        let error = run.stderr_text();
+        // An error about another flag, or about a command that is gone, says only that.
+        let about = error.split('`').nth(1).unwrap_or_default();
+        let is_other = about.contains(" --") || about == "redteam dashboard";
+        let (has_why, has_new) = (error.contains(WHY), error.contains(says[0]));
+        let is_right = run.code() == Some(2)
+            && if is_other {
+                has_why || has_new
+            } else {
+                has_why && has_new
+            };
+        (!is_right)
+            .then(|| format!("{words}: {error}"))
+            .into_iter()
+            .collect()
+    });
 }
 
 /// Runs `check` on each item and fails with all that it found. There are hundreds, and each starts the program.

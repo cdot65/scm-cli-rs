@@ -11,7 +11,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::
 
-No old wording keeps working silently. The prisma-airs-cli wordings in the table below stop with exit code 2 and an error that names the new form, even before the new command works, or says why there is none. `pan-scm-cli` wordings such as `scm show …` stop the same way. Both errors link to this page.
+An old wording of prisma-airs-cli still works, or it stops with exit code 2 and an error that names the new form, even before the new command works, or says why there is none. [A few flags](#same-flag-other-meaning) still work but mean something else, and no error can tell you. `pan-scm-cli` wordings such as `scm show …` stop the same way. Both errors link to this page.
 
 The table shows the new forms as `scm` commands. Started under the name `airs`, which [no package installs yet](concepts.md#the-airs-shortcut), the program names the ones it reaches that way instead, such as `airs dlp`.
 
@@ -24,35 +24,35 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `scm strata deployment remote-networks list` | `scm sase deployment remote-networks list` |
 | `scm strata incidents …` | `scm incidents …` |
 | `scm strata operations commit` | `scm firewalls commit` or `scm sase commit` |
-| `airs runtime dlp …` | `scm dlp …` |
+| `airs runtime dlp …` | `scm dlp …`, which is not available yet |
 | `airs runtime profiles list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#runtime-security) |
-| `airs runtime profiles backup`, `restore` | `scm airs runtime profiles export`, `import` |
-| `airs runtime profiles cleanup` | `scm airs runtime profiles prune` |
+| `airs runtime profiles backup`, `restore` | `scm airs runtime profiles export`, `import`, with [other flags](#runtime-security) |
+| `airs runtime profiles cleanup` | `scm airs runtime profiles prune`, with [other flags](#runtime-security) |
 | `airs runtime profiles list --all-versions`, `get --all-versions` or `--revision` | `scm airs runtime profiles revisions` |
 | `airs runtime topics list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#runtime-security). `create` no longer changes a topic that exists |
 | `airs runtime topics apply`, `revert` | The same, with [other flags](#runtime-security) |
 | `airs runtime topics eval` | The same, with [other flags](#runtime-security) and another file |
-| `airs runtime topics sample` | None: the [example is here](runtime.md#measure-a-topic) |
+| `airs runtime topics sample` | None: the help of `scm airs runtime topics eval` has an example of the file, and [so does this site](runtime.md#measure-a-topic) |
 | `airs runtime api-keys list`, `create`, `regenerate`, `delete` | The same, and `get`, with [other flags](#runtime-security) |
 | `airs runtime customer-apps list`, `get`, `update`, `delete`, `consumption` | The same, with [other flags](#runtime-security) |
-| `airs runtime dashboard applications`, `apps-list` | `scm airs runtime applications list` |
-| `airs runtime dashboard application` | `scm airs runtime applications get <name or ID>` |
-| `airs runtime dashboard application-violations` | `scm airs runtime applications violations <name or ID>` |
-| `airs runtime dashboard top-applications` | `scm airs runtime applications ranking` |
-| `airs runtime dashboard violations-trend` | `scm airs runtime applications trend` |
+| `airs runtime dashboard applications`, `apps-list` | `scm airs runtime applications list`, with [other flags](#runtime-security) |
+| `airs runtime dashboard application` | `scm airs runtime applications get <name or ID>`, with [other flags](#runtime-security) |
+| `airs runtime dashboard application-violations` | `scm airs runtime applications violations <name or ID>`, with [other flags](#runtime-security) |
+| `airs runtime dashboard top-applications` | `scm airs runtime applications ranking`, with [other flags](#runtime-security) |
+| `airs runtime dashboard violations-trend` | `scm airs runtime applications trend`, with [other flags](#runtime-security) |
 | `airs runtime sessions list`, `get`, `transaction`, `chart` | The same, with [other flags](#runtime-security) |
-| `airs runtime sessions scan-content` | `scm airs runtime sessions content` |
+| `airs runtime sessions scan-content` | `scm airs runtime sessions content`, with [other flags](#runtime-security) |
 | `airs runtime scan` | The same, with [other flags](#runtime-security) |
-| `airs runtime scan-logs query` | `scm airs runtime scan-results search` |
+| `airs runtime scan-logs query` | `scm airs runtime scan-results search`, with [other flags](#runtime-security) |
 | `airs runtime bulk-scan` | `scm airs runtime scan-batches start`, with [other flags](#runtime-security) |
 | `airs runtime resume-poll` | `scm airs runtime scan-batches resume <ID>`, with [other flags](#runtime-security) |
-| `airs runtime scan-logs results` | `scm airs runtime scan-results lookup` |
-| `airs runtime scan-logs reports` | `scm airs runtime scan-reports lookup` |
+| `airs runtime scan-logs results` | `scm airs runtime scan-results lookup`, with [other flags](#runtime-security) |
+| `airs runtime scan-logs reports` | `scm airs runtime scan-reports lookup`, with [other flags](#runtime-security) |
 | `airs runtime report` | Dropped: `scm` makes no HTML report of the whole environment. `scm airs runtime applications list` and `scan-results search` have the data |
 | `airs runtime deployment-profiles list` | The same, and `get`. The [auth code is hidden](#runtime-security) |
 | `airs runtime exception-patterns create` | The same, with [other flags](#runtime-security) |
 | `airs redteam targets list`, `get`, `delete`, `profile`, `error-logs`, `metadata` | The same, with [differences](#ai-red-teaming) |
-| `airs redteam targets templates` and `init` | `scm airs redteam targets starter-file --provider <provider>` |
+| `airs redteam targets templates` and `init` | `scm airs redteam targets starter-file --provider <provider>`, with [other flags](#ai-red-teaming) |
 | `airs redteam targets backup` | `scm airs redteam targets export`, [without the secrets](#ai-red-teaming) |
 | `airs redteam targets restore` | `scm airs redteam targets import`, [after you put in the secrets](#ai-red-teaming) |
 | `airs redteam targets create`, `update`, `update-profile` | The same, with [other flags](#ai-red-teaming). `update` no longer takes a file |
@@ -62,11 +62,11 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs redteam network-broker stats` | `scm airs redteam channels show-stats` |
 | `airs redteam prompt-sets list`, `get`, `create`, `update`, `archive`, `upload` | `scm airs redteam prompt-sets` with the same verb, with [other flags](#ai-red-teaming) |
 | `airs redteam prompt-sets archive --unarchive` | `scm airs redteam prompt-sets unarchive` |
-| `airs redteam prompt-sets download` | `scm airs redteam prompt-sets template` |
-| `airs redteam prompts list`, `get`, `update`, `delete` | `scm airs redteam prompts` with the same verb and `--prompt-set` |
+| `airs redteam prompt-sets download` | `scm airs redteam prompt-sets template`, with [other flags](#ai-red-teaming) |
+| `airs redteam prompts list`, `get`, `update`, `delete` | `scm airs redteam prompts` with the same verb and `--prompt-set`, with [other flags](#ai-red-teaming) |
 | `airs redteam prompts add` | `scm airs redteam prompts create --prompt-set <set>` |
-| `airs redteam properties list`, `create`, `values` | `scm airs redteam properties` with the same verb |
-| `airs redteam properties add-value` | `scm airs redteam properties create-value` |
+| `airs redteam properties list`, `create`, `values` | `scm airs redteam properties` with the same verb, with [other flags](#ai-red-teaming) |
+| `airs redteam properties add-value` | `scm airs redteam properties create-value`, with [other flags](#ai-red-teaming) |
 | `airs redteam categories` | `scm airs redteam categories list` |
 | `airs redteam languages` | `scm airs redteam languages list`, and `--plane management` for `--management` |
 | `airs redteam scan` | The same, with [other flags](#ai-red-teaming) |
@@ -78,34 +78,34 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs redteam instances` | `scm airs redteam instances` with the same verb, and [a file](#ai-red-teaming) for `create` and `update` |
 | `airs redteam devices` | `scm airs redteam devices` with the same verb and [`--instance-id`](#ai-red-teaming) |
 | `airs redteam registry-credentials` | `scm airs redteam registry-credentials create --secret-output <new-file>` |
-| `airs redteam eula status` / `content` / `accept` | `scm airs redteam eula get` / `content` / `accept` |
+| `airs redteam eula status` / `content` / `accept` | `scm airs redteam eula get` / `content` / `accept`, with [other flags](#ai-red-teaming) |
 | `airs model-security groups list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#ai-model-security) |
 | `airs model-security rule-instances list`, `get`, `update` | The same, with [`--group` and other flags](#ai-model-security) |
 | `airs model-security rules list`, `get` | The same, with [other flags](#ai-model-security) |
 | `airs model-security scans list`, `get`, `create` | The same, with [other flags](#ai-model-security) |
-| `airs model-security scans evaluations`, `violations`, `files` | `scm airs model-security scan-evaluations`, `scan-violations`, `scan-files` with `list --scan-id <ID>` |
+| `airs model-security scans evaluations`, `violations`, `files` | `scm airs model-security scan-evaluations`, `scan-violations`, `scan-files` with `list --scan-id <ID>`, with [other flags](#ai-model-security) |
 | `airs model-security scans evaluation`, `violation` | `scm airs model-security scan-evaluations get <ID>`, `scan-violations get <ID>` |
 | `airs model-security labels add`, `set`, `delete` | `scm airs model-security scans label`, `replace-labels`, `unlabel`, with [other flags](#ai-model-security) |
-| `airs model-security labels keys` | `scm airs model-security scan-label-keys list` |
-| `airs model-security labels values <key>` | `scm airs model-security scan-label-values list --label-key <key>` |
+| `airs model-security labels keys` | `scm airs model-security scan-label-keys list`, with [other flags](#ai-model-security) |
+| `airs model-security labels values <key>` | `scm airs model-security scan-label-values list --label-key <key>`, with [other flags](#ai-model-security) |
 | `airs model-security supply-chain-groups list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#ai-model-security) |
-| `airs model-security supply-chain-groups rule-instances list`, `get`, `update` | `scm airs model-security supply-chain-rule-instances` with `--supply-chain-group <group>` |
+| `airs model-security supply-chain-groups rule-instances list`, `get`, `update` | `scm airs model-security supply-chain-rule-instances` with `--supply-chain-group <group>`, with [other flags](#ai-model-security) |
 | `airs model-security models list`, `get` | The same, with [other flags](#ai-model-security) |
-| `airs model-security models versions`, `version` | `scm airs model-security model-versions list --model <name-or-ID>`, `model-versions get <ID>` |
-| `airs model-security models files` | `scm airs model-security model-version-files list --model-version-id <ID>` |
+| `airs model-security models versions`, `version` | `scm airs model-security model-versions list --model <name-or-ID>`, `model-versions get <ID>`, with [other flags](#ai-model-security) |
+| `airs model-security models files` | `scm airs model-security model-version-files list --model-version-id <ID>`, with [other flags](#ai-model-security) |
 | `airs model-security artifacts list`, `get` | The same, with [other flags](#ai-model-security) |
 | `airs model-security artifact-overrides list`, `get`, `create`, `delete` | The same, with [other flags](#ai-model-security) |
 | `airs model-security artifact-scans list`, `get`, `create`, `lookup`, `upload-url` | The same, with [other flags](#ai-model-security) |
-| `airs model-security artifact-scans evaluations`, `violations` | `scm airs model-security artifact-scan-evaluations`, `artifact-scan-violations` with `list --artifact-scan-id <ID>` |
+| `airs model-security artifact-scans evaluations`, `violations` | `scm airs model-security artifact-scan-evaluations`, `artifact-scan-violations` with `list --artifact-scan-id <ID>`, with [other flags](#ai-model-security) |
 | `airs model-security pypi-auth` | The same, with [another flag](#ai-model-security) |
 | `airs model-security install` | The same, [without `--fetch-uv`](#ai-model-security) |
 | `airs supplychain scans list`, `rules list` | The same commands with other flags: `--limit <n>` was the size of a page, 10 by default, and is now the number of items in all, 100 by default. `--all` has [no limit](supplychain.md#see-the-scans), and `--limit <n>` replaces `--max <n>` |
 | `airs supplychain scans vulnerabilities <ID>` | `scm airs supplychain vulnerabilities list --scan-id <ID>`, also with `--include-content` |
 | `airs supplychain stats` | `scm airs supplychain stats get`, without `--time-period`: the service has only one window |
 | `airs supplychain report` | Dropped: `scm` makes no HTML report of the whole environment. `scm airs supplychain stats get` and `scans list` have the data |
-| `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
-| `airs scopes access-policies …` | `scm iam access-policies …` |
-| `scm airs iam …` | `scm iam …` |
+| `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …`, with [other flags](#scopes-and-access-policies) |
+| `airs scopes access-policies …` | `scm iam access-policies …`, with [other flags](#scopes-and-access-policies) |
+| `scm airs iam …`, `scm airs workflows …`, `scm airs tenant …` | The same without `airs`. Started as `airs`, the program still has all three |
 | `airs browser …`, `airs subscription …` | `scm browser …`, `scm subscription …` |
 | `airs workspaces list`, `get`, `create`, `update` | The same, with [other flags](#workspaces) |
 | `airs workspaces archive`, and its alias `delete` | None: the service cannot delete a workspace |
@@ -152,9 +152,32 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs tenant switch` | `scm tenant use` |
 | `airs workflows workspace-bootstrap` | The same, with [other flags](#set-up-a-workspace) |
 | `airs workflows gateway-provider-onboard`, `gateway-model-onboard` | `scm workflows gateway-provider-onboard`, with [other flags](#onboard-an-ai-provider) |
-| `airs workflows strata-deploy` | `scm workflows deploy` |
+| `airs workflows strata-deploy` | `scm workflows deploy`, which is not available yet |
+
+The short names of groups are gone: `scope`, `workspace`, `workflow`, `scopes policies`, `gateway workspace` and `model-security scsg`. `ls` for `list` and `rm` for `delete` still work.
 
 AIRS commands that name an item, update something or use files change to the [common grammar](command-grammar.md).
+
+### Same flag, other meaning
+
+Look for these in your scripts. They are not always an error:
+
+| prisma-airs-cli | scm |
+|---|---|
+| `list --limit <n>`, the size of a page | The number of items in all, without `--all` |
+| `list --search <text>`, which the service often applied | `scm` applies it to the columns of the table |
+| `airs redteam scan --wait-timeout <minutes>` | Seconds |
+| `airs gateway inference … --timeout <milliseconds>` | Seconds, at most 3600 |
+| `airs workspaces list --name <text>`, a part of the name | The whole name. `--search` finds a part |
+| `airs workspaces list --all`, also the archived ones of the gateway | [All of the Workspace Service](#workspaces) |
+| `airs gateway workspaces list --all`, the active and the archived ones of the whole tenant | [Only the active ones that the service account may use](#workspaces-of-the-ai-gateway). `--all-in-tenant` and `--status archived` show the others |
+| `airs workspaces create`, which also made the scope and bound the workspace | [Only the workspace](#workspaces) |
+| `airs workflows workspace-bootstrap`, which gave the service account a role by itself | [Only with `--assign-self`](#set-up-a-workspace) |
+| `airs gateway configs update --workspace`, which moved the config | [Where the config is](#configs-of-the-ai-gateway) |
+| `airs runtime topics delete --force`, which also took the topic out of the profiles | Only leaves out the question |
+| `airs runtime topics create --name <name>`, which also changed a topic that was there | [Always asks for a new topic](#runtime-security) |
+| `airs runtime profiles delete --force`, which also took the profile out of the policies that used it | Only leaves out the question |
+| `airs model-security rules list`, only the rules for models | Also those for skills |
 
 ### What scm leaves out
 
@@ -162,7 +185,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 
 - the MCP service: `airs mcp`, and `history`, `jobs`, `schedules`, `receipts` and `sync` of `airs runtime`. Keep using prisma-airs-cli for it.
 - the HTML reports of a whole environment: `report` of runtime, gateway and supply chain, and `airs redteam report` without a job
-- named scanners (`--scanner`), which may still come
+- named scanners (`--scanner`): a registered tenant has one scanner
 - windows in hours for the dashboard, sessions and scan logs. The shortest is one day.
 - tenants in the cloud: scm does not list, create, change or delete them. `scm tenancy`, `scm tsg` and `scm tsgs`, which early builds of scm had, stop with an error too. [`scm tenant`](tenants.md) manages the registered tenants on this machine.
 
@@ -178,11 +201,20 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `list --all` | [`scm airs gateway workspaces list --all --all-in-tenant`](#workspaces-of-the-ai-gateway). `scm airs workspaces list --all` now means every workspace that this service has, without a limit |
 | `list --status` | `scm airs gateway workspaces list --status active` or `archived` |
 | `create`, which also made the scope and bound the workspace to it | `create --scope-name <scope>`, which does neither. [`scm workflows workspace-bootstrap`](workspaces.md#set-one-up-in-one-go) does all of it |
-| `create --existing-scope` | None: the scope always has to exist |
+| `create --existing-scope` | None: the scope always has to exist. `scm iam scopes bind` then binds the workspace to it |
 | `create --icon`, `--users`, `--defaults`, `--metadata`, `--usage-limits`, `--rate-limits` | None |
 | `update --clear-description` | `replace` with a file that has no description |
 | `update --icon`, `--defaults`, `--metadata`, `--usage-limits`, `--rate-limits` | None |
 | `update --force` | None: `update` does not ask |
+
+### Scopes and access policies
+
+| prisma-airs-cli | [scm](iam.md) |
+|---|---|
+| `scopes bind` and `unbind` with `--workspace <workspace>` | `scopes bind` and `unbind` with `--workspace-id <UUID>` |
+| `access-policies list --scope <scope>` | `access-policies list --search <scope>`, which looks for a part of any column of the table |
+| `access-policies create --scope <scope>` | `access-policies create --resource prn:<TSG ID>::::<scope>`, or `scopes assign <scope>` |
+| `access-policies create --tenant-root` | `access-policies create --resource prn:<TSG ID>::::` |
 
 ### Set up a workspace
 
@@ -407,7 +439,15 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 
 | prisma-airs-cli | [scm](runtime.md) |
 |---|---|
-| `profiles create` and `update` with flags for the policy | `profiles create --file <path>`, and `profiles import --file <path>` for one that is there. [How to change a policy](runtime.md#change-the-policy) |
+| `profiles create --config <path>` | `profiles create --file <path>` |
+| `profiles create` with `--name`, `--no-active` or a flag for the policy, and `profiles update` with `--config` or a flag for the policy: `--prompt-injection`, `--toxic-content`, `--contextual-grounding`, `--malicious-code`, `--url-action`, `--allow-url-categories`, `--block-url-categories`, `--alert-url-categories`, `--agent-security`, `--dlp-action`, `--dlp-profiles`, `--db-security-create`, `--db-security-read`, `--db-security-update`, `--db-security-delete`, `--inline-timeout-action`, `--max-inline-latency`, `--mask-data-inline`, `--mask-data-in-storage`, `--enable-full-conversation-inspection`, `--no-mask-data-inline`, `--no-mask-data-in-storage`, `--no-enable-full-conversation-inspection`, `--direction` or `--ai-profile-index` | `profiles create --file <path>`, and `profiles import --file <path>` for one that is there. [How to change a policy](runtime.md#change-the-policy) |
+| `profiles update --active` or `--no-active` | `profiles update --active true` or `--active false` |
+| `profiles delete --force --updated-by <email>` | `profiles delete --force`, which only means that `scm` does not ask |
+| `profiles backup [<name>] --output-file <path> --file-format json` | `profiles export [<name or ID>] --to-file <path> --output json` |
+| `profiles backup --all`, `--max-pages` | None: `export` takes every profile unless you name one |
+| `profiles restore <path>` | `profiles import --file <path>`, with a file of `profiles export`. It always changes the profiles that are there, so look at `--dry-run` first |
+| `profiles restore` with `--on-conflict`, `--force`, `--expect-tsg` or `--allow-other-tenant` | None: `import` does not ask, and takes a file from any tenant |
+| `profiles restore` with `--name-prefix`, `--dlp-map`, `--on-missing-dlp` or `--max-pages` | None: change the names and the DLP profiles in the file |
 | `profiles list --all-versions` | `profiles revisions <name>`, for one profile at a time |
 | `profiles get --all-versions` or `--revision <n>` | `profiles revisions <name> --output json`, which shows every revision with its policy |
 | `profiles cleanup` | `profiles prune` for all profiles, or `profiles prune <name>` for one. It has no `--updated-by`, and `--force` only means that `scm` does not ask |
@@ -416,6 +456,7 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 | `topics update <id> --config <path>` | `topics update <name or ID>` with a flag for each field, or `topics import --file <path>` |
 | `topics delete --force`, which also took the topic out of the profiles | None. `--force` now only means that `scm` does not ask |
 | `topics delete --updated-by` | None |
+| `topics list --offset <n>` | None. `--all` or a higher `--limit` shows the rest |
 | `topics list --all-versions`, `topics get --all-versions` or `--revision` | None: only the latest revision is shown |
 | `topics` with `--output json` | The names of the API, such as `topic_name` for `topicName` |
 | `topics apply --name <name>`, `topics revert --name <name>` | `topics apply <name or ID>`, `topics revert <name or ID>`. `--intent` is now required |
@@ -435,13 +476,15 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 | `api-keys` with `--output json` | The names of the API, such as `api_key_id` for `id` and `api_key_last8` for `last8`. There is no `keyFile` |
 | `api-keys delete <name> --updated-by <email>` | The same, also by ID. Without `--updated-by`, `scm` sends the client ID of the tenant |
 | `customer-apps update <id> --config <path>` | `customer-apps update <name or ID>` with a flag for each field to change. The other fields stay |
+| `customer-apps update --force` | None: `update` does not ask |
 | `customer-apps delete <name> --updated-by <email>` | The same. Without `--updated-by`, `scm` sends the client ID of the tenant |
 | `customer-apps consumption --time-interval <n>` | `customer-apps consumption --days <n>` |
 | `dashboard … --interval <n> --unit days` | `applications … --days <n>`. Windows in hours are gone: the shortest is `--days 1`, where the command takes it |
 | `dashboard applications` without `--interval`, which looked back 1 day | `applications list --days 1`. Without `--days` it looks back 30 days |
-| `dashboard application` with an ID and a name | `applications get <name or ID>`. `scm` looks up the other one |
-| `sessions … --interval <n> --unit days` | `sessions … --days <n>` |
+| `dashboard application` and `application-violations` with `--app-id <id>` and `--app-name <name>` | `applications get <name or ID>` and `violations <name or ID>`. `scm` looks up the other one |
+| `sessions … --interval <n> --unit days` | `sessions … --days <n>`. Windows in hours are gone |
 | `sessions get` or `transaction` with `--session-id`, `--app-id` and `--app-name` | `sessions get <ID>` or `transaction <ID>`. `scm` looks up the application. `--app-id` is needed only for an ambiguous session or one of more than 60 days ago, which also needs a larger `--days`. Without `--days` both look back 60 days. There is no `--app-name` |
+| `sessions get --limit <n>`, `--offset <n>` | None: `get` shows every scan of the session |
 | `sessions scan-content --output-file <path>` | `sessions content --to-file <path>`. Without it and without `--show-content`, the command says how much content there is |
 | `sessions transaction` | The same, but the user ID and the IP address are `[hidden]` without `--show-user` |
 | `scan --response <text>` | `scan --response-file <path>`, or `-` for standard input. `--prompt-file` does the same for the prompt |
@@ -451,10 +494,15 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 | `scan` with an answer that is not clear | An error with exit code 1 and [nothing on standard output](runtime.md#scan-a-prompt-or-a-response) |
 | `scan-logs query --interval <n> --unit hours` | [`scan-results search --days <n>`](runtime.md#search-for-scans). The shortest window is one day |
 | `scan-logs query --filter threat` or `benign` | `scan-results search --action block` or `allow`. They go by the action of the scanner |
-| `scan-logs query` with `--app-id`, `--offset`, `--all` or the flags for its bounds | `--app-name` takes the name of the application, and a high `--limit` shows everything. There is no offset, and nothing is shown if a request fails |
-| `bulk-scan` | `scan-batches start`. The input is [CSV with the one column `prompt`](runtime.md#scan-many-prompts), and the results are JSON in the new file that `--to-file` names, without the prompts |
-| `resume-poll` | `scan-batches resume <ID>`, which also sends the prompts that were not sent yet. A batch that prisma-airs-cli started cannot go on in `scm` |
+| `scan-logs query` with `--app-id`, `--offset`, `--all`, `--max-pages`, `--max-events`, `--max-requests`, `--concurrency` or `--timeout` | `--app-name` takes the name of the application, and a high `--limit` shows everything. There is no offset, and nothing is shown if a request fails |
+| `bulk-scan --output-file <path>` | `scan-batches start --to-file <path>`. The input is [CSV with the one column `prompt`](runtime.md#scan-many-prompts), and the results are JSON in the new file that `--to-file` names, without the prompts |
+| `bulk-scan` and `resume-poll` with `--scanner` or `--record-history` | None, as for `scan` |
+| `resume-poll <file> --output-file <path>` | `scan-batches resume <ID> --to-file <path>`, which also sends the prompts that were not sent yet. A batch that prisma-airs-cli started cannot go on in `scm` |
+| `scan-logs results` and `reports` with `--scanner`, `--max-requests`, `--concurrency` or `--timeout` | None: a tenant has one scanner, and `scm` chooses the rest |
 | `scan-logs results` and `reports` | `scan-results lookup` and `scan-reports lookup`, with `--scan-id` and `--report-id` as before. If an ID has nothing, they [show nothing](runtime.md#look-up-earlier-scans) and exit 1. Snippets are `[hidden]` |
+| `list` of any kind with `--all --max <n>` | `list --limit <n>` |
+| `list --limit <n>`, the size of a page | `list --limit <n>`, the number of items in all |
+| `--workspace <id>` before the command, as in `runtime --workspace <id> topics list` | `--workspace` after the whole command. Only commands of `api-keys`, `customer-apps` (without `consumption`), `exception-patterns`, `profiles` and `topics` have it |
 | `deployment-profiles list`, which prints the auth codes | `deployment-profiles list`, which shows `[redacted]` instead. JSON has the names of the API, such as `dp_name` for `name` |
 | `exception-patterns create --config <path>` | `exception-patterns create --file <path>` |
 | `--workspace <id>` of `topics`, `api-keys`, `customer-apps` and `exception-patterns` | [`--workspace <name>`](runtime.md#workspaces), or a UUID or slug. For `workspace_default`, leave it out. `profiles` has it too |
@@ -472,7 +520,7 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 | `targets probe --config <file>` | `targets probe --file <file>`, with the file of `targets create`. Exit 1 if a part of the test failed |
 | `targets validate-auth --auth-type <type> --config <file>` | `targets validate-auth --file <file>`, whose file has `auth_type` and `auth_config` |
 | `targets validate-auth --target-id <id>` | `targets validate-auth <name-or-id>`, without a file |
-| `targets backup --output-dir <dir> --name <name>`, a file in a form of its own | `targets export [<name-or-id>] --to-file <file>`, YAML or JSON with the fields of the API. Every secret is `[redacted]` |
+| `targets backup --output-dir <dir> --name <name>`, a file in a form of its own, and `--file-format <format>` | `targets export [<name-or-id>] --to-file <file>`, YAML, or JSON with `--output json`, with the fields of the API. Every secret is `[redacted]` |
 | `targets restore --file <backup>` | `targets import --file <file>`, with a file of `targets export` in which you have put the secrets |
 | `targets restore`, which left a target that is there as it was unless `--overwrite` was given | `targets import` always changes it to what is in the file. Look at `--dry-run` first |
 | `targets restore --force`, `--allow-other-tenant` | None: `import` does not ask, and takes a file from any tenant |
@@ -509,7 +557,7 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 | `report <id> --attacks --severity <severity> --limit <n>` | `scans attacks <scan> --severity <severity> --limit <n>`. `--severity` is an error for a scan that is not static, and without `--limit` it shows 100 attacks and not 20 |
 | `report <id> --output json` | `scans report <scan> --output json`, an object with `scan` and `report` |
 | `report` without an ID, the HTML report of the environment | None |
-| `instances create` and `update`, with a flag for each field | The same with `--file`. `update` refuses a file without the fields that the service does not return, and names them |
+| `instances create` and `update` with `--tsg-id`, `--tenant-id`, `--app-id` or `--region` | The same with `--file`. `update` refuses a file without the fields that the service does not return, and names them |
 | `devices create` and `update <instance> --config <file>` | The same with `--instance-id <instance> --file <file>`; `update` takes one device, by its serial number |
 | `devices delete <instance> --serial-numbers <list>` | `devices delete <serial-number> --instance-id <instance>`, one at a time |
 | `devices` with a device that failed | A row for each device, and exit 1 |
@@ -529,12 +577,12 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 | `rule-instances list --security-rule-uuid <id>` | `rule-instances list --rule-id <id>` |
 | `rule-instances update <group> <id> --config <path>` | `rule-instances update <id> --group <group> --file <path>`. Lists that the file does not name stay as they are |
 | `rules list`, which showed the rules for models | `rules list` also shows those for skills. `--artifact-type MODEL` leaves them out |
-| `supply-chain-groups` with an ID | The same, also by name. There is no short name |
-| `supply-chain-groups create --config <path>` | `supply-chain-groups create --file <path>`. The members are always in the file |
+| `supply-chain-groups` with an ID | The same, also by name. The short name `scsg` is gone |
+| `supply-chain-groups create` with `--config <path>`, or with `--name` and `--description` | `supply-chain-groups create --file <path>`. The members are always in the file |
 | `supply-chain-groups update <id> --config <path>` | `update --name` and `--description` for the group, and `supply-chain-group-members create` and `delete` for each member |
 | `supply-chain-groups rule-instances list <group> --security-rule-uuid <id>` | `supply-chain-rule-instances list --supply-chain-group <group> --rule-id <id>` |
 | `supply-chain-groups rule-instances list <group> --is-custom <boolean>` | `supply-chain-rule-instances list --supply-chain-group <group> --custom <boolean>` |
-| `supply-chain-groups rule-instances update <group> --config <path>` | `supply-chain-rule-instances update <id> --supply-chain-group <group>`, once for each instance |
+| `supply-chain-groups rule-instances update <group> --config <path>` | `supply-chain-rule-instances update <id> --supply-chain-group <group> --file <path>`, once for each instance |
 | `artifacts` with an ID | The same, also by name |
 | `artifacts`, `artifact-overrides` and `artifact-scans` with `--artifact-type` | None: the service knows only skills |
 | `artifact-overrides create --decision ALLOW` | None: an override can only allow |
@@ -545,16 +593,19 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 | `artifact-scans create --config <path>` | `artifact-scans create --file <path>`, or a flag for each field |
 | `artifact-scans lookup --config <path>` | `artifact-scans lookup` with `--fingerprint`, `--supply-chain-group-id` and `--channel` |
 | `artifact-scans lookup --scsg-uuid <id>` | `artifact-scans lookup --supply-chain-group-id <id>` |
+| `artifact-scans evaluations <id> --rule-instance-uuid <id>` | `artifact-scan-evaluations list --artifact-scan-id <id> --rule-instance-id <id>` |
 | `artifact-scans upload-url`, which showed the URL | `artifact-scans upload-url --secret-output <path>`. The URL and its headers are only in that file |
 | `pypi-auth`, with or without `--url-file <path>` | `pypi-auth --secret-output <path>`. The address is only in that file |
 | `install --fetch-uv` | None. `scm` does not download `uv`, so install it yourself |
+| `list` of any kind with `--all --max <n>` | `list --limit <n>` |
+| `list --limit <n>`, the size of a page | `list --limit <n>`, the number of items in all |
 | `rules list --offset <n>` | None. `--all` or a higher `--limit` shows the rest |
 | `--search <text>`, which the service applied | `--search <text>`, which `scm` applies to the columns of the table |
 | `--sort-field`, `--sort-dir`, `--sort-order` | None |
 | `scans create --config <path>` | `scans create --file <path>`, or a flag for each field |
 | `labels add` and `labels set` with `--labels <json>` | `scans label` and `scans replace-labels` with `--label <key>=<value>`, repeated for each label |
 | `labels delete --keys <keys>` | `scans unlabel --key <key>`, repeated for each key. It fails if none of them is there |
-| `scans list` with a filter | The same filter, with a flag of its own for [each](model-security.md#find-scans). One with several values is repeated |
+| `scans list` with `--eval-outcome`, `--model-uuid`, `--model-version` or `--supply-chain-group` | `scans list` with `--outcome`, `--model-id`, `--model-version-id` or `--supply-chain-group-id`, and [more filters](model-security.md#find-scans). One with several values is repeated |
 | `scans list --scan-origin <origin>` | None. `scans list --all --output json` has `scan_origin` for each scan, to filter yourself |
 | `scans files --result <result>` | None. `scan-files list --all --output json` has `result` for each file |
 | `models` with an ID | The same, also by name |

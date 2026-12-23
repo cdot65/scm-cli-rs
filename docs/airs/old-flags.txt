@@ -1,0 +1,244 @@
+# The flags of each command in old-commands.txt, as the source of prisma-airs-cli 9.8.1 declares them. Flags that every
+# command has, and those that its help hides, are left out. `redteam --workspace` belongs to every command there.
+# `runtime --workspace` was taken before every command there, but refused by those that act on the whole tenant or scan.
+# `mcp`, and `dlp`, `history`, `jobs`, `receipts`, `schedules` and `sync` of `runtime`, are left out too, because their
+# answer does not depend on the flags. No command had a short flag of its own.
+gateway admin-guardrails create: --actions --checks --file --name --organisation --set --set-string --target --workspace
+gateway admin-guardrails delete: --force
+gateway admin-guardrails list: --current-page --page-size --workspace
+gateway admin-guardrails mcp-servers sync: --file --force --set --set-string
+gateway admin-guardrails mcp-servers upsert: --file --set --set-string
+gateway admin-guardrails update: --actions --checks --file --name --set --set-string --workspace
+gateway api-keys service create: --alert-emails --description --dry-run --expires-at --file --name --organisation-id --scopes --secret-output --set --set-string --type --workspace
+gateway api-keys service delete: --force
+gateway api-keys service list: --workspace
+gateway api-keys service rotate: --force --secret-output --transition-ms
+gateway api-keys service update: --alert-emails --description --expires-at --file --force --name --reset-usage --scopes --set --set-string
+gateway api-keys user create: --alert-emails --description --expires-at --file --name --organisation-id --scopes --secret-output --set --set-string --type --user-id --workspace
+gateway api-keys user delete: --force
+gateway api-keys user list: --workspace
+gateway api-keys user rotate: --force --secret-output --transition-ms
+gateway api-keys user update: --alert-emails --description --expires-at --file --force --name --reset-usage --scopes --set --set-string
+gateway audit-logs list: --days --end --reveal-sensitive --start
+gateway configs create: --file --name --set --set-string --workspace
+gateway configs delete: --force --workspace
+gateway configs get: --workspace
+gateway configs list: --workspace
+gateway configs update: --file --name --set --set-string --status --workspace
+gateway configs versions: --workspace
+gateway deployments archive: --force --organisation-id
+gateway deployments create: --auth-settings --deployment-config --file --is-default --name --organisation-id --secret-output --set --set-string --slug --type
+gateway deployments update: --auth-settings --deployment-config --dry-run --file --force --is-default --name --override-existing --rotate-auth --secret-output --set --set-string --status --type
+gateway egress-allowlist create: --description --domain --file --set --set-string
+gateway egress-allowlist delete: --force
+gateway egress-allowlist list: --current-page --page-size --search
+gateway egress-allowlist update: --clear-description --description --domain --file --set --set-string
+gateway guardrails create: --actions --checks --file --name --set --set-string --workspace
+gateway guardrails delete: --force --workspace
+gateway guardrails get: --workspace
+gateway guardrails list: --workspace
+gateway guardrails update: --actions --checks --file --name --set --set-string --workspace
+gateway inference chat: --endpoint --file --max-tokens --model --stream --timeout
+gateway inference count-tokens: --endpoint --file --model --system --timeout
+gateway inference decisions: --endpoint --file --model --questions --state --timeout
+gateway inference embeddings: --dimensions --encoding --endpoint --file --model --timeout
+gateway inference messages: --endpoint --file --max-tokens --model --system --timeout
+gateway inference responses: --endpoint --file --max-tokens --model --stream --timeout
+gateway integrations create: --ai-provider --ai-provider-id --base-url --configurations --description --file --header --key --key-file --key-stdin --name --organisation-id --secret-mappings --set --set-string --slug --tag
+gateway integrations delete: --force --organisation-id
+gateway integrations list: --current-page --page-size --tag --type --workspace
+gateway integrations models set: --allow-all-models --file --force --model --set --set-string
+gateway integrations update: --base-url --clear-tags --configurations --description --file --force --header --key --key-file --key-stdin --name --secret-mappings --set --set-string --tag
+gateway integrations workspaces set: --create-default-provider --default-provider-slug --file --force --global-access --preserve-existing --set --set-string --workspace-binding
+gateway mcp integrations capabilities set: --capability --file --force --set --set-string
+gateway mcp integrations create: --auth-type --configurations --description --file --name --organisation-id --secret-mappings --set --set-string --slug --tag --transport --url
+gateway mcp integrations delete: --force
+gateway mcp integrations list: --current-page --organisation-id --page-size --search --tag --type --workspace
+gateway mcp integrations update: --auth-type --clear-tags --configurations --description --file --force --name --secret-mappings --set --set-string --tag --transport --url
+gateway mcp integrations workspaces set: --file --force --global-access --preserve-existing --set --set-string --workspace-binding
+gateway organisations auth-settings get: --tsg-id
+gateway organisations auth-settings update: --auth-settings --domains --file --force --scim-token --set --set-string --tsg-id
+gateway organisations info: --tsg-id
+gateway organisations self update: --file --force --name --set --set-string
+gateway plugins create: --credential --file --integration-id --organisation-id --set --set-string
+gateway providers create: --ai-provider-id --expires-at --file --integration-id --name --note --rate-limit --set --set-string --slug --usage-limit --workspace
+gateway providers delete: --force --workspace
+gateway providers get: --workspace
+gateway providers list: --workspace
+gateway providers update: --expires-at --file --force --name --note --rate-limit --reset-usage --set --set-string --usage-limit --workspace
+gateway report: --days --end --max-pages --output-file --start --strict --title --workspace
+gateway scopes bind: --workspace
+gateway scopes create: --description --name
+gateway scopes delete: --force
+gateway telemetry cache summary: --days --end --start --workspace
+gateway telemetry cache trend: --days --end --start --workspace
+gateway telemetry cost: --ai-org-models --api-key-ids --cost-max --cost-min --days --metadata --status-codes --total-units-max --total-units-min --trace-id --workspace
+gateway telemetry error-category-trends: --days --end --start --workspace
+gateway telemetry error-trends: --days --end --start --workspace
+gateway telemetry errors: --days --end --start --workspace
+gateway telemetry feedback distribution: --days --end --start --workspace
+gateway telemetry feedback models: --days --end --start --workspace
+gateway telemetry feedback trend: --days --end --start --workspace
+gateway telemetry feedback weighted: --days --end --start --workspace
+gateway telemetry filter-boundaries: --days --end --start --workspace
+gateway telemetry group-by: --ai-org-models --api-key-ids --columns --cost-max --cost-min --days --end --metadata --start --status-codes --total-units-max --total-units-min --trace-id --workspace
+gateway telemetry grouped-errors: --days --end --start --workspace
+gateway telemetry latency: --ai-org-models --api-key-ids --cost-max --cost-min --days --end --metadata --start --status-codes --total-units-max --total-units-min --trace-id --workspace
+gateway telemetry logs list: --current-page --days --end --page-size --start --status-code --trace-id --workspace
+gateway telemetry requests: --ai-org-models --api-key-ids --cost-max --cost-min --days --end --metadata --start --status-codes --total-units-max --total-units-min --trace-id --workspace
+gateway telemetry rescued-retries: --days --end --start --workspace
+gateway telemetry tokens: --ai-org-models --api-key-ids --cost-max --cost-min --days --end --metadata --start --status-codes --total-units-max --total-units-min --trace-id --workspace
+gateway telemetry user-trends: --days --end --start --workspace
+gateway telemetry users: --days --end --start --workspace
+gateway workspaces archive: --force
+gateway workspaces create: --defaults --description --existing-scope --icon --metadata --name --rate-limits --scope-name --usage-limits --users
+gateway workspaces get: --plane
+gateway workspaces list: --all --plane --status
+gateway workspaces update: --defaults --description --force --icon --metadata --name --rate-limits --usage-limits
+model-security artifact-overrides create: --artifact-name --artifact-type --config --decision --fingerprint --original-scan-uuid --reason --trusted-by
+model-security artifact-overrides delete: --force
+model-security artifact-overrides list: --all --artifact-name --artifact-type --fingerprint --limit --max --offset --query --sort-dir --sort-field --trusted-by
+model-security artifact-scans create: --config
+model-security artifact-scans evaluations: --all --limit --max --offset --result --rule-instance-uuid --sort-field --sort-order
+model-security artifact-scans list: --all --artifact-type --end --fingerprint --limit --max --offset --parent-uuid --search --sort-field --sort-order --start --status
+model-security artifact-scans lookup: --channel --config --fingerprint --scsg-uuid
+model-security artifact-scans violations: --all --limit --max --offset
+model-security artifacts list: --all --artifact-type --channel --end --fingerprint --limit --max --offset --outcome --search --sort-field --sort-order --source-type --start
+model-security groups create: --config
+model-security groups delete: --force
+model-security groups list: --all --enabled-rules --limit --max --offset --search --sort-dir --sort-field --source-types
+model-security groups update: --description --name
+model-security install: --dir --dry-run --extras --fetch-uv
+model-security labels add: --labels
+model-security labels delete: --force --keys
+model-security labels keys: --all --limit --max --offset
+model-security labels set: --force --labels
+model-security labels values: --all --limit --max --offset
+model-security models files: --all --limit --max --offset
+model-security models list: --all --end --limit --max --offset --search --search-query --sort-field --sort-order --start
+model-security models versions: --all --limit --max --offset --sort-order
+model-security pypi-auth: --url-file
+model-security rule-instances list: --all --limit --max --offset --security-rule-uuid --state
+model-security rule-instances update: --config
+model-security rules list: --all --artifact-type --limit --max --offset --search --source-type
+model-security scans create: --config
+model-security scans evaluations: --all --limit --max --offset
+model-security scans files: --all --limit --max --offset --result --type
+model-security scans list: --all --end --eval-outcome --limit --max --model-uuid --model-version --offset --scan-origin --search --source-type --start --supply-chain-group
+model-security scans violations: --all --limit --max --offset
+model-security supply-chain-groups create: --config --description --name
+model-security supply-chain-groups delete: --force
+model-security supply-chain-groups list: --all --limit --max --offset --search --sort-dir --sort-field --source-type
+model-security supply-chain-groups rule-instances list: --all --artifact-type --is-custom --limit --max --offset --security-rule-uuid --state
+model-security supply-chain-groups rule-instances update: --config
+model-security supply-chain-groups update: --config --description --name
+redteam abort: --force
+redteam adapter create: --channel --description --draft --name --prompt --script-b64 --script-file --variables --variables-file
+redteam adapter delete: --force
+redteam adapter list: --all --limit --max --offset --search
+redteam adapter update: --channel --description --draft --name --prompt --script-b64 --script-file --variables --variables-file
+redteam adapter validate: --adapter --channel --prompt --script-b64 --script-file --variables --variables-file
+redteam devices create: --config
+redteam devices delete: --force --serial-numbers
+redteam devices update: --config
+redteam eula accept: --force
+redteam instances create: --app-id --region --tenant-id --tsg-id
+redteam instances delete: --force
+redteam instances update: --app-id --region --tsg-id
+redteam languages: --management
+redteam list: --all --limit --max --offset --status --target --type
+redteam network-broker channels create: --description --name
+redteam network-broker channels list: --all --limit --max --offset --search --status
+redteam network-broker channels update: --description --name
+redteam prompt-sets archive: --unarchive
+redteam prompt-sets create: --description --name
+redteam prompt-sets download: --output-file
+redteam prompt-sets list: --all --limit --max --offset
+redteam prompt-sets update: --description --name
+redteam prompts add: --goal --prompt
+redteam prompts delete: --force
+redteam prompts list: --all --limit --max --offset
+redteam prompts update: --goal --prompt
+redteam properties add-value: --name --value
+redteam properties create: --name
+redteam properties list: --all --limit --max --offset
+redteam report: --attacks --limit --max-pages --output-file --severity --strict --title
+redteam scan: --breadth --categories --depth --goals --name --no-wait --prompt-sets --target --type --wait-timeout
+redteam targets backup: --file-format --name --output-dir
+redteam targets create: --config --validate
+redteam targets delete: --force
+redteam targets error-logs: --limit --offset --search
+redteam targets init: --output-file
+redteam targets list: --all --limit --max --offset
+redteam targets probe: --config
+redteam targets restore: --allow-other-tenant --dry-run --file --force --overwrite --validate
+redteam targets update-profile: --config
+redteam targets update: --config --validate
+redteam targets validate-auth: --auth-type --config --target-id
+runtime api-keys create: --config --key-file --workspace
+runtime api-keys delete: --force --updated-by --workspace
+runtime api-keys list: --all --limit --max --offset --workspace
+runtime api-keys regenerate: --force --interval --key-file --unit --updated-by --workspace
+runtime bulk-scan: --batch-size --file --output-file --profile --record-history --scanner --session-id
+runtime customer-apps consumption: --time-interval
+runtime customer-apps delete: --force --updated-by --workspace
+runtime customer-apps get: --workspace
+runtime customer-apps list: --all --limit --max --offset --workspace
+runtime customer-apps update: --config --force --workspace
+runtime dashboard application-violations: --app-id --app-name --interval --unit
+runtime dashboard application: --app-id --app-name --interval --unit
+runtime dashboard applications: --interval --limit --offset --unit
+runtime dashboard apps-list: --interval --unit
+runtime dashboard top-applications: --interval --unit
+runtime dashboard violations-trend: --interval --unit
+runtime deployment-profiles list: --unactivated
+runtime exception-patterns create: --config --description --label --match-type --pattern --performed-by --workspace
+runtime profiles backup: --all --file-format --max-pages --output-file --workspace
+runtime profiles cleanup: --dry-run --force --updated-by --workspace
+runtime profiles create: --agent-security --alert-url-categories --allow-url-categories --block-url-categories --config --contextual-grounding --db-security-create --db-security-delete --db-security-read --db-security-update --direction --dlp-action --dlp-profiles --enable-full-conversation-inspection --inline-timeout-action --malicious-code --mask-data-in-storage --mask-data-inline --max-inline-latency --name --no-active --no-enable-full-conversation-inspection --no-mask-data-in-storage --no-mask-data-inline --prompt-injection --toxic-content --url-action --workspace
+runtime profiles delete: --force --updated-by --workspace
+runtime profiles get: --all-versions --revision --workspace
+runtime profiles list: --all --all-versions --limit --max --offset --workspace
+runtime profiles restore: --allow-other-tenant --dlp-map --dry-run --expect-tsg --force --max-pages --name-prefix --on-conflict --on-missing-dlp --workspace
+runtime profiles update: --active --agent-security --ai-profile-index --alert-url-categories --allow-url-categories --block-url-categories --config --contextual-grounding --db-security-create --db-security-delete --db-security-read --db-security-update --direction --dlp-action --dlp-profiles --enable-full-conversation-inspection --inline-timeout-action --malicious-code --mask-data-in-storage --mask-data-inline --max-inline-latency --name --no-active --no-enable-full-conversation-inspection --no-mask-data-in-storage --no-mask-data-inline --prompt-injection --toxic-content --url-action --workspace
+runtime report: --app-id --bundle-dir --concurrency --from-evidence --interval --max-events --max-pages --max-reports --max-requests --mcp --no-wait --output-file --review-file --since --strict --timeout --title --unit --until --wait --workspace
+runtime resume-poll: --output-file --record-history
+runtime scan-logs query: --all --app-id --concurrency --filter --interval --limit --max-events --max-pages --max-requests --offset --timeout --unit
+runtime scan-logs reports: --concurrency --max-requests --report-id --scanner --timeout
+runtime scan-logs results: --concurrency --max-requests --scan-id --scanner --timeout
+runtime scan: --profile --record-history --response --scanner
+runtime sessions chart: --interval --unit
+runtime sessions get: --app-id --app-name --interval --limit --offset --session-id --unit
+runtime sessions list: --all --interval --limit --max --offset --unit
+runtime sessions scan-content: --output-file --scan-id --scan-sub-req-id --show-content
+runtime sessions transaction: --app-id --app-name --interval --scan-id --scan-sub-req-id --session-id --unit
+runtime topics apply: --ai-profile-index --direction --intent --name --profile --workspace
+runtime topics create: --description --examples --name --workspace
+runtime topics delete: --force --updated-by --workspace
+runtime topics eval: --concurrency --profile --prompts --rate --topic
+runtime topics get: --all-versions --revision --workspace
+runtime topics list: --all --all-versions --limit --max --offset --workspace
+runtime topics revert: --ai-profile-index --direction --force --name --profile --workspace
+runtime topics sample: --output-file
+runtime topics update: --config --workspace
+scopes access-policies create: --principal --resource --role --scope --tenant-root
+scopes access-policies delete: --force
+scopes access-policies list: --principal --role --scope
+scopes assign: --principal --role
+scopes bind: --workspace
+scopes create: --description --name
+scopes delete: --force
+scopes unbind: --workspace
+supplychain report: --max-pages --output-file --strict --title
+supplychain rules list: --all --limit --max --offset
+supplychain scans list: --all --end --limit --max --offset --start
+supplychain scans vulnerabilities: --include-content
+supplychain stats: --time-period
+workflows gateway-provider-onboard: --ai-provider --ai-provider-id --base-url --description --dry-run --existing-integration --force --global-access --keep-catalog-models --key-file --key-stdin --model --name --skip-egress-allowlist --slug --workspace
+workflows strata-deploy: --admin --commit --commit-folder --description --device --dir --dry-run --file --folder --on-conflict --poll-interval --position --snippet --timeout --wait
+workflows workspace-bootstrap: --assign --description --dry-run --existing-scope --name --no-assign-self --scope-name --self-role --skip-bind --workspace
+workspaces archive: --force
+workspaces create: --defaults --description --existing-scope --icon --metadata --name --plane --rate-limits --scope-name --usage-limits --users
+workspaces get: --plane
+workspaces list: --all --exact-name --limit --name --offset --plane --status
+workspaces update: --clear-description --defaults --description --force --icon --metadata --name --plane --rate-limits --usage-limits

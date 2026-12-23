@@ -238,7 +238,7 @@ No AIRS client needs `--region`.
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | Is the MCP service part of 1.0? | No. Decided: D1 in the PRD. |
-| 2 | Named scanners (`[scanners]`, `--scanner`)? | Decided: D3 in the PRD. Not in the first version. Keep reporting them in `not_copied`, and decide again before 1.0. |
+| 2 | Named scanners (`[scanners]`, `--scanner`)? | Decided: D3 in the PRD. They are left out for good. Keep reporting them in `not_copied`. |
 | 3 | Scanner key and token, or only one? | Accept both, both optional. A scan needs at least one. |
 | 4 | A tenant without OAuth, for scanning only? | Not now. |
 | 5 | Should migration fill in registered tenants? | Yes: only missing settings, only with the same TSG ID. |

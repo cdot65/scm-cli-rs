@@ -54,7 +54,7 @@ target/release/scm --version
 ## Next
 
 - [Concepts](concepts.md): the words this site uses.
-- [Command grammar](command-grammar.md): how commands will be put together.
+- [Command grammar](command-grammar.md): how commands are put together.
 - [Registered tenants](tenants.md): how to save the credentials of a tenant.
 - [Check your setup](doctor.md): how to find out why `scm` cannot reach a tenant.
 - [Identity and access](iam.md): roles, service accounts, access policies and scopes.

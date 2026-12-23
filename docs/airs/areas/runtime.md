@@ -245,7 +245,7 @@ New forms leave out `scm airs runtime`. All 46 old commands are here.
 
 For the dashboard, `sessions` and `scan-logs query`, `--interval N --unit days` becomes `--days N` (`--time-interval` too, in `consumption`). Windows in hours are dropped; the shortest is `--days 1`.
 
-`airs runtime dlp …` is already mapped to `scm dlp …` in DESIGN section 5. Commands whose words stay the same need no entry in `old_wordings.rs`; the others do.
+`airs runtime dlp …` is already mapped to `scm dlp …` in DESIGN section 5. A command that moved needs an entry in `old_wordings.rs`, and so does each flag that changed. `tests/airs/old_commands/runtime.txt` types all of them (#184).
 
 ## 7. What the shared implementation cannot do today
 
@@ -263,7 +263,7 @@ For the dashboard, `sessions` and `scan-logs query`, `--interval N --unit days` 
 ## 8. Decisions for the product owner
 
 1. **Where do scanner credentials live?** Decided: D2 in the PRD and [ADR 0007](../../adr/0007-a-registered-tenant-can-hold-more-credentials.md). In the tenant file, as optional settings for API key, token and scan endpoint, set by `tenant add`/`update` through standard input, file or prompt. `migrate-to-scm-cli` then copies them. This changes DESIGN section 6.
-2. **Named scanners per application (`--scanner`)?** Decided: not for now (D3 in the PRD). One scanner per registered tenant.
+2. **Named scanners per application (`--scanner`)?** Decided: no (D3 in the PRD). One scanner per registered tenant.
 3. **What is sent as `updated_by` and `created_by`?** The vendor file calls it an email address. Default to the tenant's `client_id`, with `--updated-by` to override. Whether the service accepts a client ID that is not a person is UNKNOWN; test once.
 4. **Is the auth code a secret?** Yes: hide it in output and take it from a file or standard input. Better still, let `api-keys create --deployment-profile <name>` look it up, so nobody has to see it.
 5. **What does deleting a profile do?** Delete the latest revision only, as the API does, and say plainly which revision becomes the latest. Offer `prune` for old ones. Do not delete all revisions silently.

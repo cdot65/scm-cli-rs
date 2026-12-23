@@ -224,7 +224,7 @@ In an update: a value sets it, `null` keeps the stored value, and **a key that i
 | `eula accept` | `P eula accept` |
 | `registry-credentials` | `P registry-credentials create --secret-output` |
 
-`--workspace` is gone from the group, and its error says why. Every changed spelling is in `old_wordings.rs`, so that it stops with exit 2 and names the new form. `tests/airs/redteam/old_commands.rs` types all 60 with their flags, as `scm airs redteam` and as `airs redteam`, and fails if one is missing there.
+`--workspace` is gone from the group, and its error says why. Every changed spelling is in `old_wordings.rs`, so that it stops with exit 2 and names the new form. `tests/airs/old_commands/redteam.txt` has all 60 with their flags, and a test types them as `scm airs redteam` and as `airs redteam`.
 
 ## 7. What the shared implementation cannot express
 

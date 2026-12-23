@@ -6,7 +6,7 @@ Read with [ARCHITECTURE.md](ARCHITECTURE.md) (what changes in the code) and [are
 
 ## 1. Problem
 
-People who run Prisma AIRS use prisma-airs-cli. Its AIRS commands grew one product at a time, so the same task is spelled differently in each. `scm` already has one grammar, safe secret handling and one implementation for everyday commands, but its `airs` domain is a placeholder: `scm airs …` says that it is not available yet.
+People who run Prisma AIRS use prisma-airs-cli. Its AIRS commands grew one product at a time, so the same task is spelled differently in each. `scm` has one grammar, safe secret handling and one implementation for everyday commands, but when this work began, its `airs` domain was only a placeholder.
 
 ## 2. Goal
 
@@ -48,7 +48,7 @@ Two resources without an old command are included, because parity is of little u
 - `airs runtime dlp`: becomes `scm dlp` in release step 4.
 - The optional, self-hosted MCP service and its 27 commands (`airs mcp`, and `runtime history`, `jobs`, `schedules`, `receipts`, `sync`). D1.
 - The four HTML reports of a whole environment (`report` in runtime, gateway and supplychain, and `redteam report` without a job). The commands for the data behind them are in scope. D4.
-- Named scanners (`--scanner`, `[scanners]` tables), for now. D3.
+- Named scanners (`--scanner`, `[scanners]` tables). D3.
 - Windows in hours of the old dashboard, session and scan log commands. The shortest window is `--days 1`.
 - Managing tenants in the cloud. D7.
 - Audio, realtime, images, files and batches of the gateway, which the old CLI never had.
@@ -74,7 +74,7 @@ DESIGN sections 3, 6 and 7 apply to every command. On top of them:
 |---|---|
 | D1 | The MCP service's 27 commands are out. The MCP server will probably move to a project of its own, and integrations with a CLI are discussed there. |
 | D2 | A registered tenant gets optional settings: the scanner's API key and token, for ad hoc runtime security scans, and the gateway inference key, for testing the AI Gateway end to end. `scm` also writes them into the tenant's file as commented-out lines with a placeholder ([ADR 0007](../adr/0007-a-registered-tenant-can-hold-more-credentials.md)). |
-| D3 | One runtime scanner and one inference key for each registered tenant. No named scanners for now; decide again before 1.0. |
+| D3 | One runtime scanner and one inference key for each registered tenant. No named scanners, decided for good on 2026-12-23. |
 | D4 | The four HTML reports of a whole environment are out. Another approach will be found, possibly through the MCP server. |
 | D5 | The maintainer's tenant is a dev tenant. Ask each time before running anything against it, with the exact commands. |
 | D6 | Merge each `airs` pull request once it is reviewed and CI is green. |
@@ -108,7 +108,7 @@ Each milestone leaves `main` releasable. Create Forgejo issues for one milestone
 | **E. Model security and supply chain** | See below, and `model-security-and-supplychain.md` issues 1 to 13. Of 1 and 2, build only what milestone A did not: filters with several values, a delete that is only requested, and `--secret-output` for a command without an item | A |
 | **F. Gateway** | See below; `gateway-resources.md` issues 1 to 15, telemetry, then inference | A; inference needs C |
 | **G. Workflows** | `workspace-bootstrap` (can come right after A), `gateway-provider-onboard` | F |
-| **H. Parity** | A last check against `old-commands.txt`, whether named scanners are needed after all (D3), live checks | all |
+| **H. Parity** | A last check against `old-commands.txt`, the new parts of prisma-airs-cli 9.9.0, live checks | all |
 
 D, E and F do not depend on each other. If the maintainer needs one sooner, change the order.
 
@@ -196,11 +196,11 @@ The issues of the Forgejo milestone, in order. All of them are built. [gateway-r
 4. **#127: `providers`.** Done. Whether a change keeps the credentials still needs a live check, and long lists need pages in the SDK.
 5. **#128: `configs`.** Done. What a change does with what it leaves out, and what makes a version, still needs a live check.
 6. **#129: `guardrail-checks` and `guardrails`.** Done. What a change does with what it leaves out still needs a live check. It is not known whether the service takes `sequential` of the actions back. The SDK cannot read a list without a total.
-7. **#130: `admin-guardrails`.** Done. Nothing of it was tried with a real tenant. An MCP server is named only by its ID here, because the guardrail does not say in which workspace to look.
+7. **#130: `admin-guardrails`.** Done. Only the list was tried with a real tenant. An MCP server is named only by its ID here, because the guardrail does not say in which workspace to look.
 8. **#131: `service-api-keys` and `user-api-keys`.** Done. Whether the calls work without a workspace, and what a change does with what it leaves out, still needs a live check.
 9. **#132: `mcp-integrations`.** Done. What a change does with what it leaves out still needs a live check. The SDK cannot read capabilities without a total, more than 100 of them, or the metadata of a server that was never reached.
-10. **#133: `mcp-servers`.** Done. Nothing of it was tried with a real tenant.
-11. **#134: `deployments`.** Done. Nothing of it was tried with a real tenant: whether a change keeps what it leaves out, how workspaces are taken away, and whether old credentials stop at once still need a live check.
+10. **#133: `mcp-servers`.** Done. Only reading was tried with a real tenant.
+11. **#134: `deployments`.** Done. Only reading and dry runs were tried with a real tenant: whether a change keeps what it leaves out, how workspaces are taken away, and whether old credentials stop at once still need a live check.
 12. **#135: `organisation`, `auth-settings` and `plugins`.** Done. Nothing of it was tried with a real tenant, and the vendor documents none of it: what each answer looks like, and whether a change keeps what it leaves out, still need a live check.
 13. **#136: `audit-logs list`.** Done. Read from a real tenant, which showed that the list comes in pages of 50 that the SDK cannot ask for. `scm` asks for them itself.
 14. **#137: `secret-references`.** Done. A change is refused if it could lose the sign-in or the workspaces, because it is not known what the service does with what is left out. That needs a live check.
@@ -210,6 +210,20 @@ The issues of the Forgejo milestone, in order. All of them are built. [gateway-r
 18. **#141: `inference`.** Done.
 19. **#142: `--stream` for `inference`.** Done.
 20. **#143: check the area for parity.** Done. One test types every old command with its flags, and compares the errors with the migration page. `providers update --reset-usage` has no new form. No change of this area was tried with a real tenant.
+
+### Milestone G
+
+Both workflows are built. Only dry runs were tried with a real tenant. [gateway-usage-and-workspaces](areas/gateway-usage-and-workspaces.md) has the details.
+
+1. **#178: `workflows workspace-bootstrap`:** a workspace, its scope, the binding and the roles in one go. If it stops, it prints the commands that finish the rest.
+2. **#179: `workflows gateway-provider-onboard`:** the egress allowlist, an integration, its models and its workspaces in one go.
+
+### Milestone H
+
+1. **#184: check every old command.** Done. One test types each command of [old-commands.txt](old-commands.txt) and each flag of [old-flags.txt](old-flags.txt), under both names, and compares the errors with the migration page. Everything has a working new form or an error with the reason. `runtime dlp` and `workflows strata-deploy` name a form that is not available yet. DESIGN section 5 lists the few flags that mean something else now and cannot be an error.
+2. **Named scanners (D3):** left out for good.
+3. **Live checks (D5):** the first changes on a real tenant were made on 2026-12-23: integrations, configs, guardrails, API keys and topics. Most worked. **#187** has the faults. Scans, requests to models and AgentGuard are tried by the maintainer.
+4. **#188: the scanning of AI skills,** which prisma-airs-cli 9.9.0 has moved to `airs supplychain`.
 
 ## 9. Risks
 

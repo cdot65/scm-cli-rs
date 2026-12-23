@@ -1,0 +1,17 @@
+# Every workflow of prisma-airs-cli with its flags, without the word `workflows`. The form is that of gateway.txt.
+
+workspace-bootstrap --name bay --description Calm --scope-name harbour --existing-scope --assign mate@example.com:lookout --dry-run | workflows workspace-bootstrap --workspace-name` | scm workflows workspace-bootstrap --workspace-name bay --description Calm --scope-name harbour --existing-scope --assign mate@example.com:lookout --dry-run
+workspace-bootstrap --workspace-name bay --self-role lookout | workflows workspace-bootstrap --assign-self` | scm workflows workspace-bootstrap --workspace-name bay --assign-self lookout
+workspace-bootstrap --name bay --no-assign-self | only if you give it one ; workflows workspace-bootstrap --assign-self` | scm workflows workspace-bootstrap --workspace-name bay
+workspace-bootstrap --name bay --skip-bind | always bound to its scope ; iam scopes assign` | scm iam scopes assign harbour --principal mate@example.com --role lookout
+workspace-bootstrap --workspace bay | only sets up a new workspace ; iam scopes bind` ; iam scopes assign` | scm iam scopes bind harbour --workspace-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+scm airs workflow workspace-bootstrap --name bay --self-role lookout | workflows workspace-bootstrap --workspace-name` ; `--self-role` is now ; workflows workspace-bootstrap --assign-self`
+scm airs workflow strata-deploy | workflows deploy`, which is not available yet
+scm airs workflow workspace-bootstrap | workflows` | scm workflows workspace-bootstrap --workspace-name bay
+
+gateway-provider-onboard --name Buoy --slug buoy --description Lit --base-url https://lantern.example --key-file F --workspace bay --ai-provider lantern --model skiff --global-access true | workflows gateway-provider-onboard --integration-name` | scm workflows gateway-provider-onboard --integration-name Buoy --slug buoy --description Lit --base-url https://lantern.example --key-file - --bind-workspace bay --ai-provider lantern --model skiff --global-access true
+gateway-provider-onboard --existing-integration buoy --skip-egress-allowlist --workspace bay --model skiff --keep-catalog-models --force --dry-run | workflows gateway-provider-onboard --bind-workspace` | scm workflows gateway-provider-onboard --existing-integration buoy --bind-workspace bay --model skiff --keep-catalog-models --force --dry-run
+gateway-provider-onboard --ai-provider-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --key-stdin --bind-workspace bay | workflows gateway-provider-onboard --ai-provider` | scm workflows gateway-provider-onboard --integration-name Buoy --slug buoy --bind-workspace bay --ai-provider 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --key-stdin --model skiff
+gateway-model-onboard --name Buoy --workspace bay --ai-provider-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | workflows gateway-provider-onboard` ; `--name` is now `--integration-name` ; `--workspace` is now `--bind-workspace` ; `--ai-provider-id` is now `--ai-provider`
+
+strata-deploy --dir D --file a=F --folder North --snippet S --device D --position pre --on-conflict skip --commit --commit-folder North --description Long --admin mate@example.com --wait --timeout 5 --poll-interval 5 --dry-run | workflows deploy`, which is not available yet

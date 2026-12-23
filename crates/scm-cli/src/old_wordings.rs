@@ -1,10 +1,12 @@
 //! Old wordings stop with an error that names their new form, or says why there is none (DESIGN
-//! section 5). Nothing old keeps working silently.
+//! section 5). A flag that is still right but means something else now is no error: the section lists
+//! them.
 
 use std::ffi::OsString;
 
 use clap::Command;
 
+use crate::cli::is_available;
 use crate::error::Error;
 use crate::shortcut::Program;
 
@@ -20,14 +22,138 @@ struct Moved {
 }
 
 /// What a command in [`MOVED`] did besides, and no command does now.
-const ALSO_DROPPED: &[(&[&str], &str)] = &[(
-    &["redteam", "report"],
-    "the HTML report of the whole environment, which it made without a job, was dropped",
-)];
+const ALSO_DROPPED: &[(&[&str], &str)] = &[
+    (
+        &["redteam", "report"],
+        "the HTML report of the whole environment, which it made without a job, was dropped",
+    ),
+    (
+        RESUME,
+        "a batch that prisma-airs-cli started cannot go on in scm",
+    ),
+];
 
 /// What became of a flag of a command in [`MOVED`], if the new command does not have it like that. The error says
 /// it for each one that was typed, after the command as it is there.
 const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
+    (SCOPES, "--workspace", ONLY_UUID),
+    (GATEWAY_SCOPES, "--workspace", ONLY_UUID),
+    (POLICIES_LIST, "--scope", "is now `--search`"),
+    (
+        POLICIES_CREATE,
+        "--scope",
+        "is now `--resource prn:<TSG ID>::::<scope>`",
+    ),
+    (
+        POLICIES_CREATE,
+        "--tenant-root",
+        "is now `--resource prn:<TSG ID>::::`",
+    ),
+    (BULK_SCAN, "--output-file", TO_FILE),
+    (BULK_SCAN, "--scanner", ONE_SCANNER),
+    (BULK_SCAN, "--record-history", NO_HISTORY),
+    (RESUME, "--output-file", TO_FILE),
+    (RESUME, "--record-history", NO_HISTORY),
+    (PROFILES_BACKUP, "--output-file", TO_FILE),
+    (PROFILES_BACKUP, "--file-format", "is now `--output json`"),
+    (
+        PROFILES_BACKUP,
+        "--all",
+        "is gone, because `export` takes every profile unless you name one",
+    ),
+    (PROFILES_BACKUP, "--max-pages", NO_BOUND),
+    (
+        PROFILES_RESTORE,
+        "--on-conflict",
+        "is gone, because `import` always changes the profiles that are there",
+    ),
+    (
+        PROFILES_RESTORE,
+        "--force",
+        "is gone, because `import` does not ask",
+    ),
+    (
+        PROFILES_RESTORE,
+        "--expect-tsg",
+        "is gone, because `import` takes a file from any tenant",
+    ),
+    (
+        PROFILES_RESTORE,
+        "--allow-other-tenant",
+        "is gone, because `import` takes a file from any tenant",
+    ),
+    (
+        PROFILES_RESTORE,
+        "--name-prefix",
+        "is gone, because you change it in the file",
+    ),
+    (
+        PROFILES_RESTORE,
+        "--dlp-map",
+        "is gone, because you change it in the file",
+    ),
+    (
+        PROFILES_RESTORE,
+        "--on-missing-dlp",
+        "is gone, because you change it in the file",
+    ),
+    (PROFILES_RESTORE, "--max-pages", NO_BOUND),
+    (CLEANUP, "--updated-by", NOT_ASKED),
+    (DASHBOARD_APP, "--app-id", AN_ITEM),
+    (DASHBOARD_APP, "--app-name", LOOKED_UP),
+    (DASHBOARD_VIOLATIONS, "--app-id", AN_ITEM),
+    (DASHBOARD_VIOLATIONS, "--app-name", LOOKED_UP),
+    (
+        QUERY,
+        "--filter",
+        "is now `--action block` or `--action allow`",
+    ),
+    (QUERY, "--app-id", "is now `--app-name`"),
+    (QUERY, "--offset", "is gone, because `--limit` shows more"),
+    (
+        QUERY,
+        "--all",
+        "is gone, because a high `--limit` shows everything",
+    ),
+    (CONTENT, "--output-file", TO_FILE),
+    (LABELS_ADD, "--labels", ONE_LABEL),
+    (LABELS_SET, "--labels", ONE_LABEL),
+    (LABELS_DELETE, "--keys", ONE_KEY),
+    (LABELS_RM, "--keys", ONE_KEY),
+    (LABELS_KEYS, "--max", MOST),
+    (LABELS_VALUES, "--max", MOST),
+    (EVALUATIONS, "--max", MOST),
+    (VIOLATIONS, "--max", MOST),
+    (FILES, "--max", MOST),
+    (ARTIFACT_EVALUATIONS, "--max", MOST),
+    (ARTIFACT_VIOLATIONS, "--max", MOST),
+    (VERSIONS, "--max", MOST),
+    (VERSION_FILES, "--max", MOST),
+    (GROUP_RULES_LIST, "--max", MOST),
+    (
+        FILES,
+        "--result",
+        "is gone, because `--output json` has it for each file",
+    ),
+    (
+        ARTIFACT_EVALUATIONS,
+        "--rule-instance-uuid",
+        "is now `--rule-instance-id`",
+    ),
+    (ARTIFACT_EVALUATIONS, "--sort-field", NO_SORT),
+    (ARTIFACT_EVALUATIONS, "--sort-order", NO_SORT),
+    (VERSIONS, "--sort-order", NO_SORT),
+    (GROUP_RULES_LIST, "--is-custom", "is now `--custom`"),
+    (
+        GROUP_RULES_LIST,
+        "--security-rule-uuid",
+        "is now `--rule-id`",
+    ),
+    (
+        GROUP_RULES_UPDATE,
+        "--config",
+        "is now `--file`, for one rule instance at a time",
+    ),
     (ONBOARD_MODEL, "--name", "is now `--integration-name`"),
     (ONBOARD_MODEL, "--workspace", "is now `--bind-workspace`"),
     (ONBOARD_MODEL, "--ai-provider-id", "is now `--ai-provider`"),
@@ -178,6 +304,16 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
 
 /// The same for each command of an area.
 const FLAGS_OF_MOVED_EVERYWHERE: &[(&[&str], &str, &str)] = &[
+    (DASHBOARD, "--interval", DAYS),
+    (SCAN_LOGS, "--interval", DAYS),
+    (DASHBOARD, "--unit", WHOLE_DAYS),
+    (SCAN_LOGS, "--unit", WHOLE_DAYS),
+    (SCAN_LOGS, "--max-pages", NO_BOUND),
+    (SCAN_LOGS, "--max-events", NO_BOUND),
+    (SCAN_LOGS, "--max-requests", NO_BOUND),
+    (SCAN_LOGS, "--concurrency", NO_BOUND),
+    (SCAN_LOGS, "--timeout", NO_BOUND),
+    (SCAN_LOGS, "--scanner", ONE_SCANNER),
     (
         TELEMETRY,
         "--ai-org-models",
@@ -291,12 +427,12 @@ const MOVED: &[Moved] = &[
         new: &["dlp"],
     },
     Moved {
-        old: &["runtime", "profiles", "backup"],
+        old: PROFILES_BACKUP,
         new: &["airs runtime profiles export"],
     },
     Moved {
-        old: &["runtime", "profiles", "restore"],
-        new: &["airs runtime profiles import"],
+        old: PROFILES_RESTORE,
+        new: &["airs runtime profiles import --file"],
     },
     Moved {
         old: &["runtime", "dashboard"],
@@ -307,11 +443,11 @@ const MOVED: &[Moved] = &[
         new: &["airs runtime applications list"],
     },
     Moved {
-        old: &["runtime", "dashboard", "application"],
+        old: DASHBOARD_APP,
         new: &["airs runtime applications get"],
     },
     Moved {
-        old: &["runtime", "dashboard", "application-violations"],
+        old: DASHBOARD_VIOLATIONS,
         new: &["airs runtime applications violations"],
     },
     Moved {
@@ -327,23 +463,23 @@ const MOVED: &[Moved] = &[
         new: &["airs runtime applications list"],
     },
     Moved {
-        old: &["runtime", "profiles", "cleanup"],
+        old: CLEANUP,
         new: &["airs runtime profiles prune"],
     },
     Moved {
-        old: &["runtime", "sessions", "scan-content"],
+        old: CONTENT,
         new: &["airs runtime sessions content"],
     },
     Moved {
-        old: &["runtime", "scan-logs", "query"],
+        old: QUERY,
         new: &["airs runtime scan-results search"],
     },
     Moved {
-        old: &["runtime", "bulk-scan"],
+        old: BULK_SCAN,
         new: &["airs runtime scan-batches start"],
     },
     Moved {
-        old: &["runtime", "resume-poll"],
+        old: RESUME,
         new: &["airs runtime scan-batches resume"],
     },
     Moved {
@@ -420,38 +556,32 @@ const MOVED: &[Moved] = &[
         new: &["airs redteam eula get"],
     },
     Moved {
-        old: &["model-security", "scans", "evaluations"],
-        new: &["airs model-security scan-evaluations list"],
+        old: EVALUATIONS,
+        new: &["airs model-security scan-evaluations list --scan-id"],
     },
     Moved {
         old: &["model-security", "scans", "evaluation"],
         new: &["airs model-security scan-evaluations get"],
     },
     Moved {
-        old: &["model-security", "scans", "violations"],
-        new: &["airs model-security scan-violations list"],
+        old: VIOLATIONS,
+        new: &["airs model-security scan-violations list --scan-id"],
     },
     Moved {
         old: &["model-security", "scans", "violation"],
         new: &["airs model-security scan-violations get"],
     },
     Moved {
-        old: &["model-security", "scans", "files"],
-        new: &["airs model-security scan-files list"],
+        old: FILES,
+        new: &["airs model-security scan-files list --scan-id"],
     },
-    // The group, which was an argument, is now given with `--supply-chain-group`.
     Moved {
         old: &["model-security", "supply-chain-groups", "rule-instances"],
         new: &["airs model-security supply-chain-rule-instances"],
     },
     Moved {
-        old: &[
-            "model-security",
-            "supply-chain-groups",
-            "rule-instances",
-            "list",
-        ],
-        new: &["airs model-security supply-chain-rule-instances list"],
+        old: GROUP_RULES_LIST,
+        new: &["airs model-security supply-chain-rule-instances list --supply-chain-group"],
     },
     Moved {
         old: &[
@@ -460,68 +590,88 @@ const MOVED: &[Moved] = &[
             "rule-instances",
             "get",
         ],
-        new: &["airs model-security supply-chain-rule-instances get"],
+        new: &["airs model-security supply-chain-rule-instances get --supply-chain-group"],
     },
     Moved {
-        old: &[
-            "model-security",
-            "supply-chain-groups",
-            "rule-instances",
-            "update",
-        ],
-        new: &["airs model-security supply-chain-rule-instances update"],
+        old: GROUP_RULES_UPDATE,
+        new: &["airs model-security supply-chain-rule-instances update --supply-chain-group"],
     },
     Moved {
-        old: &["model-security", "labels", "add"],
+        old: LABELS_ADD,
         new: &["airs model-security scans label"],
     },
     Moved {
-        old: &["model-security", "labels", "set"],
+        old: LABELS_SET,
         new: &["airs model-security scans replace-labels"],
     },
     Moved {
-        old: &["model-security", "labels", "delete"],
+        old: LABELS_DELETE,
         new: &["airs model-security scans unlabel"],
     },
     Moved {
-        old: &["model-security", "labels", "rm"],
+        old: LABELS_RM,
         new: &["airs model-security scans unlabel"],
     },
     Moved {
-        old: &["model-security", "labels", "keys"],
+        old: LABELS_KEYS,
         new: &["airs model-security scan-label-keys list"],
     },
     Moved {
-        old: &["model-security", "labels", "values"],
+        old: LABELS_VALUES,
         new: &["airs model-security scan-label-values list --label-key"],
     },
     Moved {
-        old: &["model-security", "artifact-scans", "evaluations"],
-        new: &["airs model-security artifact-scan-evaluations list"],
+        old: ARTIFACT_EVALUATIONS,
+        new: &["airs model-security artifact-scan-evaluations list --artifact-scan-id"],
     },
     Moved {
-        old: &["model-security", "artifact-scans", "violations"],
-        new: &["airs model-security artifact-scan-violations list"],
+        old: ARTIFACT_VIOLATIONS,
+        new: &["airs model-security artifact-scan-violations list --artifact-scan-id"],
     },
     Moved {
-        old: &["model-security", "models", "versions"],
-        new: &["airs model-security model-versions list"],
+        old: VERSIONS,
+        new: &["airs model-security model-versions list --model"],
     },
     Moved {
         old: &["model-security", "models", "version"],
         new: &["airs model-security model-versions get"],
     },
     Moved {
-        old: &["model-security", "models", "files"],
-        new: &["airs model-security model-version-files list"],
+        old: VERSION_FILES,
+        new: &["airs model-security model-version-files list --model-version-id"],
     },
     Moved {
-        old: &["scopes"],
+        old: SCOPES,
         new: &["iam scopes"],
     },
     Moved {
-        old: &["scopes", "access-policies"],
+        old: POLICIES,
         new: &["iam access-policies"],
+    },
+    Moved {
+        old: POLICIES_LIST,
+        new: &["iam access-policies list"],
+    },
+    Moved {
+        old: POLICIES_CREATE,
+        new: &["iam access-policies create"],
+    },
+    // Short names of groups, for a command that is otherwise right.
+    Moved {
+        old: &["workspace"],
+        new: &["airs workspaces"],
+    },
+    Moved {
+        old: &["workflow"],
+        new: &["workflows"],
+    },
+    Moved {
+        old: &["model-security", "scsg"],
+        new: &["airs model-security supply-chain-groups"],
+    },
+    Moved {
+        old: &["gateway", "workspace"],
+        new: &["airs gateway workspaces"],
     },
     Moved {
         old: &["gateway", "integrations", "providers"],
@@ -764,7 +914,7 @@ const MOVED: &[Moved] = &[
         new: &["airs gateway telemetry groups list --by user"],
     },
     Moved {
-        old: &["gateway", "scopes"],
+        old: GATEWAY_SCOPES,
         new: &["iam scopes"],
     },
     // These three are still right without `airs`.
@@ -816,6 +966,20 @@ const MOVED: &[Moved] = &[
         old: ONBOARD_MODEL,
         new: &["workflows gateway-provider-onboard"],
     },
+];
+
+/// The short names of groups, and their whole ones, by which the other tables have them. The first match wins.
+const SHORT_GROUPS: &[(&[&str], &[&str])] = &[
+    (&["scope", "policies"], POLICIES),
+    (&["scope"], SCOPES),
+    (&["scopes", "policies"], POLICIES),
+    (&["workspace"], &["workspaces"]),
+    (&["workflow"], &["workflows"]),
+    (
+        &["model-security", "scsg"],
+        &["model-security", "supply-chain-groups"],
+    ),
+    (&["gateway", "workspace"], &["gateway", "workspaces"]),
 ];
 
 /// Old commands whose words are now the name of a resource, so they are old only without a verb.
@@ -901,6 +1065,21 @@ const ONBOARD: &[&str] = &["workflows", "gateway-provider-onboard"];
 const ONBOARD_MODEL: &[&str] = &["workflows", "gateway-model-onboard"];
 
 const MOVED_FLAGS: &[MovedFlag] = &[
+    MovedFlag {
+        old: &["workspaces", "list"],
+        flag: "--exact-name",
+        new: "airs workspaces list --name",
+    },
+    MovedFlag {
+        old: &["workspaces", "list"],
+        flag: "--status",
+        new: "airs gateway workspaces list --status",
+    },
+    MovedFlag {
+        old: &["workspaces", "update"],
+        flag: "--clear-description",
+        new: "airs workspaces replace --file",
+    },
     MovedFlag {
         old: ONBOARD,
         flag: "--name",
@@ -1613,6 +1792,365 @@ const MOVED_FLAGS: &[MovedFlag] = &[
     },
 ];
 
+/// What became of the flags of commands that are still there, for commands of which a user typed many flags that
+/// have changed.
+struct ChangedFlags {
+    commands: &'static [&'static str],
+    flags: &'static [&'static str],
+    /// Goes on after the name of the flag.
+    now: &'static str,
+}
+
+const fn changed(
+    commands: &'static [&'static str],
+    flags: &'static [&'static str],
+    now: &'static str,
+) -> ChangedFlags {
+    ChangedFlags {
+        commands,
+        flags,
+        now,
+    }
+}
+
+const CHANGED_FLAGS: &[ChangedFlags] = &[
+    changed(
+        &[
+            "runtime api-keys list",
+            "runtime customer-apps list",
+            "runtime profiles list",
+            "runtime sessions list",
+            "runtime topics list",
+            "model-security artifact-overrides list",
+            "model-security artifact-scans list",
+            "model-security artifacts list",
+            "model-security groups list",
+            "model-security models list",
+            "model-security rule-instances list",
+            "model-security rules list",
+            "model-security scans list",
+            "model-security supply-chain-groups list",
+        ],
+        &["--max"],
+        MOST,
+    ),
+    changed(
+        &[
+            "model-security artifact-overrides list",
+            "model-security artifact-scans list",
+            "model-security artifacts list",
+            "model-security groups list",
+            "model-security models list",
+            "model-security supply-chain-groups list",
+        ],
+        &["--sort-field", "--sort-order", "--sort-dir"],
+        NO_SORT,
+    ),
+    changed(
+        &["model-security rules list", "runtime topics list"],
+        &["--offset"],
+        "is gone, because `--limit` and `--all` show the rest",
+    ),
+    changed(&["runtime api-keys create"], &["--config"], IN_FILE),
+    changed(
+        &["runtime api-keys create", "runtime api-keys regenerate"],
+        &["--key-file"],
+        "is now `--secret-output`",
+    ),
+    changed(
+        &["runtime api-keys regenerate"],
+        &["--interval"],
+        "is now `--rotation-interval`",
+    ),
+    changed(
+        &["runtime api-keys regenerate"],
+        &["--unit"],
+        "is now `--rotation-unit`",
+    ),
+    changed(
+        &["runtime customer-apps update"],
+        &["--config"],
+        "is now a flag for each field",
+    ),
+    changed(
+        &["runtime customer-apps update", "workspaces update"],
+        &["--force"],
+        NO_QUESTION,
+    ),
+    changed(
+        &["runtime customer-apps consumption"],
+        &["--time-interval"],
+        "is now `--days`",
+    ),
+    changed(
+        &[
+            "runtime exception-patterns create",
+            "runtime profiles create",
+            "model-security groups create",
+            "model-security scans create",
+        ],
+        &["--config"],
+        IN_FILE,
+    ),
+    changed(
+        &["runtime profiles create"],
+        &["--name", "--no-active", "--direction"],
+        IN_FILE,
+    ),
+    changed(&["runtime profiles create"], POLICY, IN_FILE),
+    changed(
+        &["runtime profiles update"],
+        &["--no-active"],
+        "is now `--active false`",
+    ),
+    changed(
+        &["runtime profiles update"],
+        &["--config", "--ai-profile-index", "--direction"],
+        IMPORTED,
+    ),
+    changed(&["runtime profiles update"], POLICY, IMPORTED),
+    changed(
+        &["runtime profiles delete", "runtime topics delete"],
+        &["--updated-by"],
+        NOT_ASKED,
+    ),
+    changed(
+        &[
+            "runtime sessions list",
+            "runtime sessions get",
+            "runtime sessions transaction",
+            "runtime sessions chart",
+        ],
+        &["--interval"],
+        DAYS,
+    ),
+    changed(
+        &[
+            "runtime sessions list",
+            "runtime sessions get",
+            "runtime sessions transaction",
+            "runtime sessions chart",
+        ],
+        &["--unit"],
+        WHOLE_DAYS,
+    ),
+    changed(
+        &["runtime sessions get", "runtime sessions transaction"],
+        &["--session-id"],
+        AN_ITEM,
+    ),
+    changed(
+        &["runtime sessions get", "runtime sessions transaction"],
+        &["--app-name"],
+        LOOKED_UP,
+    ),
+    changed(
+        &["runtime sessions get"],
+        &["--limit", "--offset"],
+        "is gone, because `get` shows every scan of the session",
+    ),
+    changed(
+        &["runtime topics create"],
+        &["--examples"],
+        "is now `--example`, once for each",
+    ),
+    changed(&["runtime topics update"], &["--config"], IMPORTED),
+    changed(
+        &["runtime topics get", "runtime topics list"],
+        &["--all-versions", "--revision"],
+        "is gone, because scm shows only the latest revision of a topic",
+    ),
+    changed(
+        &["model-security groups list"],
+        &["--source-types"],
+        "is now `--source-type`, once for each",
+    ),
+    changed(
+        &["model-security groups list"],
+        &["--enabled-rules"],
+        "is now `--enabled-rule`, once for each",
+    ),
+    changed(
+        &["model-security models list"],
+        &["--search-query"],
+        "is now `--search`",
+    ),
+    changed(
+        &["model-security scans list"],
+        &["--eval-outcome"],
+        "is now `--outcome`",
+    ),
+    changed(
+        &["model-security scans list"],
+        &["--model-uuid"],
+        "is now `--model-id`",
+    ),
+    changed(
+        &["model-security scans list"],
+        &["--model-version"],
+        "is now `--model-version-id`",
+    ),
+    changed(
+        &["model-security scans list"],
+        &["--supply-chain-group"],
+        "is now `--supply-chain-group-id`",
+    ),
+    changed(
+        &["model-security scans list"],
+        &["--scan-origin"],
+        "is gone, because `--output json` has it for each scan",
+    ),
+    changed(
+        &["model-security supply-chain-groups create"],
+        &["--name", "--description"],
+        IN_FILE,
+    ),
+    changed(
+        &["workspaces create", "workspaces update"],
+        &[
+            "--icon",
+            "--users",
+            "--defaults",
+            "--metadata",
+            "--usage-limits",
+            "--rate-limits",
+        ],
+        "is gone, because the gateway refuses it",
+    ),
+    changed(
+        &["workspaces create", "workspaces update"],
+        &["--plane"],
+        "is gone, because this command asks only the Workspace Service",
+    ),
+];
+
+/// The parts of the policy of a profile.
+const POLICY: &[&str] = &[
+    "--prompt-injection",
+    "--toxic-content",
+    "--contextual-grounding",
+    "--malicious-code",
+    "--url-action",
+    "--allow-url-categories",
+    "--block-url-categories",
+    "--alert-url-categories",
+    "--agent-security",
+    "--dlp-action",
+    "--dlp-profiles",
+    "--db-security-create",
+    "--db-security-read",
+    "--db-security-update",
+    "--db-security-delete",
+    "--inline-timeout-action",
+    "--max-inline-latency",
+    "--mask-data-inline",
+    "--no-mask-data-inline",
+    "--mask-data-in-storage",
+    "--no-mask-data-in-storage",
+    "--enable-full-conversation-inspection",
+    "--no-enable-full-conversation-inspection",
+];
+
+/// Flags that are still right, but do something else now. An error about another flag of the command says it too,
+/// because nothing else can: alone they are no error (DESIGN section 5).
+const OTHER_MEANING: &[(&str, &str, &str)] = &[
+    (
+        "gateway workspaces list",
+        "--all",
+        "no longer adds archived workspaces or those that the service account may not use",
+    ),
+    (
+        "redteam scan",
+        "--wait-timeout",
+        "now has seconds, not minutes",
+    ),
+    (
+        "gateway inference",
+        "--timeout",
+        "now has seconds, not milliseconds",
+    ),
+    (
+        "runtime topics create",
+        "--name",
+        "no longer changes a topic that is there, but `import --file` does",
+    ),
+    (
+        "runtime topics delete",
+        "--force",
+        "now only leaves out the question",
+    ),
+    (
+        "runtime profiles delete",
+        "--force",
+        "now only leaves out the question",
+    ),
+];
+
+/// The groups that took `--workspace` before the command.
+const WORKSPACE_FIRST: &[&str] = &[
+    "runtime",
+    "runtime api-keys",
+    "runtime customer-apps",
+    "runtime exception-patterns",
+    "runtime profiles",
+    "runtime topics",
+];
+
+const TO_FILE: &str = "is now `--to-file`";
+const ONE_SCANNER: &str = "is gone, because a registered tenant has one scanner";
+const NO_HISTORY: &str = "is gone, because scm does not include the MCP service";
+const NO_BOUND: &str = "is gone, because scm chooses it";
+const NOT_ASKED: &str = "is gone, because scm does not ask for it";
+const LOOKED_UP: &str = "is gone, because scm looks it up";
+const NO_SORT: &str = "is gone, because scm does not sort";
+const DAYS: &str = "is now `--days`, which counts whole days";
+const WHOLE_DAYS: &str = "is gone, and so are windows in hours";
+const ONE_LABEL: &str = "is now `--label <key>=<value>`, once for each";
+const ONE_KEY: &str = "is now `--key`, once for each";
+const ONLY_UUID: &str = "is now `--workspace-id`, which takes only the UUID";
+
+const BULK_SCAN: &[&str] = &["runtime", "bulk-scan"];
+const RESUME: &[&str] = &["runtime", "resume-poll"];
+const PROFILES_BACKUP: &[&str] = &["runtime", "profiles", "backup"];
+const PROFILES_RESTORE: &[&str] = &["runtime", "profiles", "restore"];
+const CLEANUP: &[&str] = &["runtime", "profiles", "cleanup"];
+const DASHBOARD_APP: &[&str] = &["runtime", "dashboard", "application"];
+const DASHBOARD_VIOLATIONS: &[&str] = &["runtime", "dashboard", "application-violations"];
+const QUERY: &[&str] = &["runtime", "scan-logs", "query"];
+const CONTENT: &[&str] = &["runtime", "sessions", "scan-content"];
+const LABELS_ADD: &[&str] = &["model-security", "labels", "add"];
+const LABELS_SET: &[&str] = &["model-security", "labels", "set"];
+const LABELS_DELETE: &[&str] = &["model-security", "labels", "delete"];
+const LABELS_RM: &[&str] = &["model-security", "labels", "rm"];
+const LABELS_KEYS: &[&str] = &["model-security", "labels", "keys"];
+const LABELS_VALUES: &[&str] = &["model-security", "labels", "values"];
+const EVALUATIONS: &[&str] = &["model-security", "scans", "evaluations"];
+const VIOLATIONS: &[&str] = &["model-security", "scans", "violations"];
+const FILES: &[&str] = &["model-security", "scans", "files"];
+const ARTIFACT_EVALUATIONS: &[&str] = &["model-security", "artifact-scans", "evaluations"];
+const ARTIFACT_VIOLATIONS: &[&str] = &["model-security", "artifact-scans", "violations"];
+const VERSIONS: &[&str] = &["model-security", "models", "versions"];
+const VERSION_FILES: &[&str] = &["model-security", "models", "files"];
+const GROUP_RULES_LIST: &[&str] = &[
+    "model-security",
+    "supply-chain-groups",
+    "rule-instances",
+    "list",
+];
+const GROUP_RULES_UPDATE: &[&str] = &[
+    "model-security",
+    "supply-chain-groups",
+    "rule-instances",
+    "update",
+];
+const SCOPES: &[&str] = &["scopes"];
+const GATEWAY_SCOPES: &[&str] = &["gateway", "scopes"];
+const POLICIES: &[&str] = &["scopes", "access-policies"];
+const POLICIES_LIST: &[&str] = &["scopes", "access-policies", "list"];
+const POLICIES_CREATE: &[&str] = &["scopes", "access-policies", "create"];
+const SCAN_LOGS: &[&str] = &["runtime", "scan-logs"];
+const DASHBOARD: &[&str] = &["runtime", "dashboard"];
+
 const INFERENCE: &[&str] = &["gateway", "inference"];
 const DECISIONS: &[&str] = &["gateway", "inference", "decisions"];
 const WHOLE_REQUEST: &str = "the file of `--file` has the whole request";
@@ -1668,6 +2206,24 @@ struct DroppedFlag {
 }
 
 const DROPPED_FLAGS: &[DroppedFlag] = &[
+    DroppedFlag {
+        old: &["workspaces", "create"],
+        flag: "--existing-scope",
+        reason: "the scope always has to exist, and a command of its own binds it",
+        instead: &["iam scopes bind", "workflows workspace-bootstrap"],
+    },
+    DroppedFlag {
+        old: &["workspaces", "list"],
+        flag: "--plane",
+        reason: ONE_SERVICE,
+        instead: &["airs gateway workspaces list"],
+    },
+    DroppedFlag {
+        old: &["workspaces", "get"],
+        flag: "--plane",
+        reason: ONE_SERVICE,
+        instead: &["airs gateway workspaces get"],
+    },
     DroppedFlag {
         old: BOOTSTRAP,
         flag: "--workspace",
@@ -1912,6 +2468,7 @@ const DROPPED_EVERYWHERE: &[DroppedFlag] = &[
     },
 ];
 
+const ONE_SERVICE: &str = "this command asks only the Workspace Service";
 const TENANT_OF_LOGIN: &str = "it is the tenant of the login";
 const UPDATE_DOES_NOT_ASK: &str = "`update` does not ask";
 const PLANES: &str =
@@ -2073,22 +2630,23 @@ const PYTHON_VERBS: &[&str] = &["show", "set", "delete", "load", "backup"];
 /// The error for `args` if they are an old wording. It repeats only words from the tables above, and
 /// names each new form as `program` reaches it. `root` is always the `scm` tree.
 pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Option<Error> {
-    let words = command_words(root, args);
+    let typed = command_words(root, args);
+    let words = with_whole_groups(&typed);
     let spell = |commands: &[&str]| {
         let spelled: Vec<String> = commands.iter().map(|new| program.spell(new)).collect();
         format!("`{}`", spelled.join("` or `"))
     };
-    let dropped = |old: &str, reason: &str, instead: &[&str]| {
-        let see = match instead {
-            [] => String::new(),
-            instead => format!("; see {}", spell(instead)),
-        };
-        Error::Usage(format!(
-            "`{old}` was dropped, because {reason}{see}\nMigration guide: {MIGRATION_GUIDE}"
-        ))
+    let see = |instead: &[&str]| match instead {
+        [] => String::new(),
+        instead => format!("; see {}", spell(instead)),
     };
     if let Some(old) = DROPPED.iter().find(|dropped| is_typed(dropped.old, &words)) {
-        return Some(dropped(&old.old.join(" "), old.reason, old.instead));
+        return Some(Error::Usage(format!(
+            "`{}` was dropped, because {}{}\nMigration guide: {MIGRATION_GUIDE}",
+            old.old.join(" "),
+            old.reason,
+            see(old.instead),
+        )));
     }
     let has = |flag: &str| {
         // What comes after `--` is no flag. It may be a prompt that looks like one.
@@ -2099,7 +2657,7 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         })
     };
     let now = |moved: &Moved| {
-        let is_there = moved.new.iter().all(|new| is_there(root, new));
+        let is_there = moved.new.iter().all(|new| command_of(root, new).is_some());
         let mut others = ALSO_DROPPED.iter();
         let also = others.find(|(old, _)| *old == moved.old);
         let also = also.map_or(String::new(), |(_, dropped)| format!("; {dropped}"));
@@ -2117,10 +2675,13 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         let gone: String = gone
             .map(|gone| format!("; `{}` was dropped, because {}", gone.flag, gone.reason))
             .collect();
-        let later = if is_there {
-            ""
-        } else {
+        let mut new = moved.new.iter().filter_map(|new| command_of(root, new));
+        let later = if !is_there {
             ", which is still to come"
+        } else if !new.any(is_available) {
+            ", which is not available yet"
+        } else {
+            ""
         };
         Error::Usage(format!(
             "`{}` from prisma-airs-cli is now {}{later}{also}{flags}{gone}\nMigration guide: {MIGRATION_GUIDE}",
@@ -2141,22 +2702,68 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         let whole = longest_match(&verbs).filter(|whole| whole.old.len() > typed.old.len());
         return Some(now(whole.unwrap_or(typed)));
     }
-    let dropped_flag = |flags: &[DroppedFlag]| {
-        let mut flags = flags.iter();
-        let old = flags.find(|old| is_typed(old.old, &verbs) && has(old.flag))?;
-        let typed = format!("{} {}", old.old.join(" "), old.flag);
-        Some(dropped(&typed, old.reason, old.instead))
+    // The flags of a command that is still there: each with the start of an error about it, and what became of it.
+    let is_old = |old: &[&str], flag: &str| is_typed(old, &verbs) && has(flag);
+    let gone = |flags: &'static [DroppedFlag]| {
+        let flags = flags.iter().filter(|gone| is_old(gone.old, gone.flag));
+        flags.map(|gone| {
+            let now = format!("was dropped, because {}{}", gone.reason, see(gone.instead));
+            let start = format!("`{} {}` {now}", gone.old.join(" "), gone.flag);
+            (gone.flag, start, now)
+        })
     };
-    if let Some(error) = dropped_flag(DROPPED_FLAGS) {
-        return Some(error);
+    let moved = MOVED_FLAGS
+        .iter()
+        .filter(|moved| is_old(moved.old, moved.flag));
+    let moved = moved.map(|moved| {
+        let (old, flag, new) = (moved.old.join(" "), moved.flag, spell(&[moved.new]));
+        let start = format!("`{old} {flag}` from prisma-airs-cli is now {new}");
+        (flag, start, format!("is now {new}"))
+    });
+    let changed = CHANGED_FLAGS.iter().flat_map(|changed| {
+        let commands = changed.commands.iter();
+        let command = commands.copied().find(|old| is_typed_as(old, &verbs));
+        let flags = changed.flags.iter().filter(|flag| has(flag));
+        flags.filter_map(move |flag| Some((command?, *flag, changed.now)))
+    });
+    let changed = changed.map(|(command, flag, now)| {
+        let command = spell(&[&format!("airs {command}")]);
+        let start = format!("{command} has other flags than in prisma-airs-cli; `{flag}` {now}");
+        (flag, start, now.to_owned())
+    });
+    // The first says which command it is about. If two tables have a flag, the first one counts.
+    let about_flags = |flags: Vec<(&str, String, String)>| {
+        let (first, mut error, _) = flags.first()?.clone();
+        let mut named = vec![first];
+        for (flag, _, now) in &flags {
+            if !named.contains(flag) {
+                named.push(flag);
+                error.push_str(&format!("; `{flag}` {now}"));
+            }
+        }
+        for (old, flag, now) in OTHER_MEANING {
+            if is_typed_as(old, &verbs) && has(flag) {
+                error.push_str(&format!("; `{flag}` {now}"));
+            }
+        }
+        Some(Error::Usage(format!(
+            "{error}\nMigration guide: {MIGRATION_GUIDE}"
+        )))
+    };
+    let mut flags: Vec<_> = gone(DROPPED_FLAGS).chain(moved).chain(changed).collect();
+    if !flags.is_empty() {
+        flags.extend(gone(DROPPED_EVERYWHERE));
+        return about_flags(flags);
     }
-    let mut flags = MOVED_FLAGS.iter();
-    if let Some(moved) = flags.find(|moved| is_typed(moved.old, &verbs) && has(moved.flag)) {
+    let mut groups = WORKSPACE_FIRST.iter();
+    if let Some(group) = groups.find(|group| inside_airs(&words).join(" ") == **group)
+        && has("--workspace")
+    {
         return Some(Error::Usage(format!(
-            "`{} {}` from prisma-airs-cli is now {}\nMigration guide: {MIGRATION_GUIDE}",
-            moved.old.join(" "),
-            moved.flag,
-            spell(&[moved.new]),
+            "`{group} --workspace` from prisma-airs-cli now goes after the whole command. Only commands of \
+             `api-keys`, `customer-apps` (without `consumption`), `exception-patterns`, `profiles` and `topics` \
+             have it\n\
+             Migration guide: {MIGRATION_GUIDE}"
         )));
     }
     // The resource has a help of its own.
@@ -2166,8 +2773,21 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
             return Some(now(moved));
         }
     }
-    if let Some(error) = dropped_flag(DROPPED_EVERYWHERE) {
+    if let Some(error) = about_flags(gone(DROPPED_EVERYWHERE).collect()) {
         return Some(error);
+    }
+    // Only the short name of its group is old.
+    if let Some(short) = longest_match(&typed) {
+        return Some(now(short));
+    }
+    // They were part of `airs`, and still are under that name.
+    if program == Program::Scm
+        && let ["airs", domain @ ("workflows" | "tenant"), ..] = words[..]
+    {
+        return Some(Error::Usage(format!(
+            "`airs {domain}` from prisma-airs-cli is now {}\nMigration guide: {MIGRATION_GUIDE}",
+            spell(&[domain]),
+        )));
     }
     // The Python CLI was never called `airs`.
     if program == Program::Scm
@@ -2183,19 +2803,27 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
     None
 }
 
-/// Whether `new` is a command, or in a part of `scm` that says itself that it is not available yet.
-fn is_there(root: &Command, new: &str) -> bool {
+/// `words` with the whole name of a group in the place of its short one.
+fn with_whole_groups<'a>(words: &[&'a str]) -> Vec<&'a str> {
+    let inside = inside_airs(words);
+    let (airs, _) = words.split_at(words.len() - inside.len());
+    let mut groups = SHORT_GROUPS.iter();
+    match groups.find(|(short, _)| inside.starts_with(short)) {
+        Some((short, whole)) => [airs, whole, &inside[short.len()..]].concat(),
+        None => words.to_vec(),
+    }
+}
+
+/// The command that `new` names, or the part of `scm` with it that says itself that it is not available yet.
+fn command_of<'a>(root: &'a Command, new: &str) -> Option<&'a Command> {
     let mut command = root;
     for word in new.split(' ').take_while(|word| !word.starts_with('-')) {
         if !command.has_subcommands() {
             break;
         }
-        match command.find_subcommand(word) {
-            Some(inner) => command = inner,
-            None => return false,
-        }
+        command = command.find_subcommand(word)?;
     }
-    true
+    Some(command)
 }
 
 fn longest_match(words: &[&str]) -> Option<&'static Moved> {
@@ -2208,6 +2836,12 @@ fn longest_match(words: &[&str]) -> Option<&'static Moved> {
 /// `airs X` was also typed as `scm X`, so an old wording may follow a leading `airs`.
 fn is_typed(old: &[&str], words: &[&str]) -> bool {
     words.starts_with(old) || inside_airs(words).starts_with(old)
+}
+
+/// The same for an old wording in one text.
+fn is_typed_as(old: &str, words: &[&str]) -> bool {
+    let old: Vec<&str> = old.split(' ').collect();
+    is_typed(&old, words)
 }
 
 fn inside_airs<'a, 'b>(words: &'a [&'b str]) -> &'a [&'b str] {
@@ -2325,6 +2959,75 @@ mod tests {
                 });
                 assert!(is_there, "{} {old_flag} {text}", old.join(" "));
             }
+        }
+    }
+
+    /// The command of `scm` that has a flag of the same command of prisma-airs-cli in one of these tables.
+    fn command_there<'a>(root: &'a Command, command: &str) -> &'a Command {
+        let found = command_of(root, &format!("airs {command}"));
+        found.unwrap_or_else(|| panic!("no `{command}`"))
+    }
+
+    #[test]
+    fn a_changed_flag_is_not_there_and_its_new_form_is() {
+        let root = crate::command();
+        for changed in CHANGED_FLAGS {
+            for old in changed.commands {
+                let command = command_there(&root, old);
+                for flag in changed.flags {
+                    let flag = flag.trim_start_matches("--");
+                    assert!(!has_flag(command, flag), "{old} --{flag}");
+                }
+                for new in changed.now.split('`').skip(1).step_by(2) {
+                    let Some((verb, flag)) = new.split_once("--") else {
+                        continue;
+                    };
+                    let verb = verb.trim();
+                    let command = if verb.is_empty() {
+                        command
+                    } else {
+                        let (resource, _) = old.rsplit_once(' ').unwrap();
+                        command_there(&root, &format!("{resource} {verb}"))
+                    };
+                    let is_there = has_flag(command, flag) || has_flag(&root, flag);
+                    assert!(is_there, "{old}: {new}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_flag_with_another_meaning_is_still_there() {
+        let root = crate::command();
+        for (old, flag, _) in OTHER_MEANING {
+            let command = command_there(&root, old);
+            let flag = flag.trim_start_matches("--");
+            let is_there = |command: &Command| has_flag(command, flag);
+            let mut verbs = command.get_subcommands();
+            assert!(is_there(command) || verbs.any(is_there), "{old} --{flag}");
+        }
+    }
+
+    #[test]
+    fn a_group_that_took_a_workspace_is_there() {
+        let root = crate::command();
+        for group in WORKSPACE_FIRST {
+            let whole = format!("airs {group}");
+            let command = command_of(&root, &whole);
+            assert!(command.is_some_and(Command::has_subcommands), "{group}");
+        }
+    }
+
+    #[test]
+    fn a_short_group_hides_no_entry_of_a_table() {
+        let old = MOVED_FLAGS.iter().map(|moved| moved.old);
+        let old = old.chain(DROPPED.iter().map(|dropped| dropped.old));
+        let old = old.chain(DROPPED_FLAGS.iter().map(|dropped| dropped.old));
+        for old in old.chain(FLAGS_OF_MOVED.iter().map(|(old, _, _)| *old)) {
+            assert_eq!(with_whole_groups(old), old);
+        }
+        for (_, whole) in SHORT_GROUPS {
+            assert_eq!(&with_whole_groups(whole), whole);
         }
     }
 

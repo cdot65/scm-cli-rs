@@ -1,0 +1,27 @@
+# Every workspace command of prisma-airs-cli with its flags, without the word `workspaces`. The form is that of
+# gateway.txt.
+
+list --limit 5 --offset 5
+list --name bay
+list --all
+ls
+list --exact-name bay | airs workspaces list --name` | list --name bay
+list --plane data | this command asks only the Workspace Service ; airs gateway workspaces list` | scm airs gateway workspaces list
+list --status active | airs gateway workspaces list --status` | scm airs gateway workspaces list --status active
+scm airs workspace list | `workspace` from prisma-airs-cli is now ; airs workspaces` | list
+scm airs workspace archive bay | `workspaces archive` was dropped, because the service cannot delete a workspace
+scm airs workspace create --name bay --icon tug | `--icon` is gone, because the gateway refuses it
+update bay --clear-description --icon tug --plane service | airs workspaces replace --file` ; `--icon` is gone, because the gateway refuses it ; `--plane` is gone, because this command asks only the Workspace Service
+get bay
+get bay --plane admin | this command asks only the Workspace Service ; airs gateway workspaces get` | scm airs gateway workspaces get bay --all-in-tenant
+create --name bay --scope-name harbour --description Calm
+create --name bay | `--scope-name <TEXT>` is required | create --name bay --scope-name harbour
+create --name bay --scope-name harbour --existing-scope | the scope always has to exist ; iam scopes bind` ; workflows workspace-bootstrap` | create --name bay --scope-name harbour
+create --name bay --icon tug --users mate --defaults {} --metadata {} --usage-limits [] --rate-limits [] | airs workspaces create` has other flags than in prisma-airs-cli ; `--icon` is gone, because the gateway refuses it ; `--users` is gone, because the gateway refuses it ; `--defaults` is gone, because the gateway refuses it ; `--metadata` is gone, because the gateway refuses it ; `--usage-limits` is gone, because the gateway refuses it ; `--rate-limits` is gone, because the gateway refuses it
+create --name bay --plane admin | airs workspaces create` has other flags than in prisma-airs-cli ; `--plane` is gone, because this command asks only the Workspace Service
+update bay --name cove --description Calm
+update bay --clear-description | airs workspaces replace --file` | replace bay --file -
+update bay --force | airs workspaces update` has other flags than in prisma-airs-cli ; `--force` is gone, because `update` does not ask | update bay --name cove
+update bay --icon tug --defaults {} --metadata {} --usage-limits [] --rate-limits [] --plane admin | airs workspaces update` has other flags than in prisma-airs-cli ; `--icon` is gone, because the gateway refuses it ; `--defaults` is gone, because the gateway refuses it ; `--metadata` is gone, because the gateway refuses it ; `--usage-limits` is gone, because the gateway refuses it ; `--rate-limits` is gone, because the gateway refuses it ; `--plane` is gone, because this command asks only the Workspace Service
+archive bay --force | the service cannot delete a workspace
+delete bay --force | the service cannot delete a workspace

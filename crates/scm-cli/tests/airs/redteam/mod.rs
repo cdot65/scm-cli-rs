@@ -7,7 +7,6 @@ mod devices;
 mod eula;
 mod instances;
 mod languages;
-mod old_commands;
 mod prompt_sets;
 mod prompts;
 mod properties;

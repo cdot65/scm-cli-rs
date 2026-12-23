@@ -1,0 +1,10 @@
+# Every command of the client of the MCP service in prisma-airs-cli, without the word `mcp`. The form is that of
+# gateway.txt. All have one answer, whatever their flags are, so those are left out.
+
+connections list | the commands of the MCP service
+connections set | the commands of the MCP service
+connections remove | the commands of the MCP service
+login | the commands of the MCP service
+logout | the commands of the MCP service
+status | the commands of the MCP service
+confirm | the commands of the MCP service

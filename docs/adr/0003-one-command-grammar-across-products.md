@@ -4,5 +4,6 @@ prisma-airs-cli grew one product at a time, so the same idea was spelled differe
 
 ## Consequences
 
-- An old wording stops with an error that names its new form; nothing old keeps working silently.
+- An old wording that is gone stops with an error that names its new form.
+- `scm` is not kept compatible with prisma-airs-cli. Some old flags are valid here and mean something else, such as `--limit`. They get no error and no warning, because the grammar comes first. The migration page lists them.
 - prisma-airs-cli stays maintained for a couple of major releases so people can move at their own pace.

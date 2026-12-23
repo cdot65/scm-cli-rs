@@ -194,7 +194,25 @@ Started as `airs`, the program is already inside the airs domain ([ADR 0001](adr
 
 ## 5. Moving from prisma-airs-cli
 
-Nothing old keeps working silently. An old wording stops with exit 2 and an error that names its new form, or says why there is none. The Python CLI's verb-first wording (`scm show …`, `scm set …`) gets one message that links to the migration guide. The error names the new form even before its domain is available. If the domain works but the new form does not exist yet, the error says that it is still to come. The error for a command of `airs redteam` that has moved also says what became of each old flag that was typed with it and has another name now, or is gone. For a command that is still there, the error names one such flag at a time. The table shows new forms as `scm` commands. Started as `airs`, the error names the forms that `airs` reaches that way, such as `airs dlp`, `airs iam scopes` and `airs tenant add`. The Python CLI was never called `airs`, so its wordings are ordinary usage errors there.
+An old wording works as it did, or stops with exit 2 and an error that names its new form, or says why there is none. The Python CLI's verb-first wording (`scm show …`, `scm set …`) gets one message that links to the migration guide. The error names the new form even before its domain is available, and says that it is not available yet. If the domain works but the new form does not exist yet, the error says that it is still to come. The error for a command that has moved also says what became of each old flag that was typed with it and has another name now, or is gone. So does the error for a command that is still there. The table shows new forms as `scm` commands. Started as `airs`, the error names the forms that `airs` reaches that way, such as `airs dlp`, `airs iam scopes` and `airs tenant add`. The Python CLI was never called `airs`, so its wordings are ordinary usage errors there.
+
+`docs/airs/old-commands.txt` lists the commands of prisma-airs-cli 9.8.1 and `docs/airs/old-flags.txt` their flags. A test types each of them under both names, and compares the errors with the migration page, which has each flag that an error names. The table below has only what is not obvious.
+
+**Where no error can tell.** Some flags are still right, but mean something else. An error would refuse the new meaning too, so the migration page says it, and an error about another flag of the same command says it for those marked with \*:
+
+- `airs redteam scan --wait-timeout`\* had minutes and has seconds. `--name`, which every old scan needed, is an error, so nobody meets this without being told.
+- `airs gateway inference … --timeout`\* had milliseconds and has seconds, at most 3600, so most old values are a usage error.
+- `--limit` of a list was the size of a page and is the number of items in all. With `--all` it is a usage error.
+- `--search` of a list was often applied by the service, and is applied by `scm` to the columns of the table.
+- `airs workspaces list --name` found a part of a name and wants the whole one. `--all` showed those of the gateway that are archived too, and shows all of the Workspace Service.
+- `airs gateway workspaces list --all`\* showed the active and the archived workspaces of the whole tenant. It now shows only the active ones that the service account may use. The others need `--all-in-tenant` and `--status archived`.
+- `airs workspaces create` also made the scope and bound the workspace to it. The scope now has to exist, and `workflows workspace-bootstrap` does all of it.
+- `airs workflows workspace-bootstrap` gave the service account a role by itself, and now does so only with `--assign-self`.
+- `airs gateway configs update --workspace` moved the config and now says where it is.
+- `airs runtime topics delete --force`\* also took the topic out of the profiles, and now only leaves out the question. The old command needed `--updated-by` with it, which is an error.
+- `airs runtime topics create --name`\* also changed a topic that was there. It now always asks for a new one, and `import --file` changes one that is there.
+- `airs runtime profiles delete --force`\* also took the profile out of the policies that used it, and now only leaves out the question. The old command needed `--updated-by` with it, which is an error.
+- `airs model-security rules list` also shows the rules for skills.
 
 | prisma-airs-cli | scm |
 |---|---|
@@ -203,7 +221,14 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `scm strata deployment remote-networks list` | `scm sase deployment remote-networks list` |
 | `scm strata incidents …` | `scm incidents …` |
 | `scm strata operations commit` / `jobs` | `scm firewalls commit` / `scm sase commit` (duplicates dropped) |
-| `airs runtime dlp …` | `scm dlp …` |
+| `airs runtime dlp …` | `scm dlp …`, which is not available yet |
+| `airs runtime dashboard …`, `sessions …` and `scan-logs query`, with `--interval` and `--unit` | The new form with `--days`. Windows in hours are gone |
+| `airs runtime … --workspace` before the command | `--workspace` after the whole command, for those of `api-keys`, `customer-apps` (without `consumption`), `exception-patterns`, `profiles` and `topics`. The others have no such flag |
+| `airs runtime profiles create` / `update`, with flags for the policy | `scm airs runtime profiles create --file` / `import --file` |
+| `airs runtime profiles backup` / `restore <path>` | `scm airs runtime profiles export` / `import --file <path>`, which always changes a profile that is there and takes a file from any tenant |
+| `airs runtime api-keys create` / `regenerate`, with `--key-file` | The same with `--secret-output` |
+| `airs … list --all --max <n>` | `scm airs … list --limit <n>` |
+| `airs model-security … list`, with `--sort-field`, `--sort-order` or `--sort-dir` | None: `scm` does not sort |
 | `airs runtime dashboard applications` / `apps-list` | `scm airs runtime applications list` |
 | `airs runtime dashboard application` / `application-violations` | `scm airs runtime applications get` / `violations` |
 | `airs runtime dashboard top-applications` / `violations-trend` | `scm airs runtime applications ranking` / `trend` |
@@ -229,7 +254,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs redteam prompts add` / `properties add-value` | `scm airs redteam prompts create` / `properties create-value` |
 | `airs redteam categories` / `languages`, without a verb | `scm airs redteam categories list` / `languages list` |
 | `airs redteam languages --management` | `scm airs redteam languages list --plane management` |
-| `airs redteam scan`, with `--name`, `--categories`, `--prompt-sets` or `--goals` | `scm airs redteam scan`, with `--scan-name`, `--category`, `--prompt-set` or `--goal`. `--wait-timeout` is the exception to the rule above: it had minutes and has seconds, and no error can tell, because the flag itself is valid |
+| `airs redteam scan`, with `--name`, `--categories`, `--prompt-sets` or `--goals` | `scm airs redteam scan`, with `--scan-name`, `--category`, `--prompt-set` or `--goal` |
 | `airs redteam list` / `status` / `abort` | `scm airs redteam scans list` / `get` / `abort` |
 | `airs redteam report <id>` / with `--attacks` | `scm airs redteam scans report <item>` / `attacks <item>` |
 | `airs redteam dashboard` | None: `scm` makes no HTML report of the whole environment. For one scan, `scm airs redteam scans report <item>` |
@@ -238,7 +263,6 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs redteam devices delete --serial-numbers` | `scm airs redteam devices delete <item> --instance-id`, one at a time |
 | `airs redteam registry-credentials`, without a verb | `scm airs redteam registry-credentials create --secret-output` |
 | `airs redteam eula status` | `scm airs redteam eula get` |
-| `airs redteam … list --all --max <n>` | `scm airs redteam … list --limit <n>` |
 | `airs redteam … --workspace` | None: nobody knows yet how the service names a workspace, and without the flag it uses the default one |
 | `airs supplychain scans vulnerabilities <id>` | `scm airs supplychain vulnerabilities list --scan-id <id>` |
 | `airs supplychain stats` | `scm airs supplychain stats get`, without `--time-period`: the service has only one window |
@@ -294,10 +318,16 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs gateway providers create --integration-id` | `scm airs gateway providers create --integration` |
 | `airs gateway providers create --ai-provider-id` | None: `scm` takes it from the integration |
 | `airs gateway providers update --reset-usage` | None: it is an order and no setting |
-| `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
-| `airs scopes access-policies …` | `scm iam access-policies …` |
-| `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
+| `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …`, with `--workspace-id <UUID>` for `--workspace` |
+| `airs scopes access-policies …` | `scm iam access-policies …`, with `--resource` for `--scope` and `--tenant-root` of `create`, and `--search` for `--scope` of `list` |
+| `scope`, `workspace`, `workflow`, `scopes policies`, `gateway workspace` and `model-security scsg`, the short names of groups | Their whole name |
+| `scm airs iam …`, `scm airs workflows …`, `scm airs tenant …` (without `scm` all three still work) | The same without `airs` |
 | `airs browser …`, `airs subscription …` | `scm browser …`, `scm subscription …` |
+| `airs workspaces list --exact-name` / `--status` / `--plane` | `scm airs workspaces list --name` / `scm airs gateway workspaces list --status` / the same without `--plane` |
+| `airs workspaces create --existing-scope` | None: the scope always has to exist |
+| `airs workspaces create` / `update`, with `--icon`, `--users`, `--defaults`, `--metadata`, `--usage-limits` or `--rate-limits` | None: the gateway refuses to change them |
+| `airs workspaces create` / `update`, with `--plane` | The same without it: these commands ask only the Workspace Service |
+| `airs workspaces update --clear-description` | `scm airs workspaces replace --file` |
 | `airs workspaces archive` / `delete` | None: the service cannot delete a workspace |
 | `airs gateway workspaces create` / `update` | None: Strata Cloud Manager manages the workspaces, and the gateway refuses to change them. The error names `scm airs workspaces create` / `update` |
 | `airs gateway workspaces archive` / `delete` | None: nothing can delete a workspace. The error names `scm airs workspaces` |
@@ -308,14 +338,14 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs gateway telemetry feedback distribution` / `models` / `trend` / `weighted` | `scm airs gateway telemetry feedback-score-distribution get` / `feedback-models get` / `feedback-trend get` / `feedback-weighted get` |
 | `airs gateway telemetry group-by <dimension>` | `scm airs gateway telemetry groups list --by <dimension>`. `ai_service`, `api_key`, `status_code` and `users` are now `ai-service`, `api-key`, `status-code` and `user` |
 | `airs gateway telemetry logs list --page-size` / `--current-page` | `scm airs gateway telemetry logs list --limit` / `--all` |
-| `airs gateway inference <API>` with `--endpoint`, and `decisions` with `--state`, `--questions` or `--model` | The same command. The endpoint is a setting of the registered tenant, and `decisions` takes its whole request with `--file`. `--timeout` had milliseconds and has seconds, at most 3600, so most old values are a usage error |
+| `airs gateway inference <API>` with `--endpoint`, and `decisions` with `--state`, `--questions` or `--model` | The same command. The endpoint is a setting of the registered tenant, and `decisions` takes its whole request with `--file` |
 | `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None: `scm` does not manage tenants in the cloud. The error names `scm tenant`, for registered tenants |
 | `airs mcp …`, and `airs runtime history …`, `jobs …`, `schedules …`, `receipts …` and `sync …` | None: `scm` does not include the commands of the MCP service. The error names prisma-airs-cli, which remains its client |
 | `airs tenant create` / `delete` | `scm tenant add` / `remove` |
 | `airs tenant read` | `scm tenant get` |
 | `airs tenant set` / `unset` | `scm tenant update` |
 | `airs tenant switch`, also `scm tenant switch` in earlier builds of `scm` | `scm tenant use` |
-| `airs workflows strata-deploy` | `scm workflows deploy` |
+| `airs workflows strata-deploy` | `scm workflows deploy`, which is not available yet |
 | AIRS item, update and file commands | the common grammar in section 3 |
 
 ### What 1.0 leaves out
@@ -324,7 +354,7 @@ prisma-airs-cli 9.x has these, and `scm` 1.0 will not:
 
 - **The MCP service:** `airs mcp`, and `history`, `jobs`, `schedules`, `receipts` and `sync` of `airs runtime`. prisma-airs-cli remains its client.
 - **The HTML reports of a whole environment:** `report` of runtime, gateway and supply chain, and `airs redteam report` without a job.
-- **Named scanners:** `--scanner` and the `[scanners]` tables. This is decided again before 1.0.
+- **Named scanners:** `--scanner` and the `[scanners]` tables. A registered tenant has one scanner.
 - **Windows in hours** of the dashboard, session and scan log commands. The shortest is one day.
 - **Tenants in the cloud:** `scm` never creates, updates or deletes one, and has no command to look at them. Early builds of `scm` had `scm tenancy`, with the short names `tsg` and `tsgs`. It stops with the same error as the old wording.
 
@@ -1151,7 +1181,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 **Admin guardrails**
 
-`admin-guardrails` has the guardrails of the whole tenant, with the same verbs and actions. It is on the admin plane, so it needs a grant at the tenant's root, and has no `--workspace`. All that is said above of what is shown, of secrets, of a change and of an export holds here too, and the code is the same. Nothing of it was tried with a real tenant. What differs:
+`admin-guardrails` has the guardrails of the whole tenant, with the same verbs and actions. It is on the admin plane, so it needs a grant at the tenant's root, and has no `--workspace`. All that is said above of what is shown, of secrets, of a change and of an export holds here too, and the code is the same. Only the list was tried with a real tenant. What differs:
 
 - **When to use which:** the help of both kinds says it. No document says whether a guardrail of one kind also shows up in the list of the other, or whether the other command can change it, so `scm` does not say so either. The vendor's guide says that the guardrails chosen in the settings of the tenant check every request in it, and does not say that a new one is among them. `create --help` repeats that.
 - **`workspace_id`** can be in the file of a new one, as a UUID. Null, or nothing, makes one for the whole tenant. It cannot change later. An answer without it means the same as null, so a file with null changes nothing then. `organisation_id` is a UUID in the vendor's documents, and the login has only the TSG ID, so it is never sent.

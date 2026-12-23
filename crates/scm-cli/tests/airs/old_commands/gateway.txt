@@ -343,6 +343,10 @@ telemetry logs list --workspace bay --current-page 2 | telemetry logs list --all
 workspaces list --status active
 workspaces list --all
 workspaces ls
+workspaces list --all --plane admin | `--all-in-tenant` looks at the admin plane ; `--all` no longer adds archived workspaces or those that the service account may not use | workspaces list --all --all-in-tenant
+workspace list | airs gateway workspaces` | workspaces list
+workspace archive bay | `gateway workspaces archive` was dropped ; nothing can delete one
+workspace create --name bay | `gateway workspaces create` was dropped ; airs workspaces create`
 workspaces list --plane admin | `--all-in-tenant` looks at the admin plane ; airs gateway workspaces list` | workspaces list --all-in-tenant
 workspaces get bay
 workspaces get bay --plane admin | `--all-in-tenant` looks at the admin plane ; airs gateway workspaces get` | workspaces get bay --all-in-tenant

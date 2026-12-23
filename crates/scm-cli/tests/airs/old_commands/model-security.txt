@@ -1,0 +1,135 @@
+# Every model security command of prisma-airs-cli with its flags, without the word `model-security`. The form is that of
+# gateway.txt.
+
+artifact-overrides list --artifact-name buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --trusted-by mate --limit 5 --offset 5
+artifact-overrides list --all
+artifact-overrides ls
+artifact-overrides list --all --max 5 | airs model-security artifact-overrides list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | artifact-overrides list --limit 5
+artifact-overrides list --sort-field name --sort-dir asc | airs model-security artifact-overrides list` has other flags than in prisma-airs-cli ; `--sort-field` is gone, because scm does not sort ; `--sort-dir` is gone, because scm does not sort | artifact-overrides list
+artifact-overrides list --query buoy | airs model-security artifact-overrides list --search` | artifact-overrides list --search buoy
+artifact-overrides list --artifact-type SKILL | the service knows no artifacts but skills | artifact-overrides list
+artifact-overrides get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+artifact-overrides create --artifact-name buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --trusted-by mate --reason Known
+artifact-overrides create --config F | airs model-security artifact-overrides create --file` | artifact-overrides create --file -
+artifact-overrides create --artifact-name buoy --original-scan-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security artifact-overrides create --original-scan-id` | artifact-overrides create --artifact-name buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --trusted-by mate --reason Known --original-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+artifact-overrides create --artifact-name buoy --artifact-type SKILL | the service knows no artifacts but skills
+artifact-overrides create --artifact-name buoy --decision ALLOW | an override can only allow
+artifact-overrides delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force
+artifact-overrides rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+
+artifact-scans list --search buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --status COMPLETED --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5
+artifact-scans list --all
+artifact-scans ls
+artifact-scans list --all --max 5 | airs model-security artifact-scans list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | artifact-scans list --limit 5
+artifact-scans list --sort-field name --sort-order asc | airs model-security artifact-scans list` has other flags than in prisma-airs-cli ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort | artifact-scans list
+artifact-scans list --parent-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security artifact-scans list --parent-id` | artifact-scans list --parent-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+artifact-scans list --artifact-type SKILL | the service knows no artifacts but skills | artifact-scans list
+artifact-scans get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+artifact-scans create --config F | airs model-security artifact-scans create --file` | artifact-scans create --file -
+artifact-scans lookup --config F | airs model-security artifact-scans lookup --fingerprint` | artifact-scans lookup --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --supply-chain-group-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+artifact-scans lookup --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --scsg-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --channel UI | airs model-security artifact-scans lookup --supply-chain-group-id` | artifact-scans lookup --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --supply-chain-group-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --channel UI
+artifact-scans upload-url | `--secret-output <PATH>` is required | artifact-scans upload-url --secret-output upload.json
+artifact-scans evaluations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --result FAILED --limit 5 --offset 5 | airs model-security artifact-scan-evaluations list --artifact-scan-id` | artifact-scan-evaluations list --artifact-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --result FAILED --limit 5 --offset 5
+artifact-scans evaluations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --rule-instance-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --sort-field name --sort-order asc --all --max 5 | airs model-security artifact-scan-evaluations list --artifact-scan-id` ; `--rule-instance-uuid` is now `--rule-instance-id` ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort ; `--max` is now `--limit` | artifact-scan-evaluations list --artifact-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --rule-instance-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+artifact-scans violations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 | airs model-security artifact-scan-violations list --artifact-scan-id` | artifact-scan-violations list --artifact-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
+artifact-scans violations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs model-security artifact-scan-violations list --artifact-scan-id` ; `--max` is now `--limit` | artifact-scan-violations list --artifact-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+
+artifacts list --artifact-type SKILL | the service knows no artifacts but skills | artifacts list
+artifacts list --channel UI --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --outcome ALLOWED --search buoy --source-type LOCAL --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5
+artifacts list --all
+artifacts ls
+artifacts list --all --max 5 | airs model-security artifacts list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | artifacts list --limit 5
+artifacts list --sort-field name --sort-order asc | airs model-security artifacts list` has other flags than in prisma-airs-cli ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort | artifacts list
+artifacts get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+
+groups list --search wharf --limit 5 --offset 5
+groups list --all
+groups ls
+groups list --all --max 5 | airs model-security groups list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | groups list --limit 5
+groups list --source-types LOCAL,S3 --enabled-rules 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security groups list` has other flags than in prisma-airs-cli ; `--source-types` is now `--source-type`, once for each ; `--enabled-rules` is now `--enabled-rule`, once for each | groups list --source-type LOCAL --source-type S3 --enabled-rule 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+groups list --sort-field name --sort-dir asc | airs model-security groups list` has other flags than in prisma-airs-cli ; `--sort-field` is gone, because scm does not sort ; `--sort-dir` is gone, because scm does not sort | groups list
+groups get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+groups create --config F | airs model-security groups create` has other flags than in prisma-airs-cli ; `--config` is now `--file` | groups create --file -
+groups update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --name quay --description Long
+groups delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force
+groups rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+
+install --dir hold --extras aws --dry-run
+install --fetch-uv | install uv yourself | install
+
+labels add 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --labels [] | airs model-security scans label` ; `--labels` is now `--label <key>=<value>`, once for each | scans label 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --label dock=north
+labels set 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --labels [] --force | airs model-security scans replace-labels` ; `--labels` is now `--label <key>=<value>`, once for each | scans replace-labels 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --label dock=north --force
+labels delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --keys dock,tide --force | airs model-security scans unlabel` ; `--keys` is now `--key`, once for each | scans unlabel 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --key dock --key tide --force
+labels rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --keys dock | airs model-security scans unlabel` ; `--keys` is now `--key`, once for each | scans unlabel 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --key dock
+labels keys --limit 5 --offset 5 | airs model-security scan-label-keys list` | scan-label-keys list --limit 5 --offset 5
+labels keys --all --max 5 | airs model-security scan-label-keys list` ; `--max` is now `--limit` | scan-label-keys list --limit 5
+labels values dock --limit 5 --offset 5 | airs model-security scan-label-values list --label-key` | scan-label-values list --label-key dock --limit 5 --offset 5
+labels values dock --all --max 5 | airs model-security scan-label-values list --label-key` ; `--max` is now `--limit` | scan-label-values list --label-key dock --limit 5
+
+models list --search skiff --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5
+models list --all
+models ls
+models list --all --max 5 | airs model-security models list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | models list --limit 5
+models list --search-query skiff --sort-field name --sort-order asc | airs model-security models list` has other flags than in prisma-airs-cli ; `--search-query` is now `--search` ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort | models list --search skiff
+models get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+models versions 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 --sort-order asc | airs model-security model-versions list --model` ; `--sort-order` is gone, because scm does not sort | model-versions list --model 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
+models versions 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs model-security model-versions list --model` ; `--max` is now `--limit` | model-versions list --model 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+models version 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security model-versions get` | model-versions get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+models files 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 | airs model-security model-version-files list --model-version-id` | model-version-files list --model-version-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
+models files 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs model-security model-version-files list --model-version-id` ; `--max` is now `--limit` | model-version-files list --model-version-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+
+pypi-auth | `--secret-output <PATH>` is required | pypi-auth --secret-output token
+pypi-auth --url-file token | airs model-security pypi-auth --secret-output` | pypi-auth --secret-output token
+
+rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --state BLOCKING --limit 5 --offset 5 | rule-instances list [OPTIONS] --group <NAME_OR_ID> | rule-instances list --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --state BLOCKING --limit 5 --offset 5
+rule-instances ls 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all | rule-instances list [OPTIONS] --group <NAME_OR_ID> | rule-instances ls --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all
+rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs model-security rule-instances list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | rule-instances list --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --security-rule-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security rule-instances list --rule-id` | rule-instances list --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --rule-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | rule-instances get [OPTIONS] --group <NAME_OR_ID> <NAME_OR_ID> | rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --config F | airs model-security rule-instances update --file` | rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --file -
+
+rules list --artifact-type MODEL --source-type LOCAL --search mast --limit 5
+rules list --all
+rules ls
+rules list --all --max 5 | airs model-security rules list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | rules list --limit 5
+rules list --offset 5 | airs model-security rules list` has other flags than in prisma-airs-cli ; `--offset` is gone, because `--limit` and `--all` show the rest
+rules get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+
+scans list --source-type LOCAL --search skiff --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5
+scans list --all
+scans ls
+scans list --all --max 5 | airs model-security scans list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | scans list --limit 5
+scans list --eval-outcome BLOCKED --model-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --model-version 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security scans list` has other flags than in prisma-airs-cli ; `--eval-outcome` is now `--outcome` ; `--model-uuid` is now `--model-id` ; `--model-version` is now `--model-version-id` ; `--supply-chain-group` is now `--supply-chain-group-id` | scans list --outcome BLOCKED --model-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --model-version-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --supply-chain-group-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+scans list --scan-origin LOCAL | airs model-security scans list` has other flags than in prisma-airs-cli ; `--scan-origin` is gone, because `--output json` has it for each scan
+scans get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+scans create --config F | airs model-security scans create` has other flags than in prisma-airs-cli ; `--config` is now `--file` | scans create --file -
+scans evaluations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 | airs model-security scan-evaluations list --scan-id` | scan-evaluations list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
+scans evaluations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs model-security scan-evaluations list --scan-id` ; `--max` is now `--limit` | scan-evaluations list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+scans evaluation 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security scan-evaluations get` | scan-evaluations get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+scans violations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 | airs model-security scan-violations list --scan-id` | scan-violations list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
+scans violations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs model-security scan-violations list --scan-id` ; `--max` is now `--limit` | scan-violations list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+scans violation 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security scan-violations get` | scan-violations get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+scans files 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --type FILE --limit 5 --offset 5 | airs model-security scan-files list --scan-id` | scan-files list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --type FILE --limit 5 --offset 5
+scans files 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --result FAILED --all --max 5 | airs model-security scan-files list --scan-id` ; `--result` is gone, because `--output json` has it for each file ; `--max` is now `--limit` | scan-files list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+
+scsg rule-instances list net --is-custom true --max 5 | airs model-security supply-chain-rule-instances list ; `--max` is now `--limit`
+scsg create --name net | airs model-security supply-chain-groups create` has other flags than in prisma-airs-cli ; `--name` is now `--file`
+rule-instances list net --max 5 --security-rule-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security rule-instances list --rule-id` ; `--max` is now `--limit`
+scsg list | airs model-security supply-chain-groups` | supply-chain-groups list
+supply-chain-groups list --search wharf --source-type LOCAL --limit 5 --offset 5
+supply-chain-groups list --all
+supply-chain-groups ls
+supply-chain-groups list --all --max 5 | airs model-security supply-chain-groups list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | supply-chain-groups list --limit 5
+supply-chain-groups list --sort-field name --sort-dir asc | airs model-security supply-chain-groups list` has other flags than in prisma-airs-cli ; `--sort-field` is gone, because scm does not sort ; `--sort-dir` is gone, because scm does not sort | supply-chain-groups list
+supply-chain-groups get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+supply-chain-groups create --config F | airs model-security supply-chain-groups create --file` | supply-chain-groups create --file -
+supply-chain-groups create --name wharf --description Long | airs model-security supply-chain-groups create` has other flags than in prisma-airs-cli ; `--name` is now `--file` ; `--description` is now `--file` | supply-chain-groups create --file -
+supply-chain-groups update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --name quay --description Long
+supply-chain-groups update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --config F | airs model-security supply-chain-group-members` | supply-chain-group-members create --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --file -
+supply-chain-groups delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force
+supply-chain-groups rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+supply-chain-groups rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --artifact-type SKILL --state BLOCKING --limit 5 --offset 5 | airs model-security supply-chain-rule-instances list --supply-chain-group` | supply-chain-rule-instances list --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --artifact-type SKILL --state BLOCKING --limit 5 --offset 5
+supply-chain-groups rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --is-custom true --security-rule-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs model-security supply-chain-rule-instances list --supply-chain-group` ; `--is-custom` is now `--custom` ; `--security-rule-uuid` is now `--rule-id` ; `--max` is now `--limit` | supply-chain-rule-instances list --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --custom true --rule-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+supply-chain-groups rule-instances ls 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security supply-chain-rule-instances list --supply-chain-group` | supply-chain-rule-instances ls --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+supply-chain-groups rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security supply-chain-rule-instances get --supply-chain-group` | supply-chain-rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+supply-chain-groups rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --config F | airs model-security supply-chain-rule-instances update --supply-chain-group` ; `--config` is now `--file`, for one rule instance at a time | supply-chain-rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --file -

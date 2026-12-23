@@ -1,0 +1,28 @@
+# Every scope command of prisma-airs-cli with its flags, without the word `scopes`. The form is that of gateway.txt.
+
+list | iam scopes` | scm iam scopes list
+ls | iam scopes` | scm iam scopes ls
+scm airs scope bind harbour --workspace bay | iam scopes` ; `--workspace` is now `--workspace-id`, which takes only the UUID
+scm airs scope list | iam scopes` | scm iam scopes list
+get harbour | iam scopes` | scm iam scopes get harbour
+create --name harbour --description All | iam scopes` | scm iam scopes create --name harbour --description All
+delete harbour --force | iam scopes` | scm iam scopes delete harbour --force
+rm harbour | iam scopes` | scm iam scopes rm harbour
+bind harbour --workspace bay | iam scopes` ; `--workspace` is now `--workspace-id`, which takes only the UUID | scm iam scopes bind harbour --workspace-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+unbind harbour --workspace bay | iam scopes` ; `--workspace` is now `--workspace-id`, which takes only the UUID | scm iam scopes unbind harbour --workspace-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+assign harbour --principal mate@example.com --role lookout | iam scopes` | scm iam scopes assign harbour --principal mate@example.com --role lookout
+
+access-policies list --principal mate@example.com --role lookout | iam access-policies list` | scm iam access-policies list --principal mate@example.com --role lookout
+access-policies list --scope harbour | iam access-policies list` ; `--scope` is now `--search` | scm iam access-policies list --search harbour
+access-policies ls | iam access-policies list` | scm iam access-policies ls
+policies list | iam access-policies list` | scm iam access-policies list
+policies create --principal mate@example.com --role lookout --scope harbour | iam access-policies create` ; `--scope` is now `--resource prn:<TSG ID>::::<scope>`
+scm airs scope policies create --principal mate@example.com --role lookout --tenant-root | iam access-policies create` ; `--tenant-root` is now `--resource prn:<TSG ID>::::`
+scm airs scope access-policies list --scope harbour | iam access-policies list` ; `--scope` is now `--search`
+scm airs scope policies list | iam access-policies list` | scm iam access-policies list
+access-policies get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | iam access-policies` | scm iam access-policies get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+access-policies create --principal mate@example.com --role lookout --scope harbour | iam access-policies create` ; `--scope` is now `--resource prn:<TSG ID>::::<scope>` | scm iam access-policies create --principal mate@example.com --role lookout --resource prn:7::::harbour
+access-policies create --principal mate@example.com --role lookout --tenant-root | iam access-policies create` ; `--tenant-root` is now `--resource prn:<TSG ID>::::` | scm iam access-policies create --principal mate@example.com --role lookout --resource prn:7::::
+access-policies create --principal mate@example.com --role lookout --resource prn:7::::harbour | iam access-policies create` | scm iam access-policies create --principal mate@example.com --role lookout --resource prn:7::::harbour
+access-policies delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force | iam access-policies` | scm iam access-policies delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force
+access-policies rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | iam access-policies` | scm iam access-policies rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301
