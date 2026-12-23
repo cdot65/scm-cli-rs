@@ -480,7 +480,7 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     }
     let texts = spec.fields.iter().filter(|field| {
         // Only a text is taken for a secret.
-        !matches!(field.kind, Kind::Integer | Kind::Boolean)
+        !matches!(field.kind, Kind::Integer | Kind::Number | Kind::Boolean)
     });
     for pointer in texts
         .map(|field| field.pointer.as_str())

@@ -1129,6 +1129,8 @@ fn lockers() -> Resource<Client> {
         #[serde(skip_serializing_if = "Option::is_none")]
         size: Option<i64>,
         #[serde(skip_serializing_if = "Option::is_none")]
+        depth: Option<f64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
         hinges: Option<Value>,
         #[serde(skip_serializing_if = "Option::is_none")]
         code: Option<String>,
@@ -1151,6 +1153,7 @@ fn lockers() -> Resource<Client> {
     .fields([
         Field::text("note", "A note").in_list(),
         Field::integer("size", "How many shelves"),
+        Field::number("depth", "How deep it is"),
         Field::only_in_file("hinges"),
         Field::secret("code", WhenUnchanged::SendBack, "the code"),
         Field::read_only("changed-at"),

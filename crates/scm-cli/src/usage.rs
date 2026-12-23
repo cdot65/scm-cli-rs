@@ -61,6 +61,11 @@ pub(crate) fn describe(program: Program, error: &clap::Error) -> Error {
              for days, such as 30m, 2h or 7d, and at least 30m",
         );
     }
+    if error.kind() == ErrorKind::ValueValidation && known_argument().ends_with(" <NUMBER>") {
+        message.push_str(
+            "\n  accepted values: a number such as 12.5, with up to 15 digits and neither an exponent nor a comma",
+        );
+    }
     let of_labels = match known_argument().as_str() {
         "--label <KEY=VALUE>" => {
             "<key>=<value>, where the key has up to 128 and the value up to 256"

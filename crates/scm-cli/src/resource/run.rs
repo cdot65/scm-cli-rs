@@ -7,12 +7,13 @@ use std::rc::Rc;
 
 use clap::{Arg, ArgMatches};
 use scm_sdk::ErrorKind;
-use serde_json::{Map, Value};
+use serde_json::{Map, Number, Value};
 use time::OffsetDateTime;
 
 use super::api::{Answer, Api, Calls, Failure, Found, Link, Page, Paging, Shape};
 use super::describe::{
-    Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, WorkspaceForm, spell, spell_all,
+    Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, WorkspaceForm, settle_number,
+    spell, spell_all,
 };
 use super::item::{PLAIN, is_plain};
 use super::page::{self, Key, Listed, Want};
@@ -1350,6 +1351,10 @@ impl<'a> Call<'a> {
                 Kind::Text | Kind::Choice(_) => self.text(field.flag).map(Value::from),
                 Kind::Boolean => self.text(field.flag).map(|text| (text == "true").into()),
                 Kind::Integer => self.matches.get_one::<i64>(field.flag).map(|n| (*n).into()),
+                Kind::Number => self
+                    .matches
+                    .get_one::<Number>(field.flag)
+                    .map(|number| number.clone().into()),
                 Kind::Texts => self
                     .matches
                     .get_many::<String>(field.flag)
@@ -1747,6 +1752,14 @@ impl<'a> Call<'a> {
         }
         item::merge(&mut result, changes);
         let mut before = current.clone();
+        let fields = self.spec.fields.iter();
+        for field in fields.filter(|field| matches!(field.kind, Kind::Number)) {
+            for item in [&mut before, &mut result] {
+                if let Some(value) = item.pointer_mut(&field.pointer) {
+                    settle_number(value);
+                }
+            }
+        }
         if let Some(settle) = self.spec.settle {
             settle(&mut before, &mut result, given)?;
         }

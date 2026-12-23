@@ -103,6 +103,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | A change that has to be compared with what was there | model security, for the members of supply chain groups | Done in #89: `.create_checked`, `.update_checked` and `.delete_checked`, with `.check_new` and `.delete_warning_checked` for a dry run |
 | Workspaces in a field of an item | gateway secret references and deployments | Done in #137: `.workspaces_at` takes names and slugs, and `.difference_note` says who loses access |
 | Limits and time for each resource | supply chain, inference, waiting | Larger answers, longer waits. Done in #141 for inference: `connection::inference` and `flags::timeout`. Done in #94 for one call of the supply chain: `Connection::client_for_answers_of` |
+| Decimal numbers | gateway usage and rate limits | Done in #138: `Field::number`. Its flag refuses a number that would change on its way, and 5.0 is no change of 5 |
 | Text output, and text that arrives in parts | inference | Must hide a secret that is split over two parts. Done: `terminal::escape_lines` for a whole answer (#141), and `redact::Parts` with `output::write_part` for one in parts (#142) |
 
 Section 7 of each area file has the evidence. Before adding an option, check that a second resource needs it. If not, keep it in the domain.

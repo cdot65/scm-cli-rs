@@ -60,7 +60,7 @@ The SDK refuses an empty update for configs, guardrails, API keys, providers, de
 | `usage-limits` | standard | `gw/usage_limits.rs` list :16, create :46, get :62, update :89, delete :108 | `--workspace` required; page from zero | **Yes, later.** Cost and token budgets. `type`, `group_by` fixed after create |
 | `rate-limits` | standard | `gw/rate_limits.rs` list :18, create :50, get :66, update :93, delete :112 | `--workspace` required; page number and size | **Yes, with usage limits.** `type`, `group_by`, `target` fixed after create |
 
-IDs of these four are opaque text of up to 512 characters in the SDK, so use `IdForm::Any` unless live answers show UUIDs. Then a name that looks like an ID is possible; `find` handles it.
+IDs of these four are opaque text of up to 512 characters in the SDK, so use `IdForm::Any` unless live answers show UUIDs. They do for the limits: #138 uses `IdForm::Uuid`, and `Any` only for an entity. Then a name that looks like an ID is possible; `find` handles it.
 
 **MCP tags** is not a client. `mcp_tags_filter` (`gw/mcp_tags.rs:21`) builds the filter text. It becomes a `tags` field, plus a `--tag key=value` filter on `integrations`, `mcp-integrations` and `mcp-servers`.
 
@@ -201,7 +201,7 @@ Checked against `crates/scm-cli/src/resource/{describe,mod,api,run,import}.rs`.
 5. **Different shapes for reading and writing** (quirks 1 to 3). Can be done today inside the list and get calls by answering `JsonValue`. The cost is that the debug check of field pointers against SDK types no longer helps, so test these by hand.
 6. **Repeated filters.** A filter takes one value or is a switch (`check.rs:67`). `--tag a=b --tag c=d` is refused. One `--tag` works today. **Done in #84:** a flag with `ArgAction::Append` can be repeated.
 7. **Flags for maps.** No field kind for `key=value` (tags, custom headers, credentials). `--file` works meanwhile.
-8. **Decimal numbers.** `Field::integer` is `i64`. `credit_limit`, `alert_threshold` and rate-limit `value` may be decimals in the SDK. Use `only_in_file`, or add a number kind.
+8. **Decimal numbers.** `Field::integer` is `i64`. `credit_limit`, `alert_threshold` and rate-limit `value` may be decimals in the SDK. Use `only_in_file`, or add a number kind. **Done in #138:** `Field::number`.
 9. **Lists inside an action.** No `--limit`, no pages, no check against a total. Bindings, capabilities and entities can be cut short without a word. Each action must check the total itself, or the shared code gets a helper. **Done in #126** for integrations: `State::new` in `gateway/item_lists.rs`.
 10. **A plan that needs a request.** `.plan` sees the item and the flags, not the client. `set-workspaces --remove-others --dry-run` cannot name the bindings it would drop. **Done in #126** with commands written by hand. `gateway/item_lists.rs` has the steps that they share. Since #129 they work for the lists of any item, which a `Holder` describes, so #132 can use them for `mcp-integrations`.
 11. **A list without `get`, and required filters.** Both needed for audit logs, hence the hand-written command.
@@ -248,6 +248,6 @@ Each adds its old wordings, grammar entries, docs page and tests. "Live check" n
 13. **`organisation`, `auth-settings`, `plugins`.**
 14. **`audit-logs list`.** Shares its time flags with telemetry. **Done in #136,** with `--user-id`, `--method` and `--action` as local filters. Read from a real tenant: 429 entries, with the documented fields and no others. Still open: how far back they go.
 15. **`secret-references`.** **Done in #137.** Live check, still open: whether a change keeps the parts of `auth_config` and the workspaces that it leaves out, whether any answer has `allowed_workspaces`, whether the list has a total, and whether `delete` is refused while an integration names the reference.
-16. **`usage-limits` and `rate-limits`.** Decimal field kind.
+16. **`usage-limits` and `rate-limits`.** Decimal field kind. **Done in #138.** `gateway/limits.rs` has what both share. The IDs are taken for UUIDs, as in the SDK's recorded answers. Live check, still open: whether a cost is in cents or dollars, whether a change keeps what it leaves out, what a limit of 0 does, whether whoever has used up a limit goes on after it is raised, whether `delete` archives, whether a new one needs `organisation_id`, and whether a reset takes an entity off the list.
 
 `workflows gateway-provider-onboard` can start after 5. Parity for this area is reached after 14.

@@ -289,6 +289,18 @@ _Avoid_: Completion, model call
 A key of one workspace with which a program, or a person, uses the AI Gateway. It has a value that the service shows once. Not an API key of runtime security, which belongs to a customer app.
 _Avoid_: Workspace key, virtual key
 
+**Usage limit**:
+A budget of one workspace, in tokens or in money, for whatever fits its conditions, such as the requests of one team. Not the `usage_limits` in an API key, in a provider or in the access of a workspace to an integration, each of which belongs to that one thing.
+_Avoid_: Budget policy, usage policy, quota (which is a license's)
+
+**Rate limit**:
+How many requests or tokens a workspace may use in a minute, an hour, a day or a week, for whatever fits its conditions. Not the `rate_limits` in an API key, in a provider or in the access of a workspace to an integration.
+_Avoid_: Speed limit, rate policy, throttle
+
+**Entity**:
+What a usage limit counts by itself, such as one API key or one person. Its value key says which one. Only this: whatever a domain manages is a resource, and one of these an item.
+_Avoid_: Counter, consumer, value key
+
 ### Verbs
 
 **Create / Delete**:

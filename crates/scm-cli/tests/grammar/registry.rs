@@ -181,6 +181,10 @@ pub const REGISTERED: Registry = Registry {
         ("set-users", Item::Required),
         ("list-connections", Item::Required),
         ("disconnect", Item::Required),
+        // Of a usage limit of the AI Gateway: who has used how much of it, and starts to count one of these from zero
+        // again.
+        ("list-entities", Item::Required),
+        ("reset-entity", Item::Required),
         // Of a guardrail of the AI Gateway: the MCP servers that it looks at. `sync` replaces the whole list, and
         // `set` adds or changes one. They mean the same for a guardrail of the whole tenant.
         ("list-mcp-servers", Item::Required),

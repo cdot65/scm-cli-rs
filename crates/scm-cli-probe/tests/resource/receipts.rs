@@ -76,6 +76,50 @@ fn a_new_item_is_read_again_by_the_id_in_the_receipt() {
     world.done();
 }
 
+#[test]
+fn a_decimal_number_is_sent_as_typed_and_has_one_form() {
+    let world = World::new(3);
+    let body =
+        json!({"name": "north", "note": "oak", "depth": 0.75, "tsg_id": world.tenant.tsg_id});
+    let mut deep = north();
+    deep["depth"] = 0.75.into();
+    let receipt = json!({"id": uuid(1)});
+    world.expect(Expect::post("/lockers").json(body), 200, receipt);
+    world.expect(Expect::get(path(1)), 200, deep.clone());
+    let run = world.run(&args(CREATE, &["--depth", "0.750"]));
+    assert_eq!(data(&run)["depth"], 0.75);
+    // The service can have either form too.
+    for (has, typed) in [(json!(3), "3.0"), (json!(3.0), "3")] {
+        deep["depth"] = has;
+        listed(&world, &[deep.clone()]);
+        world.expect(Expect::get(path(1)), 200, deep.clone());
+        let words = "airs lockers update north --output json --depth";
+        let run = world.run(&args(words, &[typed]));
+        data(&run);
+        let text = run.stderr_text();
+        assert!(text.contains("nothing"), "{text}");
+    }
+    world.done();
+}
+
+#[test]
+fn a_number_that_would_change_on_its_way_is_a_usage_error() {
+    let world = World::new(0);
+    for typed in ["1e3", "NaN", "0.1234567890123456", "s3cret-7"] {
+        let error = failure(&world.run(&args(CREATE, &["--depth", typed])), 2);
+        assert!(error.contains("`--depth <NUMBER>`"), "{error}");
+        assert!(error.contains("such as 12.5"), "{error}");
+        assert!(!error.contains(typed), "{error}");
+    }
+    let run = world.run_with(
+        &args("airs lockers create --file -", &[]),
+        "name: a\ndepth: deep\n",
+    );
+    let error = failure(&run, 1);
+    assert!(error.contains("must be a number"), "{error}");
+    world.done();
+}
+
 /// Whatever happens after the receipt, the item is there: nobody may take the error for a failed `create`.
 #[test]
 fn a_new_item_that_cannot_be_read_is_still_said_to_be_there() {

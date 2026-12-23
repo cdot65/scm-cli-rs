@@ -4,7 +4,7 @@ use std::path::Path;
 
 use clap::builder::PossibleValue;
 use clap::{Arg, ArgAction, value_parser};
-use serde_json::Value;
+use serde_json::{Number, Value};
 
 use crate::error::Error;
 use crate::flags;
@@ -304,6 +304,7 @@ pub(super) enum Kind {
     Text,
     Texts,
     Integer,
+    Number,
     Boolean,
     Choice(&'static [&'static str]),
     Secret(WhenUnchanged),
@@ -373,6 +374,13 @@ impl Field {
     #[must_use]
     pub fn integer(flag: &'static str, help: &'static str) -> Self {
         Self::new(flag, Kind::Integer, help)
+    }
+
+    /// A number that can have decimals, such as an amount. The flag refuses one that would change on its way
+    /// (see [`decimal`]). 5 and 5.0 are the same number, so the one is no change of the other.
+    #[must_use]
+    pub fn number(flag: &'static str, help: &'static str) -> Self {
+        Self::new(flag, Kind::Number, help)
     }
 
     /// The flag takes `true` or `false`, so that `update` can set either.
@@ -555,6 +563,11 @@ impl Field {
                     .value_parser(value_parser!(i64))
                     .allow_negative_numbers(true),
             ],
+            Kind::Number => vec![
+                value("NUMBER")
+                    .value_parser(decimal)
+                    .allow_negative_numbers(true),
+            ],
             Kind::Boolean => {
                 vec![value("BOOLEAN").value_parser(["true", "false"].map(PossibleValue::new))]
             }
@@ -589,6 +602,7 @@ impl Field {
                 "a list of texts",
             ),
             Kind::Integer => (value.is_i64() || value.is_u64(), "a whole number"),
+            Kind::Number => (value.is_number(), "a number"),
             Kind::Boolean => (value.is_boolean(), "true or false"),
             Kind::Choice(values) => {
                 let fits = value.as_str().is_some_and(|text| values.contains(&text));
@@ -605,6 +619,7 @@ impl Field {
             Kind::ReadOnly | Kind::Text | Kind::Secret(_) => "sample".into(),
             Kind::Texts => vec!["sample"].into(),
             Kind::Integer => 1.into(),
+            Kind::Number => 1.5.into(),
             Kind::Boolean => true.into(),
             Kind::Choice(values) => values.first().copied().unwrap_or_default().into(),
         }
@@ -630,6 +645,45 @@ impl Field {
     }
 }
 
+/// So many digits of any decimal number stay the same in the numbers that JSON is read and written with.
+pub(crate) const MOST_DIGITS: usize = 15;
+
+/// A number that is typed: digits, which can have a point among them and a minus before them. It has no exponent and
+/// no comma, and not so many digits that another number would be sent. Clap's text is never shown.
+fn decimal(text: &str) -> Result<Number, &'static str> {
+    let digits = text.strip_prefix('-').unwrap_or(text);
+    let (whole, part) = digits.split_once('.').unwrap_or((digits, "0"));
+    let is_plain =
+        |digits: &str| !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit());
+    if !is_plain(whole) || !is_plain(part) {
+        return Err("no number");
+    }
+    let kept = whole.trim_start_matches('0').len() + part.trim_end_matches('0').len();
+    if kept > MOST_DIGITS {
+        return Err("too many digits");
+    }
+    let number = text.parse().ok().and_then(Number::from_f64);
+    let number = number.ok_or("no number")?;
+    Ok(without_empty_decimals(&number).unwrap_or(number))
+}
+
+/// The whole number that this is, if it is written with decimals, such as 5 for 5.0.
+fn without_empty_decimals(number: &Number) -> Option<Number> {
+    let number = number.as_f64().filter(|_| number.is_f64())?;
+    // The digits of a larger one could be made up.
+    let is_whole = number.fract() == 0.0 && number.abs() < 1e15;
+    is_whole.then(|| Number::from(number as i64))
+}
+
+/// Gives a number one form, so that nothing takes 5.0 for another number than 5.
+pub(super) fn settle_number(value: &mut Value) {
+    if let Value::Number(number) = value
+        && let Some(whole) = without_empty_decimals(number)
+    {
+        *value = whole.into();
+    }
+}
+
 /// The name of a field in a message, such as `owner.team`.
 pub(super) fn spell(pointer: &str) -> String {
     pointer.trim_start_matches('/').replace('/', ".")
@@ -648,7 +702,62 @@ pub(super) fn spell_all<'p>(pointers: impl IntoIterator<Item = &'p str>, word: &
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
+
+    #[test]
+    fn a_decimal_number_is_sent_as_it_was_typed() {
+        for (typed, sent) in [
+            ("12.5", "12.5"),
+            ("5.0", "5"),
+            ("007.10", "7.1"),
+            ("-0.0", "0"),
+            ("-2.25", "-2.25"),
+            ("0.1", "0.1"),
+            ("999999999999999", "999999999999999"),
+            ("99999999999999.9", "99999999999999.9"),
+        ] {
+            let number = decimal(typed).map(|number| number.to_string());
+            assert_eq!(number.as_deref(), Ok(sent), "{typed}");
+        }
+        for typed in [
+            "",
+            "-",
+            ".5",
+            "5.",
+            "+5",
+            "1e3",
+            "NaN",
+            "inf",
+            "1_000",
+            "1,5",
+            "1.2.3",
+            "--5",
+            " 5",
+            "٣",
+            "1000000000000000",
+            "0.1234567890123456",
+            "9007199254740993",
+        ] {
+            assert!(decimal(typed).is_err(), "{typed}");
+        }
+    }
+
+    #[test]
+    fn a_whole_number_has_one_form() {
+        for (value, settled) in [
+            (json!(5.0), json!(5)),
+            (json!(5), json!(5)),
+            (json!(5.5), json!(5.5)),
+            (json!(1e30), json!(1e30)),
+            (json!("5.0"), json!("5.0")),
+        ] {
+            let mut value = value;
+            settle_number(&mut value);
+            assert_eq!(value, settled);
+        }
+    }
 
     #[test]
     fn an_abbreviation_keeps_its_letters_in_a_sentence() {

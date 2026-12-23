@@ -1,13 +1,13 @@
 ---
 title: AI Gateway
-description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers and MCP servers, references to secrets in a vault that these use, the providers and MCP servers of a workspace, its configs and its guardrails, the guardrails of the whole tenant, and what an error of the gateway means.
+description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers and MCP servers, references to secrets in a vault that these use, the providers and MCP servers of a workspace, its configs, its guardrails and its limits, the guardrails of the whole tenant, and what an error of the gateway means.
 ---
 
 # AI Gateway
 
 `scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist, the integrations, the [MCP integrations](#mcp-integrations), the [MCP servers](#mcp-servers) of a workspace, the [secret references](#secret-references), the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), the [deployments](#deployments), the [audit logs](#audit-logs), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+Only the egress allowlist, the integrations, the [MCP integrations](#mcp-integrations), the [MCP servers](#mcp-servers) of a workspace, the [secret references](#secret-references), the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), the [usage limits and rate limits](#usage-limits-and-rate-limits) of a workspace, the [deployments](#deployments), the [audit logs](#audit-logs), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
 
 ## Egress allowlist
 
@@ -708,9 +708,83 @@ scm airs gateway audit-logs list --start 2026-04-01T08:00:00+02:00 --end 2026-04
 
 `scm` reads the list page by page, and fails instead of showing a part of it as the whole. If the error says that an item may be missing, the list changed while `scm` read it: try again, or use an `--end` that is over. If it says that an answer was too large, use a shorter window. With `--limit`, a message says that there may be more entries, and `--quiet` hides it.
 
+## Usage limits and rate limits
+
+A usage limit is a budget of a workspace, in tokens or in money. A rate limit says how many requests or tokens it may use in a minute, an hour, a day or a week. Both have conditions, and are for whatever fits them, such as the requests of one team. Every command needs `--workspace`.
+
+An API key, a provider and the access of a workspace to an integration can have `usage_limits` and `rate_limits` of their own. Those belong to that one thing, and you set them there. Nobody says which counts first if several fit.
+
+```sh
+scm airs gateway usage-limits list --workspace web
+scm airs gateway usage-limits create --workspace web --file budget.yaml --dry-run
+scm airs gateway usage-limits update "Ferry budget" --workspace web --credit-limit 300000.5
+scm airs gateway usage-limits delete "Ferry budget" --workspace web --dry-run
+scm airs gateway rate-limits create --workspace web --file pace.yaml
+scm airs gateway rate-limits update "Harbour pace" --workspace web --value 90
+scm airs gateway rate-limits export --workspace web --to-file pace.yaml
+```
+
+A new limit needs a file. This is a budget:
+
+```yaml
+name: Ferry budget
+type: tokens
+credit_limit: 250000
+alert_threshold: 200000
+periodic_reset: monthly
+conditions:
+  - {key: metadata.team, value: ferries}
+group_by:
+  - {key: api_key}
+```
+
+And this is a rate limit:
+
+```yaml
+name: Harbour pace
+type: requests
+unit: rpm
+value: 60
+target: llm
+conditions:
+  - {key: model, value: [model-a, model-b]}
+group_by:
+  - {key: metadata.crew}
+```
+
+- **`conditions`** say what the limit is for. A `value` can be a list, of which one is enough, and `excludes` takes something out. Nobody says whether all conditions have to fit or one is enough. Known keys are `api_key`, `virtual_key`, `provider`, `config`, `prompt`, `model`, `workspace_id` and `metadata.<name>`, and for MCP servers `mcp_server` and `mcp_tool`. For `api_key`, give the ID of a key and never the key itself. `scm` does not look whether what you name is there.
+- **`*` is every value.** If no condition leaves anything out, the limit is for everything in the workspace. `scm` says so, also with `--dry-run`, so look there first. Name the workspace by its UUID in a condition for `workspace_id`: with anything else, `scm` says that it cannot tell which one is meant.
+- **`group_by`** says what is counted by itself. With `api_key`, every key has the whole limit for itself.
+- **Cents or dollars:** for `type: cost`, no document says which of them `credit_limit` is in. The costs in [telemetry](gateway-telemetry.md) are in cents. Try it with a small one.
+- **Numbers** can have decimals, such as `12.5`. A flag takes neither an exponent nor a comma, and at most 15 digits.
+- **The count starts from zero again** each month or week with `periodic_reset`, or after a number of days with `periodic_reset_days`. Without either, it never does by itself. `update --periodic-reset-days` takes the place of `periodic_reset`, and the other way round. A new limit cannot have `periodic_reset_days` or a `description`: set them with `update` afterwards.
+- **`type`, `group_by` and `target` cannot change later.** Make a new limit and delete the old one.
+- **`update --file`** takes what a flag cannot say, and only what should change. The list of `conditions` takes the place of the whole list, and null takes a threshold or a period away.
+- **To use an export in another workspace,** look at its conditions first: they have the IDs of the workspace that it comes from. A limit that is only for another workspace is refused. A new limit takes no `description` and no `periodic_reset_days`, so remove them from the file too. For a usage limit, set them afterwards with `update`. A rate limit takes no description at all.
+- **Two limits can have the same name.** Then the commands want the ID, which the error shows.
+
+None of this was tried with a real tenant.
+
+### See who has used how much
+
+```sh
+scm airs gateway usage-limits list-entities "Ferry budget" --workspace web --status exhausted
+scm airs gateway usage-limits reset-entity "Ferry budget" --workspace web --entity <ID> --dry-run
+```
+
+An entity is whatever the limit counts by itself: one API key, or one person. `list-entities` shows its ID, its value key, which says what it is, what it has used, in the unit of `credit_limit`, and its status. The value key can have a name or an email address in it, so be careful where you paste it.
+
+`reset-entity` starts to count one entity from zero again. It asks first, and names the entity by its ID, with what it has used. Its value key is `[hidden]` there. What was used is then forgotten, and an entity that had used up the limit can most likely go on. Afterwards `scm` looks whether the usage is lower. If the answer is lost, look with `list-entities` before you try again.
+
+### Before you change or delete a limit
+
+- **A lower `credit_limit`** probably stops whoever has used more at once.
+- **A higher one:** nobody says whether whoever has used up the limit can go on at once. Look with `list-entities --status exhausted`.
+- **After `delete`,** whatever the limit was for can be used without it. Nobody says whether the service erases it or archives it. `list --status archived` may show it.
+
 ## What a change shows
 
-The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration of either kind, the secret reference, the provider, the config, the deployment, the guardrail or the key again, and shows what the gateway has now.
+The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration of either kind, the secret reference, the provider, the config, the deployment, the guardrail, the key or the limit again, and shows what the gateway has now.
 
 - If that fails, the command exits with 1, and the error starts with what was done, such as `the service created …`. Look at the entry with `get`. Do not repeat the command.
 - If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. That also holds for a new entry: it is there, so do not create it again. An `import` then stops, and its report says which entries were not tried. The status of a provider is no such field, because it follows from the limits and the expiry.

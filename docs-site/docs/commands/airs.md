@@ -1481,8 +1481,10 @@ Commands:
   mcp-integrations   MCP integrations
   mcp-servers        MCP servers of a workspace
   providers          Providers
+  rate-limits        Rate limits of a workspace
   secret-references  Secret references to vaults of AWS, Azure and HashiCorp
   service-api-keys   API keys of the AI Gateway for programs
+  usage-limits       Usage limits of a workspace
   user-api-keys      API keys of the AI Gateway for people
   workspaces         Workspaces
 
@@ -5188,6 +5190,215 @@ scm sends back the limits, the note and the expiry that a change does not name. 
 An export has no credentials, because those of the integration are used, and no `next_usage_reset_at`, which moves on by itself. It also leaves out what scm does not know, such as a part of a limit that `get` shows as `[redacted]`. `integration_id` is that of the tenant that the file comes from.
 ```
 
+## `scm airs gateway rate-limits`
+
+```text
+Rate limits of a workspace
+
+Usage: scm airs gateway rate-limits [OPTIONS] <COMMAND>
+
+Commands:
+  list    List rate limits of a workspace [alias: ls]
+  get     Show one rate limit
+  create  Create one rate limit
+  update  Change the given fields of one rate limit
+  delete  Delete one rate limit [alias: rm]
+  export  Write rate limits of a workspace to a file; all of them unless one is named
+  import  Create and update rate limits of a workspace from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A rate limit has conditions, and is for whatever fits them in the workspace. That is not the `rate_limits` of an API key, a provider or the access of a workspace to an integration: those belong to that one thing, and its own command sets them. Nobody says which counts first if several fit. `usage-limits` are budgets, which can last a month or for good.
+```
+
+## `scm airs gateway rate-limits list`
+
+```text
+List rate limits of a workspace
+
+Usage: scm airs gateway rate-limits list [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --type <VALUE>           Show only those that count this [possible values: requests, tokens]
+      --quiet                  Print only data and errors, not status messages
+      --unit <VALUE>           Show only those with this unit [possible values: rpm, rph, rpd, rpw]
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --target <VALUE>         Show only those that limit this [possible values: llm, mcp_tools]
+      --status <VALUE>         Show only those with this status; without it, the active ones [possible values: active, archived]
+      --tenant <NAME>          Use this registered tenant for this command
+      --name <NAME>            Show only items with exactly this name
+      --search <TEXT>          Show only items that partly match this text
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+  -h, --help                   Print help
+
+A rate limit has conditions, and is for whatever fits them in the workspace. That is not the `rate_limits` of an API key, a provider or the access of a workspace to an integration: those belong to that one thing, and its own command sets them. Nobody says which counts first if several fit. `usage-limits` are budgets, which can last a month or for good.
+```
+
+## `scm airs gateway rate-limits get`
+
+```text
+Show one rate limit
+
+Usage: scm airs gateway rate-limits get [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Note that a name finds only active ones.
+```
+
+## `scm airs gateway rate-limits create`
+
+```text
+Create one rate limit
+
+Usage: scm airs gateway rate-limits create [OPTIONS] --workspace <WORKSPACE> --file <PATH>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+The file needs `name`, `type`, `unit`, `value`, `conditions` and `group_by`, and can have `target`, which is `llm` or `mcp_tools`, such as
+
+  name: Harbour pace
+  type: requests
+  unit: rpm
+  value: 60
+  target: llm
+  conditions: [{key: model, value: [model-a, model-b]}]
+  group_by: [{key: metadata.crew}]
+
+Each entry of `conditions` has a `key` and a `value`, which can be a list of which one is enough, and can have `excludes`. Nobody says whether all conditions have to fit or one is enough. Known keys are `api_key`, `virtual_key`, `provider`, `config`, `prompt`, `model`, `workspace_id` and `metadata.<name>`, and for MCP servers `mcp_server` and `mcp_tool`. There may be others, so scm sends what you give. An `api_key` is the ID of a key and never the key itself. `*` is every value: a limit whose conditions all say that is for everything in the workspace, and scm says so, also for `--dry-run`. Each entry of `group_by` has a `key`, and each value of it is counted by itself: with `api_key`, every key has the whole limit for itself. scm does not look whether what a condition names is there. The unit is `rpm`, `rph`, `rpd` or `rpw`, also for tokens: per minute, hour, day or week.
+```
+
+## `scm airs gateway rate-limits update`
+
+```text
+Change the given fields of one rate limit
+
+Usage: scm airs gateway rate-limits update [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>            Give the item this name
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --value <NUMBER>         How many requests or tokens in the time of `--unit`
+      --tenant <NAME>          Use this registered tenant for this command
+      --unit <VALUE>           For how long that is: rpm for a minute, rph for an hour, rpd for a day or rpw for a week [possible values: rpm, rph, rpd, rpw]
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+  -h, --help                   Print help
+
+In the file, `conditions` take the place of all that are there. `type`, `target` and `group_by` cannot change.
+
+Note that a name finds only active ones.
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all that the service takes and shows, and looks afterwards whether anything else is different.
+```
+
+## `scm airs gateway rate-limits delete`
+
+```text
+Delete one rate limit
+
+Usage: scm airs gateway rate-limits delete [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Whatever the limit was for can then be used without it. The vendor's documents do not say whether the service erases the limit or archives it: `list --status archived` may show it then. No command brings it back.
+
+Note that a name finds only active ones.
+```
+
+## `scm airs gateway rate-limits export`
+
+```text
+Write rate limits of a workspace to a file; all of them unless one is named
+
+Usage: scm airs gateway rate-limits export [OPTIONS] --workspace <WORKSPACE> [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>         Write to this file, which only you can read, instead of standard output
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+Note that a name finds only active ones.
+
+The file does not say which workspace it comes from, and `import` takes it for any.
+
+The file does not say how much was used. IDs and other names in its conditions are those of the workspace that it comes from, so look at them before you import it elsewhere. A limit without a name needs one before `import` can take it, which `update --name` gives it. The service takes no `description` for a new limit, and no `periodic_reset_days`: remove them from the file before you import it where the limit is not there. For a usage limit, `update` can set them afterwards.
+```
+
+## `scm airs gateway rate-limits import`
+
+```text
+Create and update rate limits of a workspace from a file
+
+Usage: scm airs gateway rate-limits import [OPTIONS] --workspace <WORKSPACE> --file <PATH>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all that the service takes and shows, and looks afterwards whether anything else is different.
+
+The file does not say how much was used. IDs and other names in its conditions are those of the workspace that it comes from, so look at them before you import it elsewhere. A limit without a name needs one before `import` can take it, which `update --name` gives it. The service takes no `description` for a new limit, and no `periodic_reset_days`: remove them from the file before you import it where the limit is not there. For a usage limit, `update` can set them afterwards.
+```
+
 ## `scm airs gateway secret-references`
 
 ```text
@@ -5632,6 +5843,267 @@ Options:
 It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy` or `allow_config_override` in `defaults`: if the key has one of them and `get` does not show it, look at it afterwards in Strata Cloud Manager.
 
 An export has no key, so `import` changes API keys and creates none. scm cannot set `next_usage_reset_at` or `next_rotation_at`. It refuses a time there that is not the one of the key, unless that time is over and the file also says how often. What the file leaves out stays, null takes a setting away, and a list takes the place of the whole list.
+```
+
+## `scm airs gateway usage-limits`
+
+```text
+Usage limits of a workspace
+
+Usage: scm airs gateway usage-limits [OPTIONS] <COMMAND>
+
+Commands:
+  list           List usage limits of a workspace [alias: ls]
+  get            Show one usage limit
+  create         Create one usage limit
+  update         Change the given fields of one usage limit
+  delete         Delete one usage limit [alias: rm]
+  export         Write usage limits of a workspace to a file; all of them unless one is named
+  import         Create and update usage limits of a workspace from a file
+  list-entities  List who or what has used how much of one usage limit
+  reset-entity   Start to count what one entity has used of a usage limit from zero again
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A usage limit is a budget with conditions, for whatever fits them in the workspace. That is not the `usage_limits` of an API key, a provider or the access of a workspace to an integration: those belong to that one thing, and its own command sets them. Nobody says which counts first if several fit. `rate-limits` are for how much in a minute, an hour, a day or a week.
+```
+
+## `scm airs gateway usage-limits list`
+
+```text
+List usage limits of a workspace
+
+Usage: scm airs gateway usage-limits list [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --type <VALUE>           Show only those that count this [possible values: cost, tokens]
+      --quiet                  Print only data and errors, not status messages
+      --status <VALUE>         Show only those with this status; without it, the active ones [possible values: active, archived]
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --name <NAME>            Show only items with exactly this name
+      --search <TEXT>          Show only items that partly match this text
+      --tenant <NAME>          Use this registered tenant for this command
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+  -h, --help                   Print help
+
+A usage limit is a budget with conditions, for whatever fits them in the workspace. That is not the `usage_limits` of an API key, a provider or the access of a workspace to an integration: those belong to that one thing, and its own command sets them. Nobody says which counts first if several fit. `rate-limits` are for how much in a minute, an hour, a day or a week.
+```
+
+## `scm airs gateway usage-limits get`
+
+```text
+Show one usage limit
+
+Usage: scm airs gateway usage-limits get [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Note that a name finds only active ones.
+```
+
+## `scm airs gateway usage-limits create`
+
+```text
+Create one usage limit
+
+Usage: scm airs gateway usage-limits create [OPTIONS] --workspace <WORKSPACE> --file <PATH>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+The file needs `name`, `type`, `credit_limit`, `conditions` and `group_by`, such as
+
+  name: Ferry budget
+  type: tokens
+  credit_limit: 250000
+  alert_threshold: 200000
+  periodic_reset: monthly
+  conditions: [{key: metadata.team, value: ferries}]
+  group_by: [{key: api_key}]
+
+Each entry of `conditions` has a `key` and a `value`, which can be a list of which one is enough, and can have `excludes`. Nobody says whether all conditions have to fit or one is enough. Known keys are `api_key`, `virtual_key`, `provider`, `config`, `prompt`, `model`, `workspace_id` and `metadata.<name>`, and for MCP servers `mcp_server` and `mcp_tool`. There may be others, so scm sends what you give. An `api_key` is the ID of a key and never the key itself. `*` is every value: a limit whose conditions all say that is for everything in the workspace, and scm says so, also for `--dry-run`. Each entry of `group_by` has a `key`, and each value of it is counted by itself: with `api_key`, every key has the whole limit for itself. scm does not look whether what a condition names is there. Without `periodic_reset`, the count never starts again by itself. The service takes `description` and `periodic_reset_days` only from `update`. For the type `cost`, the vendor's documents do not say whether `credit_limit` is in cents or in dollars; the costs in `telemetry` are in cents. So try it with a small one.
+```
+
+## `scm airs gateway usage-limits update`
+
+```text
+Change the given fields of one usage limit
+
+Usage: scm airs gateway usage-limits update [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>     Act in the workspace with this name, UUID or slug
+      --dry-run                   Show what would change without changing anything
+      --output <FORMAT>           How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>               Give the item this name
+      --quiet                     Print only data and errors, not status messages
+      --credit-limit <NUMBER>     How much may be used, such as 250 or 12.5; nobody says whether money is in cents or in dollars
+      --debug                     Write a redacted debug trace to a private file and print its path
+      --alert-threshold <NUMBER>  How much is used when a warning is due; it should be below the limit
+      --tenant <NAME>             Use this registered tenant for this command
+      --periodic-reset <VALUE>    How often the count starts from zero again [possible values: monthly, weekly]
+      --periodic-reset-days <N>   The same as a number of days, from 1 to 365
+      --description <TEXT>        What it is for; an empty text removes it
+      --file <PATH>               Read the input from this file, or from standard input with `-`
+  -h, --help                      Print help
+
+In the file, null takes away `alert_threshold`, `periodic_reset` or `periodic_reset_days`, and `conditions` take the place of all that are there. `type` and `group_by` cannot change. Nobody says whether whoever has used up the limit can go on at once after it is raised: `list-entities --status exhausted` shows them, and `reset-entity` starts to count one from zero again. The service decides when the next reset is.
+
+Note that a name finds only active ones.
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all that the service takes and shows, and looks afterwards whether anything else is different.
+```
+
+## `scm airs gateway usage-limits delete`
+
+```text
+Delete one usage limit
+
+Usage: scm airs gateway usage-limits delete [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Whatever the limit was for can then be used without it. The vendor's documents do not say whether the service erases the limit or archives it: `list --status archived` may show it then. No command brings it back.
+
+Note that a name finds only active ones.
+```
+
+## `scm airs gateway usage-limits export`
+
+```text
+Write usage limits of a workspace to a file; all of them unless one is named
+
+Usage: scm airs gateway usage-limits export [OPTIONS] --workspace <WORKSPACE> [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>         Write to this file, which only you can read, instead of standard output
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+Note that a name finds only active ones.
+
+The file does not say which workspace it comes from, and `import` takes it for any.
+
+The file does not say how much was used. IDs and other names in its conditions are those of the workspace that it comes from, so look at them before you import it elsewhere. A limit without a name needs one before `import` can take it, which `update --name` gives it. The service takes no `description` for a new limit, and no `periodic_reset_days`: remove them from the file before you import it where the limit is not there. For a usage limit, `update` can set them afterwards.
+```
+
+## `scm airs gateway usage-limits import`
+
+```text
+Create and update usage limits of a workspace from a file
+
+Usage: scm airs gateway usage-limits import [OPTIONS] --workspace <WORKSPACE> --file <PATH>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all that the service takes and shows, and looks afterwards whether anything else is different.
+
+The file does not say how much was used. IDs and other names in its conditions are those of the workspace that it comes from, so look at them before you import it elsewhere. A limit without a name needs one before `import` can take it, which `update --name` gives it. The service takes no `description` for a new limit, and no `periodic_reset_days`: remove them from the file before you import it where the limit is not there. For a usage limit, `update` can set them afterwards.
+```
+
+## `scm airs gateway usage-limits list-entities`
+
+```text
+List who or what has used how much of one usage limit
+
+Usage: scm airs gateway usage-limits list-entities [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --status <VALUE>         Show only those that can go on, or only those that have used up the limit [possible values: active, exhausted]
+      --quiet                  Print only data and errors, not status messages
+      --search <TEXT>          Show only items that partly match this text
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+An entity is whatever the limit counts by itself: each value of what its `group_by` names, such as one API key, or one person in the metadata of requests. Each has the whole limit for itself. The value key says which one it is, so it can have a name or an email address in it. The usage is in the unit of `credit_limit`. Nobody says what `--search` looks at.
+```
+
+## `scm airs gateway usage-limits reset-entity`
+
+```text
+Start to count what one entity has used of a usage limit from zero again
+
+Usage: scm airs gateway usage-limits reset-entity [OPTIONS] --entity <ID> --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --entity <ID>            Reset the entity with this ID, as `list-entities` shows it
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --dry-run                Show what would change without changing anything
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+This asks first, and says how much the entity has used: what was used is forgotten, and an entity that has used up the limit can most likely go on. The request names that entity alone. Nobody says whether the time of the next reset changes. Afterwards scm looks whether the usage is lower. The value key is hidden here, because it can name a person: `list-entities` shows it.
 ```
 
 ## `scm airs gateway user-api-keys`

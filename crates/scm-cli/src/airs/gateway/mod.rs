@@ -16,17 +16,21 @@ mod integration_settings;
 mod integration_workspaces;
 mod integrations;
 mod item_lists;
+mod limits;
 mod mcp_integration_capabilities;
 mod mcp_integrations;
 mod mcp_server_connections;
 mod mcp_server_users;
 mod mcp_servers;
 mod providers;
+mod rate_limits;
 mod secret_references;
 mod telemetry;
 mod telemetry_groups;
 mod telemetry_logs;
 mod telemetry_query;
+mod usage_limit_entities;
+mod usage_limits;
 mod workspaces;
 
 use scm_sdk::airs::gateway::AIGatewayClient;
@@ -60,8 +64,10 @@ pub(super) fn area() -> Area {
         .resource(mcp_integrations::mcp_integrations())
         .resource(mcp_servers::mcp_servers())
         .resource(providers::providers())
+        .resource(rate_limits::rate_limits())
         .resource(secret_references::secret_references())
         .resource(api_keys::service_api_keys())
+        .resource(usage_limits::usage_limits())
         .resource(api_keys::user_api_keys())
         .resource(workspaces())
 }
