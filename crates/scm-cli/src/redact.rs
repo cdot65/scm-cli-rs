@@ -163,6 +163,23 @@ pub(crate) fn value(value: &Value) -> Value {
     known.value(value)
 }
 
+/// The end of a text that may be the start of a secret, which goes on in what comes next.
+pub(crate) struct Unfinished {
+    /// Where it starts.
+    pub(crate) start: usize,
+    /// It has so few characters that ordinary text ends like this too.
+    pub(crate) is_short: bool,
+}
+
+/// The longest end of `text` that a known secret with [`LONG`] or more characters starts with. White space does
+/// not count, as in [`text`]. For a text that comes in parts: one that ends like this cannot be shown yet.
+pub(crate) fn unfinished(text: &str) -> Option<Unfinished> {
+    KNOWN
+        .read()
+        .unwrap_or_else(PoisonError::into_inner)
+        .unfinished(text)
+}
+
 struct Redactor {
     known: BTreeSet<String>,
     /// Searched for as they are.
@@ -188,6 +205,16 @@ impl Patterns {
         let group = group.into_iter().flatten();
         let group = group.map(|(pattern, base64)| (pattern.as_slice(), *base64));
         group.filter(|(pattern, _)| text.starts_with(pattern))
+    }
+
+    /// Whether a pattern starts with `text` and is longer.
+    fn go_on(&self, text: &[u8]) -> bool {
+        let is_longer = |pattern: &Vec<u8>| pattern.len() > text.len() && pattern.starts_with(text);
+        if let Some(start) = text.first_chunk() {
+            let group = self.0.get(start).into_iter().flat_map(BTreeMap::keys);
+            return group.into_iter().any(is_longer);
+        }
+        self.0.keys().any(|start| start.starts_with(text))
     }
 
     /// Every form of a secret that can be hidden has at least [`SHORTEST`] bytes.
@@ -232,6 +259,20 @@ impl Redactor {
         self.base64_word = self.base64_word.min(base64_length(secret.trim().len()));
         self.known.insert(secret.to_owned());
         Ok(())
+    }
+
+    fn unfinished(&self, text: &str) -> Option<Unfinished> {
+        let longest = self.loose.0.values().flat_map(BTreeMap::keys);
+        let longest = longest.map(Vec::len).max()?;
+        let view = View::of(text)?;
+        let view = view.without_white_space();
+        let length = view.bytes.len();
+        let mut starts = length.saturating_sub(longest)..length;
+        let start = starts.find(|start| self.loose.go_on(&view.bytes[*start..]))?;
+        Some(Unfinished {
+            start: view.places[start].start as usize,
+            is_short: length - start < SHORTEST,
+        })
     }
 
     fn text<'a>(&self, text: &'a str) -> Cow<'a, str> {

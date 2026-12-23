@@ -6,6 +6,7 @@ mod artifact_scan_violations;
 mod artifact_scans;
 mod artifacts;
 mod groups;
+mod install;
 mod model_version_files;
 mod model_versions;
 mod models;
@@ -80,6 +81,7 @@ pub(super) fn area() -> Area {
     .resource(model_versions::model_versions())
     .resource(model_version_files::model_version_files())
     .hand_written(pypi_auth::command(), pypi_auth::run)
+    .hand_written(install::command(), install::run)
 }
 
 /// The clients of both planes, for a client of [`HOST`].

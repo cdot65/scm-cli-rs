@@ -7,9 +7,13 @@
 //! SIGCONT, after which a question has to be asked again.
 
 use std::future::Future;
+use std::io;
+use std::os::unix::process::CommandExt;
+use std::process::{Child, Command, ExitStatus};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
+use rustix::process::{Pid, WaitId, WaitIdOptions, kill_process_group, waitid};
 use scm_sdk::Session;
 use tokio::runtime::{Builder, Handle};
 use tokio::signal::unix::{self, SignalKind};
@@ -28,6 +32,7 @@ static STATE: Mutex<State> = Mutex::new(State {
     asking: false,
     running: 0,
     received: None,
+    group: None,
 });
 
 struct State {
@@ -39,6 +44,17 @@ struct State {
     running: usize,
     /// The first signal.
     received: Option<Signal>,
+    /// The process group of the program that [`start`] started, for as long as its number is taken.
+    group: Option<Pid>,
+}
+
+impl State {
+    /// Fails without harm if every process in the group has ended.
+    fn signal_group(&self, signal: rustix::process::Signal) {
+        if let Some(group) = self.group {
+            let _ = kill_process_group(group, signal);
+        }
+    }
 }
 
 /// A panic elsewhere cannot leave the state half changed, so a poisoned lock is still good.
@@ -76,6 +92,62 @@ where
     match state.received {
         Some(signal) => Err(Error::Interrupted(signal, result.err().map(Box::new))),
         None => result,
+    }
+}
+
+/// Starts another program inside [`block_on`], in a process group of its own.
+///
+/// The first signal to this program goes to the whole group, and `block_on` then waits for the command as it
+/// does for a request. Whatever is left of the group is killed before this program ends. As for a question, that
+/// is also so for SIGHUP and SIGQUIT, whose default action would leave the group behind.
+pub(crate) fn start(
+    command: &mut Command,
+    failed: impl FnOnce(io::Error) -> Error,
+) -> Result<Group, Error> {
+    watch_terminal()?;
+    // Held until the group is known, so no signal can come in between.
+    let mut state = watched()?;
+    let child = command.process_group(0).spawn().map_err(failed)?;
+    let group = Pid::from_child(&child);
+    state.group = Some(group);
+    Ok(Group { child, group })
+}
+
+/// A program that was started, and what it started. Dropping this kills all of it.
+pub(crate) struct Group {
+    child: Child,
+    group: Pid,
+}
+
+impl Group {
+    /// Waits until the program ends, and kills what it left behind.
+    pub(crate) fn wait(mut self) -> io::Result<ExitStatus> {
+        // Leaves the program there as a zombie: until it is collected, no other group can have its number.
+        let ended = WaitIdOptions::EXITED | WaitIdOptions::NOWAIT;
+        while let Err(error) = waitid(WaitId::Pid(self.group), ended) {
+            if error != rustix::io::Errno::INTR {
+                return Err(error.into());
+            }
+        }
+        self.end();
+        self.child.wait()
+    }
+
+    fn end(&self) {
+        let mut state = state();
+        state.signal_group(rustix::process::Signal::KILL);
+        state.group = None;
+    }
+}
+
+impl Drop for Group {
+    fn drop(&mut self) {
+        // Nothing is left to do after `wait`.
+        let is_left = state().group.is_some();
+        if is_left {
+            self.end();
+            let _ = self.child.wait();
+        }
     }
 }
 
@@ -158,6 +230,9 @@ async fn stop(signal: Signal) {
     let (first, wait) = {
         let mut state = state();
         let wait = state.received.is_none() && state.running > 0;
+        if wait {
+            state.signal_group(signal.to_pass_on());
+        }
         // Stored before cancelling, so the command cannot finish without the signal being known.
         (*state.received.get_or_insert(signal), wait)
     };
@@ -165,6 +240,7 @@ async fn stop(signal: Signal) {
         SESSION.cancel();
         tokio::time::sleep(GRACE).await;
     }
+    state().signal_group(rustix::process::Signal::KILL);
     // Kept until the end, so that no question can hide the user's typing again.
     let _restored = prompt::restore();
     trace::finish_now(first.exit_code());

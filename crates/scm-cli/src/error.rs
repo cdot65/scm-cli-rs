@@ -49,6 +49,19 @@ impl Signal {
     }
 }
 
+impl Signal {
+    /// What a program that `scm` has started gets. SIGQUIT would make it leave its memory in a file, with the
+    /// secrets that it was given, so it gets SIGTERM.
+    pub(crate) fn to_pass_on(self) -> rustix::process::Signal {
+        use rustix::process::Signal as Number;
+        match self {
+            Self::Interrupt => Number::INT,
+            Self::Terminate | Self::Quit => Number::TERM,
+            Self::Hangup => Number::HUP,
+        }
+    }
+}
+
 impl Error {
     #[must_use]
     pub fn exit_code(&self) -> u8 {

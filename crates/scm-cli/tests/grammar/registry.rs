@@ -161,6 +161,8 @@ pub const REGISTERED: Registry = Registry {
         "workflows migrate-to-scm-cli",
         // Asks for the address of the vendor's package index, which has a new credential in it each time.
         "airs model-security pypi-auth",
+        // Starts `uv`, which installs the vendor's Python package from that index into a new project.
+        "airs model-security install",
     ],
     singletons: &["iam user-info"],
     selected: &["tenant"],

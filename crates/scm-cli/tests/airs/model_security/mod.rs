@@ -5,6 +5,7 @@ mod artifact_scan_parts;
 mod artifact_scans;
 mod artifacts;
 mod groups;
+mod install;
 mod model_versions;
 mod models;
 mod pypi_auth;
@@ -68,9 +69,7 @@ fn listed(name: &str, items: &[Value], total: impl Into<Value>) -> Value {
 #[test]
 fn what_is_still_to_come_is_an_unknown_command() {
     let world = world(0);
-    for words in ["install", "custom-rules list"] {
-        let error = failure(&run(&world, words), 2);
-        assert!(error.contains("unknown command"), "{error}");
-    }
+    let error = failure(&run(&world, "custom-rules list"), 2);
+    assert!(error.contains("unknown command"), "{error}");
     world.done();
 }

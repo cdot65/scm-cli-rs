@@ -73,15 +73,15 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
 }
 
 /// The vendor's package index.
-struct PackageIndex {
+pub(super) struct PackageIndex {
     /// With the user name and the token. pip and uv take it as it is.
-    address: Secret,
+    pub(super) address: Secret,
     /// As the service sent it. None if that is not a time.
     expires_at: Option<String>,
 }
 
 /// Asks for the address of the package index, and hides it from here on. Each call gets another one.
-async fn package_index(client: &ModelSecurityClient) -> Result<PackageIndex, Error> {
+pub(super) async fn package_index(client: &ModelSecurityClient) -> Result<PackageIndex, Error> {
     let options = without_response_defaults()?;
     let answer = client.get_pypi_auth(Some(&options)).await?;
     // An error never quotes it.

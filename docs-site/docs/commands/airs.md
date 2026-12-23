@@ -1671,6 +1671,7 @@ Commands:
   model-versions               Versions of a scanned model, each with its latest outcome
   model-version-files          Files of a model version, each with the result of its latest scan
   pypi-auth                    Ask for the address of the vendor's Python package index, with a credential in it
+  install                      Install the vendor's Python package for model scans with `uv`
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -3273,6 +3274,32 @@ uv and pip take the address from the environment:
   PIP_INDEX_URL="$(cat <file>)" pip install --only-binary :all: <package>
 
 Keep `--only-binary :all:`: to build a package, pip can start another pip with the address on its command line.
+```
+
+## `scm airs model-security install`
+
+```text
+Install the vendor's Python package for model scans with `uv`
+
+Usage: scm airs model-security install [OPTIONS]
+
+Options:
+      --dir <PATH>       Make this new folder for the project [default: model-security]
+      --extras <EXTRA>   Install what models from this source need; can be repeated [default: all] [possible values: all, aws, gcp, azure, artifactory, gitlab]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This makes a new project with `model-security-client` in it, and starts `uv` there, which has to be in your PATH. `uv` makes the environment `.venv` with Python 3.11 or 3.12, and downloads that Python if this machine has none.
+
+`uv` gets a new address of the vendor's package index in its environment. The credential in it is on no command line and in no file. The package itself only comes from that index. What it needs comes from there too, or from PyPI if it is not there.
+
+Your own settings for where `uv` and pip find packages, such as `UV_DEFAULT_INDEX`, do not apply, because they could send the credential or the search for the package elsewhere. If you need them, use `pypi-auth`. Packages that would have to be built are refused, because their code could read the credential.
+
+Of your variables for `uv`, only those for the cache, Python, the timeout and certificates apply: UV_CACHE_DIR, UV_PYTHON_DOWNLOADS, UV_PYTHON_INSTALL_DIR, UV_HTTP_TIMEOUT, UV_NATIVE_TLS and UV_SYSTEM_CERTS. With `UV_PYTHON_DOWNLOADS=never`, `uv` downloads no Python.
 ```
 
 ## `scm airs supplychain`

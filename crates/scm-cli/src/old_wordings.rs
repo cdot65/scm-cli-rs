@@ -461,6 +461,12 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
         reason: "an override can only allow",
         instead: &[],
     },
+    DroppedFlag {
+        old: &["model-security", "install"],
+        flag: "--fetch-uv",
+        reason: "scm does not download other programs, so install uv yourself",
+        instead: &[],
+    },
 ];
 
 const ONLY_SKILLS: &str = "the service knows no artifacts but skills, so scm asks for those";

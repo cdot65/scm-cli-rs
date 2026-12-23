@@ -446,6 +446,34 @@ scm airs model-security artifact-overrides delete <id>
 
 An override cannot be changed: delete it and create another one. `get` and `delete` take only its ID, because the name is that of the skill, and each version can have an override. If the same version has another override, `delete` names it afterwards: the version passes until that one is deleted too.
 
+## Install the vendor's package
+
+`model-security-client` is the vendor's Python package that scans models. To install it with [uv](https://docs.astral.sh/uv/), which has to be in your PATH:
+
+```sh
+scm airs model-security install --dry-run
+scm airs model-security install --dir ./scanner --extras aws --extras gcp
+```
+
+- The folder has to be new. Without `--dir` it is `model-security`. In it are a project for uv, its `uv.lock` and the Python environment `.venv`. Activate that with `source ./scanner/.venv/bin/activate`.
+- `--extras` says where your models are: `aws`, `gcp`, `azure`, `artifactory`, `gitlab` or `all`, which is the default.
+- The vendor asks for Python 3.11 or 3.12. If this machine has neither, uv downloads one, unless you set `UV_PYTHON_DOWNLOADS=never`.
+- `scm` asks for an address of the vendor's package index and gives it to uv in its environment. The credential is on no command line and in no file.
+- The package comes only from the vendor's index, never from PyPI, which has one of the same name. uv takes the other packages from PyPI if the vendor's index does not have them.
+- Your own settings for where uv and pip find packages do not apply, such as `UV_DEFAULT_INDEX`, and neither do files such as `uv.toml`. If you need them, for example because PyPI is blocked and you have a mirror, use the vendor's index [yourself](#use-the-vendors-package-index).
+- Of your variables for uv, only these apply: `UV_CACHE_DIR`, `UV_PYTHON_DOWNLOADS`, `UV_PYTHON_INSTALL_DIR`, `UV_HTTP_TIMEOUT`, `UV_NATIVE_TLS` and `UV_SYSTEM_CERTS`.
+- Packages that would have to be built from their source are refused, because their code could read the credential.
+- If uv fails, its message is shown and the folder stays. Delete it before you try again.
+
+The project works without a credential as it is. To change what is in it, uv needs a new address for the index, under the name `model-security`. Delete the environment first. uv would start its Python, which can run code of the packages in it, and that code could read the credential:
+
+```sh
+scm airs model-security pypi-auth --secret-output ./index.txt
+rm -rf ./scanner/.venv
+UV_INDEX="model-security=$(cat index.txt)" uv sync --project ./scanner --upgrade --no-build
+rm index.txt
+```
+
 ## Use the vendor's package index
 
 The vendor has a Python package index of its own for its packages, such as `model-security-client`. Each address for it works only for a time and has a token in it:
