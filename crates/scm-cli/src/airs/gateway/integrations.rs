@@ -16,13 +16,13 @@ use super::ai_providers::ai_providers;
 use super::integration_models::with_models;
 use super::integration_workspaces::with_workspaces;
 use super::item_lists::Holder;
-use super::{Gateway, HOST};
-use crate::airs::{goes_on, refuse_wrong};
+use super::{Gateway, HOST, paged};
+use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::flags::{self, Pair};
 use crate::resource::{
-    Field, FirstPage, IdForm, Identity, More, Names, Resource, WhenUnchanged, has_mask,
+    Field, FirstPage, IdForm, Identity, Names, Resource, WhenUnchanged, has_mask,
 };
 
 const ONE: &str = "integration";
@@ -217,15 +217,9 @@ fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
             let answer = integrations
                 .list_with_options(&options, Some(&defaults))
                 .await?;
-            let most = page
-                .saturating_mul(query.size.into())
-                .saturating_add(answer.data.len() as u64);
             let has_more = answer.has_more.into_option() == Some(true);
-            let more = match goes_on(Some(answer.total), 0, answer.data.len())? {
-                // It says that there are more than its own total.
-                More::Total(total) if has_more && total <= most => More::AtLeast(Some(total)),
-                more => more,
-            };
+            let at = (page, query.size);
+            let more = paged(answer.total, has_more, at, answer.data.len())?;
             let items: SdkResult<Vec<Value>> = answer.data.iter().map(read).collect();
             Ok((items?, more))
         })

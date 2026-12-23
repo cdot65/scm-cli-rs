@@ -126,6 +126,8 @@ struct Spec {
     /// Where the body of a request has the ID of the parent.
     parent_at: Option<&'static str>,
     version: Option<&'static str>,
+    /// What the help of the resource and that of `list` say at their end.
+    help_note: Option<&'static str>,
     /// What the help of `create` says at its end.
     create_note: Option<&'static str>,
     /// What the help of `update` says at its end.
@@ -627,6 +629,14 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// What the user should know before choosing this resource, such as when another one is the right one. The help
+    /// of the resource and that of `list` end with it.
+    #[must_use]
+    pub fn help_note(mut self, note: &'static str) -> Self {
+        self.spec.help_note = Some(note);
+        self
+    }
+
     /// What the user should know before creating an item, such as that nothing can delete it. The help of
     /// `create` ends with it.
     #[must_use]
@@ -914,6 +924,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 parent: None,
                 parent_at: None,
                 version: None,
+                help_note: None,
                 create_note: None,
                 update_note: None,
                 create_needs_file: false,

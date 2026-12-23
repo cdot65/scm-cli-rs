@@ -1,15 +1,16 @@
-//! `list-mcp-servers`, `sync-mcp-servers` and `set-mcp-server` of `scm airs gateway guardrails`: at which MCP servers
-//! a guardrail looks.
+//! `list-mcp-servers`, `sync-mcp-servers` and `set-mcp-server` of `scm airs gateway guardrails` and
+//! `admin-guardrails`: at which MCP servers a guardrail looks.
 //!
 //! The service does not say how many there are, and what a request leaves out gets a default. So a request always has
 //! both fields of a mapping.
 
+use std::marker::PhantomData;
 use std::path::PathBuf;
 
 use clap::builder::NonEmptyStringValueParser;
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use scm_sdk::airs::gateway::models::{
-    GatewayBulkSyncMcpServerMappingsRequest, GatewayMcpServerListItem,
+    GatewayBulkSyncMcpServerMappingsRequest, GatewayMcpServerListItem, GatewayMcpServerMapping,
     GatewayMcpServersClientListOptions, GatewayUpsertMcpServerMappingRequest,
 };
 use scm_sdk::data::Optional;
@@ -28,8 +29,8 @@ use crate::error::Error;
 use crate::flags;
 use crate::output::Column;
 use crate::resource::{
-    Field, FirstPage, IdForm, Identity, More, Names, Need, Resource, WorkspaceForm, read_by_page,
-    read_definitions,
+    Field, FirstPage, IdForm, Identity, More, Names, Need, Resource, WorkspaceForm, hide_suspects,
+    read_by_page, read_definitions,
 };
 use crate::shortcut::Program;
 
@@ -43,11 +44,66 @@ const FIELDS: &[&str] = &[RUN_ON, TOOLS];
 /// The most servers on one page.
 const MOST: u32 = 100;
 
-pub(super) fn with_mcp_servers(resource: Resource<Gateway>) -> Resource<Gateway> {
-    let workspace = || flags::workspace().required(true);
+const ONLY_IDS: &str = "An MCP server belongs to a workspace, and a guardrail of the whole tenant does not say which \
+                        one to look in, so only the ID of a server works here.";
+
+/// One of the two kinds of guardrail: that of a workspace, or that of the whole tenant. Their calls have types of
+/// their own, with the same fields.
+pub(super) trait Kind: 'static {
+    const HOLDER: Holder;
+    /// What a request for all mappings is, and one for a single one.
+    const ALL: &'static str;
+    const ONE: &'static str;
+
+    async fn mappings(gateway: &Gateway, id: &str) -> SdkResult<Vec<GatewayMcpServerMapping>>;
+
+    async fn sync(gateway: &Gateway, id: &str, body: Value) -> SdkResult<()>;
+
+    async fn set(gateway: &Gateway, id: &str, server: &str, mapping: Value) -> SdkResult<()>;
+}
+
+pub(super) struct OfWorkspace;
+
+impl Kind for OfWorkspace {
+    const HOLDER: Holder = Holder {
+        one: "guardrail",
+        name: "guardrails",
+        resource: guardrails,
+        is_in_workspace: true,
+    };
+    const ALL: &'static str = GatewayBulkSyncMcpServerMappingsRequest::SCHEMA;
+    const ONE: &'static str = GatewayUpsertMcpServerMappingRequest::SCHEMA;
+
+    async fn mappings(gateway: &Gateway, id: &str) -> SdkResult<Vec<GatewayMcpServerMapping>> {
+        let guardrails = gateway.client.guardrails();
+        let defaults = without_response_defaults()?;
+        guardrails.get_mcp_servers(id, Some(&defaults)).await
+    }
+
+    async fn sync(gateway: &Gateway, id: &str, body: Value) -> SdkResult<()> {
+        let body: GatewayBulkSyncMcpServerMappingsRequest = typed(body)?;
+        let guardrails = gateway.client.guardrails();
+        let defaults = without_response_defaults()?;
+        let sent = guardrails.sync_mcp_servers(id, &body, Some(&defaults));
+        sent.await.map(drop)
+    }
+
+    async fn set(gateway: &Gateway, id: &str, server: &str, mapping: Value) -> SdkResult<()> {
+        let mapping: GatewayUpsertMcpServerMappingRequest = typed(mapping)?;
+        let guardrails = gateway.client.guardrails();
+        let defaults = without_response_defaults()?;
+        let sent = guardrails.upsert_mcp_server(id, server, &mapping, Some(&defaults));
+        sent.await.map(drop)
+    }
+}
+
+pub(super) fn with_mcp_servers<K: Kind>(resource: Resource<Gateway>) -> Resource<Gateway> {
+    let can_name = K::HOLDER.is_in_workspace;
+    let workspace = || can_name.then(|| flags::workspace().required(true));
     let list = Command::new("list-mcp-servers")
         .about("List the MCP servers that one guardrail looks at")
-        .args([flags::item(), workspace()])
+        .arg(flags::item())
+        .args(workspace())
         .after_help(
             "Only a guardrail with the target `mcp_tools` has any. One without capability IDs looks at every tool of \
              the server. With `--output json` this is a list, which `sync-mcp-servers --file` takes after you have \
@@ -55,22 +111,22 @@ pub(super) fn with_mcp_servers(resource: Resource<Gateway>) -> Resource<Gateway>
         );
     let sync = Command::new("sync-mcp-servers")
         .about("Replace all MCP servers that one guardrail looks at")
-        .args([
-            flags::item(),
-            flags::file().required(true),
-            workspace(),
-            flags::force(),
-            flags::dry_run(),
-        ])
-        .after_help(
+        .args([flags::item(), flags::file().required(true)])
+        .args(workspace())
+        .args([flags::force(), flags::dry_run()])
+        .after_help(format!(
             "The file is YAML or JSON in the form of what `list-mcp-servers --output json` shows. It is the whole \
-             list: a server that is not in it is removed from the guardrail, and `[]` removes all. `mcp_server_id` \
-             can also be the name or the slug of a server. A field that is not there stays as it is. For a new \
-             server, `run_on` is then both `input` and `output`, and the guardrail looks at every tool, which is \
-             also what an empty list of `capability_ids` means.\n\n\
+             list: a server that is not in it is removed from the guardrail, and `[]` removes all. {} A \
+             field that is not there stays as it is. For a new server, `run_on` is then both `input` and `output`, \
+             and the guardrail looks at every tool, which is also what an empty list of `capability_ids` means.\n\n\
              This asks first if a server is removed, or if the guardrail then looks at less of one. Before it sends \
              anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.",
-        );
+            if can_name {
+                "`mcp_server_id` can also be the name or the slug of a server."
+            } else {
+                ONLY_IDS
+            }
+        ));
     let set = Command::new("set-mcp-server")
         .about("Add an MCP server that one guardrail looks at, or change how it does")
         .args([
@@ -80,7 +136,11 @@ pub(super) fn with_mcp_servers(resource: Resource<Gateway>) -> Resource<Gateway>
                 .value_name("SERVER")
                 .value_parser(NonEmptyStringValueParser::new())
                 .required(true)
-                .help("The MCP server: its name, ID or slug"),
+                .help(if can_name {
+                    "The MCP server: its name, ID or slug"
+                } else {
+                    "The MCP server: its ID"
+                }),
             Arg::new("run-on")
                 .long("run-on")
                 .value_name("WHEN")
@@ -98,23 +158,27 @@ pub(super) fn with_mcp_servers(resource: Resource<Gateway>) -> Resource<Gateway>
                 .action(ArgAction::SetTrue)
                 .conflicts_with("capability-id")
                 .help("Look at every tool of the server"),
-            workspace(),
-            flags::force(),
-            flags::dry_run(),
         ])
-        .after_help(
+        .args(workspace())
+        .args([flags::force(), flags::dry_run()])
+        .after_help(format!(
             "Every other server of the guardrail stays as it is, and so does what no flag names. The IDs that you \
              give are then all of them. A server that is new gets both `input` and `output`, and every tool, unless \
              a flag says otherwise.\n\n\
-             This asks first if the guardrail then looks at less of the server than before.",
-        );
+             This asks first if the guardrail then looks at less of the server than before.{}",
+            if can_name {
+                String::new()
+            } else {
+                format!("\n\n{ONLY_IDS}")
+            }
+        ));
     resource
-        .hand_written(list, item_lists::list::<Servers>)
+        .hand_written(list, item_lists::list::<Servers<K>>)
         .hand_written(sync, |program, matches| {
-            item_lists::change(program, matches, || Synced::read(matches))
+            item_lists::change(program, matches, || Synced::<K>::read(matches))
         })
         .hand_written(set, |program, matches| {
-            item_lists::change(program, matches, || Ok(Single::read(matches)))
+            item_lists::change(program, matches, || Single::<K>::read(matches))
         })
 }
 
@@ -172,15 +236,10 @@ fn label_of(server: &Value) -> String {
     format!("the MCP server {name} (ID {})", id_of(server))
 }
 
-struct Servers;
+struct Servers<K>(PhantomData<K>);
 
-impl List for Servers {
-    const HOLDER: Holder = Holder {
-        one: "guardrail",
-        name: "guardrails",
-        resource: guardrails,
-        is_in_workspace: true,
-    };
+impl<K: Kind> List for Servers<K> {
+    const HOLDER: Holder = K::HOLDER;
     const COMMAND: &'static str = "list-mcp-servers";
     const ENTRIES: &'static str = SERVERS;
     const SETTING: Option<&'static str> = None;
@@ -199,12 +258,12 @@ impl List for Servers {
                 "only a guardrail with the target `{FOR_MCP}` can have MCP servers, and this one is for models"
             )));
         }
-        let guardrails = site.gateway.client.guardrails();
-        let defaults = without_response_defaults()?;
-        let answer = guardrails.get_mcp_servers(&site.id, Some(&defaults)).await;
+        let answer = K::mappings(&site.gateway, &site.id).await;
         let answer = answer.map_err(|error| unread(&error))?;
         let answer = serde_json::to_value(answer);
         let answer = answer.map_err(|_| unread(&SdkError::new(ErrorKind::Decode)))?;
+        // From here on, no output has what looks like a secret in it.
+        hide_suspects(&answer);
         let entries = answer.as_array().into_iter().flatten();
         let entries = entries.map(|item| {
             let id = item[ID].as_str().unwrap_or_default().to_ascii_lowercase();
@@ -222,18 +281,23 @@ impl List for Servers {
 
     /// Neither has an order. No tools and an empty list both mean all.
     fn comparable(_: &str, value: &Value) -> Value {
-        let texts = value.as_array().into_iter().flatten();
-        let mut texts: Vec<String> = texts
-            .filter_map(|text| Some(text.as_str()?.to_ascii_lowercase()))
-            .collect();
-        texts.sort_unstable();
-        texts.dedup();
-        texts.into()
+        texts(value).into()
     }
 
     fn hide(_: Program, _: &ArgMatches, answer: Value) -> Value {
-        answer
+        hide_suspects(&answer)
     }
+}
+
+/// The texts of a list, in one form and order.
+fn texts(list: &Value) -> Vec<String> {
+    let texts = list.as_array().into_iter().flatten();
+    let mut texts: Vec<String> = texts
+        .filter_map(|text| Some(text.as_str()?.to_ascii_lowercase()))
+        .collect();
+    texts.sort_unstable();
+    texts.dedup();
+    texts
 }
 
 /// A mapping as a request has it.
@@ -242,7 +306,7 @@ fn row(item: &Value) -> Value {
 }
 
 /// Puts what `given` says about a server into `after`, and returns what is different then.
-fn put(
+fn put<K: Kind>(
     after: &mut State,
     id: &str,
     label: &str,
@@ -273,24 +337,15 @@ fn put(
             return Err(about(label, Error::Operational(wrong)));
         }
     }
-    refuse_wrong(
-        GatewayUpsertMcpServerMappingRequest::SCHEMA,
-        "entry",
-        &row(&item),
-    )
-    .map_err(|error| about(label, error))?;
-    let texts = |item: &Value, field: &str| -> Vec<String> {
-        let texts = Servers::comparable(field, &item[field]);
-        serde_json::from_value(texts).unwrap_or_default()
-    };
-    let shown = |item: &Value, field: &str| match texts(item, field) {
+    refuse_wrong(K::ONE, "entry", &row(&item)).map_err(|error| about(label, error))?;
+    let shown = |item: &Value, field: &str| match texts(&item[field]) {
         texts if texts.is_empty() => "every tool".into(),
         texts => texts.join(", "),
     };
     let mut steps = Vec::new();
     if let Some(old) = &old {
         for field in FIELDS {
-            let (was, is) = (texts(&old.item, field), texts(&item, field));
+            let (was, is) = (texts(&old.item[*field]), texts(&item[*field]));
             if was == is {
                 continue;
             }
@@ -349,12 +404,23 @@ async fn chosen(site: &Site<'_>, typed: &str) -> Result<(String, String), Error>
     Ok((id_of(&found), label_of(&found)))
 }
 
-/// The whole list from a file.
-struct Synced {
-    entries: Vec<Value>,
+/// Says that `typed` is no ID, if this kind of guardrail can name a server by nothing else.
+fn refuse_name<K: Kind>(typed: &str) -> Result<(), String> {
+    if K::HOLDER.is_in_workspace || IdForm::Uuid.fits(typed) {
+        return Ok(());
+    }
+    Err(format!(
+        "`{typed}` is not the ID of an MCP server. {ONLY_IDS}"
+    ))
 }
 
-impl Synced {
+/// The whole list from a file.
+struct Synced<K> {
+    entries: Vec<Value>,
+    kind: PhantomData<K>,
+}
+
+impl<K: Kind> Synced<K> {
     fn read(matches: &ArgMatches) -> Result<Self, Error> {
         let path = matches.get_one::<PathBuf>("file");
         let path = path.ok_or_else(|| Error::Usage("`--file` is required".into()))?;
@@ -363,15 +429,21 @@ impl Synced {
         if !entries.iter().all(has_id) {
             return Err(Error::Operational(format!(
                 "each entry of the file needs its `{ID}` as text: it has the form of what `{} --output json` shows",
-                Servers::COMMAND
+                Servers::<K>::COMMAND
             )));
         }
-        Ok(Self { entries })
+        for entry in &entries {
+            refuse_name::<K>(entry[ID].as_str().unwrap_or_default()).map_err(Error::Operational)?;
+        }
+        Ok(Self {
+            entries,
+            kind: PhantomData,
+        })
     }
 }
 
-impl Change for Synced {
-    type List = Servers;
+impl<K: Kind> Change for Synced<K> {
+    type List = Servers<K>;
     const VERB: &'static str = "replace the MCP servers of";
     const DONE: &'static str = "replaced the MCP servers of";
 
@@ -389,13 +461,21 @@ impl Change for Synced {
             }
             let current = before.entry(&id).map_or(&Value::Null, |entry| &entry.item);
             let given = settable(&label, entry, current, FIELDS, &["id", "guardrail_id", ID])?;
-            changes.extend(put(&mut after, &id, &label, &given)?);
+            changes.extend(put::<K>(&mut after, &id, &label, &given)?);
             named.push(id);
         }
         let others = before.entries.iter();
         let others: Vec<&Entry> = others.filter(|entry| !named.contains(&entry.key)).collect();
         let mut known = Vec::new();
-        if !others.is_empty() {
+        let can_name = K::HOLDER.is_in_workspace;
+        let mut notes = Vec::new();
+        if !others.is_empty() && !can_name {
+            notes.push(
+                "the MCP servers that this removes can belong to several workspaces, and scm cannot tell to which"
+                    .into(),
+            );
+        }
+        if !others.is_empty() && can_name {
             // Only for the names: the IDs do too.
             let gateway = site.gateway.clone();
             let call = async |gateway: Gateway, size, page| servers_on(&gateway, size, page).await;
@@ -415,42 +495,34 @@ impl Change for Synced {
         let rows = after.entries.iter();
         let rows = rows.map(|entry| (entry.key.clone(), row(&entry.item)));
         let body = json!({ SERVERS: rows.collect::<Map<_, _>>() });
-        refuse_wrong(
-            GatewayBulkSyncMcpServerMappingsRequest::SCHEMA,
-            "list",
-            &body,
-        )?;
+        refuse_wrong(K::ALL, "list", &body)?;
+        notes.push(
+            "the service does not say how many MCP servers the guardrail has; if it left some out, this removes them \
+             too"
+                .into(),
+        );
         Ok(Plan {
             changes,
-            notes: vec![
-                "the service does not say how many MCP servers the guardrail has; if it left some out, this removes \
-                 them too"
-                    .into(),
-            ],
+            notes,
             body,
             after,
         })
     }
 
     async fn send(gateway: &Gateway, id: &str, body: Value) -> SdkResult<()> {
-        let body: GatewayBulkSyncMcpServerMappingsRequest = typed(body)?;
-        let guardrails = gateway.client.guardrails();
-        let defaults = without_response_defaults()?;
-        let sent = guardrails
-            .sync_mcp_servers(id, &body, Some(&defaults))
-            .await;
-        sent.map(drop)
+        K::sync(gateway, id, body).await
     }
 }
 
 /// One server from flags.
-struct Single {
+struct Single<K> {
     server: String,
     given: Map<String, Value>,
+    kind: PhantomData<K>,
 }
 
-impl Single {
-    fn read(matches: &ArgMatches) -> Self {
+impl<K: Kind> Single<K> {
+    fn read(matches: &ArgMatches) -> Result<Self, Error> {
         let mut given = Map::new();
         for (flag, field) in [("run-on", RUN_ON), ("capability-id", TOOLS)] {
             if let Some(values) = matches.get_many::<String>(flag) {
@@ -461,22 +533,25 @@ impl Single {
             given.insert(TOOLS.into(), json!([]));
         }
         let server = matches.get_one::<String>("mcp-server").cloned();
-        Self {
-            server: server.unwrap_or_default(),
+        let server = server.unwrap_or_default();
+        refuse_name::<K>(&server).map_err(Error::Usage)?;
+        Ok(Self {
+            server,
             given,
-        }
+            kind: PhantomData,
+        })
     }
 }
 
-impl Change for Single {
-    type List = Servers;
+impl<K: Kind> Change for Single<K> {
+    type List = Servers<K>;
     const VERB: &'static str = "set an MCP server of";
     const DONE: &'static str = "set an MCP server of";
 
     async fn settle(&self, site: &Site<'_>, before: &State) -> Result<Plan, Error> {
         let mut after = before.clone();
         let (id, label) = chosen(site, &self.server).await?;
-        let changes = put(&mut after, &id, &label, &self.given)?;
+        let changes = put::<K>(&mut after, &id, &label, &self.given)?;
         let item = after.entry(&id).map_or(&Value::Null, |entry| &entry.item);
         let body = json!({ ID: id, "mapping": row(item) });
         Ok(Plan {
@@ -489,16 +564,10 @@ impl Change for Single {
 
     async fn send(gateway: &Gateway, id: &str, body: Value) -> SdkResult<()> {
         let server = body[ID].as_str().unwrap_or_default();
-        let mapping: GatewayUpsertMcpServerMappingRequest = typed(body["mapping"].clone())?;
-        let guardrails = gateway.client.guardrails();
-        let defaults = without_response_defaults()?;
-        let sent = guardrails
-            .upsert_mcp_server(id, server, &mapping, Some(&defaults))
-            .await;
-        sent.map(drop)
+        K::set(gateway, id, server, body["mapping"].clone()).await
     }
 }
 
-fn typed<T: DeserializeOwned>(body: Value) -> SdkResult<T> {
+pub(super) fn typed<T: DeserializeOwned>(body: Value) -> SdkResult<T> {
     serde_json::from_value(body).map_err(|_| SdkError::new(ErrorKind::Validation))
 }

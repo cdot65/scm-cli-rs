@@ -16,7 +16,7 @@ use crate::connection::Connection;
 use crate::error::{Error, explain};
 use crate::output::{Column, Output};
 use crate::prompt::confirm;
-use crate::resource::{Resource, Workspace, is_same, is_same_or_more};
+use crate::resource::{Resource, Workspace, hide_suspects, is_same, is_same_or_more};
 use crate::runtime;
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
@@ -278,8 +278,8 @@ pub(super) fn check_file<L: List>(file: &Value, key: &str) -> Result<(), Error> 
     Ok(())
 }
 
-/// The fields that `given` has for something that is `current` now. What the service only reports can be there: the
-/// file may be what the list showed.
+/// The fields that `given` has for something that is `current` now. What the service only reports can be there, also
+/// hidden: the file may be what the list showed.
 pub(super) fn settable(
     label: &str,
     given: &Value,
@@ -293,10 +293,16 @@ pub(super) fn settable(
             "{label} is no object in the file"
         )));
     };
+    let shown = hide_suspects(current);
     for (field, value) in given {
+        let is_there = || {
+            [current, &shown]
+                .iter()
+                .any(|now| now.get(field) == Some(value))
+        };
         if fields.contains(&&**field) {
             changes.insert(field.clone(), value.clone());
-        } else if !reported.contains(&&**field) && current.get(field) != Some(value) {
+        } else if !reported.contains(&&**field) && !is_there() {
             return Err(Error::Operational(format!(
                 "scm cannot set `{field}` of {label}"
             )));

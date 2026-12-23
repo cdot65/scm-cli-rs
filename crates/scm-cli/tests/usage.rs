@@ -889,6 +889,55 @@ fn an_old_wording_names_its_new_form() {
             ],
         ),
         (
+            &["gateway", "admin-guardrails", "mcp-servers", "list", "x"],
+            &["`scm airs gateway admin-guardrails list-mcp-servers`"],
+        ),
+        (
+            &[
+                "gateway",
+                "admin-guardrails",
+                "mcp-servers",
+                "sync",
+                "x",
+                "--set=a",
+            ],
+            &[
+                "`scm airs gateway admin-guardrails sync-mcp-servers`",
+                "`--set` is now `--file`",
+            ],
+        ),
+        (
+            &[
+                "gateway",
+                "admin-guardrails",
+                "mcp-servers",
+                "upsert",
+                "x",
+                "y",
+            ],
+            &["`scm airs gateway admin-guardrails set-mcp-server`"],
+        ),
+        (
+            &["gateway", "admin-guardrails", "list", "--workspace", "x"],
+            &["`scm airs gateway admin-guardrails list --in-workspace`"],
+        ),
+        (
+            &["gateway", "admin-guardrails", "ls", "--page-size", "5"],
+            &["`scm airs gateway admin-guardrails list --limit`"],
+        ),
+        (
+            &["gateway", "admin-guardrails", "create", "--workspace", "x"],
+            &["`scm airs gateway admin-guardrails create --file`"],
+        ),
+        (
+            &["gateway", "admin-guardrails", "create", "--checks", "[]"],
+            &["`scm airs gateway admin-guardrails create --file`"],
+        ),
+        (
+            &["gateway", "admin-guardrails", "update", "x", "--actions={}"],
+            &["`scm airs gateway admin-guardrails import --file`"],
+        ),
+        (
             &["airs", "gateway", "telemetry", "group-by", "ai_service"],
             &["`scm airs gateway telemetry groups list --by ai-service`"],
         ),
@@ -1034,6 +1083,21 @@ fn a_dropped_flag_of_a_gateway_provider_says_why() {
         assert!(stderr.contains("was dropped"), "{flag}: {stderr}");
         assert!(stderr.contains(flag), "{flag}: {stderr}");
         assert!(stderr.contains(why), "{flag}: {stderr}");
+    }
+}
+
+#[test]
+fn a_dropped_flag_of_an_admin_guardrail_says_why() {
+    for (command, flag, why) in [
+        ("create", "--organisation", "the tenant of the login"),
+        ("update", "--workspace", "`scm airs gateway guardrails`"),
+        ("get", "--workspace", "the whole tenant"),
+        ("set-mcp-server", "--workspace", "the whole tenant"),
+    ] {
+        let stderr = usage_error(&["gateway", "admin-guardrails", command, "x", flag, "y"]);
+        for part in ["was dropped", flag, why] {
+            assert!(stderr.contains(part), "{command} {flag}: {stderr}");
+        }
     }
 }
 

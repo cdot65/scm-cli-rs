@@ -83,7 +83,8 @@ pub(super) fn configs() -> Resource<Gateway> {
     )
     .update_note(
         "This changes only the name. To change `config` or `status`, use `import` with a file \
-         that has the name or the ID, and what should change.",
+         that has the name, and what should change. If several share the name, the file needs \
+         the ID as well.",
     )
     .change_note(
         "It is not proven that the service keeps what a change leaves out, so scm sends the \

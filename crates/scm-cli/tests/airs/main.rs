@@ -2,6 +2,7 @@
 //! is tested in `crates/scm-cli-probe/tests/resource`.
 
 mod gateway;
+mod gateway_admin_guardrails;
 mod gateway_ai_providers;
 mod gateway_api_keys;
 mod gateway_configs;

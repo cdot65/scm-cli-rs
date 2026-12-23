@@ -104,12 +104,18 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
         "--reset-usage",
         "is now the command `reset-usage`",
     ),
+    (SYNC_SERVERS, "--set", IN_FILE),
+    (SYNC_SERVERS, "--set-string", IN_FILE),
+    (SET_SERVER, "--file", FROM_FLAGS),
+    (SET_SERVER, "--set", FROM_FLAGS),
+    (SET_SERVER, "--set-string", FROM_FLAGS),
 ];
 
 /// It was the most items with `--all`.
 const MOST: &str = "is now `--limit`";
 const AN_ITEM: &str = "is now the item, the first argument";
 const IN_FILE: &str = "is now `--file`";
+const FROM_FLAGS: &str = "is now `--run-on` and `--capability-id`";
 
 const IMPORTED: &str = "is now `import --file`";
 const ONE_SCOPE: &str = "is now `--scope`, once for each";
@@ -134,6 +140,8 @@ const SERVICE_KEYS: &[&str] = &["gateway", "api-keys", "service"];
 const SERVICE_KEY: &[&str] = &["gateway", "api-keys", "service", "update"];
 const USER_KEYS: &[&str] = &["gateway", "api-keys", "user"];
 const USER_KEY: &[&str] = &["gateway", "api-keys", "user", "update"];
+const SYNC_SERVERS: &[&str] = &["gateway", "admin-guardrails", "mcp-servers", "sync"];
+const SET_SERVER: &[&str] = &["gateway", "admin-guardrails", "mcp-servers", "upsert"];
 
 /// Each domain adds its own entries here when it lands.
 const MOVED: &[Moved] = &[
@@ -466,6 +474,26 @@ const MOVED: &[Moved] = &[
     Moved {
         old: USER_KEY,
         new: &["airs gateway user-api-keys update"],
+    },
+    Moved {
+        old: &["gateway", "admin-guardrails", "mcp-servers"],
+        new: &[
+            "airs gateway admin-guardrails list-mcp-servers",
+            "airs gateway admin-guardrails sync-mcp-servers",
+            "airs gateway admin-guardrails set-mcp-server",
+        ],
+    },
+    Moved {
+        old: &["gateway", "admin-guardrails", "mcp-servers", "list"],
+        new: &["airs gateway admin-guardrails list-mcp-servers"],
+    },
+    Moved {
+        old: SYNC_SERVERS,
+        new: &["airs gateway admin-guardrails sync-mcp-servers"],
+    },
+    Moved {
+        old: SET_SERVER,
+        new: &["airs gateway admin-guardrails set-mcp-server"],
     },
     Moved {
         old: &["gateway", "telemetry", "cache"],
@@ -861,6 +889,71 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         new: "airs gateway guardrails import --file",
     },
     MovedFlag {
+        old: ADMIN_GUARDRAILS,
+        flag: "--workspace",
+        new: "airs gateway admin-guardrails list --in-workspace",
+    },
+    MovedFlag {
+        old: ADMIN_GUARDRAILS,
+        flag: "--page-size",
+        new: "airs gateway admin-guardrails list --limit",
+    },
+    MovedFlag {
+        old: ADMIN_GUARDRAILS,
+        flag: "--current-page",
+        new: "airs gateway admin-guardrails list --limit",
+    },
+    MovedFlag {
+        old: NEW_ADMIN_GUARDRAIL,
+        flag: "--checks",
+        new: "airs gateway admin-guardrails create --file",
+    },
+    MovedFlag {
+        old: NEW_ADMIN_GUARDRAIL,
+        flag: "--actions",
+        new: "airs gateway admin-guardrails create --file",
+    },
+    MovedFlag {
+        old: NEW_ADMIN_GUARDRAIL,
+        flag: "--set",
+        new: "airs gateway admin-guardrails create --file",
+    },
+    MovedFlag {
+        old: NEW_ADMIN_GUARDRAIL,
+        flag: "--set-string",
+        new: "airs gateway admin-guardrails create --file",
+    },
+    MovedFlag {
+        old: NEW_ADMIN_GUARDRAIL,
+        flag: "--workspace",
+        new: "airs gateway admin-guardrails create --file",
+    },
+    MovedFlag {
+        old: ADMIN_GUARDRAIL,
+        flag: "--file",
+        new: "airs gateway admin-guardrails import --file",
+    },
+    MovedFlag {
+        old: ADMIN_GUARDRAIL,
+        flag: "--checks",
+        new: "airs gateway admin-guardrails import --file",
+    },
+    MovedFlag {
+        old: ADMIN_GUARDRAIL,
+        flag: "--actions",
+        new: "airs gateway admin-guardrails import --file",
+    },
+    MovedFlag {
+        old: ADMIN_GUARDRAIL,
+        flag: "--set",
+        new: "airs gateway admin-guardrails import --file",
+    },
+    MovedFlag {
+        old: ADMIN_GUARDRAIL,
+        flag: "--set-string",
+        new: "airs gateway admin-guardrails import --file",
+    },
+    MovedFlag {
         old: TELEMETRY_LOGS,
         flag: "--page-size",
         new: "airs gateway telemetry logs list --limit",
@@ -1135,6 +1228,9 @@ const CONFIG: &[&str] = &["gateway", "configs", "update"];
 
 const NEW_GUARDRAIL: &[&str] = &["gateway", "guardrails", "create"];
 const GUARDRAIL: &[&str] = &["gateway", "guardrails", "update"];
+const ADMIN_GUARDRAILS: &[&str] = &["gateway", "admin-guardrails", "list"];
+const NEW_ADMIN_GUARDRAIL: &[&str] = &["gateway", "admin-guardrails", "create"];
+const ADMIN_GUARDRAIL: &[&str] = &["gateway", "admin-guardrails", "update"];
 const TELEMETRY_LOGS: &[&str] = &["gateway", "telemetry", "logs"];
 
 const NEW_INSTANCE: &[&str] = &["redteam", "instances", "create"];
@@ -1209,6 +1305,12 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
         flag: "--reset-usage",
         reason: "it is an order and no setting, and scm has no command for it",
         instead: &[],
+    },
+    DroppedFlag {
+        old: NEW_ADMIN_GUARDRAIL,
+        flag: "--organisation",
+        reason: "it is the tenant of the login",
+        instead: &["airs gateway admin-guardrails create"],
     },
     DroppedFlag {
         old: INFERENCE,
@@ -1298,12 +1400,20 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
 
 /// The same for each command of an area. The error for a command that has moved says it too. Any other error that
 /// knows more about the command comes before it.
-const DROPPED_EVERYWHERE: &[DroppedFlag] = &[DroppedFlag {
-    old: &["redteam"],
-    flag: "--workspace",
-    reason: "nobody knows yet how the service names a workspace; without it, the service uses the default one",
-    instead: &[],
-}];
+const DROPPED_EVERYWHERE: &[DroppedFlag] = &[
+    DroppedFlag {
+        old: &["redteam"],
+        flag: "--workspace",
+        reason: "nobody knows yet how the service names a workspace; without it, the service uses the default one",
+        instead: &[],
+    },
+    DroppedFlag {
+        old: &["gateway", "admin-guardrails"],
+        flag: "--workspace",
+        reason: "these are the guardrails of the whole tenant; those of one workspace have a command of their own",
+        instead: &["airs gateway guardrails"],
+    },
+];
 
 const NO_OFFSET: &str = "`--limit` and `--all` show the rest";
 

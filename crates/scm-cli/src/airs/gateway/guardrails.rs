@@ -1,4 +1,5 @@
-//! `scm airs gateway guardrails`: what the AI Gateway checks in requests and answers, in one workspace.
+//! `scm airs gateway guardrails`: what the AI Gateway checks in requests and answers, in one workspace. Those of the
+//! whole tenant, in `admin_guardrails.rs`, share all but the calls.
 //!
 //! What a check is set up with depends on the check, and the vendor adds new ones. So a parameter is shown only if
 //! the vendor's documents say what it is, and the rest is hidden.
@@ -10,7 +11,7 @@ use scm_sdk::airs::gateway::models::{
 use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::{Map, Value, json};
 
-use super::guardrail_mcp_servers::with_mcp_servers;
+use super::guardrail_mcp_servers::{OfWorkspace, with_mcp_servers};
 use super::{Gateway, HOST, counted};
 use crate::airs::{refuse_wrong, whole};
 use crate::connection::without_response_defaults;
@@ -30,22 +31,65 @@ const TAKEN: [&str; 3] = ["name", "checks", "actions"];
 /// one at all, but each guardrail of a real tenant had it.
 const REPORTED: [&str; 2] = ["sequential", "soft_deny_200"];
 
+/// The rules for a file, which both kinds of guardrail have, and what comes after them.
+macro_rules! export_note {
+    ($more:literal) => {
+        concat!(
+            "A list of `checks` in the file takes the place of the whole list. The file has a mark for each parameter \
+             that can be a secret: put the value in, or leave `checks` out to keep them as they are. A check that \
+             would lose a secret is refused. The MCP servers of a guardrail are not imported: `sync-mcp-servers` sets \
+             them.",
+            $more
+        )
+    };
+}
+pub(super) use export_note;
+
 pub(super) fn guardrails() -> Resource<Gateway> {
-    let resource = Resource::new(
+    let resource = described(
         Names {
             name: "guardrails",
             one: ONE,
             about: "Guardrails of the AI Gateway",
         },
+        Field::read_only("workspace-id").only_in_json(),
+    )
+    .workspace(Need::Required, WorkspaceForm::Uuid, |gateway, id| {
+        gateway.in_workspace(&id)
+    })
+    .help_note(
+        "These belong to one workspace, and a grant on that workspace is enough for them. Those of the whole tenant \
+         are `admin-guardrails`, which need a grant at the tenant's root. Nobody says whether one kind also shows up \
+         in the list of the other.",
+    )
+    .create_note(
+        "A guardrail for models needs `checks` and `actions`, so it needs a file. `guardrail-checks` shows what \
+         there is to check, and with which parameters.",
+    )
+    .export_note(export_note!(""))
+    .prepare_with(|gateway, body, current| {
+        let schema = if current.is_some() {
+            GatewayGuardrailUpdateRequest::SCHEMA
+        } else {
+            body["workspace_id"] = gateway.client.workspace_id().into();
+            GatewayGuardrailCreateRequest::SCHEMA
+        };
+        refuse_wrong(schema, ONE, body)
+    });
+    with_mcp_servers::<OfWorkspace>(with_calls(resource))
+}
+
+/// What the guardrails of a workspace and those of the whole tenant have in common, which is all but the calls and
+/// the workspace.
+pub(super) fn described(names: Names, workspace_id: Field) -> Resource<Gateway> {
+    Resource::new(
+        names,
         Identity::id(IdForm::Uuid, "/id")
             .named("/name")
             .with_slug("/slug"),
         HOST,
         Gateway::connect,
     )
-    .workspace(Need::Required, WorkspaceForm::Uuid, |gateway, id| {
-        gateway.in_workspace(&id)
-    })
     .fields([
         Field::read_only("slug").in_list(),
         Field::choice(
@@ -64,7 +108,7 @@ pub(super) fn guardrails() -> Resource<Gateway> {
         Field::read_only("mcp-server-mappings").only_in_json(),
         Field::read_only("updated-by").only_in_json(),
         Field::read_only("owner-id").only_in_json(),
-        Field::read_only("workspace-id").only_in_json(),
+        workspace_id,
         Field::read_only("organisation-id")
             .heading("Organisation ID")
             .only_in_json(),
@@ -76,44 +120,23 @@ pub(super) fn guardrails() -> Resource<Gateway> {
     .address_at(ADDRESSES[0])
     .address_at(ADDRESSES[1])
     .address_at(ADDRESSES[2])
+    .delete_help(
+        "Configs and the defaults of a workspace or of the tenant can name a guardrail. The vendor says that the \
+         service refuses the deletion as long as such a default does, and does not say what happens to a config.",
+    )
     .answers_with_receipt()
     .list_is_not_enough_to_change()
-    .create_note(
-        "A guardrail for models needs `checks` and `actions`, so it needs a file. `guardrail-checks` shows what \
-         there is to check, and with which parameters.",
-    )
     .update_note(
-        "This changes only the name. To change `checks` or `actions`, use `import` with a file that has the name or \
-         the ID, and what should change.",
+        "This changes only the name. To change `checks` or `actions`, use `import` with a file that has the name, and \
+         what should change. If several share the name, the file needs the ID as well.",
     )
     .change_note(
-        "It is not proven that the service keeps what a change leaves out, so scm sends all checks and actions back, \
-         with the secrets in them.",
-    )
-    .export_note(
-        "A list of `checks` in the file takes the place of the whole list. The file has a mark for each parameter \
-         that can be a secret: put the value in, or leave `checks` out to keep them as they are. A check that would \
-         lose a secret is refused. The MCP servers of a guardrail are not imported: `sync-mcp-servers` sets them.",
+        "It is not proven that the service keeps what a change leaves out, so scm sends back all checks and \
+         actions that the service shows, with the secrets in them.",
     )
     .settle(settle)
     .prepare(prepare)
-    .prepare_with(|gateway, body, current| {
-        let schema = if current.is_some() {
-            GatewayGuardrailUpdateRequest::SCHEMA
-        } else {
-            body["workspace_id"] = gateway.client.workspace_id().into();
-            GatewayGuardrailCreateRequest::SCHEMA
-        };
-        refuse_wrong(schema, ONE, body)
-    })
-    .saved_note(|item| {
-        // A new one, which has no ID here, has none yet. Of another one, the service may leave the mappings out.
-        let has_none = item.get("id").is_none() || item["mcp_server_mappings"] == json!([]);
-        (item["target"] == FOR_MCP && has_none).then(|| {
-            "it checks nothing until it has an MCP server; add one with `set-mcp-server`".into()
-        })
-    });
-    with_mcp_servers(with_calls(resource))
+    .saved_note(saved_note)
 }
 
 fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
@@ -157,20 +180,42 @@ fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
             },
         )
         .delete(async |gateway, found| gateway.client.guardrails().delete(&found.id, None).await)
-        .delete_help(
-            "Configs and the defaults of a workspace or of the tenant can name a guardrail. The vendor says that the \
-             service refuses the deletion as long as such a default does, and does not say what happens to a config.",
-        )
-        .delete_warning(async |_, found| {
-            let servers = if found.item["target"] == FOR_MCP {
-                "with its mappings to MCP servers, "
-            } else {
-                ""
-            };
-            Ok(Some(format!(
-                "{servers}which configs may still use; nobody says what happens to them then"
-            )))
-        })
+        .delete_warning(async |_, found| Ok(Some(lost_with(&found.item, "configs"))))
+}
+
+/// What the question of `delete` says of a guardrail that `users` may still use.
+pub(super) fn lost_with(item: &Value, users: &str) -> String {
+    let servers = if item["target"] == FOR_MCP {
+        "with its mappings to MCP servers, "
+    } else {
+        ""
+    };
+    format!("{servers}which {users} may still use; nobody says what happens to them then")
+}
+
+/// What there is to say of a guardrail after a change.
+fn saved_note(item: &Value) -> Option<String> {
+    // A new one, which has no ID here, has none yet. Of another one, the service may leave the mappings out.
+    let is_new = item.get("id").is_none();
+    let mut notes = Vec::new();
+    if item["target"] == FOR_MCP && (is_new || item["mcp_server_mappings"] == json!([])) {
+        notes.push(
+            "it checks nothing until it has an MCP server; add one with `set-mcp-server`"
+                .to_owned(),
+        );
+    }
+    let unseen = ["checks", "actions"].into_iter();
+    let unseen: Vec<String> = unseen
+        .filter(|field| !is_new && item[*field].is_null())
+        .map(|field| format!("`{field}`"))
+        .collect();
+    if !unseen.is_empty() {
+        notes.push(format!(
+            "the service does not show {} of it, so scm cannot tell whether it has any",
+            unseen.join(" and ")
+        ));
+    }
+    (!notes.is_empty()).then(|| notes.join("; "))
 }
 
 const ADDRESSES: [&str; 3] = [
@@ -288,6 +333,12 @@ fn is_harmless(check: &Value, place: &str, text: &str) -> bool {
 }
 
 fn settle(before: &mut Value, after: &mut Value, _: &Value) -> Result<(), Error> {
+    if before.get("workspace_id").is_none() && after["workspace_id"].is_null() {
+        // Null and nothing both mean the whole tenant.
+        after
+            .as_object_mut()
+            .map(|fields| fields.remove("workspace_id"));
+    }
     let had = before["checks"].as_array().cloned().unwrap_or_default();
     if let Some(actions) = after.get_mut("actions").and_then(Value::as_object_mut) {
         // Null for what is not there changes nothing.
@@ -434,6 +485,9 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
         }
     }
     fields.retain(|_, value| !value.is_null());
+    if let Some(current) = current {
+        refuse_unseen(fields, current)?;
+    }
     let is_empty = |checks: Option<&Value>| {
         checks.is_none_or(|checks| checks.is_null() || *checks == json!([]))
     };
@@ -486,6 +540,20 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
         }
     }
     Ok(())
+}
+
+/// Fails if a guardrail for models has something that the service does not show, and the change does not bring it:
+/// it could get lost. The vendor documents both as optional, and one for MCP tools can really be without them.
+fn refuse_unseen(fields: &Map<String, Value>, current: &Value) -> Result<(), Error> {
+    let mut both = ["checks", "actions"].into_iter();
+    let unseen = both.find(|field| !fields.contains_key(*field) && current[*field].is_null());
+    match unseen.filter(|_| current["target"] != FOR_MCP) {
+        Some(field) => Err(Error::Operational(format!(
+            "the service does not show `{field}` of this guardrail, so a change could lose them; import a file that \
+             has `checks` and `actions`"
+        ))),
+        None => Ok(()),
+    }
 }
 
 /// Fails if a change takes away what a guardrail always has: the service would keep it or put a default there, and

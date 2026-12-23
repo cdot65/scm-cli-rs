@@ -196,7 +196,7 @@ The issues of the Forgejo milestone, in order. [gateway-resources](areas/gateway
 4. **#127: `providers`.** Done. Whether a change keeps the credentials still needs a live check, and long lists need pages in the SDK.
 5. **#128: `configs`.** Done. What a change does with what it leaves out, and what makes a version, still needs a live check.
 6. **#129: `guardrail-checks` and `guardrails`.** Done. What a change does with what it leaves out still needs a live check. It is not known whether the service takes `sequential` of the actions back. The SDK cannot read a list without a total.
-7. **#130: `admin-guardrails`.**
+7. **#130: `admin-guardrails`.** Done. Nothing of it was tried with a real tenant. An MCP server is named only by its ID here, because the guardrail does not say in which workspace to look.
 8. **#131: `service-api-keys` and `user-api-keys`.** Done. Whether the calls work without a workspace, and what a change does with what it leaves out, still needs a live check.
 9. **#132: `mcp-integrations`.**
 10. **#133: `mcp-servers`.**

@@ -58,6 +58,7 @@ pub(super) fn run(
     let mut lists = spec.item_lists.iter();
     let item_list = lists.find(|list| list.command.get_name() == verb);
     call.only_reads = matches!(verb, "list" | "get") || item_list.is_some();
+    call.always_lists = verb == "import";
     let result = match verb {
         "list" => call.list(),
         "get" => call.get(),
@@ -244,6 +245,8 @@ pub(super) struct Call<'a> {
     has_told_run: Cell<bool>,
     /// The command is known to change nothing.
     pub(super) only_reads: bool,
+    /// The command reads the list whatever the user gives it, so an ID is no way around it.
+    always_lists: bool,
 }
 
 impl<'a> Call<'a> {
@@ -265,6 +268,7 @@ impl<'a> Call<'a> {
             has_told_test: Cell::new(false),
             has_told_run: Cell::new(false),
             only_reads: false,
+            always_lists: false,
         }
     }
 
@@ -287,6 +291,7 @@ impl<'a> Call<'a> {
             has_told_test: Cell::new(false),
             has_told_run: Cell::new(false),
             only_reads: self.only_reads,
+            always_lists: self.always_lists,
         }
     }
 
@@ -1373,7 +1378,9 @@ impl<'a> Call<'a> {
         let listed = page::read(paging, &call, key, want).await;
         let one = self.spec.names.one;
         let listed = listed.map_err(|error| match error {
-            Error::Operational(why) if self.spec.id_is_enough && has_answer.get() => {
+            Error::Operational(why)
+                if self.spec.id_is_enough && has_answer.get() && !self.always_lists =>
+            {
                 Error::Operational(if is_no_id {
                     format!("there is no {one} with that ID, and whether one has it as its name is not known: {why}")
                 } else {

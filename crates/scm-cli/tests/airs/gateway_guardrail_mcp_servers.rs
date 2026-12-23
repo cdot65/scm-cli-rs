@@ -111,6 +111,19 @@ fn sync(world: &World, file: &Value, words: &[&str]) -> Run {
 // The list.
 
 #[test]
+fn what_looks_like_a_secret_in_a_mapping_is_hidden() {
+    let world = world(1);
+    let mut there = mapping(11, BOTH, &[]);
+    there["auth_token"] = "s3cret-tide-2".into();
+    found(&world);
+    shown(&world, &[there]);
+    let list = data(&run_with(&world, "list-mcp-servers", &[], ""));
+    assert_eq!(list[0]["auth_token"], "[redacted]");
+    assert_eq!(list[0]["mcp_server_id"], uuid(11));
+    world.done();
+}
+
+#[test]
 fn the_list_is_what_the_service_says() {
     let there = [mapping(11, BOTH, &[]), mapping(12, &["input"], &[501, 502])];
     let world = world(3);

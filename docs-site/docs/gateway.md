@@ -1,13 +1,13 @@
 ---
 title: AI Gateway
-description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers, the providers of a workspace, its configs and its guardrails, and what an error of the gateway means.
+description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers, the providers of a workspace, its configs and its guardrails, the guardrails of the whole tenant, and what an error of the gateway means.
 ---
 
 # AI Gateway
 
 `scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist, the integrations, the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails), the [API keys](#api-keys), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+Only the egress allowlist, the integrations, the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
 
 ## Egress allowlist
 
@@ -235,7 +235,7 @@ config:
     - provider: spare-models
 ```
 
-- **`update` only changes the name.** The config and the `status` are changed with `import`, which finds the config by its ID or its name.
+- **`update` only changes the name.** The config and the `status` are changed with `import`, which finds the config by its name. So the file always needs the name, and also the ID if several configs share it.
 - **What the file leaves out stays, and null takes a setting away:** `retry: null` removes `retry`. A list is the exception: the one in the file takes the place of the whole list, so write down all targets. To take an entry out of a list, leave it out: null in a list is refused. In a new config, a setting with null is left out.
 - **Two configs can have the same name.** Then the commands want the slug or the ID, which the error shows. The service makes the slug.
 - **`status` cannot be set for a new config.** The vendor does not say which values there are. If the file has another than `active`, `create` and `import` refuse to make a new config from it.
@@ -261,7 +261,7 @@ An API key can have a config as its default, and a request can name one. Nobody 
 
 ## Guardrails
 
-A guardrail says what the gateway checks in a request or in its answer, and what it does if a check fails. It belongs to a workspace, so every command of `guardrails` needs `--workspace`, with a name, a slug or an ID. `guardrail-checks` shows what there is to check. That catalog belongs to the whole tenant, so it has no `--workspace`, and the service account needs access at the root of the tenant to read it.
+A guardrail says what the gateway checks in a request or in its answer, and what it does if a check fails. It belongs to a workspace, so every command of `guardrails` needs `--workspace`, with a name, a slug or an ID. Those of the whole tenant are [`admin-guardrails`](#guardrails-of-the-whole-tenant). `guardrail-checks` shows what there is to check. That catalog belongs to the whole tenant, so it has no `--workspace`, and the service account needs access at the root of the tenant to read it.
 
 ```sh
 scm airs gateway guardrail-checks list
@@ -289,7 +289,7 @@ actions:
 ```
 
 - **The target cannot change later.** It is `llm`, for requests to models, unless you say `mcp_tools`, for calls of the tools of MCP servers. One for models needs `checks` and `actions`, so it needs a file. One for MCP tools does not: `create --name Lock --target mcp_tools` is enough.
-- **`update` only changes the name.** Checks and actions are changed with `import`, which finds the guardrail by its ID or its name.
+- **`update` only changes the name.** Checks and actions are changed with `import`, which finds the guardrail by its name. So the file always needs the name, and also the ID if several guardrails share it.
 - **The list of checks in the file is the whole list.** A check that is not in it is removed. To keep the checks as they are, leave out `checks`. To turn one off, give it `is_enabled: false`. The service takes no empty list, so the last check cannot be removed.
 - **What the file leaves out of `actions` stays.** `on_success: null` or `on_fail: null` takes the feedback away. `deny` and `async` are true or false, never null.
 - **The service reports `sequential` and `soft_deny_200` in the actions,** but the vendor does not say whether a change takes them. If one is on, `scm` sends it back with every change, and fails if it is off afterwards.
@@ -322,9 +322,31 @@ scm airs gateway guardrails sync-mcp-servers lock --workspace web --file servers
 - **It asks first** if a server is removed, or if the guardrail then looks at fewer tools or only in one direction. What is taken away comes first.
 - Before and after its one request, `scm` reads the list again, as for [the lists of an integration](#what-these-changes-check).
 
+### Guardrails of the whole tenant
+
+`admin-guardrails` manages the guardrails of the whole tenant. Use `guardrails` if you work in one workspace: a grant on that workspace is enough. Use `admin-guardrails` for a guardrail that is not for one workspace alone: the service account then needs a grant at the root of the tenant.
+
+```sh
+scm airs gateway admin-guardrails list
+scm airs gateway admin-guardrails list --in-workspace web
+scm airs gateway admin-guardrails get "Harbour rules" --output json
+scm airs gateway admin-guardrails create --file guardrail.yaml --dry-run
+scm airs gateway admin-guardrails list-mcp-servers "Tool rules"
+```
+
+The file, the checks, the actions and [the rules for secrets](#secrets-in-a-guardrail) are the same. This is different:
+
+- **There is no `--workspace`.** `list --in-workspace` asks the service for the guardrails of one workspace. The vendor does not say whether that leaves out those that are for every workspace, nor whether a guardrail of one kind shows up in the list of the other. On the one tenant where `scm` looked, none did, and the service refused `--in-workspace` with HTTP 403 although `list` alone worked. Then use `guardrails list --workspace`.
+- **A new one is for the whole tenant,** unless the file has the ID of a workspace as `workspace_id`. That cannot change later.
+- **A new one may not check anything yet.** The vendor says that the guardrails in the settings of the tenant, in Strata Cloud Manager, check every request. Look there whether yours is among them.
+- **`list` does not show** the checks, the actions and the MCP servers. `get` and `export` do.
+- **If the list cannot be read,** a command with the ID of a guardrail still works, but `import` does not. So you cannot change checks and actions then.
+- **A file of `guardrails` has a `workspace_id`,** and `admin-guardrails import` creates what is new for that workspace. Set it to null for the whole tenant. Run the import with `--dry-run` first: if it says `would create` for a guardrail that is there already, it would make a second one. The other way round, `guardrails import` takes the workspace from `--workspace`.
+- **An MCP server is named only by its ID,** because it belongs to a workspace and the guardrail does not say which. `sync-mcp-servers` removes every server that is not in the file, whichever workspace it belongs to.
+
 ### Before you delete a guardrail
 
-Configs can name a guardrail, and so can the defaults of a workspace or of the tenant. The vendor says that the service refuses the deletion as long as such a default names it. Nobody says what happens to a config, and `scm` cannot look for you. The mappings of the guardrail to MCP servers go with it.
+Configs can name a guardrail, and so can the defaults of a workspace or of the tenant. The vendor says that the service refuses the deletion as long as such a default names it. Nobody says what happens to a config, and `scm` cannot look for you. The mappings of the guardrail to MCP servers go with it. One of the whole tenant can be in use in every workspace.
 
 ## API keys
 

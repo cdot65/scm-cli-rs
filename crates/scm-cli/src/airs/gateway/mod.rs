@@ -1,5 +1,6 @@
 //! `scm airs gateway`: the AI Gateway (DESIGN section 6). Its other resources come later.
 
+mod admin_guardrails;
 mod ai_providers;
 mod api_keys;
 mod configs;
@@ -20,8 +21,10 @@ mod telemetry_query;
 mod workspaces;
 
 use scm_sdk::airs::gateway::AIGatewayClient;
+use scm_sdk::data::FiniteNumber;
 use scm_sdk::{Client, ErrorKind, Result as SdkResult};
 
+use super::goes_on;
 use crate::connection::under;
 use crate::error::Error;
 use crate::resource::{Area, More};
@@ -35,6 +38,7 @@ const HOST: Service = Service::Apps;
 pub(super) fn area() -> Area {
     Area::new("gateway", "AI Gateway")
         .areas([telemetry::area(), inference::area()])
+        .resource(admin_guardrails::admin_guardrails())
         .resource(ai_providers::ai_providers())
         .resource(configs::configs())
         .resource(egress_allowlist::egress_allowlist())
@@ -108,6 +112,23 @@ fn counted(total: u64, received: usize, has_more: Option<bool>) -> More {
     } else {
         More::Total(total)
     }
+}
+
+/// The same for a page of a list whose pages are numbered from zero. `size` is what was asked for.
+fn paged(
+    total: FiniteNumber,
+    has_more: bool,
+    (page, size): (u64, u32),
+    received: usize,
+) -> SdkResult<More> {
+    let most = page
+        .saturating_mul(size.into())
+        .saturating_add(received as u64);
+    Ok(match goes_on(Some(total), 0, received)? {
+        // It says that there are more than its own total.
+        More::Total(total) if has_more && total <= most => More::AtLeast(Some(total)),
+        more => more,
+    })
 }
 
 #[cfg(test)]

@@ -230,10 +230,12 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         let is_import = command.get_name() == "import";
         let is_file = ["export", "import"].contains(&command.get_name());
         let is_delete = command.get_name() == "delete";
+        let is_list = command.get_name() == "list";
         let is_export = command.get_name() == "export";
         let has_default = matches!(spec.workspace, Some(WorkspaceForm::UuidUnlessDefault(_)));
         let on_item = command.get_positionals().next().is_some();
         let notes = [
+            spec.help_note.filter(|_| is_list).map(str::to_owned),
             spec.delete_help.filter(|_| is_delete).map(str::to_owned),
             spec.deleted_mark.filter(|_| is_delete).map(|_| {
                 format!(
@@ -274,10 +276,14 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             *command = std::mem::take(command).after_help(help);
         }
     }
-    Command::new(names.name)
+    let command = Command::new(names.name)
         .about(names.about)
         .subcommand_required(true)
-        .subcommands(commands)
+        .subcommands(commands);
+    match spec.help_note {
+        Some(note) => command.after_help(note),
+        None => command,
+    }
 }
 
 /// What the help of each command on an item says at its end. The item argument itself is the same

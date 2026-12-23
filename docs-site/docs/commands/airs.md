@@ -1469,6 +1469,7 @@ Usage: scm airs gateway [OPTIONS] <COMMAND>
 Commands:
   telemetry         What the AI Gateway counted in a workspace
   inference         Requests to a model through the AI Gateway
+  admin-guardrails  Guardrails of the whole tenant
   ai-providers      AI providers
   configs           Configs of the AI Gateway
   egress-allowlist  Egress allowlist entries, the domains that the AI Gateway may call
@@ -2571,6 +2572,274 @@ The request goes to the inference endpoint of the tenant with its inference API 
 If the answer is not whole, for example because it was cut at the maximum number of tokens, it is shown and the exit code is 1. The same holds if a guardrail of the gateway failed.
 ```
 
+## `scm airs gateway admin-guardrails`
+
+```text
+Guardrails of the whole tenant
+
+Usage: scm airs gateway admin-guardrails [OPTIONS] <COMMAND>
+
+Commands:
+  list              List guardrails of the whole tenant [alias: ls]
+  get               Show one admin guardrail
+  create            Create one admin guardrail
+  update            Change the given fields of one admin guardrail
+  delete            Delete one admin guardrail [alias: rm]
+  export            Write guardrails of the whole tenant to a file; all of them unless one is named
+  import            Create and update guardrails of the whole tenant from a file
+  list-mcp-servers  List the MCP servers that one guardrail looks at
+  sync-mcp-servers  Replace all MCP servers that one guardrail looks at
+  set-mcp-server    Add an MCP server that one guardrail looks at, or change how it does
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+These belong to the whole tenant and need a grant at the tenant's root. Those of one workspace are `guardrails`, for which a grant on that workspace is enough. Nobody says whether one kind also shows up in the list of the other; on the one tenant where scm looked, it did not.
+
+`list` does not show `checks`, `actions` and the MCP servers; `get` does. `list --in-workspace` asks the service for the guardrails of one workspace. Nobody says whether that leaves out those that are for every workspace. The service can refuse this with HTTP 403 although it allows `list` alone; then look with `guardrails list --workspace`.
+```
+
+## `scm airs gateway admin-guardrails list`
+
+```text
+List guardrails of the whole tenant
+
+Usage: scm airs gateway admin-guardrails list [OPTIONS]
+
+Options:
+      --in-workspace <WORKSPACE>  Show only those of this workspace: its name, UUID or slug
+      --name <NAME>               Show only items with exactly this name
+      --output <FORMAT>           How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                     Print only data and errors, not status messages
+      --search <TEXT>             Show only items that partly match this text
+      --debug                     Write a redacted debug trace to a private file and print its path
+      --limit <N>                 Show at most this many items in total [default: 100]
+      --all                       Show every item, however many there are
+      --tenant <NAME>             Use this registered tenant for this command
+  -h, --help                      Print help
+
+These belong to the whole tenant and need a grant at the tenant's root. Those of one workspace are `guardrails`, for which a grant on that workspace is enough. Nobody says whether one kind also shows up in the list of the other; on the one tenant where scm looked, it did not.
+
+`list` does not show `checks`, `actions` and the MCP servers; `get` does. `list --in-workspace` asks the service for the guardrails of one workspace. Nobody says whether that leaves out those that are for every workspace. The service can refuse this with HTTP 403 although it allows `list` alone; then look with `guardrails list --workspace`.
+```
+
+## `scm airs gateway admin-guardrails get`
+
+```text
+Show one admin guardrail
+
+Usage: scm airs gateway admin-guardrails get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway admin-guardrails create`
+
+```text
+Create one admin guardrail
+
+Usage: scm airs gateway admin-guardrails create [OPTIONS]
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>      Give the item this name
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --target <VALUE>   What it checks, which cannot change later: requests to models, which is the default, or calls of MCP tools [possible values: llm, mcp_tools]
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The new guardrail is for the whole tenant, unless the file has the ID of a workspace as `workspace_id`, which cannot change later. A guardrail for models needs `checks` and `actions`, so it needs a file. `guardrail-checks` shows what there is to check, and with which parameters. The vendor says that the guardrails in the settings of the tenant check every request, and not that a new one is among them.
+```
+
+## `scm airs gateway admin-guardrails update`
+
+```text
+Change the given fields of one admin guardrail
+
+Usage: scm airs gateway admin-guardrails update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --name <NAME>      Give the item this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This changes only the name. To change `checks` or `actions`, use `import` with a file that has the name, and what should change. If several share the name, the file needs the ID as well.
+
+The item can also be given by its slug.
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all checks and actions that the service shows, with the secrets in them.
+```
+
+## `scm airs gateway admin-guardrails delete`
+
+```text
+Delete one admin guardrail
+
+Usage: scm airs gateway admin-guardrails delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Configs and the defaults of a workspace or of the tenant can name a guardrail. The vendor says that the service refuses the deletion as long as such a default does, and does not say what happens to a config.
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway admin-guardrails export`
+
+```text
+Write guardrails of the whole tenant to a file; all of them unless one is named
+
+Usage: scm airs gateway admin-guardrails export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The item can also be given by its slug.
+
+A list of `checks` in the file takes the place of the whole list. The file has a mark for each parameter that can be a secret: put the value in, or leave `checks` out to keep them as they are. A check that would lose a secret is refused. The MCP servers of a guardrail are not imported: `sync-mcp-servers` sets them. `workspace_id` in the file says for which workspace a new one is, and null or nothing that it is for the whole tenant. That holds for a file of `guardrails` too, and nobody says whether scm would find the ones that it came from here. So look at `--dry-run` first, or a second one could be created. The ID of a workspace is another one in another tenant.
+```
+
+## `scm airs gateway admin-guardrails import`
+
+```text
+Create and update guardrails of the whole tenant from a file
+
+Usage: scm airs gateway admin-guardrails import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all checks and actions that the service shows, with the secrets in them.
+
+A list of `checks` in the file takes the place of the whole list. The file has a mark for each parameter that can be a secret: put the value in, or leave `checks` out to keep them as they are. A check that would lose a secret is refused. The MCP servers of a guardrail are not imported: `sync-mcp-servers` sets them. `workspace_id` in the file says for which workspace a new one is, and null or nothing that it is for the whole tenant. That holds for a file of `guardrails` too, and nobody says whether scm would find the ones that it came from here. So look at `--dry-run` first, or a second one could be created. The ID of a workspace is another one in another tenant.
+```
+
+## `scm airs gateway admin-guardrails list-mcp-servers`
+
+```text
+List the MCP servers that one guardrail looks at
+
+Usage: scm airs gateway admin-guardrails list-mcp-servers [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Only a guardrail with the target `mcp_tools` has any. One without capability IDs looks at every tool of the server. With `--output json` this is a list, which `sync-mcp-servers --file` takes after you have edited it.
+```
+
+## `scm airs gateway admin-guardrails sync-mcp-servers`
+
+```text
+Replace all MCP servers that one guardrail looks at
+
+Usage: scm airs gateway admin-guardrails sync-mcp-servers [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML or JSON in the form of what `list-mcp-servers --output json` shows. It is the whole list: a server that is not in it is removed from the guardrail, and `[]` removes all. An MCP server belongs to a workspace, and a guardrail of the whole tenant does not say which one to look in, so only the ID of a server works here. A field that is not there stays as it is. For a new server, `run_on` is then both `input` and `output`, and the guardrail looks at every tool, which is also what an empty list of `capability_ids` means.
+
+This asks first if a server is removed, or if the guardrail then looks at less of one. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.
+```
+
+## `scm airs gateway admin-guardrails set-mcp-server`
+
+```text
+Add an MCP server that one guardrail looks at, or change how it does
+
+Usage: scm airs gateway admin-guardrails set-mcp-server [OPTIONS] --mcp-server <SERVER> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --mcp-server <SERVER>  The MCP server: its ID
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --run-on <WHEN>        Look at what goes to a tool, or at what comes from it; repeat it for both [possible values: input, output]
+      --capability-id <ID>   Look only at the tool with this capability ID; can be repeated
+      --quiet                Print only data and errors, not status messages
+      --all-capabilities     Look at every tool of the server
+      --debug                Write a redacted debug trace to a private file and print its path
+      --force                Do not ask for confirmation
+      --tenant <NAME>        Use this registered tenant for this command
+      --dry-run              Show what would change without changing anything
+  -h, --help                 Print help
+
+Every other server of the guardrail stays as it is, and so does what no flag names. The IDs that you give are then all of them. A server that is new gets both `input` and `output`, and every tool, unless a flag says otherwise.
+
+This asks first if the guardrail then looks at less of the server than before.
+
+An MCP server belongs to a workspace, and a guardrail of the whole tenant does not say which one to look in, so only the ID of a server works here.
+```
+
 ## `scm airs gateway ai-providers`
 
 ```text
@@ -2735,7 +3004,7 @@ Options:
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
-This changes only the name. To change `config` or `status`, use `import` with a file that has the name or the ID, and what should change.
+This changes only the name. To change `config` or `status`, use `import` with a file that has the name, and what should change. If several share the name, the file needs the ID as well.
 
 The item can also be given by its slug.
 
@@ -3122,6 +3391,8 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+
+These belong to one workspace, and a grant on that workspace is enough for them. Those of the whole tenant are `admin-guardrails`, which need a grant at the tenant's root. Nobody says whether one kind also shows up in the list of the other.
 ```
 
 ## `scm airs gateway guardrails list`
@@ -3142,6 +3413,8 @@ Options:
       --all                    Show every item, however many there are
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
+
+These belong to one workspace, and a grant on that workspace is enough for them. Those of the whole tenant are `admin-guardrails`, which need a grant at the tenant's root. Nobody says whether one kind also shows up in the list of the other.
 ```
 
 ## `scm airs gateway guardrails get`
@@ -3207,11 +3480,11 @@ Options:
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
-This changes only the name. To change `checks` or `actions`, use `import` with a file that has the name or the ID, and what should change.
+This changes only the name. To change `checks` or `actions`, use `import` with a file that has the name, and what should change. If several share the name, the file needs the ID as well.
 
 The item can also be given by its slug.
 
-It is not proven that the service keeps what a change leaves out, so scm sends all checks and actions back, with the secrets in them.
+It is not proven that the service keeps what a change leaves out, so scm sends back all checks and actions that the service shows, with the secrets in them.
 ```
 
 ## `scm airs gateway guardrails delete`
@@ -3285,7 +3558,7 @@ Options:
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
-It is not proven that the service keeps what a change leaves out, so scm sends all checks and actions back, with the secrets in them.
+It is not proven that the service keeps what a change leaves out, so scm sends back all checks and actions that the service shows, with the secrets in them.
 
 A list of `checks` in the file takes the place of the whole list. The file has a mark for each parameter that can be a secret: put the value in, or leave `checks` out to keep them as they are. A check that would lose a secret is refused. The MCP servers of a guardrail are not imported: `sync-mcp-servers` sets them.
 ```

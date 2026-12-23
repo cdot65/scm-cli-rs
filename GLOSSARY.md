@@ -75,8 +75,12 @@ What the AI Gateway does with the requests that use it, such as which providers 
 _Avoid_: Configuration (which is any setting), route
 
 **Guardrail**:
-What the AI Gateway checks in a request or an answer, and what it does if a check fails. It belongs to a workspace, and is either for models or for MCP tools. The guardrail inside a security profile of runtime security is another thing.
+What the AI Gateway checks in a request or an answer, and what it does if a check fails. It belongs to a workspace, unless it is an admin guardrail, and is either for models or for MCP tools. The guardrail inside a security profile of runtime security is another thing.
 _Avoid_: Policy, filter
+
+**Admin guardrail**:
+A guardrail that is managed for the whole tenant, on the admin plane. It has the same checks and actions, and can still name one workspace.
+_Avoid_: Org guardrail, organisation guardrail, global guardrail
 
 **Guardrail check**:
 One of the checks that a guardrail can have, such as a search for words. The catalog of them is the same for the whole tenant.
