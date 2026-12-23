@@ -109,6 +109,10 @@ struct Spec {
     public: Vec<&'static str>,
     /// The commands whose answer has a secret that is not shown again, and where it is there.
     shown_once: Vec<(&'static str, &'static str)>,
+    /// See [`Resource::shown_if_sent`]. Each is in `shown_once` too.
+    shown_if_sent: Vec<(&'static str, &'static str, &'static str)>,
+    /// What goes to the file beside several such secrets, by the name of the command.
+    saved_beside: Vec<(&'static str, &'static str)>,
     /// What is left if such a secret is lost, or if nobody knows whether `create` worked, by the name of the
     /// command.
     if_lost: Vec<(&'static str, &'static str)>,
@@ -203,7 +207,7 @@ struct Spec {
     /// See [`Resource::difference_note`].
     difference_note: Option<fn(&Value, &Value) -> Option<String>>,
     /// See [`Resource::workspaces_at`].
-    workspaces_at: Option<&'static str>,
+    workspaces_at: Option<(&'static str, WorkspaceForm)>,
     /// What an action or `create` will do, by its name.
     plans: Vec<(&'static str, Plan)>,
     /// The fields of a new item that can be null in the answer to `create`, although they were sent.
@@ -296,13 +300,28 @@ impl Spec {
             .map(|(_, left)| *left)
     }
 
-    /// Where the answer to `command` has a secret that the service shows only once.
-    fn shown_once(&self, command: &str) -> Option<&'static str> {
-        let mut commands = self.shown_once.iter();
-        commands
-            .find(|(name, _)| *name == command)
-            .map(|(_, pointer)| *pointer)
+    /// Where the answer to `command` has secrets that the service shows only once.
+    fn shown_once(&self, command: &str) -> Vec<&'static str> {
+        of_command(&self.shown_once, command)
     }
+
+    /// Those of them that need not come, and why.
+    fn shown_if_sent(&self, command: &str) -> Vec<(&'static str, &'static str)> {
+        let own = self.shown_if_sent.iter();
+        let own = own.filter(|(name, ..)| *name == command);
+        own.map(|(_, pointer, why)| (*pointer, *why)).collect()
+    }
+
+    /// Where it has what goes to the file with them.
+    fn saved_beside(&self, command: &str) -> Vec<&'static str> {
+        of_command(&self.saved_beside, command)
+    }
+}
+
+/// The pointers that a description gives for `command`.
+fn of_command(pointers: &[(&'static str, &'static str)], command: &str) -> Vec<&'static str> {
+    let own = pointers.iter().filter(|(name, _)| *name == command);
+    own.map(|(_, pointer)| *pointer).collect()
 }
 
 /// Reads a list that belongs to one item, for a [`hand_written`](Resource::hand_written) command that shows it
@@ -948,6 +967,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 addresses_or_names: Vec::new(),
                 public: Vec::new(),
                 shown_once: Vec::new(),
+                shown_if_sent: Vec::new(),
+                saved_beside: Vec::new(),
                 if_lost: Vec::new(),
                 lookup: None,
                 references: Vec::new(),
@@ -1090,9 +1111,36 @@ impl<C: 'static, K: Key> Resource<C, K> {
     /// The answer to `command`, which is `create` or an [`action`](Self::action), has a secret at
     /// `pointer` that the service makes and never shows again. The command then needs
     /// `--secret-output`, and the secret goes to that file only. `import` does not create such items.
+    ///
+    /// If the answer has several secrets, say it once for each. The file is then one JSON object with all of them,
+    /// each where the answer has it. If only some come, those are saved, and the command fails and names the others.
+    ///
+    /// An action that also [sends the item](Self::sends_item) and [answers with a
+    /// receipt](Self::answers_with_receipt) is followed by a look at what the item is then, as a change is.
     #[must_use]
     pub fn shown_once(mut self, command: &'static str, pointer: &'static str) -> Self {
         self.spec.shown_once.push((command, pointer));
+        self
+    }
+
+    /// The same as [`shown_once`](Self::shown_once) for a secret that need not come. If it does not, the command
+    /// does not fail, and a message says so with `why`. The answer needs another secret that always comes.
+    #[must_use]
+    pub fn shown_if_sent(
+        mut self,
+        command: &'static str,
+        pointer: &'static str,
+        why: &'static str,
+    ) -> Self {
+        self.spec.shown_if_sent.push((command, pointer, why));
+        self.shown_once(command, pointer)
+    }
+
+    /// What the file has beside several secrets of [`shown_once`](Self::shown_once), because nobody can use them
+    /// without it, such as a user name. It is no secret, and no error if the answer does not have it.
+    #[must_use]
+    pub fn saved_beside(mut self, command: &'static str, pointer: &'static str) -> Self {
+        self.spec.saved_beside.push((command, pointer));
         self
     }
 
@@ -1489,11 +1537,12 @@ impl<C: 'static, K: Key> Resource<C, K> {
     }
 
     /// The [`Field::texts`] at `pointer` has workspaces. The user can name each by its name, UUID or slug, in a flag
-    /// and in a file, and the API gets UUIDs in lower case, so let `get` return them like
-    /// that. Names are looked up before anything else is asked for or sent.
+    /// and in a file, and the item gets what `form` says. They are looked up before anything else is asked for or
+    /// sent, also for a dry run. UUIDs are in lower case, so let `get` return them like that. If the API takes slugs,
+    /// a UUID that the AI Gateway does not list stays: refuse it in [`settle`](Self::settle) unless the item has it.
     #[must_use]
-    pub fn workspaces_at(mut self, pointer: &'static str) -> Self {
-        self.spec.workspaces_at = Some(pointer);
+    pub fn workspaces_at(mut self, pointer: &'static str, form: WorkspaceForm) -> Self {
+        self.spec.workspaces_at = Some((pointer, form));
         self
     }
 

@@ -6,6 +6,7 @@ mod gateway_admin_guardrails;
 mod gateway_ai_providers;
 mod gateway_api_keys;
 mod gateway_configs;
+mod gateway_deployments;
 mod gateway_egress_allowlist;
 mod gateway_guardrail_checks;
 mod gateway_guardrail_mcp_servers;

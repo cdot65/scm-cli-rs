@@ -12,7 +12,7 @@ use time::OffsetDateTime;
 
 use super::api::{Answer, Api, Calls, Failure, Found, Link, Page, Paging, Shape};
 use super::describe::{
-    Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, WorkspaceForm, spell,
+    Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, WorkspaceForm, spell, spell_all,
 };
 use super::item::{PLAIN, is_plain};
 use super::page::{self, Key, Listed, Want};
@@ -555,10 +555,10 @@ impl<'a> Call<'a> {
         self.show(&item)
     }
 
-    /// Puts the UUID in the place of each workspace that `items` name in another way. Without such a one, this asks
-    /// for nothing.
+    /// Puts the form that [`Resource::workspaces_at`](super::Resource::workspaces_at) wants in the place of each
+    /// workspace that `items` name in another way. Without such a one, this asks for nothing.
     pub(super) fn settle_workspaces(&self, items: &mut [Value]) -> Result<(), Error> {
-        let Some(at) = self.spec.workspaces_at else {
+        let Some((at, form)) = self.spec.workspaces_at else {
             return Ok(());
         };
         let of = |item: &Value| -> Vec<String> {
@@ -566,16 +566,23 @@ impl<'a> Call<'a> {
             let named = named.into_iter().flatten().filter_map(Value::as_str);
             named.map(str::to_owned).collect()
         };
-        let mut names: Vec<String> = items.iter().flat_map(of).collect();
-        names.retain(|name| !IdForm::Uuid.fits(name));
-        names.sort();
-        names.dedup();
+        let named: BTreeSet<String> = items.iter().flat_map(of).collect();
+        let (ids, names): (Vec<_>, Vec<_>) =
+            named.into_iter().partition(|name| IdForm::Uuid.fits(name));
+        let needs_slugs = form == WorkspaceForm::Slug && !ids.is_empty();
         let mut known = HashMap::new();
-        if !names.is_empty() {
+        if needs_slugs || !names.is_empty() {
             known = self.connected(async |connection| {
                 let mut known = HashMap::new();
+                if needs_slugs {
+                    let slugs = workspace::slugs(self, connection).await?;
+                    known.extend(ids.into_iter().filter_map(|id| {
+                        let slug = slugs.get(&id.to_ascii_lowercase())?.clone();
+                        Some((id, slug))
+                    }));
+                }
                 for name in names {
-                    let found = workspace::find(self, connection, &name, WorkspaceForm::Uuid).await;
+                    let found = workspace::find(self, connection, &name, form).await;
                     let found = found.map_err(|error| match error {
                         Error::Operational(why) => {
                             Error::Operational(format!("`{}`: `{name}`: {why}", spell(at)))
@@ -589,17 +596,25 @@ impl<'a> Call<'a> {
             })?;
         }
         for item in items {
-            let mut ids: Vec<String> = Vec::new();
-            for name in of(item) {
-                // In the one form that can be compared with what the service shows.
-                let id = known.get(&name).unwrap_or(&name).to_ascii_lowercase();
-                if !ids.contains(&id) {
-                    ids.push(id);
+            let Some(entries) = item.pointer_mut(at).and_then(Value::as_array_mut) else {
+                continue;
+            };
+            let mut seen: Vec<Value> = Vec::new();
+            for entry in entries.drain(..) {
+                let settled = match entry.as_str() {
+                    Some(name) => match known.get(name) {
+                        Some(value) => value.as_str().into(),
+                        // In the one form that can be compared with what the service shows.
+                        None if IdForm::Uuid.fits(name) => name.to_ascii_lowercase().into(),
+                        None => entry,
+                    },
+                    None => entry,
+                };
+                if !seen.contains(&settled) {
+                    seen.push(settled);
                 }
             }
-            if item.pointer(at).is_some_and(Value::is_array) {
-                item::set(item, at, ids.into());
-            }
+            *entries = seen;
         }
         Ok(())
     }
@@ -909,6 +924,7 @@ impl<'a> Call<'a> {
             for item in each(&answer) {
                 self.learn(item);
             }
+            let has_secret = once.is_some();
             if let Some(once) = once {
                 let done = self.done(action, &found.item);
                 self.save_secret(once, &answer, &done)?;
@@ -917,6 +933,14 @@ impl<'a> Call<'a> {
             let note = notes.find(|(name, _)| *name == action);
             if let Some(note) = note.and_then(|(_, note)| note(&answer)) {
                 self.output.status(&note);
+            }
+            if has_secret && sends_item {
+                // The call could not look itself, because a failure there would lose the secret.
+                let change = Change {
+                    body: Value::Null,
+                    result: found.item.clone(),
+                };
+                self.after_receipt(link, found, &change).await?;
             }
             Ok(answer)
         };
@@ -1147,27 +1171,79 @@ impl<'a> Call<'a> {
 
     // Secrets that are shown once.
 
-    /// Creates the file for the secret in the answer to `command`, if the service shows it only there.
+    /// Creates the file for the secrets in the answer to `command`, if the service shows them only there.
     fn secret_file(&self, command: &str) -> Result<Option<Once>, Error> {
-        let Some(pointer) = self.spec.shown_once(command) else {
+        let pointers = self.spec.shown_once(command);
+        if pointers.is_empty() {
             return Ok(None);
-        };
-        let file = file::SecretFile::new(self.matches, self.spec.if_lost(command))?;
-        Ok(Some(Once { file, pointer }))
+        }
+        let left = self.spec.if_lost(command);
+        Ok(Some(Once {
+            file: file::SecretFile::new(self.matches, left)?,
+            pointers,
+            optional: self.spec.shown_if_sent(command),
+            beside: self.spec.saved_beside(command),
+            left,
+        }))
     }
 
-    /// Writes the secret in `answer` to its file. `done` says what the service did.
+    /// Writes the secrets in `answer` to their file: one as it is, and several as JSON. `done` says what the
+    /// service did.
     fn save_secret(&self, once: Once, answer: &Value, done: &str) -> Result<(), Error> {
-        let name = spell(once.pointer);
-        let secret = item::text(answer, once.pointer);
-        let secret = secret.filter(|secret| !secret.is_empty() && !is_mask(secret));
-        let secret = secret.map(|secret| secret.to_string());
-        let missing = || Error::Operational(format!("the service did not send `{name}`"));
-        let path = once.file.save(secret.ok_or_else(missing), done)?;
-        self.output.status(&format!(
-            "the secret `{name}`, which the service shows only once, is in {}",
-            path.display()
-        ));
+        let of_answer = |pointer: &&'static str| {
+            let secret = item::text(answer, pointer);
+            let secret = secret.filter(|secret| !secret.is_empty() && !is_mask(secret));
+            secret.ok_or(*pointer).map(|secret| (*pointer, secret))
+        };
+        let found = once.pointers.iter().map(of_answer);
+        let (found, missing): (Vec<_>, Vec<_>) = found.partition(Result::is_ok);
+        let found: Vec<_> = found.into_iter().flatten().collect();
+        let missing = missing.into_iter().filter_map(Result::err);
+        let why_not = |pointer: &&'static str| {
+            let mut optional = once.optional.iter();
+            optional.find(|(at, _)| at == pointer).map(|(_, why)| *why)
+        };
+        let (absent, missing): (Vec<_>, Vec<_>) =
+            missing.partition(|pointer| why_not(pointer).is_some());
+        let not_sent = format!(
+            "the service did not send {}",
+            spell_all(missing.iter().copied(), "or")
+        );
+        let content = match found.as_slice() {
+            [] => Err(Error::Operational(not_sent.clone())),
+            [(_, secret)] if once.pointers.len() == 1 => Ok(secret.clone()),
+            _ => {
+                let mut content = Value::Object(Map::new());
+                let beside = once.beside.iter();
+                let beside = beside.filter_map(|at| Some((*at, item::text(answer, at)?)));
+                for (pointer, text) in beside.chain(found.iter().cloned()) {
+                    item::set(&mut content, pointer, text.into());
+                }
+                Ok(format!("{content:#}\n"))
+            }
+        };
+        let path = once.file.save(content, done)?;
+        let path = path.display();
+        if !missing.is_empty() {
+            let left = once.left.map(|left| format!("; {left}"));
+            return Err(Error::Operational(format!(
+                "{done}, but {not_sent}, which it shows only once; what it sent is in {path}{}",
+                left.unwrap_or_default()
+            )));
+        }
+        let secrets = spell_all(found.iter().map(|(pointer, _)| *pointer), "and");
+        self.output.status(&if found.len() == 1 {
+            format!("the secret {secrets}, which the service shows only once, is in {path}")
+        } else {
+            format!("the secrets {secrets}, which the service shows only once, are in {path}")
+        });
+        for pointer in absent {
+            self.output.status(&format!(
+                "the service did not send `{}`: {}",
+                spell(pointer),
+                why_not(&pointer).unwrap_or_default()
+            ));
+        }
         Ok(())
     }
 
@@ -2317,11 +2393,11 @@ impl<'a> Call<'a> {
         is_known: impl Fn(&str) -> bool,
     ) {
         let saved = self.spec.shown_once(command);
+        let is_saved = |pointer: &String| saved.contains(&pointer.as_str());
         let mut made: Vec<String> = Vec::new();
         for pointer in self.all_secrets(answer) {
             let text = item::text(answer, &pointer).unwrap_or_default();
-            if !text.is_empty() && !is_mask(&text) && !is_known(&pointer) && saved != Some(&pointer)
-            {
+            if !text.is_empty() && !is_mask(&text) && !is_known(&pointer) && !is_saved(&pointer) {
                 made.push(spell(&item::pattern(answer, &pointer)));
             }
         }
@@ -2793,10 +2869,16 @@ pub(super) fn several(by: &str, labels: impl ExactSizeIterator<Item = String>) -
 
 const CHANGED: &str = "somebody else changed the item in the meantime; look at it again first";
 
-/// A secret that the service shows only once: the file for it, and where it is in the answer.
+/// Secrets that the service shows only once: the file for them, and where they are in the answer.
 struct Once {
     file: file::SecretFile,
-    pointer: &'static str,
+    pointers: Vec<&'static str>,
+    /// Those of them that need not come, and why.
+    optional: Vec<(&'static str, &'static str)>,
+    /// What goes to the file with several of them.
+    beside: Vec<&'static str>,
+    /// What is there without them.
+    left: Option<&'static str>,
 }
 
 /// The error for a failed request that would have given a secret.

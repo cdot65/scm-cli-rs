@@ -200,7 +200,7 @@ The issues of the Forgejo milestone, in order. [gateway-resources](areas/gateway
 8. **#131: `service-api-keys` and `user-api-keys`.** Done. Whether the calls work without a workspace, and what a change does with what it leaves out, still needs a live check.
 9. **#132: `mcp-integrations`.** Done. What a change does with what it leaves out still needs a live check. The SDK cannot read capabilities without a total, more than 100 of them, or the metadata of a server that was never reached.
 10. **#133: `mcp-servers`.** Done. Nothing of it was tried with a real tenant.
-11. **#134: `deployments`.**
+11. **#134: `deployments`.** Done. Nothing of it was tried with a real tenant: whether a change keeps what it leaves out, how workspaces are taken away, and whether old credentials stop at once still need a live check.
 12. **#135: `organisation`, `auth-settings` and `plugins`.**
 13. **#136: `audit-logs list`.**
 14. **#137: `secret-references`.** Done. A change is refused if it could lose the sign-in or the workspaces, because it is not known what the service does with what is left out. That needs a live check.

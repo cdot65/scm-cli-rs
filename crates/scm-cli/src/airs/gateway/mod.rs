@@ -4,6 +4,7 @@ mod admin_guardrails;
 mod ai_providers;
 mod api_keys;
 mod configs;
+mod deployments;
 mod egress_allowlist;
 mod guardrail_checks;
 mod guardrail_mcp_servers;
@@ -49,6 +50,7 @@ pub(super) fn area() -> Area {
         .resource(admin_guardrails::admin_guardrails())
         .resource(ai_providers::ai_providers())
         .resource(configs::configs())
+        .resource(deployments::deployments())
         .resource(egress_allowlist::egress_allowlist())
         .resource(guardrail_checks::guardrail_checks())
         .resource(guardrails::guardrails())
@@ -136,6 +138,24 @@ fn counted(total: u64, received: usize, has_more: Option<bool>) -> More {
     } else {
         More::Total(total)
     }
+}
+
+/// The same for an answer that need not have a total, although the vendor documents one.
+fn told(answer: &Value, received: usize) -> SdkResult<More> {
+    let received = received as u64;
+    let total = match &answer["total"] {
+        Value::Null => None,
+        total => {
+            let total = total.as_u64();
+            Some(total.ok_or_else(|| scm_sdk::Error::new(ErrorKind::Decode))?)
+        }
+    };
+    Ok(match total {
+        Some(total) if total < received => More::Passed,
+        Some(total) if total > received => More::Total(total),
+        _ if answer["has_more"] == true => More::Yes,
+        _ => More::No,
+    })
 }
 
 /// The same for a page of a list whose pages are numbered from zero. `size` is what was asked for.

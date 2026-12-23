@@ -1138,6 +1138,35 @@ fn an_old_wording_names_its_new_form() {
                 "`--set-string` is now `--file`",
             ],
         ),
+        (
+            &[
+                "gateway",
+                "deployments",
+                "archive",
+                "x",
+                "--organisation-id=y",
+            ],
+            &[
+                "`scm airs gateway deployments delete`",
+                "`--organisation-id` is gone",
+            ],
+        ),
+        (
+            &["airs", "gateway", "deployments", "archive", "x"],
+            &["`scm airs gateway deployments delete`"],
+        ),
+        (
+            &["gateway", "deployments", "create", "--auth-settings", "{}"],
+            &["`scm airs gateway deployments create --file`"],
+        ),
+        (
+            &["gateway", "deployments", "update", "x", "--set-string=a=b"],
+            &["`scm airs gateway deployments update --file`"],
+        ),
+        (
+            &["gateway", "deployments", "update", "x", "--rotate-auth"],
+            &["`scm airs gateway deployments rotate-credentials --secret-output`"],
+        ),
         (&["airs", "gateway", "scopes"], &["`scm iam scopes`"]),
         (&["airs", "iam", "roles", "list"], &["now `scm iam`"]),
         (&["airs", "runtime", "dlp"], &["`scm dlp`"]),
@@ -1220,6 +1249,25 @@ fn a_dropped_flag_of_an_admin_guardrail_says_why() {
         ("set-mcp-server", "--workspace", "the whole tenant"),
     ] {
         let stderr = usage_error(&["gateway", "admin-guardrails", command, "x", flag, "y"]);
+        for part in ["was dropped", flag, why] {
+            assert!(stderr.contains(part), "{command} {flag}: {stderr}");
+        }
+    }
+}
+
+#[test]
+fn a_dropped_flag_of_a_deployment_says_why() {
+    for (command, flag, why) in [
+        ("create", "--organisation-id", "the tenant of the login"),
+        (
+            "update",
+            "--status",
+            "`scm airs gateway deployments delete`",
+        ),
+        ("update", "--status", "`status: active`"),
+        ("update", "--override-existing", "nobody says what it does"),
+    ] {
+        let stderr = usage_error(&["gateway", "deployments", command, "x", flag, "y"]);
         for part in ["was dropped", flag, why] {
             assert!(stderr.contains(part), "{command} {flag}: {stderr}");
         }

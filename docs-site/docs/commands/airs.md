@@ -1472,6 +1472,7 @@ Commands:
   admin-guardrails   Guardrails of the whole tenant
   ai-providers       AI providers
   configs            Configs of the AI Gateway
+  deployments        Gateways that you run yourself
   egress-allowlist   Egress allowlist entries, the domains that the AI Gateway may call
   guardrail-checks   Checks that a guardrail can have
   guardrails         Guardrails of the AI Gateway
@@ -3124,6 +3125,254 @@ Options:
 It is not proven that the service keeps what a change leaves out, so scm sends the whole config back, with the secrets in it.
 
 What the file leaves out of `config` stays in a config that is there, null takes a setting away, and a list takes the place of the whole list. What a config names, such as a provider, has to exist in the workspace that it is imported to, and scm does not look.
+```
+
+## `scm airs gateway deployments`
+
+```text
+Gateways that you run yourself
+
+Usage: scm airs gateway deployments [OPTIONS] <COMMAND>
+
+Commands:
+  list                List gateways that you run yourself [alias: ls]
+  get                 Show one deployment
+  create              Create one deployment
+  update              Change the given fields of one deployment
+  delete              Delete one deployment [alias: rm]
+  rotate-credentials  Give one deployment new credentials in the place of the old ones
+  export              Write gateways that you run yourself to a file; all of them unless one is named
+  import              Update gateways that you run yourself from a file; new ones need `create`
+  ping                Check whether the service and one deployment reach each other
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway deployments list`
+
+```text
+List gateways that you run yourself
+
+Usage: scm airs gateway deployments list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway deployments get`
+
+```text
+Show one deployment
+
+Usage: scm airs gateway deployments get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway deployments create`
+
+```text
+Create one deployment
+
+Usage: scm airs gateway deployments create [OPTIONS]
+
+Options:
+      --file <PATH>                     Read the input from this file, or from standard input with `-`
+      --dry-run                         Show what would change without changing anything
+      --output <FORMAT>                 How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>                     Give the item this name
+      --quiet                           Print only data and errors, not status messages
+      --debug                           Write a redacted debug trace to a private file and print its path
+      --slug <TEXT>                     A short word for it, which cannot change later
+      --tenant <NAME>                   Use this registered tenant for this command
+      --type <VALUE>                    What it is for [possible values: production, non_production]
+      --is-default <BOOLEAN>            Whether it is the default deployment of the tenant [possible values: true, false]
+      --gateway-base-url <TEXT>         Address of the gateway; one with a secret in it belongs in a file
+      --mcp-gateway-base-url <TEXT>     Its address for MCP; one with a secret in it belongs in a file
+      --allow-all-workspaces <BOOLEAN>  Whether it serves every workspace [possible values: true, false]
+      --allowed-workspace <TEXT>        Workspace that it serves, by its name, UUID or slug, once for each; can be repeated
+      --secret-output <PATH>            Write the secret, which is shown only once, to this new file that only you can read
+  -h, --help                            Print help
+
+Without `--allowed-workspace` the deployment serves every workspace, as the vendor's documents say. They have `allow_all_workspaces` only for a change, so give it to `update` afterwards. The first active deployment of a tenant always becomes the default one. Nobody says what becomes of the default deployment when another one is made the default. `deployment_config`, `tags` and the other parts of `auth_settings` need `--file`.
+
+The file of `--secret-output` is one JSON object with `id`, `credentials.username`, `client_auth` and `credentials.password`, each in its place as in the answer of the service. It lacks `credentials.password` if the service does not send that: the vendor's documents promise it only for a new deployment of a tenant with registry credentials.
+```
+
+## `scm airs gateway deployments update`
+
+```text
+Change the given fields of one deployment
+
+Usage: scm airs gateway deployments update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                         Show what would change without changing anything
+      --name <NAME>                     Give the item this name
+      --output <FORMAT>                 How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                           Print only data and errors, not status messages
+      --type <VALUE>                    What it is for [possible values: production, non_production]
+      --debug                           Write a redacted debug trace to a private file and print its path
+      --is-default <BOOLEAN>            Whether it is the default deployment of the tenant [possible values: true, false]
+      --gateway-base-url <TEXT>         Address of the gateway; one with a secret in it belongs in a file
+      --tenant <NAME>                   Use this registered tenant for this command
+      --mcp-gateway-base-url <TEXT>     Its address for MCP; one with a secret in it belongs in a file
+      --allow-all-workspaces <BOOLEAN>  Whether it serves every workspace [possible values: true, false]
+      --allowed-workspace <TEXT>        Workspace that it serves, by its name, UUID or slug, once for each; can be repeated
+      --file <PATH>                     Read the input from this file, or from standard input with `-`
+  -h, --help                            Print help
+
+What is given for `--allowed-workspace` takes the place of the whole list. scm names each workspace that is taken away. An empty list means every workspace, so scm refuses to take the last one away. A list does not go with `--allow-all-workspaces true` in the same change, because nobody says which of the two counts; one that is there already stays and is sent too. In a file, null takes away one tag, all tags or `deployment_config`, and what the file leaves out stays.
+
+The item can also be given by its slug.
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all that it can. No request takes `private_link_endpoint`, `use_private_link_proxy` or `disable_portkey_gateway`: scm looks afterwards whether they are as before. It refuses to change a deployment with a limit that it cannot send back, or one that shows the private link in the place of its address.
+```
+
+## `scm airs gateway deployments delete`
+
+```text
+Delete one deployment
+
+Usage: scm airs gateway deployments delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service archives the deployment and does not erase it. Nobody says whether the gateway can still connect then, whether `list` goes on showing it, or whether `status: active` in a file for `update` brings it back. If `list` still has it, its name finds it too, also beside a new one of that name: then use the ID.
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway deployments rotate-credentials`
+
+```text
+Give one deployment new credentials in the place of the old ones
+
+Usage: scm airs gateway deployments rotate-credentials [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force                 Do not ask for confirmation
+      --dry-run               Show what would change without changing anything
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                 Print only data and errors, not status messages
+      --secret-output <PATH>  Write the secret, which is shown only once, to this new file that only you can read
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>         Use this registered tenant for this command
+  -h, --help                  Print help
+
+The vendor's documents promise a new `client_auth`, and say nothing of the password. Nobody says how long the old credentials still work, so be ready to give the gateway the new ones at once. The service takes this order only in a change, so scm sends back all that it shows of the deployment, and looks afterwards whether that is still there.
+
+The file of `--secret-output` is one JSON object with `id`, `credentials.username`, `client_auth` and `credentials.password`, each in its place as in the answer of the service. It lacks `credentials.password` if the service does not send that: the vendor's documents promise it only for a new deployment of a tenant with registry credentials.
+
+The item can also be given by its slug.
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all that it can. No request takes `private_link_endpoint`, `use_private_link_proxy` or `disable_portkey_gateway`: scm looks afterwards whether they are as before. It refuses to change a deployment with a limit that it cannot send back, or one that shows the private link in the place of its address.
+```
+
+## `scm airs gateway deployments export`
+
+```text
+Write gateways that you run yourself to a file; all of them unless one is named
+
+Usage: scm airs gateway deployments export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The item can also be given by its slug.
+
+The file has no credentials, so `import` changes deployments and creates none. The IDs of workspaces are those of the tenant that the file comes from.
+```
+
+## `scm airs gateway deployments import`
+
+```text
+Update gateways that you run yourself from a file; new ones need `create`
+
+Usage: scm airs gateway deployments import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all that it can. No request takes `private_link_endpoint`, `use_private_link_proxy` or `disable_portkey_gateway`: scm looks afterwards whether they are as before. It refuses to change a deployment with a limit that it cannot send back, or one that shows the private link in the place of its address.
+
+The file has no credentials, so `import` changes deployments and creates none. The IDs of workspaces are those of the tenant that the file comes from.
+```
+
+## `scm airs gateway deployments ping`
+
+```text
+Check whether the service and one deployment reach each other
+
+Usage: scm airs gateway deployments ping [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The exit code is 1 unless the status is `healthy`, also for `partial`, and the answer is shown then too. The vendor's documents do not say that this changes anything. What it says of an error and of the version can come from the gateway: it is data, and what looks like a secret in it is hidden.
 ```
 
 ## `scm airs gateway egress-allowlist`

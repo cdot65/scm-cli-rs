@@ -144,6 +144,7 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
         "--preserve-existing",
         "is gone, because a workspace that is not named stays unless you give `--remove-others`",
     ),
+    (DEPLOYMENT_ARCHIVE, "--organisation-id", ITS_LOGIN),
 ];
 
 /// It was the most items with `--all`.
@@ -166,6 +167,10 @@ const MCP_CREATE: &[&str] = &["gateway", "mcp", "integrations", "create"];
 const MCP_UPDATE: &[&str] = &["gateway", "mcp", "integrations", "update"];
 const MCP_SET_CAPABILITIES: &[&str] = &["gateway", "mcp", "integrations", "capabilities", "set"];
 const MCP_SET_WORKSPACES: &[&str] = &["gateway", "mcp", "integrations", "workspaces", "set"];
+
+const DEPLOYMENT_CREATE: &[&str] = &["gateway", "deployments", "create"];
+const DEPLOYMENT_UPDATE: &[&str] = &["gateway", "deployments", "update"];
+const DEPLOYMENT_ARCHIVE: &[&str] = &["gateway", "deployments", "archive"];
 
 const RED_TEAM_SCANS: &[&str] = &["redteam", "list"];
 const RED_TEAM_SCANS_SHORT: &[&str] = &["redteam", "ls"];
@@ -548,6 +553,10 @@ const MOVED: &[Moved] = &[
     Moved {
         old: MCP_SET_WORKSPACES,
         new: &["airs gateway mcp-integrations set-workspaces"],
+    },
+    Moved {
+        old: DEPLOYMENT_ARCHIVE,
+        new: &["airs gateway deployments delete"],
     },
     Moved {
         old: &["gateway", "configs", "versions"],
@@ -1059,6 +1068,56 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         new: "airs gateway admin-guardrails import --file",
     },
     MovedFlag {
+        old: DEPLOYMENT_CREATE,
+        flag: "--auth-settings",
+        new: "airs gateway deployments create --file",
+    },
+    MovedFlag {
+        old: DEPLOYMENT_CREATE,
+        flag: "--deployment-config",
+        new: "airs gateway deployments create --file",
+    },
+    MovedFlag {
+        old: DEPLOYMENT_CREATE,
+        flag: "--set",
+        new: "airs gateway deployments create --file",
+    },
+    MovedFlag {
+        old: DEPLOYMENT_CREATE,
+        flag: "--set-string",
+        new: "airs gateway deployments create --file",
+    },
+    MovedFlag {
+        old: DEPLOYMENT_UPDATE,
+        flag: "--rotate-auth",
+        new: "airs gateway deployments rotate-credentials --secret-output",
+    },
+    MovedFlag {
+        old: DEPLOYMENT_UPDATE,
+        flag: "--secret-output",
+        new: "airs gateway deployments rotate-credentials --secret-output",
+    },
+    MovedFlag {
+        old: DEPLOYMENT_UPDATE,
+        flag: "--auth-settings",
+        new: "airs gateway deployments update --file",
+    },
+    MovedFlag {
+        old: DEPLOYMENT_UPDATE,
+        flag: "--deployment-config",
+        new: "airs gateway deployments update --file",
+    },
+    MovedFlag {
+        old: DEPLOYMENT_UPDATE,
+        flag: "--set",
+        new: "airs gateway deployments update --file",
+    },
+    MovedFlag {
+        old: DEPLOYMENT_UPDATE,
+        flag: "--set-string",
+        new: "airs gateway deployments update --file",
+    },
+    MovedFlag {
         old: TELEMETRY_LOGS,
         flag: "--page-size",
         new: "airs gateway telemetry logs list --limit",
@@ -1410,6 +1469,27 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
         flag: "--reset-usage",
         reason: "it is an order and no setting, and scm has no command for it",
         instead: &[],
+    },
+    DroppedFlag {
+        old: DEPLOYMENT_CREATE,
+        flag: "--organisation-id",
+        reason: "it is the tenant of the login",
+        instead: &["airs gateway deployments create"],
+    },
+    DroppedFlag {
+        old: DEPLOYMENT_UPDATE,
+        flag: "--status",
+        reason: "`delete` archives a deployment, and a file with `status: active` asks for it back",
+        instead: &[
+            "airs gateway deployments delete",
+            "airs gateway deployments update --file",
+        ],
+    },
+    DroppedFlag {
+        old: DEPLOYMENT_UPDATE,
+        flag: "--override-existing",
+        reason: "nobody says what it does",
+        instead: &["airs gateway deployments update"],
     },
     DroppedFlag {
         old: NEW_ADMIN_GUARDRAIL,

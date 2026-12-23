@@ -23,7 +23,8 @@ use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::flags::{self, Pair};
 use crate::resource::{
-    Field, FirstPage, IdForm, Identity, Names, Resource, WhenUnchanged, has_mask, is_same,
+    Field, FirstPage, IdForm, Identity, Names, Resource, WhenUnchanged, WorkspaceForm, has_mask,
+    is_same,
 };
 
 const ONE: &str = "secret reference";
@@ -180,7 +181,7 @@ pub(super) fn secret_references() -> Resource<Gateway> {
         Field::read_only("last-updated-at"),
         Field::read_only("object").only_in_json(),
     ])
-    .workspaces_at("/allowed_workspaces")
+    .workspaces_at("/allowed_workspaces", WorkspaceForm::Uuid)
     .hides_unknown_parts(String::new(), SHOWN)
     // Only to name it if a file has the mark of `scm` there.
     .secret_unless("/auth_config", WhenUnchanged::SendBack, |item, name| {

@@ -236,7 +236,7 @@ async fn import_one(
                 "its ID belongs to an item of another name; to give that one a new name, use `update`",
             ));
         }
-        if call.spec.shown_once("create").is_some() {
+        if !call.spec.shown_once("create").is_empty() {
             return Err(refuse(
                 "it is new, and the service shows its secret only once; make it with `create` and \
                  `--secret-output`",

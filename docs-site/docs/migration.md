@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway` with `admin-guardrails`, `ai-providers`, `configs`, `egress-allowlist`, `guardrail-checks`, `guardrails`, `inference`, `integrations`, `mcp-integrations`, `mcp-servers`, `providers`, `secret-references`, `service-api-keys`, `telemetry`, `user-api-keys` and `workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `targets`, `adapters`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `scan`, `scans`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway` with `admin-guardrails`, `ai-providers`, `configs`, `deployments`, `egress-allowlist`, `guardrail-checks`, `guardrails`, `inference`, `integrations`, `mcp-integrations`, `mcp-servers`, `providers`, `secret-references`, `service-api-keys`, `telemetry`, `user-api-keys` and `workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `targets`, `adapters`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `scan`, `scans`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -116,6 +116,8 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs gateway mcp integrations workspaces list`, `set` | `scm airs gateway mcp-integrations list-workspaces`, `set-workspaces`, with [other flags](#mcp-integrations-of-the-ai-gateway) |
 | `airs gateway configs list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#configs-of-the-ai-gateway) |
 | `airs gateway configs versions` | `scm airs gateway configs list-versions` |
+| `airs gateway deployments list`, `get`, `create`, `update`, `ping` | The same, with [other flags](#deployments-of-the-ai-gateway) |
+| `airs gateway deployments archive` | `scm airs gateway deployments delete`, which archives too |
 | `airs gateway guardrails list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#guardrails-of-the-ai-gateway) |
 | `airs gateway guardrails catalog` | `scm airs gateway guardrail-checks list` |
 | `airs gateway admin-guardrails list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#guardrails-of-the-whole-tenant) |
@@ -284,6 +286,18 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `update --file <path>`, `update --status <status>` | `import --file <path>`, with `config` and `status` in the file |
 | `update --workspace <id>`, which moved the config | None: `--workspace` now says where the config is. `export` it, `import` it to the other workspace and delete the old one |
 | `--set`, `--set-string` | `create --file <path>`, `import --file <path>` |
+
+### Deployments of the AI Gateway
+
+[`scm airs gateway deployments`](gateway.md#deployments) also has `export` and `import`. The credentials that the service shows once go to a file, never to the output.
+
+| prisma-airs-cli | scm |
+|---|---|
+| `create --organisation-id`, `archive --organisation-id` | None: `scm` knows the tenant |
+| `--auth-settings <json>`, `--deployment-config <json>`, `--set`, `--set-string` | `--file <path>`, with `auth_settings` and `deployment_config` in the file. Addresses and workspaces also have flags |
+| `update --rotate-auth true` | [`rotate-credentials <name, slug or ID> --secret-output <new file>`](gateway.md#give-a-deployment-new-credentials) |
+| `update --status archived` | `delete` |
+| `update --override-existing` | None: nobody says what it does |
 
 ### Guardrails of the AI Gateway
 

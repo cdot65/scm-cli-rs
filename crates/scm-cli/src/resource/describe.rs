@@ -635,6 +635,17 @@ pub(super) fn spell(pointer: &str) -> String {
     pointer.trim_start_matches('/').replace('/', ".")
 }
 
+/// Several of them, such as `` `a`, `b.c` and `d` ``. The last word is `and` or `or`.
+pub(super) fn spell_all<'p>(pointers: impl IntoIterator<Item = &'p str>, word: &str) -> String {
+    let names = pointers.into_iter().map(|at| format!("`{}`", spell(at)));
+    let mut names: Vec<String> = names.collect();
+    match names.pop() {
+        Some(last) if names.is_empty() => last,
+        Some(last) => format!("{} {word} {last}", names.join(", ")),
+        None => String::new(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

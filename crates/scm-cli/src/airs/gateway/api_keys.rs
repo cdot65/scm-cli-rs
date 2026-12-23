@@ -16,7 +16,7 @@ use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
 use super::integration_workspaces::REPORTED_OF_LIMIT;
-use super::{Gateway, HOST, refuse_lost_addresses};
+use super::{Gateway, HOST, refuse_lost_addresses, told};
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -429,17 +429,7 @@ async fn list(gateway: &Gateway, kind: Kind) -> SdkResult<(Vec<Value>, More)> {
         Err(error) => return Err(error),
     };
     let sent = answer["data"].as_array().ok_or_else(unknown)?;
-    let received = sent.len() as u64;
-    let total = match &answer["total"] {
-        Value::Null => None,
-        total => Some(total.as_u64().ok_or_else(unknown)?),
-    };
-    let more = match total {
-        Some(total) if total < received => More::Passed,
-        Some(total) if total > received => More::Total(total),
-        _ if answer["has_more"] == true => More::Yes,
-        _ => More::No,
-    };
+    let more = told(&answer, sent.len())?;
     // Nothing may touch a key of another workspace, should the service send one.
     let own = sent
         .iter()

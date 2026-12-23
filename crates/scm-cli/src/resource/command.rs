@@ -3,7 +3,7 @@
 use clap::{Arg, ArgGroup, Command};
 
 use super::api::{Offers, Paging};
-use super::describe::{ContainerKind, Field, Need, WorkspaceForm};
+use super::describe::{ContainerKind, Field, Need, WorkspaceForm, spell, spell_all};
 use super::{PREFER_THE_NAME, Spec, WITHOUT_THE_FLAG};
 use crate::flags;
 
@@ -188,7 +188,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         } else {
             (
                 format!("Write {many} to a file; all of them unless one is named"),
-                if spec.shown_once("create").is_some() {
+                if !spec.shown_once("create").is_empty() {
                     format!("Update {many} from a file; new ones need `create`")
                 } else {
                     format!("Create and update {many} from a file")
@@ -346,12 +346,14 @@ fn scope(spec: &Spec, command: Command, container: Need) -> Command {
         )
 }
 
-/// Adds `--secret-output` if the service shows a secret only in the answer to this command. A dry run
-/// has no answer.
+/// Adds `--secret-output` if the service shows a secret only in the answer to this command, and says in the help
+/// what the file has if there are several. A dry run has no answer.
 fn secret_output(spec: &Spec, command: Command) -> Command {
-    if spec.shown_once(command.get_name()).is_none() {
+    let secrets = spec.shown_once(command.get_name());
+    if secrets.is_empty() {
         return command;
     }
+    let is_one = secrets.len() == 1;
     let flag = flags::secret_output();
     let is_dry_run = |other: &Arg| other.get_id() == "dry-run";
     let flag = if command.get_arguments().any(is_dry_run) {
@@ -359,7 +361,24 @@ fn secret_output(spec: &Spec, command: Command) -> Command {
     } else {
         flag.required(true)
     };
-    command.arg(flag)
+    let command = command.arg(flag);
+    if is_one {
+        return command;
+    }
+    let beside = spec.saved_beside(command.get_name());
+    let note = format!(
+        "The file of `--secret-output` is one JSON object with {}, each in its place as in the answer of the service.",
+        spell_all(beside.into_iter().chain(secrets), "and")
+    );
+    let optional = spec.shown_if_sent(command.get_name());
+    let optional = optional.iter().map(|(pointer, why)| {
+        format!(
+            " It lacks `{}` if the service does not send that: {why}.",
+            spell(pointer)
+        )
+    });
+    let own = command.get_after_help().map(|help| format!("{help}\n\n"));
+    command.after_help(own.unwrap_or_default() + &note + &optional.collect::<String>())
 }
 
 /// Lets only one flag of each group be used, and asks for one if the group is required.

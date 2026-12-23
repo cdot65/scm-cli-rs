@@ -7,7 +7,7 @@ description: How to manage the domains that the AI Gateway of Prisma AIRS may ca
 
 `scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist, the integrations, the [MCP integrations](#mcp-integrations), the [MCP servers](#mcp-servers) of a workspace, the [secret references](#secret-references), the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+Only the egress allowlist, the integrations, the [MCP integrations](#mcp-integrations), the [MCP servers](#mcp-servers) of a workspace, the [secret references](#secret-references), the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), the [deployments](#deployments), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
 
 ## Egress allowlist
 
@@ -568,6 +568,62 @@ The file, the checks, the actions and [the rules for secrets](#secrets-in-a-guar
 
 Configs can name a guardrail, and so can the defaults of a workspace or of the tenant. The vendor says that the service refuses the deletion as long as such a default names it. Nobody says what happens to a config, and `scm` cannot look for you. The mappings of the guardrail to MCP servers go with it. One of the whole tenant can be in use in every workspace.
 
+## Deployments
+
+A deployment is a gateway that you run yourself. It belongs to the whole tenant, so these commands have no `--workspace`.
+
+```sh
+scm airs gateway deployments list
+scm airs gateway deployments create --name harbor --type production --gateway-base-url https://gw.example.com --allowed-workspace web --secret-output harbor.json
+scm airs gateway deployments update harbor --allowed-workspace web --allowed-workspace search --dry-run
+scm airs gateway deployments ping harbor
+scm airs gateway deployments rotate-credentials harbor --secret-output harbor-2.json
+scm airs gateway deployments delete harbor --dry-run
+```
+
+- **The credentials are only in the file of `--secret-output`,** which is new and which only you can read. The service shows them once, and `scm` never prints them. If the file cannot be made, nothing is sent. It is JSON:
+
+    ```json
+    {
+      "id": "…",
+      "client_auth": "…",
+      "credentials": { "username": "…", "password": "…" }
+    }
+    ```
+
+- **`credentials`** comes only if your tenant has registry credentials, as the vendor's documents say. If the password does not come, a message says so, and the command does not fail.
+- **If `client_auth` is lost,** because the answer did not come or the disk is full, the error says so. Look with `list` whether the deployment is there, and use `rotate-credentials`.
+- **`ping`** shows what the service says about both directions, and exits with 1 unless the status is `healthy`.
+- **The first active deployment** of a tenant always becomes the default one, as the vendor's documents say.
+- **Other settings** need a file: `deployment_config`, `tags`, and the rest of `auth_settings`. What the file leaves out stays, and null takes a tag, all tags or `deployment_config` away.
+- **`export` and `import`:** the file has no credentials, so `import` changes deployments that are there and creates none.
+
+### Choose which workspaces a deployment serves
+
+`--allowed-workspace` takes the name, the slug or the UUID of a workspace, once for each. A file can have the same in `auth_settings.workspaces_allowed`. The list takes the place of the whole list: `scm` names each workspace that the change takes away, also with `--dry-run`, and looks afterwards whether it is gone. The UUID of a workspace that the AI Gateway does not list, such as an archived one, works only if the deployment has it already.
+
+**A deployment without a list serves every workspace,** as the vendor's documents say, also a new one that you create without `--allowed-workspace`. So `scm` refuses a change that would leave the list empty.
+
+`update --allow-all-workspaces true` lets every workspace in. `create` does not take it. You cannot give it together with a list. A list that is there already stays and is sent too: `scm` says so, and nobody says which of the two counts.
+
+`auth_settings.jwt_sub_workspace_mapping` lets in every subject and workspace that it names, whatever the lists say. To take one of them away, set its entry in the mapping to null in the same file.
+
+None of this was tried with a real tenant.
+
+### What stops a change of a deployment
+
+Nobody says whether the service keeps what a change leaves out. So `scm` sends back all that it can, reads the deployment again, and exits with 1 if something is different that you did not name. If the deployment has a limit that `scm` cannot send back, such as `allowed_ips`, it refuses the change and new credentials too. It does the same if the deployment uses the private link proxy and shows no `private_link_endpoint`: the vendor's documents say that `gateway_base_url` is then not the real address, which the change could overwrite. Use Strata Cloud Manager then.
+
+Nobody says what becomes of the default deployment when you make another one the default, so look at both afterwards.
+
+### Give a deployment new credentials
+
+`rotate-credentials` asks first, and makes a new `client_auth`. The vendor's documents say nothing of the password: if the service sends one, it is in the file too. Nobody says how long the old ones still work, so be ready to give the gateway the new ones at once. If the answer is lost, the old ones may have stopped: run the command again.
+
+### Before you delete a deployment
+
+`delete` archives the deployment and does not erase it. `list` may still show it. Nobody says whether the gateway can still connect then, or whether the deployment can come back. If there is a new one of the same name, use the ID.
+
 ## API keys
 
 A program or a person needs an API key of the gateway to send requests to models. `service-api-keys` has the keys of programs, and `user-api-keys` those of people. Both have the same commands. A key belongs to a workspace, so every command needs `--workspace`.
@@ -633,7 +689,7 @@ If the answer is lost, the old value may stop working soon, and nobody has the n
 
 ## What a change shows
 
-The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration of either kind, the secret reference, the provider, the config, the guardrail or the key again, and shows what the gateway has now.
+The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration of either kind, the secret reference, the provider, the config, the deployment, the guardrail or the key again, and shows what the gateway has now.
 
 - If that fails, the command exits with 1, and the error starts with what was done, such as `the service created …`. Look at the entry with `get`. Do not repeat the command.
 - If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. That also holds for a new entry: it is there, so do not create it again. An `import` then stops, and its report says which entries were not tried. The status of a provider is no such field, because it follows from the limits and the expiry.

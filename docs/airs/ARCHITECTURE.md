@@ -85,7 +85,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | The ID of an item of another resource in a new one | gateway | Done in #125: `.refers_to` finds it by name, slug or ID (`resource/reference.rs`). #133 added `.takes_id_unseen` |
 | A secret that the service never shows, and a sign of it | gateway | Done in #125: `.fingerprint` compares the sign after a change that did not send the secret |
 | A list of the tenant's items filtered by a workspace | gateway | Done in #125: `.list_in_workspace` adds `--in-workspace`, and `flags::tag` is the filter `--tag` |
-| Several one-time secrets in one answer | gateway deployments, model security | Done in #91: one JSON file through `--secret-output`, whose text the command makes |
+| Several one-time secrets in one answer | gateway deployments, model security | Done in #91: one JSON file through `--secret-output`, whose text the command makes. Since #134, `.shown_once` does it for a resource |
 | A secret only if its sibling says so | red team adapters | Done in #109: `.secret_unless`, which gets the object that has the value. `is_plain_variable` in `airs/redteam/mod.rs` is for adapters and targets |
 | Items that the API lists apart, such as archived ones | red team | Done in #107: `Query::wants_all` tells `.list_parts_by_offset` to read every list when `scm` looks for an item, exports or imports |
 | A filter with several values | model security, red team | Done in #84: a flag of `.filters` with `ArgAction::Append` can be repeated, and `Query::filter_values` reads it |

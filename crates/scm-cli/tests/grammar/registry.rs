@@ -123,6 +123,10 @@ pub const REGISTERED: Registry = Registry {
         // to count its usage from zero again.
         ("rotate", Item::Required),
         ("reset-usage", Item::Required),
+        // Of a deployment of the AI Gateway: whether the service reaches it, and new credentials in the place of the
+        // old ones, which may stop at once.
+        ("ping", Item::Required),
+        ("rotate-credentials", Item::Required),
         // Asks about an email address, which need not have an account.
         ("verify", Item::No),
         // What the dashboard of runtime security says about one application, and about all of them.

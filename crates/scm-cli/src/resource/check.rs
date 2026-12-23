@@ -229,10 +229,16 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             format!("`{pointer}` is not a JSON Pointer to one secret that is shown once"),
         );
     }
+    for (name, pointer, _) in &spec.shown_if_sent {
+        check(
+            spec.shown_once(name).len() > spec.shown_if_sent(name).len(),
+            format!("`{name}` need not show `{pointer}`, nor any other secret"),
+        );
+    }
     for (name, _) in &spec.if_lost {
         let is_create = *name == "create" && offers.create && !command::can_import(spec, offers);
         check(
-            is_create || spec.shown_once(name).is_some(),
+            is_create || !spec.shown_once(name).is_empty(),
             format!(
                 "`if_lost` is for `{name}`, which shows no secret once and is no `create` without `import`"
             ),
@@ -310,7 +316,7 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             ),
         );
     }
-    if let Some(at) = spec.workspaces_at {
+    if let Some((at, _)) = spec.workspaces_at {
         let mut fields = spec.fields.iter();
         check(
             fields.any(|field| field.pointer == at && matches!(field.kind, Kind::Texts))
@@ -410,11 +416,29 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             ),
         );
     }
-    let shown_once: Vec<&str> = spec.shown_once.iter().map(|(name, _)| *name).collect();
-    check(
-        shown_once.iter().collect::<HashSet<_>>().len() == shown_once.len(),
-        "a command can show only one secret once, because `--secret-output` is one file".into(),
-    );
+    for (name, pointer) in &spec.saved_beside {
+        check(
+            pointer.starts_with('/') && !pointer.contains('*') && !guess::is_suspect(pointer),
+            format!(
+                "`{pointer}` is saved beside secrets, but it is no JSON Pointer or looks like a secret"
+            ),
+        );
+        check(
+            spec.shown_once(name).len() > 1,
+            format!(
+                "`{pointer}` is saved beside secrets, but `{name}` shows only one secret or none"
+            ),
+        );
+    }
+    let saved: Vec<_> = spec.shown_once.iter().chain(&spec.saved_beside).collect();
+    for (index, (name, pointer)) in saved.iter().enumerate() {
+        let is_in = |one: &str, other: &str| format!("{one}/").starts_with(&format!("{other}/"));
+        let mut others = saved[index + 1..].iter().filter(|(other, _)| other == name);
+        check(
+            !others.any(|(_, other)| is_in(other, pointer) || is_in(pointer, other)),
+            format!("`{name}` saves `{pointer}` and something else in the same place of its file"),
+        );
+    }
     let secret_fields = spec
         .fields
         .iter()
@@ -1067,7 +1091,38 @@ mod tests {
         assert_eq!(once(&[("create", "/secret"), ("reset", "/secret")]), "");
         assert!(once(&[("update", "/secret")]).contains("not `create` or an action"));
         assert!(once(&[("create", "/*/secret")]).contains("one secret"));
-        assert!(once(&[("create", "/secret"), ("create", "/key")]).contains("one file"));
+        // Several go to the one file together.
+        assert_eq!(once(&[("create", "/secret"), ("create", "/key")]), "");
+        for (one, other) in [("/key", "/key"), ("/a", "/a/key"), ("/a/key", "/a")] {
+            assert!(once(&[("create", one), ("create", other)]).contains("in the same place"));
+        }
+    }
+
+    #[test]
+    fn a_secret_that_need_not_come_has_one_beside_it_that_does() {
+        let new = || {
+            let resource = resource().create(async |_, body: Value| Ok(body));
+            resource.shown_if_sent("create", "/key", "why")
+        };
+        let found = |resource: Resource<Client>| problems(&resource.spec, &resource.calls);
+        assert!(found(new()).join("; ").contains("need not show `/key`"));
+        assert!(found(new().shown_once("create", "/secret")).is_empty());
+    }
+
+    #[test]
+    fn what_is_saved_beside_secrets_is_none_and_needs_several() {
+        let beside = |secrets: &[&'static str], pointer| {
+            let resource = resource().create(async |_, body: Value| Ok(body));
+            let resource = secrets.iter().fold(resource, |resource, secret| {
+                resource.shown_once("create", secret)
+            });
+            let resource = resource.saved_beside("create", pointer);
+            problems(&resource.spec, &resource.calls).join("; ")
+        };
+        assert_eq!(beside(&["/secret", "/key"], "/id"), "");
+        assert!(beside(&["/secret"], "/id").contains("only one secret or none"));
+        assert!(beside(&["/secret", "/key"], "/key").contains("in the same place"));
+        assert!(beside(&["/secret", "/key"], "/user_token").contains("looks like a secret"));
     }
 
     #[test]
@@ -1579,7 +1634,13 @@ mod tests {
 
     #[test]
     fn workspaces_are_texts_and_what_a_change_does_needs_one() {
-        let named = |field: Field| found(&resource().fields([field]).workspaces_at("/rooms"));
+        let named = |field: Field| {
+            found(
+                &resource()
+                    .fields([field])
+                    .workspaces_at("/rooms", WorkspaceForm::Uuid),
+            )
+        };
         let rooms = Field::texts("room", "A room").at("/rooms");
         assert_eq!(named(rooms), "");
         for wrong in [

@@ -146,6 +146,21 @@ pub(super) async fn find(
     Ok(Workspace { value, label })
 }
 
+/// The slug of each workspace that the AI Gateway lists, by its UUID in lower case.
+pub(super) async fn slugs(
+    call: &Call<'_>,
+    connection: &Connection,
+) -> Result<HashMap<String, String>, Error> {
+    let gateway = airs::gateway::workspaces();
+    let gateway = call.of(&gateway.spec, &gateway.calls);
+    let listed = list(&gateway, connection, Want::all(None)).await?;
+    let pair = |item: &Value| {
+        let id = item::text(item, "/id")?;
+        Some((id.to_ascii_lowercase(), item::text(item, "/slug")?))
+    };
+    Ok(listed.iter().filter_map(pair).collect())
+}
+
 /// The UUID of `item`, or `word` if it is the default workspace. Only what the Workspace Service sent says
 /// that: the wrong one of the two would make the API answer with nothing.
 fn unless_default(service: &Call<'_>, item: &Value, word: &str) -> Result<Workspace, Error> {
