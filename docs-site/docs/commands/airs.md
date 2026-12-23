@@ -1665,6 +1665,8 @@ Commands:
   scan-evaluations             What each rule said in a scan of a model
   scan-violations              What a scan found in a model that breaks a rule
   scan-files                   Files and directories of a scanned model
+  scan-label-keys              Keys of the labels that scans have
+  scan-label-values            Values that scans have for one label key
   models                       Scanned models, each with the latest outcome of its latest version
   model-versions               Versions of a scanned model, each with its latest outcome
   model-version-files          Files of a model version, each with the result of its latest scan
@@ -2695,9 +2697,12 @@ Scans of models, which can be billed
 Usage: scm airs model-security scans [OPTIONS] <COMMAND>
 
 Commands:
-  list    List scans of models, which can be billed [alias: ls]
-  get     Show one scan
-  create  Create one scan
+  list            List scans of models, which can be billed [alias: ls]
+  get             Show one scan
+  create          Create one scan
+  label           Add labels to one scan; a label overwrites the value of its key
+  unlabel         Remove the labels with these keys from one scan
+  replace-labels  Give one scan new labels; every label that is not given is removed
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -2779,6 +2784,78 @@ Options:
 Each scan can be billed, and the same command again starts another one. `--dry-run` starts none.
 
 The service scans in the background: the outcome is `PENDING` until `get` shows another. A model URI with a user name, a password or a signed query belongs in a file with `model_uri` and `security_group_uuid`, which `--file` reads. Those parts are never shown again.
+```
+
+## `scm airs model-security scans label`
+
+```text
+Add labels to one scan; a label overwrites the value of its key
+
+Usage: scm airs model-security scans label [OPTIONS] --label <KEY=VALUE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --label <KEY=VALUE>  A label; can be repeated
+      --dry-run            Show what would change without changing anything
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A key and a value are letters, digits, `-` and `_`. The command takes up to 50 labels. Never put a secret in a label: whoever sees the scan sees it.
+
+A key that starts with `-` needs an equals sign after the flag: `--label=<key>=<value>`.
+```
+
+## `scm airs model-security scans unlabel`
+
+```text
+Remove the labels with these keys from one scan
+
+Usage: scm airs model-security scans unlabel [OPTIONS] --key <KEY> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --key <KEY>        Key of a label to remove; can be repeated
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A key that starts with `-` needs an equals sign after the flag: `--key=<key>`.
+```
+
+## `scm airs model-security scans replace-labels`
+
+```text
+Give one scan new labels; every label that is not given is removed
+
+Usage: scm airs model-security scans replace-labels [OPTIONS] --label <KEY=VALUE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --label <KEY=VALUE>  A label; can be repeated
+      --force              Do not ask for confirmation
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run            Show what would change without changing anything
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A key and a value are letters, digits, `-` and `_`. The command takes up to 50 labels. Never put a secret in a label: whoever sees the scan sees it.
+
+A key that starts with `-` needs an equals sign after the flag: `--label=<key>=<value>`.
 ```
 
 ## `scm airs model-security scan-evaluations`
@@ -2936,6 +3013,83 @@ Options:
       --all              Show every item, however many there are
       --offset <N>       Skip this many items first
   -h, --help             Print help
+```
+
+## `scm airs model-security scan-label-keys`
+
+```text
+Keys of the labels that scans have
+
+Usage: scm airs model-security scan-label-keys [OPTIONS] <COMMAND>
+
+Commands:
+  list  List keys of the labels that scans have [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security scan-label-keys list`
+
+```text
+List keys of the labels that scans have
+
+Usage: scm airs model-security scan-label-keys list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security scan-label-values`
+
+```text
+Values that scans have for one label key
+
+Usage: scm airs model-security scan-label-values [OPTIONS] <COMMAND>
+
+Commands:
+  list  List values that scans have for one label key [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security scan-label-values list`
+
+```text
+List values that scans have for one label key
+
+Usage: scm airs model-security scan-label-values list [OPTIONS] --label-key <NAME>
+
+Options:
+      --label-key <NAME>  Name of the scan label key
+      --name <NAME>       Show only items with exactly this name
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet             Print only data and errors, not status messages
+      --search <TEXT>     Show only items that partly match this text
+      --debug             Write a redacted debug trace to a private file and print its path
+      --limit <N>         Show at most this many items in total [default: 100]
+      --all               Show every item, however many there are
+      --tenant <NAME>     Use this registered tenant for this command
+      --offset <N>        Skip this many items first
+  -h, --help              Print help
 ```
 
 ## `scm airs model-security models`

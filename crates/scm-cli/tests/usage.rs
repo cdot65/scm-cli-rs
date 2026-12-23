@@ -417,6 +417,30 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs model-security scan-files list`"],
         ),
         (
+            &["model-security", "labels", "add", "x"],
+            &["`scm airs model-security scans label`"],
+        ),
+        (
+            &["model-security", "labels", "set", "x"],
+            &["`scm airs model-security scans replace-labels`"],
+        ),
+        (
+            &["model-security", "labels", "delete", "x"],
+            &["`scm airs model-security scans unlabel`"],
+        ),
+        (
+            &["model-security", "labels", "rm", "x"],
+            &["`scm airs model-security scans unlabel`"],
+        ),
+        (
+            &["model-security", "labels", "keys", "x"],
+            &["`scm airs model-security scan-label-keys list`"],
+        ),
+        (
+            &["model-security", "labels", "values", "x"],
+            &["`scm airs model-security scan-label-values list --label-key`"],
+        ),
+        (
             &["model-security", "artifact-scans", "evaluations", "x"],
             &["`scm airs model-security artifact-scan-evaluations list`"],
         ),

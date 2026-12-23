@@ -49,6 +49,18 @@ pub(crate) fn describe(program: Program, error: &clap::Error) -> Error {
             "\n  accepted values: a date and time with its offset from UTC, such as 2026-03-01T00:00:00Z",
         );
     }
+    let of_labels = match known_argument().as_str() {
+        "--label <KEY=VALUE>" => {
+            "<key>=<value>, where the key has up to 128 and the value up to 256"
+        }
+        "--key <KEY>" => "up to 128",
+        _ => "",
+    };
+    if error.kind() == ErrorKind::ValueValidation && !of_labels.is_empty() {
+        message.push_str(&format!(
+            "\n  accepted values: {of_labels} letters, digits, `-` and `_`"
+        ));
+    }
     for (kind, label) in [
         (ContextKind::ValidSubcommand, "commands"),
         (ContextKind::ValidValue, "accepted values"),

@@ -141,6 +141,10 @@ pub const REGISTERED: Registry = Registry {
         ("lookup", Item::No),
         // Of scans of skills: asks for a signed URL, to which an archive can be uploaded once.
         ("upload-url", Item::No),
+        // Of scans of models: adds labels or overwrites their values, removes some, and swaps in a whole new set.
+        ("label", Item::Required),
+        ("unlabel", Item::Required),
+        ("replace-labels", Item::Required),
         // Looks for scans in all sessions and joins them with what the scanner has. No API lists scan results.
         ("search", Item::No),
         // Of batches of scans: begins one, whose state is kept on this machine, and goes on with one.

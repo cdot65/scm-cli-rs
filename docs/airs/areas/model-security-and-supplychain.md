@@ -91,7 +91,7 @@ Useful filters (one value each, optional). SDK option types are in `ms/query.rs`
 
 | Command | Flags | Why it is not an everyday command |
 |---|---|---|
-| `scans label <scan>` | `--label key=value` (repeat) | Merges by key and overwrites the value of a key that exists (`ms/scans.rs:248`; `spec`). Labels are not an item of their own |
+| `scans label <scan>` | `--label key=value` (repeat), `--dry-run` | Merges by key and overwrites the value of a key that exists (`ms/scans.rs:248`; `spec`). Labels are not an item of their own |
 | `scans replace-labels <scan>` | `--label` (repeat), `--force`, `--dry-run` | PUT: drops every label not given (`ms/scans.rs:268`; `spec`) |
 | `scans unlabel <scan>` | `--key` (repeat), `--force`, `--dry-run` | Deletes by key (`ms/scans.rs:288`). A key that is absent succeeds silently (old CLI), so compare with the scan first and say what was not there |
 | `artifact-scans upload-url` | `--secret-output <file>` | No item. Returns a signed URL and headers (`ms/artifact_scans.rs:207`). 100 MB zip, valid 15 minutes, starts no scan (`spec`) |
@@ -106,7 +106,8 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 
 - `set` is banned, and `add`/`remove` mean "on this machine", so the old label verbs cannot stay.
 - Done in #91: `upload-url`, and the meaning of `lookup`.
-- Register new actions: `label`, `replace-labels`, `unlabel`, `archive`, `unarchive`. A name has one meaning for the item in the whole tree: runtime uses `lookup` and red team `archive` and `unarchive` in the same way. `bind` and `unbind` exist already.
+- Done in #87: `label`, `replace-labels` and `unlabel`.
+- Register new actions: `archive`, `unarchive`. A name has one meaning for the item in the whole tree: runtime uses `lookup` and red team `archive` and `unarchive` in the same way. `bind` and `unbind` exist already.
 - Done in #92: the task `airs model-security pypi-auth`.
 - Register the task `airs model-security install`. Register singleton: `airs supplychain stats`.
 
@@ -132,7 +133,7 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 1. **An exported group is not a full copy.** The group response has no `rule_configurations` (`gen:4366`); the rule states live in `rule-instances`. Import would recreate the group with default rules, silently. The same goes for supply chain groups, whose members come back as summaries (`mgmt:505`), not as something `create` takes.
 2. **PUT with an omitted field** is UNKNOWN for groups, rule instances and custom rules. Always send the current value of every field the body knows. For groups and custom rules use a `prepare` step (`keep_texts` covers texts only). For rule instances always send `state` and `field_values` together.
 3. **`field_values`** is an object that holds several lists. Whether a change replaces it whole or merges by key is UNKNOWN. Send it whole.
-4. **Label replace** drops all other labels. Label by key overwrites.
+4. **Label replace** drops all other labels. Label by key overwrites. The answer to each change is empty (`spec`), so #87 reads the scan before and after it. A request takes 1 to 50 labels, a key 1 to 128 and a value 1 to 256 of `a-zA-Z0-9_-` (`spec`).
 5. **Deleting a supply chain group** also deletes its member groups (`spec`). Use `delete_warning` to say how many.
 6. `version` on a supply chain group is shown but not accepted by the PATCH (`mgmt:7774`), so concurrent changes are not detected. Do not call `.version`.
 7. The vendor's documents allow no unknown keys in the body of a group, but the SDK passes them on, and an unknown state of a rule too. So `groups` refuses them itself (#84). Look at the schema of each other body before you rely on the SDK. Response types keep unknown fields in `extensions`. No type in this area was found to drop fields silently.
@@ -235,7 +236,7 @@ Each includes its registry entries, `old_wordings` rows, docs page, skill text a
 3. **Done in #84,** with gaps 3 and 6: **`model-security rules` and `groups`.** Feature flag, connection, soft delete. Needs 1 and 2.
 4. **Done in #85,** with gap 11: **`rule-instances`.** Needs 3.
 5. **Done in #86: `scans`, `scan-evaluations`, `scan-violations`, `scan-files`.** Capped totals, no invented zeros, URI redaction. Needs 1.
-6. **Scan labels.** Three actions and two lists. Needs 5.
+6. **Done in #87: scan labels.** Three actions and two lists. Needs 5.
 7. **Done in #88: `models`, `model-versions`, `model-version-files`.** Needs 1.
 8. **Done in #89: `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`.** Needs 1 and 2.
 9. **Done in #90: `artifacts` and `artifact-overrides`.** Needs 1.
@@ -266,6 +267,7 @@ Before a release, check against a real tenant, with the user's agreement: what P
 - Whether AgentGuard sends other null fields that the SDK requires.
 - What `total_items` is when `count_capped` is true. The SDK's documents say that it is incomplete, the vendor's nothing.
 - Whether the service takes a filter for the `result` of a scanned file, and which language `labels_query` has.
+- Of labels: whether a scan always comes with its `labels`, which the spec does not require, whether it can have more than 50 in all, whether keys that differ only in case are two, and whether a change shows at once (#87).
 - Whether a violation or an evaluation can repeat the URI of the model.
 - Whether the name of a model is unique, and whether it or a revision can be a URI.
 - Which time of a model `start_time` and `end_time` are about, and which formats there are.

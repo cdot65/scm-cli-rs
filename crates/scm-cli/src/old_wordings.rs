@@ -178,6 +178,30 @@ const MOVED: &[Moved] = &[
         new: &["airs model-security supply-chain-rule-instances update"],
     },
     Moved {
+        old: &["model-security", "labels", "add"],
+        new: &["airs model-security scans label"],
+    },
+    Moved {
+        old: &["model-security", "labels", "set"],
+        new: &["airs model-security scans replace-labels"],
+    },
+    Moved {
+        old: &["model-security", "labels", "delete"],
+        new: &["airs model-security scans unlabel"],
+    },
+    Moved {
+        old: &["model-security", "labels", "rm"],
+        new: &["airs model-security scans unlabel"],
+    },
+    Moved {
+        old: &["model-security", "labels", "keys"],
+        new: &["airs model-security scan-label-keys list"],
+    },
+    Moved {
+        old: &["model-security", "labels", "values"],
+        new: &["airs model-security scan-label-values list --label-key"],
+    },
+    Moved {
         old: &["model-security", "artifact-scans", "evaluations"],
         new: &["airs model-security artifact-scan-evaluations list"],
     },

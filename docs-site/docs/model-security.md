@@ -7,7 +7,7 @@ description: How to scan models and skills with Prisma AIRS AI model security, s
 
 `scm airs model-security` is for the part of Prisma AIRS that checks AI models and skills of agents before you use them. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security groups, supply chain groups, the rule instances of both, rules, scans, models, artifacts, artifact scans, artifact overrides and the address of the package index work yet. Labels and the rest are planned: until then, any other command of `scm airs model-security` is unknown.
+Only security groups, supply chain groups, the rule instances of both, rules, scans and their labels, models, artifacts, artifact scans, artifact overrides and the address of the package index work yet. The rest is planned: until then, any other command of `scm airs model-security` is unknown.
 
 :::note[Not tried with a real tenant yet]
 
@@ -238,6 +238,41 @@ scm airs model-security scans list --group-id <group-id> --all
 - The other filters are `--end`, `--supply-chain-group-id`, `--model-id`, `--model-version-id` and `--labels-query`. Those that end in `-id` take no names.
 - `--model-id` leaves out the scans that failed before the service knew which model it was. [`models` and `model-versions`](#see-which-models-were-scanned) show the IDs.
 - If there are very many scans, the service stops counting. `--all` still reads every one of them.
+
+### Label scans
+
+A label is a key with a value, such as `deck=upper`, that you give a scan to find or sort it later.
+
+```sh
+scm airs model-security scans label <scan-id> --label deck=upper --label crew=7
+scm airs model-security scans unlabel <scan-id> --key crew --dry-run
+scm airs model-security scans replace-labels <scan-id> --label deck=lower --dry-run
+```
+
+- `label` adds labels. If the scan has the key already, its value is overwritten, without a question.
+- `unlabel` removes the labels with these keys. It fails if the scan has none of them.
+- `replace-labels` removes every label that you do not give. To remove all of them, use `unlabel` with each key.
+
+The last two ask first and name the labels that go. In a script, look at `--dry-run` and then use `--force`. `label` has `--dry-run` too, which shows the value that would be overwritten.
+
+Each command then reads the scan again and shows every label with its value now and before, and what became of it: `added`, `changed`, `removed`, `kept`, or `not there` for a key that you wanted to remove. If the scan does not show what you asked for, the command fails, and somebody else may have changed the labels at the same time. The service does not protect one change from another: the last one wins. `scans get` shows the labels too.
+
+A key has up to 128 characters and a value up to 256: letters, digits, `-` and `_`. One command takes up to 50 labels. If a key starts with `-`, put an equals sign after the flag, as in `--label=-deck=upper` or `--key=-deck`. With a space, `scm` reads it as another flag.
+
+:::warning[No secrets in labels]
+
+Whoever can see the scan can see its labels, and `scm` does not hide them.
+
+:::
+
+To see which labels are in use on any scan:
+
+```sh
+scm airs model-security scan-label-keys list
+scm airs model-security scan-label-values list --label-key deck
+```
+
+`scans list --labels-query <query>` asks the service for scans with certain labels. The vendor does not document what a query looks like.
 
 ### See what a scan found
 

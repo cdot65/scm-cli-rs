@@ -110,6 +110,10 @@ _Avoid_: Artifact security group, child
 A check of one model by AI Model Security, with the rules of a security group. Its outcome is `ALLOWED`, `BLOCKED` or `ERROR`, and `PENDING` until it has one.
 _Avoid_: Verdict (which is what the scanner decides), job
 
+**Scan label**:
+A key with a value that somebody gave a model scan, to find or sort it. A scan has at most one value for a key.
+_Avoid_: Tag, annotation, label (alone, where one of the setup of Prisma Access or a firewall could be meant)
+
 **Scanned model**:
 A model that AI Model Security knows because it was scanned. Each of its model versions has an outcome of its own, which is only the latest one: another model scan can have ended in another way.
 _Avoid_: Registered model, catalog

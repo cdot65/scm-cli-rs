@@ -14,6 +14,9 @@ mod rule_instances;
 mod rules;
 mod scan_evaluations;
 mod scan_files;
+mod scan_label_keys;
+mod scan_label_values;
+mod scan_labels;
 mod scan_violations;
 mod scans;
 mod settings;
@@ -71,6 +74,8 @@ pub(super) fn area() -> Area {
     .resource(scan_evaluations::scan_evaluations())
     .resource(scan_violations::scan_violations())
     .resource(scan_files::scan_files())
+    .resource(scan_label_keys::scan_label_keys())
+    .resource(scan_label_values::scan_label_values())
     .resource(models::models())
     .resource(model_versions::model_versions())
     .resource(model_version_files::model_version_files())

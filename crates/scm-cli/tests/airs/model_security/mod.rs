@@ -10,6 +10,7 @@ mod models;
 mod pypi_auth;
 mod rule_instances;
 mod rules;
+mod scan_labels;
 mod scan_parts;
 mod scans;
 mod supply_chain_group_members;

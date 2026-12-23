@@ -1,4 +1,4 @@
-//! `scm airs model-security scans`: scans of models. Nothing changes or deletes one.
+//! `scm airs model-security scans`: scans of models. Only the labels of one can change, and nothing deletes one.
 
 use clap::{Arg, ArgAction};
 use scm_sdk::airs::model_security::models::ScanCreateRequest;
@@ -6,6 +6,7 @@ use scm_sdk::airs::model_security::{ModelSecurityScanListOptions, ModelSecurityS
 use scm_sdk::data::Optional;
 use serde_json::Value;
 
+use super::scan_labels::with_labels;
 use super::{HOST, PAGE, SOURCES, connect, id_of_filter, known};
 use crate::airs::{goes_on, refuse_wrong, whole};
 use crate::connection::without_response_defaults;
@@ -29,7 +30,7 @@ const TAKEN: [&str; 10] = [
 ];
 
 pub(super) fn scans() -> Resource<ModelSecurityScansClient> {
-    Resource::new(
+    let scans = Resource::new(
         Names {
             name: "scans",
             one: "scan",
@@ -72,7 +73,7 @@ pub(super) fn scans() -> Resource<ModelSecurityScansClient> {
         Field::texts("ignore-pattern", "Do not scan files that match this pattern")
             .at("/ignore_patterns")
             .only_in_json(),
-        Field::only_in_file("labels").only_in_json(),
+        Field::only_in_file("labels"),
         Field::only_in_file("scan-origin"),
         Field::only_in_file("scan-details").only_in_json(),
         Field::read_only("total-files-scanned"),
@@ -157,7 +158,8 @@ pub(super) fn scans() -> Resource<ModelSecurityScansClient> {
     .get(async |client, id| client.get(&id, Some(&without_response_defaults()?)).await)
     .create(async |client, body: ScanCreateRequest| {
         client.create(&body, Some(&without_response_defaults()?)).await
-    })
+    });
+    with_labels(scans)
 }
 
 fn id(flag: &'static str) -> Arg {
