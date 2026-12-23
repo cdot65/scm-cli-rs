@@ -55,11 +55,27 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
     (ADAPTER, "--script-b64", "is now `--script-file`"),
     (ADAPTER, "--variables", "is now `--variables-file`"),
     (ADAPTER, "--max", MOST),
+    (SET_MODELS, "--model", IN_FILE),
+    (SET_MODELS, "--set", IN_FILE),
+    (SET_MODELS, "--set-string", IN_FILE),
+    (
+        SET_WORKSPACES,
+        "--workspace-binding",
+        "is now `--enable` or `--disable`",
+    ),
+    (
+        SET_WORKSPACES,
+        "--preserve-existing",
+        "is gone, because a workspace that is not named stays unless you give `--remove-others`",
+    ),
+    (SET_WORKSPACES, "--set", IN_FILE),
+    (SET_WORKSPACES, "--set-string", IN_FILE),
 ];
 
 /// It was the most items with `--all`.
 const MOST: &str = "is now `--limit`";
 const AN_ITEM: &str = "is now the item, the first argument";
+const IN_FILE: &str = "is now `--file`";
 
 const RED_TEAM_SCANS: &[&str] = &["redteam", "list"];
 const RED_TEAM_SCANS_SHORT: &[&str] = &["redteam", "ls"];
@@ -70,6 +86,8 @@ const STARTER_FILE: &[&str] = &["redteam", "targets", "init"];
 const BACKUP: &[&str] = &["redteam", "targets", "backup"];
 const RESTORE: &[&str] = &["redteam", "targets", "restore"];
 const ADAPTER: &[&str] = &["redteam", "adapter"];
+const SET_MODELS: &[&str] = &["gateway", "integrations", "models", "set"];
+const SET_WORKSPACES: &[&str] = &["gateway", "integrations", "workspaces", "set"];
 
 /// Each domain adds its own entries here when it lands.
 const MOVED: &[Moved] = &[
@@ -341,6 +359,36 @@ const MOVED: &[Moved] = &[
     Moved {
         old: &["gateway", "integrations", "providers"],
         new: &["airs gateway ai-providers list"],
+    },
+    Moved {
+        old: &["gateway", "integrations", "models"],
+        new: &[
+            "airs gateway integrations list-models",
+            "airs gateway integrations set-models",
+        ],
+    },
+    Moved {
+        old: SET_MODELS,
+        new: &["airs gateway integrations set-models"],
+    },
+    Moved {
+        old: &["gateway", "integrations", "workspaces"],
+        new: &[
+            "airs gateway integrations list-workspaces",
+            "airs gateway integrations set-workspaces",
+        ],
+    },
+    Moved {
+        old: SET_WORKSPACES,
+        new: &["airs gateway integrations set-workspaces"],
+    },
+    Moved {
+        old: &["gateway", "integrations", "models", "list"],
+        new: &["airs gateway integrations list-models"],
+    },
+    Moved {
+        old: &["gateway", "integrations", "workspaces", "list"],
+        new: &["airs gateway integrations list-workspaces"],
     },
     Moved {
         old: &["gateway", "telemetry", "cache"],

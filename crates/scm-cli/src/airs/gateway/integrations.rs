@@ -13,6 +13,8 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::ai_providers::ai_providers;
+use super::integration_models::with_models;
+use super::integration_workspaces::with_workspaces;
 use super::{Gateway, HOST};
 use crate::airs::{goes_on, refuse_wrong};
 use crate::connection::without_response_defaults;
@@ -169,7 +171,7 @@ pub(super) fn integrations() -> Resource<Gateway> {
         };
         refuse_wrong(schema, ONE, body)
     });
-    with_secrets(with_calls(resource))
+    with_workspaces(with_models(with_secrets(with_calls(resource))))
 }
 
 fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {

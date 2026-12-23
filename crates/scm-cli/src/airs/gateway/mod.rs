@@ -3,6 +3,9 @@
 mod ai_providers;
 mod egress_allowlist;
 mod inference;
+mod integration_access;
+mod integration_models;
+mod integration_workspaces;
 mod integrations;
 mod telemetry;
 mod telemetry_groups;

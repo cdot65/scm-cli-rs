@@ -775,6 +775,51 @@ fn an_old_wording_names_its_new_form() {
             ],
             &["`scm airs gateway telemetry logs list --all`"],
         ),
+        (
+            &["gateway", "integrations", "models", "list", "x"],
+            &["`scm airs gateway integrations list-models`"],
+        ),
+        (
+            &["gateway", "integrations", "models", "ls", "x"],
+            &["`scm airs gateway integrations list-models`"],
+        ),
+        (
+            &[
+                "airs",
+                "gateway",
+                "integrations",
+                "models",
+                "set",
+                "x",
+                "--model=y",
+            ],
+            &[
+                "`scm airs gateway integrations set-models`",
+                "`--model` is now `--file`",
+            ],
+        ),
+        (
+            &["gateway", "integrations", "workspaces", "list", "x"],
+            &["`scm airs gateway integrations list-workspaces`"],
+        ),
+        (
+            &[
+                "gateway",
+                "integrations",
+                "workspaces",
+                "set",
+                "x",
+                "--workspace-binding",
+                "y",
+                "--preserve-existing",
+            ],
+            &[
+                "`scm airs gateway integrations set-workspaces`",
+                "`--workspace-binding` is now `--enable` or `--disable`",
+                "`--preserve-existing` is gone",
+                "`--remove-others`",
+            ],
+        ),
         (&["airs", "gateway", "scopes"], &["`scm iam scopes`"]),
         (&["airs", "iam", "roles", "list"], &["now `scm iam`"]),
         (&["airs", "runtime", "dlp"], &["`scm dlp`"]),

@@ -153,6 +153,13 @@ pub const REGISTERED: Registry = Registry {
         // Of batches of scans: begins one, whose state is kept on this machine, and goes on with one.
         ("start", Item::No),
         ("resume", Item::Required),
+        // Of an integration of the AI Gateway: its models and the workspaces that may use it. A change is only about
+        // those that are named. The two for workspaces mean the same for an integration with MCP servers.
+        ("list-models", Item::Required),
+        ("set-models", Item::Required),
+        ("delete-models", Item::Required),
+        ("list-workspaces", Item::Required),
+        ("set-workspaces", Item::Required),
         // Of an agreement: shows its text, asks, and accepts it for the tenant.
         ("accept", Item::No),
         // Of red team channels: one summary of all. Not `stats`, which is a resource of the supply chain.

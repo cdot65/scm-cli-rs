@@ -244,6 +244,8 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs gateway integrations create` / `update`, with `--key` | The same with `--key-file` or `--key-stdin` |
 | `airs gateway integrations create --ai-provider-id` | `scm airs gateway integrations create --ai-provider` |
 | `airs gateway integrations create` / `update`, with `--base-url`, `--configurations`, `--header`, `--secret-mappings`, `--tag` or `--clear-tags` | The same with `--file` |
+| `airs gateway integrations models list` / `set` | `scm airs gateway integrations list-models` / `set-models`, with `--file` for `--model` and `--set` |
+| `airs gateway integrations workspaces list` / `set` | `scm airs gateway integrations list-workspaces` / `set-workspaces`, with `--enable` and `--disable` for `--workspace-binding`. The others stay, unless `--remove-others` is given |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
@@ -890,7 +892,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 **AI providers and integrations**
 
-`ai-providers` shows the catalog of what an integration can be made for, with `list` and `get`. It comes in one answer without a total. `integrations` has the accounts at those AI providers, with their credentials, for the whole tenant. It has every everyday verb but `replace`. Its models and workspaces come later.
+`ai-providers` shows the catalog of what an integration can be made for, with `list` and `get`. It comes in one answer without a total. `integrations` has the accounts at those AI providers, with their credentials, for the whole tenant. It has every everyday verb but `replace`, and actions for its models and workspaces.
 
 - **`create --ai-provider`** takes a name, an ID or a slug. `scm` looks it up in the catalog before it sends anything, also for a dry run. No match is an error, and so are two, because one tenant can call `openai` what another calls `open-ai`, and the service has names and slugs of its own choice. Capitals count, except in an ID. A file has the ID, `ai_provider_id`, which is looked up as well: one from another tenant may not be there.
 - **`key`** comes with `--key-file`, `--key-stdin` or a file, and never as the value of a flag. The service shows only `masked_key`. **It is not proven that a change keeps a key that it does not name.** The help and the output of every change say so, and `scm` compares `masked_key` before and after: if it differs, the command exits with 1 and names `key`. An integration without a `masked_key` gives no sign of it.
@@ -902,6 +904,22 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **`--in-workspace`, `--tag <key>=<value>` and `--type`** are filters of the service. `--in-workspace` takes a name, a UUID or a slug. A tag ends at no comma and no further equals sign, and each key can be given once. No filter is used to find an integration by its name.
 - **HTTP 400 with the code `AB01`** has three causes when an integration is created, and the error names them all: the host is not on the egress allowlist, no credential was given, or the host is unsafe or cannot be resolved. For any other command nobody knows what it means.
 - **`delete`** says that providers and configs may still use the integration. What then happens to them is not known.
+
+**The models and workspaces of an integration**
+
+`list-models`, `set-models`, `delete-models`, `list-workspaces` and `set-workspaces` are actions of `integrations`. No workspace and no model may lose its access without a word:
+
+- **A list** is one object, as the service sends it: the entries, and `allow_all_models` or `global_workspace_access`. The file of the matching `set-` action has the same form, so a list can be edited and sent. Too few entries for the total are an error with both numbers. The vendor documents a total, but a real tenant sent none, for seven integrations. The call has no pages either, so `scm` takes such a list for whole. A change touches only what it names, so nothing that is missing can be lost. Only `--remove-others` could take the access of a workspace that nobody saw, and says so before the question.
+- **Only what is named changes.** The request has only the entries that change, each with all that the service takes of it. Limits that were read go back. If the service would not take them, such as two rate limits for one workspace, the command stops before it sends anything.
+- **`--remove-others`** is the only way to drop a workspace that is not named. `scm` always sends `override_existing_workspace_access`, and true only if there is one to drop. Then every workspace that was named is in the request, also one that does not change.
+- **Global access** is what a workspace gets that is created later. It goes back with its limits in every change, unless `--global-access` or the file changes it. While nobody has set it, the service answers null, which the SDK cannot read. Both workspace actions then stop with an error that says so. That was the case for one of seven integrations of a real tenant.
+- **A workspace** is named by name, UUID or slug, also in a file. The vendor's documents have a slug as the ID of an entry, and others a UUID, so `scm` understands both. If an entry has a slug that the gateway does not tell, no other workspace can be added, because it could be the same one. One that is named twice is an error, and so is `--disable` for one without an entry.
+- **`create_default_provider`** is always sent, and no unless `--create-default-provider true` is given, as for `create`. The output of a change that gives access says which. The service does not show whether it made a provider.
+- **A model** is named by its slug alone. One that the integration does not have needs `is_custom: true` in the file, and is then a new one. `delete-models` refuses a model of the catalog. The vendor's description of the list has no `configurations`, so a change of a custom model says that they may be lost if they are not in the file.
+- **A change of only `allow_all_models`,** by the flag or a file, sends one model as it is, because the service takes no request without one. It is one of the catalog. Only if the integration has none, a custom one goes along, and the file has to name it.
+- **It asks first** if something that is enabled gets disabled, removed or other limits, if a custom model is deleted, if global access is turned off or gets other limits while it is on, or if `allow_all_models` is turned off. The question names up to 20 changes, and `--dry-run` all of them. What is taken away comes first in both. If some of that has no room in the question, the question says how many.
+- **Each command sends one request.** Right before it, `scm` reads the list again, and stops if somebody else changed it. Afterwards it reads it once more. If something that was asked for is not there, or anything else is different, the command exits with 1 and names it. There are two exceptions. If the service does not show the `configurations` that were sent for a model, a status message says that `scm` could not check them. And `next_usage_reset_at` of a limit moves on by itself, so another value counts only if the file asked for a new one.
+- **`next_usage_reset_at` in a file** that is not what the service has is a change like any other limit. A limit in the file without it asks for no change of it.
 
 **Workspaces**
 

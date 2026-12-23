@@ -131,6 +131,20 @@ pub(super) async fn find_workspace(
     found.ok_or_else(|| Error::Operational("it is not known which workspace to act in".into()))
 }
 
+/// See [`Resource::workspace_called`](super::Resource::workspace_called).
+pub(super) async fn workspace_called(
+    program: Program,
+    spec: &Spec,
+    api: &dyn Api,
+    matches: &ArgMatches,
+    connection: &Connection,
+    typed: &str,
+    form: WorkspaceForm,
+) -> Result<Workspace, Error> {
+    let call = Call::new(program, spec, api, matches);
+    workspace::find(&call, connection, typed, form).await
+}
+
 /// See [`Resource::changed`](super::Resource::changed).
 pub(super) fn changed(
     program: Program,

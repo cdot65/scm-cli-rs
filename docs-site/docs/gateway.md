@@ -91,6 +91,67 @@ HTTP 400 with the code `AB01` for a new integration has three known causes: its 
 
 Look whether providers, which are what workspaces use of an integration, or configs still use it. Nobody says what happens to them then, and `scm` cannot look for you.
 
+### Choose who may use it
+
+`list-workspaces` shows which workspaces may use an integration, and `set-workspaces` changes that:
+
+```sh
+scm airs gateway integrations list-workspaces search-models
+scm airs gateway integrations set-workspaces search-models --enable web --disable lab --dry-run
+scm airs gateway integrations set-workspaces search-models --global-access true
+scm airs gateway integrations set-workspaces search-models --enable web --remove-others --dry-run
+```
+
+- **Only the workspaces that you name change.** Name them by name, UUID or slug. Every other keeps its access. With `--remove-others`, every other is removed with its limits.
+- **Global access** is what a workspace gets that is created later. Without `--global-access` it stays as it is.
+- **Limits stay,** also those of a workspace that you disable. To change them, use a file.
+- **Without a default provider,** a workspace may not be able to use the integration yet. `scm` asks the service for one only with `--create-default-provider true`. The service does not show whether it made one. Nobody says what becomes of the providers of a workspace that loses its access.
+- **If the service has no global access for the integration,** both commands stop with an error that names `global_workspace_access`. That is so while nobody has set it. Set it once in Strata Cloud Manager.
+
+### Choose its models
+
+`list-models` shows the models of an integration, `set-models` changes them, and `delete-models` deletes custom ones:
+
+```sh
+scm airs gateway integrations list-models search-models
+scm airs gateway integrations set-models search-models --file models.yaml --dry-run
+scm airs gateway integrations set-models search-models --allow-all-models false
+scm airs gateway integrations delete-models search-models --model our-ranker --dry-run
+```
+
+The file has only the models to change, and of each only what is to change. The `slug` says which model it is. This disables one model and adds a custom one:
+
+```yaml
+models:
+  - slug: old-embedder
+    enabled: false
+  - slug: our-ranker
+    enabled: true
+    is_custom: true
+    base_model_slug: old-embedder
+```
+
+- **`allow_all_models`** says whether a model that the AI provider adds later is enabled by itself.
+- **A custom model may have `configurations`,** such as its host and headers, that the service does not show. Nobody knows whether a change of the model keeps them. `scm` says so, and you can put them in the file. If the service does not show them afterwards either, `scm` says that it could not check them.
+- **Before you delete a model,** look whether a config still uses it. Nobody says what happens to it then.
+
+### Edit a list and send it
+
+The file of `set-workspaces` and `set-models` has the form of the matching list. So you can save the list, edit it and send it. What you take out of the file stays as it is:
+
+```sh
+scm airs gateway integrations list-workspaces search-models --output json > access.json
+scm airs gateway integrations set-workspaces search-models --file access.json --dry-run
+```
+
+In a file, `usage_limits: null` or `rate_limits: null` takes a limit away. The service moves `next_usage_reset_at` of a limit on by itself. If you send an old list, `scm` takes the old time for a change that you want, so save the list again first.
+
+### What these changes check
+
+`scm` asks first if something that is enabled gets disabled, removed or other limits, and if a custom model is deleted. The question names up to 20 changes, and first what is taken away. If some of that has no room, it says how many. `--dry-run` names all of them and shows the list as it would be.
+
+Each command sends one request. Before it, `scm` looks whether somebody else changed the list, and then changes nothing. Afterwards it reads the list again. If anything is not as it should be, the command exits with 1 and names it. If nothing would change, nothing is sent.
+
 ## What a change shows
 
 The gateway answers a change with little more than an ID. So `scm` reads the entry or the integration again, and shows what the gateway has now.

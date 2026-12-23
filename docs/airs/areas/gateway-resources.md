@@ -81,7 +81,7 @@ An action name is registered for the **whole** command tree and may not equal th
 | `service-api-keys rotate`, `user-api-keys rotate` | `--secret-output` (required), `--transition <ms>` (at least 1,800,000), `--force`, `--dry-run` | `gw/api_keys.rs:94`, `:194` | Makes a new secret, shown once. The old key keeps working until `key_transition_expires_at`: print that |
 | `configs list-versions` | none | `gw/configs.rs:50` | Versions cannot be changed and have no `get` |
 | `integrations list-models` | none | `gw/integrations.rs:149` | Belongs to one integration |
-| `integrations set-models` | `--file`, `--allow-all-models <bool>`, `--dry-run`, `--force` | `:166` | Several models in one call. Changes **only the models named** (live) |
+| `integrations set-models` | `--file`, `--allow-all-models <bool>`, `--dry-run`, `--force` | `:166` | Several models in one call. Changes **only the models named** (live). The list has no total and no `has_more` on a real tenant, and neither has that of the workspaces, whose IDs are UUIDs there |
 | `integrations delete-models` | `--model <slug>` repeatable, `--force`, `--dry-run` | `:253` | New. Removes custom models; without it a wrong one stays |
 | `integrations list-workspaces`, `mcp-integrations list-workspaces` | none | `:186`; `gw/mcp_integrations.rs:205` | Belongs to one integration |
 | `integrations set-workspaces`, `mcp-integrations set-workspaces` | `--file`, or `--enable <ws>`, `--disable <ws>`, `--global-access <bool>`; `--remove-others`; for integrations also `--create-default-provider <bool>`, `--default-provider-slug`; `--dry-run`, `--force` | `:203`; `:184` | Several bindings in one call; can take away access (quirk 7) |
@@ -201,8 +201,8 @@ Checked against `crates/scm-cli/src/resource/{describe,mod,api,run,import}.rs`.
 6. **Repeated filters.** A filter takes one value or is a switch (`check.rs:67`). `--tag a=b --tag c=d` is refused. One `--tag` works today. **Done in #84:** a flag with `ArgAction::Append` can be repeated.
 7. **Flags for maps.** No field kind for `key=value` (tags, custom headers, credentials). `--file` works meanwhile.
 8. **Decimal numbers.** `Field::integer` is `i64`. `credit_limit`, `alert_threshold` and rate-limit `value` may be decimals in the SDK. Use `only_in_file`, or add a number kind.
-9. **Lists inside an action.** No `--limit`, no pages, no check against a total. Bindings, capabilities and entities can be cut short without a word. Each action must check the total itself, or the shared code gets a helper.
-10. **A plan that needs a request.** `.plan` sees the item and the flags, not the client. `set-workspaces --remove-others --dry-run` cannot name the bindings it would drop.
+9. **Lists inside an action.** No `--limit`, no pages, no check against a total. Bindings, capabilities and entities can be cut short without a word. Each action must check the total itself, or the shared code gets a helper. **Done in #126** for integrations: `State::new` in `gateway/integration_access.rs`.
+10. **A plan that needs a request.** `.plan` sees the item and the flags, not the client. `set-workspaces --remove-others --dry-run` cannot name the bindings it would drop. **Done in #126** with commands written by hand. `gateway/integration_access.rs` has the steps that they share. They work only for `integrations`: #132 can use them for `mcp-integrations` once the resource and the path of the command are parameters.
 11. **A list without `get`, and required filters.** Both needed for audit logs, hence the hand-written command.
 12. **An item with a name and a slug.** `Identity` has one name. Integrations, providers and MCP integrations are usually called by slug. Same gap as for workspaces.
 13. **A change from a file.** `update` takes `--file` only with `.update_from_file` (#85), which is for resources with neither `replace` nor `import`. A field that only a file can set, such as `checks` or `config`, is changed with `import` where `.replace` is not offered.
@@ -226,7 +226,7 @@ Not gaps: hiding an object, `list` leaving fields out, a singleton, delete warni
 | 11 | Ask before `auth-settings update`? | Yes, always, with `--force` to skip it. It can lock people out. An update normally does not ask, so note the exception in DESIGN |
 | 12 | Keep `guardrails` and `admin-guardrails` apart? | Yes. Different access, different paging. Say in both helps when to use which |
 | 13 | `organisation` or `organisations`? | `organisation`: there is one. British spelling as in the API |
-| 14 | Default for `create_default_provider` | Do not change the API's default, but always send it and name it in the plan |
+| 14 | Default for `create_default_provider` | Do not change the API's default, but always send it and name it in the plan. #125 and #126 send false unless `--create-default-provider true` is given |
 
 ## 9. Issues, in order
 

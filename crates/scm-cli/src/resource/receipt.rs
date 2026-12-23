@@ -188,12 +188,16 @@ fn done_but(is_general: bool, error: String) -> SendError {
 }
 
 /// Whether both mean the same. A service may leave out what is null or empty, and write a number in another way.
-fn is_same(one: Option<&Value>, other: Option<&Value>) -> bool {
+pub(crate) fn is_same(one: Option<&Value>, other: Option<&Value>) -> bool {
     is_same_or_more(one, other, false)
 }
 
 /// The same, but if `may_have_more`, the objects in `other` can have fields that are not in `one`.
-fn is_same_or_more(one: Option<&Value>, other: Option<&Value>, may_have_more: bool) -> bool {
+pub(crate) fn is_same_or_more(
+    one: Option<&Value>,
+    other: Option<&Value>,
+    may_have_more: bool,
+) -> bool {
     let is_nothing = |value: Option<&Value>| match value {
         None | Some(Value::Null) => true,
         Some(value) => value == "",

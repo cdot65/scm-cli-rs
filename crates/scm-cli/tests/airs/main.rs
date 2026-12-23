@@ -4,6 +4,8 @@
 mod gateway;
 mod gateway_ai_providers;
 mod gateway_egress_allowlist;
+mod gateway_integration_models;
+mod gateway_integration_workspaces;
 mod gateway_integrations;
 mod gateway_workspaces;
 mod model_security;

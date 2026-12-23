@@ -108,6 +108,8 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs gateway egress-allowlist list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#egress-allowlist-of-the-ai-gateway) |
 | `airs gateway integrations list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#integrations-of-the-ai-gateway) |
 | `airs gateway integrations providers` | `scm airs gateway ai-providers list` |
+| `airs gateway integrations models list`, `set` | `scm airs gateway integrations list-models`, `set-models`, with [other flags](#integrations-of-the-ai-gateway) |
+| `airs gateway integrations workspaces list`, `set` | `scm airs gateway integrations list-workspaces`, `set-workspaces`, with [other flags](#integrations-of-the-ai-gateway) |
 | `airs gateway workspaces list`, `get` | The same, with [other flags](#workspaces-of-the-ai-gateway) |
 | `airs gateway workspaces create`, `update` | `scm airs workspaces create`, `update`: Strata Cloud Manager manages the workspaces, and the gateway refuses to change them |
 | `airs gateway workspaces archive`, and its alias `delete` | None: nothing can delete a workspace |
@@ -199,7 +201,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 
 ### Integrations of the AI Gateway
 
-[`scm airs gateway integrations`](gateway.md#integrations) also has `export` and `import`. Its models and workspaces are not there yet.
+[`scm airs gateway integrations`](gateway.md#integrations) also has `export`, `import` and `delete-models`.
 
 | prisma-airs-cli | scm |
 |---|---|
@@ -209,6 +211,11 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `create`, which can also make a default provider | `create --create-default-provider true`. Without it, `scm` asks the service not to |
 | `list --workspace <id>` | `list --in-workspace <name, slug or ID>` |
 | `list --current-page`, `--page-size` | `list --limit <n>`, or `list --all` |
+| `workspaces set`, which removes every workspace that is not named | `set-workspaces`, which **keeps** them. To remove them, add `--remove-others` |
+| `workspaces set --preserve-existing` | None: that is so without a flag |
+| `workspaces set --workspace-binding` | `set-workspaces --enable <workspace>` or `--disable <workspace>`, or `--file` for limits |
+| `workspaces set` without `--global-access` | `set-workspaces` leaves global access as it is |
+| `models set --model` | `set-models --file` |
 | `--organisation-id` | None: it is the tenant of the login |
 | `--set`, `--set-string` | `--file` |
 

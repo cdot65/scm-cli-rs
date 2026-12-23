@@ -2816,13 +2816,18 @@ Integrations
 Usage: scm airs gateway integrations [OPTIONS] <COMMAND>
 
 Commands:
-  list    List integrations [alias: ls]
-  get     Show one integration
-  create  Create one integration
-  update  Change the given fields of one integration
-  delete  Delete one integration [alias: rm]
-  export  Write integrations to a file; all of them unless one is named
-  import  Create and update integrations from a file
+  list             List integrations [alias: ls]
+  get              Show one integration
+  create           Create one integration
+  update           Change the given fields of one integration
+  delete           Delete one integration [alias: rm]
+  export           Write integrations to a file; all of them unless one is named
+  import           Create and update integrations from a file
+  list-models      List the models of one integration
+  set-models       Change models of one integration
+  delete-models    Delete custom models of one integration
+  list-workspaces  List the workspaces that may use one integration
+  set-workspaces   Change which workspaces may use one integration
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -3015,6 +3020,146 @@ Options:
 The service never shows `key`, so a change that does not name it leaves it out. It is not proven that the service then keeps the key: scm looks at `masked_key` before and after, and fails if that is not the same. An integration without a `masked_key` gives no sign of it.
 
 An export never has `key`: the integration that is there is not sent another, but a new one, such as in another tenant, needs it put in. `ai_provider_id`, `workspace_id` and the IDs in `secret_mappings` are those of the tenant that the file comes from.
+```
+
+## `scm airs gateway integrations list-models`
+
+```text
+List the models of one integration
+
+Usage: scm airs gateway integrations list-models [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+With `--output json` this is one object, which `set-models --file` takes after you have edited it.
+```
+
+## `scm airs gateway integrations set-models`
+
+```text
+Change models of one integration
+
+Usage: scm airs gateway integrations set-models [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>                 Read the input from this file, or from standard input with `-`
+      --allow-all-models <BOOLEAN>  Whether a model that the AI provider adds later is enabled by itself [possible values: true, false]
+      --output <FORMAT>             How to print data [default: pretty] [possible values: pretty, table, json]
+      --force                       Do not ask for confirmation
+      --quiet                       Print only data and errors, not status messages
+      --debug                       Write a redacted debug trace to a private file and print its path
+      --dry-run                     Show what would change without changing anything
+      --tenant <NAME>               Use this registered tenant for this command
+  -h, --help                        Print help
+
+Only the models in the file change, and only the fields that it has of each. Every other model stays as it is.
+
+The file is YAML or JSON in the form of what `list-models --output json` shows, with `models`, `allow_all_models` or both. The `slug` says which model it is, and `name` is ignored. A `slug` that the integration does not have needs `is_custom: true`, and is then a new custom model.
+
+The service may not show the `configurations` of a custom model, such as its host and its headers. If it does not, nobody knows whether a change of the model keeps them, so put them in the file.
+
+This asks first if a model gets disabled, or if `allow_all_models` is turned off.
+```
+
+## `scm airs gateway integrations delete-models`
+
+```text
+Delete custom models of one integration
+
+Usage: scm airs gateway integrations delete-models [OPTIONS] --model <SLUG> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --model <SLUG>     Slug of a custom model to delete; can be repeated
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Only a custom model can be deleted. One of the catalog can be disabled with `set-models`. Configs may still use a model, and nobody says what happens to them then.
+```
+
+## `scm airs gateway integrations list-workspaces`
+
+```text
+List the workspaces that may use one integration
+
+Usage: scm airs gateway integrations list-workspaces [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Global access is what a workspace gets that is created later. With `--output json` this is one object, which `set-workspaces --file` takes after you have edited it.
+```
+
+## `scm airs gateway integrations set-workspaces`
+
+```text
+Change which workspaces may use one integration
+
+Usage: scm airs gateway integrations set-workspaces [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+      --enable <WORKSPACE>
+          Let this workspace use the integration: its name, UUID or slug; can be repeated
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --disable <WORKSPACE>
+          Take the access from this workspace, which keeps its entry and its limits; can be repeated
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --global-access <BOOLEAN>
+          Whether a workspace that is created later may use the integration; it stays as it is without the flag [possible values: true, false]
+      --remove-others
+          Also remove every workspace that is not named here, with its limits
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --create-default-provider <BOOLEAN>
+          Whether the service also makes a default provider, through which a workspace uses the integration; without the flag, scm asks it not to [possible values: true, false]
+      --default-provider-slug <TEXT>
+          Slug of that provider
+      --force
+          Do not ask for confirmation
+      --dry-run
+          Show what would change without changing anything
+  -h, --help
+          Print help
+
+Only the workspaces that are named change. Every other keeps its access and its limits, unless `--remove-others` is given. A workspace that is named keeps the limits that it has, and only a file can change them. The same is true for global access and its limits.
+
+The file is YAML or JSON in the form of what `list-workspaces --output json` shows, with `workspaces`, `global_workspace_access` or both. The `id` can also be the name or the slug of a workspace. A field that is not there stays as it is, and `null` takes a limit away.
+
+This asks first if a workspace that is enabled gets disabled, removed or other limits, or if global access is turned off or gets other limits while it is on. Nobody says what becomes of the providers that such a workspace has. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.
 ```
 
 ## `scm airs gateway workspaces`

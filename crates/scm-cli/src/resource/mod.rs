@@ -79,6 +79,7 @@ pub(crate) use file::{
     read_one as read_definition,
 };
 pub(crate) use item::{has_hidden, is_plain, keep_texts, merge};
+pub(crate) use receipt::{is_same, is_same_or_more};
 pub(crate) use run::{has_mask, hide_in_addresses, hide_suspects, is_mask, masked_suspect};
 pub(crate) use workspace::{WITHOUT_THE_FLAG, Workspace};
 
@@ -838,6 +839,19 @@ impl<C: 'static, K: Key> Resource<C, K> {
         connection: &Connection,
     ) -> Result<Workspace, Error> {
         run::find_workspace(program, &self.spec, &self.calls, matches, connection).await
+    }
+
+    /// A workspace that a hand-written command is about and does not act in, by its name, UUID or slug.
+    pub(crate) async fn workspace_called(
+        &self,
+        program: Program,
+        matches: &ArgMatches,
+        connection: &Connection,
+        typed: &str,
+        form: WorkspaceForm,
+    ) -> Result<Workspace, Error> {
+        let (spec, calls) = (&self.spec, &self.calls);
+        run::workspace_called(program, spec, calls, matches, connection, typed, form).await
     }
 
     fn describe(

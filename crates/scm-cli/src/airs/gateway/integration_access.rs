@@ -1,0 +1,502 @@
+//! What the actions of `scm airs gateway integrations` share that change its workspaces or its models.
+//!
+//! The service answers to a change with a receipt, and it can drop or overwrite what a request does not have. So a
+//! change first reads all that is there, says what would be different, and reads it again right before it sends its
+//! one request and after that.
+
+use clap::ArgMatches;
+use scm_sdk::Result as SdkResult;
+use serde_json::{Map, Value};
+
+use super::integrations::integrations;
+use super::{Gateway, HOST};
+use crate::airs::{is_refused, show_with_rows};
+use crate::cli::Globals;
+use crate::connection::Connection;
+use crate::error::{Error, explain};
+use crate::output::{Column, Output};
+use crate::prompt::confirm;
+use crate::resource::{is_same, is_same_or_more};
+use crate::runtime;
+use crate::shortcut::Program;
+use crate::tenant::Tenant;
+
+/// How many changes a question or an error names. A dry run names all.
+const MOST_NAMED: usize = 20;
+
+/// The integration that a command is about, and the way to it.
+pub(super) struct Site<'a> {
+    pub(super) program: Program,
+    pub(super) matches: &'a ArgMatches,
+    pub(super) connection: &'a Connection,
+    pub(super) gateway: Gateway,
+    pub(super) id: String,
+}
+
+/// One workspace or one model.
+#[derive(Clone)]
+pub(super) struct Entry {
+    /// What tells it from the others.
+    pub(super) key: String,
+    /// What to call it in a sentence.
+    pub(super) label: String,
+    pub(super) item: Value,
+    /// The service may give a new one more than it was asked for.
+    pub(super) is_new: bool,
+    /// A field that was sent, although the service did not show it before and may never do so.
+    pub(super) unseen: Option<&'static str>,
+}
+
+/// A list of an integration with all of its entries.
+#[derive(Clone)]
+pub(super) struct State {
+    /// The fields beside the entries.
+    pub(super) answer: Value,
+    pub(super) entries: Vec<Entry>,
+}
+
+/// One of the lists that an integration has.
+pub(super) trait List {
+    /// The command that shows it.
+    const COMMAND: &'static str;
+    /// The field with the entries, and the one beside them that a change sets too.
+    const ENTRIES: &'static str;
+    const SETTING: &'static str;
+    /// The fields of an entry that a change sets.
+    const FIELDS: &'static [&'static str];
+    const COLUMNS: &'static [Column];
+    const ENTRY_COLUMNS: &'static [Column];
+
+    async fn read(site: &Site<'_>) -> Result<State, Error>;
+
+    /// A field without what the service only reports, or changes by itself.
+    fn comparable(field: &str, value: &Value) -> Value;
+
+    /// The same for a field that is to be `wanted` and was `old`: with what the service changes by itself, if the
+    /// change asks for another value of it.
+    fn comparable_to(field: &str, _old: &Value, _wanted: &Value, value: &Value) -> Value {
+        Self::comparable(field, value)
+    }
+
+    /// The whole answer without its secrets.
+    fn hide(program: Program, matches: &ArgMatches, answer: Value) -> Value;
+}
+
+/// One thing that a change does.
+pub(super) struct Step {
+    /// Goes on after "would".
+    pub(super) text: String,
+    /// Whether somebody could miss what is gone then.
+    pub(super) takes_away: bool,
+}
+
+/// What a change does, settled before anything is sent.
+pub(super) struct Plan {
+    pub(super) changes: Vec<Step>,
+    /// What there is to know besides.
+    pub(super) notes: Vec<String>,
+    pub(super) body: Value,
+    pub(super) after: State,
+}
+
+pub(super) trait Change {
+    type List: List;
+    /// What it does, and what it has done. The name of the integration goes on after it.
+    const VERB: &'static str;
+    const DONE: &'static str;
+
+    async fn settle(&self, site: &Site<'_>, before: &State) -> Result<Plan, Error>;
+
+    async fn send(gateway: &Gateway, id: &str, body: Value) -> SdkResult<()>;
+}
+
+impl State {
+    /// Fails unless `answer` has all the entries that it announces: one that nobody sees could be lost.
+    pub(super) fn new(answer: Value, entries: Vec<Entry>, field: &str) -> Result<Self, Error> {
+        let mut keys: Vec<&str> = entries.iter().map(|entry| &*entry.key).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        let received = keys.len();
+        let total = &answer["total"];
+        if !total.is_null() && total.as_f64() != Some(received as f64) {
+            return Err(Error::Operational(format!(
+                "the service did not send the {field} that it announces ({received} of {total}), so the list is not \
+                 complete"
+            )));
+        }
+        if answer["has_more"] == true || received != entries.len() {
+            return Err(Error::Operational(format!(
+                "the service sent {received} {field} and has more, or sent one twice, so the list is not complete"
+            )));
+        }
+        Ok(Self { answer, entries })
+    }
+
+    /// A real tenant did not, for models and for workspaces.
+    pub(super) fn says_how_many(&self) -> bool {
+        !self.answer["total"].is_null()
+    }
+
+    pub(super) fn entry(&self, key: &str) -> Option<&Entry> {
+        self.entries.iter().find(|entry| entry.key == key)
+    }
+
+    /// Puts an entry in the place of the one with the same key, or at the end.
+    pub(super) fn put(&mut self, entry: Entry) {
+        match self.entries.iter_mut().find(|old| old.key == entry.key) {
+            Some(old) => *old = entry,
+            None => self.entries.push(entry),
+        }
+    }
+
+    /// The answer with the entries as they are here.
+    fn whole<L: List>(&self) -> Value {
+        let mut answer = self.answer.clone();
+        let entries = self.entries.iter().map(|entry| entry.item.clone());
+        answer[L::ENTRIES] = entries.collect();
+        if self.says_how_many() {
+            answer["total"] = self.entries.len().into();
+        }
+        answer
+    }
+
+    /// Each way in which `now` is not like this. `old` is what was there before anything was asked for.
+    fn differences<L: List>(&self, now: &Self, old: &Self) -> Vec<String> {
+        let mut found = Vec::new();
+        for entry in &self.entries {
+            let Some(other) = now.entry(&entry.key) else {
+                found.push(format!("{} is not there", entry.label));
+                continue;
+            };
+            let old = old.entry(&entry.key).map_or(&Value::Null, |old| &old.item);
+            for field in L::FIELDS {
+                let of = |item: &Value| {
+                    L::comparable_to(field, &old[*field], &entry.item[*field], &item[*field])
+                };
+                let (wanted, there) = (of(&entry.item), of(&other.item));
+                let is_unseen = entry.unseen == Some(*field) && there.is_null();
+                let is_added = entry.is_new && wanted.is_null();
+                if !is_unseen
+                    && !is_added
+                    && !is_same_or_more(Some(&wanted), Some(&there), entry.is_new)
+                {
+                    found.push(format!("`{field}` of {} is different", entry.label));
+                }
+            }
+        }
+        let others = now.entries.iter();
+        let others = others.filter(|other| self.entry(&other.key).is_none());
+        found.extend(others.map(|other| format!("{} is there too", other.label)));
+        let setting = |state: &Self| {
+            let of = |state: &Self| state.answer[L::SETTING].clone();
+            L::comparable_to(L::SETTING, &of(old), &of(self), &of(state))
+        };
+        if !is_same(Some(&setting(self)), Some(&setting(now))) {
+            found.push(format!("`{}` is different", L::SETTING));
+        }
+        found
+    }
+
+    /// What was sent for `after`, and is not to be seen here.
+    fn unseen(&self, after: &Self) -> Vec<String> {
+        let sent = after.entries.iter();
+        let sent = sent.filter_map(|entry| {
+            let field = entry.unseen?;
+            let is_there = self
+                .entry(&entry.key)
+                .is_some_and(|there| !there.item[field].is_null());
+            (!is_there).then(|| format!("`{field}` of {}", entry.label))
+        });
+        sent.collect()
+    }
+
+    fn show<L: List>(&self, program: Program, matches: &ArgMatches) -> Result<(), Error> {
+        let answer = L::hide(program, matches, self.whole::<L>());
+        let entries = format!("/{}", L::ENTRIES);
+        show_with_rows(matches, &answer, L::COLUMNS, &entries, L::ENTRY_COLUMNS)
+    }
+}
+
+/// What a file says, with no field beside the entries and the setting that a change could not set.
+pub(super) fn check_file<L: List>(file: &Value, key: &str) -> Result<(), Error> {
+    let wrong = |what: String| Err(Error::Operational(what));
+    let form = format!(
+        "it has the form of what `{} --output json` shows",
+        L::COMMAND
+    );
+    let (entries, setting) = (L::ENTRIES, L::SETTING);
+    let empty = Map::new();
+    let fields = file.as_object().unwrap_or(&empty);
+    let reported = ["total", "object", "has_more", entries, setting];
+    if let Some(field) = fields.keys().find(|field| !reported.contains(&&***field)) {
+        return wrong(format!("scm does not know `{field}` in the file: {form}"));
+    }
+    if fields.get(entries).is_none() && fields.get(setting).is_none() {
+        return wrong(format!("the file needs `{entries}` or `{setting}`: {form}"));
+    }
+    let list = fields.get(entries).map(|list| list.as_array());
+    let Some(list) = list.unwrap_or(Some(&Vec::new())).cloned() else {
+        return wrong(format!("`{entries}` in the file is not a list"));
+    };
+    let has_key = |entry: &Value| {
+        entry[key]
+            .as_str()
+            .is_some_and(|key| !key.trim().is_empty())
+    };
+    if !list.iter().all(has_key) {
+        return wrong(format!(
+            "each entry of `{entries}` needs its `{key}` as text"
+        ));
+    }
+    Ok(())
+}
+
+/// The fields that `given` has for something that is `current` now. What the service only reports can be there: the
+/// file may be what the list showed.
+pub(super) fn settable(
+    label: &str,
+    given: &Value,
+    current: &Value,
+    fields: &[&str],
+    reported: &[&str],
+) -> Result<Map<String, Value>, Error> {
+    let mut changes = Map::new();
+    let Some(given) = given.as_object() else {
+        return Err(Error::Operational(format!(
+            "{label} is no object in the file"
+        )));
+    };
+    for (field, value) in given {
+        if fields.contains(&&**field) {
+            changes.insert(field.clone(), value.clone());
+        } else if !reported.contains(&&**field) && current.get(field) != Some(value) {
+            return Err(Error::Operational(format!(
+                "scm cannot set `{field}` of {label}"
+            )));
+        }
+    }
+    Ok(changes)
+}
+
+/// The same error with what it is about.
+pub(super) fn about(label: &str, error: Error) -> Error {
+    match error {
+        Error::Operational(why) => Error::Operational(format!("{label}: {why}")),
+        other => other,
+    }
+}
+
+/// What went wrong with a request that only reads.
+pub(super) fn unread(error: &scm_sdk::Error) -> Error {
+    Error::Operational(explain(error))
+}
+
+async fn find<'a>(
+    program: Program,
+    matches: &'a ArgMatches,
+    connection: &'a Connection,
+) -> Result<(Site<'a>, String), Error> {
+    let typed = matches.get_one::<String>("item").map(String::as_str);
+    let integrations = integrations();
+    let found = integrations.find(
+        program,
+        matches,
+        connection,
+        None,
+        typed.unwrap_or_default(),
+    );
+    let found = found.await?;
+    let text = |field: &str| found[field].as_str().unwrap_or_default().to_owned();
+    let site = at(program, matches, connection, text("id"))?;
+    let label = format!("the integration {} (ID {})", text("name"), text("id"));
+    Ok((site, label))
+}
+
+fn at<'a>(
+    program: Program,
+    matches: &'a ArgMatches,
+    connection: &'a Connection,
+    id: String,
+) -> Result<Site<'a>, Error> {
+    Ok(Site {
+        program,
+        matches,
+        connection,
+        gateway: Gateway::connect(connection.client(HOST)?)?,
+        id,
+    })
+}
+
+fn refuse_no_item(matches: &ArgMatches) -> Result<(), Error> {
+    let typed = matches.get_one::<String>("item");
+    if typed.is_none_or(|typed| typed.trim().is_empty()) {
+        return Err(Error::Usage("the item needs a value".into()));
+    }
+    Ok(())
+}
+
+fn unfinished() -> Error {
+    Error::Operational("the command did not finish".into())
+}
+
+/// Runs the command that shows a list.
+pub(super) fn list<L: List>(program: Program, matches: &ArgMatches) -> Result<(), Error> {
+    refuse_no_item(matches)?;
+    let globals = Globals::from_matches(matches);
+    let tenant = Tenant::for_command(program, &globals)?;
+    let mut state = None;
+    runtime::block_on(|session| async {
+        let connection = Connection::new(&tenant, session)?;
+        let (site, _) = find(program, matches, &connection).await?;
+        state = Some(L::read(&site).await?);
+        Ok(())
+    })?;
+    let state = state.ok_or_else(unfinished)?;
+    state.show::<L>(program, matches)
+}
+
+/// Runs a command that changes a list. `read` gives what the user wants, from a file too.
+pub(super) fn change<C: Change>(
+    program: Program,
+    matches: &ArgMatches,
+    read: impl FnOnce() -> Result<C, Error>,
+) -> Result<(), Error> {
+    refuse_no_item(matches)?;
+    let globals = Globals::from_matches(matches);
+    let output = Output::new(&globals);
+    // First: somebody may select another tenant while a file is read or a question is open.
+    let tenant = Tenant::for_command(program, &globals)?;
+    let wanted = read()?;
+    let mut settled = None;
+    runtime::block_on(|session| async {
+        let connection = Connection::new(&tenant, session)?;
+        let (site, label) = find(program, matches, &connection).await?;
+        let (before, mut plan) = settle(&wanted, &site).await.map_err(unchanged)?;
+        // The question may not name all, so what somebody could miss comes first.
+        plan.changes.sort_by_key(|step| !step.takes_away);
+        settled = Some((site.id, label, before, plan));
+        Ok(())
+    })?;
+    let (id, label, before, plan) = settled.ok_or_else(unfinished)?;
+    let is_dry = matches.get_flag("dry-run");
+    if plan.changes.is_empty() {
+        output.status(&format!("{label} is like that already; nothing changed"));
+        return before.show::<C::List>(program, matches);
+    }
+    if is_dry {
+        output.status(&format!("dry run: would {} {label}", C::VERB));
+        for change in &plan.changes {
+            output.status(&format!("would {}", change.text));
+        }
+    }
+    for note in &plan.notes {
+        output.status(note);
+    }
+    if is_dry {
+        output.status("dry run: nothing changed");
+        return plan.after.show::<C::List>(program, matches);
+    }
+    if plan.changes.iter().any(|step| step.takes_away) {
+        let mut question = format!("{} {label}: {}?", C::VERB, asked(&plan.changes));
+        question[..1].make_ascii_uppercase();
+        confirm(&question, matches.get_flag("force"))?;
+    }
+    let mut now = None;
+    runtime::block_on(|session| async {
+        let connection = Connection::new(&tenant, session)?;
+        let site = at(program, matches, &connection, id)?;
+        now = Some(make::<C>(&site, &before, plan.body, &plan.after).await?);
+        Ok(())
+    })?;
+    let now = now.ok_or_else(unfinished)?;
+    let changes = texts(&plan.changes).join("; ");
+    output.status(&format!("{} {label}: {changes}", C::DONE));
+    for what in now.unseen(&plan.after) {
+        output.status(&format!(
+            "the service does not show {what}, so scm could not check whether it took that"
+        ));
+    }
+    now.show::<C::List>(program, matches)
+}
+
+async fn settle<C: Change>(wanted: &C, site: &Site<'_>) -> Result<(State, Plan), Error> {
+    let before = C::List::read(site).await?;
+    let plan = wanted.settle(site, &before).await?;
+    Ok((before, plan))
+}
+
+/// Sends the change if all is still as it was, and returns what is there then.
+async fn make<C: Change>(
+    site: &Site<'_>,
+    before: &State,
+    body: Value,
+    after: &State,
+) -> Result<State, Error> {
+    let command = format!("airs gateway integrations {}", C::List::COMMAND);
+    let look = format!("look at it with `{}`", site.program.spell(&command));
+    let now = C::List::read(site).await.map_err(unchanged)?;
+    let others = before.differences::<C::List>(&now, before);
+    if !others.is_empty() {
+        return Err(Error::Operational(format!(
+            "somebody else changed the integration in the meantime: {}; {look}; nothing changed",
+            named(&others)
+        )));
+    }
+    if let Err(error) = C::send(&site.gateway, &site.id, body).await {
+        return Err(if is_refused(&error) {
+            Error::from(error)
+        } else {
+            Error::may_have_acted(&explain(&error))
+                .with_advice(&format!("{look} before you try again"))
+        });
+    }
+    let took = "the service took the change, but";
+    let now = C::List::read(site).await.map_err(|error| {
+        let error = match error {
+            Error::Operational(why) => why,
+            other => return other,
+        };
+        Error::Operational(format!(
+            "{took} what is there now could not be read: {error}; {look}"
+        ))
+    })?;
+    let wrong = after.differences::<C::List>(&now, before);
+    if !wrong.is_empty() {
+        return Err(Error::Operational(format!(
+            "{took} not all is as it should be: {}; {look}",
+            named(&wrong)
+        )));
+    }
+    Ok(now)
+}
+
+fn unchanged(error: Error) -> Error {
+    match error {
+        Error::Operational(why) => Error::Operational(format!("{why}; nothing changed")),
+        other => other,
+    }
+}
+
+fn texts(steps: &[Step]) -> Vec<String> {
+    steps.iter().map(|step| step.text.clone()).collect()
+}
+
+/// The changes for a question. What is taken away comes first in `steps`, and if some of that has no room, it says so.
+fn asked(steps: &[Step]) -> String {
+    let named = named(&texts(steps));
+    let hidden = steps.iter().skip(MOST_NAMED);
+    match hidden.clone().filter(|step| step.takes_away).count() {
+        _ if hidden.len() == 0 => named,
+        0 => format!("{named}, which `--dry-run` shows"),
+        losses => format!("{named} (taken away: {losses}), which `--dry-run` shows"),
+    }
+}
+
+/// The first of many, and how many more there are.
+fn named(texts: &[String]) -> String {
+    let shown = texts[..texts.len().min(MOST_NAMED)].join("; ");
+    match texts.len().saturating_sub(MOST_NAMED) {
+        0 => shown,
+        more => format!("{shown}; and {more} more"),
+    }
+}
