@@ -231,7 +231,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `--file` with `--model` or another flag | `--file` alone, with the model in the file |
 | `messages <prompt>` without `--max-tokens` | `--max-tokens` is required |
 | `decisions --state <text> --questions <json>` | `decisions --file <path>`, with `model`, `state` and `questions` |
-| `--stream` | Still to come |
+| `--stream` with a format other than `pretty` | [`--stream`](gateway-inference.md#an-answer-in-parts) of `chat` and `responses`, only with `--output pretty`. A file with `stream: true` needs the flag too |
 
 ### Configs of the AI Gateway
 

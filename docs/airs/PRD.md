@@ -208,7 +208,7 @@ The issues of the Forgejo milestone, in order. [gateway-resources](areas/gateway
 16. **#139: `telemetry`** with its charts.
 17. **#140: the logs and groups of telemetry.**
 18. **#141: `inference`.**
-19. **#142: `--stream` for `inference`.**
+19. **#142: `--stream` for `inference`.** Done.
 20. **#143: check the area for parity.**
 
 ## 9. Risks

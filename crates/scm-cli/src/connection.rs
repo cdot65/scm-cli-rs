@@ -36,6 +36,10 @@ pub(crate) const INFERENCE_BYTES: usize = 64 * 1024 * 1024;
 /// The most JSON values that the SDK takes in an answer of up to [`INFERENCE_BYTES`].
 pub(crate) const INFERENCE_VALUES: u64 = 800_000;
 
+/// The most bytes in one event of an answer in parts, which the SDK allows. The last event of the responses API has the
+/// whole answer in it.
+const INFERENCE_EVENT_BYTES: usize = 16 * 1024 * 1024;
+
 /// How to reach one tenant. Nothing is sent before the first request.
 pub struct Connection {
     tenant: Tenant,
@@ -147,15 +151,24 @@ pub(crate) fn inference(
         )));
     };
     let (transport, status) = noting_status(transport()?);
-    let mut limits = Limits::default();
-    limits.max_request_bytes = INFERENCE_BYTES;
-    limits.max_response_bytes = INFERENCE_BYTES;
     let authentication = Authentication::runtime_key(key.to_sdk())?;
+    let limits = inference_limits();
     let client = build(endpoint, authentication, transport, session, limits)?;
     Ok(Inference {
         client: RuntimeClient::new(client)?,
         status,
     })
+}
+
+fn inference_limits() -> Limits {
+    let mut limits = Limits::default();
+    limits.max_request_bytes = INFERENCE_BYTES;
+    limits.max_response_bytes = INFERENCE_BYTES;
+    limits.max_event_bytes = INFERENCE_EVENT_BYTES;
+    // A model can think for minutes between two parts. Only the time limit of the request counts, and this is the
+    // longest that the SDK takes.
+    limits.stream_idle_timeout = Duration::from_secs(24 * 60 * 60);
+    limits
 }
 
 fn transport() -> Result<Arc<dyn Transport>, Error> {
@@ -221,4 +234,17 @@ fn refuse_proxy(endpoint: &Endpoint) -> Result<(), Error> {
         "a proxy would receive the credentials for {} unencrypted; add {host} to NO_PROXY",
         endpoint.origin()
     )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// No test waits for longer than the 30 seconds that the SDK has for this.
+    #[test]
+    fn a_pause_in_an_answer_may_be_as_long_as_the_time_limit() {
+        let limits = inference_limits();
+        assert!(limits.validate().is_ok());
+        assert!(limits.stream_idle_timeout >= Duration::from_secs(3600));
+    }
 }

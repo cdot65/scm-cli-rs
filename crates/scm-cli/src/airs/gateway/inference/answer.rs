@@ -111,14 +111,39 @@ impl Shown {
         if let Some((columns, rows)) = &self.rows {
             return output.list(columns, rows);
         }
-        let parts: Vec<String> = self.parts.iter().map(Part::to_text).collect();
-        write_data(&parts.join("\n"))?;
-        if self.parts.iter().any(|part| part.has_more) {
+        write_data(&self.to_text())?;
+        if self.has_more() {
             output.status(
                 "the answer has more than its text and tool calls; `--output json` shows all of it",
             );
         }
         Ok(())
+    }
+
+    /// The text and the tool calls of every choice.
+    pub(super) fn to_text(&self) -> String {
+        let parts: Vec<String> = self.parts.iter().map(Part::to_text).collect();
+        parts.join("\n")
+    }
+
+    /// Whether there is something that is not shown as text.
+    pub(super) fn has_more(&self) -> bool {
+        self.parts.iter().any(|part| part.has_more)
+    }
+
+    /// The text of the first choice, as the model wrote it.
+    pub(super) fn first_text(&self) -> &str {
+        self.parts.first().map_or("", |part| &part.text)
+    }
+
+    /// What [`show`](Self::show) has after that text and its line ending.
+    pub(super) fn after_first_text(&self) -> String {
+        let mut parts = self.parts.iter();
+        let mut shown = parts.next().map(Part::calls_as_text).unwrap_or_default();
+        for part in parts {
+            shown.push_str(&format!("\n{}", part.to_text()));
+        }
+        shown
     }
 }
 
@@ -134,13 +159,13 @@ impl Part {
         if !shown.is_empty() && !shown.ends_with('\n') {
             shown.push('\n');
         }
-        for call in &self.calls {
-            shown.push_str(&format!(
-                "Tool call: {}\n",
-                terminal::escape(&redact::text(call))
-            ));
-        }
-        shown
+        shown + &self.calls_as_text()
+    }
+
+    fn calls_as_text(&self) -> String {
+        let calls = self.calls.iter();
+        let calls = calls.map(|call| terminal::escape(&redact::text(call)));
+        calls.map(|call| format!("Tool call: {call}\n")).collect()
     }
 
     fn refused(&mut self, why: &str) {
@@ -166,23 +191,26 @@ impl Part {
     }
 }
 
-fn text<'a>(of: &'a Value, field: &str) -> &'a str {
+pub(super) fn text<'a>(of: &'a Value, field: &str) -> &'a str {
     of[field].as_str().unwrap_or_default()
 }
 
-fn list<'a>(of: &'a Value, field: &str) -> &'a [Value] {
+pub(super) fn list<'a>(of: &'a Value, field: &str) -> &'a [Value] {
     of[field].as_array().map_or(&[], Vec::as_slice)
 }
 
-/// Whether `of` has anything in a field that is not `known`, also one that `scm` has never heard of.
-fn has_other(of: &Value, known: &[&str]) -> bool {
-    let is_empty = |value: &Value| match value {
+pub(super) fn is_empty(value: &Value) -> bool {
+    match value {
         Value::Null | Value::Bool(false) => true,
         Value::String(text) => text.is_empty(),
         Value::Array(list) => list.is_empty(),
         Value::Object(fields) => fields.is_empty(),
         _ => false,
-    };
+    }
+}
+
+/// Whether `of` has anything in a field that is not `known`, also one that `scm` has never heard of.
+fn has_other(of: &Value, known: &[&str]) -> bool {
     let mut fields = of.as_object().into_iter().flatten();
     fields.any(|(name, value)| !known.contains(&name.as_str()) && !is_empty(value))
 }

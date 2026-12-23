@@ -15,6 +15,8 @@ use serde_json::{Value, json};
 
 use super::super::{SCM, data, done, failure};
 
+mod stream;
+
 const KEY: &str = "made-up-gateway-key";
 const SCAN_KEY: &str = "made-up-other-key";
 const PROMPT: &str = "How high does the marmot whistle?";

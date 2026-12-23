@@ -249,6 +249,22 @@ impl Capture {
             Err(RecvTimeoutError::Timeout) => Err(HarnessError::Timeout(limit)),
         }
     }
+
+    fn wait_for(
+        &mut self,
+        text: &str,
+        deadline: Instant,
+        limit: Duration,
+    ) -> Result<(), HarnessError> {
+        while !String::from_utf8_lossy(&self.read).contains(text) {
+            if !self.next(deadline, limit)? {
+                return Err(HarnessError::Usage(
+                    "the output ended without the text the test waits for",
+                ));
+            }
+        }
+        Ok(())
+    }
 }
 
 /// Collects output. A process that the child left behind may still hold the stream open, so this
@@ -291,14 +307,15 @@ impl Running<'_> {
         let Some(stderr) = &mut self.stderr else {
             return Err(HarnessError::Usage("standard error is not captured"));
         };
-        while !String::from_utf8_lossy(&stderr.read).contains(text) {
-            if !stderr.next(self.deadline, self.timeout)? {
-                return Err(HarnessError::Usage(
-                    "standard error ended without the text the test waits for",
-                ));
-            }
-        }
-        Ok(())
+        stderr.wait_for(text, self.deadline, self.timeout)
+    }
+
+    /// The same for standard output, for a program that shows its data in parts.
+    pub fn wait_for_stdout(&mut self, text: &str) -> Result<(), HarnessError> {
+        let Some(stdout) = &mut self.stdout else {
+            return Err(HarnessError::Usage("standard output is not captured"));
+        };
+        stdout.wait_for(text, self.deadline, self.timeout)
     }
 
     /// Waits for the child to end. An attempt to leave this machine is an error, whatever the child

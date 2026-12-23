@@ -6,13 +6,14 @@
 
 mod answer;
 mod credentials;
+mod stream;
 
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use clap::builder::NonEmptyStringValueParser;
-use clap::{Arg, ArgMatches, Command, value_parser};
+use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use scm_sdk::airs::gateway::RuntimeClient;
 use scm_sdk::validation::{Mode, ValidationLimits, parse_with_limits};
 use scm_sdk::{Error as SdkError, ErrorKind, RemoteOutcome, RequestOptions, Session};
@@ -25,7 +26,7 @@ use super::super::runtime::read_text;
 use crate::cli::Globals;
 use crate::connection::{self, INFERENCE_BYTES, INFERENCE_VALUES, Inference};
 use crate::error::{Error, explain};
-use crate::output::{Column, Output};
+use crate::output::{Column, Format, Output};
 use crate::resource::{Area, read_definition};
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
@@ -33,6 +34,8 @@ use crate::{flags, runtime};
 
 /// The end of every error once the request may have been sent.
 const BILLED: &str = "; the request may have been billed, and scm does not send it again";
+
+const MORE_TIME: &str = "; `--timeout` gives it more time";
 
 const NOTE: &str = "Each run is one request, which the provider of the model can bill. `scm` does not send it again: if \
                     the answer is lost, the error says that it may have been billed. `--timeout` is 600 seconds \
@@ -102,6 +105,11 @@ impl Call {
         }
     }
 
+    /// Whether the API can send its answer in parts. The SDK refuses that for `messages`.
+    fn can_stream(self) -> bool {
+        matches!(self, Self::Chat | Self::Responses)
+    }
+
     /// The argument with the text, and the flag for a file with it.
     fn text(self) -> (&'static str, &'static str) {
         match self {
@@ -146,6 +154,12 @@ impl Call {
                  another value. ",
             );
         }
+        if self.can_stream() {
+            help.push_str(
+                "With `--stream`, the text is shown while the model writes it, and the end is the same as \
+                 without it. If the answer breaks off, the text that has arrived stays, and the exit code is 1. ",
+            );
+        }
         if self == Self::Embeddings {
             help.push_str(&format!(
                 "`scm` can read an answer with at most {INFERENCE_VALUES} numbers. It refuses a file whose texts \
@@ -156,6 +170,7 @@ impl Call {
             .about(about)
             .args(own)
             .arg(flags::file().conflicts_with_all(ids))
+            .args(self.can_stream().then(stream_flag))
             .args(common)
             .after_help(format!(
                 "{help}A text from a file or standard input is sent as it is, with its last line ending.\n\n{NOTE}"
@@ -220,12 +235,7 @@ impl Call {
         if self == Self::Responses && body.get("store").is_none_or(Value::is_null) {
             body["store"] = false.into();
         }
-        // For now. The SDK would refuse it too, without a reason.
-        if body.get("stream").is_some_and(|stream| stream == true) {
-            return Err(Error::Operational(
-                "`stream` is true in the file, and scm cannot show an answer in parts yet; remove it".into(),
-            ));
-        }
+        self.settle_stream(&mut body, self.streams(matches))?;
         let limits = ValidationLimits::for_bytes(INFERENCE_BYTES)?;
         parse_with_limits(self.schema(), body.clone(), Mode::Request, &limits)
             .map_err(|error| {
@@ -256,6 +266,46 @@ impl Call {
             refuse_too_many_numbers(&body)?;
         }
         Ok(body)
+    }
+
+    fn streams(self, matches: &ArgMatches) -> bool {
+        self.can_stream() && matches.get_flag("stream")
+    }
+
+    /// Only the flag asks for an answer in parts. A file that says something else is refused, because one of the two
+    /// is a mistake.
+    fn settle_stream(self, body: &mut Value, streams: bool) -> Result<(), Error> {
+        let refuse = |why: &str| Err(Error::Operational(why.into()));
+        if streams {
+            if body["stream"] == false {
+                return refuse("`stream` is false in the file; remove it, or leave out `--stream`");
+            }
+            if body["n"].as_u64().is_some_and(|choices| choices > 1) {
+                return refuse(
+                    "`n` is more than 1 in the file, and the parts of several choices arrive mixed; leave out \
+                     `--stream`, or remove `n`",
+                );
+            }
+            if body["stream"].is_null() {
+                body["stream"] = true.into();
+            }
+            return Ok(());
+        }
+        let is_true = body["stream"] == true;
+        for (is_there, what) in [
+            (is_true, "`stream` is true"),
+            (!body["stream_options"].is_null(), "`stream_options` is"),
+        ] {
+            if is_there && self.can_stream() {
+                return refuse(&format!("{what} in the file; add `--stream`, or remove it"));
+            }
+            if is_there {
+                return refuse(&format!(
+                    "{what} in the file, and this command cannot show an answer in parts; remove it"
+                ));
+            }
+        }
+        Ok(())
     }
 
     fn request_of_flags(self, matches: &ArgMatches) -> Result<Value, Error> {
@@ -334,6 +384,13 @@ impl Call {
     }
 }
 
+fn stream_flag() -> Arg {
+    Arg::new("stream")
+        .long("stream")
+        .action(ArgAction::SetTrue)
+        .help("Show the text as it arrives, only with `--output pretty`; `--timeout` is for the whole answer")
+}
+
 /// How many texts get an embedding.
 fn texts(body: &Value) -> usize {
     match &body["input"] {
@@ -377,10 +434,17 @@ fn json(answer: impl Serialize) -> scm_sdk::Result<Value> {
 }
 
 fn run(call: Call, program: Program, matches: &ArgMatches) -> Result<(), Error> {
+    let globals = Globals::from_matches(matches);
+    let streams = call.streams(matches);
+    if streams && globals.format != Format::Pretty {
+        return Err(Error::Usage(
+            "`--stream` shows a text while it arrives, which only `--output pretty` can; leave out one of the two"
+                .into(),
+        ));
+    }
     let body = call.request(matches)?;
     // The flag has a default.
     let seconds = matches.get_one::<u32>("timeout").copied().unwrap_or(600);
-    let globals = Globals::from_matches(matches);
     let output = Output::new(&globals);
     let tenant = Tenant::for_command(program, &globals)?;
     if matches.get_flag("dry-run") {
@@ -388,26 +452,45 @@ fn run(call: Call, program: Program, matches: &ArgMatches) -> Result<(), Error> 
         return show_request(call, &inference, &body, seconds, &output);
     }
     let mut answer = None;
-    runtime::block_on(|session| async {
-        let inference = connection::inference(program, &tenant, session)?;
+    let (to_show, body, tenant, output) = (&mut answer, &body, &tenant, &output);
+    runtime::block_on(|session| async move {
+        let inference = connection::inference(program, tenant, session.clone())?;
         let options = RequestOptions::with_timeout(Duration::from_secs(seconds.into()))?
             .without_response_defaults();
+        let failed = |error| failed(call, program, tenant, &inference, body, &error);
+        let status = || inference.status.load(Ordering::Relaxed);
+        if streams {
+            let client = &inference.client;
+            let shown = stream::show(call, client, body, &options, &session, output).await;
+            let problems = match shown {
+                Ok(problems) => problems,
+                Err(stream::Failure::BrokeOff(problem)) => vec![problem],
+                Err(stream::Failure::Refused(error)) => return Err(failed(error)),
+            };
+            return judge(problems, status());
+        }
         let result = call.send(&inference.client, body.clone(), &options).await;
-        let result =
-            result.map_err(|error| failed(call, program, &tenant, &inference, &body, &error))?;
-        answer = Some((result, inference.status.load(Ordering::Relaxed)));
+        *to_show = Some((result.map_err(failed)?, status()));
         Ok(())
     })?;
+    if streams {
+        return Ok(());
+    }
     let (answer, status) =
         answer.ok_or_else(|| Error::Operational(format!("the request did not finish{BILLED}")))?;
 
-    let shown = answer::read(call, &body, &answer);
-    let written = shown.show(&output, globals.format, &answer);
+    let shown = answer::read(call, body, &answer);
+    let written = shown.show(output, globals.format, &answer);
     let mut problems = shown.problems;
     match written {
         Err(Error::Operational(problem)) => problems.insert(0, problem),
         other => other?,
     }
+    judge(problems, status)
+}
+
+/// The end of a command that has shown an answer with these problems.
+fn judge(mut problems: Vec<String>, status: u16) -> Result<(), Error> {
     if status == 246 {
         problems.push(
             "a guardrail of the gateway failed for it, and it was let through (HTTP 246)".into(),
@@ -479,7 +562,7 @@ fn failed(
             "a guardrail of the gateway refused the request or its answer (HTTP 446)".into()
         }
         (ErrorKind::Deadline, _) => {
-            format!("{}; `--timeout` gives it more time", explain(error))
+            format!("{}{MORE_TIME}", explain(error))
         }
         // The SDK reports too many values in either way.
         (ErrorKind::Limit | ErrorKind::Decode, Some(200))

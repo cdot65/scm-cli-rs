@@ -19,6 +19,10 @@ use serde_json::{Map, Number, Value};
 
 use crate::terminal;
 
+mod parts;
+
+pub(crate) use parts::Parts;
+
 pub(crate) const HIDDEN: &str = "[redacted]";
 
 /// What is shown in place of something private that is no secret, such as a prompt.
@@ -253,14 +257,29 @@ impl Patterns {
         group.filter(|(pattern, _)| text.starts_with(pattern))
     }
 
-    /// Whether a pattern starts with `text` and is longer.
-    fn go_on(&self, text: &[u8]) -> bool {
-        let is_longer = |pattern: &Vec<u8>| pattern.len() > text.len() && pattern.starts_with(text);
-        if let Some(start) = text.first_chunk() {
-            let group = self.0.get(start).into_iter().flat_map(BTreeMap::keys);
-            return group.into_iter().any(is_longer);
-        }
-        self.0.keys().any(|start| start.starts_with(text))
+    /// Whether a pattern starts with `text` and is longer, and then whether one of these is base64.
+    fn go_on(&self, text: &[u8]) -> Option<bool> {
+        let groups = match text.first_chunk() {
+            Some(start) => vec![self.0.get(start)?],
+            None => {
+                let groups = self.0.iter();
+                let groups = groups.filter(|(start, _)| start.starts_with(text));
+                groups.map(|(_, group)| group).collect()
+            }
+        };
+        let longer = groups.into_iter().flatten().filter(|(pattern, _)| {
+            // Those of one group may differ after their first bytes.
+            pattern.len() > text.len() && pattern.starts_with(text)
+        });
+        longer
+            .map(|(_, base64)| *base64)
+            .reduce(|one, other| one || other)
+    }
+
+    /// The length of the longest pattern.
+    fn longest(&self) -> usize {
+        let patterns = self.0.values().flat_map(BTreeMap::keys);
+        patterns.map(Vec::len).max().unwrap_or(0)
     }
 
     /// Every form of a secret that can be hidden has at least [`SHORTEST`] bytes.
@@ -308,13 +327,12 @@ impl Redactor {
     }
 
     fn unfinished(&self, text: &str) -> Option<Unfinished> {
-        let longest = self.loose.0.values().flat_map(BTreeMap::keys);
-        let longest = longest.map(Vec::len).max()?;
+        let longest = self.loose.longest();
         let view = View::of(text)?;
         let view = view.without_white_space();
         let length = view.bytes.len();
         let mut starts = length.saturating_sub(longest)..length;
-        let start = starts.find(|start| self.loose.go_on(&view.bytes[*start..]))?;
+        let start = starts.find(|start| self.loose.go_on(&view.bytes[*start..]).is_some())?;
         Some(Unfinished {
             start: view.places[start].start as usize,
             is_short: length - start < SHORTEST,
@@ -326,15 +344,20 @@ impl Redactor {
             return Cow::Borrowed(text);
         }
         // Nothing that long can be looked through.
-        let Some(view) = View::of(text) else {
+        let Some(found) = self.places(text) else {
             return Cow::Borrowed(HIDDEN);
         };
-        let mut found = Vec::new();
-        self.search(&view, LAYERS, text, &mut found);
         if found.is_empty() {
             return Cow::Borrowed(text);
         }
         Cow::Owned(replace(text, found))
+    }
+
+    /// Where `text` has a known secret. None if it is too long.
+    fn places(&self, text: &str) -> Option<Vec<Range<usize>>> {
+        let mut found = Vec::new();
+        self.search(&View::of(text)?, LAYERS, text, &mut found);
+        Some(found)
     }
 
     /// Looks through `view` and what it looks like with up to `layers` more encodings undone. Only
@@ -622,7 +645,21 @@ fn whole_base64(text: &[u8], place: Range<usize>) -> Range<usize> {
     start.map_or(0, |at| at + 1)..place.end + digits + padding.count()
 }
 
-fn replace(text: &str, mut found: Vec<Range<usize>>) -> String {
+fn replace(text: &str, found: Vec<Range<usize>>) -> String {
+    let bytes = text.as_bytes();
+    let mut shown = Vec::with_capacity(bytes.len());
+    let mut from = 0;
+    for place in merged(found) {
+        shown.extend_from_slice(&bytes[from..place.start]);
+        shown.extend_from_slice(HIDDEN.as_bytes());
+        from = place.end;
+    }
+    shown.extend_from_slice(&bytes[from..]);
+    String::from_utf8_lossy(&shown).into_owned()
+}
+
+/// The same places in their order, with one for all that overlap or touch.
+fn merged(mut found: Vec<Range<usize>>) -> Vec<Range<usize>> {
     found.sort_by_key(|place| place.start);
     let mut merged: Vec<Range<usize>> = Vec::new();
     for place in found {
@@ -631,16 +668,7 @@ fn replace(text: &str, mut found: Vec<Range<usize>>) -> String {
             _ => merged.push(place),
         }
     }
-    let bytes = text.as_bytes();
-    let mut shown = Vec::with_capacity(bytes.len());
-    let mut from = 0;
-    for place in merged {
-        shown.extend_from_slice(&bytes[from..place.start]);
-        shown.extend_from_slice(HIDDEN.as_bytes());
-        from = place.end;
-    }
-    shown.extend_from_slice(&bytes[from..]);
-    String::from_utf8_lossy(&shown).into_owned()
+    merged
 }
 
 /// Where in the original text a byte came from. Not `usize`, because there is one for each byte.
@@ -766,8 +794,10 @@ impl View {
                     }
                     before = Some((low, last));
                 }
-                // An empty place, because no secret goes on from one piece to the next.
-                view.push(0, 0..0);
+                // An empty place, because no secret goes on from one piece to the next. The last one may go on.
+                if at < self.bytes.len() {
+                    view.push(0, 0..0);
+                }
             }
             at += 1;
         }

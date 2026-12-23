@@ -241,6 +241,23 @@ fn a_test_can_wait_for_a_line_on_standard_error() {
     assert_eq!(run.stderr(), b"first\nready\n");
 }
 
+/// The first part is there before the child writes the second, for which it waits.
+#[test]
+fn a_test_can_wait_for_a_part_of_standard_output() {
+    let sandbox = Sandbox::new().unwrap();
+    let mut running = Runner::new(&sandbox, "/bin/sh")
+        .args([
+            "-c",
+            "printf one; while [ ! -e go ]; do sleep 0.05; done; printf two",
+        ])
+        .start()
+        .unwrap();
+    running.wait_for_stdout("one").unwrap();
+    std::fs::write(sandbox.home().join("go"), "").unwrap();
+    running.wait_for_stdout("two").unwrap();
+    assert_eq!(running.finish().unwrap().stdout(), b"onetwo");
+}
+
 #[test]
 fn waiting_for_a_line_that_never_comes_fails() {
     let sandbox = Sandbox::new().unwrap();

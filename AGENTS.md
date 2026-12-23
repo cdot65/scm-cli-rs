@@ -51,7 +51,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - `wait.rs` waits for a job of a service, with the time limit of `--wait-timeout` and growing pauses. Use it for every such job, and add to its error how to go on.
 - `child.rs` starts another program (DESIGN section 7). Never use `std::process::Command` elsewhere. Name each variable that the program gets beside the common ones, those with a path apart from the others, and never put a secret in an argument. A test uses a `/bin/sh` script in its place, as `tests/airs/model_security/install.rs` does.
 - A command that deletes or removes something calls `confirm` with a question that names it and the value of `--force`. Look for the thing first, and hold no lock during the question.
-- `redact.rs` finds the secrets and `trace.rs` writes the trace. Redact before `terminal::escape`, and redact JSON as values, not as text. Never add a header, a query string, a body or a message to the trace.
+- `redact.rs` finds the secrets and `trace.rs` writes the trace. Redact before `terminal::escape`, and redact JSON as values, not as text. A text that arrives in parts goes through `redact::Parts`, because a secret can be divided. Never add a header, a query string, a body or a message to the trace.
 - Never print clap's own error text, because it repeats arguments. `usage.rs` rewrites it.
 - `old_wordings.rs` maps prisma-airs-cli wordings to new ones, and gives the reason for a command that was dropped. A domain adds its entries when it lands.
 - `shortcut.rs` makes the root of `airs` from the `scm` tree and turns what was typed into the `scm` command it stands for, so a domain never handles the shortcut itself. An error of ours that names a command spells it with `Program::spell`.
@@ -147,7 +147,7 @@ In test code, Clippy allows `unwrap()` and `expect()` only inside `#[test]` func
 Start `scm`, or the probe, in a test only through `crates/scm-cli-test-harness`. It gives the child an empty home and a cleared environment, answers its requests from a server on `127.0.0.1`, and ends the child if it tries to leave this machine. How it does that depends on the system, see below. The crate documentation says what the network guard covers and what it does not.
 
 - A test of a prompt runs the probe or `whole-scm` through `in-terminal`, a program in `crates/scm-cli-probe` that gives it a terminal and types.
-- `Sandbox` is the child's home, `Runner` starts the binary (also through a link named `airs`), `Running` waits for its standard error and signals it, `Runner::config_home` and `without_home` break its folder variables without leaving the sandbox, and `Fixture` answers expected requests and fails the test on any other.
+- `Sandbox` is the child's home, `Runner` starts the binary (also through a link named `airs`), `Running` waits for a part of its output and signals it, `Runner::config_home` and `without_home` break its folder variables without leaving the sandbox, and `Fixture` answers expected requests and fails the test on any other.
 - `crates/scm-cli/tests/doctor.rs` shows how to register a tenant that points at a `Fixture`, run `scm` and check the requests it made.
 - Use `127.0.0.1`, not `localhost`: looking up a name counts as leaving the machine.
 - An SDK client built inside a test is not guarded. Run it in a child, as `crates/scm-cli-sdk-tests` does.

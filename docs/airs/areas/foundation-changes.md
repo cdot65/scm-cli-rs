@@ -231,7 +231,7 @@ No AIRS client needs `--region`.
 4. **Paged lists that belong to one item**, such as the results of a scan. Done in #40: `.item_list_by_offset`, with `--limit`, `--all`, `--offset` and the API's filters.
 5. **A list that requires a filter**, such as a time range. Other commands never see filters, so they cannot find an item by name or export.
 6. **Limits and time per resource.** There is no way to choose them; see `connection.rs` above.
-7. **Streaming output.** `scm:output.rs` has functions for a list, an item and a status only. Streamed inference needs one more, and it must still hide secrets that are split over two pieces.
+7. **Streaming output.** `scm:output.rs` has functions for a list, an item and a status only. Streamed inference needs one more, and it must still hide secrets that are split over two pieces. Done in #142: `output::write_part` and `redact::Parts`.
 
 ## 8. Decisions needed
 

@@ -129,16 +129,25 @@ impl Output {
     }
 }
 
-/// Writes `text` to standard output. The flush makes a failed write show up here, not get lost at exit.
-/// A closed pipe is not a failure: the reader, such as `head`, has all it wants.
+/// Writes `text` to standard output. A closed pipe is not a failure: the reader, such as `head`, has all it wants.
 pub(crate) fn write_data(text: &str) -> Result<(), Error> {
-    let mut out = io::stdout().lock();
-    match out.write_all(text.as_bytes()).and_then(|()| out.flush()) {
-        Err(error) if error.kind() != io::ErrorKind::BrokenPipe => Err(Error::Operational(
-            format!("cannot write to standard output: {error}"),
-        )),
+    match write_part(text) {
+        Err(error) if error.kind() != io::ErrorKind::BrokenPipe => {
+            Err(Error::Operational(cannot_write(&error)))
+        }
         _ => Ok(()),
     }
+}
+
+/// Writes a part of the data at once, for a command that has to know whether anybody is still there for the rest.
+/// The flush makes a failed write show up here, not get lost at exit.
+pub(crate) fn write_part(text: &str) -> io::Result<()> {
+    let mut out = io::stdout().lock();
+    out.write_all(text.as_bytes()).and_then(|()| out.flush())
+}
+
+pub(crate) fn cannot_write(error: &io::Error) -> String {
+    format!("cannot write to standard output: {error}")
 }
 
 /// Without known secrets, and indented, with the keys of every object sorted, so the same data always gives

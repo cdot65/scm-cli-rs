@@ -90,8 +90,8 @@ All under `scm airs gateway inference`. Each is an action that takes no existing
 
 | Action | SDK method | Own flags |
 |---|---|---|
-| `chat [PROMPT]` | `create_chat_completion` (`gw/runtime.rs:270`), stream :292 | `--max-tokens`, later `--stream` |
-| `responses [PROMPT]` | `create_response` :335, stream :353 | `--max-tokens`, later `--stream` |
+| `chat [PROMPT]` | `create_chat_completion` (`gw/runtime.rs:270`), stream :292 | `--max-tokens`, `--stream` |
+| `responses [PROMPT]` | `create_response` :335, stream :353 | `--max-tokens`, `--stream` |
 | `embeddings [TEXT]` | `create_embedding` :320 | `--dimensions`, `--encoding float\|base64` |
 | `messages [PROMPT]` | `create_message` (`gw/runtime_messages.rs:15`) | `--max-tokens` (the API requires a value), `--system` |
 | `count-tokens [PROMPT]` | `count_message_tokens` :39 | `--system` |
@@ -178,7 +178,7 @@ Not secret, but private: log records have `_user`, `request_url`, and `metadata_
 **Inference**
 - A 200 answer can be a failure: `status` of a response can be `failed` or `incomplete`. Show the text, then exit 1.
 - **`hide_suspects` would damage answers.** Log probabilities have a text field called `token` (`models/generated/gateway_2.rs:7153`), which `guess.rs` takes for a secret. Known secrets must still be hidden; guessed ones must not.
-- The one deadline is 60 seconds by default, stream included. `connection.rs` sets the same. Long answers need more; the SDK allows up to 24 hours.
+- The one deadline is 60 seconds by default, stream included. `connection.rs` sets the same. Long answers need more; the SDK allows up to 24 hours. It also gives up after 30 seconds without a new part of a stream (`stream_idle_timeout`), so `connection::inference` raises that.
 - An endpoint without `/v1` gives 404 or 405, because the SDK appends `/chat/completions`. The error should mention `/v1`.
 - `responses` may be stored by the service. The old CLI sent `store: false` unless the file said otherwise.
 
@@ -227,7 +227,7 @@ Checked against `crates/scm-cli/src/resource/{describe,mod,api,run}.rs`.
 8. **A warning beside the data.** Nothing lets a call say "the quota was exceeded" on standard error.
 9. **Not in `Resource`, but missing for this area:**
    - `Connection` makes only OAuth clients for the five hosts, with a fixed 60 seconds. Inference needs a runtime-key client, another endpoint and a longer time. Done in #141: `connection::inference`.
-   - `Output` has lists and items, but no plain text of several lines, no text that arrives in parts, and no file of another kind. `terminal::escape` has to keep line breaks for model text. Done in #141 for a whole text: `terminal::escape_lines`.
+   - `Output` has lists and items, but no plain text of several lines, no text that arrives in parts, and no file of another kind. `terminal::escape` has to keep line breaks for model text. Done in #141 for a whole text: `terminal::escape_lines`. Done in #142 for parts: `redact::Parts` and `output::write_part`.
    - No common flags for a time window or `--timeout`. `flags.rs` and `common_flags()` in the grammar checker both need them. Done in #139 and #141. Leave them out of `common_flags()` in `resource/command.rs`: `check.rs` refuses a filter with a name from that list, and some lists have a time filter.
 
 10. **The grammar test.** Every telemetry singleton and inference action must be registered in `tests/grammar/registry.rs`.
@@ -264,7 +264,7 @@ No gap for `airs workspaces` itself beyond points 5 and 6: it can ship first.
 5. **`workspace-bootstrap`.** On `provision`, with a report of each step, commands to finish, and decision 15. *Needs 1.*
 6. **Inference credentials.** Tenant settings, `Connection` for a runtime key, migration. *Shared with the runtime area.*
 7. **Inference: `chat`, `responses`, `messages`, `count-tokens`, `embeddings`, `decisions`.** Text output of several lines, `--timeout`. *Needs 6.* Done in #141: `airs/gateway/inference/`.
-8. **Inference: `--stream`.** Output in parts, with a known secret hidden even if it is divided over two events. *Needs 7.*
+8. **Inference: `--stream`.** Output in parts, with a known secret hidden even if it is divided over two events. *Needs 7.* Done in #142: `airs/gateway/inference/stream.rs`.
 9. **`gateway-provider-onboard`.** *Needs 2, and the egress allowlist, integrations and providers of the gateway configuration area.*
 
 Issues 1 to 5 need no decision about credentials and can start at once.

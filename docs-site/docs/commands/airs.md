@@ -2394,12 +2394,13 @@ Options:
       --quiet               Print only data and errors, not status messages
       --debug               Write a redacted debug trace to a private file and print its path
       --file <PATH>         Read the input from this file, or from standard input with `-`
+      --stream              Show the text as it arrives, only with `--output pretty`; `--timeout` is for the whole answer
       --tenant <NAME>       Use this registered tenant for this command
       --timeout <SECONDS>   Give up after this many seconds without the whole answer [default: 600]
       --dry-run             Show what would change without changing anything
   -h, --help                Print help
 
-`--file` has the whole request of the API in YAML or JSON, with the model, and takes the place of the text and of every flag for it. A text from a file or standard input is sent as it is, with its last line ending.
+`--file` has the whole request of the API in YAML or JSON, with the model, and takes the place of the text and of every flag for it. With `--stream`, the text is shown while the model writes it, and the end is the same as without it. If the answer breaks off, the text that has arrived stays, and the exit code is 1. A text from a file or standard input is sent as it is, with its last line ending.
 
 Each run is one request, which the provider of the model can bill. `scm` does not send it again: if the answer is lost, the error says that it may have been billed. `--timeout` is 600 seconds unless given, which is longer than for other commands, because a request that is given up may be billed too. `--dry-run` shows the request and its address, and sends nothing.
 
@@ -2426,12 +2427,13 @@ Options:
       --quiet               Print only data and errors, not status messages
       --debug               Write a redacted debug trace to a private file and print its path
       --file <PATH>         Read the input from this file, or from standard input with `-`
+      --stream              Show the text as it arrives, only with `--output pretty`; `--timeout` is for the whole answer
       --tenant <NAME>       Use this registered tenant for this command
       --timeout <SECONDS>   Give up after this many seconds without the whole answer [default: 600]
       --dry-run             Show what would change without changing anything
   -h, --help                Print help
 
-`--file` has the whole request of the API in YAML or JSON, with the model, and takes the place of the text and of every flag for it. `scm` sends `store: false`, so that the service does not keep the answer, unless the file has another value. A text from a file or standard input is sent as it is, with its last line ending.
+`--file` has the whole request of the API in YAML or JSON, with the model, and takes the place of the text and of every flag for it. `scm` sends `store: false`, so that the service does not keep the answer, unless the file has another value. With `--stream`, the text is shown while the model writes it, and the end is the same as without it. If the answer breaks off, the text that has arrived stays, and the exit code is 1. A text from a file or standard input is sent as it is, with its last line ending.
 
 Each run is one request, which the provider of the model can bill. `scm` does not send it again: if the answer is lost, the error says that it may have been billed. `--timeout` is 600 seconds unless given, which is longer than for other commands, because a request that is given up may be billed too. `--dry-run` shows the request and its address, and sends nothing.
 

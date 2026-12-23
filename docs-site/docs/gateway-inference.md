@@ -29,8 +29,8 @@ scm tenant update lab --inference-api-key-prompt --inference-endpoint https://ga
 
 | Command | API | What it takes |
 |---|---|---|
-| `chat` | `/chat/completions` | A prompt, `--max-tokens` |
-| `responses` | `/responses` | A prompt, `--max-tokens` |
+| `chat` | `/chat/completions` | A prompt, `--max-tokens`, `--stream` |
+| `responses` | `/responses` | A prompt, `--max-tokens`, `--stream` |
 | `messages` | `/messages` | A prompt, `--max-tokens`, which this API requires, and `--system` |
 | `count-tokens` | `/messages/count_tokens` | A prompt and `--system`. It shows how many input tokens they are |
 | `embeddings` | `/embeddings` | A text, `--dimensions` and `--encoding` |
@@ -42,7 +42,24 @@ scm tenant update lab --inference-api-key-prompt --inference-endpoint https://ga
 - **`--timeout <seconds>`** is 600 unless given, and at most 3600. The other commands of `scm` give up after a minute, but a model can take longer, and an answer that nobody waited for can be billed all the same.
 - **`--dry-run`** shows the request and its address, and sends nothing. It does not show the key. It does show the prompt.
 
-An answer that arrives in parts (`--stream`) is still to come.
+### An answer in parts
+
+With `--stream`, `chat` and `responses` show the text while the model writes it:
+
+```sh
+scm airs gateway inference chat --model web/small --stream --prompt-file question.txt
+```
+
+The end is the same as without it: the same text, the same messages and the same exit code.
+
+- **It works only with `--output pretty`,** which you get without `--output`. For JSON, leave out `--stream`.
+- **The last words can be a little late.** `scm` waits until it is sure that no secret starts there. A long text in base64 is shown only when it has ended.
+- **If the answer breaks off,** the text that has arrived stays on the screen, and the exit code is 1. The request may have been billed. The error says if tool calls had arrived too, which are not shown. The exit code is also 1 if the disk is full, or if a program such as `head` stops reading before the end.
+- **If you stop it with Ctrl-C,** the text stays too, but the exit code is 130. The request may have been billed.
+- **`responses` sends the whole answer again at its end.** If that is not the text that arrived before, `scm` shows it too, under `The whole answer:`, and the exit code is 1.
+- **A new kind of event can break off `responses`,** because `scm` does not know it. The error then says that it may work without `--stream`.
+- **`--timeout` is for the whole answer,** with every pause in it.
+- **A file needs the flag too.** `scm` refuses `stream: true` or `stream_options` in a file without `--stream`, and `stream: false` or an `n` over 1 with it.
 
 ### A whole request
 
@@ -105,4 +122,4 @@ If a guardrail refuses the request or its answer (HTTP 446), there is only an er
 
 If the error says that the request `may have been billed`, it may have reached the model. That is so after a timeout, a lost connection and Ctrl-C, after every error of the gateway, because nobody says when the gateway bills, and if the answer could not be written, for example to a full disk. An error with exit code 1 or 2 and without these words means that nothing was sent.
 
-If a signal such as Ctrl-C stopped `scm` (exit code 130 or 143), the request may have been sent even without these words: while the answer is written, `scm` stops at once and says nothing.
+If a signal such as Ctrl-C stopped `scm` (exit code 130 or 143), the request may have been sent even without these words: without `--stream`, `scm` stops at once while the answer is written and says nothing.
