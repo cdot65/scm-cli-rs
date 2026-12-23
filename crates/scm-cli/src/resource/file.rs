@@ -232,7 +232,7 @@ impl Target {
         }
     }
 
-    pub(super) fn write(&self, data: &Value, format: Format) -> Result<(), Error> {
+    pub(crate) fn write(&self, data: &Value, format: Format) -> Result<(), Error> {
         let text = match format {
             Format::Json => output::json(data),
             Format::Pretty | Format::Table => yaml(&output::hidden(data))?,

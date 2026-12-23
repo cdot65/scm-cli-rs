@@ -404,6 +404,22 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs redteam prompt-sets unarchive`"],
         ),
         (
+            &["redteam", "targets", "templates"],
+            &["`scm airs redteam targets starter-file`"],
+        ),
+        (
+            &["airs", "redteam", "targets", "init", "OPENAI"],
+            &["`scm airs redteam targets starter-file`"],
+        ),
+        (
+            &["redteam", "targets", "backup", "x.json"],
+            &["`scm airs redteam targets export`"],
+        ),
+        (
+            &["redteam", "targets", "restore", "x.json"],
+            &["`scm airs redteam targets import`, which is still to come"],
+        ),
+        (
             &["airs", "redteam", "languages", "--output", "json"],
             &["`scm airs redteam languages list`"],
         ),

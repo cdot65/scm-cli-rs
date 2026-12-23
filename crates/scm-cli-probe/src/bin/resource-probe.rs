@@ -1069,7 +1069,8 @@ fn accounts() -> Resource<Client> {
 }
 
 /// There is always one. It has secrets that the API gives back, also in a list, and one in each of its
-/// headers that the API masks and would lose.
+/// headers that the API masks and would lose. Whether a variable is a secret is beside it, and a drawer can
+/// have anything in it.
 fn settings() -> Resource<Client, ()> {
     Resource::singleton(
         Names {
@@ -1087,6 +1088,15 @@ fn settings() -> Resource<Client, ()> {
     ])
     .secret_at("/servers/*/key", WhenUnchanged::SendBack)
     .secret_at("/headers/*/value", WhenUnchanged::Refuse)
+    .secret_unless(
+        "/variables/*/value",
+        WhenUnchanged::SendBack,
+        |variable, _| variable["kind"] == "PLAIN",
+    )
+    .secret_unless("/drawer/*", WhenUnchanged::SendBack, |_, name| {
+        ["label", "lining"].contains(&name)
+    })
+    .secret_unless("/drawer/**", WhenUnchanged::SendBack, |_, _| true)
     .get(async |client, ()| {
         client
             .send_json::<JsonValue>(RawRequest::read("/settings"), None)

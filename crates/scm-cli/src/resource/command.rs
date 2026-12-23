@@ -174,7 +174,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         let command = scope(spec, list.command.clone(), Need::Optional).arg(flags::item());
         commands.push(pages(command, list.paging));
     }
-    if can_import(spec, offers) && !spec.no_export {
+    if spec.only_export || (can_import(spec, offers) && !spec.no_export) {
         let (export, import) = if is_singleton {
             (
                 format!("Write the {one} to a file"),
@@ -200,10 +200,12 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             command = command.arg(flags::item().required(false));
         }
         commands.push(command);
-        commands.push(
-            verb("import", import, Need::Optional)
-                .args([flags::file().required(true), flags::dry_run()]),
-        );
+        if !spec.only_export {
+            commands.push(
+                verb("import", import, Need::Optional)
+                    .args([flags::file().required(true), flags::dry_run()]),
+            );
+        }
     }
     for command in &mut commands {
         if spec.updated_by(command.get_name()).is_some() {

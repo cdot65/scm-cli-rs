@@ -6,9 +6,11 @@ mod languages;
 mod prompt_set_files;
 mod prompt_sets;
 mod scans;
+mod targets;
 
 use scm_sdk::airs::red_team::RedTeamClient;
 use scm_sdk::{Client, Result as SdkResult};
+use serde_json::Value;
 
 use crate::connection::under;
 use crate::resource::Area;
@@ -24,6 +26,7 @@ pub(super) fn area() -> Area {
         .resource(prompt_sets::prompt_sets())
         .resource(categories::categories())
         .resource(languages::languages())
+        .resource(targets::targets())
 }
 
 /// The clients of the three planes, for a client of [`HOST`]. They name no workspace, because the service
@@ -35,4 +38,10 @@ fn connect(client: Client) -> SdkResult<RedTeamClient> {
         plane("/mgmt-plane")?.endpoint().clone(),
         plane("/data-plane/network-broker")?.endpoint().clone(),
     )
+}
+
+/// Whether a variable of an adapter, or a target's value for one, is no secret. One of a type that `scm` does not
+/// know is a secret.
+fn is_plain_variable(variable: &Value, _: &str) -> bool {
+    variable["type"] == "VAR"
 }

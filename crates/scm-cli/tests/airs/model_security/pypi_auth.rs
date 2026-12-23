@@ -6,8 +6,8 @@ use std::os::unix::fs::PermissionsExt;
 
 use scm_cli_test_harness::{Reply, Runner};
 
+use super::super::traced;
 use super::artifact_scans::{hides, interrupted, path};
-use super::scans::traced;
 use super::*;
 
 const PATH: &str = "/aims/mgmt/v1/pypi/authenticate";

@@ -157,6 +157,22 @@ const MOVED: &[Moved] = &[
         new: &["airs redteam scans report", "airs redteam scans attacks"],
     },
     Moved {
+        old: &["redteam", "targets", "templates"],
+        new: &["airs redteam targets starter-file"],
+    },
+    Moved {
+        old: &["redteam", "targets", "init"],
+        new: &["airs redteam targets starter-file"],
+    },
+    Moved {
+        old: &["redteam", "targets", "backup"],
+        new: &["airs redteam targets export"],
+    },
+    Moved {
+        old: &["redteam", "targets", "restore"],
+        new: &["airs redteam targets import"],
+    },
+    Moved {
         old: &["model-security", "scans", "evaluations"],
         new: &["airs model-security scan-evaluations list"],
     },
@@ -643,11 +659,17 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         return Some(dropped(&old.old.join(" "), old.reason, old.instead));
     }
     let now = |moved: &Moved| {
+        let is_there = moved.new.iter().all(|new| is_there(root, new));
         let mut others = ALSO_DROPPED.iter();
         let also = others.find(|(old, _)| *old == moved.old);
         let also = also.map_or(String::new(), |(_, dropped)| format!("; {dropped}"));
+        let later = if is_there {
+            ""
+        } else {
+            ", which is still to come"
+        };
         Error::Usage(format!(
-            "`{}` from prisma-airs-cli is now {}{also}\nMigration guide: {MIGRATION_GUIDE}",
+            "`{}` from prisma-airs-cli is now {}{later}{also}\nMigration guide: {MIGRATION_GUIDE}",
             moved.old.join(" "),
             spell(moved.new),
         ))
@@ -696,6 +718,21 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         )));
     }
     None
+}
+
+/// Whether `new` is a command, or in a part of `scm` that says itself that it is not available yet.
+fn is_there(root: &Command, new: &str) -> bool {
+    let mut command = root;
+    for word in new.split(' ').take_while(|word| !word.starts_with('-')) {
+        if !command.has_subcommands() {
+            break;
+        }
+        match command.find_subcommand(word) {
+            Some(inner) => command = inner,
+            None => return false,
+        }
+    }
+    true
 }
 
 fn longest_match(words: &[&str]) -> Option<&'static Moved> {

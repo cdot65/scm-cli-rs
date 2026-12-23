@@ -174,3 +174,20 @@ fn one_item_and_a_singleton_are_exported_without_a_list() {
     assert_eq!(run.stdout_text(), "timeout: 5\n");
     world.done();
 }
+
+/// Without a word, the file would look complete.
+#[test]
+fn an_item_that_is_gone_before_it_is_read_fails_the_export() {
+    let world = World::new(1);
+    let list = |page: &str| Expect::get("/apps").query("page", page).query("size", "2");
+    let both = json!([{"app_id": "x", "title": "web"}, {"app_id": "y", "title": "mail"}]);
+    world.expect(list("1"), 200, json!({"data": both}));
+    world.expect(list("2"), 200, json!({"data": []}));
+    world.expect(Expect::get("/apps/x"), 200, both[0].clone());
+    world.expect(Expect::get("/apps/y"), 404, json!({}));
+    let error = failure(&world.run(&args("airs apps export", &[])), 1);
+    for text in ["the app mail (ID y)", "nothing was exported"] {
+        assert!(error.contains(text), "{error}");
+    }
+    world.done();
+}

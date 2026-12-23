@@ -121,7 +121,7 @@ fn an_airs_command_is_the_scm_airs_command() {
         vec!["runtime"],
         vec!["runtime", "profiles", "create"],
         vec!["runtime", "deployment-profiles", "create"],
-        vec!["redteam", "--quiet", "targets", "list", "--limit", "5"],
+        vec!["redteam", "--quiet", "instances", "list", "--limit", "5"],
         vec!["--output", "json", "supplychain", "list"],
         vec!["workspaces", "archive", "s3cret"],
         vec!["--tenant=lab", "supplychain"],

@@ -51,6 +51,7 @@ mod lookup;
 mod page;
 mod parent;
 mod run;
+mod secrets;
 mod workspace;
 
 use clap::{Arg, ArgMatches, Command};
@@ -62,6 +63,7 @@ use serde_json::Value;
 use api::{Api, Calls, Paging, Shape};
 use lookup::Lookup;
 use parent::Parent;
+use secrets::Rule;
 
 pub use api::{Failure, FirstPage, Found, Key, More, Query, Rulebase};
 pub use describe::{
@@ -71,7 +73,7 @@ pub use describe::{
 
 pub(crate) use file::{NewFile, SecretFile, Target, read as read_input};
 pub(crate) use item::{is_plain, keep_texts};
-pub(crate) use run::{has_mask, hide_suspects};
+pub(crate) use run::{has_mask, hide_in_addresses, hide_suspects};
 pub(crate) use workspace::{WITHOUT_THE_FLAG, Workspace};
 
 use crate::cli::{is_available, not_available, not_available_yet, placeholder};
@@ -88,8 +90,8 @@ struct Spec {
     identity: Option<Identity>,
     service: Service,
     fields: Vec<Field>,
-    /// Secrets that no flag sets. The pointer may have `*` in it.
-    secrets: Vec<(&'static str, WhenUnchanged)>,
+    /// Secrets that no flag sets.
+    secrets: Vec<Rule<'static>>,
     /// Addresses that can have a secret in them. The pointer may have `*` in it.
     addresses: Vec<&'static str>,
     /// The same for texts that can also be a name.
@@ -145,6 +147,8 @@ struct Spec {
     no_get: bool,
     /// There are no commands `export` and `import`, although the calls for them are there.
     no_export: bool,
+    /// There is a command `export` without an `import`.
+    only_export: bool,
     /// Fields that the SDK's types do not know.
     untyped: Vec<&'static str>,
     /// The commands that tell the service who makes the change, and where the body of `create` or `update`
@@ -458,6 +462,12 @@ impl<C: 'static> Resource<C> {
         run::show(program, &self.spec, &self.calls, matches, item)
     }
 
+    /// The same without showing it, for a command that shows something else. From now on, no output has a
+    /// secret of the item. `item` can also be a part or an older form of one.
+    pub(crate) fn hide(&self, program: Program, matches: &ArgMatches, item: &Value) -> Value {
+        run::hide(program, &self.spec, &self.calls, matches, item)
+    }
+
     /// The type of `B` is the SDK's own type for the request.
     #[must_use]
     pub fn create<B: DeserializeOwned, T: Serialize + DeserializeOwned>(
@@ -768,6 +778,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 short_list: false,
                 no_get: false,
                 no_export: false,
+                only_export: false,
                 untyped: Vec::new(),
                 updated_by: Vec::new(),
                 deleted_by_name: false,
@@ -792,11 +803,37 @@ impl<C: 'static, K: Key> Resource<C, K> {
     }
 
     /// A secret that no flag sets, such as `/servers/*/secret`, where `*` is every item of a list or
-    /// every field of an object, and a text or number that is there instead. Name every secret in the item here or as a [`Field::secret`]. One that
-    /// is not named is hidden only if its name looks like that of a secret.
+    /// every field of an object, and a text or number that is there instead. Name every secret in the item here
+    /// or as a [`Field::secret`]. One that is not named is hidden only if its name looks like that of a secret.
+    ///
+    /// What is hidden here is hidden in all other output too. Only under names that the pointer leaves open, as
+    /// `/headers/*` does, a value that looks like a word, a number or a date is hidden in its place alone, unless
+    /// the name, or that of the object around it, says that it signs in. An address there follows the rules of
+    /// [`address_at`](Self::address_at).
     #[must_use]
     pub fn secret_at(mut self, pointer: &'static str, when_unchanged: WhenUnchanged) -> Self {
-        self.spec.secrets.push((pointer, when_unchanged));
+        let rule = Rule::always(pointer, when_unchanged);
+        self.spec.secrets.push(rule);
+        self
+    }
+
+    /// The same for a value that is a secret unless `is_public` says otherwise. It gets the object that has
+    /// the value and its name there. So `|variable, _| variable["type"] == "VAR"` is for a value that only
+    /// what is beside it tells about, and `|_, name| name == "region"` for settings with room for a field that
+    /// nobody knows. The object can be without the value. Say what is public and never what is secret, so that
+    /// something new is hidden.
+    ///
+    /// A text with a mask of the service in it is always hidden, so that an export has one kind of mark. A
+    /// pointer that ends in `/**` stands for every text below, and with `|_, _| true` only for the masked ones.
+    #[must_use]
+    pub fn secret_unless(
+        mut self,
+        pointer: &'static str,
+        when_unchanged: WhenUnchanged,
+        is_public: fn(&Value, &str) -> bool,
+    ) -> Self {
+        let rule = Rule::always(pointer, when_unchanged).unless(is_public);
+        self.spec.secrets.push(rule);
         self
     }
 
@@ -1097,6 +1134,13 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn without_export(mut self) -> Self {
         self.spec.no_export = true;
+        self
+    }
+
+    /// An `export` without an `import`, for items that `scm` can read and not yet create and change.
+    #[must_use]
+    pub fn only_export(mut self) -> Self {
+        self.spec.only_export = true;
         self
     }
 

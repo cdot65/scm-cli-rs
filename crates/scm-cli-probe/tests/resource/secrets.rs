@@ -335,3 +335,118 @@ fn a_secret_that_is_a_number_or_very_long_is_hidden_everywhere() {
         world.done();
     }
 }
+
+/// Settings with a value that is a secret only if what is beside it does not say that it is plain, and with
+/// a drawer in which only one name is known.
+fn conditional() -> Value {
+    json!({
+        "timeout": 5,
+        "variables": [
+            {"key": "a", "kind": "PLAIN", "value": "north-quay"},
+            {"key": "b", "kind": "SECRET", "value": "s3cret-kind"},
+            {"key": "c", "kind": "NEWER", "value": "unkn0wn-kind"},
+            {"key": "d", "value": "with0ut-kind"},
+            {"key": "e", "kind": "PLAIN", "value": "nor***"},
+            {"key": "f", "kind": "SECRET", "value": null},
+        ],
+        "drawer": {"label": "spoons", "lining": {"deep": ["felt", "ab***"]}, "other": "0ther-thing"},
+        "note": "s3cret-kind, unkn0wn-kind, with0ut-kind, 0ther-thing, north-quay",
+    })
+}
+
+#[test]
+fn a_secret_can_depend_on_what_is_beside_it() {
+    let world = World::new(1);
+    world.expect(Expect::get("/settings"), 200, conditional());
+    let words = args("sase deployment settings get --output json", &[]);
+    let hidden = "[redacted]";
+    let mut shown = conditional();
+    for index in 1..5 {
+        shown["variables"][index]["value"] = hidden.into();
+    }
+    shown["drawer"]["other"] = hidden.into();
+    // Only the text with the mask, however deep it is.
+    shown["drawer"]["lining"]["deep"][1] = hidden.into();
+    shown["note"] = json!("[redacted], [redacted], [redacted], [redacted], north-quay");
+    assert_eq!(data(&world.run(&words)), shown);
+    world.done();
+}
+
+#[test]
+fn a_change_loses_no_secret_that_depends_on_its_neighbour() {
+    let mut there = json!({"timeout": 5, "drawer": {"label": "spoons"}});
+    there["variables"] = json!([
+        {"key": "a", "kind": "PLAIN", "value": "north-quay"},
+        {"key": "b", "kind": "SECRET", "value": "s3cret-kind"},
+    ]);
+    // Without its value, a plain variable loses no secret, and the other one does.
+    let mut file = there.clone();
+    file["variables"][0] = json!({"key": "a", "kind": "PLAIN"});
+    settings("import", &there, &file, Some(file.clone()));
+    file["variables"][1] = json!({"key": "b", "kind": "SECRET"});
+    let error = settings("import", &there, &file, None);
+    assert!(error.contains("`variables.*.value`"), "{error}");
+
+    // The service gives a mask, which never goes back.
+    there["variables"][1]["value"] = "****".into();
+    let error = settings("import", &there, &json!({"timeout": 6}), None);
+    assert!(error.contains("`variables.*.value`"), "{error}");
+    there["variables"][1]["value"] = "s3cret-kind".into();
+    there["drawer"]["lining"] = json!({"deep": ["ab***"]});
+    let error = settings("import", &there, &json!({"timeout": 6}), None);
+    assert!(error.contains("`drawer.**`"), "{error}");
+}
+
+#[test]
+fn neither_kind_of_mark_is_taken_from_a_file() {
+    let world = World::new(0);
+    for (file, field) in [
+        (
+            json!({"variables": [{"kind": "PLAIN", "value": "no***"}]}),
+            "variables.*.value",
+        ),
+        (
+            json!({"variables": [{"kind": "SECRET", "value": "****"}]}),
+            "variables.*.value",
+        ),
+        (
+            json!({"drawer": {"lining": {"deep": "ab***"}}}),
+            "drawer.lining.deep",
+        ),
+        (
+            json!({"drawer": {"lining": {"deep": "[redacted]"}}}),
+            "drawer.lining.deep",
+        ),
+    ] {
+        let words = args("sase deployment settings import --file -", &[]);
+        let error = failure(&world.run_with(&words, &file.to_string()), 1);
+        assert!(error.contains(&format!("`{field}`")), "{file}: {error}");
+    }
+    world.done();
+}
+
+/// Names that the service or the user makes up can have ordinary words under them.
+#[test]
+fn an_ordinary_word_under_a_free_name_is_hidden_only_there() {
+    let world = World::new(1);
+    let there = json!({
+        "drawer": {
+            "Content-Type": "application/json", "grant_type": "password", "stage": "prod",
+            "Authorization": "Bearer t0ken-of-the-drawer", "x-token": "short",
+        },
+        "note": "application/json, password, prod, t0ken-of-the-drawer, short",
+    });
+    world.expect(Expect::get("/settings"), 200, there);
+    let words = args("sase deployment settings get --output json", &[]);
+    let shown = data(&world.run(&words));
+    assert_eq!(
+        shown["note"],
+        "application/json, password, prod, [redacted], [redacted]"
+    );
+    let drawer = shown["drawer"].as_object().unwrap();
+    assert!(
+        drawer.values().all(|value| value == "[redacted]"),
+        "{shown}"
+    );
+    world.done();
+}

@@ -89,7 +89,7 @@ pub(crate) fn learn_address(address: &str, is_secret_name: impl Fn(&str) -> bool
 }
 
 /// Whether `text` is unlikely to be a word, a number or a time.
-fn looks_random(text: &str) -> bool {
+pub(crate) fn looks_random(text: &str) -> bool {
     let has_digit = text.bytes().any(|byte| byte.is_ascii_digit());
     let has_other = text.chars().any(|c| !"0123456789-:.+TZ ".contains(c));
     let length = visible(text);
@@ -144,10 +144,30 @@ pub(crate) fn is_hidden_address(address: &str, is_mask: impl Fn(&str) -> bool) -
 /// Hides every word of `text` with [`LONG`] or more characters, for a text that may have a secret
 /// somewhere in it, such as a header line. Shorter words are mostly ordinary ones.
 pub(crate) fn learn_words(text: &str) {
-    let words = text.split(|c: char| c.is_whitespace() || ":=;,&?#@\"'".contains(c));
-    for word in words.filter(|word| visible(word) >= LONG) {
+    for word in long_words(text) {
         let _ = learn(word);
     }
+}
+
+pub(crate) fn long_words(text: &str) -> impl Iterator<Item = &str> {
+    let words = text.split(|c: char| c.is_whitespace() || ":=;,&?#@\"'".contains(c));
+    words.filter(|word| visible(word) >= LONG)
+}
+
+/// A message with every address in it as [`address`] shows it. What that hides is hidden everywhere, as with
+/// [`learn_address`]. Nobody knows where in a word an address starts and ends, so this rather hides too much.
+pub(crate) fn addresses_in(message: &str, is_secret_name: impl Fn(&str) -> bool) -> String {
+    let words = message.split_inclusive(char::is_whitespace);
+    let words = words.map(|word| {
+        let text = word.trim_end();
+        // In JSON, a `/` can be escaped.
+        if !text.contains("://") && !text.contains(r":\/\/") {
+            return Cow::Borrowed(word);
+        }
+        learn_address(text, &is_secret_name);
+        Cow::Owned(address(text) + &word[text.len()..])
+    });
+    words.collect()
 }
 
 /// `text` without any known secret. Do this before [`terminal::escape`].

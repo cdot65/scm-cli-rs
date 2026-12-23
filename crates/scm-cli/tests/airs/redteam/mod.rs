@@ -5,6 +5,7 @@ mod channels;
 mod languages;
 mod prompt_sets;
 mod scans;
+mod targets;
 
 use scm_cli_test_harness::{Expect, Run};
 use serde_json::json;
@@ -91,7 +92,7 @@ fn each_plane_has_its_path_on_the_one_host() {
 #[test]
 fn what_is_still_to_come_is_an_unknown_command() {
     let world = world(0);
-    for words in ["scan", "scans wait", "targets list", "prompts list"] {
+    for words in ["scan", "scans wait", "targets create", "prompts list"] {
         let error = failure(&run(&world, words), 2);
         assert!(error.contains("unknown command"), "{error}");
     }

@@ -162,6 +162,9 @@ pub const REGISTERED: Registry = Registry {
         ("abort", Item::Required),
         ("attacks", Item::Required),
         ("report", Item::Required),
+        // Of red team targets: what the service found out about one, and the errors of finding it out.
+        ("profile", Item::Required),
+        ("error-logs", Item::Required),
     ],
     tasks: &[
         "doctor",
@@ -173,6 +176,10 @@ pub const REGISTERED: Registry = Registry {
         "airs model-security pypi-auth",
         // Starts `uv`, which installs the vendor's Python package from that index into a new project.
         "airs model-security install",
+        // Describes the fields that a target can have, and writes a file to fill in for a new one. Neither is
+        // about a target that is there.
+        "airs redteam targets metadata",
+        "airs redteam targets starter-file",
     ],
     singletons: &["iam user-info"],
     selected: &["tenant"],

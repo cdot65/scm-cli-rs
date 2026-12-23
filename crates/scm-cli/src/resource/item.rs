@@ -95,12 +95,14 @@ pub(super) fn remove(item: &mut Value, pointer: &str) {
 /// The pointer of each value in `item` that `pattern` stands for. A `*` in it is every item of a list
 /// and every field of an object. A text or a number in the place of either stands for itself, so that a secret
 /// that comes in another form than expected is not missed.
+/// A `**` at the end is every text below, however deep.
 pub(super) fn find(item: &Value, pattern: &str) -> Vec<String> {
     let mut found = vec![(String::new(), item)];
     for part in pattern.split('/').skip(1) {
         let mut inner = Vec::new();
         for (pointer, value) in found {
             match (part, value) {
+                ("**", value) => texts_below(value, &pointer, &mut inner),
                 ("*", Value::Array(list)) => inner.extend(
                     list.iter()
                         .enumerate()
@@ -125,6 +127,20 @@ pub(super) fn find(item: &Value, pattern: &str) -> Vec<String> {
         found = inner;
     }
     found.into_iter().map(|(pointer, _)| pointer).collect()
+}
+
+fn texts_below<'a>(value: &'a Value, pointer: &str, found: &mut Vec<(String, &'a Value)>) {
+    // A `*` also stands for a plain value itself, which has nothing below it.
+    if !value.is_array() && !value.is_object() {
+        return;
+    }
+    for below in find(value, "/*") {
+        match value.pointer(&below) {
+            Some(text @ Value::String(_)) => found.push((format!("{pointer}{below}"), text)),
+            Some(inner) => texts_below(inner, &format!("{pointer}{below}"), found),
+            None => {}
+        }
+    }
 }
 
 /// `pointer` with `*` for each position in a list, because what is there can move.
@@ -169,7 +185,7 @@ pub(super) fn has_hidden(value: &Value) -> bool {
     }
 }
 
-fn unescape(key: &str) -> String {
+pub(super) fn unescape(key: &str) -> String {
     key.replace("~1", "/").replace("~0", "~")
 }
 
@@ -219,6 +235,10 @@ mod tests {
             assert!(item.pointer(&pointer).is_some());
         }
         assert_eq!(find(&item, "/missing/*/key"), Vec::<String>::new());
+        let deep = json!({"a": {"b/c": ["x", {"d": "y"}, 1]}, "e": "z"});
+        assert_eq!(find(&deep, "/a/**"), ["/a/b~1c/0", "/a/b~1c/1/d"]);
+        assert_eq!(find(&deep, "/e/**"), Vec::<String>::new());
+        assert_eq!(find(&json!({"a": 1}), "/a/**"), Vec::<String>::new());
     }
 
     #[test]

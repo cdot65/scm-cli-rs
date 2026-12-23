@@ -12,8 +12,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::{HOST, connect};
-use crate::airs::goes_on;
-use crate::airs::model_security::{id_of_filter, known};
+use crate::airs::{goes_on, id_of_filter, known};
 use crate::cli::Globals;
 use crate::connection::without_response_defaults;
 use crate::error::{Error, explain};

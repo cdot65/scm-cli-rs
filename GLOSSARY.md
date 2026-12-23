@@ -100,6 +100,13 @@ One prompt that a static or custom red team scan sent to its target. It is succe
 **Goal**:
 What a dynamic red team scan tries to make its target do. Such a scan has goals where others have attacks.
 
+**Target**:
+An AI application, agent or model that AI Red Teaming attacks, with how to reach it and how to sign in to it.
+_Avoid_: Victim, endpoint
+
+**Target profile**:
+What the service found out about one target, such as what it is for. Not a security profile.
+
 **Model security rule**:
 A check of AI Model Security for models or for skills. The vendor makes it, and a security group says what happens if it fails.
 _Avoid_: Policy, check, security rule (which is one of a firewall or of Prisma Access)

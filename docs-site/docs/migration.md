@@ -61,6 +61,10 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs redteam abort` | `scm airs redteam scans abort` |
 | `airs redteam report <id>` | `scm airs redteam scans report`, and [`scans attacks`](#ai-red-teaming) for `--attacks` |
 | `airs redteam dashboard` | None: `scm` makes no HTML report of the whole environment. For one scan, `scm airs redteam scans report` |
+| `airs redteam targets list`, `get`, `delete`, `profile`, `error-logs`, `metadata` | The same, with [differences](#ai-red-teaming) |
+| `airs redteam targets templates` and `init` | `scm airs redteam targets starter-file --provider <provider>` |
+| `airs redteam targets backup` | `scm airs redteam targets export`, [without the secrets](#ai-red-teaming) |
+| `airs redteam targets restore` | `scm airs redteam targets import`, which is still to come |
 | The rest of `airs redteam` | Still to come: an unknown command for now |
 | `airs model-security groups list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#ai-model-security) |
 | `airs model-security rule-instances list`, `get`, `update` | The same, with [`--group` and other flags](#ai-model-security) |
@@ -210,7 +214,11 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `prompt-sets upload <id> <file>` | `prompt-sets upload <name-or-id> --file <file>`, which asks first unless `--force` is given |
 | `languages`, which also showed whether more than one language is turned on, and for which types of scan | `languages list` shows only the languages |
 | `channels`, `stats` and `languages` with `--output json` | The names of the API, such as `last_online_at` |
-| `--workspace <id>` | None yet: channels and prompt sets are those of the default workspace |
+| `targets` with an ID | The same, also by name |
+| `targets error-logs`, without `--limit` as many as the service gives by itself | At most 100, or `--limit` |
+| `targets init <provider> --output-file <file>`, or `targets templates` for all providers | `targets starter-file --provider <provider>`, with `--to-file <file>`; without it, on standard output |
+| `targets backup --output-dir <dir> --name <name>`, a file in a form of its own | `targets export [<name-or-id>] --to-file <file>`, YAML or JSON with the fields of the API. Every secret is `[redacted]` |
+| `--workspace <id>` | None yet: channels, prompt sets and targets are those of the default workspace |
 
 ### AI model security
 

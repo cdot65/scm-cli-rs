@@ -1,13 +1,13 @@
 ---
 title: AI Red Teaming
-description: How to read the scans, attacks and reports of Prisma AIRS AI Red Teaming, stop a scan, manage prompt sets and the channels of the network broker, and list attack categories and languages.
+description: How to read the scans, attacks and reports of Prisma AIRS AI Red Teaming, stop a scan, look at targets, manage prompt sets and the channels of the network broker, and list attack categories and languages.
 ---
 
 # AI Red Teaming
 
 `scm airs redteam` is for the AI Red Teaming of Prisma AIRS, which attacks an AI application to find its weak points. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only scans that exist already, channels, prompt sets, attack categories and languages work yet. Targets, single prompts and starting a scan are planned: until then, any other command of `scm airs redteam` is unknown.
+Only scans that exist already, channels, prompt sets, a part of targets, attack categories and languages work yet. Changing targets, single prompts and starting a scan are planned: until then, any other command of `scm airs redteam` is unknown.
 
 :::note[Only the lists were tried with a real tenant]
 
@@ -135,6 +135,35 @@ The published API does not say whether an upload adds prompts or replaces those 
 - The output is the answer of the service. `scm` does not know how many rows were taken, so look at the number of prompts with `get`.
 - If the answer says that the upload failed, it is shown and the exit code is 1.
 - `scm` never sends a file twice. If the answer is lost, look at the number of prompts with `get` before you upload the file again.
+
+## Targets
+
+A target is the application, agent or model that a scan attacks. `scm` can show, export and delete targets, but not create or change them yet.
+
+```sh
+scm airs redteam targets list --target-type AGENT --status ACTIVE
+scm airs redteam targets get <name>
+scm airs redteam targets export --to-file targets.yaml
+scm airs redteam targets profile <name>
+scm airs redteam targets error-logs <name> --limit 20
+scm airs redteam targets delete <name> --dry-run
+scm airs redteam targets metadata
+scm airs redteam targets starter-file --provider hugging-face --to-file target.yaml
+```
+
+:::warning[A deleted target is gone for good]
+
+`delete` says how many scans of the target there are and which adapter it uses. The service does not say what becomes of them. If the request for the scans fails, nothing is deleted. If the service does not say how many there are, the question says so, and you decide. With `--force`, `scm` does not look.
+
+:::
+
+- If two targets have the same name, use the ID.
+- Secrets are `[redacted]`: the value of every header, whole `curl` commands, and each setting of the connection or the sign-in that `scm` does not know to be harmless. That hides some values that are no secret, such as a content type. A variable for an adapter is shown only if its type is `VAR`. The body of a request is shown: if you wrote a key into it, `scm` hides that only if its name looks like that of a secret, such as `api_key`.
+- `export` reads every target by itself. If one cannot be read, nothing is written. No command takes the file yet.
+- `profile` shows what the service found out about a target, and `error-logs` what went wrong in the latest attempt. Secrets of the target are hidden there too, and so are the user, the password and the query of an address in a message. Of the extra information in an error log, only numbers and `true` or `false` are shown. A message can quote something else that is private, so look at it before you pass it on.
+- The service gives at most 100 error logs. If there are more, or if it does not say how many there are, a message on standard error says so.
+- `metadata` shows the limits and choices that the service has for targets, and its NAT addresses. `starter-file` writes example requests and answers for a provider, which help to describe a target but are no definition of one: `openai`, `hugging-face`, `databricks`, `bedrock`, `rest`, `streaming`, `websocket`, or another that the service has. Both come from the service as they are.
+- The targets are those of the default workspace, if the service account may use it. There is no `--workspace` here yet.
 
 ## Attack categories
 

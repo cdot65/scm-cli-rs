@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use scm_cli_test_harness::{Reply, Signal};
 
+use super::super::traced;
 use super::*;
 
 const PATH: &str = "/aims/data/v1/scans";
@@ -59,17 +60,6 @@ fn hides(text: &str) {
     for secret in SECRETS {
         assert!(!text.contains(secret), "{secret}: {text}");
     }
-}
-
-/// The debug traces of all runs.
-pub(super) fn traced(world: &World) -> String {
-    let folder = world.sandbox.home().join(".local/state/scm-cli/traces");
-    let files = fs::read_dir(folder).unwrap_or_else(|error| panic!("{error}"));
-    let texts = files.map(|file| {
-        let path = file.unwrap_or_else(|error| panic!("{error}")).path();
-        fs::read_to_string(path).unwrap_or_else(|error| panic!("{error}"))
-    });
-    texts.collect()
 }
 
 fn file(world: &World, body: &Value) -> String {

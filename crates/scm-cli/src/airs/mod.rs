@@ -7,14 +7,14 @@ mod redteam;
 mod runtime;
 mod workspaces;
 
-use scm_sdk::data::FiniteNumber;
+use scm_sdk::data::{FiniteNumber, Patch};
 use scm_sdk::error::DiagnosticPathSegment;
 use scm_sdk::validation::{self, Mode};
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::Value;
 
 use crate::error::Error;
-use crate::resource::{Area, More};
+use crate::resource::{Area, IdForm, More};
 
 pub(crate) use workspaces::workspaces;
 
@@ -49,6 +49,21 @@ fn whole(total: FiniteNumber) -> SdkResult<u64> {
     total
         .as_u64()
         .ok_or_else(|| SdkError::new(ErrorKind::Decode))
+}
+
+/// Reads the value of a filter that takes only an ID. The service may answer to anything else as if there
+/// were nothing.
+fn id_of_filter(text: &str) -> Result<String, &'static str> {
+    let is_id = IdForm::Uuid.fits(text);
+    is_id.then(|| text.to_owned()).ok_or("not an ID")
+}
+
+/// The service can leave the total out, or send null.
+fn known(total: Patch<FiniteNumber>) -> Option<FiniteNumber> {
+    match total {
+        Patch::Value(total) => Some(total),
+        _ => None,
+    }
 }
 
 /// Refuses a `body` that the SDK would not send, so that a dry run does too. `one` is what it describes.

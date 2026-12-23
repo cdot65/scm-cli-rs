@@ -124,6 +124,11 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         !spec.no_export || command::can_import(spec, offers),
         "there is no `export` to switch off".into(),
     );
+    check(
+        !spec.only_export
+            || (offers.list.is_some() && offers.get && !command::can_import(spec, offers)),
+        "`only_export` is for items that `scm` can list and get, and not import".into(),
+    );
     let own = [
         spec.identity.map(|identity| identity.key),
         spec.identity.and_then(|identity| identity.name),
@@ -176,7 +181,7 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         .map(String::as_str)
         .chain(own.iter().copied())
         .chain(spec.deleted_mark);
-    let more = spec.secrets.iter().map(|(pointer, _)| *pointer);
+    let more = spec.secrets.iter().map(|rule| rule.pointer);
     for pointer in every_pointer
         .chain(more)
         .chain(spec.addresses.iter().copied())
@@ -227,7 +232,7 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             ),
         );
         let of = &lookup.spec;
-        let is_secret = of.secrets.iter().any(|(at, _)| *at == lookup.secret)
+        let is_secret = of.secrets.iter().any(|rule| rule.pointer == lookup.secret)
             || of.fields.iter().any(|field| {
                 field.pointer == lookup.secret && matches!(field.kind, Kind::Secret(_))
             });
@@ -320,7 +325,7 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         .filter(|field| matches!(field.kind, Kind::Secret(_)));
     let secrets: Vec<&str> = secret_fields
         .map(|field| field.pointer.as_str())
-        .chain(spec.secrets.iter().map(|(pointer, _)| *pointer))
+        .chain(spec.secrets.iter().map(|rule| rule.pointer))
         .chain(spec.shown_once.iter().map(|(_, pointer)| *pointer))
         .collect();
     for pointer in &spec.addresses_or_names {
@@ -469,7 +474,8 @@ fn unknown_fields(spec: &Spec, types: &[(Shape, Probe)]) -> Vec<String> {
     let others: Vec<&str> = read_only
         .flat_map(|field| [Some(field.pointer.as_str()), field.or])
         .flatten()
-        .chain(spec.secrets.iter().map(|(pointer, _)| *pointer))
+        .chain(spec.secrets.iter().map(|rule| rule.pointer))
+        .filter(|pointer| !pointer.ends_with("/**"))
         .chain(spec.shown_once("create"))
         .chain(spec.public.iter().copied())
         .chain(spec.version)
@@ -1148,10 +1154,14 @@ mod tests {
             .fields([Field::read_only("policy")])
             .secret_at("/servers/*/key", WhenUnchanged::SendBack)
             .secret_at("/headers/*/key", WhenUnchanged::SendBack)
-            .secret_at("/anything/a/b", WhenUnchanged::SendBack);
+            .secret_at("/anything/a/b", WhenUnchanged::SendBack)
+            .secret_unless("/headers/*", WhenUnchanged::SendBack, |_, _| true)
+            .secret_unless("/headers/**", WhenUnchanged::SendBack, |_, _| true);
         assert_eq!(found(&right), "");
 
         let secret = |pointer| typed(RIGHT).secret_at(pointer, WhenUnchanged::LeaveOut);
+        let maybe =
+            |pointer| typed(RIGHT).secret_unless(pointer, WhenUnchanged::LeaveOut, |_, _| true);
         for (wrong, pointer) in [
             (
                 typed(Identity::id(IdForm::Uuid, "/idd").named("/name")),
@@ -1164,6 +1174,7 @@ mod tests {
             (typed(RIGHT).version("/revison"), "/revison"),
             (typed(RIGHT).fields([Field::read_only("polcy")]), "/polcy"),
             (secret("/kye"), "/kye"),
+            (maybe("/severs/*/key"), "/severs/*/key"),
             (secret("/servers/*/kye"), "/servers/*/kye"),
             (secret("/headers/*/kye"), "/headers/*/kye"),
             (secret("/severs/*/key"), "/severs/*/key"),
@@ -1389,6 +1400,11 @@ mod tests {
         assert!(found(&with_get.without_get()).contains("leave out its call"));
         assert_eq!(found(&all_calls(resource()).without_export()), "");
         assert!(found(&resource().without_export()).contains("no `export` to switch off"));
+        let with_get = || resource().get(async |_, _| Ok(Value::Null));
+        assert_eq!(found(&with_get().only_export()), "");
+        for wrong in [resource(), all_calls(resource())] {
+            assert!(found(&wrong.only_export()).contains("`only_export` is for items"));
+        }
     }
 
     #[test]

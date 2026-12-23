@@ -7,6 +7,8 @@ mod redteam;
 mod runtime;
 mod workspaces;
 
+use std::fs;
+
 use scm_cli_test_harness::{
     Expect, Fixture, HarnessError, Reply, Run, Runner, Sandbox, TestTenant,
 };
@@ -86,4 +88,15 @@ fn failure(run: &Run, code: i32) -> String {
     assert_eq!(run.code(), Some(code), "{stderr}");
     assert_eq!(run.stdout_text(), "");
     stderr
+}
+
+/// The debug traces of all runs.
+fn traced(world: &World) -> String {
+    let folder = world.sandbox.home().join(".local/state/scm-cli/traces");
+    let files = fs::read_dir(folder).unwrap_or_else(|error| panic!("{error}"));
+    let texts = files.map(|file| {
+        let path = file.unwrap_or_else(|error| panic!("{error}")).path();
+        fs::read_to_string(path).unwrap_or_else(|error| panic!("{error}"))
+    });
+    texts.collect()
 }

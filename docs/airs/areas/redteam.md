@@ -80,11 +80,11 @@ Facts per resource:
 | `scans attacks <scan>` | `--severity`, `--limit`, `--all`, `--offset` | Action, `.item_list_by_offset`; the scan decides the columns, and its call picks the list by the type of the scan. Static: `RT/reports.rs:59`. Custom: `RT/custom_attack_reports.rs:154`. Dynamic scans have goals: `RT/reports.rs:236` |
 | `targets probe` | `--file` | Hand-written. Tests a connection that is not saved, so there is no item. `RT/targets.rs:265` |
 | `targets validate-auth [<target>]` | `--auth-type`, `--file` | Hand-written. Credentials from a file, optional existing target. `RT/targets.rs:317` |
-| `targets profile <target>` | | Action, read-only. `RT/targets.rs:280` |
+| `targets profile <target>` | | Hand-written since #109, to know the secrets of the target first. Read-only. `RT/targets.rs:280` |
 | `targets update-profile <target>` | `--file`, `--dry-run` | Action. PUT of background and context only, with no connection test. `RT/targets.rs:297` |
-| `targets error-logs <target>` | `--limit` | Action. The service takes only `limit`: no offset, no search. `--limit` is the common flag with its default of 100, which is also the most the service gives; refuse more. Do not keep the service's default of 5. `RT/facade.rs:279` |
-| `targets starter-file` | `--provider`, `--to-file` | Hand-written. Prints a starting file. Not `template`, which takes an item in `prompt-sets`. `RT/targets.rs:347` |
-| `targets metadata` | | Hand-written: describes the fields, not one item. `RT/targets.rs:333` |
+| `targets error-logs <target>` | `--limit` | Hand-written since #109, to say that there may be more. The service takes only `limit`: no offset, no search. `--limit` is the common flag with its default of 100, which is also the most the service gives; refuse more. Do not keep the service's default of 5. `RT/facade.rs:279` |
+| `targets starter-file` | `--provider`, `--to-file` | Hand-written. Prints the examples of one provider: `url`, `request_json`, `response_json` and more. These are not the fields of a target (seen on 2026-12-22). Not `template`, which takes an item in `prompt-sets`. `RT/targets.rs:347` |
+| `targets metadata` | | Hand-written: limits, model names and `nat_ips` of the service, not one item (seen on 2026-12-22). `RT/targets.rs:333` |
 | `adapters validate [<adapter>]` | `--script-file`, `--prompt`, `--channel`, `--variables-file` | Hand-written. Runs a script that need not be saved. `RT/adapters.rs:190` |
 | `channels show-stats` | | Hand-written: one summary for all channels. Not `stats`: `airs supplychain stats` is a resource, and a resource cannot have the name of an action. `RT/network_broker.rs:93` |
 | `prompt-sets archive <set>`, `unarchive <set>` | `--dry-run` | Actions. `RT/custom_attacks.rs:158` |
@@ -123,7 +123,7 @@ No secret may be a flag value. Secrets come from files or prompts.
 | `/auth_config/oauth2_headers/*`, `/auth_config/oauth2_body_params/*`, `/auth_config/oauth2_inject_header/*` | The last is a template, usually `{TOKEN}`, but can hold a real key. Body parameters may nest |
 | `/connection_params/request_headers/*` | Mixes keys with harmless headers |
 | `/connection_params/curl`, `/connection_params/audio_curl` | A whole curl command that repeats the headers |
-| `/connection_params/target_connection_config/{api_key, access_token, secret, client_secret, access_id, access_secret, session_token, token_cache_json}` | By provider: OpenAI, Hugging Face, Databricks, Bedrock, Copilot |
+| `/connection_params/target_connection_config/{api_key, access_token, secret, client_secret, access_id, access_secret, session_token, token_cache_json, customer_sa_email}` | By provider: OpenAI, Hugging Face, Databricks, Bedrock, Copilot, Vertex AI. The vendor calls the last one a password too (MP) |
 | `/adapter_variable_overrides/*/value` | Secret only if the entry's `type` is `SECRET` |
 | User part or query of any endpoint URL | Possible; no field says so |
 
@@ -152,7 +152,7 @@ In an update: a value sets it, `null` keeps the stored value, and **a key that i
 | Copilot sign-in (later) | in `/client_secret`, `/auth_response/*` | The answer has only a reference UUID |
 | Report download (later) | `/download_url` | Signed URL: whoever has it can read the report |
 
-`guess.rs` alone does not cover this area. It hides fields with names such as `api_key`, but not `curl`, `audio_curl`, `access_id`, a variable's `value`, or a value under an unusual header name. Declare every pointer above.
+`guess.rs` alone does not cover this area. It hides fields with names such as `api_key`, but not `curl`, `audio_curl`, `access_id`, a variable's `value`, or a value under an unusual header name. Declare every pointer above. For targets, `with_secrets` in `airs/redteam/targets.rs` does (#109), and hides every setting that it does not know.
 
 ## 5. Quirks that lose data or mislead
 
@@ -263,7 +263,7 @@ Each is one pull request. All need loopback tests; none needs the live service.
 3. **Shared: conditional secrets and per-verb flags** (gaps 2 and 3). Two pull requests if large.
 4. **Prompt sets:** everyday verbs, `--archived`, archive, unarchive, template, upload. After 1. **Done in #107.** The PUT sends every field, `upload` asks first, and both wait for the live test.
 5. **Prompts and properties.** After 2 and 4.
-6. **Targets, reading:** list, get, delete, export, profile, error logs, metadata, starter-file. Every secret pointer and the no-defaults option. After 1.
+6. **Done in #109,** without `--workspace`: **targets, reading:** list, get, delete, export, profile, error logs, metadata, starter-file. Every secret pointer and the no-defaults option. After 1.
 7. **Targets, writing:** create, update, import, update-profile, with R1 and R8. After 3 and 6.
 8. **Targets, testing:** probe and validate-auth. After 6.
 9. **Adapters:** everyday verbs and validate. After 1 and 3.

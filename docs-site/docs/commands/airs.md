@@ -1486,6 +1486,7 @@ Commands:
   prompt-sets  Prompt sets of your own for red team scans
   categories   Attack categories
   languages    Languages that the tenant may use
+  targets      Targets of attacks
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -2105,6 +2106,189 @@ Options:
       --all              Show every item, however many there are
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm airs redteam targets`
+
+```text
+Targets of attacks
+
+Usage: scm airs redteam targets [OPTIONS] <COMMAND>
+
+Commands:
+  list          List targets of attacks [alias: ls]
+  get           Show one target
+  delete        Delete one target [alias: rm]
+  export        Write targets of attacks to a file; all of them unless one is named
+  profile       Show what the service found out about one target
+  error-logs    Show the errors of the latest profiling of one target
+  metadata      Show the limits and choices that the service has for targets, and its NAT addresses
+  starter-file  Write the example requests and answers that the service has for one provider
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam targets list`
+
+```text
+List targets of attacks
+
+Usage: scm airs redteam targets list [OPTIONS]
+
+Options:
+      --target-type <TYPE>         Show only targets of this type [possible values: APPLICATION, AGENT, MODEL]
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --status <STATUS>            Show only targets with this status [possible values: DRAFT, ACTIVE]
+      --profiling-status <STATUS>  Show only targets whose profiling has this status [possible values: NOT_STARTED, IN_PROGRESS, COMPLETED, FAILED]
+      --quiet                      Print only data and errors, not status messages
+      --adapter-id <UUID>          Show only targets that use the adapter with this ID
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --name <NAME>                Show only items with exactly this name
+      --tenant <NAME>              Use this registered tenant for this command
+      --search <TEXT>              Show only items that partly match this text
+      --limit <N>                  Show at most this many items in total [default: 100]
+      --all                        Show every item, however many there are
+      --offset <N>                 Skip this many items first
+  -h, --help                       Print help
+```
+
+## `scm airs redteam targets get`
+
+```text
+Show one target
+
+Usage: scm airs redteam targets get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam targets delete`
+
+```text
+Delete one target
+
+Usage: scm airs redteam targets delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam targets export`
+
+```text
+Write targets of attacks to a file; all of them unless one is named
+
+Usage: scm airs redteam targets export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm airs redteam targets profile`
+
+```text
+Show what the service found out about one target
+
+Usage: scm airs redteam targets profile [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam targets error-logs`
+
+```text
+Show the errors of the latest profiling of one target
+
+Usage: scm airs redteam targets error-logs [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --limit <N>        Show at most this many items in total [default: 100]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service gives at most 100, so `--limit` takes only 1 to 100, and no command can show the others. A message on standard error says if there are or may be more.
+```
+
+## `scm airs redteam targets metadata`
+
+```text
+Show the limits and choices that the service has for targets, and its NAT addresses
+
+Usage: scm airs redteam targets metadata [OPTIONS]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam targets starter-file`
+
+```text
+Write the example requests and answers that the service has for one provider
+
+Usage: scm airs redteam targets starter-file [OPTIONS] --provider <PROVIDER>
+
+Options:
+      --provider <PROVIDER>  What the target runs on, such as openai, hugging-face or rest
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>       Write to this file, which only you can read, instead of standard output
+      --force                Do not ask for confirmation
+      --quiet                Print only data and errors, not status messages
+      --debug                Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>        Use this registered tenant for this command
+  -h, --help                 Print help
+
+The service writes the file. It is YAML, or JSON with `--output json`. It shows how to reach such a target, and is no definition of one: its fields are others. A provider that the service does not have gives an error with those that it has.
 ```
 
 ## `scm airs model-security`

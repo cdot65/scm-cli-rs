@@ -6,6 +6,8 @@
 
 use serde_json::Value;
 
+use crate::redact;
+
 /// A name that ends in one of these is that of a secret, also in one word, as `clientsecret`.
 const ENDINGS: &[&str] = &[
     "secret",
@@ -72,6 +74,19 @@ const SETTINGS: &[&str] = &[
 /// These say nothing, so the field around them counts, as in `pre_shared_key.key`.
 const EMPTY_NAMES: &[&str] = &["content", "data", "key", "text", "value", "values"];
 
+/// Headers and parameters whose values are ordinary words, with which the output is full.
+const ORDINARY_NAMES: &[&str] = &[
+    "accept",
+    "accept-encoding",
+    "accept-language",
+    "cache-control",
+    "content-type",
+    "grant_type",
+    "host",
+    "scope",
+    "user-agent",
+];
+
 /// The pointer of each text in `item` that looks like a secret.
 pub(super) fn find(item: &Value) -> Vec<String> {
     let mut found = Vec::new();
@@ -107,6 +122,27 @@ pub(super) fn is_suspect(pointer: &str) -> bool {
     // The text before the first `/` is empty and says nothing either.
     let name = pointer.rsplit('/').find(|key| !says_nothing(key));
     name.is_some_and(is_secret_name)
+}
+
+/// Whether `text`, which is at `pointer` under a name that anybody can choose, is most likely an ordinary word.
+/// It is then hidden in its place, and not wherever else it turns up.
+pub(super) fn is_ordinary(pointer: &str, text: &str) -> bool {
+    let name = pointer.rsplit('/').next().unwrap_or_default();
+    let is_ordinary_name = ORDINARY_NAMES.contains(&name.to_ascii_lowercase().as_str());
+    let is_word = text.chars().count() < 8 || !signs_in(pointer) && !redact::looks_random(text);
+    !is_suspect(pointer) && (is_ordinary_name || is_word)
+}
+
+/// Whether what is at `pointer` can be a secret by its name or that of the object that has it. A header is one
+/// if it is in an `auth_header`, whatever it is called.
+pub(super) fn is_for_signing_in(pointer: &str) -> bool {
+    is_suspect(pointer) || signs_in(pointer)
+}
+
+fn signs_in(pointer: &str) -> bool {
+    let names = pointer.rsplit('/').take(2);
+    let mut words = names.flat_map(words);
+    words.any(|word| word == "auth" || word == "inject")
 }
 
 /// Whether the value with this name in the query of an address looks like a secret.
@@ -239,6 +275,29 @@ mod tests {
             "2",
         ] {
             assert!(!is_suspect(&format!("/{name}")), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_word_under_a_free_name_is_ordinary_unless_it_signs_in() {
+        for (pointer, text) in [
+            ("/request_headers/X-Stage", "production"),
+            ("/request_headers/X-Version", "2026-11-02"),
+            ("/request_headers/X-Buoy", "r3d"),
+            ("/request_headers/Host", "chat.harbour.example"),
+            ("/auth_header/Content-Type", "application/json"),
+        ] {
+            assert!(is_ordinary(pointer, text), "{pointer}");
+        }
+        for (pointer, text) in [
+            ("/request_headers/X-Stage", "l4ntern-key"),
+            ("/request_headers/X-Stage", "lanternlanternlantern"),
+            ("/request_headers/X-Api-Key", "lantern"),
+            ("/request_headers/X-Auth", "lanterns"),
+            ("/auth_header/X-Stage", "lanterns"),
+            ("/oauth2_inject_header/X-Stage", "lanterns"),
+        ] {
+            assert!(!is_ordinary(pointer, text), "{pointer}");
         }
     }
 

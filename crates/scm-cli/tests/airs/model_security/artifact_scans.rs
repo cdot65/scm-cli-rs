@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use scm_cli_test_harness::{Reply, Runner, Signal};
 
-use super::scans::traced;
+use super::super::traced;
 use super::*;
 
 const PATH: &str = "/aims/data/v1/artifact-scans";

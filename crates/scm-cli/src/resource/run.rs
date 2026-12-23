@@ -12,6 +12,7 @@ use super::api::{Api, Calls, Failure, Found, Link, Paging, Shape};
 use super::describe::{Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, spell};
 use super::item::{PLAIN, is_plain};
 use super::page::{self, Key, Listed, Want};
+use super::secrets::Rule;
 use super::workspace::{self, Workspace};
 use super::{ItemList, PREFER_THE_NAME, Spec, command, file, guess, import, item};
 use crate::cli::Globals;
@@ -138,6 +139,19 @@ pub(super) fn show(
     let call = Call::new(program, spec, api, matches);
     call.learn(item);
     call.show(item)
+}
+
+/// See [`Resource::hide`](super::Resource::hide).
+pub(super) fn hide(
+    program: Program,
+    spec: &Spec,
+    api: &dyn Api,
+    matches: &ArgMatches,
+    item: &Value,
+) -> Value {
+    let call = Call::new(program, spec, api, matches);
+    call.learn(item);
+    call.hide(item)
 }
 
 /// One run of a command.
@@ -773,12 +787,21 @@ impl<'a> Call<'a> {
             let mut whole = Vec::new();
             for item in own {
                 let id = self.id_of(&item).unwrap_or_default();
-                // None if somebody deleted it in the meantime.
-                whole.extend(self.read_whole(link, &id).await?);
+                // Without a word, an export without it would look complete.
+                let read = self.read_whole(link, &id).await?.ok_or_else(|| {
+                    Error::Operational(format!(
+                        "the service lists {}, but does not find it now, so nothing was exported; try \
+                         again, in case somebody deleted it in the meantime",
+                        self.label(&item)
+                    ))
+                })?;
+                whole.push(read);
             }
             Ok((whole, others))
         })?;
-        let hidden: Vec<Value> = items.iter().map(|item| self.hide(item)).collect();
+        // A secret of one item can be a text in another, so what the file will have is what counts.
+        let hidden = items.iter().map(|item| output::hidden(&self.hide(item)));
+        let hidden: Vec<Value> = hidden.collect();
         let secrets = hidden.iter().filter(|item| item::has_hidden(item)).count();
         let data = match hidden.as_slice() {
             [item] if one => item.clone(),
@@ -799,9 +822,13 @@ impl<'a> Call<'a> {
             ));
         }
         if secrets > 0 {
+            let next = if self.spec.only_export {
+                "no command of scm takes the file yet"
+            } else {
+                "`import` takes the file only after you put in the secret or remove the field"
+            };
             self.output.status(&format!(
-                "{} had a secret, which is `{HIDDEN}` in the export; `import` takes the file only \
-                 after you put in the secret or remove the field",
+                "{} had a secret, which is `{HIDDEN}` in the export; {next}",
                 self.count(secrets)
             ));
         }
@@ -1338,21 +1365,20 @@ impl<'a> Call<'a> {
         let is_whole = !self.api.offers().update;
         // First, because it may add what the item has, and that can be a mask as well.
         self.prepare(&mut body, (!is_whole).then_some(current))?;
-        for (pattern, when_unchanged) in self.secrets() {
-            if when_unchanged == WhenUnchanged::LeaveOut {
-                let given = item::find(changes, pattern);
-                for pointer in item::find(&body, pattern) {
-                    if !given.contains(&pointer) {
+        for rule in self.secrets() {
+            if rule.when_unchanged == WhenUnchanged::LeaveOut {
+                for pointer in rule.find(&body) {
+                    if changes.pointer(&pointer).is_none() {
                         item::remove(&mut body, &pointer);
                     }
                 }
-            } else if loses_secret(current, &body, changes, pattern, when_unchanged, is_whole) {
-                return Err(self.needs_secret(pattern));
+            } else if loses_secret(current, &body, changes, rule, is_whole) {
+                return Err(self.needs_secret(rule.pointer));
             }
         }
         for pattern in self.undeclared_patterns([current, &body]) {
-            let when_unchanged = WhenUnchanged::SendBack;
-            if loses_secret(current, &body, changes, &pattern, when_unchanged, is_whole) {
+            let rule = Rule::always(&pattern, WhenUnchanged::SendBack);
+            if loses_secret(current, &body, changes, rule, is_whole) {
                 return Err(self.needs_secret(&pattern));
             }
         }
@@ -1448,17 +1474,15 @@ impl<'a> Call<'a> {
         }
         let mut body = result.clone();
         self.strip_change(&mut body);
-        let declared = self
-            .secrets()
-            .map(|(pattern, when)| (pattern.to_owned(), when));
-        let undeclared = self.undeclared_patterns([current, &body]).into_iter();
-        let undeclared = undeclared.map(|pattern| (pattern, WhenUnchanged::SendBack));
-        for (pattern, when_unchanged) in declared.chain(undeclared) {
-            if loses_secret(current, &body, definition, &pattern, when_unchanged, true) {
+        let undeclared = self.undeclared_patterns([current, &body]);
+        let undeclared = undeclared.iter();
+        let undeclared = undeclared.map(|pattern| Rule::always(pattern, WhenUnchanged::SendBack));
+        for rule in self.secrets().chain(undeclared) {
+            if loses_secret(current, &body, definition, rule, true) {
                 return Err(Error::Operational(format!(
                     "the definition has no `{}`, a secret that the item would lose; put it in, or \
                      set it to null to remove it",
-                    spell(&pattern)
+                    spell(rule.pointer)
                 )));
             }
         }
@@ -1673,13 +1697,13 @@ impl<'a> Call<'a> {
     }
 
     /// Every secret that the description names, with and without a flag.
-    fn secrets(&self) -> impl Iterator<Item = (&str, WhenUnchanged)> {
+    fn secrets(&self) -> impl Iterator<Item = Rule<'_>> {
         let fields = self
             .spec
             .fields
             .iter()
             .filter_map(|field| match field.kind {
-                Kind::Secret(when_unchanged) => Some((field.pointer.as_str(), when_unchanged)),
+                Kind::Secret(when_unchanged) => Some(Rule::always(&field.pointer, when_unchanged)),
                 _ => None,
             });
         fields.chain(self.spec.secrets.iter().copied())
@@ -1689,11 +1713,9 @@ impl<'a> Call<'a> {
     /// shown once, or a text whose name looks like that of a secret.
     fn undeclared(&self, item: &Value) -> Vec<String> {
         let public = self.spec.public.iter().copied();
-        let declared: Vec<String> = self
-            .secrets()
-            .map(|(pattern, _)| pattern)
-            .chain(public)
-            .flat_map(|pattern| item::find(item, pattern))
+        let declared = self.secrets().flat_map(|rule| rule.find(item));
+        let declared: Vec<String> = declared
+            .chain(public.flat_map(|pattern| item::find(item, pattern)))
             .collect();
         let once = self.spec.shown_once.iter();
         let mut found = guess::find(item);
@@ -1728,9 +1750,7 @@ impl<'a> Call<'a> {
     /// The pointer of every secret in `item`.
     fn all_secrets(&self, item: &Value) -> Vec<String> {
         let declared = self.secrets();
-        let mut found: Vec<String> = declared
-            .flat_map(|(pattern, _)| item::find(item, pattern))
-            .collect();
+        let mut found: Vec<String> = declared.flat_map(|rule| rule.find(item)).collect();
         found.extend(self.undeclared(item));
         found
     }
@@ -2017,13 +2037,40 @@ impl<'a> Call<'a> {
 
     /// Makes the secrets of an item from the service known, so that nothing shows them.
     pub(super) fn learn(&self, item: &Value) {
-        for pointer in self.all_secrets(item) {
-            let texts = item.pointer(&pointer).map(item::texts).unwrap_or_default();
+        let learn = |pointer: &String, has_free_name: bool| {
+            let texts = item.pointer(pointer).map(item::texts).unwrap_or_default();
             for text in texts.iter().filter(|text| !is_mask(text)) {
+                if has_free_name && !guess::is_for_signing_in(pointer) {
+                    // Any header can have an address in it, and that of a target is in many fields.
+                    if text.starts_with("https://") || text.starts_with("http://") {
+                        redact::learn_address(text, guess::is_secret_in_query);
+                        continue;
+                    }
+                    let parts = std::iter::once(&**text).chain(redact::long_words(text));
+                    for part in parts.filter(|part| !guess::is_ordinary(pointer, part)) {
+                        let _ = redact::learn(part);
+                    }
+                    continue;
+                }
+                if has_free_name && guess::is_ordinary(pointer, text) {
+                    continue;
+                }
                 // Not as a `Secret`, which has a longest length: that is a rule for what the user
                 // gives. One that is too short to be hidden everywhere is still hidden in its place.
                 let _ = redact::learn(text);
+                if has_free_name {
+                    // A header has a word such as `Bearer` before its secret.
+                    redact::learn_words(text);
+                }
             }
+        };
+        for rule in self.secrets() {
+            for pointer in rule.find(item) {
+                learn(&pointer, rule.has_free_names());
+            }
+        }
+        for pointer in self.undeclared(item) {
+            learn(&pointer, false);
         }
         for pointer in self.addresses(item) {
             if let Some(address) = item.pointer(&pointer).and_then(Value::as_str) {
@@ -2036,8 +2083,9 @@ impl<'a> Call<'a> {
     /// only looks like one does not have to.
     pub(super) fn learn_given(&self, item: &Value) -> Result<(), Error> {
         self.learn(item);
-        for (pattern, _) in self.secrets() {
-            for pointer in item::find(item, pattern) {
+        // Under a free name there can be anything, such as a `*` for `Accept`.
+        for rule in self.secrets().filter(|rule| !rule.has_free_names()) {
+            for pointer in rule.find(item) {
                 match item.pointer(&pointer) {
                     Some(Value::String(text)) if text != HIDDEN && !text.is_empty() => {
                         Secret::new(text.clone())?;
@@ -2247,17 +2295,17 @@ impl From<SendError> for Error {
     }
 }
 
-/// Whether sending `body` would lose a secret at `pattern` that the service does not keep by itself.
+/// Whether sending `body` would lose a secret of `rule` that the service does not keep by itself.
 /// `given` is the part that the user gave, in which null removes a secret. What holds the secret may be
 /// gone on purpose. If the body is not `is_whole`, the service keeps the fields that are not in it.
 fn loses_secret(
     current: &Value,
     body: &Value,
     given: &Value,
-    pattern: &str,
-    when_unchanged: WhenUnchanged,
+    rule: Rule<'_>,
     is_whole: bool,
 ) -> bool {
+    let when_unchanged = rule.when_unchanged;
     if when_unchanged == WhenUnchanged::LeaveOut {
         return false;
     }
@@ -2266,16 +2314,17 @@ fn loses_secret(
         let text = item::text(body, pointer).unwrap_or_default();
         when_unchanged == WhenUnchanged::Refuse || has_mask(&text)
     };
-    let mut sent = item::find(body, pattern).into_iter();
+    let mut sent = rule.find(body).into_iter();
     if sent.any(|pointer| given.pointer(&pointer).is_none() && is_untold(&pointer)) {
         return true;
     }
-    let (holders, key) = pattern.rsplit_once('/').unwrap_or_default();
-    let had: Vec<String> = item::find(current, pattern)
+    let (holders, key) = rule.pointer.rsplit_once('/').unwrap_or_default();
+    let had: Vec<String> = rule
+        .find(current)
         .into_iter()
         .filter(|pointer| item::is_set(current, pointer))
         .collect();
-    if key == "*" {
+    if key == "*" || key == "**" {
         return had.iter().any(|pointer| {
             let holder = pointer.rsplit_once('/').map_or("", |(holder, _)| holder);
             body.pointer(pointer).is_none() && body.pointer(holder).is_some_and(is_container)
@@ -2292,7 +2341,8 @@ fn loses_secret(
         let Some(value) = body.pointer(&holder).filter(|value| value.is_object()) else {
             return false;
         };
-        if value.pointer(&format!("/{key}")).is_some() || (holder.is_empty() && !is_whole) {
+        let is_there = value.pointer(&format!("/{key}")).is_some();
+        if is_there || rule.is_public_in(value, key) || (holder.is_empty() && !is_whole) {
             return false;
         }
         if when_unchanged == WhenUnchanged::Refuse {
@@ -2334,6 +2384,11 @@ pub(crate) fn hide_suspects(answer: &Value) -> Value {
         }
     }
     hidden
+}
+
+/// A message of a service, without what may be a secret in the addresses in it.
+pub(crate) fn hide_in_addresses(message: &str) -> String {
+    redact::addresses_in(message, guess::is_secret_in_query)
 }
 
 /// Whether a service shows this in place of a secret.
