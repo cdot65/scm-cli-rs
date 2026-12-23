@@ -7,7 +7,7 @@ description: How to manage the domains that the AI Gateway of Prisma AIRS may ca
 
 `scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist, the integrations, the catalog of AI providers and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+Only the egress allowlist, the integrations, the catalog of AI providers, [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
 
 ## Egress allowlist
 

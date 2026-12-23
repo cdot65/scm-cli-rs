@@ -16,6 +16,18 @@ pub fn escape(text: &str) -> String {
     safe
 }
 
+/// As [`escape`] for a text that people read as it is, such as the answer of a model: its lines stay lines, and a
+/// tab stays a tab. A line ending of two characters becomes one.
+#[must_use]
+pub(crate) fn escape_lines(text: &str) -> String {
+    let text = text.replace("\r\n", "\n");
+    let parts = text.split_inclusive(['\n', '\t']).map(|part| {
+        let end = part.len() - usize::from(part.ends_with(['\n', '\t']));
+        escape(&part[..end]) + &part[end..]
+    });
+    parts.collect()
+}
+
 /// How many characters of one text a terminal gets.
 const MOST: usize = 2_000;
 
@@ -83,6 +95,15 @@ mod tests {
         // The one-character form of `ESC [`.
         assert_eq!(escape("\u{9b}2J"), r"\u{9b}2J");
         assert_eq!(escape("a\u{202e}b\u{2066}c"), r"a\u{202e}b\u{2066}c");
+    }
+
+    #[test]
+    fn a_text_keeps_its_lines_and_tabs() {
+        assert_eq!(
+            escape_lines("a\r\n\n\tb\rc\u{1b}[2J\u{85}\u{2028}\n"),
+            "a\n\n\tb\\rc\\u{1b}[2J\\u{85}\\u{2028}\n"
+        );
+        assert_eq!(escape_lines(""), "");
     }
 
     #[test]

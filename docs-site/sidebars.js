@@ -12,6 +12,7 @@ export default {
     'workspaces',
     'gateway',
     'gateway-telemetry',
+    'gateway-inference',
     'runtime',
     'redteam',
     'model-security',

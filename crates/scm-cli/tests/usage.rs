@@ -836,6 +836,27 @@ fn an_old_wording_names_its_new_form() {
 }
 
 #[test]
+fn a_dropped_flag_of_inference_says_where_its_value_is_now() {
+    for (command, flag, why) in [
+        ("chat", "--endpoint", "`scm tenant update`"),
+        ("count-tokens", "--endpoint", "`scm tenant update`"),
+        ("decisions", "--endpoint", "`scm tenant update`"),
+        ("decisions", "--state", "`--file` has the whole request"),
+        ("decisions", "--questions", "`--file` has the whole request"),
+        ("decisions", "--model", "`--file` has the whole request"),
+    ] {
+        for domain in [&["gateway"][..], &["airs", "gateway"]] {
+            let words = [domain, &["inference", command, flag, "s3cret"]].concat();
+            let stderr = usage_error(&words);
+            assert!(
+                stderr.contains(why) && !stderr.contains("s3cret"),
+                "{stderr}"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_dropped_flag_says_why_and_what_is_left() {
     for (flag, why) in [
         (

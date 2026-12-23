@@ -34,6 +34,8 @@ use crate::runtime;
 use crate::shortcut::Program;
 use crate::tenant::{Service, Tenant};
 
+pub(super) use scan::read as read_text;
+
 pub(super) fn area() -> Area {
     Area::new("runtime", "Runtime security")
         .resource(api_keys::api_keys())

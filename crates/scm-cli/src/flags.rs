@@ -178,6 +178,15 @@ pub fn wait_timeout() -> Arg {
         .help("Stop if the service has not finished after this many seconds; it goes on by itself")
 }
 
+/// How long one request may take. Only for a command whose request can take longer than others may.
+#[must_use]
+pub fn timeout() -> Arg {
+    value("timeout", "SECONDS")
+        .value_parser(value_parser!(u32).range(1..=3600))
+        .default_value("600")
+        .help("Give up after this many seconds without the whole answer")
+}
+
 /// Where a command writes a secret that the service makes and shows only once. Never standard output.
 #[must_use]
 pub fn secret_output() -> Arg {

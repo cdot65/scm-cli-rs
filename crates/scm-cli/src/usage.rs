@@ -52,6 +52,9 @@ pub(crate) fn describe(program: Program, error: &clap::Error) -> Error {
     if error.kind() == ErrorKind::ValueValidation && known_argument() == "--tag <KEY=VALUE>" {
         message.push_str("\n  accepted values: <key>=<value>");
     }
+    if error.kind() == ErrorKind::ValueValidation && known_argument() == "--timeout <SECONDS>" {
+        message.push_str("\n  accepted values: whole numbers from 1 to 3600");
+    }
     let of_labels = match known_argument().as_str() {
         "--label <KEY=VALUE>" => {
             "<key>=<value>, where the key has up to 128 and the value up to 256"

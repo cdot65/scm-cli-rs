@@ -24,7 +24,8 @@ proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
 rustix = { version = "1.1", features = ["fs", "process", "termios"] }
 scm-cli-test-harness = { path = "crates/scm-cli-test-harness" }
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+# With `float_roundtrip`, or a number with 17 digits, as in an embedding, can come out changed.
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
 # Reads and writes YAML definition files. Without its default features, which read comments.
 serde-saphyr = { version = "3.1", default-features = false, features = ["deserialize", "serialize"] }
 # Only for the time in a debug trace and in the ID of a scan batch.

@@ -212,6 +212,17 @@ impl Tenant {
         Ok(parse_endpoint(url.map_or(DEFAULT_ENDPOINT, |url| &url.0))?)
     }
 
+    /// What only AI Gateway inference takes, if it is set.
+    pub(crate) fn inference_key(&self) -> Option<&Secret> {
+        self.credentials.get(&Credential::InferenceApiKey)
+    }
+
+    /// There is no default: each customer has a gateway of its own.
+    pub(crate) fn inference_endpoint(&self) -> Result<Option<Endpoint>, Error> {
+        let url = self.endpoints.get(&EndpointKey::Inference);
+        Ok(url.map(|url| parse_endpoint(&url.0)).transpose()?)
+    }
+
     /// Who signs in, and where. [`Connection`](crate::connection::Connection) uses it.
     pub fn auth_context(&self) -> Result<AuthContext, Error> {
         let issuer = self.endpoint(Service::Token)?;

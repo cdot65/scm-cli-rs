@@ -117,7 +117,7 @@ No change. DESIGN says it always has five checks and contacts only `token` and `
 
 Today (`scm:connection.rs`): `Connection::new` always prepares the OAuth sign-in and checks the token endpoint for a proxy. `client(service)` always uses OAuth, a 60-second operation limit, and a policy that allows only that endpoint's origin. `under(client, path)` adds a path.
 
-Done in #70 for the scanner: `connection::scanner` makes its client without a `Connection`, so there is no sign-in to put off. Inference needs:
+Done in #70 for the scanner: `connection::scanner` makes its client without a `Connection`, so there is no sign-in to put off. Done in #141 for inference: `connection::inference`. It needed:
 
 1. **A client with its own authentication.** It must get the same proxy check, guarded transport, session and one-origin policy.
 2. **No sign-in,** as for the scanner. Otherwise a problem with the token endpoint blocks a request that does not use it.

@@ -606,7 +606,7 @@ fn every_flag_in_the_library_is_a_common_flag() {
         .collect();
 
     assert!(missing.is_empty(), "{missing:?}");
-    assert_eq!(known.len(), 29);
+    assert_eq!(known.len(), 30);
 }
 
 #[test]

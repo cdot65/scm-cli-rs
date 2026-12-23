@@ -2,6 +2,7 @@
 
 mod ai_providers;
 mod egress_allowlist;
+mod inference;
 mod integrations;
 mod telemetry;
 mod telemetry_groups;
@@ -23,7 +24,7 @@ const HOST: Service = Service::Apps;
 
 pub(super) fn area() -> Area {
     Area::new("gateway", "AI Gateway")
-        .areas([telemetry::area()])
+        .areas([telemetry::area(), inference::area()])
         .resource(ai_providers::ai_providers())
         .resource(egress_allowlist::egress_allowlist())
         .resource(integrations::integrations())

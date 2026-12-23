@@ -872,6 +872,9 @@ const MOVED_FLAGS: &[MovedFlag] = &[
     },
 ];
 
+const INFERENCE: &[&str] = &["gateway", "inference"];
+const DECISIONS: &[&str] = &["gateway", "inference", "decisions"];
+const WHOLE_REQUEST: &str = "the file of `--file` has the whole request";
 const SETS: &[&str] = &["redteam", "prompt-sets", "list"];
 const PROPERTIES: &[&str] = &["redteam", "properties", "list"];
 const INTEGRATIONS_LIST: &[&str] = &["gateway", "integrations", "list"];
@@ -940,6 +943,30 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
         flag: "--record-history",
         reason: MCP_SERVICE,
         instead: &[],
+    },
+    DroppedFlag {
+        old: INFERENCE,
+        flag: "--endpoint",
+        reason: "it is a setting of the registered tenant, `--inference-endpoint`",
+        instead: &["tenant update"],
+    },
+    DroppedFlag {
+        old: DECISIONS,
+        flag: "--state",
+        reason: WHOLE_REQUEST,
+        instead: &["airs gateway inference decisions"],
+    },
+    DroppedFlag {
+        old: DECISIONS,
+        flag: "--questions",
+        reason: WHOLE_REQUEST,
+        instead: &["airs gateway inference decisions"],
+    },
+    DroppedFlag {
+        old: DECISIONS,
+        flag: "--model",
+        reason: WHOLE_REQUEST,
+        instead: &["airs gateway inference decisions"],
     },
     DroppedFlag {
         old: SETS,

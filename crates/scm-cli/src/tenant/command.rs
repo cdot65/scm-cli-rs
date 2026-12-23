@@ -115,9 +115,9 @@ const ABOUT: &str = "A registered tenant is the credentials and settings saved o
 /// The common item argument says only that it is a name or an ID.
 const WHICH_ID: &str = "The ID of a registered tenant is its TSG ID.";
 
-/// Nothing may look as if it worked already.
-const PLANNED: &str = "The scanner settings are for runtime scans. The inference settings are for AI Gateway \
-                       inference, which is planned: no command uses them yet.";
+/// Most tenants need none of them.
+const OPTIONAL: &str = "The scanner settings are for runtime scans. The inference settings are for requests \
+                       to a model through the AI Gateway.";
 
 const COMMENTS: &str =
     "The file of the tenant is written anew, so comments that you added to it are lost.";
@@ -161,9 +161,9 @@ pub(crate) fn command() -> Command {
                 let help = flag.get_help().map(ToString::to_string).unwrap_or_default();
                 flag.help(format!("{help} [default: {default}]"))
             }))
-            .after_help(PLANNED),
+            .after_help(OPTIONAL),
             leaf("update", "Change the given settings of a registered tenant")
-                .after_help(format!("{WHICH_ID}\n\n{COMMENTS}\n\n{PLANNED}"))
+                .after_help(format!("{WHICH_ID}\n\n{COMMENTS}\n\n{OPTIONAL}"))
                 .arg(flags::item())
                 .args([tsg_id_flag(), client_id_flag()])
                 .args(secret_flags(true))

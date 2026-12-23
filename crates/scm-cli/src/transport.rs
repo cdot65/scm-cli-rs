@@ -3,6 +3,7 @@
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU16, Ordering};
 use std::time::Instant;
 
 use scm_sdk::ErrorKind;
@@ -22,6 +23,27 @@ const CREDENTIALS: [&str; 3] = ["authorization", "x-pan-token", "x-portkey-api-k
 #[must_use]
 pub fn guarded(inner: Arc<dyn Transport>) -> Arc<dyn Transport> {
     Arc::new(Guarded(inner))
+}
+
+/// Wraps a transport and keeps the HTTP status of the last answer, which the SDK does not tell for a success.
+pub(crate) fn noting_status(inner: Arc<dyn Transport>) -> (Arc<dyn Transport>, Arc<AtomicU16>) {
+    let status = Arc::new(AtomicU16::new(0));
+    (Arc::new(Noting(inner, Arc::clone(&status))), status)
+}
+
+struct Noting(Arc<dyn Transport>, Arc<AtomicU16>);
+
+impl Transport for Noting {
+    fn send<'a>(
+        &'a self,
+        request: TransportRequest,
+    ) -> Pin<Box<dyn Future<Output = scm_sdk::Result<TransportResponse>> + Send + 'a>> {
+        Box::pin(async move {
+            let response = self.0.send(request).await?;
+            self.1.store(response.status().as_u16(), Ordering::Relaxed);
+            Ok(response)
+        })
+    }
 }
 
 struct Guarded(Arc<dyn Transport>);

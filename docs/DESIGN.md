@@ -46,6 +46,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
   - `--all-in-tenant` looks at the whole tenant, where a service otherwise answers with what the service account may use. It needs more access.
   - `--to-file <path>` is the file that `export` writes, standard output unless given. For private data, such as the content of a scan, it has to be a new file.
   - `--wait-timeout <seconds>` is how long a command waits for the service to finish what it does in the background.
+  - `--timeout <seconds>` is how long one request may take, where it can take longer than the 60 seconds that others have. Only `airs gateway inference` has it.
   - `--secret-output <path>` is the new file for a secret that the service makes and shows only once. Each command that gets such a secret requires it.
   - `--updated-by <who>` tells a service that asks for it who makes the change, on `create` too. Only commands whose API asks have it.
   - Global: `--output pretty|table|json`, `--quiet`, `--debug`, `--tenant <name>`, written before or after the command.
@@ -255,6 +256,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs gateway telemetry feedback distribution` / `models` / `trend` / `weighted` | `scm airs gateway telemetry feedback-score-distribution get` / `feedback-models get` / `feedback-trend get` / `feedback-weighted get` |
 | `airs gateway telemetry group-by <dimension>` | `scm airs gateway telemetry groups list --by <dimension>`. `ai_service`, `api_key`, `status_code` and `users` are now `ai-service`, `api-key`, `status-code` and `user` |
 | `airs gateway telemetry logs list --page-size` / `--current-page` | `scm airs gateway telemetry logs list --limit` / `--all` |
+| `airs gateway inference <API>` with `--endpoint`, and `decisions` with `--state`, `--questions` or `--model` | The same command. The endpoint is a setting of the registered tenant, and `decisions` takes its whole request with `--file`. `--timeout` had milliseconds and has seconds, at most 3600, so most old values are a usage error |
 | `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None: `scm` does not manage tenants in the cloud. The error names `scm tenant`, for registered tenants |
 | `airs mcp …`, and `airs runtime history …`, `jobs …`, `schedules …`, `receipts …` and `sync …` | None: `scm` does not include the commands of the MCP service. The error names prisma-airs-cli, which remains its client |
 | `airs tenant create` / `delete` | `scm tenant add` / `remove` |
@@ -353,7 +355,7 @@ The endpoints are what an SDK client needs, one for each host. Each service adds
 | `strata` | Strata Cloud Manager configuration and insights | `https://api.strata.paloaltonetworks.com` |
 | `dlp` | Enterprise DLP | `https://api.dlp.paloaltonetworks.com` |
 | `scanner` | Runtime scans | `https://service.api.aisecurity.paloaltonetworks.com`, the host in the US |
-| `inference` | AI Gateway inference (planned) | None |
+| `inference` | AI Gateway inference | None |
 
 - An endpoint is an `https` URL without user info, query or fragment, of at most 2048 bytes in its encoded form, which is what is saved. `http` is accepted only for `localhost` and loopback addresses.
 - A file with an unknown setting, a missing one or an invalid value is refused. The error names the file and the setting, or the line if it is not TOML, but never a value or an unknown name. `list` fails if any file is refused. `path` and `remove` do not read the file.
@@ -363,7 +365,7 @@ The endpoints are what an SDK client needs, one for each host. Each service adds
 - Writers wait for the lock for up to 10 seconds. It is never held during a prompt. Reading takes no lock and creates nothing, so it works on a read-only disk. A listing of the folder can lack a file that another `scm` replaces at that moment. So `scm` lists until two listings are the same, and looks for the file of a tenant that is named or selected before it says that there is none.
 - `add` writes the tenant before the selection, and `remove` clears the selection before the tenant. A crash in between leaves a registered tenant that is not selected, never a selection that a later tenant of the same name would take over.
 
-The **optional credentials** are for two services that do not accept the OAuth client ([ADR 0007](adr/0007-a-registered-tenant-can-hold-more-credentials.md)). `scan`, `scan-batches`, `scan-results`, `scan-reports` and `topics eval` of `scm airs runtime` use those of the scanner. No command uses the inference key or its endpoint yet.
+The **optional credentials** are for two services that do not accept the OAuth client ([ADR 0007](adr/0007-a-registered-tenant-can-hold-more-credentials.md)). `scan`, `scan-batches`, `scan-results`, `scan-reports` and `topics eval` of `scm airs runtime` use those of the scanner. Only `scm airs gateway inference` uses the inference key and its endpoint, and it uses nothing else.
 
 - Each of these five settings that is not set is a comment with a placeholder. Without its `#`, such a line sets what it names and nothing else, whatever else the file has. So `scm` writes the credentials with their full names above `[endpoints]`, and always writes the `[endpoints]` line. A file may also have them in tables, `[scanner]` and `[inference]`.
 - A value that starts with `<` is refused as a placeholder, and so is a credential that ends with `>`. The error names the setting. If a credential only has its brackets left on, what is between them is hidden too, unless it is only a part of such a name, as in `<api_key>`.
@@ -373,9 +375,10 @@ The **optional credentials** are for two services that do not accept the OAuth c
 
 - Every command that calls an API builds its SDK clients in one place, from the registered tenant alone. A client sends credentials only to the endpoint it was made for, and gets its access token from `token`. One access token serves every client of a run and is never saved.
 - The client of the runtime scanner has only the API key and the token of the scanner, and sends both if both are set. It never signs in, so a scan works while the `token` endpoint does not. A tenant with neither is an error before any request, which names the flags of `tenant update`.
+- The client for inference is made in the same way, with the inference key alone, for the inference endpoint alone. There is no default endpoint, so a tenant without one is an error too.
 - HTTPS uses rustls and the root certificates of the system. `SSL_CERT_FILE` and `SSL_CERT_DIR` name others, except on macOS, which always uses its Keychain. Without any, a command that needs a service fails. The usual proxy variables, such as `HTTPS_PROXY` and `NO_PROXY`, apply. None of these is a source of credentials or endpoints.
 - An `http` endpoint is never reached through a proxy, which could read the credentials. If the proxy settings apply to one, the command fails before it sends anything there, and says what to add to `NO_PROXY`.
-- `scm` follows no redirect. It gives up after 10 seconds without a connection, 30 seconds without an access token, and 60 seconds for one operation with its retries. Only reads are tried again.
+- `scm` follows no redirect. It gives up after 10 seconds without a connection, 30 seconds without an access token, and 60 seconds for one operation with its retries. Inference has `--timeout` for that. Only reads are tried again.
 - An error names the kind of failure and the HTTP status, never text from the answer. HTTP 401 means that the service did not accept the credentials, and 403 that it knows them but does not allow the request.
 
 ### `scm doctor`
@@ -870,7 +873,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### AI Gateway
 
-`scm airs gateway` has only `ai-providers`, `egress-allowlist`, `integrations`, `telemetry` and `workspaces` so far. All of it is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
+`scm airs gateway` has only `ai-providers`, `egress-allowlist`, `inference`, `integrations`, `telemetry` and `workspaces` so far. All of it but `inference` is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
 
 - **HTTP 403 with the code `AB03`** can mean that a grant is missing: on the workspace for the data plane, or at the tenant's root for the admin plane. The gateway gives the same code for other reasons, so the error says only what it can mean, names both places and no role. An HTTP 403 with another code, or with none, gets no such advice.
 
@@ -934,6 +937,25 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **`--by api-key` shows only what is a UUID,** as the filter `--api-key-id` takes it and as a real tenant had it. Anything else may be a key and is `[redacted]`, and what looks like one is then hidden everywhere. **`--by user` shows `[hidden]`** without `--show-user`. In both, a field that `scm` does not know is treated as in a log record.
 - **The unit of the success rate is not documented,** so the heading has none. On a real tenant the values went from 0 to 100, as percent would.
 
+**Inference**
+
+`inference` sends one request to a model through the gateway of the customer, to test it from end to end: `chat`, `responses`, `messages`, `count-tokens`, `embeddings` and `decisions`, each for the API of that name. They are nouns, because everybody calls the APIs so, and nothing is kept that could be listed.
+
+- **The credential** is the inference key of the registered tenant, for its inference endpoint alone. The login is never used, so a problem with the `token` endpoint does not matter. A redirect is an error. `scm doctor` does not look at these settings.
+- **The endpoint usually ends in `/v1`,** and the SDK adds the rest. `scm` does not refuse another one, because a gateway behind a proxy may have other paths. After HTTP 404 or 405, the error says that `/v1` is missing or there twice, if it is.
+- **The request:** `--model` has no default. The text is an argument, whose help says that other users can see it, or comes from `--prompt-file` (`--text-file` for `embeddings`), where `-` is standard input. `--file` is a whole request and goes with no flag that describes one. `messages` requires `--max-tokens`, because its API does, and `scm` makes up no number. `chat` sends it as `max_completion_tokens`, because its API has given up `max_tokens`. The SDK checks every request before it is sent, and for `chat`, `responses` and `embeddings` it refuses a field that it does not know. No header beside the key is offered, such as metadata, a trace ID or a routing configuration.
+- **`responses` sends `store: false`** unless the file has true, so that the service does not keep what was asked.
+- **It is billed, so it is sent once.** The SDK is not told to repeat it. Every error after the request may have been sent says that it may have been billed, a refusal too: a guardrail can refuse what the model has answered already, and no document says when the gateway bills. That includes an answer that could not be written to standard output. An error before it does not say so. A signal while the answer is written ends the program at once without a message (section 7), so nothing after a signal says that nothing was sent.
+- **Time:** `--timeout` is 600 seconds unless given, and at most 3600. An answer that was not waited for can be billed too, so the 60 seconds of other commands would cost money. The limit of an hour also catches most values of prisma-airs-cli, which were milliseconds.
+- **HTTP 200 does not say that the answer is whole.** If it was cut at the maximum number of tokens, is not finished, failed, was refused by the model, was stopped by a filter, ended for a reason that `scm` does not know, or has neither text nor a tool call, it is shown and then the exit code is 1. So is a decision without an answer, a wrong number of embeddings, a missing number of tokens and fewer choices than the `n` of the request. The error has only words of `scm` and codes that the vendor lists.
+- **Guardrails:** the public documents of the product say that HTTP 246 is an answer that a guardrail failed but let through, and 446 one that it refused. The SDK reports 246 as a success, so `scm` looks at the status itself. The answer is shown, and the exit code is 1.
+- **What is shown:** `pretty` and `table` have the text of the model, whole and with its lines. Only line endings and tabs of its control characters stay as they are. A tool call is one line, and each of several choices has a heading. Of an embedding, only the number of its numbers is shown. A message says if there is more, such as reasoning, sound or citations, also in a field that `scm` does not know. JSON is the whole answer, with every digit of its numbers.
+- **Limits:** a request and an answer have at most 64 MiB each, and an answer at most 800,000 JSON values, which is a limit of the SDK. Embeddings as JSON numbers reach that first, and the answer would be billed and then lost. So `embeddings` refuses several texts before it sends them if their number times `dimensions`, or times 4096 without it, could pass the limit. The error names the ways out: `encoding_format: base64`, whose numbers do not count, or fewer texts. If a service sends more than it was asked for, the error after the answer names them too.
+- **Secrets:** known secrets are hidden in an answer. The guess by the name of a field (section 3) is not used for the answer, because `token` and `secret` are words of the model there.
+- **Credentials in a file,** such as those of an MCP server, are sent and never shown, neither by `--dry-run` nor in an answer that repeats them. `scm` finds them by the name of their field (section 3) and in addresses (section 7) in fields whose name ends in `url` or `uri`. It does not look at what is for the model under names that the user makes up: the schemas and inputs of tools, `logprobs`, and the `state` and `questions` of `decisions`. So a credential there, in a prompt, or in a field with another name is shown.
+- **Private:** the prompt, the answer and the questions and answers of `decisions` are only on standard output. `--dry-run` shows the request there, with its address and without the key or another credential that is known.
+- **Not proven:** none of this was tried with a real gateway. That holds for HTTP 246 and 446, for `/v1`, for what is billed and for `decisions`.
+
 ## 7. Requirements carried over
 
 These are requirements prisma-airs-cli learned the hard way, written fresh here:
@@ -943,7 +965,7 @@ These are requirements prisma-airs-cli learned the hard way, written fresh here:
 - The prompt is one shared question on the terminal, which names what will be gone. Only `y` or `yes` goes on; anything else exits 1 and changes nothing. If standard input is not a terminal, the command does not read an answer from it: it exits 1 and suggests `--force`.
 - Usage errors never repeat what was typed, because any argument may be a secret. They name only known commands, flags and accepted values.
 - Exit codes: `0` ok, `1` operational error, `2` usage error, `130`, `143`, `129` and `131` for SIGINT, SIGTERM, SIGHUP and SIGQUIT. Standard output carries data only; status and errors go to standard error.
-- Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. Ten commands print a report and then fail: `scm doctor`, `airs redteam targets probe`, whose report has what the target answered, `airs redteam adapters validate`, `airs redteam prompt-sets upload`, whose report is the answer of the service, `airs redteam devices`, whose report has a result for each device, `scan-batches`, whose report counts the prompts without a clear verdict, and `import`, `prune`, `topics eval` and `topics revert`, whose report also says what was done before a failure or an interruption. `scan --fail-on-block` prints the answer for a prompt that was blocked, and then exits 1. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
+- Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. `airs gateway inference` prints an answer that is not whole and then fails. Ten commands print a report and then fail: `scm doctor`, `airs redteam targets probe`, whose report has what the target answered, `airs redteam adapters validate`, `airs redteam prompt-sets upload`, whose report is the answer of the service, `airs redteam devices`, whose report has a result for each device, `scan-batches`, whose report counts the prompts without a clear verdict, and `import`, `prune`, `topics eval` and `topics revert`, whose report also says what was done before a failure or an interruption. `scan --fail-on-block` prints the answer for a prompt that was blocked, and then exits 1. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
 - A closed standard output pipe (`scm … | head`) is not an error. Any other failed write to standard output exits 1.
 - `pretty` and `table` output, status and errors show control characters from API data as visible escapes, such as `\u{1b}`, so data cannot control the terminal. Characters that reorder text or show nothing, such as bidirectional controls and tag characters, are shown the same way. In JSON they are escaped as JSON does it, such as `\u009b`, so the data stays the same.
 - SIGINT and SIGTERM cancel requests in flight. A second signal, or three seconds without the command stopping, ends the program at once. So does the first signal when no request can be in flight, such as at a prompt or while output is written.
@@ -1002,9 +1024,9 @@ Only `scm airs model-security install` does this, with `uv`.
 
 ### Private data
 
-What people wrote and who they are is not a secret, so `scm` cannot hide it everywhere as it hides those. But it must be treated with care: the prompts and responses of scans, the user ID and IP address in them, what a target answered to a red team scan, what the script of an adapter wrote, and in the telemetry of the AI Gateway the user, the metadata, the address and the feedback of a request.
+What people wrote and who they are is not a secret, so `scm` cannot hide it everywhere as it hides those. But it must be treated with care: the prompts and responses of scans, the user ID and IP address in them, what a target answered to a red team scan, what the script of an adapter wrote, in the telemetry of the AI Gateway the user, the metadata, the address and the feedback of a request, and what a model was asked and answered through the gateway.
 
-- It is shown only if a flag of that command asks for it. Otherwise the command says that there is some, also in JSON. `scan`, `scan-batches`, `scan-results` and `scan-reports` have no such flag, and in `airs gateway telemetry` only the user has one.
+- It is shown only if a flag of that command asks for it. Otherwise the command says that there is some, also in JSON. `scan`, `scan-batches`, `scan-results` and `scan-reports` have no such flag, and in `airs gateway telemetry` only the user has one. `airs gateway inference` shows the answer of the model, because that is what was asked for.
 - It is never in an error, a status message or a debug trace.
 - A file for it is new and has mode `0600`. It has the texts as they are, with everything in them that a terminal must not get, and also a secret that `scm` would hide in output.
 

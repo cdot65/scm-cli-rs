@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway` with `ai-providers`, `egress-allowlist`, `integrations`, `telemetry` and `workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `targets`, `adapters`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `scan`, `scans`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway` with `ai-providers`, `egress-allowlist`, `inference`, `integrations`, `telemetry` and `workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `targets`, `adapters`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `scan`, `scans`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -116,6 +116,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs gateway telemetry feedback distribution`, `models`, `trend`, `weighted` | `scm airs gateway telemetry feedback-score-distribution get`, `feedback-models get`, `feedback-trend get`, `feedback-weighted get` |
 | `airs gateway telemetry group-by <dimension>` | [`scm airs gateway telemetry groups list --by <dimension>`](gateway-telemetry.md#groups), with [other flags](#ai-gateway-telemetry) |
 | `airs gateway telemetry logs list` | [The same](gateway-telemetry.md#log-records), with [other flags](#ai-gateway-telemetry) |
+| `airs gateway inference chat`, `responses`, `messages`, `count-tokens`, `embeddings`, `decisions` | The same, with [other flags](#ai-gateway-inference) |
 | `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None, see [below](#what-scm-leaves-out) |
 | `airs mcp …`, and `airs runtime` with `history`, `jobs`, `schedules`, `receipts` or `sync` | None, see [below](#what-scm-leaves-out) |
 | `airs tenant create`, `airs tenant delete` | `scm tenant add`, `scm tenant remove` |
@@ -210,6 +211,18 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `list --current-page`, `--page-size` | `list --limit <n>`, or `list --all` |
 | `--organisation-id` | None: it is the tenant of the login |
 | `--set`, `--set-string` | `--file` |
+
+### AI Gateway inference
+
+| prisma-airs-cli | [scm](gateway-inference.md) |
+|---|---|
+| `--endpoint <url>` | `scm tenant update <name> --inference-endpoint <url>`, once |
+| `--timeout <milliseconds>`, one minute by default | `--timeout <seconds>`, ten minutes by default and at most 3600: divide by 1000 |
+| `--model`, which could come from the configuration | `--model` is required, unless `--file` has the whole request |
+| `--file` with `--model` or another flag | `--file` alone, with the model in the file |
+| `messages <prompt>` without `--max-tokens` | `--max-tokens` is required |
+| `decisions --state <text> --questions <json>` | `decisions --file <path>`, with `model`, `state` and `questions` |
+| `--stream` | Still to come |
 
 ### Runtime security
 
@@ -381,7 +394,7 @@ scm doctor                                    # checks that the selected tenant 
 
 It reads `~/.config/airs-cli`, or `airs-cli` under `$XDG_CONFIG_HOME`. If you moved that folder with `AIRS_CLI_CONFIG_DIR`, name it with `--from <dir>`. The old folder is only read, so prisma-airs-cli goes on working as before. Later changes in one CLI do not reach the other.
 
-- **The settings for one scanner and for inference are copied too:** `airsApiKey`, `airsApiToken`, `airsApiEndpoint`, `gatewayInferenceApiKey` and `gatewayInferenceEndpoint`. [`scan`, `scan-batches`, `scan-results`, `scan-reports` and `topics eval` of `scm airs runtime` use those of the scanner](tenants.md#settings-for-scanning-and-inference), and no command uses those for inference yet.
+- **The settings for one scanner and for inference are copied too:** `airsApiKey`, `airsApiToken`, `airsApiEndpoint`, `gatewayInferenceApiKey` and `gatewayInferenceEndpoint`. [`scan`, `scan-batches`, `scan-results`, `scan-reports` and `topics eval` of `scm airs runtime` use those of the scanner](tenants.md#settings-for-scanning-and-inference), and [`scm airs gateway inference`](gateway-inference.md) those for inference.
 - **A name that is already registered keeps what it has**, so you can run it again without losing settings. If its TSG ID is the same, it gets the scanner and inference settings that it lacks, which is of use if you copied your tenants before scm had them. The output calls this `fill`. Its file is written anew, so comments that you added to it are lost. If there is nothing to add, it is skipped.
 - **A key is never paired with another endpoint than before.** If a registered tenant and the old one use different scanner endpoints, or a key in scm would get an endpoint of the old tenant that it was not used with, the scanner settings are not filled. The same goes for inference. A message names what the tenant does not get.
 - **`--force` replaces registered tenants as a whole**, without asking. Settings that you changed or added in scm are then lost, keys included, and so are comments in their files. Run it with `--dry-run` first: `Lost` in the output, and a message, name every setting whose value would be gone.

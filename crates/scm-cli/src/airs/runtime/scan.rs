@@ -262,7 +262,7 @@ fn texts(matches: &ArgMatches) -> Result<(Option<String>, Option<String>), Error
 }
 
 /// The whole text, as it is. An error does not name the path, which may be the prompt itself.
-fn read(flag: &str, path: &Path) -> Result<String, Error> {
+pub(in crate::airs) fn read(flag: &str, path: &Path) -> Result<String, Error> {
     let refuse = |why: &str| Error::Operational(format!("the text for `{flag}` {why}"));
     let mut bytes = Vec::new();
     let limit = LONGEST as u64 + 1;
@@ -279,7 +279,7 @@ fn read(flag: &str, path: &Path) -> Result<String, Error> {
     };
     result.map_err(|error| refuse(&format!("cannot be read: {error}")))?;
     if bytes.len() > LONGEST {
-        return Err(refuse("is longer than 2 MiB, the most that can be scanned"));
+        return Err(refuse("is longer than 2 MiB, the most that scm sends"));
     }
     let text = String::from_utf8(bytes).map_err(|_| refuse("is not valid UTF-8"))?;
     if text.trim().is_empty() {

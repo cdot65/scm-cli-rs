@@ -60,11 +60,7 @@ An endpoint must use `https`, unless it is on this machine, and has no user name
 
 The scanner settings are for [scans of a prompt or a response](runtime.md#scan-a-prompt-or-a-response), for [those of many prompts](runtime.md#scan-many-prompts), for [looking up](runtime.md#look-up-earlier-scans) and [searching for](runtime.md#search-for-scans) earlier ones and for [measuring a topic](runtime.md#measure-a-topic).
 
-:::note[Inference is planned]
-
-No command uses the inference settings yet. You can save them now, but they do nothing.
-
-:::
+The inference settings are only for [requests to a model through your AI Gateway](gateway-inference.md). There is no default endpoint: give the address of your gateway, which usually ends in `/v1`.
 
 These two services do not accept the client ID and secret of a service account. The runtime scanner needs an API key, a token or both, and inference an API key of the AI Gateway. All of these settings are optional, and `scm` keeps each tenant's own.
 

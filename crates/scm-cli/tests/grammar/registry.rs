@@ -181,6 +181,14 @@ pub const REGISTERED: Registry = Registry {
         // signs in to one, saved or from a file.
         ("probe", Item::No),
         ("validate-auth", Item::Optional),
+        // Of AI Gateway inference: each sends one request to the API of this name. Nouns, because that is what
+        // everybody calls these APIs, and nothing is kept that could be listed.
+        ("chat", Item::No),
+        ("responses", Item::No),
+        ("messages", Item::No),
+        ("count-tokens", Item::No),
+        ("embeddings", Item::No),
+        ("decisions", Item::No),
     ],
     tasks: &[
         "doctor",

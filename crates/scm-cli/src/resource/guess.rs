@@ -113,7 +113,7 @@ fn collect(value: &Value, pointer: String, found: &mut Vec<String>) {
 }
 
 /// Whether a text at `pointer`, which may have `*` in it, looks like a secret.
-pub(super) fn is_suspect(pointer: &str) -> bool {
+pub(crate) fn is_suspect(pointer: &str) -> bool {
     let says_nothing = |key: &str| {
         key == "*"
             || key.bytes().all(|byte| byte.is_ascii_digit())
@@ -146,7 +146,7 @@ fn signs_in(pointer: &str) -> bool {
 }
 
 /// Whether the value with this name in the query of an address looks like a secret.
-pub(super) fn is_secret_in_query(name: &str) -> bool {
+pub(crate) fn is_secret_in_query(name: &str) -> bool {
     // A field with such a name is often public, such as the signature of a threat. Here it signs the query.
     let words = words(name);
     let last = words.last().map(String::as_str);

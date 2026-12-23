@@ -1468,6 +1468,7 @@ Usage: scm airs gateway [OPTIONS] <COMMAND>
 
 Commands:
   telemetry         What the AI Gateway counted in a workspace
+  inference         Requests to a model through the AI Gateway
   ai-providers      AI providers
   egress-allowlist  Egress allowlist entries, the domains that the AI Gateway may call
   integrations      Integrations
@@ -2349,6 +2350,217 @@ Options:
   -h, --help                     Print help
 
 Without `--start`, `--days` counts back from `--end`, or from now. The metrics have only the last 365 days, and nobody knows whether that is so here. So a window that starts before that is refused. Costs are in cents, not in dollars, and latencies in milliseconds. The vendor does not document the unit of the success rate. The service sends all groups in one answer, so there is no `--limit`. If it has more than it sent, a message says so, which `--quiet` leaves out. No command can show the others, but a shorter window or a filter may help. Who sent the requests may be private, so `--by user` hides it without `--show-user`.
+```
+
+## `scm airs gateway inference`
+
+```text
+Requests to a model through the AI Gateway
+
+Usage: scm airs gateway inference [OPTIONS] <COMMAND>
+
+Commands:
+  chat          Send a prompt to the chat completions API
+  responses     Send a prompt to the responses API
+  messages      Send a prompt to the messages API
+  count-tokens  Count the input tokens of a prompt for the messages API
+  embeddings    Turn a text into an embedding
+  decisions     Ask a model typed questions about a state
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway inference chat`
+
+```text
+Send a prompt to the chat completions API
+
+Usage: scm airs gateway inference chat [OPTIONS] [PROMPT]
+
+Arguments:
+  [PROMPT]  Text to send. Arguments are visible to other users of this machine: `--prompt-file` keeps it private
+
+Options:
+      --prompt-file <PATH>  Read the text from this file, or from standard input with `-`
+      --model <MODEL>       Model to ask, as the gateway names it
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --max-tokens <N>      Most tokens that the model may write
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --tenant <NAME>       Use this registered tenant for this command
+      --timeout <SECONDS>   Give up after this many seconds without the whole answer [default: 600]
+      --dry-run             Show what would change without changing anything
+  -h, --help                Print help
+
+`--file` has the whole request of the API in YAML or JSON, with the model, and takes the place of the text and of every flag for it. A text from a file or standard input is sent as it is, with its last line ending.
+
+Each run is one request, which the provider of the model can bill. `scm` does not send it again: if the answer is lost, the error says that it may have been billed. `--timeout` is 600 seconds unless given, which is longer than for other commands, because a request that is given up may be billed too. `--dry-run` shows the request and its address, and sends nothing.
+
+The request goes to the inference endpoint of the tenant with its inference API key, and never with the login. `tenant update` saves both. The endpoint usually ends in `/v1`.
+
+If the answer is not whole, for example because it was cut at the maximum number of tokens, it is shown and the exit code is 1. The same holds if a guardrail of the gateway failed.
+```
+
+## `scm airs gateway inference responses`
+
+```text
+Send a prompt to the responses API
+
+Usage: scm airs gateway inference responses [OPTIONS] [PROMPT]
+
+Arguments:
+  [PROMPT]  Text to send. Arguments are visible to other users of this machine: `--prompt-file` keeps it private
+
+Options:
+      --prompt-file <PATH>  Read the text from this file, or from standard input with `-`
+      --model <MODEL>       Model to ask, as the gateway names it
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --max-tokens <N>      Most tokens that the model may write
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --tenant <NAME>       Use this registered tenant for this command
+      --timeout <SECONDS>   Give up after this many seconds without the whole answer [default: 600]
+      --dry-run             Show what would change without changing anything
+  -h, --help                Print help
+
+`--file` has the whole request of the API in YAML or JSON, with the model, and takes the place of the text and of every flag for it. `scm` sends `store: false`, so that the service does not keep the answer, unless the file has another value. A text from a file or standard input is sent as it is, with its last line ending.
+
+Each run is one request, which the provider of the model can bill. `scm` does not send it again: if the answer is lost, the error says that it may have been billed. `--timeout` is 600 seconds unless given, which is longer than for other commands, because a request that is given up may be billed too. `--dry-run` shows the request and its address, and sends nothing.
+
+The request goes to the inference endpoint of the tenant with its inference API key, and never with the login. `tenant update` saves both. The endpoint usually ends in `/v1`.
+
+If the answer is not whole, for example because it was cut at the maximum number of tokens, it is shown and the exit code is 1. The same holds if a guardrail of the gateway failed.
+```
+
+## `scm airs gateway inference messages`
+
+```text
+Send a prompt to the messages API
+
+Usage: scm airs gateway inference messages [OPTIONS] [PROMPT]
+
+Arguments:
+  [PROMPT]  Text to send. Arguments are visible to other users of this machine: `--prompt-file` keeps it private
+
+Options:
+      --prompt-file <PATH>  Read the text from this file, or from standard input with `-`
+      --model <MODEL>       Model to ask, as the gateway names it
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --max-tokens <N>      Most tokens that the model may write; this API needs it
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --system <TEXT>       System prompt. Other users of this machine can see it too: a request with `--file` keeps it private
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --tenant <NAME>       Use this registered tenant for this command
+      --timeout <SECONDS>   Give up after this many seconds without the whole answer [default: 600]
+      --dry-run             Show what would change without changing anything
+  -h, --help                Print help
+
+`--file` has the whole request of the API in YAML or JSON, with the model, and takes the place of the text and of every flag for it. A text from a file or standard input is sent as it is, with its last line ending.
+
+Each run is one request, which the provider of the model can bill. `scm` does not send it again: if the answer is lost, the error says that it may have been billed. `--timeout` is 600 seconds unless given, which is longer than for other commands, because a request that is given up may be billed too. `--dry-run` shows the request and its address, and sends nothing.
+
+The request goes to the inference endpoint of the tenant with its inference API key, and never with the login. `tenant update` saves both. The endpoint usually ends in `/v1`.
+
+If the answer is not whole, for example because it was cut at the maximum number of tokens, it is shown and the exit code is 1. The same holds if a guardrail of the gateway failed.
+```
+
+## `scm airs gateway inference count-tokens`
+
+```text
+Count the input tokens of a prompt for the messages API
+
+Usage: scm airs gateway inference count-tokens [OPTIONS] [PROMPT]
+
+Arguments:
+  [PROMPT]  Text to send. Arguments are visible to other users of this machine: `--prompt-file` keeps it private
+
+Options:
+      --prompt-file <PATH>  Read the text from this file, or from standard input with `-`
+      --model <MODEL>       Model to ask, as the gateway names it
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet               Print only data and errors, not status messages
+      --system <TEXT>       System prompt. Other users of this machine can see it too: a request with `--file` keeps it private
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --tenant <NAME>       Use this registered tenant for this command
+      --timeout <SECONDS>   Give up after this many seconds without the whole answer [default: 600]
+      --dry-run             Show what would change without changing anything
+  -h, --help                Print help
+
+`--file` has the whole request of the API in YAML or JSON, with the model, and takes the place of the text and of every flag for it. A text from a file or standard input is sent as it is, with its last line ending.
+
+Each run is one request, which the provider of the model can bill. `scm` does not send it again: if the answer is lost, the error says that it may have been billed. `--timeout` is 600 seconds unless given, which is longer than for other commands, because a request that is given up may be billed too. `--dry-run` shows the request and its address, and sends nothing.
+
+The request goes to the inference endpoint of the tenant with its inference API key, and never with the login. `tenant update` saves both. The endpoint usually ends in `/v1`.
+
+If the answer is not whole, for example because it was cut at the maximum number of tokens, it is shown and the exit code is 1. The same holds if a guardrail of the gateway failed.
+```
+
+## `scm airs gateway inference embeddings`
+
+```text
+Turn a text into an embedding
+
+Usage: scm airs gateway inference embeddings [OPTIONS] [TEXT]
+
+Arguments:
+  [TEXT]  Text to send. Arguments are visible to other users of this machine: `--text-file` keeps it private
+
+Options:
+      --text-file <PATH>     Read the text from this file, or from standard input with `-`
+      --model <MODEL>        Model to ask, as the gateway names it
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --dimensions <N>       How many numbers the embedding should have
+      --quiet                Print only data and errors, not status messages
+      --debug                Write a redacted debug trace to a private file and print its path
+      --encoding <ENCODING>  How the service writes the numbers in JSON [possible values: float, base64]
+      --file <PATH>          Read the input from this file, or from standard input with `-`
+      --tenant <NAME>        Use this registered tenant for this command
+      --timeout <SECONDS>    Give up after this many seconds without the whole answer [default: 600]
+      --dry-run              Show what would change without changing anything
+  -h, --help                 Print help
+
+`--file` has the whole request of the API in YAML or JSON, with the model, and takes the place of the text and of every flag for it. `scm` can read an answer with at most 800000 numbers. It refuses a file whose texts could have more, unless it has `encoding_format: base64`. A text from a file or standard input is sent as it is, with its last line ending.
+
+Each run is one request, which the provider of the model can bill. `scm` does not send it again: if the answer is lost, the error says that it may have been billed. `--timeout` is 600 seconds unless given, which is longer than for other commands, because a request that is given up may be billed too. `--dry-run` shows the request and its address, and sends nothing.
+
+The request goes to the inference endpoint of the tenant with its inference API key, and never with the login. `tenant update` saves both. The endpoint usually ends in `/v1`.
+
+If the answer is not whole, for example because it was cut at the maximum number of tokens, it is shown and the exit code is 1. The same holds if a guardrail of the gateway failed.
+```
+
+## `scm airs gateway inference decisions`
+
+```text
+Ask a model typed questions about a state
+
+Usage: scm airs gateway inference decisions [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --timeout <SECONDS>  Give up after this many seconds without the whole answer [default: 600]
+      --dry-run            Show what would change without changing anything
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is the whole request in YAML or JSON: `model`, `state` with the text to decide about, and `questions` with a name for each question. A question has a `type` (`noul`, `choice` or `score`), `instructions` and, if needed, `criteria`.
+
+Each run is one request, which the provider of the model can bill. `scm` does not send it again: if the answer is lost, the error says that it may have been billed. `--timeout` is 600 seconds unless given, which is longer than for other commands, because a request that is given up may be billed too. `--dry-run` shows the request and its address, and sends nothing.
+
+The request goes to the inference endpoint of the tenant with its inference API key, and never with the login. `tenant update` saves both. The endpoint usually ends in `/v1`.
+
+If the answer is not whole, for example because it was cut at the maximum number of tokens, it is shown and the exit code is 1. The same holds if a guardrail of the gateway failed.
 ```
 
 ## `scm airs gateway ai-providers`

@@ -1,13 +1,15 @@
 //! The one way to build an SDK client for a registered tenant (DESIGN section 6).
 //!
 //! A command that calls an API makes a [`Connection`] inside [`crate::runtime::block_on`] and takes a
-//! client from it for each host. The clients share one access token. The runtime scanner takes credentials of
-//! its own, so [`scanner`] makes its client without a sign-in.
+//! client from it for each host. The clients share one access token. The runtime scanner and AI Gateway
+//! inference take credentials of their own, so [`scanner`] and [`inference`] make a client without a sign-in.
 
 use std::sync::Arc;
+use std::sync::atomic::AtomicU16;
 use std::time::Duration;
 
 use hyper_util::client::proxy::matcher::Matcher;
+use scm_sdk::airs::gateway::RuntimeClient;
 use scm_sdk::airs::scan::Scanner;
 use scm_sdk::auth::{Authentication, OAuthProvider};
 use scm_sdk::transport::{ReqwestTransport, Transport};
@@ -17,7 +19,7 @@ use crate::error::Error;
 use crate::secret::Secret;
 use crate::shortcut::Program;
 use crate::tenant::{Service, Tenant, parse_endpoint};
-use crate::transport::guarded;
+use crate::transport::{guarded, noting_status};
 
 /// How long one operation may take, with the sign-in and any retries. The SDK also gives up after 10
 /// seconds without a connection, and after 30 without an access token.
@@ -26,6 +28,13 @@ const OPERATION_TIME: Duration = Duration::from_secs(60);
 /// The most bytes in the request of a scan and in its answer, which may repeat the texts. JSON can need six
 /// bytes for one, so this has room for a prompt and a response of 2 MiB each, and 2 MiB for the rest.
 pub(crate) const SCAN_BYTES: usize = (2 * 2 * 6 + 2) * 1024 * 1024;
+
+/// The most bytes in a request for inference and in its answer. A request may have pictures in it, and an answer
+/// thousands of numbers for each of many texts in Base64. As JSON numbers, those reach [`INFERENCE_VALUES`] first.
+pub(crate) const INFERENCE_BYTES: usize = 64 * 1024 * 1024;
+
+/// The most JSON values that the SDK takes in an answer of up to [`INFERENCE_BYTES`].
+pub(crate) const INFERENCE_VALUES: u64 = 800_000;
 
 /// How to reach one tenant. Nothing is sent before the first request.
 pub struct Connection {
@@ -105,6 +114,48 @@ pub(crate) fn scanner(
         limits,
     )?;
     Ok(Scanner::new(client)?)
+}
+
+/// The client for AI Gateway inference, and the HTTP status of its last answer.
+pub(crate) struct Inference {
+    pub(crate) client: RuntimeClient,
+    pub(crate) status: Arc<AtomicU16>,
+}
+
+/// As [`scanner`], with the inference key alone. A request needs its own time limit, which goes with its options.
+pub(crate) fn inference(
+    program: Program,
+    tenant: &Tenant,
+    session: Session,
+) -> Result<Inference, Error> {
+    let (key, endpoint) = (tenant.inference_key(), tenant.inference_endpoint()?);
+    let (Some(key), Some(endpoint)) = (key, endpoint.clone()) else {
+        let mut missing = Vec::new();
+        if key.is_none() {
+            missing.push(
+                "`--inference-api-key-prompt` (or `-file` or `-stdin` in the place of `-prompt`)",
+            );
+        }
+        if endpoint.is_none() {
+            missing.push("`--inference-endpoint <URL>`, which usually ends in `/v1`");
+        }
+        return Err(Error::Operational(format!(
+            "the registered tenant lacks settings for inference; set them with `{} {}` and {}",
+            program.spell("tenant update"),
+            tenant.name(),
+            missing.join(", and ")
+        )));
+    };
+    let (transport, status) = noting_status(transport()?);
+    let mut limits = Limits::default();
+    limits.max_request_bytes = INFERENCE_BYTES;
+    limits.max_response_bytes = INFERENCE_BYTES;
+    let authentication = Authentication::runtime_key(key.to_sdk())?;
+    let client = build(endpoint, authentication, transport, session, limits)?;
+    Ok(Inference {
+        client: RuntimeClient::new(client)?,
+        status,
+    })
 }
 
 fn transport() -> Result<Arc<dyn Transport>, Error> {

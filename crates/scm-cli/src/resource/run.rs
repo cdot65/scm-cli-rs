@@ -2742,7 +2742,7 @@ pub(crate) fn hide_in_addresses(message: &str) -> String {
 }
 
 /// Whether a service shows this in place of a secret.
-pub(super) fn is_mask(text: &str) -> bool {
+pub(crate) fn is_mask(text: &str) -> bool {
     let is_marked = text.to_ascii_lowercase().contains(HIDDEN);
     !text.is_empty() && (is_marked || text.chars().all(|c| "*•".contains(c)))
 }

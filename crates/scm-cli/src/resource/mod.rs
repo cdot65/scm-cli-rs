@@ -44,7 +44,7 @@ mod check;
 mod command;
 mod describe;
 mod file;
-mod guess;
+pub(crate) mod guess;
 mod import;
 mod item;
 mod lookup;
@@ -79,7 +79,7 @@ pub(crate) use file::{
     read_one as read_definition,
 };
 pub(crate) use item::{has_hidden, is_plain, keep_texts, merge};
-pub(crate) use run::{has_mask, hide_in_addresses, hide_suspects, masked_suspect};
+pub(crate) use run::{has_mask, hide_in_addresses, hide_suspects, is_mask, masked_suspect};
 pub(crate) use workspace::{WITHOUT_THE_FLAG, Workspace};
 
 use crate::cli::{is_available, not_available, not_available_yet, placeholder};

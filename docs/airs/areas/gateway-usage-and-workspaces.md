@@ -204,7 +204,7 @@ Not secret, but private: log records have `_user`, `request_url`, and `metadata_
 | `gateway telemetry feedback distribution`, `models`, `trend`, `weighted` | → `airs gateway telemetry feedback-score-distribution get`, `feedback-models get`, `feedback-trend get`, `feedback-weighted get` |
 | `gateway telemetry group-by <dimension>` | → `airs gateway telemetry groups list --by <dimension>` |
 | `gateway telemetry logs list` | → same path. `--page-size` and `--current-page` → `--limit` and `--all` |
-| `gateway inference chat`, `responses`, `embeddings`, `messages`, `count-tokens`, `decisions` | → same paths. `--endpoint` → a tenant setting. `--timeout` in seconds, not milliseconds |
+| `gateway inference chat`, `responses`, `embeddings`, `messages`, `count-tokens`, `decisions` | → same paths. `--endpoint` → a tenant setting. `--timeout` in seconds, not milliseconds. `decisions --state`, `--questions` and `--model` → `--file` |
 | `gateway report` (alias `dashboard`) | dropped (D4 in the PRD) |
 | `workflows workspace-bootstrap` | → same. `--name` → `--workspace-name`. `--workspace` and `--skip-bind` dropped: finish with `iam scopes bind` and `assign`. `--self-role` and `--no-assign-self` → `--assign-self ROLE` |
 | `workflows gateway-provider-onboard` (alias `gateway-model-onboard`) | → same; the alias goes. `--name` → `--integration-name`, `--workspace` → `--bind-workspace`. `--ai-provider-id` merges into `--ai-provider`, which takes a slug, name or UUID |
@@ -226,9 +226,9 @@ Checked against `crates/scm-cli/src/resource/{describe,mod,api,run}.rs`.
 7. **An item with three names.** `Identity` has one ID and one name; the gateway's workspaces also have a slug. Done in #39: `Identity::with_slug`.
 8. **A warning beside the data.** Nothing lets a call say "the quota was exceeded" on standard error.
 9. **Not in `Resource`, but missing for this area:**
-   - `Connection` makes only OAuth clients for the five hosts, with a fixed 60 seconds. Inference needs a runtime-key client, another endpoint and a longer time.
-   - `Output` has lists and items, but no plain text of several lines, no text that arrives in parts, and no file of another kind. `terminal::escape` has to keep line breaks for model text.
-   - No common flags for a time window or `--timeout`. `flags.rs` and `common_flags()` in the grammar checker both need them. Leave them out of `common_flags()` in `resource/command.rs`: `check.rs` refuses a filter with a name from that list, and some lists have a time filter.
+   - `Connection` makes only OAuth clients for the five hosts, with a fixed 60 seconds. Inference needs a runtime-key client, another endpoint and a longer time. Done in #141: `connection::inference`.
+   - `Output` has lists and items, but no plain text of several lines, no text that arrives in parts, and no file of another kind. `terminal::escape` has to keep line breaks for model text. Done in #141 for a whole text: `terminal::escape_lines`.
+   - No common flags for a time window or `--timeout`. `flags.rs` and `common_flags()` in the grammar checker both need them. Done in #139 and #141. Leave them out of `common_flags()` in `resource/command.rs`: `check.rs` refuses a filter with a name from that list, and some lists have a time filter.
 
 10. **The grammar test.** Every telemetry singleton and inference action must be registered in `tests/grammar/registry.rs`.
 
@@ -263,7 +263,7 @@ No gap for `airs workspaces` itself beyond points 5 and 6: it can ship first.
 4. **`telemetry logs list` and `telemetry groups list`.** With points 2 and 3 of section 7. *Needs 3.* Done in #140: hand-written, because the window has to be checked before the first request. `resource::read_by_page` reads the pages.
 5. **`workspace-bootstrap`.** On `provision`, with a report of each step, commands to finish, and decision 15. *Needs 1.*
 6. **Inference credentials.** Tenant settings, `Connection` for a runtime key, migration. *Shared with the runtime area.*
-7. **Inference: `chat`, `responses`, `messages`, `count-tokens`, `embeddings`, `decisions`.** Text output of several lines, `--timeout`. *Needs 6.*
+7. **Inference: `chat`, `responses`, `messages`, `count-tokens`, `embeddings`, `decisions`.** Text output of several lines, `--timeout`. *Needs 6.* Done in #141: `airs/gateway/inference/`.
 8. **Inference: `--stream`.** Output in parts, with a known secret hidden even if it is divided over two events. *Needs 7.*
 9. **`gateway-provider-onboard`.** *Needs 2, and the egress allowlist, integrations and providers of the gateway configuration area.*
 

@@ -627,6 +627,7 @@ pub fn common_flags() -> Vec<Arg> {
         flags::dry_run(),
         flags::to_file(),
         flags::wait_timeout(),
+        flags::timeout(),
         flags::secret_output(),
         flags::updated_by(),
         flags::workspace(),
