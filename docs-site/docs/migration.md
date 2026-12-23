@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm iam`, every area of `scm airs`, `scm tenant` and `scm workflows migrate-to-scm-cli` work. The new commands in `scm firewalls`, `scm sase`, `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
+`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli` and `scm workflows workspace-bootstrap` work. The new commands in `scm firewalls`, `scm sase`, `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy` and `gateway-provider-onboard`, are planned.
 
 :::
 
@@ -150,6 +150,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs tenant read` | `scm tenant get` |
 | `airs tenant set`, `airs tenant unset` | `scm tenant update` |
 | `airs tenant switch` | `scm tenant use` |
+| `airs workflows workspace-bootstrap` | The same, with [other flags](#set-up-a-workspace) |
 | `airs workflows strata-deploy` | `scm workflows deploy` |
 
 AIRS commands that name an item, update something or use files change to the [common grammar](command-grammar.md).
@@ -175,12 +176,24 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `list --limit <n>`, the size of a page | `list --limit <n>`, the number of workspaces in all |
 | `list --all` | [`scm airs gateway workspaces list --all --all-in-tenant`](#workspaces-of-the-ai-gateway). `scm airs workspaces list --all` now means every workspace that this service has, without a limit |
 | `list --status` | `scm airs gateway workspaces list --status active` or `archived` |
-| `create`, which also made the scope and bound the workspace to it | `create --scope-name <scope>`, which does neither. [Create one](workspaces.md#create-one) has the three commands |
+| `create`, which also made the scope and bound the workspace to it | `create --scope-name <scope>`, which does neither. [`scm workflows workspace-bootstrap`](workspaces.md#set-one-up-in-one-go) does all of it |
 | `create --existing-scope` | None: the scope always has to exist |
 | `create --icon`, `--users`, `--defaults`, `--metadata`, `--usage-limits`, `--rate-limits` | None |
 | `update --clear-description` | `replace` with a file that has no description |
 | `update --icon`, `--defaults`, `--metadata`, `--usage-limits`, `--rate-limits` | None |
 | `update --force` | None: `update` does not ask |
+
+### Set up a workspace
+
+[`scm workflows workspace-bootstrap`](workspaces.md#set-one-up-in-one-go) shows the result of each step, and prints the commands that finish the rest.
+
+| prisma-airs-cli | scm |
+|---|---|
+| `--name <name>` | `--workspace-name <name>` |
+| `--self-role <role>` | `--assign-self <role>` |
+| `--no-assign-self` | None: nobody gets a role unless you give `--assign` or `--assign-self` |
+| `--workspace <id>` | None: finish a workspace that is there with `scm iam scopes bind` and `scm iam scopes assign` |
+| `--skip-bind` | None: a new workspace is always bound. For roles alone, use `scm iam scopes assign` |
 
 ### Workspaces of the AI Gateway
 

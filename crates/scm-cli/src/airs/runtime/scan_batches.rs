@@ -31,7 +31,7 @@ use crate::resource::{Area, IdForm, NewFile, read_input};
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
 use crate::wait::{Look, until_done};
-use crate::{flags, runtime};
+use crate::{flags, runtime, shell};
 
 /// The state is written anew for each request, so it must not become too large.
 pub(super) const MOST_PROMPTS: usize = 10_000;
@@ -544,11 +544,7 @@ fn quoted(path: &Path) -> String {
     let Some(path) = path.filter(|path| !path.contains(char::is_control)) else {
         return "<path>".into();
     };
-    let is_plain = |c: char| c.is_ascii_alphanumeric() || "/._-+=:@%,".contains(c);
-    if path.chars().all(is_plain) {
-        return path.into();
-    }
-    format!("'{}'", path.replace('\'', r"'\''"))
+    shell::quoted(path)
 }
 
 fn which(state: &State, request: usize) -> String {

@@ -492,7 +492,7 @@ fn prepare_scope(body: &Value) -> Result<(), Error> {
 }
 
 /// Fails if a scope, or what is sent of one, has a field that the SDK would leave out.
-fn refuse_lost_fields(scope: &Value) -> Result<(), Error> {
+pub(crate) fn refuse_lost_fields(scope: &Value) -> Result<(), Error> {
     let knows = |value: &Value, known: &[&str]| {
         let mut fields = value.as_object().into_iter().flatten();
         fields.all(|(key, _)| known.contains(&key.as_str()))

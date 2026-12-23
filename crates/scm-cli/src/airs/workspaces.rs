@@ -10,7 +10,8 @@ use crate::resource::{Field, IdForm, Identity, More, Names, Resource, is_plain};
 use crate::tenant::Service;
 
 /// The most characters that the service takes.
-const LIMITS: &[(&str, usize)] = &[("name", 128), ("description", 500), ("scope_name", 64)];
+pub(crate) const LIMITS: &[(&str, usize)] =
+    &[("name", 128), ("description", 500), ("scope_name", 64)];
 
 /// The service has no call that deletes one.
 pub(crate) fn workspaces() -> Resource<WorkspaceServiceClient> {
@@ -39,7 +40,8 @@ pub(crate) fn workspaces() -> Resource<WorkspaceServiceClient> {
     ])
     .create_note(
         "A workspace cannot be deleted. A new one is not bound to its scope yet, so the roles on \
-         that scope do not cover it. `scm iam scopes bind <scope> --workspace-id <uuid>` binds it.",
+         that scope do not cover it. `scm iam scopes bind <scope> --workspace-id <uuid>` binds it. \
+         `scm workflows workspace-bootstrap` does all of this for a new workspace.",
     )
     .prepare(|body, _| prepare(body))
     .list_by_offset(100, async |client, query, offset| {

@@ -23,7 +23,7 @@ use crate::transport::{guarded, noting_status};
 
 /// How long one operation may take, with the sign-in and any retries. The SDK also gives up after 10
 /// seconds without a connection, and after 30 without an access token.
-const OPERATION_TIME: Duration = Duration::from_secs(60);
+pub(crate) const OPERATION_TIME: Duration = Duration::from_secs(60);
 
 /// The most bytes in the request of a scan and in its answer, which may repeat the texts. JSON can need six
 /// bytes for one, so this has room for a prompt and a response of 2 MiB each, and 2 MiB for the rest.

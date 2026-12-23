@@ -261,7 +261,7 @@ No gap for `airs workspaces` itself beyond points 5 and 6: it can ship first.
 2. **Shared workspace resolver and `scm airs gateway workspaces`.** UUID, slug or name to the form a call needs, an ambiguous name an error. Read-only resource. *Needs 1. Other AIRS areas depend on it, so do it early.*
 3. **Time window and `telemetry <metric> get`.** Window flags in `flags.rs`, the chart table, chart filters, quota warning. Split off the filters if it grows too large. *Needs 2.* Done in #139: `telemetry_query.rs` has the window, the filters and the quota message, for issue 4 as well.
 4. **`telemetry logs list` and `telemetry groups list`.** With points 2 and 3 of section 7. *Needs 3.* Done in #140: hand-written, because the window has to be checked before the first request. `resource::read_by_page` reads the pages.
-5. **`workspace-bootstrap`.** On `provision`, with a report of each step, commands to finish, and decision 15. *Needs 1.*
+5. **`workspace-bootstrap`.** On `provision`, with a report of each step, commands to finish, and decision 15. *Needs 1.* Done in #178: `workflows/workspace_bootstrap.rs`, with the report in `workflows/steps.rs`.
 6. **Inference credentials.** Tenant settings, `Connection` for a runtime key, migration. *Shared with the runtime area.*
 7. **Inference: `chat`, `responses`, `messages`, `count-tokens`, `embeddings`, `decisions`.** Text output of several lines, `--timeout`. *Needs 6.* Done in #141: `airs/gateway/inference/`.
 8. **Inference: `--stream`.** Output in parts, with a known secret hidden even if it is divided over two events. *Needs 7.* Done in #142: `airs/gateway/inference/stream.rs`.

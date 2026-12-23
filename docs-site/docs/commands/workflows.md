@@ -12,7 +12,7 @@ Tasks of several steps
 Usage: scm workflows [OPTIONS] <COMMAND>
 
 Commands:
-  workspace-bootstrap       Set up a new AIRS workspace (not available yet)
+  workspace-bootstrap       Set up a new AIRS workspace with its scope and the roles on it
   gateway-provider-onboard  Connect a model provider to AI Gateway (not available yet)
   deploy                    Deploy configuration from files (not available yet)
   migrate-to-scm-cli        Copy the registered tenants of prisma-airs-cli
@@ -27,7 +27,35 @@ Options:
 
 ## `scm workflows workspace-bootstrap`
 
-Not available yet.
+```text
+Set up a new AIRS workspace with its scope and the roles on it
+
+Usage: scm workflows workspace-bootstrap [OPTIONS] --workspace-name <NAME>
+
+Options:
+      --workspace-name <NAME>    The name of the new workspace
+      --description <TEXT>       What the workspace and a new scope are for
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                    Print only data and errors, not status messages
+      --scope-name <SCOPE>       The name of the scope [default: made from the name of the workspace, with a random end]
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --existing-scope           Use the scope of `--scope-name`, which is there already
+      --assign <PRINCIPAL:ROLE>  Give this user or service account this role on the scope; repeat it for more
+      --tenant <NAME>            Use this registered tenant for this command
+      --assign-self <ROLE>       Give the service account of the registered tenant this role on the scope
+      --dry-run                  Show what would change without changing anything
+  -h, --help                     Print help
+
+It makes a scope, makes the workspace, binds the workspace to the scope, and then gives the roles one by one. Before the first change it looks whether the names are free and the roles exist, and stops if it may not read that. A workspace cannot be deleted, so try it with `--dry-run` first.
+
+PRINCIPAL is the email address of a user or the client ID of a service account. ROLE is the name of a role, or <name>:<TSG ID> for a custom role. The role begins after the last colon, or after the one before it if the last part is a TSG ID, which has only digits. So a principal may have colons too.
+
+Without `--assign` and `--assign-self` nobody gets a role on the scope, and that includes the service account that makes it. A new workspace can then only be used with a role at the root of the tenant. An existing scope keeps its other bindings, and the roles on it then hold for the new workspace too.
+
+IAM has no way to add a binding alone, so `scm` reads the scope and sends it back as a whole. If somebody else changes the same scope at the same time, one of the two changes can be lost.
+
+The report has a row for each step. If not all are done, the error says what is there or may be there, with the commands that finish or undo it. If nothing was left behind, it has no commands: start again when the cause is gone. A new workspace can be `pending` for a while, and the AI Gateway may list it only later. The command does not wait for that.
+```
 
 ## `scm workflows gateway-provider-onboard`
 

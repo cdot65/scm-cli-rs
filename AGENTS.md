@@ -38,11 +38,12 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 
 `crates/scm-cli` is a library with a thin `main.rs`:
 
-- `cli.rs` holds the command tree, which `scm_cli::command()` returns. A domain that lands replaces its placeholder there. `workflows.rs` does the same for each workflow, and `airs/mod.rs` for each area of `airs`.
+- `cli.rs` holds the command tree, which `scm_cli::command()` returns. A domain that lands replaces its placeholder there. `workflows.rs` does the same for each workflow, and `airs/mod.rs` for each area of `airs`. A workflow that changes a service shows its steps with `workflows/steps.rs`.
 - `flags.rs` defines the item argument and the common flags. Take them from there; never write another copy.
 - Commands write through `output.rs`, never with `println!`, and do network work inside `runtime::block_on` with the `Session` it gives them.
 - `resource/` makes the everyday commands of a resource from its description. See [Describing a resource](#describing-a-resource).
 - `secret.rs` takes in secrets: `Secret::from_stdin`, `from_file` and `from_prompt`, or `Secret::new` for a value read from our own files. Make the `Secret` before anything else can fail or print. A key inside a larger document needs a `Secret` of its own.
+- A command in a message that repeats a name or another text gets it from `shell.rs`, so that a shell takes it as it is.
 - `connection.rs` builds every SDK client. Inside `runtime::block_on`, make one `Connection` from the tenant and the `Session`, and take a client from it for each host; never use `Client::builder` in a command. `connection::scanner` makes the client of the runtime scanner, which has credentials of its own and never signs in, and `connection::inference` that of AI Gateway inference. `connection::under` adds a path that an SDK client expects in its endpoint. Turn a `scm_sdk::Error` into ours with `?`, or use `error::explain` to add to it.
 - `transport::guarded`, which `connection.rs` puts around the SDK's transport, hides the credentials of each request, access tokens included, and writes the request to the debug trace.
 - `doctor.rs` is `scm doctor`. A check never repairs anything, and one that needs a failed check is skipped.

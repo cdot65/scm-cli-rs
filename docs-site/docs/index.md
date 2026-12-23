@@ -19,6 +19,7 @@ These commands work:
 | [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) | Copy them from prisma-airs-cli |
 | [`scm iam`](iam.md) | Identity and access |
 | [`scm airs workspaces`](workspaces.md) | The workspaces of Prisma AIRS |
+| [`scm workflows workspace-bootstrap`](workspaces.md#set-one-up-in-one-go) | Set up a workspace with its scope and roles |
 | [`scm airs gateway`](gateway.md) | The AI Gateway, with its [telemetry](gateway-telemetry.md) and [requests to models](gateway-inference.md) |
 | [`scm airs runtime`](runtime.md) | Runtime security |
 | [`scm airs redteam`](redteam.md) | AI Red Teaming |

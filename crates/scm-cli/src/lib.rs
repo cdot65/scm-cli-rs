@@ -27,6 +27,7 @@ mod redact;
 pub mod resource;
 pub mod runtime;
 pub mod secret;
+mod shell;
 mod shortcut;
 pub mod tenant;
 pub mod terminal;

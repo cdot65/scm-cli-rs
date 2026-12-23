@@ -110,7 +110,7 @@ fn help_marks_no_area_of_airs_as_not_available() {
 
 #[test]
 fn a_workflow_that_has_not_landed_says_so() {
-    for workflow in ["workspace-bootstrap", "gateway-provider-onboard", "deploy"] {
+    for workflow in ["gateway-provider-onboard", "deploy"] {
         for more in [
             &[][..],
             &["s3cret", "--dry-run"],
@@ -1254,6 +1254,14 @@ fn an_old_wording_names_its_new_form() {
         (&["tenant", "unset", "x"], &["`scm tenant update`"]),
         (&["tenant", "switch", "x"], &["`scm tenant use`"]),
         (&["workflows", "strata-deploy"], &["`scm workflows deploy`"]),
+        (
+            &["workflows", "workspace-bootstrap", "--name", "x"],
+            &["`scm workflows workspace-bootstrap --workspace-name`"],
+        ),
+        (
+            &["workflows", "workspace-bootstrap", "--self-role=x"],
+            &["`scm workflows workspace-bootstrap --assign-self`"],
+        ),
         // Flags around the words do not hide them.
         (
             &[
@@ -1288,6 +1296,26 @@ fn a_dropped_flag_of_a_gateway_provider_says_why() {
         assert!(stderr.contains("was dropped"), "{flag}: {stderr}");
         assert!(stderr.contains(flag), "{flag}: {stderr}");
         assert!(stderr.contains(why), "{flag}: {stderr}");
+    }
+}
+
+#[test]
+fn a_dropped_flag_of_the_workspace_workflow_says_why() {
+    for (flag, parts) in [
+        (
+            "--workspace=x",
+            &["`scm iam scopes bind`", "`scm iam scopes assign`"][..],
+        ),
+        ("--skip-bind", &["`scm iam scopes assign`"]),
+        (
+            "--no-assign-self",
+            &["`scm workflows workspace-bootstrap --assign-self`"],
+        ),
+    ] {
+        let stderr = usage_error(&["workflows", "workspace-bootstrap", flag]);
+        for part in [&["was dropped"], parts].concat() {
+            assert!(stderr.contains(part), "{flag}: {stderr}");
+        }
     }
 }
 

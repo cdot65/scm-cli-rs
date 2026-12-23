@@ -22,7 +22,7 @@ Every command that changes something has `--dry-run`. `delete`, `unbind` and `re
 
 ## Give access to a workspace
 
-A scope says which workspaces a role is for. Create it, bind the workspace, and assign a role:
+A scope says which workspaces a role is for. For a new workspace, [one command](workspaces.md#set-one-up-in-one-go) does everything. For one that is there, create the scope, bind the workspace, and assign a role:
 
 ```sh
 scm iam scopes create --name billing --description "Billing workloads"

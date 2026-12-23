@@ -889,7 +889,19 @@ struct MovedFlag {
 
 const REVISIONS: &str = "airs runtime profiles revisions";
 
+const BOOTSTRAP: &[&str] = &["workflows", "workspace-bootstrap"];
+
 const MOVED_FLAGS: &[MovedFlag] = &[
+    MovedFlag {
+        old: BOOTSTRAP,
+        flag: "--name",
+        new: "workflows workspace-bootstrap --workspace-name",
+    },
+    MovedFlag {
+        old: BOOTSTRAP,
+        flag: "--self-role",
+        new: "workflows workspace-bootstrap --assign-self",
+    },
     MovedFlag {
         old: &["gateway", "egress-allowlist", "create"],
         flag: "--domain",
@@ -1632,6 +1644,24 @@ struct DroppedFlag {
 }
 
 const DROPPED_FLAGS: &[DroppedFlag] = &[
+    DroppedFlag {
+        old: BOOTSTRAP,
+        flag: "--workspace",
+        reason: "the workflow only sets up a new workspace, and two commands finish one that is there",
+        instead: &["iam scopes bind", "iam scopes assign"],
+    },
+    DroppedFlag {
+        old: BOOTSTRAP,
+        flag: "--skip-bind",
+        reason: "a new workspace is always bound to its scope, and roles alone have a command of their own",
+        instead: &["iam scopes assign"],
+    },
+    DroppedFlag {
+        old: BOOTSTRAP,
+        flag: "--no-assign-self",
+        reason: "the service account gets a role only if you give it one",
+        instead: &["workflows workspace-bootstrap --assign-self"],
+    },
     DroppedFlag {
         old: AUDIT_LOGS,
         flag: "--reveal-sensitive",

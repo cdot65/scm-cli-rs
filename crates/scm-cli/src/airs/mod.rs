@@ -22,7 +22,7 @@ use crate::error::Error;
 use crate::output::{Column, Format, Output, write_data};
 use crate::resource::{Area, IdForm, More};
 
-pub(crate) use workspaces::workspaces;
+pub(crate) use workspaces::{LIMITS, workspaces};
 
 pub(crate) fn area() -> Area {
     Area::new("airs", "Prisma AIRS")
@@ -107,7 +107,7 @@ fn place_of(error: &SdkError) -> Option<String> {
 }
 
 /// Whether the service surely has not done what it was asked. HTTP 408 does not say how far the request came.
-fn is_refused(error: &SdkError) -> bool {
+pub(crate) fn is_refused(error: &SdkError) -> bool {
     let outcome = error.remote_outcome();
     matches!(outcome, RemoteOutcome::NotSent | RemoteOutcome::Rejected)
         && error.status() != Some(408)

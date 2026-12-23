@@ -10511,7 +10511,7 @@ Options:
       --tenant <NAME>       Use this registered tenant for this command
   -h, --help                Print help
 
-A workspace cannot be deleted. A new one is not bound to its scope yet, so the roles on that scope do not cover it. `scm iam scopes bind <scope> --workspace-id <uuid>` binds it.
+A workspace cannot be deleted. A new one is not bound to its scope yet, so the roles on that scope do not cover it. `scm iam scopes bind <scope> --workspace-id <uuid>` binds it. `scm workflows workspace-bootstrap` does all of this for a new workspace.
 ```
 
 ## `scm airs workspaces update`

@@ -1,5 +1,8 @@
 //! `scm workflows`: tasks of several steps.
 
+mod steps;
+mod workspace_bootstrap;
+
 use std::ffi::OsString;
 
 use clap::{Arg, ArgMatches, Command, value_parser};
@@ -14,7 +17,7 @@ pub(crate) fn command() -> Command {
         .about("Tasks of several steps")
         .subcommand_required(true)
         .subcommands([
-            placeholder("workspace-bootstrap", "Set up a new AIRS workspace"),
+            workspace_bootstrap::command(),
             placeholder(
                 "gateway-provider-onboard",
                 "Connect a model provider to AI Gateway",
@@ -39,6 +42,7 @@ fn placeholder(name: &'static str, about: &str) -> Command {
 /// `matches` is what clap made of the words after `scm`.
 pub(crate) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     match matches.subcommand() {
+        Some((workspace_bootstrap::NAME, matches)) => workspace_bootstrap::run(program, matches),
         Some((migrate::NAME, matches)) => migrate::run(program, matches),
         // Clap requires a command and reports its full name, never what was typed.
         other => {

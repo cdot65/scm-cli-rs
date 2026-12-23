@@ -16,6 +16,42 @@ scm airs workspaces export --to-file workspaces.yaml
 
 A workspace is named by its name or its UUID. The commands are `list`, `get`, `create`, `update`, `replace`, `export` and `import`. Each one that changes something has `--dry-run`.
 
+## Set one up in one go
+
+`scm workflows workspace-bootstrap` makes a scope and a workspace, binds them, and gives roles on the scope:
+
+```sh
+scm workflows workspace-bootstrap --workspace-name "Web shop" --scope-name web_shop \
+  --assign alice@example.com:<role> --dry-run
+```
+
+Leave `--dry-run` out to do it. A workspace cannot be deleted, so look at the steps first. The dry run also checks that the workspace is new and that the roles exist.
+
+- **`--assign PRINCIPAL:ROLE`** gives a role, and can be repeated. The principal is the email address of a user or the client ID of a service account. The role is a name, or `<name>:<TSG ID>` for a custom role. The principal may have colons, because the role is taken from the end.
+- **`--assign-self ROLE`** gives a role to the service account that `scm` uses. Without it, that account gets none. If nobody gets a role, only those with a role at the root of the tenant can use the workspace.
+- **`--scope-name`** names the scope. Without it, the name comes from that of the workspace and ends in random characters, so a dry run cannot show it.
+- **`--existing-scope`** uses a scope that is there. It keeps its other bindings, and whoever has a role on it can then use the new workspace too.
+
+The report has a row for each step:
+
+| Result | Meaning |
+|---|---|
+| `done` | It was made |
+| `there already` | It was there before |
+| `failed` | The service refused it, or it was made and deleted again |
+| `not known` | The answer was lost, so it may be there |
+| `not tried` | An earlier step stopped the workflow |
+
+If a step is not `done` or `there already`, the command exits with 1, or after Ctrl-C with 130. If something was made or may be there, the error has the exact commands that finish or undo it. If one of them gives a role and fails with HTTP 409, that role is there already. If nothing was left behind, the error says so: start the workflow again when the cause is gone.
+
+When a workspace is refused, the scope that was made for it is deleted again. A scope that was there before never is.
+
+A workspace with the same name is refused before anything changes, and the error has the commands that finish the one that is there. If its scope is gone, the first of them makes it again.
+
+A new workspace can be `pending` for a while, and the AI Gateway may list it only later. The command does not wait. Do not change the same scope from two places at once, because one of the changes can be lost.
+
+This workflow was never tried with a real tenant.
+
 ## Create one
 
 :::warning[A workspace cannot be deleted]
@@ -24,7 +60,7 @@ The service has no way to delete a workspace, so one made by mistake stays. Try 
 
 :::
 
-A workspace belongs to an IAM scope, which has to exist first. Creating the workspace does not bind it to that scope, and until you do that, the roles on the scope do not cover it:
+A workspace belongs to an IAM scope, which has to exist first. Creating the workspace alone does not bind it to that scope, and until you do that, the roles on the scope do not cover it:
 
 ```sh
 scm iam scopes create --name billing --description "Billing workloads"
