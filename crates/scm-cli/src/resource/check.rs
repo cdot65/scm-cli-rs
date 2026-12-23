@@ -6,7 +6,7 @@ use clap::ArgAction;
 use serde_json::{Value, json};
 
 use super::api::{Api, Offers, Probe, Shape};
-use super::describe::{Field, Kind, Shows};
+use super::describe::{Field, Kind};
 use super::parent::{Parent, takes_only_an_id};
 use super::{Spec, command, guess, item};
 
@@ -109,15 +109,11 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             );
         }
     }
-    for list in &spec.item_lists {
-        let name = list.command.get_name();
+    for (name, _) in &spec.only_requested {
+        let mut actions = spec.actions.iter();
         check(
-            !matches!(list.shows, Shows::Item),
-            format!("`{name}` is a list, so it must show items or something else"),
-        );
-        check(
-            list.key.starts_with('/'),
-            format!("`{}` is not a JSON Pointer", list.key),
+            actions.any(|(action, _)| action.get_name() == *name),
+            format!("`{name}` is only requested, but it is no action"),
         );
     }
     check(
@@ -691,7 +687,7 @@ fn is_missing(error: &str) -> bool {
 mod tests {
     use std::panic::{AssertUnwindSafe, catch_unwind};
 
-    use clap::Arg;
+    use clap::{Arg, ArgMatches};
     use scm_sdk::Client;
     use scm_sdk::data::JsonValue;
     use serde::{Deserialize, Serialize};
@@ -699,7 +695,7 @@ mod tests {
 
     use super::*;
     use crate::resource::{
-        Area, IdForm, Identity, Names, Need, Resource, WhenUnchanged, WorkspaceForm,
+        Area, Entries, IdForm, Identity, Names, Need, Resource, Shows, WhenUnchanged, WorkspaceForm,
     };
     use crate::tenant::Service;
 
@@ -1397,22 +1393,36 @@ mod tests {
 
     #[test]
     fn a_list_of_one_item_follows_the_rules_of_lists() {
-        let list = |command, shows, key| {
+        let list = |command| {
             let list = async |_, _, _, _| Ok((Vec::<Value>::new(), None));
-            found(&resource().item_list_by_offset(command, shows, key, 9, list))
+            let entries = |_: &Value, _: &ArgMatches| {
+                Ok(Entries {
+                    key: "/id",
+                    told_apart_by: &[],
+                    columns: &[],
+                })
+            };
+            found(&resource().item_list_by_offset(command, entries, 9, list))
         };
         let attacks = || clap::Command::new("attacks");
         let flag = || Arg::new("severity").long("severity");
-        assert_eq!(list(attacks().arg(flag()), Shows::Items, "/id"), "");
-        assert!(list(attacks(), Shows::Item, "/id").contains("must show items"));
-        assert!(list(attacks(), Shows::Items, "id").contains("not a JSON Pointer"));
+        assert_eq!(list(attacks().arg(flag())), "");
         let repeated = attacks().arg(flag().action(ArgAction::Append));
-        assert_eq!(list(repeated, Shows::Items, "/id"), "");
+        assert_eq!(list(repeated), "");
         let many = attacks().arg(flag().num_args(1..));
-        assert!(list(many, Shows::Items, "/id").contains("one value"));
+        assert!(list(many).contains("one value"));
         let common = attacks().arg(crate::flags::limit());
-        assert!(list(common, Shows::Items, "/id").contains("`--limit` is a common flag"));
+        assert!(list(common).contains("`--limit` is a common flag"));
         let positional = attacks().arg(Arg::new("severity"));
-        assert!(list(positional, Shows::Items, "/id").contains("not a flag of that name"));
+        assert!(list(positional).contains("not a flag of that name"));
+    }
+
+    #[test]
+    fn only_an_action_can_be_only_requested() {
+        let requested = resource().only_requested("stop", "`get` shows it");
+        assert!(found(&requested).contains("`stop` is only requested, but it is no action"));
+        let stop = async |_, _, _| Ok(());
+        let requested = requested.action(clap::Command::new("stop"), Shows::Item, stop);
+        assert_eq!(found(&requested), "");
     }
 }

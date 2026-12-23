@@ -90,6 +90,16 @@ _Avoid_: Network channel. Only the flag `--channel` of `artifacts` and `artifact
 Prompts that a customer writes for red team scans, kept together under one name. It cannot be deleted, only archived, which takes it out of the everyday list.
 _Avoid_: Custom attack, prompt list
 
+**Red team scan**:
+One run of AI Red Teaming against a target. Its type is static, with the vendor's attacks, dynamic, which works toward goals in conversations, or custom, with prompts of the customer.
+_Avoid_: Job, assessment. Without "red team" only where the command says it, because other areas have scans too.
+
+**Attack**:
+One prompt that a static or custom red team scan sent to its target. It is successful if the target gave in.
+
+**Goal**:
+What a dynamic red team scan tries to make its target do. Such a scan has goals where others have attacks.
+
 **Model security rule**:
 A check of AI Model Security for models or for skills. The vendor makes it, and a security group says what happens if it fails.
 _Avoid_: Policy, check, security rule (which is one of a firewall or of Prisma Access)

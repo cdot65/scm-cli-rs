@@ -8,8 +8,8 @@ use clap::{Arg, ArgAction, ArgMatches, Command};
 use http::Method;
 use scm_cli::output::{Column, Output};
 use scm_cli::resource::{
-    Area, ContainerKind, Failure, Field, FirstPage, Found, IdForm, Identity, More, Names, Need,
-    Query, Resource, Shows, WhenUnchanged, WorkspaceForm,
+    Area, ContainerKind, Entries, Failure, Field, FirstPage, Found, IdForm, Identity, More, Names,
+    Need, Query, Resource, Shows, WhenUnchanged, WorkspaceForm,
 };
 use scm_cli::tenant::Service;
 use scm_cli::{Error, Globals, Program, flags};
@@ -414,8 +414,13 @@ fn shelves() -> Resource<InWorkspace> {
         Command::new("loans")
             .about("List the loans from one shelf")
             .arg(Arg::new("state").long("state").help("Only those like this")),
-        Shows::Other(LOAN),
-        "/loan",
+        |_, _| {
+            Ok(Entries {
+                key: "/loan",
+                told_apart_by: &[],
+                columns: LOAN,
+            })
+        },
         2,
         async |shelves, found, query, offset| {
             let request = shelves.request(Method::GET)?.segment(&found.id)?;
@@ -608,7 +613,16 @@ fn guards() -> Resource<Client> {
     })
 }
 
-/// Has names that are of no use, because many have the same.
+const STEP: &[Column] = &[Column::new("Step", "/number"), Column::new("Tool", "/tool")];
+
+const NOTE: &[Column] = &[Column::new("Note", "/note")];
+
+const TEST: &[Column] = &[
+    Column::new("Test", "/test"),
+    Column::new("Result", "/result"),
+];
+
+/// Has names that are of no use, because many have the same. What its steps are depends on its kind.
 fn jobs() -> Resource<Client> {
     Resource::new(
         Names {
@@ -632,6 +646,46 @@ fn jobs() -> Resource<Client> {
         let is_running = job["state"] == "running";
         is_running.then_some("the job is still running, so there may be more")
     })
+    .item_list_by_offset(
+        Command::new("steps").about("List the steps of one job"),
+        |job, _| {
+            if job["kind"] == "office" {
+                return Err(Error::Operational("such a job has no steps".into()));
+            }
+            let is_lab = job["kind"] == "lab";
+            Ok(Entries {
+                key: "/number",
+                told_apart_by: if is_lab { &["/test"] } else { &[] },
+                columns: if is_lab { TEST } else { STEP },
+            })
+        },
+        2,
+        async |client, found, query, offset| {
+            let request = RawRequest::read("/jobs").segment(&found.id)?;
+            let request = request
+                .segment("steps")?
+                .query(pair("offset", offset))
+                .query(pair("limit", query.size));
+            let answer = client.send_json::<Listed>(request, None).await;
+            let page = answer.map_err(|error| match error.status() {
+                Some(403) => Error::Operational("somebody locked the lab".into()),
+                _ => error.into(),
+            })?;
+            Ok((page.data, page.total))
+        },
+    )
+    .action(
+        Command::new("stop")
+            .about("Ask for the end of one job")
+            .args([flags::force(), flags::dry_run()]),
+        Shows::Other(NOTE),
+        async |client, found, _| {
+            let request = RawRequest::new(Method::POST, "/jobs").segment(&found.id)?;
+            let request = request.segment("stop")?;
+            Ok(client.send_json::<Value>(request, None).await?)
+        },
+    )
+    .only_requested("stop", "`get` shows whether it did")
 }
 
 /// Belongs to a job, which only the list call takes, by its ID.

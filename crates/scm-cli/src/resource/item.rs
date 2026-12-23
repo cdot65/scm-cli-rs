@@ -93,7 +93,8 @@ pub(super) fn remove(item: &mut Value, pointer: &str) {
 }
 
 /// The pointer of each value in `item` that `pattern` stands for. A `*` in it is every item of a list
-/// and every field of an object.
+/// and every field of an object. A text or a number in the place of either stands for itself, so that a secret
+/// that comes in another form than expected is not missed.
 pub(super) fn find(item: &Value, pattern: &str) -> Vec<String> {
     let mut found = vec![(String::new(), item)];
     for part in pattern.split('/').skip(1) {
@@ -110,6 +111,9 @@ pub(super) fn find(item: &Value, pattern: &str) -> Vec<String> {
                         let key = key.replace('~', "~0").replace('/', "~1");
                         (format!("{pointer}/{key}"), value)
                     }));
+                }
+                ("*", Value::String(_) | Value::Number(_) | Value::Bool(_)) => {
+                    inner.push((pointer, value));
                 }
                 _ => {
                     if let Some(value) = value.pointer(&format!("/{part}")) {
@@ -174,6 +178,16 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn a_star_stands_for_whatever_is_there() {
+        let item = json!({"map": {"a": 1, "b/c": 2}, "list": [1, 2], "text": "x", "none": null});
+        assert_eq!(find(&item, "/map/*"), ["/map/a", "/map/b~1c"]);
+        assert_eq!(find(&item, "/list/*"), ["/list/0", "/list/1"]);
+        assert_eq!(find(&item, "/text/*"), ["/text"]);
+        assert!(find(&item, "/text/*/key").is_empty());
+        assert!(find(&item, "/none/*").is_empty());
+    }
 
     #[test]
     fn a_nested_field_can_be_set_and_removed() {

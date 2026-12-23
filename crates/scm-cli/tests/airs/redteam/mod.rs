@@ -4,6 +4,7 @@ mod categories;
 mod channels;
 mod languages;
 mod prompt_sets;
+mod scans;
 
 use scm_cli_test_harness::{Expect, Run};
 use serde_json::json;
@@ -39,7 +40,7 @@ fn help(world: &World, words: &str) -> String {
 
 #[test]
 fn each_plane_has_its_path_on_the_one_host() {
-    let world = world(4);
+    let world = world(5);
     let languages =
         json!({"multilingual_enabled": true, "supported_job_types": [], "languages": []});
     for (words, path, answer) in [
@@ -54,6 +55,11 @@ fn each_plane_has_its_path_on_the_one_host() {
             json!([]),
         ),
         (
+            "scans list",
+            format!("{DATA}/v1/scan"),
+            json!({"pagination": {"total_items": 0}, "data": []}),
+        ),
+        (
             "languages list",
             format!("{DATA}/v1/languages"),
             languages.clone(),
@@ -65,7 +71,7 @@ fn each_plane_has_its_path_on_the_one_host() {
         ),
     ] {
         let mut expect = Expect::get(path);
-        if words.starts_with("channels") {
+        if words.starts_with("channels") || words.starts_with("scans") {
             expect = expect.query("skip", "0").query("limit", "100");
         }
         world.expect(expect, 200, answer);
@@ -85,11 +91,16 @@ fn each_plane_has_its_path_on_the_one_host() {
 #[test]
 fn what_is_still_to_come_is_an_unknown_command() {
     let world = world(0);
-    for words in ["scan", "scans list", "targets list", "prompts list"] {
+    for words in ["scan", "scans wait", "targets list", "prompts list"] {
         let error = failure(&run(&world, words), 2);
         assert!(error.contains("unknown command"), "{error}");
     }
-    for words in ["channels list", "categories list", "languages list"] {
+    for words in [
+        "channels list",
+        "categories list",
+        "languages list",
+        "scans list",
+    ] {
         assert!(!help(&world, words).contains("--workspace"));
         let error = failure(&run(&world, &format!("{words} --workspace lab")), 2);
         assert!(error.contains("unexpected argument"), "{error}");

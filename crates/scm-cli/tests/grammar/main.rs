@@ -10,7 +10,7 @@ mod sample;
 use clap::{Arg, ArgAction, Command};
 use scm_cli::flags;
 use scm_cli::resource::{
-    Area, ContainerKind, Field, IdForm, Identity, Names, Need, Resource, Shows, WhenUnchanged,
+    Area, ContainerKind, Entries, Field, IdForm, Identity, Names, Need, Resource, WhenUnchanged,
     WorkspaceForm,
 };
 use scm_cli::tenant::Service;
@@ -493,8 +493,13 @@ fn the_shared_resource_commands_follow_the_common_grammar() {
             .without_export()
             .item_list_by_offset(
                 Command::new("ancestors").about("List what is in one"),
-                Shows::Items,
-                "/id",
+                |_, _| {
+                    Ok(Entries {
+                        key: "/id",
+                        told_apart_by: &[],
+                        columns: &[],
+                    })
+                },
                 9,
                 async |_, _, _, _| Ok((Vec::<Value>::new(), None)),
             )

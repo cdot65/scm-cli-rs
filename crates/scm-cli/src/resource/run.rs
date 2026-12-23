@@ -250,9 +250,11 @@ impl<'a> Call<'a> {
         self.refuse_empty(list.command.get_arguments())?;
         self.check_item()?;
         let action = list.command.get_name();
-        let columns = self.columns_of(list.shows);
-        let listed = self.online(async |link| {
+        let (columns, listed) = self.online(async |link| {
             let found = self.find(link).await?;
+            let entries = (list.entries)(&found.item, self.matches)?;
+            debug_assert!(entries.key.starts_with('/'), "a key is a JSON Pointer");
+            let key = Key::Id(entries.key, entries.told_apart_by);
             let call = |query, position| self.api.list_of(link, action, &found, query, position);
             let want = Want {
                 typed: Some(self.matches),
@@ -261,13 +263,16 @@ impl<'a> Call<'a> {
                 limit: self.limit(),
                 ..Want::all(None)
             };
-            let listed = page::read(list.paging, &call, Some(Key::Id(list.key, &[])), want).await?;
+            let listed = page::read(list.paging, &call, Some(key), want).await?;
             for item in &listed.items {
                 self.learn(item);
             }
-            Ok(listed)
+            if let Some(note) = self.spec.parent_note.and_then(|note| note(&found.item)) {
+                self.output.status(note);
+            }
+            Ok((entries.columns, listed))
         })?;
-        self.show_list(&columns, listed)
+        self.show_list(columns, listed)
     }
 
     /// Fails if one of these flags of a list was given no text. An API may take it for no filter and answer
@@ -643,6 +648,19 @@ impl<'a> Call<'a> {
         }
     }
 
+    /// What the answer to an action shows about it.
+    fn done(&self, action: &str, item: &Value) -> String {
+        let mut requested = self.spec.only_requested.iter();
+        let label = self.label(item) + &self.place("in");
+        match requested.find(|(name, _)| *name == action) {
+            Some((_, how_to_tell)) => {
+                let words = action.replace('-', " ");
+                format!("asked the service to {words} {label}; {how_to_tell}")
+            }
+            None => format!("`{action}` is done for {label}"),
+        }
+    }
+
     fn act(&self, action: &str) -> Result<(), Error> {
         let who = self.who(action)?;
         self.check_item()?;
@@ -661,8 +679,7 @@ impl<'a> Call<'a> {
                 self.learn(item);
             }
             if let Some(once) = once {
-                let label = self.label(&found.item) + &self.place("in");
-                let done = format!("`{action}` is done for {label}");
+                let done = self.done(action, &found.item);
                 self.save_secret(once, &answer, &done)?;
             }
             Ok(answer)
@@ -695,8 +712,7 @@ impl<'a> Call<'a> {
                 Ok((found, answer))
             })?
         };
-        let label = self.label(&found.item) + &self.place("in");
-        let done = format!("`{action}` is done for {label}");
+        let done = self.done(action, &found.item);
         let mut actions = self.spec.actions.iter();
         let shows = actions
             .find(|(command, _)| command.get_name() == action)

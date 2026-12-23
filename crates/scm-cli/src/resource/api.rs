@@ -594,9 +594,14 @@ pub(super) fn counted_call<C: 'static, T: Serialize, M: Into<More>>(
     Box::new(move |client, query, position| call(client, (), query, position))
 }
 
-pub(super) fn item_list_call<C: 'static, F: 'static, T: Serialize, M: Into<More>>(
-    call: impl AsyncFn(C, F, Query, u64) -> SdkResult<(Vec<T>, M)> + 'static,
-) -> ItemListCall<C, F> {
+pub(super) fn item_list_call<C: 'static, F: 'static, T, M, E>(
+    call: impl AsyncFn(C, F, Query, u64) -> Result<(Vec<T>, M), E> + 'static,
+) -> ItemListCall<C, F>
+where
+    T: Serialize,
+    M: Into<More>,
+    E: Into<Failure> + 'static,
+{
     let call = Rc::new(call);
     Box::new(move |client, found, query, position| {
         let call = Rc::clone(&call);
@@ -605,7 +610,8 @@ pub(super) fn item_list_call<C: 'static, F: 'static, T: Serialize, M: Into<More>
             Position::Cursor(_) => 0,
         };
         Box::pin(async move {
-            let (items, more) = call(client, found, query, position).await?;
+            let answer = call(client, found, query, position).await;
+            let (items, more) = answer.map_err(Into::into)?;
             Ok(Page {
                 items: to_values(items)?,
                 next: Next::More(more.into()),

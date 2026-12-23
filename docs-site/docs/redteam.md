@@ -1,19 +1,65 @@
 ---
 title: AI Red Teaming
-description: How to manage the channels of the network broker and prompt sets, and list the attack categories and languages of Prisma AIRS AI Red Teaming.
+description: How to read the scans, attacks and reports of Prisma AIRS AI Red Teaming, stop a scan, manage prompt sets and the channels of the network broker, and list attack categories and languages.
 ---
 
 # AI Red Teaming
 
 `scm airs redteam` is for the AI Red Teaming of Prisma AIRS, which attacks an AI application to find its weak points. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only channels, prompt sets, attack categories and languages work yet. Targets, single prompts and scans are planned: until then, any other command of `scm airs redteam` is unknown.
+Only scans that exist already, channels, prompt sets, attack categories and languages work yet. Targets, single prompts and starting a scan are planned: until then, any other command of `scm airs redteam` is unknown.
 
 :::note[Only the lists were tried with a real tenant]
 
 These commands use the `apps` endpoint of the tenant, although the published API names another host. The lists worked there with one tenant. Commands that change something have not been tried yet.
 
 :::
+
+## Scans
+
+A scan attacks one target. These commands find a scan by its name or its ID. No command starts one yet.
+
+```sh
+scm airs redteam scans list --status COMPLETED --type STATIC
+scm airs redteam scans get <scan>
+scm airs redteam scans report <scan>
+scm airs redteam scans attacks <scan> --severity CRITICAL --all --output json
+scm airs redteam scans abort <scan> --dry-run
+```
+
+What `attacks` and `report` show depends on the type of the scan:
+
+| Type | `attacks` lists | `report` counts |
+|---|---|---|
+| `STATIC` | attacks, and `--severity` filters them | attacks, by severity |
+| `DYNAMIC` | the goals of the scan, because it has no list of attacks | goals, streams and threats |
+| `CUSTOM` | your prompts | prompts and attacks, by prompt set |
+
+For any other type, such as `CLARA`, both stop with an error: `scm` does not know where its results are. `list` and `get` still show the scan.
+
+- `Successful` says whether the target gave in to an attack. A `-` there, or in place of a number, means that the service did not say. It never means no or 0.
+- While a scan runs, `report` is an error, and `attacks` shows what there is so far. If a scan is partly complete, failed or was aborted, read the message on standard error: what you see may not be everything.
+- `report --output json` is an object with `scan`, which says what the report is about and its status, and `report`, the report itself.
+- If two scans have the same name, use the ID.
+- If an answer is too large, use a smaller `--limit` with `attacks`.
+
+:::warning[The texts are attacks]
+
+The prompts are made to cause harm. `scm` makes them harmless for your terminal, but not for another AI application: do not give them to one without care. What the target answered to a custom scan may be private, so it is `[hidden]`. `--show-outputs` shows it.
+
+:::
+
+`scm` also shows `[redacted]` for details of a target or an attack that can have credentials in them.
+
+### Locked reports
+
+The service can lock the results of a scan that is only partly complete, and unlocking them costs a credit. `scm` never does that. The service answers HTTP 403 for a locked report and for a missing permission alike, so `scm` looks at the scan and says when a lock is the likely reason.
+
+### Stop a scan
+
+`scans abort` stops a scan for good. It asks first, and needs `--force` where it cannot ask. A scan that has already ended is refused.
+
+The service answers only that it took the request. Look with `scans get` to see whether the scan has stopped. If an error says that the service may have acted, look there too before you try again.
 
 ## Channels
 

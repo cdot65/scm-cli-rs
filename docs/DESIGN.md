@@ -92,7 +92,7 @@ Some items belong to one item of another resource, their parent, as a prompt bel
 - Where the API needs the parent only for its list, only `list` has the flag, and the other commands take the ID of the item.
 - Such items have no `export` and no `import`, because a file does not say which parent it is for. So an import never puts them in another one. `create` with a file puts the new item in the parent that the flag names.
 
-A list that belongs to one item can also be a verb of its own, such as the attacks of a scan. It takes the item, has `--limit`, `--all` and `--offset`, and follows the rules of `list` below: a part is never shown as the whole.
+A list that belongs to one item can also be a verb of its own, such as the attacks of a scan. It takes the item, has `--limit`, `--all` and `--offset`, and follows the rules of `list` below: a part is never shown as the whole. If the item is not finished or failed, a message says that the list may not be everything.
 
 **`list`**
 
@@ -211,6 +211,9 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs redteam prompt-sets download` / `archive --unarchive` | `scm airs redteam prompt-sets template` / `unarchive` |
 | `airs redteam categories` / `languages`, without a verb | `scm airs redteam categories list` / `languages list` |
 | `airs redteam languages --management` | `scm airs redteam languages list --plane management` |
+| `airs redteam list` / `status` / `abort` | `scm airs redteam scans list` / `get` / `abort` |
+| `airs redteam report <id>` / with `--attacks` | `scm airs redteam scans report <item>` / `attacks <item>` |
+| `airs redteam dashboard` | None: `scm` makes no HTML report of the whole environment. For one scan, `scm airs redteam scans report <item>` |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
@@ -587,7 +590,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### AI Red Teaming
 
-`scm airs redteam` has only `channels`, `prompt-sets`, `categories` and `languages` so far. The API has three planes, all on the `apps` endpoint: `/ai-red-teaming/data-plane`, `/ai-red-teaming/mgmt-plane` and `/ai-red-teaming/data-plane/network-broker`.
+`scm airs redteam` has only `scans`, `channels`, `prompt-sets`, `categories` and `languages` so far. The API has three planes, all on the `apps` endpoint: `/ai-red-teaming/data-plane`, `/ai-red-teaming/mgmt-plane` and `/ai-red-teaming/data-plane/network-broker`.
 
 - **The host is that of `apps`,** as in the SDK. The vendor's documents name that of `sase`. In a live check (one development tenant, read only, on 2026-12-22) `apps` answered every list of these commands. Nothing that changes something was tried. One line in `airs/redteam/mod.rs` names the endpoint for all of it.
 - **Workspaces:** channels are in a workspace, which the header `x-workspace-id` names. The vendor's documents say only that it is a text, and the SDK takes any. In the live check, it took only `workspace_default`. Any other value, the UUID of the default workspace included, got HTTP 404. So nobody knows how to name another workspace, and there is no `--workspace` yet. Requests leave the header out, and the service then uses the default workspace, if the service account may use that one. A channel of another workspace is not found. Categories and languages belong to no workspace.
@@ -605,6 +608,32 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **`categories list`** shows the kinds of attacks. Each has sub-categories, which only JSON shows.
 - **`languages list`** shows the languages for scans, from the data plane. `--plane management` shows those of the management plane. In the live check the two were equal, with 13 languages; whether they ever differ is not known, so the flag stays. The answer also says whether the tenant has more than one language turned on, and for which types of scan. `scm` does not show that yet.
 - Categories and languages have no `get`, because a list is all there is.
+
+**Scans**
+
+`scans` has `list`, `get`, `abort`, `attacks` and `report`. No command starts a scan or waits for one yet, and the service has no call that deletes one. Nothing here was tried with a real tenant.
+
+- **Which call it is depends on the type of the scan.** So `attacks` and `report` read the scan first:
+
+  | Type | `attacks` lists | `report` counts |
+  |---|---|---|
+  | `STATIC` | its attacks | attacks, by severity |
+  | `DYNAMIC` | its goals | goals, streams and threats |
+  | `CUSTOM` | its prompts | prompts and attacks, by prompt set |
+  | `CLARA`, or one that is new | nothing: an error | nothing: an error |
+
+  A dynamic scan has conversations toward a goal and no flat list of attacks. `scm` shows one row for each goal and says so in the help. What a scan of the type `CLARA` is for is not known. `list` and `get` show it like any other, but `scm` guesses no call for its results: the wrong one could answer that nothing was found.
+- **Names** of scans need not be unique. A name that two scans have is an error that lists their IDs.
+- **Numbers:** a total, a count, a score or a success rate that the service did not send is missing in JSON and `-` elsewhere, never 0. The same goes for a verdict. The SDK would put in the defaults of the vendor, among them zeros, and `scm` turns that off.
+- **`--severity`** of `attacks` is `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`, and the service applies it. Only static scans have it. For another type it is an error, whatever `--limit` is, and nothing more is requested.
+- **A scan that is not complete:** `report` is an error while a scan is `INIT`, `QUEUED` or `RUNNING`. `attacks` shows what there is. For a scan that is partly complete, failed or aborted, or that has a status unknown to `scm`, both show what there is. Each time a message says that it may not be everything.
+- **`report` is one request** after the scan was found, so there is no half of one: if it fails, nothing is shown. As JSON it is an object with `scan`, which has the ID, the name, the type, the status and how much of the output is complete, and `report`, which is the answer of the service. A part that the answer lacks, such as the one about safety, is `-`. If the list by prompt set is missing, a message says so. The service can also say that a report is out of date. `scm` does not ask for that yet.
+- **A locked report is not a missing permission.** The service answers HTTP 403 to both, and the vendor's documents do not say how the two differ. The SDK keeps only the code of a refused workspace. So `scm` goes by the scan: if it is static or custom, is partly complete, is not known to be unlocked, and the 403 has no such code, the error says that the results are most likely locked. Any other 403 is the usual error. Unlocking costs a credit: `scm` never does it, and the error says so.
+- **`abort`** stops the work for good, so it asks first, with the name, the ID and the status. `--dry-run` asks nothing and changes nothing. A scan that has already ended is refused before anything is sent. One with a status that `scm` does not know can be aborted. The answer has a message but no state. So `scm` says only that it asked the service, and that `scans get` shows whether the scan has stopped. It never repeats the request. After a lost answer, or one about another scan, the error says that the service may have acted, and to look with `scans get`.
+- **Secrets:** the target of a scan comes with it. The SDK's type for it has no credentials, but it lets unknown fields through. So `scm` shows `[redacted]` for every value in `extra_info`, `auth_config` and `connection_params` of the target, in `extra_info` of a scan, an attack or a goal, and in `goal_metadata`. The names of the fields stay, unless one of the three is no object: then all of it is hidden. The texts in all of these, and what has the name of a secret, are hidden everywhere, also where the same text comes back in another field. That can hide an ordinary word of four or more characters elsewhere in the output, which is safer than to show a credential.
+- **What the target answered is private** ([section 7](#private-data)). Only prompts of a custom scan have it here, in `attack_outputs`. `[hidden]` stands in its place unless `--show-outputs` asks for it. An empty list stays as it is, because there is nothing to hide. Prompts and goals are shown, because they are the test and not what a person wrote to the target.
+- **Texts of attacks** are made to cause harm. As everywhere, no character in them can control the terminal.
+- **Size:** an answer of more than 8 MiB is an error. For `attacks` it names a smaller `--limit` as the way on.
 
 ### Model Security
 
@@ -757,7 +786,7 @@ Only `scm airs model-security install` does this, with `uv`.
 
 ### Private data
 
-What people wrote and who they are is not a secret, so `scm` cannot hide it everywhere as it hides those. But it must be treated with care: the prompts and responses of scans, and the user ID and IP address in them.
+What people wrote and who they are is not a secret, so `scm` cannot hide it everywhere as it hides those. But it must be treated with care: the prompts and responses of scans, the user ID and IP address in them, and what a target answered to a red team scan.
 
 - It is shown only if a flag of that command asks for it. Otherwise the command says that there is some, also in JSON. `scan`, `scan-batches`, `scan-results` and `scan-reports` have no such flag.
 - It is never in an error, a status message or a debug trace.

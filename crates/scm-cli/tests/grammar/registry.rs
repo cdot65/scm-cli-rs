@@ -158,6 +158,10 @@ pub const REGISTERED: Registry = Registry {
         // Of prompt sets: writes an empty CSV file for the prompts of one, and sends such a file to one.
         ("template", Item::Required),
         ("upload", Item::Required),
+        // Of red team scans: asks the service to stop one, lists what one tried, and shows what came of it.
+        ("abort", Item::Required),
+        ("attacks", Item::Required),
+        ("report", Item::Required),
     ],
     tasks: &[
         "doctor",

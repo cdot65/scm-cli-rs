@@ -93,13 +93,13 @@ fn connect(client: Client) -> SdkResult<ModelSecurityClient> {
 
 /// Reads the value of a filter that takes only an ID. The service may answer to anything else as if there
 /// were nothing.
-fn id_of_filter(text: &str) -> Result<String, &'static str> {
+pub(super) fn id_of_filter(text: &str) -> Result<String, &'static str> {
     let is_id = IdForm::Uuid.fits(text);
     is_id.then(|| text.to_owned()).ok_or("not an ID")
 }
 
 /// The service can leave the total out, or send null.
-fn known(total: Patch<FiniteNumber>) -> Option<FiniteNumber> {
+pub(super) fn known(total: Patch<FiniteNumber>) -> Option<FiniteNumber> {
     match total {
         Patch::Value(total) => Some(total),
         _ => None,

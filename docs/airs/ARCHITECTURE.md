@@ -67,7 +67,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | `--workspace` by name | every area with workspaces | Done in #39: `.workspace` gets a `WorkspaceForm`, and `resource/workspace.rs` looks up a name, UUID or slug. The gateway wants a UUID, telemetry a slug, runtime management a UUID, or `workspace_default` for the default one (#58). `Call::of` finds items of another resource in the same run |
 | A next offset from the service | runtime | Done in #37: `More::NextOffset`; 0 or none is the end, and one that does not advance is an error |
 | Parent items | red team, model security | Done in #40: `.parent` and `.parent_only_to_list`, with a flag of the resource's own. `--prompt-set` cannot be a common flag, because `redteam scan` repeats it. Items with a parent have no `export` and no `import` |
-| Lists that belong to one item | red team, model security | Done in #40: `.item_list_by_offset`, an action with the paging flags of `list`. Only for offsets, because no planned list of an item has a cursor. The revisions of a runtime profile do not fit: the API lists those of all profiles, so `revisions` is an `.action` (#54) |
+| Lists that belong to one item | red team, model security | Done in #40: `.item_list_by_offset`, an action with the paging flags of `list`. Since #113 the item decides the ID and the columns of the entries (`Entries`), and both that and the call can fail with an error of ours. Only for offsets, because no planned list of an item has a cursor. The revisions of a runtime profile do not fit: the API lists those of all profiles, so `revisions` is an `.action` (#54) |
 | Switching off `get`, `export`, `import` | telemetry logs, model security groups | Done in #40: `.without_get` and `.without_export`. An export that leaves out rule states would reset them on import |
 | Who makes a change | runtime | Done in #50: `.updated_by` and `.updated_by_at` give a command `--updated-by`, with the client ID of the tenant as the default |
 | A secret of a new item that another resource has | runtime API keys | Done in #51: `.looked_up`. The other resource must have a name and no ID |
@@ -86,10 +86,11 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | A filter with several values | model security, red team | Done in #84: a flag of `.filters` with `ArgAction::Append` can be repeated, and `Query::filter_values` reads it |
 | A delete that is only requested | model security | Done in #84: `.deleted_softly` with the place of the mark |
 | Secrets inside an address | model security: scans, artifact scans, `pypi-auth` | Done in #86: `.address_at`, and `redact::address` and `redact::learn_address` for a hand-written command. #92 adds `redact::learn_encoded` for one part |
+| An action that is only requested | red team | Done in #113: `.only_requested`, as `.deleted_softly` for a delete |
 | A total that is a cap | model security: scans, artifact scans, artifacts | Done in #86: `More::AtLeast` |
 | A window between two times | model security, gateway usage | Done in #86: `flags::start` and `flags::end`, `.start_and_end` and `Query::start_and_end` |
 | A `create` that must not be done twice | model security, red team | Done in #86: `.if_lost` also without a secret |
-| Parts of an item that may be incomplete | model security, red team | Done in #86: `.parent_note` of the parent |
+| Parts of an item that may be incomplete | model security, red team | Done in #86: `.parent_note` of the parent. Since #113 also for the lists of one item |
 | `--secret-output` for a command without an item | model security | Done in #91: `resource::SecretFile` with `flags::secret_output`, which `.shown_once` uses too |
 | A change from a file where `replace` is not offered | gateway, runtime, red team, model security | Done in #85: `.update_from_file` gives `update` the flag `--file`, with only the changes. Where there is an `import`, that can stand in |
 | A column for what is in one of two places | model security, for the instances of a rule in groups and in supply chain groups | Done in #85: `.or_at` of a `Field::read_only` |

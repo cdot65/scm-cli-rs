@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `prompt-sets`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `scans`, `channels`, `prompt-sets`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -56,6 +56,11 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs redteam prompt-sets download` | `scm airs redteam prompt-sets template` |
 | `airs redteam categories` | `scm airs redteam categories list` |
 | `airs redteam languages` | `scm airs redteam languages list`, and `--plane management` for `--management` |
+| `airs redteam list` | `scm airs redteam scans list`, with [other flags](#ai-red-teaming) |
+| `airs redteam status` | `scm airs redteam scans get` |
+| `airs redteam abort` | `scm airs redteam scans abort` |
+| `airs redteam report <id>` | `scm airs redteam scans report`, and [`scans attacks`](#ai-red-teaming) for `--attacks` |
+| `airs redteam dashboard` | None: `scm` makes no HTML report of the whole environment. For one scan, `scm airs redteam scans report` |
 | The rest of `airs redteam` | Still to come: an unknown command for now |
 | `airs model-security groups list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#ai-model-security) |
 | `airs model-security rule-instances list`, `get`, `update` | The same, with [`--group` and other flags](#ai-model-security) |
@@ -191,6 +196,13 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 
 | prisma-airs-cli | [scm](redteam.md) |
 |---|---|
+| `list --target <id>` | `scans list --target-id <id>` |
+| `list`, which showed 10 scans | `scans list`, which shows 100. `--limit` and `--all` change that |
+| `status`, `abort` or `report <id>` | The same under `scans`, also by name |
+| `abort` | `scans abort` says only that the service was asked. `scans get` shows whether the scan has stopped |
+| `report <id> --attacks --severity <severity> --limit <n>` | `scans attacks <scan> --severity <severity> --limit <n>`. `--severity` is an error for a scan that is not static |
+| `report <id> --output json` | `scans report <scan> --output json`, an object with `scan` and `report` |
+| `report` without an ID, the HTML report of the environment | None |
 | `network-broker channels list --status <a> <b>` | `channels list --status <status>`, one status at a time |
 | `network-broker channels list --search <text>`, which the service applied | `channels list --search <text>`, which `scm` applies to the columns of the table |
 | `network-broker channels get` or `update <id>` | The same under `channels`, also by name |

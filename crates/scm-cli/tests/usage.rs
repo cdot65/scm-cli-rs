@@ -412,6 +412,36 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs redteam languages list --plane management`"],
         ),
         (
+            &["redteam", "list", "--status", "x"],
+            &["`scm airs redteam scans list`"],
+        ),
+        (
+            &["airs", "redteam", "ls"],
+            &["`scm airs redteam scans list`"],
+        ),
+        (
+            &["redteam", "status", "x"],
+            &["`scm airs redteam scans get`"],
+        ),
+        (
+            &["airs", "redteam", "abort", "x", "--force"],
+            &["`scm airs redteam scans abort`"],
+        ),
+        (
+            &["redteam", "report", "x", "--attacks"],
+            &[
+                "`scm airs redteam scans report`",
+                "`scm airs redteam scans attacks`",
+            ],
+        ),
+        (
+            &["airs", "redteam", "report"],
+            &[
+                "`scm airs redteam scans report`",
+                "the HTML report of the whole environment, which it made without a job, was dropped",
+            ],
+        ),
+        (
             &["model-security", "scans", "evaluations", "x"],
             &["`scm airs model-security scan-evaluations list`"],
         ),
@@ -582,6 +612,25 @@ fn the_sample_of_a_prompt_file_is_in_the_help_now() {
         );
         assert!(!stderr.contains("s3cret"), "{stderr}");
     }
+}
+
+#[test]
+fn the_page_about_the_whole_red_team_environment_is_gone() {
+    // It took the ID of a job too, and showed its report.
+    let stderr = usage_error(&["airs", "redteam", "dashboard", "s3cret"]);
+    assert!(
+        stderr.contains("`scm airs redteam scans report`"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("s3cret"), "{stderr}");
+    let stderr = usage_error(&["redteam", "dashboard", "--output-file", "s3cret"]);
+    let start = "error: `redteam dashboard` was dropped, because scm makes no HTML report";
+    assert!(stderr.starts_with(start), "{stderr}");
+    assert!(
+        stderr.contains("`scm airs redteam scans report`"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("s3cret"), "{stderr}");
 }
 
 /// prisma-airs-cli had these, and so did earlier builds of `scm`.

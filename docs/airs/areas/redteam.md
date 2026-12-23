@@ -77,7 +77,7 @@ Facts per resource:
 | `scans wait <scan>` | `--wait-timeout`, `--workspace` | Hand-written. Much longer than the 60-second limit of one operation |
 | `scans abort <scan>` | `--force`, `--dry-run` | Action. Stops work and cannot be undone. Answer is only `{job_id, message}` (`RT/scans.rs:131`) |
 | `scans report <scan>` | `--to-file`, `--workspace` | Hand-written. Reads the scan, then picks the static, dynamic or custom report call by its type (`RT/reports.rs:134`, `:185`; `RT/custom_attack_reports.rs:63`) |
-| `scans attacks <scan>` | `--severity`, `--limit`, `--all`, `--offset` | Action, `.item_list_by_offset`; its call picks the list by the type of the scan. Static: `RT/reports.rs:59`. Custom: `RT/custom_attack_reports.rs:154`. Dynamic scans have goals: `RT/reports.rs:236` |
+| `scans attacks <scan>` | `--severity`, `--limit`, `--all`, `--offset` | Action, `.item_list_by_offset`; the scan decides the columns, and its call picks the list by the type of the scan. Static: `RT/reports.rs:59`. Custom: `RT/custom_attack_reports.rs:154`. Dynamic scans have goals: `RT/reports.rs:236` |
 | `targets probe` | `--file` | Hand-written. Tests a connection that is not saved, so there is no item. `RT/targets.rs:265` |
 | `targets validate-auth [<target>]` | `--auth-type`, `--file` | Hand-written. Credentials from a file, optional existing target. `RT/targets.rs:317` |
 | `targets profile <target>` | | Action, read-only. `RT/targets.rs:280` |
@@ -267,7 +267,7 @@ Each is one pull request. All need loopback tests; none needs the live service.
 7. **Targets, writing:** create, update, import, update-profile, with R1 and R8. After 3 and 6.
 8. **Targets, testing:** probe and validate-auth. After 6.
 9. **Adapters:** everyday verbs and validate. After 1 and 3.
-10. **Scans, reading:** list, get, abort, report, attacks. After 1.
+10. **Done in #113,** without `--workspace` and without `--to-file` for the report: **scans, reading:** list, get, abort, report, attacks. After 1. DESIGN section 6 says what each does for a type that is not known, a locked report and a scan that is not complete.
 11. **Scans, running:** scan and wait, with a shared polling helper. After 4, 6 and 10.
 12. **Provisioning:** instances, devices, registry credentials, EULA. After 1. Split off the EULA if it grows.
 13. **Migration page and old wordings.** Each issue adds its own; this one checks that all 60 are covered.

@@ -19,6 +19,12 @@ struct Moved {
     new: &'static [&'static str],
 }
 
+/// What a command in [`MOVED`] did besides, and no command does now.
+const ALSO_DROPPED: &[(&[&str], &str)] = &[(
+    &["redteam", "report"],
+    "the HTML report of the whole environment, which it made without a job, was dropped",
+)];
+
 /// Each domain adds its own entries here when it lands.
 const MOVED: &[Moved] = &[
     Moved {
@@ -128,6 +134,27 @@ const MOVED: &[Moved] = &[
     Moved {
         old: &["redteam", "prompt-sets", "download"],
         new: &["airs redteam prompt-sets template"],
+    },
+    Moved {
+        old: &["redteam", "list"],
+        new: &["airs redteam scans list"],
+    },
+    Moved {
+        old: &["redteam", "ls"],
+        new: &["airs redteam scans list"],
+    },
+    Moved {
+        old: &["redteam", "status"],
+        new: &["airs redteam scans get"],
+    },
+    Moved {
+        old: &["redteam", "abort"],
+        new: &["airs redteam scans abort"],
+    },
+    // With `--attacks` it was the second one.
+    Moved {
+        old: &["redteam", "report"],
+        new: &["airs redteam scans report", "airs redteam scans attacks"],
     },
     Moved {
         old: &["model-security", "scans", "evaluations"],
@@ -541,6 +568,11 @@ const DROPPED: &[Dropped] = &[
         instead: &["airs runtime topics eval"],
     },
     Dropped {
+        old: &["redteam", "dashboard"],
+        reason: "scm makes no HTML report of the whole environment, only reports of single scans",
+        instead: &["airs redteam scans report"],
+    },
+    Dropped {
         old: &["workspaces", "archive"],
         reason: NO_DELETE,
         instead: &[],
@@ -611,8 +643,11 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         return Some(dropped(&old.old.join(" "), old.reason, old.instead));
     }
     let now = |moved: &Moved| {
+        let mut others = ALSO_DROPPED.iter();
+        let also = others.find(|(old, _)| *old == moved.old);
+        let also = also.map_or(String::new(), |(_, dropped)| format!("; {dropped}"));
         Error::Usage(format!(
-            "`{}` from prisma-airs-cli is now {}\nMigration guide: {MIGRATION_GUIDE}",
+            "`{}` from prisma-airs-cli is now {}{also}\nMigration guide: {MIGRATION_GUIDE}",
             moved.old.join(" "),
             spell(moved.new),
         ))

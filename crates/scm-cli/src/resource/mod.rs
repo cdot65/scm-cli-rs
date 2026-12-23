@@ -65,7 +65,7 @@ use parent::Parent;
 
 pub use api::{Failure, FirstPage, Found, Key, More, Query, Rulebase};
 pub use describe::{
-    Container, ContainerKind, Field, IdForm, Identity, Names, Need, Shows, WhenUnchanged,
+    Container, ContainerKind, Entries, Field, IdForm, Identity, Names, Need, Shows, WhenUnchanged,
     WorkspaceForm,
 };
 
@@ -129,6 +129,8 @@ struct Spec {
     /// Which items a name or a slug finds, if not all of them.
     finds_only: Option<&'static str>,
     actions: Vec<(Command, Shows)>,
+    /// The actions whose answer does not say that anything has happened, and how to find out.
+    only_requested: Vec<(&'static str, &'static str)>,
     /// The actions that list what belongs to one item.
     item_lists: Vec<ItemList>,
     /// The flags of `list` that the API filters by.
@@ -164,9 +166,8 @@ struct Spec {
 struct ItemList {
     /// Its flags are the filters of the API.
     command: Command,
-    shows: Shows,
-    /// Where the ID of an item in the list is.
-    key: &'static str,
+    /// What is in the list, or why there is none.
+    entries: fn(&Value, &ArgMatches) -> Result<Entries, Error>,
     paging: Paging,
 }
 
@@ -646,7 +647,8 @@ impl<C: 'static> Resource<C> {
     }
 
     /// What to know of an item before its parts are listed, such as that a job is still running and an empty
-    /// list means nothing yet. For the [`parent`](Self::parent) of other items, as the service sends it.
+    /// list means nothing yet. For the [`parent`](Self::parent) of other items and for the lists of one item, as
+    /// the service sends it.
     #[must_use]
     pub fn parent_note(mut self, note: fn(&Value) -> Option<&'static str>) -> Self {
         self.spec.parent_note = Some(note);
@@ -678,16 +680,18 @@ impl<C: 'static> Resource<C> {
     /// rules, so a part is never shown as the whole.
     ///
     /// The flags of `command` are the API's own filters, as in [`filters`](Self::filters), and the call
-    /// reads them with [`Query::filter`]. `shows` is [`Shows::Items`] or [`Shows::Other`], `key` is where
-    /// the ID of each is, and the rest is as in [`list_by_offset`](Self::list_by_offset).
+    /// reads them with [`Query::filter`]. The rest is as in [`list_by_offset`](Self::list_by_offset).
+    ///
+    /// `entries` gets the item as it was found and what was typed, and says what is in the list: a type of scan
+    /// can have attacks and another one goals. It runs before the first request for the list, also if
+    /// `--limit 0` asks for none, so what the item or a flag makes impossible is an error there.
     #[must_use]
     pub fn item_list_by_offset<T: Serialize, M: Into<More>>(
         mut self,
         command: Command,
-        shows: Shows,
-        key: &'static str,
+        entries: fn(&Value, &ArgMatches) -> Result<Entries, Error>,
         most: u32,
-        call: impl AsyncFn(C, Found, Query, u64) -> SdkResult<(Vec<T>, M)> + 'static,
+        call: impl AsyncFn(C, Found, Query, u64) -> Result<(Vec<T>, M), Error> + 'static,
     ) -> Self {
         let name = command.get_name().to_owned();
         self.calls
@@ -695,8 +699,7 @@ impl<C: 'static> Resource<C> {
             .push((name, api::item_list_call(call)));
         self.spec.item_lists.push(ItemList {
             command,
-            shows,
-            key,
+            entries,
             paging: Paging::Offset { size: most },
         });
         self
@@ -757,6 +760,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 export_note: None,
                 finds_only: None,
                 actions: Vec::new(),
+                only_requested: Vec::new(),
                 item_lists: Vec::new(),
                 filters: Vec::new(),
                 days: None,
@@ -788,7 +792,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
     }
 
     /// A secret that no flag sets, such as `/servers/*/secret`, where `*` is every item of a list or
-    /// every field of an object. Name every secret in the item here or as a [`Field::secret`]. One that
+    /// every field of an object, and a text or number that is there instead. Name every secret in the item here or as a [`Field::secret`]. One that
     /// is not named is hidden only if its name looks like that of a secret.
     #[must_use]
     pub fn secret_at(mut self, pointer: &'static str, when_unchanged: WhenUnchanged) -> Self {
@@ -1076,6 +1080,15 @@ impl<C: 'static, K: Key> Resource<C, K> {
         let name = command.get_name().to_owned();
         self.calls.actions.push((name, api::action_call(call)));
         self.spec.actions.push((command, shows));
+        self
+    }
+
+    /// The answer to this [`action`](Self::action) does not say that it has happened, only that the service took
+    /// the request. `scm` then says no more than that, and `how_to_tell` goes on with where to see it, as in
+    /// "`scans get` shows whether it stopped".
+    #[must_use]
+    pub fn only_requested(mut self, action: &'static str, how_to_tell: &'static str) -> Self {
+        self.spec.only_requested.push((action, how_to_tell));
         self
     }
 

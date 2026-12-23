@@ -239,6 +239,17 @@ pub enum Shows {
     Other(&'static [Column]),
 }
 
+/// What the entries of a list that belongs to one item are, for
+/// [`item_list_by_offset`](super::Resource::item_list_by_offset).
+#[derive(Clone, Copy)]
+pub struct Entries {
+    /// Where the ID of each is.
+    pub key: &'static str,
+    /// What tells entries with the same ID apart.
+    pub told_apart_by: &'static [&'static str],
+    pub columns: &'static [Column],
+}
+
 /// Whether a command can do without a flag.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Need {
