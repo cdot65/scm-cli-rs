@@ -155,6 +155,8 @@ Start `scm`, or the probe, in a test only through `crates/scm-cli-test-harness`.
 - `crates/scm-cli/tests/doctor.rs` shows how to register a tenant that points at a `Fixture`, run `scm` and check the requests it made.
 - Use `127.0.0.1`, not `localhost`: looking up a name counts as leaving the machine.
 - An SDK client built inside a test is not guarded. Run it in a child, as `crates/scm-cli-sdk-tests` does.
+- The child gets its three streams and no other descriptor of the test process. It starts as `/bin/bash`, which closes the others, and then turns into the program.
+- A test that closes the reading end of a pipe and expects the next write to fail does it with `close_reader`: the child of another test may still have a copy for a moment. A test that starts a program without the harness, such as `mkfifo`, waits for its end at once, because that program can hold what another test waits for.
 - On Linux the guard needs `ptrace`. Where that is blocked, or under a debugger or `strace`, tests fail instead of running unguarded.
 - On macOS the child runs in a sandbox (`sandbox-exec`, no privileges needed) that allows only connections to this machine. An attempt at anything else fails, kills the process that made it and fails the test, but the error cannot name the destination. If a process that the child started makes the attempt, it is stopped too, but the test sees only what the child makes of it. The child cannot ask system services for anything, because they could use the network for it.
 - On other systems only the proxy trap is left, which a client can ignore. Do not rely on a test run there.

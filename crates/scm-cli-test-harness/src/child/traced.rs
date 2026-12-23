@@ -5,10 +5,8 @@
 //! of it there, lets it go on, and it turns into the program under test through `exec`.
 
 use std::cell::Cell;
-use std::ffi::OsString;
 use std::fs::{self, File};
 use std::os::unix::fs::FileExt;
-use std::process::Command;
 use std::sync::mpsc::{self, Sender};
 use std::thread;
 
@@ -23,8 +21,7 @@ use super::{Child, Control, Exit, Outcome, Plan};
 use crate::HarnessError;
 use crate::address::{self, Use, array};
 
-/// `env -i` sets exactly the environment asked for; the shell would add variables of its own.
-const WAIT_FOR_TRACER: &str = r#"kill -STOP "$$"; exec /usr/bin/env -i "$@""#;
+const WAIT_FOR_TRACER: &str = r#"kill -STOP "$$""#;
 /// The shell becomes `env`, which becomes the program under test.
 const EXECS_BEFORE_PROGRAM: u32 = 2;
 /// The kernel reads no more than this many messages in one `sendmmsg` call.
@@ -41,16 +38,8 @@ pub(crate) fn start(plan: Plan) -> Result<Child, HarnessError> {
 }
 
 fn launch(mut plan: Plan, started: &Sender<Result<Child, HarnessError>>) {
-    let mut command = Command::new("/bin/sh");
-    plan.prepare(&mut command);
-    command.args(["-c", WAIT_FOR_TRACER, "sh"]);
-    for (name, value) in &plan.environment {
-        let mut pair = OsString::from(name);
-        pair.push("=");
-        pair.push(value);
-        command.arg(pair);
-    }
-    let mut child = match command.arg(&plan.program).args(&plan.args).spawn() {
+    let mut command = plan.command(WAIT_FOR_TRACER, &[]);
+    let mut child = match command.spawn() {
         Ok(child) => child,
         Err(error) => {
             let _ = started.send(Err(HarnessError::Io("start the child", error)));

@@ -1,9 +1,13 @@
 //! The sandbox and the runner, exercised with the probe binary.
 
+use std::ffi::OsStr;
 use std::fs::File;
 use std::io::Read;
-use std::os::fd::OwnedFd;
+use std::os::fd::{AsFd, OwnedFd};
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::PermissionsExt;
+use std::sync::mpsc;
+use std::thread;
 use std::time::{Duration, Instant};
 
 use scm_cli_test_harness::{HarnessError, Runner, Sandbox, Signal};
@@ -271,6 +275,65 @@ fn waiting_for_a_line_that_never_comes_fails() {
         .unwrap();
     let error = silent.wait_for_stderr("ready").unwrap_err();
     assert!(matches!(error, HarnessError::Timeout(_)), "{error}");
+}
+
+/// Copies that every child inherits, as a copy without close-on-exec does. There are enough for numbers with
+/// two digits, which not every shell can close.
+fn inheritable(descriptor: impl AsFd) -> nix::Result<Vec<OwnedFd>> {
+    (0..12).map(|_| nix::unistd::dup(&descriptor)).collect()
+}
+
+#[test]
+fn the_child_gets_no_descriptor_but_its_three_streams() {
+    let sandbox = Sandbox::new().unwrap();
+    let (_reader, writer) = std::io::pipe().unwrap();
+    let _copies = inheritable(&writer).unwrap();
+    let run = probe(&sandbox, &["descriptors"]).run().unwrap();
+    assert_eq!(run.stdout_text(), "/dev/fd/0\n/dev/fd/1\n/dev/fd/2\n");
+}
+
+/// Or a test that waits for the end of its pipe would wait for the child of another test.
+#[test]
+fn a_running_child_does_not_hold_a_pipe_of_a_test_open() {
+    let sandbox = Sandbox::new().unwrap();
+    let (mut reader, writer) = std::io::pipe().unwrap();
+    let copies = inheritable(&writer).unwrap();
+    let mut running = Runner::new(&sandbox, "/bin/sh")
+        .args(["-c", "echo ready; exec sleep 600"])
+        .start()
+        .unwrap();
+    running.wait_for_stdout("ready\n").unwrap();
+    drop((writer, copies));
+
+    let (ended, end) = mpsc::channel();
+    thread::spawn(move || ended.send(reader.read(&mut [0]).unwrap()));
+    assert_eq!(end.recv_timeout(Duration::from_secs(20)), Ok(0));
+}
+
+/// The child starts through other programs, none of which may change what it gets.
+#[test]
+fn arguments_and_variables_reach_the_child_unchanged() {
+    let sandbox = Sandbox::new().unwrap();
+    let texts = [
+        &b"a  b"[..],
+        b"",
+        b"'\"\\$HOME`*",
+        b"\nline\n\n",
+        b"-i",
+        b"--",
+        b"A=B",
+        b"\xff\xfe\x01\x7f",
+    ];
+    for text in texts {
+        let run = Runner::new(&sandbox, "/bin/sh")
+            .args(["-c", r#"printf '%s|' "$EXAMPLE" "$@""#, "sh"])
+            .args(texts.map(OsStr::from_bytes))
+            .env("EXAMPLE", OsStr::from_bytes(text))
+            .run()
+            .unwrap();
+        let expected = [&[text], &texts[..], &[b""]].concat().join(&b'|');
+        assert_eq!(run.stdout(), expected);
+    }
 }
 
 /// The child holds the only other end of the pipe, so the pipe closes when the child has ended.

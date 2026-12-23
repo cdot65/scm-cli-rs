@@ -3,7 +3,7 @@
 use std::ffi::OsStr;
 use std::os::fd::OwnedFd;
 
-use scm_cli_test_harness::{HarnessError, Run, Runner, Sandbox};
+use scm_cli_test_harness::{HarnessError, Run, Runner, Sandbox, close_reader};
 
 const SCM: &str = env!("CARGO_BIN_EXE_scm");
 
@@ -1338,7 +1338,7 @@ fn a_closed_pipe_ends_quietly() {
     for flag in ["--help", "--version"] {
         let (reader, writer) = std::io::pipe().unwrap();
         // Closed before scm starts, so its first write fails.
-        drop(reader);
+        close_reader(reader, &writer).unwrap();
         let output = Runner::new(&Sandbox::new().unwrap(), SCM)
             .args([flag])
             .stdout_to(OwnedFd::from(writer).into())

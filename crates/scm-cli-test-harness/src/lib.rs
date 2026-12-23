@@ -5,6 +5,9 @@
 //! in it. A [`Fixture`] plays the Strata Cloud Manager API: it answers the requests a test expects,
 //! and fails the test on any other request and on any that never came.
 //!
+//! The child gets its three streams and no other descriptor of the test process. It starts as `/bin/bash`,
+//! which closes the others, and then turns into the program.
+//!
 //! # The network guard
 //!
 //! Every run is guarded, and there is no way to turn the guard off. It has two layers, the proxy trap
@@ -61,6 +64,7 @@ mod error;
 mod expect;
 mod fixture;
 mod http;
+mod pipe;
 mod redact;
 mod runner;
 mod sandbox;
@@ -70,5 +74,6 @@ pub use child::Signal;
 pub use error::HarnessError;
 pub use expect::{Expect, Reply};
 pub use fixture::{Fixture, Recorded, TestTenant};
+pub use pipe::close_reader;
 pub use runner::{Run, Runner, Running};
 pub use sandbox::Sandbox;

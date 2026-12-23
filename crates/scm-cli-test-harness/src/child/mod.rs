@@ -58,10 +58,46 @@ pub(crate) struct Plan {
     pub(crate) stdout: Option<File>,
 }
 
+/// Closes every descriptor but the three streams. The test process has others, and a child that starts at the
+/// wrong moment inherits them: macOS cannot create a pipe or a socket and mark it close-on-exec in one step.
+/// The child would then hold open what another test waits to see closed.
+///
+/// The list also has the descriptor that reads the folder. It is closed by the time the loop starts, and closing
+/// it again does nothing. Without a list there is one word that is no number, and the child does not start.
+const CLOSE_OTHERS: &str = r#"for fd in /dev/fd/*; do
+    fd=${fd##*/}
+    case $fd in
+        [012]) ;;
+        *[!0-9]*) echo "cannot list the open descriptors" >&2; exit 71 ;;
+        *) eval "exec $fd>&-" ;;
+    esac
+done
+"#;
+/// `env -i` sets exactly the environment asked for; the shell would add variables of its own.
+const BECOME_PROGRAM: &str = r#"exec /usr/bin/env -i -- "$@""#;
+
 impl Plan {
-    /// Gives `command` the plan's working directory and streams, and no environment.
-    fn prepare(&mut self, command: &mut Command) {
+    /// The child starts as a shell, which closes what it should not have and runs `step`. It turns into
+    /// `env` and then into the program, through `wrapper` if there is one, and keeps its process ID.
+    ///
+    /// The shell is bash, also where `sh` is another one: dash cannot close a descriptor above 9.
+    fn command(&mut self, step: &str, wrapper: &[&str]) -> Command {
+        let mut command = Command::new("/bin/bash");
         command
+            .args([
+                "-c",
+                &format!("{CLOSE_OTHERS}{step}\n{BECOME_PROGRAM}"),
+                "bash",
+            ])
+            .args(self.environment.iter().map(|(name, value)| {
+                let mut pair = name.clone();
+                pair.push("=");
+                pair.push(value);
+                pair
+            }))
+            .args(wrapper)
+            .arg(&self.program)
+            .args(&self.args)
             .env_clear()
             .current_dir(&self.directory)
             .stdin(if self.has_input {
@@ -71,6 +107,7 @@ impl Plan {
             })
             .stdout(self.stdout.take().map_or_else(Stdio::piped, Stdio::from))
             .stderr(Stdio::piped());
+        command
     }
 }
 

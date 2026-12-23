@@ -24,5 +24,9 @@ scm-sdk.workspace = true
 serde_json.workspace = true
 url = "2.5.9"
 
+[dev-dependencies]
+# For copies of a descriptor that children inherit.
+nix = { version = "0.32.0", default-features = false, features = ["fs"] }
+
 [lints]
 workspace = true

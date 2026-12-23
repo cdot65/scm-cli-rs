@@ -4,7 +4,7 @@ use std::fs::File;
 use std::os::fd::OwnedFd;
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use scm_cli_test_harness::Running;
+use scm_cli_test_harness::{Running, close_reader};
 
 use super::*;
 
@@ -852,13 +852,14 @@ fn the_time_limit_is_for_the_whole_stream() {
 fn a_reader_that_goes_away_stops_the_request() {
     let slow = Slow::new();
     let (mut reader, writer) = std::io::pipe().unwrap();
+    let closing = writer.try_clone().unwrap();
     let runner = slow.hosts.ask("chat", &["--stream"]);
     let running = done(runner.stdout_to(File::from(OwnedFd::from(writer))).start());
     slow.send(events(&[says("The marmot, ")]));
     let mut first = [0; 12];
     reader.read_exact(&mut first).unwrap();
     assert_eq!(&first, b"The marmot, ");
-    drop(reader);
+    close_reader(reader, &closing).unwrap();
     slow.send(events(&[says("whistles, ")]));
     slow.is_hung_up();
     let run = slow.finish(running);
@@ -875,11 +876,12 @@ fn a_reader_that_goes_away_stops_the_request() {
 fn a_reader_that_goes_away_after_the_whole_answer_is_no_error() {
     let slow = Slow::new();
     let (mut reader, writer) = std::io::pipe().unwrap();
+    let closing = writer.try_clone().unwrap();
     let runner = slow.hosts.ask("chat", &["--stream"]);
     let running = done(runner.stdout_to(File::from(OwnedFd::from(writer))).start());
     slow.send(events(&[says("The marmot. ")]));
     reader.read_exact(&mut [0; 12]).unwrap();
-    drop(reader);
+    close_reader(reader, &closing).unwrap();
     slow.send(events(&[delta(json!({}), "stop".into())]) + DONE);
     let run = slow.finish(running);
     assert_eq!(run.code(), Some(0), "{}", run.stderr_text());

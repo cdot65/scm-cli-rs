@@ -1,7 +1,6 @@
 //! Waits for a child without watching what it does. On macOS the child runs in a sandbox that keeps
 //! it on this machine.
 
-use std::process::Command;
 use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
@@ -29,25 +28,15 @@ const PROFILE: &str = r#"(version 1)
 (deny network-outbound (remote ip "localhost:53") (with send-signal SIGKILL))
 "#;
 
-/// `sandbox-exec` turns into the program, so the process ID and the environment stay the same.
+/// `sandbox-exec` sets up the sandbox and then turns into the program.
 #[cfg(target_os = "macos")]
-fn command(plan: &Plan) -> Command {
-    let mut command = Command::new("/usr/bin/sandbox-exec");
-    command.args(["-p", PROFILE]).arg(&plan.program);
-    command
-}
-
+const WRAPPER: &[&str] = &["/usr/bin/sandbox-exec", "-p", PROFILE];
 #[cfg(not(target_os = "macos"))]
-fn command(plan: &Plan) -> Command {
-    Command::new(&plan.program)
-}
+const WRAPPER: &[&str] = &[];
 
 pub(crate) fn start(mut plan: Plan) -> Result<Child, HarnessError> {
-    let mut command = command(&plan);
-    plan.prepare(&mut command);
-    let mut child = command
-        .args(&plan.args)
-        .envs(plan.environment.iter().map(|(name, value)| (name, value)))
+    let mut child = plan
+        .command("", WRAPPER)
         .spawn()
         .map_err(HarnessError::io("start the child"))?;
     let pid = Pid::from_raw(child.id().cast_signed());
@@ -90,21 +79,16 @@ fn wait(pid: Pid, control: &Control) -> Result<Outcome, HarnessError> {
             Err(error) => return Err(HarnessError::Io("wait for the child", error.into())),
         }
     };
+    // What `sandbox-exec` returns if it cannot read the profile, set up the sandbox or start the program, and
+    // what the shell and `env` return if they cannot start what comes next.
+    if let Exit::Code(code @ (65 | 71 | 126 | 127)) = exit {
+        return Err(HarnessError::Guard(format!(
+            "the program did not start, or ended with an exit code that says so ({code})"
+        )));
+    }
     let mut refused = Vec::new();
-    if cfg!(target_os = "macos") {
-        match exit {
-            Exit::Signal(signal) if signal == Kill::SIGKILL as i32 && !stopped => {
-                refused.push("a destination that the macOS sandbox does not name".to_owned());
-            }
-            // What `sandbox-exec` returns if it cannot read the profile, set up the sandbox or start
-            // the program.
-            Exit::Code(code @ (65 | 71)) => {
-                return Err(HarnessError::Guard(format!(
-                    "sandbox-exec ended with exit code {code}"
-                )));
-            }
-            _ => {}
-        }
+    if cfg!(target_os = "macos") && exit == Exit::Signal(Kill::SIGKILL as i32) && !stopped {
+        refused.push("a destination that the macOS sandbox does not name".to_owned());
     }
     Ok(Outcome { exit, refused })
 }
@@ -140,6 +124,36 @@ mod tests {
         assert_eq!(output, "value\n");
         assert_eq!(child.outcome.recv().unwrap().unwrap().exit, Exit::Code(3));
         assert!(child.control.signal(Signal::Interrupt).is_err());
+    }
+
+    #[test]
+    fn the_child_gets_no_descriptor_but_its_three_streams() {
+        let (_reader, writer) = std::io::pipe().unwrap();
+        let _copies: Vec<_> = (0..12)
+            .map(|_| nix::unistd::dup(&writer).unwrap())
+            .collect();
+        // The pattern is replaced before the loop, so what the shell opens for it is closed again.
+        let list = r#"for fd in /dev/fd/*; do if [ -e "$fd" ]; then echo "$fd"; fi; done"#;
+        let mut child = start(shell(list)).unwrap();
+        let mut output = String::new();
+        child
+            .stdout
+            .take()
+            .unwrap()
+            .read_to_string(&mut output)
+            .unwrap();
+        assert_eq!(output, "/dev/fd/0\n/dev/fd/1\n/dev/fd/2\n");
+    }
+
+    /// Such a child must not look like one that ran.
+    #[test]
+    fn a_program_that_cannot_start_is_an_error() {
+        for program in ["/dev/null", "/nonexistent/program"] {
+            let mut plan = shell("");
+            plan.program = program.into();
+            let error = start(plan).and_then(|child| child.outcome.recv().unwrap());
+            assert!(error.is_err(), "{program}");
+        }
     }
 
     #[test]

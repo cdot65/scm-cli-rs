@@ -23,6 +23,19 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
         [_, "home"] => {
             println!("{}", std::env::home_dir().unwrap_or_default().display());
         }
+        // The numbers of its open descriptors.
+        [_, "descriptors"] => {
+            let mut open = Vec::new();
+            for entry in std::fs::read_dir("/dev/fd")? {
+                open.push(entry?.path());
+            }
+            // Reading the folder opens one more, which is closed again by now.
+            open.retain(|path| path.metadata().is_ok());
+            open.sort();
+            for path in open {
+                println!("{}", path.display());
+            }
+        }
         [_, "echo"] => {
             let mut input = Vec::new();
             io::stdin().read_to_end(&mut input)?;
