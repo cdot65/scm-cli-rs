@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway` with `ai-providers`, `configs`, `egress-allowlist`, `inference`, `integrations`, `telemetry` and `workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `targets`, `adapters`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `scan`, `scans`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway` with `ai-providers`, `configs`, `egress-allowlist`, `inference`, `integrations`, `providers`, `telemetry` and `workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `targets`, `adapters`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `scan`, `scans`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -112,6 +112,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs gateway integrations workspaces list`, `set` | `scm airs gateway integrations list-workspaces`, `set-workspaces`, with [other flags](#integrations-of-the-ai-gateway) |
 | `airs gateway configs list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#configs-of-the-ai-gateway) |
 | `airs gateway configs versions` | `scm airs gateway configs list-versions` |
+| `airs gateway providers list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#providers-of-the-ai-gateway) |
 | `airs gateway workspaces list`, `get` | The same, with [other flags](#workspaces-of-the-ai-gateway) |
 | `airs gateway workspaces create`, `update` | `scm airs workspaces create`, `update`: Strata Cloud Manager manages the workspaces, and the gateway refuses to change them |
 | `airs gateway workspaces archive`, and its alias `delete` | None: nothing can delete a workspace |
@@ -220,6 +221,19 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `models set --model` | `set-models --file` |
 | `--organisation-id` | None: it is the tenant of the login |
 | `--set`, `--set-string` | `--file` |
+
+### Providers of the AI Gateway
+
+[`scm airs gateway providers`](gateway.md#providers) also has `export` and `import`.
+
+| prisma-airs-cli | scm |
+|---|---|
+| `create --integration-id <id>` | `create --integration <name, slug or ID>` |
+| `create --ai-provider-id <id>` | None: `scm` takes it from the integration |
+| `--rate-limit <json>`, `--usage-limit <json>`, `--set`, `--set-string` | [`--file`](gateway.md#limits-of-a-provider), with `rate_limits` and `usage_limits` |
+| `update --reset-usage` | None yet |
+| `get`, `update`, `delete` without `--workspace` | `--workspace <name, slug or ID>`, which every command needs |
+| `update --force` | None: `update` does not ask |
 
 ### AI Gateway inference
 

@@ -8,6 +8,7 @@ mod gateway_egress_allowlist;
 mod gateway_integration_models;
 mod gateway_integration_workspaces;
 mod gateway_integrations;
+mod gateway_providers;
 mod gateway_workspaces;
 mod model_security;
 mod redteam;

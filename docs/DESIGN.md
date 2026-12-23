@@ -250,6 +250,10 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs gateway configs create`, with `--set` or `--set-string` | The same with `--file` |
 | `airs gateway configs update`, with `--file`, `--set`, `--set-string` or `--status` | `scm airs gateway configs import --file` |
 | `airs gateway configs update --workspace` | None: the flag now says where the config is, and a config stays in its workspace. No error can tell, because the flag itself is valid, but a config that is not in that workspace is not found |
+| `airs gateway providers create` / `update`, with `--rate-limit`, `--usage-limit`, `--set` or `--set-string` | The same with `--file` |
+| `airs gateway providers create --integration-id` | `scm airs gateway providers create --integration` |
+| `airs gateway providers create --ai-provider-id` | None: `scm` takes it from the integration |
+| `airs gateway providers update --reset-usage` | None: it is an order and no setting |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
@@ -879,7 +883,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### AI Gateway
 
-`scm airs gateway` has only `ai-providers`, `configs`, `egress-allowlist`, `inference`, `integrations`, `telemetry` and `workspaces` so far. All of it but `inference` is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
+`scm airs gateway` has only `ai-providers`, `configs`, `egress-allowlist`, `inference`, `integrations`, `providers`, `telemetry` and `workspaces` so far. All of it but `inference` is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
 
 - **HTTP 403 with the code `AB03`** can mean that a grant is missing: on the workspace for the data plane, or at the tenant's root for the admin plane. The gateway gives the same code for other reasons, so the error says only what it can mean, names both places and no role. An HTTP 403 with another code, or with none, gets no such advice.
 
@@ -924,6 +928,22 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **It asks first** if something that is enabled gets disabled, removed or other limits, if a custom model is deleted, if global access is turned off or gets other limits while it is on, or if `allow_all_models` is turned off. The question names up to 20 changes, and `--dry-run` all of them. What is taken away comes first in both. If some of that has no room in the question, the question says how many.
 - **Each command sends one request.** Right before it, `scm` reads the list again, and stops if somebody else changed it. Afterwards it reads it once more. If something that was asked for is not there, or anything else is different, the command exits with 1 and names it. There are two exceptions. If the service does not show the `configurations` that were sent for a model, a status message says that `scm` could not check them. And `next_usage_reset_at` of a limit moves on by itself, so another value counts only if the file asked for a new one.
 - **`next_usage_reset_at` in a file** that is not what the service has is a change like any other limit. A limit in the file without it asks for no change of it.
+
+**Providers**
+
+`providers` has what one workspace uses of the integrations. Every command needs `--workspace`, and the gateway gets the UUID. It has every everyday verb but `replace`.
+
+- **`create --integration`** takes a name, an ID or a slug, which `scm` looks up before it sends anything. The SDK also wants `ai_provider_id`, which the vendor does not document. `scm` takes it from the integration, and refuses a file with another one. The body gets the workspace of `--workspace`, never that of a file. Only `create` sets `slug` and the integration.
+- **Two providers can have the same slug.** Then it is ambiguous, and the ID is needed.
+- **The list has no pages in the SDK,** although the vendor documents some, and its total can be larger than what came. That is an error with both numbers, except for a `--limit` that is reached, and no request is made up to get the rest. So that such a workspace can still be used, **a UUID that `get` finds is not looked for in the list**. This is an exception to section 3: a provider with that UUID as its name is not noticed. The error says that an ID works. So does the one for an answer without a total, which the SDK cannot read. If the ID was tried and nobody has it, the error says that instead.
+- **A provider that says that it is in another workspace** is refused, also by its ID. A list with one is an error for every command that reads it.
+- **Limits:** the service returns `rate_limits` as a list and takes one object. `scm` shows a list of one as that object, and an empty one as null, and `usage_limits` in the same way. A provider with several of either kind is shown and exported, and every change of it is refused, because the others could get lost. In a file, a limit is merged like any other object, and null takes it away.
+- **Every change sends the name, the note, both limits and `expires_at`,** because nobody knows whether a PUT keeps what is left out. What the service counts in a limit is not sent, and a file with it changes nothing. If a limit has another part that `scm` does not know, every change that keeps the limit is refused, also by a dry run: a limit for each user could become one for all of them. `next_usage_reset_at` moves on by itself, so another value afterwards counts only if the file asked for a new one.
+- **Credentials cannot be sent.** `key`, `model_config`, `credentials` and `configurations` are hidden, and so is every field that `scm` does not know, also inside a limit or an entry of `secret_mappings`. `tags` are shown as they are, but for what looks like a secret by its name. If that refused a change, no provider could ever be changed. So the output of every change says that it is not proven that they stay, and `scm` reads the provider again: if `masked_api_key` is another one, or if one of the four is gone, the command exits with 1 and names it. The same holds for `tags` and `secret_mappings`, which no change can send either: another value after a change is an error. A credential that changes without any of these signs cannot be noticed, and of an unknown field only that it is gone. `status` is not compared, because it follows from the limits and the expiry.
+- **An export** leaves out these four, the unknown fields and unknown parts of a limit, the counters and `next_usage_reset_at`, since no `import` could use them, and a message says so. The integration has the credentials.
+- **`reset_usage` is an order.** `scm` never shows or sends it, and refuses a file with it. No document says what the number means that a read can have there.
+- **`list` shows every status,** also `expired` and `exhausted`.
+- **`delete`** says that configs, API keys and requests may still name the provider by its slug. What then happens to them is not known.
 
 **Configs**
 

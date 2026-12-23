@@ -294,11 +294,21 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         let field = |pointer: &str| spec.fields.iter().find(|field| field.pointer == pointer);
         check(
             spec.has_receipts
-                && field(secret).is_some_and(|field| matches!(field.kind, Kind::Secret(_)))
+                && (spec.secrets.iter().any(|rule| rule.pointer == *secret)
+                    || field(secret).is_some_and(|field| matches!(field.kind, Kind::Secret(_))))
                 && field(shown).is_some_and(|field| matches!(field.kind, Kind::ReadOnly)),
             format!(
                 "to tell `{secret}` by `{shown}`, it needs a secret and a read-only field there, and answers with a \
                  receipt"
+            ),
+        );
+    }
+    for field in spec.fields.iter().filter(|field| field.must_stay) {
+        check(
+            spec.has_receipts && matches!(field.kind, Kind::ReadOnly),
+            format!(
+                "only a read-only field of a resource that answers with a receipt can be one that must stay, not `{}`",
+                field.pointer
             ),
         );
     }

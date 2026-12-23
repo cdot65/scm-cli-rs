@@ -34,7 +34,7 @@ const GLOBAL: &str = "global_workspace_access";
 const LIMITS: [&str; 2] = ["usage_limits", "rate_limits"];
 const FIELDS: &[&str] = &["enabled", "usage_limits", "rate_limits"];
 /// When the usage of a limit starts again at zero. It moves on by itself, and a request can set it too.
-const NEXT_RESET: &str = "next_usage_reset_at";
+pub(super) const NEXT_RESET: &str = "next_usage_reset_at";
 /// What the service only reports, of a workspace and of a limit.
 const REPORTED: [&str; 5] = [
     "id",
@@ -43,7 +43,7 @@ const REPORTED: [&str; 5] = [
     "last_updated_at",
     "last_reset_at",
 ];
-const REPORTED_OF_LIMIT: [&str; 7] = [
+pub(super) const REPORTED_OF_LIMIT: [&str; 7] = [
     "id",
     "created_at",
     "current_usage",

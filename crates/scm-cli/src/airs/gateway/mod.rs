@@ -8,6 +8,7 @@ mod integration_access;
 mod integration_models;
 mod integration_workspaces;
 mod integrations;
+mod providers;
 mod telemetry;
 mod telemetry_groups;
 mod telemetry_logs;
@@ -33,6 +34,7 @@ pub(super) fn area() -> Area {
         .resource(configs::configs())
         .resource(egress_allowlist::egress_allowlist())
         .resource(integrations::integrations())
+        .resource(providers::providers())
         .resource(workspaces())
 }
 

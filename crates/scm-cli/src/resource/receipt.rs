@@ -96,13 +96,20 @@ impl Call<'_> {
         let Some((secret, shown)) = lost else {
             return Ok(());
         };
+        let mut fields = self.spec.fields.iter();
+        let has_flag = fields.any(|field| field.pointer == *secret);
         let (secret, shown) = (spell(secret), spell(shown));
+        let advice = if has_flag {
+            format!("look at it with `get`, and give `{secret}` again")
+        } else {
+            "look at it with `get`; no command of scm can give it back".into()
+        };
         // The next change could lose the same.
         Err(done_but(
             true,
             format!(
                 "{done}, but `{shown}` is not what it was, so its `{secret}` may be lost, although nothing was to \
-                 change it; look at it with `get`, and give `{secret}` again"
+                 change it; {advice}"
             ),
         ))
     }
@@ -134,7 +141,12 @@ impl Call<'_> {
     /// a new item, to which the service may add fields, also inside its objects.
     fn difference(&self, before: &Value, result: &Value, now: &Value) -> Option<String> {
         let is_new = before.is_null();
-        let [before, result, now] = [before, result, now].map(|item| self.comparable(item, before));
+        let mut items = [before, result, now].map(Value::clone);
+        if let Some(settle) = self.spec.settle_after {
+            let [before, result, now] = &mut items;
+            settle(before, result, now);
+        }
+        let [before, result, now] = items.map(|item| self.comparable(&item, before));
         let fields = result.as_object()?;
         let more = now.as_object()?.keys();
         let more = more.filter(|name| !is_new && !fields.contains_key(*name));
@@ -165,10 +177,16 @@ impl Call<'_> {
         fields.any(|field| field.only_if_there && field.pointer[1..] == *name)
     }
 
-    /// What a change can send of `item`. In the place of a secret is only that there is one, and nothing for one
+    /// What a change can send of `item`, and what must stay although it cannot be sent. In the place of a secret is only that there is one, and nothing for one
     /// that the item did not have `before`, because a service may never return it.
     fn comparable(&self, item: &Value, before: &Value) -> Value {
-        let mut item = self.hide(&self.new_body(item));
+        let mut body = self.new_body(item);
+        for field in self.spec.fields.iter().filter(|field| field.must_stay) {
+            if let Some(value) = item.pointer(&field.pointer) {
+                item::set(&mut body, &field.pointer, value.clone());
+            }
+        }
+        let mut item = self.hide(&body);
         for pointer in self.all_secrets(&item) {
             if !item::is_set(before, &pointer)
                 && let Some(secret) = item.pointer_mut(&pointer)

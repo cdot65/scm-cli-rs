@@ -193,7 +193,7 @@ The issues of the Forgejo milestone, in order. [gateway-resources](areas/gateway
 1. **#124: start `airs gateway`** with its client for both planes, `egress-allowlist`, writes that answer with a receipt, and bodies that need the ID of the tenant.
 2. **#125: `ai-providers` and `integrations`.** Done. What a change does with a key or a secret that it leaves out still needs a live check.
 3. **#126: the models and workspaces of `integrations`.** Done. The SDK cannot read the workspaces of an integration whose global access nobody has set yet.
-4. **#127: `providers`.**
+4. **#127: `providers`.** Done. Whether a change keeps the credentials still needs a live check, and long lists need pages in the SDK.
 5. **#128: `configs`.** Done. What a change does with what it leaves out, and what makes a version, still needs a live check.
 6. **#129: `guardrail-checks` and `guardrails`.**
 7. **#130: `admin-guardrails`.**

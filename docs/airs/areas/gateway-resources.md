@@ -236,7 +236,7 @@ Each adds its old wordings, grammar entries, docs page and tests. "Live check" n
 2. **Shared: receipts and `prepare` with the client** (section 7, points 1 and 3). Tested with the resource probe. **Done in #124.**
 3. **`ai-providers` and `integrations`** with all secrets. Errors for `AB01` and `AB03`. **Done in #125,** which refuses what could lose a secret. Live check, still open: what happens to `key` and `configurations` when left out, what a read has in the place of a secret, and which page is the first.
 4. **Actions of `integrations`:** models and workspaces. Section 7, points 9 and 10.
-5. **`providers`.** Needs the shared workspace resolver from the workspaces issues.
+5. **`providers`.** Needs the shared workspace resolver from the workspaces issues. **Done in #127.** An ID works also if the list is cut short. On a real tenant, the lists of ten workspaces were whole, with right totals, and no provider had a limit. Live check, still open: whether a change keeps the credentials, and what `reset_usage` means in an answer.
 6. **`configs`** and `list-versions`. Decoding and round-trip test. **Done in #128.** Live check, still open: whether a change keeps what it leaves out, what makes a version, which statuses there are, what `delete` does, and whether `virtual_key` is a secret.
 7. **`guardrail-checks`, `guardrails`** and their MCP mappings.
 8. **`admin-guardrails`** and mappings, reusing 7.

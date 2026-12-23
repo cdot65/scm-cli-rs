@@ -33,6 +33,8 @@ pub(super) struct Want<'a> {
     pub(super) limit: Option<u64>,
     /// Which items count. None for every item.
     pub(super) filter: Option<&'a dyn Fn(&Value) -> bool>,
+    /// Whether this looks for the name of an item because none has it as its ID.
+    pub(super) is_no_id: bool,
 }
 
 impl Want<'_> {
@@ -47,6 +49,7 @@ impl Want<'_> {
             cursor: None,
             limit: None,
             filter: None,
+            is_no_id: false,
         }
     }
 }

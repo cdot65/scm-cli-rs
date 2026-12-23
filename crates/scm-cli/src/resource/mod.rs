@@ -141,6 +141,16 @@ struct Spec {
     export_note: Option<&'static str>,
     /// See [`Resource::check_export`].
     check_export: Option<CheckItem>,
+    /// See [`Resource::settle_export`].
+    settle_export: Option<fn(&mut Value)>,
+    /// See [`Resource::settle_after`].
+    settle_after: Option<SettleAfter>,
+    /// See [`Resource::hides_unknown_fields`].
+    hides_unknown: bool,
+    /// See [`Resource::hides_unknown_parts`].
+    known_parts: Vec<(String, Vec<&'static str>)>,
+    /// See [`Resource::id_needs_no_list`].
+    id_is_enough: bool,
     /// Which items a name or a slug finds, if not all of them.
     finds_only: Option<&'static str>,
     actions: Vec<(Command, Shows)>,
@@ -238,6 +248,8 @@ impl Spec {
 }
 
 type CheckItem = fn(&Value) -> Result<(), Error>;
+/// Gets the item before a change, as it should be, and as it is now.
+type SettleAfter = fn(&mut Value, &mut Value, &mut Value);
 
 /// Finishes the body of a request, or refuses it.
 type Prepare = fn(&mut Value, Option<&Value>) -> Result<(), Error>;
@@ -367,9 +379,24 @@ impl<C: 'static> Resource<C> {
     /// them.
     #[must_use]
     pub fn list_with_total<T: Serialize + DeserializeOwned, M: Into<More>>(
-        mut self,
+        self,
         call: impl AsyncFn(C, Query) -> SdkResult<(Vec<T>, M)> + 'static,
     ) -> Self {
+        self.list_with_total_checked(call)
+    }
+
+    /// The same as [`list_with_total`](Self::list_with_total) for a call that says itself what is wrong with the
+    /// list, such as an item that does not belong there.
+    #[must_use]
+    pub fn list_with_total_checked<T, M, E>(
+        mut self,
+        call: impl AsyncFn(C, Query) -> Result<(Vec<T>, M), E> + 'static,
+    ) -> Self
+    where
+        T: Serialize + DeserializeOwned,
+        M: Into<More>,
+        E: Into<Failure> + 'static,
+    {
         let call = api::counted_call(async move |client, query, _| call(client, query).await);
         self.calls.learn::<T>(Shape::Answer);
         self.calls.list = Some((Paging::Whole, call));
@@ -889,6 +916,11 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 change_note: None,
                 export_note: None,
                 check_export: None,
+                settle_export: None,
+                settle_after: None,
+                hides_unknown: false,
+                known_parts: Vec::new(),
+                id_is_enough: false,
                 finds_only: None,
                 actions: Vec::new(),
                 only_requested: Vec::new(),
@@ -1039,7 +1071,21 @@ impl<C: 'static, K: Key> Resource<C, K> {
             at,
             spec: other.spec,
             api: Box::new(other.calls),
+            takes: Vec::new(),
         });
+        self
+    }
+
+    /// The new item also needs `field` of the item that [`refers_to`](Self::refers_to) finds for `at`, and has it
+    /// under the same pointer. So nobody has to type it, and a file that has another value there is refused.
+    #[must_use]
+    pub fn takes_from_reference(mut self, at: &'static str, field: &'static str) -> Self {
+        let mut references = self.spec.references.iter_mut();
+        let reference = references.find(|reference| reference.at == at);
+        debug_assert!(reference.is_some(), "`{at}` refers to nothing");
+        if let Some(reference) = reference {
+            reference.takes.push(field);
+        }
         self
     }
 
@@ -1049,6 +1095,37 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn fingerprint(mut self, secret: &'static str, shown: &'static str) -> Self {
         self.spec.fingerprints.push((secret, shown));
+        self
+    }
+
+    /// Hides every field of an item that the description does not name, because nobody knows whether it is a
+    /// secret. It is not learned as one, since it can be any word. An export leaves it out: no call takes it.
+    /// That is about the fields of the item itself, and [`hides_unknown_parts`](Self::hides_unknown_parts) about
+    /// what is inside one.
+    #[must_use]
+    pub fn hides_unknown_fields(mut self) -> Self {
+        self.spec.hides_unknown = true;
+        self
+    }
+
+    /// The same for the parts of the object at `pointer`, or of each object in the list there, that are not in
+    /// `known`.
+    #[must_use]
+    pub fn hides_unknown_parts(
+        mut self,
+        pointer: String,
+        known: impl IntoIterator<Item = &'static str>,
+    ) -> Self {
+        let known = known.into_iter().collect();
+        self.spec.known_parts.push((pointer, known));
+        self
+    }
+
+    /// A UUID that `get` finds is not looked for in the list as well. For a list that the service may cut short,
+    /// so that an item can still be reached. An item with that UUID as its name is then not noticed.
+    #[must_use]
+    pub fn id_needs_no_list(mut self) -> Self {
+        self.spec.id_is_enough = true;
         self
     }
 
@@ -1321,6 +1398,23 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn check_export(mut self, check: fn(&Value) -> Result<(), Error>) -> Self {
         self.spec.check_export = Some(check);
+        self
+    }
+
+    /// Takes out of an item in an export what no call takes and `import` would refuse, such as a secret that only
+    /// the service sets. What the user has to put in again stays: that is hidden, and a message says so.
+    #[must_use]
+    pub fn settle_export(mut self, settle: fn(&mut Value)) -> Self {
+        self.spec.settle_export = Some(settle);
+        self
+    }
+
+    /// Takes out what the service changes by itself, such as a counter, before the item after a write is compared
+    /// with what it should be. Only for a resource that [answers with a receipt](Self::answers_with_receipt). It
+    /// gets the item before the change, which is null for a new one, the item as it should be, and as it is now.
+    #[must_use]
+    pub fn settle_after(mut self, settle: fn(&mut Value, &mut Value, &mut Value)) -> Self {
+        self.spec.settle_after = Some(settle);
         self
     }
 

@@ -3,12 +3,14 @@
 use std::cell::{Cell, OnceCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 
 use clap::{Arg, ArgMatches};
+use scm_sdk::ErrorKind;
 use serde_json::{Map, Value};
 use time::OffsetDateTime;
 
-use super::api::{Api, Calls, Failure, Found, Link, Paging, Shape};
+use super::api::{Answer, Api, Calls, Failure, Found, Link, Page, Paging, Shape};
 use super::describe::{
     Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, WorkspaceForm, spell,
 };
@@ -335,6 +337,7 @@ impl<'a> Call<'a> {
             cursor: cursor.clone(),
             limit: self.limit(),
             filter: filters.then_some(&passes),
+            is_no_id: false,
         };
         let listed = self.online(async |link| self.read(link, want()).await)?;
         self.show_list(&columns, listed)
@@ -943,7 +946,16 @@ impl<'a> Call<'a> {
             items.iter().try_for_each(check)?;
         }
         // A secret of one item can be a text in another, so what the file will have is what counts.
-        let hidden = items.iter().map(|item| output::hidden(&self.hide(item)));
+        let hidden = items.iter().map(|item| {
+            let mut item = item.clone();
+            for pointer in self.unknown(&item) {
+                item::remove(&mut item, &pointer);
+            }
+            if let Some(settle) = self.spec.settle_export {
+                settle(&mut item);
+            }
+            output::hidden(&self.hide(&item))
+        });
         let hidden: Vec<Value> = hidden.collect();
         let secrets = hidden.iter().filter(|item| item::has_hidden(item)).count();
         let data = match hidden.as_slice() {
@@ -1315,8 +1327,33 @@ impl<'a> Call<'a> {
     pub(super) async fn read(&self, link: &Link, want: Want<'_>) -> Result<Listed, Error> {
         let key = self.spec.identity.map(key_of);
         let paging = self.api.offers().list.unwrap_or(Paging::Whole);
-        let call = |query, position| self.api.list(link, query, position);
-        let listed = page::read(paging, &call, key, want).await?;
+        // The error of a request that failed says enough by itself, unless only the answer is not as promised.
+        let has_answer = Rc::new(Cell::new(false));
+        let call = |query, position| -> Answer<Page> {
+            let answer = self.api.list(link, query, position);
+            let has_answer = has_answer.clone();
+            Box::pin(async move {
+                let answer = answer.await;
+                has_answer.set(match &answer {
+                    Err(Failure::Sdk(error)) => error.kind() == ErrorKind::Decode,
+                    answer => answer.is_ok(),
+                });
+                answer
+            })
+        };
+        let is_no_id = want.is_no_id;
+        let listed = page::read(paging, &call, key, want).await;
+        let one = self.spec.names.one;
+        let listed = listed.map_err(|error| match error {
+            Error::Operational(why) if self.spec.id_is_enough && has_answer.get() => {
+                Error::Operational(if is_no_id {
+                    format!("there is no {one} with that ID, and whether one has it as its name is not known: {why}")
+                } else {
+                    format!("{why}; a command with the ID of one {one} works without the list")
+                })
+            }
+            other => other,
+        })?;
         for item in &listed.items {
             self.learn(item);
         }
@@ -1410,7 +1447,8 @@ impl<'a> Call<'a> {
                 elsewhere = true;
             }
         }
-        if !(direct && (is_key || only_id)) {
+        let has_it = is_whole && self.spec.id_is_enough;
+        if !(direct && (is_key || only_id || has_it)) {
             let list_has_id = !direct && form.fits(typed);
             let fits = |item: &Value| {
                 item::text(item, identity.key).is_some_and(|id| form.is_same(&id, typed))
@@ -1420,6 +1458,7 @@ impl<'a> Call<'a> {
                 // A list of one name would not have the item with that ID or slug.
                 name: (!list_has_id && identity.slug.is_none()).then(|| typed.to_owned()),
                 filter: Some(&fits),
+                is_no_id: direct && !is_whole && !elsewhere,
                 ..Want::all(container.clone())
             };
             for item in self.read(link, want).await?.items {
@@ -2033,10 +2072,52 @@ impl<'a> Call<'a> {
         found
     }
 
-    /// The same for several forms of an item, without what the service sets itself.
+    /// The pointer of each field, and of each part of one, that the description does not know, if it wants those
+    /// hidden.
+    fn unknown(&self, item: &Value) -> Vec<String> {
+        let mut found = Vec::new();
+        let mut look = |holder: &str, known: &[&str]| {
+            let fields = item.pointer(holder).and_then(Value::as_object);
+            let names = fields.into_iter().flat_map(Map::keys);
+            let names = names.map(|name| name.replace('~', "~0").replace('/', "~1"));
+            let unknown = names.filter(|name| !known.contains(&name.as_str()));
+            found.extend(unknown.map(|name| format!("{holder}/{name}")));
+        };
+        for (at, known) in &self.spec.known_parts {
+            if item.pointer(at).is_some_and(Value::is_array) {
+                for holder in item::find(item, &format!("{at}/*")) {
+                    look(&holder, known);
+                }
+            } else {
+                look(at, known);
+            }
+        }
+        if !self.spec.hides_unknown {
+            return found;
+        }
+        let own = self.spec.identity.iter();
+        let own = own.flat_map(|identity| [Some(identity.key), identity.name_pointer()]);
+        let fields = self.spec.fields.iter().map(|field| field.pointer.as_str());
+        let secrets = self.spec.secrets.iter().map(|rule| rule.pointer);
+        let known = own.flatten().chain(fields).chain(secrets);
+        let known: Vec<&str> = known.map(|pointer| &pointer[1..]).collect();
+        look("", &known);
+        found
+    }
+
+    /// What [`undeclared`](Self::undeclared) finds in several forms of an item, without what the service sets itself.
     fn undeclared_patterns(&self, items: [&Value; 2]) -> Vec<String> {
         let patterns = items.into_iter().flat_map(|item| {
-            let found = self.undeclared(item).into_iter();
+            // No call takes an unknown field, so a change cannot give it back.
+            let unknown = self.unknown(item);
+            let is_known = move |pointer: &String| {
+                let mut unknown = unknown.iter();
+                !unknown.any(|field| {
+                    let rest = pointer.strip_prefix(field.as_str());
+                    rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+                })
+            };
+            let found = self.undeclared(item).into_iter().filter(is_known);
             found.map(|pointer| item::pattern(item, &pointer))
         });
         let mut patterns: Vec<String> = patterns.collect();
@@ -2444,7 +2525,7 @@ impl<'a> Call<'a> {
     /// The item without its secrets.
     pub(super) fn hide(&self, item: &Value) -> Value {
         let mut hidden = item.clone();
-        for pointer in self.all_secrets(item) {
+        for pointer in self.all_secrets(item).into_iter().chain(self.unknown(item)) {
             match hidden.pointer_mut(&pointer) {
                 Some(Value::Null) | None => {}
                 Some(Value::String(text)) if text.is_empty() => {}

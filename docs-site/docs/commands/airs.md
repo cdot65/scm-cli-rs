@@ -1473,6 +1473,7 @@ Commands:
   configs           Configs of the AI Gateway
   egress-allowlist  Egress allowlist entries, the domains that the AI Gateway may call
   integrations      Integrations
+  providers         Providers
   workspaces        Workspaces
 
 Options:
@@ -3388,6 +3389,202 @@ Only the workspaces that are named change. Every other keeps its access and its 
 The file is YAML or JSON in the form of what `list-workspaces --output json` shows, with `workspaces`, `global_workspace_access` or both. The `id` can also be the name or the slug of a workspace. A field that is not there stays as it is, and `null` takes a limit away.
 
 This asks first if a workspace that is enabled gets disabled, removed or other limits, or if global access is turned off or gets other limits while it is on. Nobody says what becomes of the providers that such a workspace has. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.
+```
+
+## `scm airs gateway providers`
+
+```text
+Providers
+
+Usage: scm airs gateway providers [OPTIONS] <COMMAND>
+
+Commands:
+  list    List providers [alias: ls]
+  get     Show one provider
+  create  Create one provider
+  update  Change the given fields of one provider
+  delete  Delete one provider [alias: rm]
+  export  Write providers to a file; all of them unless one is named
+  import  Create and update providers from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway providers list`
+
+```text
+List providers
+
+Usage: scm airs gateway providers list [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --name <NAME>            Show only items with exactly this name
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --search <TEXT>          Show only items that partly match this text
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+```
+
+## `scm airs gateway providers get`
+
+```text
+Show one provider
+
+Usage: scm airs gateway providers get [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway providers create`
+
+```text
+Create one provider
+
+Usage: scm airs gateway providers create [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --name <NAME>            Give the item this name
+      --slug <TEXT>            A short word for it, which cannot change later
+      --tenant <NAME>          Use this registered tenant for this command
+      --integration <TEXT>     Name, ID or slug of the integration, as `integrations list` shows it
+      --note <TEXT>            What it is for; an empty text removes it
+      --expires-at <TEXT>      When it stops working, such as 2027-01-31T00:00:00Z; an empty text removes it
+  -h, --help                   Print help
+
+The workspace needs access to the integration, which `integrations list-workspaces` shows. The AI provider and the credentials are those of the integration. `usage_limits` and `rate_limits` need `--file`.
+```
+
+## `scm airs gateway providers update`
+
+```text
+Change the given fields of one provider
+
+Usage: scm airs gateway providers update [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>            Give the item this name
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --note <TEXT>            What it is for; an empty text removes it
+      --expires-at <TEXT>      When it stops working, such as 2027-01-31T00:00:00Z; an empty text removes it
+      --tenant <NAME>          Use this registered tenant for this command
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+  -h, --help                   Print help
+
+In the file, `usage_limits: null` or `rate_limits: null` takes the limit away. What the file leaves out stays, also inside a limit. A provider with several limits of one kind cannot be changed, because the service takes only one.
+
+The item can also be given by its slug.
+
+scm sends back the limits, the note and the expiry that a change does not name. It cannot send the credentials, and it is not proven that the service keeps them: scm looks at `masked_api_key`, and at whether the others are still there, before and after, and fails if that is not the same.
+```
+
+## `scm airs gateway providers delete`
+
+```text
+Delete one provider
+
+Usage: scm airs gateway providers delete [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Configs, API keys and requests can name a provider by its slug. The vendor does not say whether the service then refuses the deletion, or what happens to them.
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway providers export`
+
+```text
+Write providers to a file; all of them unless one is named
+
+Usage: scm airs gateway providers export [OPTIONS] --workspace <WORKSPACE> [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>         Write to this file, which only you can read, instead of standard output
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The item can also be given by its slug.
+
+The file does not say which workspace it comes from, and `import` takes it for any.
+
+An export has no credentials, because those of the integration are used, and no `next_usage_reset_at`, which moves on by itself. It also leaves out what scm does not know, such as a part of a limit that `get` shows as `[redacted]`. `integration_id` is that of the tenant that the file comes from.
+```
+
+## `scm airs gateway providers import`
+
+```text
+Create and update providers from a file
+
+Usage: scm airs gateway providers import [OPTIONS] --workspace <WORKSPACE> --file <PATH>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+scm sends back the limits, the note and the expiry that a change does not name. It cannot send the credentials, and it is not proven that the service keeps them: scm looks at `masked_api_key`, and at whether the others are still there, before and after, and fails if that is not the same.
+
+An export has no credentials, because those of the integration are used, and no `next_usage_reset_at`, which moves on by itself. It also leaves out what scm does not know, such as a part of a limit that `get` shows as `[redacted]`. `integration_id` is that of the tenant that the file comes from.
 ```
 
 ## `scm airs gateway workspaces`

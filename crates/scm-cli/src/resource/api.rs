@@ -613,9 +613,14 @@ pub(super) fn whole_call<C: 'static, T: Serialize>(
 }
 
 /// For offsets and for page numbers.
-pub(super) fn counted_call<C: 'static, T: Serialize, M: Into<More>>(
-    call: impl AsyncFn(C, Query, u64) -> SdkResult<(Vec<T>, M)> + 'static,
-) -> ListCall<C> {
+pub(super) fn counted_call<C: 'static, T, M, E>(
+    call: impl AsyncFn(C, Query, u64) -> Result<(Vec<T>, M), E> + 'static,
+) -> ListCall<C>
+where
+    T: Serialize,
+    M: Into<More>,
+    E: Into<Failure> + 'static,
+{
     let call =
         item_list_call(async move |client, (), query, offset| call(client, query, offset).await);
     Box::new(move |client, query, position| call(client, (), query, position))

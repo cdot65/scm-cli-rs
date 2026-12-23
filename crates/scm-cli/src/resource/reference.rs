@@ -16,6 +16,8 @@ pub(super) struct Reference {
     /// The other resource.
     pub(super) spec: Spec,
     pub(super) api: Box<dyn Api>,
+    /// What else the new item has of the other one.
+    pub(super) takes: Vec<&'static str>,
 }
 
 impl Reference {
@@ -56,6 +58,25 @@ impl Reference {
             }
             other => other,
         })?;
+        for field in &self.takes {
+            let own = found.item.pointer(field).filter(|own| !own.is_null());
+            let own = own.ok_or_else(|| {
+                Error::Operational(format!(
+                    "the service does not say what the `{}` of the {} is, and a new {} needs it",
+                    spell(field),
+                    self.spec.names.one,
+                    call.spec.names.one
+                ))
+            })?;
+            if item::is_set(body, field) && body.pointer(field) != Some(own) {
+                return Err(Error::Operational(format!(
+                    "`{}` is not that of the {}; remove the field",
+                    spell(field),
+                    self.spec.names.one
+                )));
+            }
+            item::set(body, field, own.clone());
+        }
         item::set(body, self.at, found.id.into());
         Ok(())
     }

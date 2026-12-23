@@ -1,13 +1,13 @@
 ---
 title: AI Gateway
-description: How to manage the domains that the AI Gateway of Prisma AIRS may call and its integrations with AI providers and its configs, and what an error of the gateway means.
+description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers, the providers of a workspace and its configs, and what an error of the gateway means.
 ---
 
 # AI Gateway
 
 `scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist, the integrations, the catalog of AI providers, the [configs](#configs), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+Only the egress allowlist, the integrations, the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
 
 ## Egress allowlist
 
@@ -152,6 +152,60 @@ In a file, `usage_limits: null` or `rate_limits: null` takes a limit away. The s
 
 Each command sends one request. Before it, `scm` looks whether somebody else changed the list, and then changes nothing. Afterwards it reads the list again. If anything is not as it should be, the command exits with 1 and names it. If nothing would change, nothing is sent.
 
+## Providers
+
+A provider is what one workspace uses of an [integration](#integrations), with limits and an expiry of its own. Every command needs `--workspace`, with a name, a slug or an ID.
+
+```sh
+scm airs gateway providers list --workspace web
+scm airs gateway providers create --workspace web --name "Search models" --slug search --integration search-models --dry-run
+scm airs gateway providers update search --workspace web --expires-at 2027-03-31T00:00:00Z
+scm airs gateway providers update search --workspace web --file limits.yaml --dry-run
+scm airs gateway providers export --workspace web --to-file providers.yaml
+scm airs gateway providers delete search --workspace web --dry-run
+```
+
+- **The workspace has to be allowed to use the integration.** `integrations list-workspaces` shows that.
+- **`--integration`** takes the name, the slug or the ID. In a file, `integration_id` has the ID. The AI provider and the credentials come from the integration.
+- **`slug` and the integration cannot change later.**
+- **Two providers can have the same slug or name.** Then the commands want the ID, which the error shows.
+- **An empty text removes the note or the expiry:** `--note ""` or `--expires-at ""`. A time needs its offset, such as `Z` for UTC.
+- **`list` also shows providers that are expired or exhausted.** The status says which.
+
+### Limits of a provider
+
+Limits are only in a file, for `create`, `update` and `import`:
+
+```yaml
+rate_limits:
+  type: requests
+  unit: rpm
+  value: 120
+usage_limits:
+  type: cost
+  credit_limit: 250
+  periodic_reset: monthly
+```
+
+- **What the file leaves out stays,** also inside a limit. `rate_limits: null` takes the limit away.
+- **The service takes one limit of each kind.** If a provider has several, `scm` shows them as a list and refuses every change, because the others could get lost. Change such a provider in Strata Cloud Manager.
+- **A limit can have a part that `scm` does not know.** It shows it as `[redacted]`, and refuses every change that keeps the limit, because the part could get lost.
+- **`scm` cannot set the usage back to zero.** It refuses a file with `reset_usage`.
+
+### Credentials in a provider
+
+`scm` hides `key`, `model_config`, `credentials`, `configurations` and every field that it does not know, also inside a limit or an entry of `secret_mappings`. No command can send them, and the vendor does not say whether a change keeps them. Every change tells you so. Afterwards, `scm` compares `masked_api_key`, `secret_mappings` and `tags`, and looks whether the others are still there. If not, the command exits with 1 and names what is different. Then do not change other providers, and look at this one in Strata Cloud Manager.
+
+An export has none of the hidden fields and parts, and no `next_usage_reset_at`. So before you import a limit elsewhere, look with `get` whether it has a part that is `[redacted]`. You can import it into another workspace of the same tenant. For another tenant, put in the `integration_id` of that tenant.
+
+### When the list is not whole
+
+The gateway can say that there are more providers than it sends. `scm` cannot ask for the rest, so `list`, `export`, `import` and a command with a name or a slug fail, and the error has both numbers. A command with the ID of a provider still works. They also fail if the list has a provider of another workspace.
+
+### Before you delete a provider
+
+Look whether a config, an API key or an application still names the provider by its slug. Nobody says what happens to them then, and `scm` cannot look for you.
+
 ## Configs
 
 A config says how the gateway handles requests: which providers get them, when it tries again and what it caches. It belongs to a workspace, so every command needs `--workspace`, with a name, a slug or an ID.
@@ -207,10 +261,10 @@ An API key can have a config as its default, and a request can name one. Nobody 
 
 ## What a change shows
 
-The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration or the config again, and shows what the gateway has now.
+The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration, the provider or the config again, and shows what the gateway has now.
 
 - If that fails, the command exits with 1, and the error starts with what was done, such as `the service created …`. Look at the entry with `get`. Do not repeat the command.
-- If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. That also holds for a new entry: it is there, so do not create it again. An `import` then stops, and its report says which entries were not tried.
+- If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. That also holds for a new entry: it is there, so do not create it again. An `import` then stops, and its report says which entries were not tried. The status of a provider is no such field, because it follows from the limits and the expiry.
 
 ## When the gateway refuses
 

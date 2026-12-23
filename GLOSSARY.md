@@ -51,7 +51,7 @@ A part of a tenant's Prisma AIRS that has its own configuration, keys and access
 _Avoid_: Project, environment
 
 **Slug**:
-The short word that the AI Gateway gives a workspace. No other service knows it.
+The short word by which the AI Gateway knows a workspace, an AI provider, an integration or a provider. No other service knows that of a workspace.
 _Avoid_: Handle, short name (which is another spelling of a command)
 
 **Egress allowlist**:
@@ -65,6 +65,10 @@ _Avoid_: Provider alone, which is what a workspace uses of an integration
 **Integration**:
 An account at an AI provider with its credentials, which the AI Gateway keeps for a tenant.
 _Avoid_: Connection, provider
+
+**Provider**:
+What one workspace uses of an integration, with limits and an expiry of its own.
+_Avoid_: Virtual key, AI provider
 
 **Config**:
 What the AI Gateway does with the requests that use it, such as which providers get them. It belongs to a workspace and has versions.

@@ -761,6 +761,29 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs gateway configs import --file`"],
         ),
         (
+            &["gateway", "providers", "create", "--integration-id", "x"],
+            &["`scm airs gateway providers create --integration`"],
+        ),
+        (
+            &["gateway", "providers", "create", "--rate-limit", "x"],
+            &["`scm airs gateway providers create --file`"],
+        ),
+        (
+            &[
+                "gateway",
+                "providers",
+                "update",
+                "x",
+                "--set-string",
+                "note=y",
+            ],
+            &["`scm airs gateway providers update --file`"],
+        ),
+        (
+            &["gateway", "providers", "update", "x", "--usage-limit=y"],
+            &["`scm airs gateway providers update --file`"],
+        ),
+        (
             &["airs", "gateway", "telemetry", "group-by", "ai_service"],
             &["`scm airs gateway telemetry groups list --by ai-service`"],
         ),
@@ -893,6 +916,19 @@ fn an_old_wording_names_its_new_form() {
         for name in *new {
             assert!(stderr.contains(name), "{args:?}: {stderr}");
         }
+    }
+}
+
+#[test]
+fn a_dropped_flag_of_a_gateway_provider_says_why() {
+    for (command, flag, why) in [
+        ("create", "--ai-provider-id", "`--integration` names"),
+        ("update", "--reset-usage", "no command for it"),
+    ] {
+        let stderr = usage_error(&["gateway", "providers", command, "x", flag, "y"]);
+        assert!(stderr.contains("was dropped"), "{flag}: {stderr}");
+        assert!(stderr.contains(flag), "{flag}: {stderr}");
+        assert!(stderr.contains(why), "{flag}: {stderr}");
     }
 }
 

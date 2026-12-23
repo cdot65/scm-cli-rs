@@ -593,6 +593,51 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         new: "airs gateway egress-allowlist update --description \"\"",
     },
     MovedFlag {
+        old: NEW_PROVIDER,
+        flag: "--integration-id",
+        new: "airs gateway providers create --integration",
+    },
+    MovedFlag {
+        old: NEW_PROVIDER,
+        flag: "--rate-limit",
+        new: "airs gateway providers create --file",
+    },
+    MovedFlag {
+        old: NEW_PROVIDER,
+        flag: "--usage-limit",
+        new: "airs gateway providers create --file",
+    },
+    MovedFlag {
+        old: NEW_PROVIDER,
+        flag: "--set",
+        new: "airs gateway providers create --file",
+    },
+    MovedFlag {
+        old: NEW_PROVIDER,
+        flag: "--set-string",
+        new: "airs gateway providers create --file",
+    },
+    MovedFlag {
+        old: PROVIDER,
+        flag: "--rate-limit",
+        new: "airs gateway providers update --file",
+    },
+    MovedFlag {
+        old: PROVIDER,
+        flag: "--usage-limit",
+        new: "airs gateway providers update --file",
+    },
+    MovedFlag {
+        old: PROVIDER,
+        flag: "--set",
+        new: "airs gateway providers update --file",
+    },
+    MovedFlag {
+        old: PROVIDER,
+        flag: "--set-string",
+        new: "airs gateway providers update --file",
+    },
+    MovedFlag {
         old: INTEGRATIONS_LIST,
         flag: "--workspace",
         new: "airs gateway integrations list --in-workspace",
@@ -959,6 +1004,9 @@ const DECISIONS: &[&str] = &["gateway", "inference", "decisions"];
 const WHOLE_REQUEST: &str = "the file of `--file` has the whole request";
 const SETS: &[&str] = &["redteam", "prompt-sets", "list"];
 const PROPERTIES: &[&str] = &["redteam", "properties", "list"];
+/// A new provider, and the change of one.
+const NEW_PROVIDER: &[&str] = &["gateway", "providers", "create"];
+const PROVIDER: &[&str] = &["gateway", "providers", "update"];
 const INTEGRATIONS_LIST: &[&str] = &["gateway", "integrations", "list"];
 /// A new integration, and the change of one.
 const NEW_INTEGRATION: &[&str] = &["gateway", "integrations", "create"];
@@ -1027,6 +1075,18 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
         old: SCAN,
         flag: "--record-history",
         reason: MCP_SERVICE,
+        instead: &[],
+    },
+    DroppedFlag {
+        old: NEW_PROVIDER,
+        flag: "--ai-provider-id",
+        reason: "scm takes it from the integration, which `--integration` names",
+        instead: &["airs gateway providers create"],
+    },
+    DroppedFlag {
+        old: PROVIDER,
+        flag: "--reset-usage",
+        reason: "it is an order and no setting, and scm has no command for it",
         instead: &[],
     },
     DroppedFlag {

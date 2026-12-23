@@ -333,6 +333,7 @@ pub struct Field {
     pub(super) only_in_json: bool,
     pub(super) only_if_there: bool,
     pub(super) never_returned: bool,
+    pub(super) must_stay: bool,
     pub(super) group: Option<&'static str>,
     pub(super) heading: Option<&'static str>,
 }
@@ -352,6 +353,7 @@ impl Field {
             only_in_json: false,
             only_if_there: false,
             never_returned: false,
+            must_stay: false,
             group: None,
             heading: None,
         }
@@ -497,6 +499,15 @@ impl Field {
     pub fn never_returned(mut self) -> Self {
         self.never_returned = true;
         self.only_if_there()
+    }
+
+    /// No change can set this [`read_only`](Self::read_only) field, and one that loses it does harm. So `scm` fails
+    /// if it is another one after a change. Only for a resource that
+    /// [answers with a receipt](super::Resource::answers_with_receipt).
+    #[must_use]
+    pub fn must_stay(mut self) -> Self {
+        self.must_stay = true;
+        self
     }
 
     /// The heading in output, if it is not simply the name of the flag, such as `TSG ID`.
