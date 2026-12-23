@@ -12,7 +12,7 @@ use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use super::{HOST, connect, is_plain_variable, targets_changes};
+use super::{HOST, connect, is_plain_variable, targets_changes, targets_probe};
 use crate::airs::{goes_on, id_of_filter, known, whole};
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
@@ -287,6 +287,8 @@ pub(super) fn targets() -> Resource<Targets> {
         targets_changes::profile_command(),
         targets_changes::update_profile,
     )
+    .hand_written(targets_probe::probe_command(), targets_probe::probe)
+    .hand_written(targets_probe::auth_command(), targets_probe::validate_auth)
     .hand_written(logs_command(), error_logs)
     .hand_written(
         Command::new("metadata").about(
@@ -408,7 +410,7 @@ fn with_secrets(resource: Resource<Targets>) -> Resource<Targets> {
         .address_at("/auth_config/oauth2_token_url")
 }
 
-fn has_parts(value: &Value) -> bool {
+pub(super) fn has_parts(value: &Value) -> bool {
     value.is_object() || value.is_array()
 }
 

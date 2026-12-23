@@ -15,6 +15,7 @@ mod scan;
 mod scans;
 mod targets;
 mod targets_changes;
+mod targets_probe;
 
 use scm_cli_test_harness::{Expect, Run};
 use serde_json::json;
@@ -99,12 +100,8 @@ fn each_plane_has_its_path_on_the_one_host() {
 }
 
 #[test]
-fn what_is_still_to_come_is_an_unknown_command() {
+fn no_list_takes_a_workspace() {
     let world = world(0);
-    for words in ["targets probe", "targets validate-auth"] {
-        let error = failure(&run(&world, words), 2);
-        assert!(error.contains("unknown command"), "{error}");
-    }
     for words in [
         "channels list",
         "categories list",

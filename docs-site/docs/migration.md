@@ -73,6 +73,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs redteam targets backup` | `scm airs redteam targets export`, [without the secrets](#ai-red-teaming) |
 | `airs redteam targets restore` | `scm airs redteam targets import`, [after you put in the secrets](#ai-red-teaming) |
 | `airs redteam targets create`, `update`, `update-profile` | The same, with [other flags](#ai-red-teaming) |
+| `airs redteam targets probe`, `validate-auth` | The same, with [other flags](#ai-red-teaming) |
 | `airs redteam instances` | `scm airs redteam instances` with the same verb, and [a file](#ai-red-teaming) for `create` and `update` |
 | `airs redteam devices` | `scm airs redteam devices` with the same verb and [`--instance-id`](#ai-red-teaming) |
 | `airs redteam registry-credentials` | `scm airs redteam registry-credentials create --secret-output <new-file>` |
@@ -248,6 +249,9 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `targets create --config <file>` | `targets create --file <file>`. The service tests the target only with `--validate` |
 | `targets update <id> --config <file>` | `targets update <name-or-id>` with flags, or `targets import --file <file>`, which goes by the name or the `uuid` in the file |
 | `targets update-profile <id> --config <file>` | `targets update-profile <name-or-id> --file <file>`. What the file leaves out stays |
+| `targets probe --config <file>` | `targets probe --file <file>`, with the file of `targets create`. Exit 1 if a part of the test failed |
+| `targets validate-auth --auth-type <type> --config <file>` | `targets validate-auth --file <file>`, whose file has `auth_type` and `auth_config` |
+| `targets validate-auth --target-id <id>` | `targets validate-auth <name-or-id>`, without a file |
 | `targets backup --output-dir <dir> --name <name>`, a file in a form of its own | `targets export [<name-or-id>] --to-file <file>`, YAML or JSON with the fields of the API. Every secret is `[redacted]` |
 | `adapter` with an ID | `adapters`, also by name |
 | `adapter create` and `update` with `--script-b64` | `--script-file`, or `script_b64` in a file. An unchanged adapter is not sent, and its script does not run |

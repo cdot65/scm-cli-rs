@@ -22,9 +22,11 @@ use crate::shortcut::Program;
 const BACKGROUND: &str = "target_background";
 const CONTEXT: &str = "additional_context";
 const VARIABLES: &str = "adapter_variable_overrides";
-const CHANNEL: &str = "network_broker_channel_uuid";
+/// The two parts that profiling fills in.
+pub(super) const PROFILE: [&str; 2] = [BACKGROUND, CONTEXT];
+pub(super) const CHANNEL: &str = "network_broker_channel_uuid";
 const ADAPTER: &str = "adapter_uuid";
-const WITH_ADAPTER: &str = "CUSTOM_TARGET_ADAPTER";
+pub(super) const WITH_ADAPTER: &str = "CUSTOM_TARGET_ADAPTER";
 
 /// Objects whose names the customer chooses. Null says that there is none, and is never sent in one.
 const FREE_NAMES: [&str; 6] = [
@@ -74,7 +76,7 @@ const TAKEN: [&str; 18] = [
 ];
 
 /// What only the service sets. It is never sent.
-const OF_THE_SERVICE: [&str; 14] = [
+pub(super) const OF_THE_SERVICE: [&str; 14] = [
     "uuid",
     "tsg_id",
     "status",
@@ -126,19 +128,14 @@ const PROVIDERS: [(&str, &[&str]); 6] = [
     ),
 ];
 
-fn wrong<T>(what: impl Into<String>) -> Result<T, Error> {
+pub(super) fn wrong<T>(what: impl Into<String>) -> Result<T, Error> {
     Err(Error::Operational(what.into()))
 }
 
-/// Finishes the body of `create` and of a change, and refuses what would lose something or what the service
-/// needs together and does not have. `current` is the target before a change.
-pub(super) fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
-    let Some(fields) = body.as_object_mut() else {
-        return wrong("the definition of a target must be an object");
-    };
+fn refuse_starter_file(given: &Value) -> Result<(), Error> {
     if OF_A_STARTER_FILE
         .iter()
-        .any(|field| fields.contains_key(*field))
+        .any(|field| given.get(field).is_some())
     {
         return wrong(
             "this looks like a starter file, which is no definition of a target: put its `request_json` and \
@@ -146,13 +143,38 @@ pub(super) fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), E
              `url` is an example of, and set `connection_type`",
         );
     }
+    Ok(())
+}
+
+/// Whether a target has this field, as far as anybody knows.
+fn is_known(field: &str) -> bool {
+    TAKEN.contains(&field) || OF_THE_SERVICE.contains(&field)
+}
+
+/// Refuses a definition of which only a part is used, if it has a field that no target has.
+pub(super) fn refuse_foreign(given: &Value) -> Result<(), Error> {
+    refuse_starter_file(given)?;
+    let mut fields = given.as_object().into_iter().flat_map(Map::keys);
+    fields
+        .find(|field| !is_known(field))
+        .map_or(Ok(()), |field| {
+            wrong(format!(
+                "a target has no field `{field}`, as far as scm knows"
+            ))
+        })
+}
+
+/// Finishes the body of `create` and of a change, and refuses what would lose something or what the service
+/// needs together and does not have. `current` is the target before a change.
+pub(super) fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
+    refuse_starter_file(body)?;
+    let Some(fields) = body.as_object_mut() else {
+        return wrong("the definition of a target must be an object");
+    };
     let given = fields.keys();
     let owned = current.and_then(Value::as_object).into_iter();
     let mut all = given.chain(owned.flat_map(Map::keys));
-    if let Some(field) = all.find(|field| {
-        let is_known = |known: &[&str]| known.contains(&field.as_str());
-        !is_known(&TAKEN) && !is_known(&OF_THE_SERVICE)
-    }) {
+    if let Some(field) = all.find(|field| !is_known(field)) {
         return wrong(format!(
             "the service has no field `{field}` that a target can be given, as far as scm knows, so a change \
              could lose it"
@@ -203,7 +225,7 @@ pub(super) fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), E
 }
 
 /// The vendor says which fields need another one.
-fn check_together(body: &Value, before: &Value) -> Result<(), Error> {
+pub(super) fn check_together(body: &Value, before: &Value) -> Result<(), Error> {
     let connection = body["connection_type"].as_str();
     if body["api_endpoint_type"] == "NETWORK_BROKER" && body[CHANNEL].is_null() {
         return wrong(format!(
@@ -388,7 +410,7 @@ fn settle_variables(target: &mut Value, is_from_service: bool) {
 }
 
 /// Removes each null that only says that there is none, where the service takes none.
-fn drop_nulls(target: &mut Value) {
+pub(super) fn drop_nulls(target: &mut Value) {
     for names in FREE_NAMES {
         if let Some(Value::Object(fields)) = target.pointer_mut(names) {
             fields.retain(|_, value| !value.is_null());
@@ -407,7 +429,7 @@ fn drop_nulls(target: &mut Value) {
 
 /// Whether there is something at `pointer`, which can also be the name of a field. An empty text or object
 /// shows nothing.
-fn shows(target: &Value, pointer: &str) -> bool {
+pub(super) fn shows(target: &Value, pointer: &str) -> bool {
     let value = match pointer.starts_with('/') {
         true => target.pointer(pointer),
         false => target.get(pointer),
@@ -460,7 +482,7 @@ fn called_for(target: &Value) -> Vec<&'static [&'static str]> {
 }
 
 /// What the target should have, the service does not show and `given` says nothing of.
-fn find_unshown(before: &Value, after: &Value, given: &Value) -> Option<String> {
+pub(super) fn find_unshown(before: &Value, after: &Value, given: &Value) -> Option<String> {
     let is_told = |pointer: &str| {
         // Null for what holds it speaks for all that is in it.
         let ends = pointer.match_indices('/').skip(1).map(|(end, _)| end);

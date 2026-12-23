@@ -152,6 +152,29 @@ pub(crate) fn learn_words(text: &str) {
     }
 }
 
+/// Hides the user name with the password, and the password alone, if `header` is the value of a header for basic
+/// authentication. The other side decodes them, and can repeat them like that.
+pub(crate) fn learn_basic(header: &str) {
+    let Some((scheme, encoded)) = header.trim().split_once(char::is_whitespace) else {
+        return;
+    };
+    if !scheme.eq_ignore_ascii_case("basic") {
+        return;
+    }
+    let encoded = encoded.trim().trim_end_matches('=');
+    let decoded = [&STANDARD_NO_PAD, &URL_SAFE_NO_PAD]
+        .into_iter()
+        .find_map(|alphabet| alphabet.decode(encoded).ok());
+    let Some(pair) = decoded.and_then(|bytes| String::from_utf8(bytes).ok()) else {
+        return;
+    };
+    learn_encoded(&pair);
+    if let Some((_, password)) = pair.split_once(':') {
+        // OAuth encodes it as a form field first.
+        learn_encoded(password);
+    }
+}
+
 pub(crate) fn long_words(text: &str) -> impl Iterator<Item = &str> {
     let words = text.split(|c: char| c.is_whitespace() || ":=;,&?#@\"'".contains(c));
     words.filter(|word| visible(word) >= LONG)

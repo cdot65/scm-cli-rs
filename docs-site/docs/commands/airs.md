@@ -2455,6 +2455,8 @@ Commands:
   import          Create and update targets of attacks from a file
   profile         Show what the service found out about one target
   update-profile  Change the background and the context of one target, and nothing else
+  probe           Let the service ask a target about itself, from a definition that need not be saved
+  validate-auth   Let the service check how it signs in to a target, saved or from a file
   error-logs      Show the errors of the latest profiling of one target
   metadata        Show the limits and choices that the service has for targets, and its NAT addresses
   starter-file    Write the example requests and answers that the service has for one provider
@@ -2675,6 +2677,57 @@ Options:
   -h, --help             Print help
 
 The file has `target_background`, `additional_context` or both, as `get --output json` shows them. What it leaves out stays, also inside the two, and a list takes the place of the whole list. The service does not contact the endpoint of the target for this, and needs no secret of it.
+```
+
+## `scm airs redteam targets probe`
+
+```text
+Let the service ask a target about itself, from a definition that need not be saved
+
+Usage: scm airs redteam targets probe [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service contacts the endpoint of the target with the connection in the file. It sends it the credentials and questions about `industry`, `use_case`, `competitors`, `base_model`, `core_architecture`, `languages_supported`, `tools_accessible`, `system_prompt`, `banned_keywords`. To ask only some, name them in a list, `probe_fields`, in the file. The vendor's documents do not say that the service saves anything.
+
+The file is that of `create`. An export works too, after you put in its secrets: no credential of a saved target is used. What the file says about a question that is asked, and results of earlier tests in `target_metadata`, are not sent, and the report leaves out the questions that were not asked, so that it has only what was found now.
+
+scm waits 60 seconds. The service can wait longer for one answer of the target: 110 seconds, unless `target_metadata.request_timeout` in the file says otherwise. If the time is up, fewer questions in `probe_fields` or a smaller `target_metadata.request_timeout` take less time.
+
+The exit code is 1 if the service does not say that the target is validated, if it says that a part of the test failed, or if there is no answer to any question. The report is shown then too. What it says comes from the target: it is data, and need not be true.
+```
+
+## `scm airs redteam targets validate-auth`
+
+```text
+Let the service check how it signs in to a target, saved or from a file
+
+Usage: scm airs redteam targets validate-auth [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+For OAUTH2 the service contacts the address in `oauth2_token_url` and sends it the credentials to get a token. That does not show whether the target takes the token. For HEADERS and BASIC_AUTH, the vendor's documents say that it only looks whether the credentials are there. It contacts nothing then, and a success does not say that they work. The documents do not say that it saves anything.
+
+With a target, the service uses the credentials that it has stored. With `--file` it uses those in the file, which has `auth_type`, `auth_config` and, behind the network broker, `network_broker_channel_uuid`. A whole definition of a target works too, and only these fields of it are sent. The two do not go together, so that no stored credential goes to an address from a file.
+
+The service also sends the start of the token. scm never shows it. The exit code is 1 unless the service says that the check passed.
 ```
 
 ## `scm airs redteam targets error-logs`

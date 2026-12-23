@@ -515,6 +515,19 @@ impl<C: 'static> Resource<C> {
         run::learn_given(program, &self.spec, &self.calls, matches, item)
     }
 
+    /// Fails if an item that the user gave to a hand-written command in a file has the mark or the mask of a
+    /// secret, or a field that no item can have like that. An item that is whole also needs what `create` needs.
+    /// Call [`learn_given`](Self::learn_given) first.
+    pub(crate) fn check_given(
+        &self,
+        program: Program,
+        matches: &ArgMatches,
+        item: &Value,
+        is_whole: bool,
+    ) -> Result<(), Error> {
+        run::check_given(program, &self.spec, &self.calls, matches, item, is_whole)
+    }
+
     /// The type of `B` is the SDK's own type for the request.
     #[must_use]
     pub fn create<B: DeserializeOwned, T: Serialize + DeserializeOwned>(

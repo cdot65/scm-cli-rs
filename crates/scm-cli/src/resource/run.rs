@@ -192,6 +192,23 @@ pub(super) fn learn_given(
     Call::new(program, spec, api, matches).learn_given(item)
 }
 
+/// See [`Resource::check_given`](super::Resource::check_given).
+pub(super) fn check_given(
+    program: Program,
+    spec: &Spec,
+    api: &dyn Api,
+    matches: &ArgMatches,
+    item: &Value,
+    is_whole: bool,
+) -> Result<(), Error> {
+    let needs = if is_whole {
+        Needs::Everything
+    } else {
+        Needs::Nothing
+    };
+    Call::new(program, spec, api, matches).check_file(item, needs)
+}
+
 /// One run of a command.
 pub(super) struct Call<'a> {
     pub(super) spec: &'a Spec,
@@ -2284,6 +2301,9 @@ impl<'a> Call<'a> {
         let learn = |pointer: &String, has_free_name: bool| {
             let texts = item.pointer(pointer).map(item::texts).unwrap_or_default();
             for text in texts.iter().filter(|text| !is_mask(text)) {
+                if has_free_name {
+                    redact::learn_basic(text);
+                }
                 if has_free_name && !guess::is_for_signing_in(pointer) {
                     // Any header can have an address in it, and that of a target is in many fields.
                     if text.starts_with("https://") || text.starts_with("http://") {

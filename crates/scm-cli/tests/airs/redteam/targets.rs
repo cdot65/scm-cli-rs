@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::super::{World, traced};
 
-use super::{DATA, MANAGEMENT, data, failure, help, run, world};
+use super::{DATA, MANAGEMENT, data, failure, run, world};
 
 pub(super) fn uuid(number: usize) -> String {
     format!("7a4e0000-0000-4000-8000-{number:012}")
@@ -872,12 +872,8 @@ fn a_provider_without_a_starter_file_is_an_error() {
 }
 
 #[test]
-fn what_is_still_to_come_is_not_there() {
+fn no_command_takes_a_workspace_yet() {
     let world = world(0);
-    let shown = help(&world, "targets");
-    for command in ["probe", "validate-auth"] {
-        assert!(!shown.contains(&format!(" {command} ")), "{shown}");
-    }
     for command in ["list", "get x", "error-logs x", "metadata"] {
         let words = format!("targets {command} --workspace lab");
         let error = failure(&run(&world, &words), 2);

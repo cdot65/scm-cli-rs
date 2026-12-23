@@ -16,6 +16,7 @@ mod scan;
 mod scans;
 mod targets;
 mod targets_changes;
+mod targets_probe;
 
 use scm_sdk::airs::red_team::RedTeamClient;
 use scm_sdk::airs::red_team::models::BaseResponse;

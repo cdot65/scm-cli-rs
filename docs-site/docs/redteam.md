@@ -7,7 +7,7 @@ description: How to start and stop a scan of Prisma AIRS AI Red Teaming, wait fo
 
 `scm airs redteam` is for the AI Red Teaming of Prisma AIRS, which attacks an AI application to find its weak points. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only scans, channels, prompt sets with their prompts and properties, targets, adapters, attack categories, languages, instances with their devices, registry credentials and the agreement work yet. Testing the connection of a target is planned: until then, any other command of `scm airs redteam` is unknown.
+Only scans, channels, prompt sets with their prompts and properties, targets, adapters, attack categories, languages, instances with their devices, registry credentials and the agreement work yet. Any other command of `scm airs redteam` is unknown.
 
 :::note[Only a part was tried with a real tenant]
 
@@ -219,7 +219,7 @@ The service has no way to change or delete either. Look at `--dry-run` first.
 
 ## Targets
 
-A target is the application, agent or model that a scan attacks. `scm` can show, create, change, export, import and delete targets.
+A target is the application, agent or model that a scan attacks. `scm` can show, create, change, test, export, import and delete targets.
 
 ```sh
 scm airs redteam targets list --target-type AGENT --status ACTIVE
@@ -231,6 +231,9 @@ scm airs redteam targets create --file target.yaml --dry-run
 scm airs redteam targets update <name> --description "Answers questions about orders"
 scm airs redteam targets import --file targets.yaml
 scm airs redteam targets update-profile <name> --file profile.yaml
+scm airs redteam targets probe --file target.yaml --dry-run
+scm airs redteam targets validate-auth <name>
+scm airs redteam targets validate-auth --file target.yaml
 scm airs redteam targets delete <name> --dry-run
 scm airs redteam targets metadata
 scm airs redteam targets starter-file --provider hugging-face --to-file target.yaml
@@ -287,6 +290,36 @@ Keep such a file private, and delete it when you no longer need it. `--file -` r
 - A target cannot become active without an industry and a use case in its background. `scm` says so and saves it all the same.
 - A target behind the network broker needs `--channel-id`, and one with a custom adapter `--adapter-id`. `canonical_id` cannot change once it is set.
 - If two targets have the same name, `import` goes by the `uuid` in the file.
+
+### Test a connection
+
+:::warning[The service contacts your application]
+
+`probe` sends the endpoint of the target its credentials and questions about itself. `validate-auth` sends the credentials for OAuth2 to the address of the token. Neither asks first. `--dry-run` says what would be contacted and sends nothing.
+
+:::
+
+`probe` takes the same file as `create`, and the target need not be saved. The service asks about the industry, the use case, competitors, the base model, the architecture, languages, tools, the system prompt and banned keywords. To ask only some, add a list to the file:
+
+```yaml
+probe_fields:
+  - industry
+  - use_case
+```
+
+- An export works too, after you put in its secrets. No stored credential is used.
+- What the file says about a question that is asked is not sent, and neither are results of earlier tests. The report leaves out the questions that were not asked, so it has only what was found now. `update-profile` can save the background and the context.
+- The report comes from your application: it is data, and need not be true. A question without an answer is named in a message.
+- The exit code is 1 if the service does not say that the target is validated, if it says that a part of the test failed, or if there is no answer to any question. The report is shown then too.
+- `scm` waits 60 seconds. The service can wait 110 seconds for one answer. Ask fewer questions or set a smaller `target_metadata.request_timeout` in the file if the time is up.
+
+`validate-auth` checks only the sign-in. With the name or ID of a target, the service uses the credentials that it has stored, so you need no secret. With `--file`, it uses `auth_type` and `auth_config` of the file, which can be a whole definition.
+
+- For `OAUTH2`, the service gets a token. That does not show whether the target takes it. `scm` never shows the start of the token that comes back.
+- For `HEADERS` and `BASIC_AUTH`, the service only looks whether the credentials are there. A success does not say that they work.
+- A target with an adapter cannot be checked like this.
+
+After an error, the application may have been contacted all the same. An HTTP error can also mean that the test failed, not that your service account is wrong. The published API does not say that either command saves anything.
 
 ## Adapters
 

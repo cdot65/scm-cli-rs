@@ -78,8 +78,8 @@ Facts per resource:
 | `scans abort <scan>` | `--force`, `--dry-run` | Action. Stops work and cannot be undone. Answer is only `{job_id, message}` (`RT/scans.rs:131`) |
 | `scans report <scan>` | `--to-file`, `--workspace` | Hand-written. Reads the scan, then picks the static, dynamic or custom report call by its type (`RT/reports.rs:134`, `:185`; `RT/custom_attack_reports.rs:63`) |
 | `scans attacks <scan>` | `--severity`, `--limit`, `--all`, `--offset` | Action, `.item_list_by_offset`; the scan decides the columns, and its call picks the list by the type of the scan. Static: `RT/reports.rs:59`. Custom: `RT/custom_attack_reports.rs:154`. Dynamic scans have goals: `RT/reports.rs:236` |
-| `targets probe` | `--file` | Hand-written. Tests a connection that is not saved, so there is no item. `RT/targets.rs:265` |
-| `targets validate-auth [<target>]` | `--auth-type`, `--file` | Hand-written. Credentials from a file, optional existing target. `RT/targets.rs:317` |
+| `targets probe` | `--file`, `--dry-run` | Hand-written since #111. Asks a target that need not be saved about itself, so there is no item. The nine questions are in `probe_fields` (MP, `TargetProbeRequest`). `RT/targets.rs:265` |
+| `targets validate-auth [<target>]` | `--file`, `--dry-run` | Hand-written since #111. Either a target or a file, and no `--auth-type`, which is in both. Gets a token for `OAUTH2`; for `HEADERS` and `BASIC_AUTH` it checks only that the fields are there. With `target_id`, the service puts the stored credentials in the place of redacted values. A failure can be an HTTP error (MP). `RT/targets.rs:317` |
 | `targets profile <target>` | | Hand-written since #109, to know the secrets of the target first. Read-only. `RT/targets.rs:280` |
 | `targets update-profile <target>` | `--file`, `--dry-run` | Hand-written since #110. PUT of background and context only, with no connection test. `RT/targets.rs:297` |
 | `targets error-logs <target>` | `--limit` | Hand-written since #109, to say that there may be more. The service takes only `limit`: no offset, no search. `--limit` is the common flag with its default of 100, which is also the most the service gives; refuse more. Do not keep the service's default of 5. `RT/facade.rs:279` |
@@ -197,7 +197,7 @@ In an update: a value sets it, `null` keeps the stored value, and **a key that i
 | `targets profile` | `P targets profile <target>` |
 | `targets update-profile` | `P targets update-profile <target> --file` |
 | `targets error-logs` | `P targets error-logs <target>` |
-| `targets validate-auth` | `P targets validate-auth [<target>] --file`; `--target-id` → the item |
+| `targets validate-auth` | `P targets validate-auth --file`, whose file has the `auth_type`; `--target-id` → `P targets validate-auth <target>`, without a file |
 | `targets metadata` | `P targets metadata` |
 | `targets templates`, `targets init` | `P targets starter-file --provider <provider> [--to-file]` |
 | `targets backup` | `P targets export --to-file` |
@@ -268,7 +268,7 @@ Each is one pull request. All need loopback tests; none needs the live service.
 5. **Prompts and properties.** After 2 and 4. **Done in #108.** A change sends every field but a goal that the service made.
 6. **Done in #109,** without `--workspace`: **targets, reading:** list, get, delete, export, profile, error logs, metadata, starter-file. Every secret pointer and the no-defaults option. After 1.
 7. **Done in #110,** without `--workspace`: **targets, writing:** create, update, import, update-profile, with R1 and R8. `update-profile` is hand-written, to hide the secrets of the target. What a PUT keeps, and whether the service shows every field that a target has, waits for the live test. After 3 and 6.
-8. **Targets, testing:** probe and validate-auth. After 6.
+8. **Done in #111,** without `--workspace`: **targets, testing:** probe and validate-auth. DESIGN section 6 says what counts as a success. Whether a probe ever answers `validated: true`, how long it takes and whether the masks of a target are taken back wait for the live test. After 6.
 9. **Done in #112,** without `--workspace`: **adapters:** everyday verbs and validate. After 1 and 3. A variable without `value` is sent as null.
 10. **Done in #113,** without `--workspace` and without `--to-file` for the report: **scans, reading:** list, get, abort, report, attacks. After 1. DESIGN section 6 says what each does for a type that is not known, a locked report and a scan that is not complete.
 11. **Done in #114,** without `--workspace` and `--file`: **scans, running:** scan and wait, with the shared `wait::until_done`. After 4, 6 and 10. DESIGN section 6 says what is checked and what is not proven.

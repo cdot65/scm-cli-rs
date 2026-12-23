@@ -473,6 +473,27 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         new: "airs redteam instances update --file",
     },
     MovedFlag {
+        old: &["redteam", "targets", "probe"],
+        flag: "--config",
+        new: "airs redteam targets probe --file",
+    },
+    // Its credentials were either those of the file or those of the target, by what the file had.
+    MovedFlag {
+        old: CHECK,
+        flag: "--target-id",
+        new: "airs redteam targets validate-auth",
+    },
+    MovedFlag {
+        old: CHECK,
+        flag: "--config",
+        new: "airs redteam targets validate-auth --file",
+    },
+    MovedFlag {
+        old: CHECK,
+        flag: "--auth-type",
+        new: "airs redteam targets validate-auth --file",
+    },
+    MovedFlag {
         old: &["redteam", "devices", "create"],
         flag: "--config",
         new: "airs redteam devices create --file",
@@ -560,6 +581,8 @@ const MOVED_FLAGS: &[MovedFlag] = &[
 const NEW_INSTANCE: &[&str] = &["redteam", "instances", "create"];
 
 const INSTANCE: &[&str] = &["redteam", "instances", "update"];
+
+const CHECK: &[&str] = &["redteam", "targets", "validate-auth"];
 
 const SCAN: &[&str] = &["runtime", "scan"];
 

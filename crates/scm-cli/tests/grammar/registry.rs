@@ -177,6 +177,10 @@ pub const REGISTERED: Registry = Registry {
         ("error-logs", Item::Required),
         // Of adapters: runs the script of one, or one that is not saved yet, and saves nothing.
         ("validate", Item::Optional),
+        // Of red team targets too: asks one that need not be saved about itself, and checks how the service
+        // signs in to one, saved or from a file.
+        ("probe", Item::No),
+        ("validate-auth", Item::Optional),
     ],
     tasks: &[
         "doctor",

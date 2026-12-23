@@ -478,6 +478,35 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs redteam targets starter-file`"],
         ),
         (
+            &["redteam", "targets", "probe", "--config", "x.json"],
+            &["`scm airs redteam targets probe --file`"],
+        ),
+        (
+            &[
+                "airs",
+                "redteam",
+                "targets",
+                "validate-auth",
+                "--config",
+                "x.json",
+            ],
+            &["`scm airs redteam targets validate-auth --file`"],
+        ),
+        (
+            &[
+                "redteam",
+                "targets",
+                "validate-auth",
+                "--auth-type",
+                "OAUTH2",
+            ],
+            &["`scm airs redteam targets validate-auth --file`"],
+        ),
+        (
+            &["redteam", "targets", "validate-auth", "--target-id", "x"],
+            &["`scm airs redteam targets validate-auth`"],
+        ),
+        (
             &["redteam", "targets", "backup", "x.json"],
             &["`scm airs redteam targets export`"],
         ),
