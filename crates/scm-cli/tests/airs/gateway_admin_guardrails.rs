@@ -444,6 +444,22 @@ fn what_nobody_documents_in_the_actions_goes_back() {
 }
 
 #[test]
+fn what_nobody_documents_can_be_turned_off() {
+    let world = world(1);
+    let mut item = whole();
+    item["actions"]["soft_deny_200"] = true.into();
+    found(&world, &item);
+    let mut sent = body("Buoy");
+    sent["actions"]["soft_deny_200"] = false.into();
+    put(&world, sent);
+    get(&world, &whole());
+    let change = json!([{"name": "Buoy", "actions": {"soft_deny_200": false}}]);
+    let run = import(&world, &change);
+    assert_eq!(data(&run)[0]["result"], "updated");
+    world.done();
+}
+
+#[test]
 fn what_cannot_go_back_stops_a_change() {
     let mut hidden = whole();
     hidden.as_object_mut().unwrap().remove("checks");

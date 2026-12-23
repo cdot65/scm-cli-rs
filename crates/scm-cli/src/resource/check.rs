@@ -478,7 +478,8 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             format!("`{pointer}` cannot be public: it is a secret or not a JSON Pointer"),
         );
         check(
-            guess::is_suspect(pointer),
+            // Names that anybody can choose can look like one.
+            pointer.ends_with("/*") || guess::is_suspect(pointer),
             format!("`{pointer}` is shown anyway, so it needs no `public_at`"),
         );
     }
@@ -1077,6 +1078,7 @@ mod tests {
         let both = resource().secret_at("/join_token", WhenUnchanged::LeaveOut);
         assert!(public(both).contains("`/join_token` cannot be public"));
         assert!(public(resource().public_at("/token_url")).contains("needs no `public_at`"));
+        assert!(!public(resource().public_at("/rooms/*")).contains("needs no `public_at`"));
     }
 
     #[test]

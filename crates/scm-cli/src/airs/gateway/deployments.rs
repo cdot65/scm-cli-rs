@@ -23,7 +23,7 @@ use crate::output::{Column, Output};
 use crate::redact::looks_random;
 use crate::resource::{
     Failure, Field, Found, IdForm, Identity, More, Names, Resource, Shows, WhenUnchanged,
-    WorkspaceForm, is_same,
+    WorkspaceForm, has_mask, is_same,
 };
 use crate::shortcut::Program;
 
@@ -55,6 +55,10 @@ const TAKEN_SETTINGS: [&str; 8] = [
     MAPPING,
     ALL_WORKSPACES,
 ];
+
+/// Those that a service may show as empty, as null or not at all, which all mean the same. Without a word about all
+/// workspaces, it does not serve all of them.
+const MAY_BE_EMPTY: [&str; 4] = [WORKSPACES, SUBJECTS, MAPPING, ALL_WORKSPACES];
 
 /// What is there too, and no request of the SDK or the vendor's documents has.
 const SHOWN_SETTINGS: [&str; 3] = [
@@ -90,7 +94,7 @@ const LOST: &str = "the deployment is there without it; look for it with `list`,
 
 const LOST_ROTATION: &str = "the old credentials may no longer work; run `rotate-credentials` again to get another `client_auth`";
 
-const NO_PASSWORD: &str = "the vendor's documents promise it only for a new deployment of a tenant with registry credentials";
+const NO_PASSWORD: &str = "the vendor's documents promise it only for a new deployment of a tenant with registry credentials, and one that is masked, also in part, does not count";
 
 const ROTATED: &[Column] = &[
     Column::new("ID", "/id"),
@@ -135,6 +139,8 @@ pub(super) fn deployments() -> Resource<Gateway> {
     .address_at("/auth_settings/mcp_gateway_base_url")
     .address_at("/auth_settings/private_link_endpoint")
     .address_or_name_at("/deployment_config/**")
+    // From any subject to a slug.
+    .public_at("/auth_settings/jwt_sub_workspace_mapping/*")
     // Nobody can look into a text.
     .secret_unless("/credentials", WhenUnchanged::LeaveOut, |item, name| {
         item[name].is_object()
@@ -278,7 +284,8 @@ fn with_notes(resource: Resource<Gateway>) -> Resource<Gateway> {
         )
         .update_note(
             "What is given for `--allowed-workspace` takes the place of the whole list. scm names each workspace \
-             that is taken away. An empty list means every workspace, so scm refuses to take the last one away. A \
+             that is taken away. One that the AI Gateway does not list can only stay, by the ID or the slug that \
+             the deployment shows. An empty list means every workspace, so scm refuses to take the last one away. A \
              list does not go with `--allow-all-workspaces true` in the same change, because nobody says which of \
              the two counts; one that is there already stays and is sent too. In a file, null takes away one tag, \
              all tags or `deployment_config`, and what the file leaves out stays.",
@@ -374,7 +381,8 @@ fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
                 settings.remove(ALL_WORKSPACES);
             }
             let request = request("POST", None)?.json_value(&body, LONGEST)?;
-            send(&gateway, request).await.map_err(Failure::Own)
+            let answer = send(&gateway, request).await.map_err(Failure::Own)?;
+            Ok::<_, Failure>(made(&answer))
         })
         .update(
             async |gateway, found, body: GatewayDeploymentUpdateRequest| {
@@ -428,14 +436,25 @@ async fn rotate(gateway: &Gateway, found: &Found) -> Result<Value, Error> {
     body["rotate_auth"] = true.into();
     refuse_wrong(GatewayDeploymentUpdateRequest::SCHEMA, ONE, &body)?;
     let request = request("PUT", Some(&found.id))?.json_value(&body, LONGEST)?;
-    let answer = send(gateway, request).await?;
-    // No document says where they are in this answer. Other changes have an object `data` with what is new.
+    let mut made = made(&send(gateway, request).await?);
+    made["id"] = found.id.as_str().into();
+    Ok(made)
+}
+
+/// The ID and the credentials in the answer to a request that makes them. No document says where a rotation has them,
+/// and other answers have an object `data` with what is new. A text that is masked, also in part, does not count.
+fn made(answer: &Value) -> Value {
     let there = |pointer: &str| {
-        let places = [&answer, &answer["data"]];
+        let places = [answer, &answer["data"]];
         let mut places = places
             .into_iter()
             .filter_map(|place| place.pointer(pointer));
-        places.find(|value| !value.is_null()).cloned()
+        let is_there = |value: &&Value| match value {
+            Value::Null => false,
+            Value::String(text) => !text.is_empty() && !has_mask(text),
+            _ => true,
+        };
+        places.find(is_there).cloned()
     };
     // Nothing else of the answer: it could have the secrets in it once more.
     let mut credentials = Map::new();
@@ -444,9 +463,9 @@ async fn rotate(gateway: &Gateway, found: &Found) -> Result<Value, Error> {
             credentials.insert(name.into(), value);
         }
     }
-    Ok(json!({
-        "id": found.id, "client_auth": there("/client_auth"), "credentials": credentials,
-    }))
+    json!({
+        "id": there("/id"), "client_auth": there("/client_auth"), "credentials": credentials,
+    })
 }
 
 fn ping_command() -> Command {
@@ -502,21 +521,30 @@ fn read(mut item: Value) -> Value {
             }
         }
     }
-    // Without the list, only this says whom it serves.
-    let is_unsaid = item[SETTINGS].is_object()
-        && item[SETTINGS][WORKSPACES].is_null()
-        && item[SETTINGS][ALL_WORKSPACES] != true;
-    if is_unsaid {
-        let served = item["workspaces"].as_array().into_iter().flatten();
-        let forms = served.map(|one| one.get("slug").or(one.get("id")).cloned());
-        let forms: Option<Vec<Value>> = forms.collect();
-        let forms = forms.filter(|forms| !forms.is_empty() && forms.iter().all(Value::is_string));
-        if let Some(forms) = forms {
+    if item[SETTINGS][WORKSPACES].is_null()
+        && let Some(served) = only_served(&item)
+    {
+        let forms = served.iter().map(|one| {
+            let mut forms = [&one["slug"], &one["id"]].into_iter();
+            forms.find(|form| form.is_string()).cloned()
+        });
+        // If one has neither, `prepare` refuses a change.
+        if let Some(forms) = forms.collect::<Option<Vec<Value>>>() {
             item[SETTINGS][WORKSPACES] = forms.into();
         }
     }
     settle_empty(&mut item);
     item
+}
+
+/// The `workspaces` of a deployment, if only they say whom it serves, because its settings do not. For an
+/// empty list, that is not certain.
+fn only_served(item: &Value) -> Option<&Vec<Value>> {
+    let settings = item[SETTINGS].as_object()?;
+    let has_list = settings.get(WORKSPACES).is_some_and(is_set);
+    let is_unsaid = !has_list && settings.get(ALL_WORKSPACES) != Some(&true.into());
+    let served = item["workspaces"].as_array()?;
+    (is_unsaid && !served.is_empty()).then_some(served)
 }
 
 /// Nothing, null and an empty object are the same. Null takes one tag or one entry of the mapping away: the service
@@ -597,6 +625,7 @@ fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Er
     if is_new {
         return Ok(());
     }
+    keep_empty(before, after);
     let names_some = given[SETTINGS][WORKSPACES].as_array();
     let names_some = names_some.is_some_and(|list| !list.is_empty());
     let is_other = |name: &str| !is_same(before[SETTINGS].get(name), after[SETTINGS].get(name));
@@ -619,6 +648,33 @@ fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Er
         ));
     }
     refuse_mapped(before, after)
+}
+
+/// Leaves what is empty before and after a change in the form that it has.
+fn keep_empty(before: &Value, after: &mut Value) {
+    let Some(settings) = after.get_mut(SETTINGS).and_then(Value::as_object_mut) else {
+        return;
+    };
+    for name in MAY_BE_EMPTY {
+        let had = before[SETTINGS].get(name);
+        if settings.get(name).is_some_and(is_set) || had.is_some_and(is_set) {
+            continue;
+        }
+        match had {
+            Some(had) => settings.insert(name.into(), had.clone()),
+            None => settings.remove(name),
+        };
+    }
+    if has_nothing(settings) && !before[SETTINGS].is_object() {
+        match before.get(SETTINGS) {
+            Some(had) => after[SETTINGS] = had.clone(),
+            None => remove(after, SETTINGS),
+        }
+    }
+}
+
+fn has_nothing(settings: &Map<String, Value>) -> bool {
+    settings.values().all(Value::is_null)
 }
 
 /// Refuses a list of workspaces with one that could be another than it seems, because the slug of it, or of one that
@@ -785,6 +841,20 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
         return Ok(());
     };
     refuse_limits(current)?;
+    if only_served(current).is_some() {
+        if !current[SETTINGS][WORKSPACES].is_null() {
+            return refuse(format!(
+                "`{SETTINGS}.{WORKSPACES}` is empty, which means every workspace in the vendor's documents, but the \
+                 deployment names some in `workspaces`, so scm does not know which it serves; change the deployment \
+                 in Strata Cloud Manager"
+            ));
+        }
+        return refuse(format!(
+            "the deployment does not show `{SETTINGS}.{WORKSPACES}`, and one of its `workspaces` has neither a slug nor \
+             an ID, so the change could take the deployment from it without a word; change the deployment in Strata \
+             Cloud Manager"
+        ));
+    }
     refuse_hidden_address(&current[SETTINGS])?;
     for name in TAKEN {
         if !fields.contains_key(name) && !current[name].is_null() {
@@ -908,6 +978,9 @@ fn tell(before: &Value, after: &Value) -> Option<String> {
             let mut known = known.unwrap_or_default().iter();
             let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
             match known.find(|one| is_workspace(one, &entry)) {
+                Some(one) if !one["slug"].is_string() => {
+                    format!("the workspace with the ID {}", text(&entry))
+                }
                 Some(one) => format!(
                     "the workspace {} (ID {})",
                     text(&one["slug"]),
@@ -982,6 +1055,11 @@ fn settle_after(before: &mut Value, result: &mut Value, now: &mut Value) {
                 list.dedup();
             }
         }
+        for name in MAY_BE_EMPTY {
+            if let Some(value) = setting(item, name).filter(|value| !is_set(value)) {
+                *value = Value::Null;
+            }
+        }
         if let Some(served) = item.get_mut("workspaces").and_then(Value::as_array_mut) {
             served.sort_by_key(|one| one["id"].to_string());
         }
@@ -994,18 +1072,20 @@ fn settle_after(before: &mut Value, result: &mut Value, now: &mut Value) {
             remove(item, "workspaces");
         }
     }
-    if before.is_null()
-        && now[SETTINGS][ALL_WORKSPACES].is_null()
-        && let Some(settings) = result.get_mut(SETTINGS)
-        && settings[ALL_WORKSPACES] == false
-    {
-        // It was not sent, and the service does not say either.
-        remove(settings, ALL_WORKSPACES);
-    }
     // What the service adds by itself is no loss.
-    let had = result.clone();
-    if let Some(now) = now.as_object_mut() {
-        now.retain(|name, _| TAKEN.contains(&name.as_str()) || !had[name.as_str()].is_null());
+    let without_new = |now: Option<&mut Value>, had: &Value, known: &[&str]| {
+        if let Some(now) = now.and_then(Value::as_object_mut) {
+            now.retain(|name, _| known.contains(&name.as_str()) || !had[name.as_str()].is_null());
+        }
+    };
+    let known = [&TAKEN_SETTINGS[..], &SHOWN_SETTINGS].concat();
+    without_new(now.get_mut(SETTINGS), &result[SETTINGS], &known);
+    without_new(Some(now), result, &TAKEN);
+    // Nothing, null and settings with nothing in them are the same.
+    for item in [before, result, now] {
+        if item[SETTINGS].as_object().is_some_and(has_nothing) {
+            remove(item, SETTINGS);
+        }
     }
 }
 

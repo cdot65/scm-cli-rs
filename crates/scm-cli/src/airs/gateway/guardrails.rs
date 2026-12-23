@@ -128,13 +128,22 @@ pub(super) fn described(names: Names, workspace_id: Field) -> Resource<Gateway> 
     .list_is_not_enough_to_change()
     .update_note(
         "This changes only the name. To change `checks` or `actions`, use `import` with a file that has the name, and \
-         what should change. If several share the name, the file needs the ID as well.",
+         what should change. If several share the name, the file needs the ID as well. `sequential` and \
+         `soft_deny_200` in `actions` are sent only if one is on, or if false or null turns it off.",
     )
     .change_note(
         "It is not proven that the service keeps what a change leaves out, so scm sends back all checks and \
          actions that the service shows, with the secrets in them.",
     )
     .settle(settle)
+    .settle_after(|before, result, now| {
+        for item in [before, result, now] {
+            let actions = item.get_mut("actions").and_then(Value::as_object_mut);
+            for (_, value) in actions.into_iter().flatten().filter(is_reported_off) {
+                *value = Value::Null;
+            }
+        }
+    })
     .prepare(prepare)
     .saved_note(saved_note)
 }
@@ -332,6 +341,15 @@ fn is_harmless(check: &Value, place: &str, text: &str) -> bool {
         || ADDRESS_OF.contains(&(id, parameter)) && !has_key(text) && !has_key_in_path(text)
 }
 
+/// Whether this is one of [`REPORTED`] and off. False, null and nothing mean the same there.
+fn is_reported_off((name, value): &(&String, &mut Value)) -> bool {
+    REPORTED.contains(&name.as_str()) && is_off(Some(value))
+}
+
+fn is_off(value: Option<&Value>) -> bool {
+    value.is_none_or(|value| value.is_null() || *value == false)
+}
+
 fn settle(before: &mut Value, after: &mut Value, _: &Value) -> Result<(), Error> {
     if before.get("workspace_id").is_none() && after["workspace_id"].is_null() {
         // Null and nothing both mean the whole tenant.
@@ -341,6 +359,15 @@ fn settle(before: &mut Value, after: &mut Value, _: &Value) -> Result<(), Error>
     }
     let had = before["checks"].as_array().cloned().unwrap_or_default();
     if let Some(actions) = after.get_mut("actions").and_then(Value::as_object_mut) {
+        for (name, value) in actions.iter_mut().filter(is_reported_off) {
+            // What is off already stays in the form that it has, or goes below.
+            let had = before["actions"].get(name);
+            *value = match had {
+                _ if !is_off(had) => false.into(),
+                Some(had) => had.clone(),
+                None => Value::Null,
+            };
+        }
         // Null for what is not there changes nothing.
         actions.retain(|name, value| !value.is_null() || before["actions"].get(name).is_some());
     }
@@ -523,9 +550,13 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
         }
     }
     if let Some(Value::Object(actions)) = fields.get_mut("actions") {
-        // The service may refuse a request with them, so they go only if leaving them out could turn them off.
-        actions.retain(|name, value| !(REPORTED.contains(&name.as_str()) && *value == false));
         let had = current.map_or(&Value::Null, |current| &current["actions"]);
+        // The service may refuse a request with them, so they go only if one is on or has to be turned off.
+        for name in REPORTED {
+            if is_off(actions.get(name)) && is_off(had.get(name)) {
+                actions.remove(name);
+            }
+        }
         let known = ["deny", "async", "on_success", "on_fail"];
         refuse_unknown(actions, "actions", &[&known[..], &REPORTED].concat(), had)?;
         for on in ["on_success", "on_fail"] {

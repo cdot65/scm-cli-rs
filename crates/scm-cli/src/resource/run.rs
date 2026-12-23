@@ -1,6 +1,6 @@
 //! Runs the verbs of a resource.
 
-use std::cell::{Cell, OnceCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -237,6 +237,9 @@ pub(super) struct Call<'a> {
     /// The workspace that it acts in, after `--workspace` was looked up. Without the flag it is there from
     /// the start if the API has a word for the default one.
     workspace: OnceCell<Workspace>,
+    /// The error for each name in a field of workspaces that could be the slug of one that the item has and the
+    /// gateway does not list. See [`refuse_unlisted`](Self::refuse_unlisted).
+    unlisted: RefCell<HashMap<String, String>>,
     /// What the calls take for the parent of the items, after it was looked up.
     parent: OnceCell<String>,
     /// What to know before a change was said.
@@ -267,6 +270,7 @@ impl<'a> Call<'a> {
             tenant: Tenant::for_command(program, &globals),
             globals,
             workspace: workspace.map_or_else(OnceCell::new, OnceCell::from),
+            unlisted: RefCell::default(),
             parent: OnceCell::new(),
             has_noted: Cell::new(false),
             has_told_test: Cell::new(false),
@@ -291,6 +295,7 @@ impl<'a> Call<'a> {
             tenant: self.tenant.clone(),
             globals: self.globals.clone(),
             workspace: self.workspace.clone(),
+            unlisted: RefCell::default(),
             parent: OnceCell::new(),
             has_noted: Cell::new(false),
             has_told_test: Cell::new(false),
@@ -588,13 +593,21 @@ impl<'a> Call<'a> {
                     }));
                 }
                 for name in names {
-                    let found = workspace::find(self, connection, &name, form).await;
-                    let found = found.map_err(|error| match error {
+                    let about = |error| match error {
                         Error::Operational(why) => {
                             Error::Operational(format!("`{}`: `{name}`: {why}", spell(at)))
                         }
                         other => other,
-                    })?;
+                    };
+                    let found = workspace::look_up(self, connection, &name, form).await;
+                    let found = match found.map_err(about)?.map_err(about) {
+                        Err(error) if form == WorkspaceForm::Slug => {
+                            let mut unlisted = self.unlisted.borrow_mut();
+                            unlisted.insert(name, error.to_string());
+                            continue;
+                        }
+                        found => found?,
+                    };
                     self.output.status(&format!("`{name}` is {}", found.label));
                     known.insert(name, found.value);
                 }
@@ -623,6 +636,22 @@ impl<'a> Call<'a> {
             *entries = seen;
         }
         Ok(())
+    }
+
+    /// Fails if `given` has a workspace that the gateway does not list, unless `current` shows that very slug, in
+    /// the field or in its `workspaces`: what is there can stay.
+    fn refuse_unlisted(&self, current: &Value, given: &Value) -> Result<(), Error> {
+        let Some((at, _)) = self.spec.workspaces_at else {
+            return Ok(());
+        };
+        let entries = |item: &Value| item.pointer(at).map(item::texts).unwrap_or_default();
+        let mut shown = entries(current);
+        let served = current["workspaces"].as_array().into_iter().flatten();
+        shown.extend(served.filter_map(|one| item::text(one, "/slug")));
+        let unlisted = self.unlisted.borrow();
+        let mut given = entries(given).into_iter();
+        let why = given.find_map(|name| unlisted.get(&name).filter(|_| !shown.contains(&name)));
+        why.map_or(Ok(()), |why| Err(Error::Operational(why.clone())))
     }
 
     /// What the description says of how a change changes `current`.
@@ -1750,6 +1779,7 @@ impl<'a> Call<'a> {
     pub(super) fn change(&self, current: &Value, given: &Value) -> Result<Option<Change>, Error> {
         let changes = &self.new_body(given);
         self.refuse_deleted(current)?;
+        self.refuse_unlisted(current, given)?;
         self.refuse_blank(changes, current)?;
         let mut result = current.clone();
         for field in &self.spec.fields {
@@ -1836,6 +1866,7 @@ impl<'a> Call<'a> {
 
     /// What the description corrects in the body of a new item.
     pub(super) fn settle_new(&self, body: &mut Value, given: &Value) -> Result<(), Error> {
+        self.refuse_unlisted(&Value::Null, given)?;
         match self.spec.settle {
             Some(settle) => settle(&mut Value::Null, body, given),
             None => Ok(()),
@@ -2264,21 +2295,24 @@ impl<'a> Call<'a> {
     /// Where `item` has a secret that the description does not name as one of the item: one that is
     /// shown once, or a text whose name looks like that of a secret.
     fn undeclared(&self, item: &Value) -> Vec<String> {
-        let public = self.spec.public.iter().copied();
-        let declared = self.secrets().flat_map(|rule| rule.find(item));
-        let declared: Vec<String> = declared
-            .chain(public.flat_map(|pattern| item::find(item, pattern)))
+        let public = self.spec.public.iter();
+        // Only a text there, and nothing below it.
+        let public: Vec<String> = public
+            .flat_map(|pattern| item::find(item, pattern))
             .collect();
+        let declared = self.secrets().flat_map(|rule| rule.find(item));
+        let declared: Vec<String> = declared.collect();
         let once = self.spec.shown_once.iter();
         let mut found = guess::find(item);
         found.extend(once.flat_map(|(_, pointer)| item::find(item, pointer)));
         found.sort();
         found.dedup();
         found.retain(|pointer| {
-            !declared.iter().any(|declared| {
-                let rest = pointer.strip_prefix(declared.as_str());
-                rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
-            })
+            !public.contains(pointer)
+                && !declared.iter().any(|declared| {
+                    let rest = pointer.strip_prefix(declared.as_str());
+                    rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+                })
         });
         found
     }

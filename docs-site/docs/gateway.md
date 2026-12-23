@@ -512,7 +512,7 @@ actions:
 - **`update` only changes the name.** Checks and actions are changed with `import`, which finds the guardrail by its name. So the file always needs the name, and also the ID if several guardrails share it.
 - **The list of checks in the file is the whole list.** A check that is not in it is removed. To keep the checks as they are, leave out `checks`. To turn one off, give it `is_enabled: false`. The service takes no empty list, so the last check cannot be removed.
 - **What the file leaves out of `actions` stays.** `on_success: null` or `on_fail: null` takes the feedback away. `deny` and `async` are true or false, never null.
-- **The service reports `sequential` and `soft_deny_200` in the actions,** but the vendor does not say whether a change takes them. If one is on, `scm` sends it back with every change, and fails if it is off afterwards.
+- **The service reports `sequential` and `soft_deny_200` in the actions,** but the vendor does not say whether a change takes them. If one is on, `scm` sends it back with every change, and fails if it is off afterwards. To turn it off, set it to false or null. One that is off already is not sent.
 - **`scm` refuses a field that it does not know,** in the actions if the guardrail does not have it already, and in a check always, because it cannot send it.
 - **Two guardrails can have the same name.** Then the commands want the slug or the ID, which the error shows. The service makes the slug.
 
@@ -591,8 +591,8 @@ scm airs gateway deployments delete harbor --dry-run
     }
     ```
 
-- **`credentials`** comes only if your tenant has registry credentials, as the vendor's documents say. If the password does not come, a message says so, and the command does not fail.
-- **If `client_auth` is lost,** because the answer did not come or the disk is full, the error says so. Look with `list` whether the deployment is there, and use `rotate-credentials`.
+- **`credentials`** comes only if your tenant has registry credentials, as the vendor's documents say. If the password does not come, or the service masks it, a message says so, and the command does not fail. A password that is masked in part, such as `ab****yz`, is not in the file.
+- **If `client_auth` is lost,** because the answer did not come, the service masked it or the disk is full, the error says so. Look with `list` whether the deployment is there, and use `rotate-credentials`.
 - **`ping`** shows what the service says about both directions, and exits with 1 unless the status is `healthy`.
 - **The first active deployment** of a tenant always becomes the default one, as the vendor's documents say.
 - **Other settings** need a file: `deployment_config`, `tags`, and the rest of `auth_settings`. What the file leaves out stays, and null takes a tag, all tags or `deployment_config` away.
@@ -600,7 +600,7 @@ scm airs gateway deployments delete harbor --dry-run
 
 ### Choose which workspaces a deployment serves
 
-`--allowed-workspace` takes the name, the slug or the UUID of a workspace, once for each. A file can have the same in `auth_settings.workspaces_allowed`. The list takes the place of the whole list: `scm` names each workspace that the change takes away, also with `--dry-run`, and looks afterwards whether it is gone. The UUID of a workspace that the AI Gateway does not list, such as an archived one, works only if the deployment has it already.
+`--allowed-workspace` takes the name, the slug or the UUID of a workspace, once for each. A file can have the same in `auth_settings.workspaces_allowed`. The list takes the place of the whole list: `scm` names each workspace that the change takes away, also with `--dry-run`, and looks afterwards whether it is gone. The AI Gateway lists only active workspaces that your service account may use. You can name any other one, such as an archived one, only if the deployment has it already, and only by its UUID or by the slug that `get` shows.
 
 **A deployment without a list serves every workspace,** as the vendor's documents say, also a new one that you create without `--allowed-workspace`. So `scm` refuses a change that would leave the list empty.
 
@@ -612,7 +612,7 @@ None of this was tried with a real tenant.
 
 ### What stops a change of a deployment
 
-Nobody says whether the service keeps what a change leaves out. So `scm` sends back all that it can, reads the deployment again, and exits with 1 if something is different that you did not name. If the deployment has a limit that `scm` cannot send back, such as `allowed_ips`, it refuses the change and new credentials too. It does the same if the deployment uses the private link proxy and shows no `private_link_endpoint`: the vendor's documents say that `gateway_base_url` is then not the real address, which the change could overwrite. Use Strata Cloud Manager then.
+Nobody says whether the service keeps what a change leaves out. So `scm` sends back all that it can, reads the deployment again, and exits with 1 if something is different that you did not name. If the deployment has a limit that `scm` cannot send back, such as `allowed_ips`, it refuses the change and new credentials too. It does the same if the deployment uses the private link proxy and shows no `private_link_endpoint`: the vendor's documents say that `gateway_base_url` is then not the real address, which the change could overwrite. The same goes for a deployment with an empty `workspaces_allowed` that names some in `workspaces` and does not have `allow_all_workspaces`: it is not clear whom it serves. Use Strata Cloud Manager then.
 
 Nobody says what becomes of the default deployment when you make another one the default, so look at both afterwards.
 

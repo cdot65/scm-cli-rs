@@ -140,6 +140,35 @@ fn found(world: &World, item: &Value) {
     get(world, item);
 }
 
+/// The same for one that the types of the SDK may not take: then it is asked for once more.
+fn get_any(world: &World, item: &Value) {
+    let settings = &item["auth_settings"];
+    let mapping = settings["jwt_sub_workspace_mapping"].as_object();
+    let has_settings = item.get("auth_settings").is_some();
+    let is_odd = has_settings && !settings["workspaces_allowed"].is_array()
+        || has_settings && !settings["allow_all_workspaces"].is_number()
+        || mapping.is_some_and(|all| all.values().any(|slug| !slug.is_string()))
+        || ["jwt_subs_allowed", "jwt_sub_workspace_mapping"]
+            .iter()
+            .any(|name| settings.get(name).is_some_and(Value::is_null))
+        || item["workspaces"]
+            .as_array()
+            .is_some_and(|all| all.iter().any(|one| !one["slug"].is_string()));
+    for _ in 0..if is_odd { 2 } else { 1 } {
+        get(world, item);
+    }
+}
+
+fn found_any(world: &World, item: &Value) {
+    list(world, &[listed()]);
+    get_any(world, item);
+}
+
+/// What a change of nothing but the name sends.
+fn sent_as_mole() -> Value {
+    with(sent(), "/name", "mole".into())
+}
+
 /// What an action that sends the deployment again reads: the same, and the deployment once more right before.
 fn found_to_send(world: &World, item: &Value) {
     found(world, item);
@@ -656,6 +685,81 @@ fn a_password_that_does_not_come_is_no_failure() {
     }
 }
 
+/// Only a part of it is masked, and nobody can sign in with that either.
+#[test]
+fn a_secret_that_is_masked_in_part_does_not_count() {
+    let nested = |answer: Value| json!({"success": true, "data": answer});
+    let no_password = with(made(), "/credentials/password", "ab****yz".into());
+    let no_auth = with(made(), "/client_auth", "sk-****1234".into());
+    let both = with(no_auth.clone(), "/data", made());
+    let without_password = without(in_file(), "/credentials/password");
+    for (answer, file, missing) in [
+        (&no_password, &without_password, Some("password")),
+        (
+            &nested(no_password.clone()),
+            &without_password,
+            Some("password"),
+        ),
+        (&no_auth, &without(in_file(), "/client_auth"), None),
+        // The real one next to it counts.
+        (&both, &in_file(), Some("")),
+    ] {
+        for action in ["create", "rotate-credentials"] {
+            let is_new = action == "create";
+            let world = world(if is_new { 1 } else { 2 });
+            let path = typed(&world, "made");
+            let run = if is_new {
+                world.expect(Expect::post(PATH).any_body(), 200, answer.clone());
+                if missing.is_some() {
+                    get(&world, &new_deployment());
+                }
+                run(&world, &create_words(&path))
+            } else {
+                found_to_send(&world, &deployment());
+                world.expect(Expect::put(one(1)).any_body(), 200, answer.clone());
+                if missing.is_some() {
+                    get(&world, &new_credentials(deployment()));
+                }
+                let words = [action, "pier", "--force", "--secret-output", &path];
+                run(&world, &words)
+            };
+            let said = run.stderr_text();
+            match missing {
+                None => says(
+                    &failure(&run, 1),
+                    &["did not send `client_auth`", &path, "`rotate-credentials`"],
+                ),
+                Some("") => works(&run),
+                Some(_) => {
+                    works(&run);
+                    says(&said, &["did not send `credentials.password`", "masked"]);
+                }
+            }
+            assert!(
+                !said.contains("ab****yz") && !said.contains("sk-****"),
+                "{said}"
+            );
+            assert_eq!(&saved(&path), file, "{action}");
+            world.done();
+        }
+    }
+}
+
+/// The admin plane wraps other answers in `data`, and the password comes only here.
+#[test]
+fn the_secrets_of_a_new_deployment_can_be_in_data() {
+    let world = world(1);
+    let path = typed(&world, "made");
+    let answer = json!({"success": true, "data": made()});
+    world.expect(Expect::post(PATH).any_body(), 200, answer);
+    get(&world, &new_deployment());
+    let run = run(&world, &create_words(&path));
+    assert_eq!(data(&run)["id"], uuid(1));
+    says(&run.stderr_text(), &["`credentials.password`", &path]);
+    assert_eq!(saved(&path), in_file());
+    world.done();
+}
+
 #[test]
 fn a_password_without_the_client_auth_is_saved_and_fails() {
     for action in ["create", "rotate-credentials"] {
@@ -894,6 +998,37 @@ fn a_rotation_that_loses_something_fails_after_it_has_saved() {
     says(&error, &["`tags`", "nothing was to change it"]);
     assert_eq!(saved(&path), in_file());
     world.done();
+}
+
+/// The service can fill in what no document has. Nothing is lost by that, but what goes away is.
+#[test]
+fn an_unknown_setting_that_appears_is_no_loss() {
+    let name = "/auth_settings/last_checked_at";
+    let time = json!("2026-12-23T10:00:00Z");
+    let none = deployment();
+    let null = with(none.clone(), name, Value::Null);
+    let some = with(none.clone(), name, time);
+    for (before, now, code) in [(&none, &some, 0), (&null, &some, 0), (&some, &none, 1)] {
+        let world = world(3);
+        found(&world, before);
+        put(&world, sent_as_mole());
+        get(&world, &with(now.clone(), "/name", "mole".into()));
+        let changed = run(&world, &["update", "pier", "--name", "mole"]);
+
+        let path = typed(&world, "made");
+        found_to_send(&world, before);
+        world.expect(Expect::put(one(1)).any_body(), 200, made());
+        get(&world, &new_credentials(now.clone()));
+        let words = ["rotate-credentials", "pier", "--force", "--secret-output"];
+        let rotated = run(&world, &[&words[..], &[&path]].concat());
+        for run in [changed, rotated] {
+            let said = run.stderr_text();
+            assert_eq!(run.code(), Some(code), "{said}");
+            assert_eq!(said.contains("`auth_settings`"), code == 1, "{said}");
+        }
+        assert_eq!(saved(&path), in_file());
+        world.done();
+    }
 }
 
 #[test]
@@ -1231,12 +1366,97 @@ fn a_workspace_whose_slug_nobody_knows_stops_a_change_of_the_list() {
     world.done();
 }
 
+/// The gateway lists only active workspaces, and `get` shows the slugs of all that the deployment serves.
+#[test]
+fn a_slug_that_the_deployment_shows_can_stay() {
+    let list = "/auth_settings/workspaces_allowed";
+    let served = json!([{"id": LAB, "slug": LAB_SLUG}, {"id": uuid(77), "slug": "ws-old-9"}]);
+    let item = with(deployment(), "/workspaces", served);
+    // The list can have its ID, and then that goes back.
+    for form in ["ws-old-9", &*uuid(77)] {
+        let item = with(item.clone(), list, json!([LAB_SLUG, form]));
+        let world = world(2);
+        for slug in [LAB_SLUG, MOLE_SLUG, "ws-old-9"] {
+            looked_up(&world, slug);
+        }
+        found(&world, &item);
+        put(
+            &world,
+            with(sent(), list, json!([LAB_SLUG, form, MOLE_SLUG])),
+        );
+        let after = with(item, list, json!([LAB_SLUG, form, MOLE_SLUG]));
+        let served = json!([{"id": LAB, "slug": LAB_SLUG}, {"id": uuid(77), "slug": "ws-old-9"},
+            {"id": MOLE, "slug": MOLE_SLUG}]);
+        get(&world, &with(after, "/workspaces", served));
+        let mut words = vec!["update", "pier"];
+        for slug in [LAB_SLUG, "ws-old-9", MOLE_SLUG] {
+            words.extend(["--allowed-workspace", slug]);
+        }
+        works(&run(&world, &words));
+        world.done();
+    }
+    // The export of one that shows no IDs has slugs too.
+    let item = with(
+        without(deployment(), "/workspaces"),
+        list,
+        json!(["ws-old-9"]),
+    );
+    let world = world(3);
+    found_any(&world, &item);
+    let exported = data(&run(&world, &["export", "pier"]));
+    looked_up(&world, "ws-old-9");
+    found_any(&world, &item);
+    let report = data(&import(&world, &exported));
+    assert_eq!(report[0]["result"], "unchanged");
+    world.done();
+}
+
+/// The Workspace Service can know a workspace that the gateway does not list, by a name that is its slug too.
+#[test]
+fn a_slug_that_is_also_a_name_can_stay() {
+    let list = "/auth_settings/workspaces_allowed";
+    let served = json!([{"id": uuid(77), "slug": "old"}]);
+    let item = with(
+        with(deployment(), "/workspaces", served),
+        list,
+        json!(["old"]),
+    );
+    for (item, code) in [(item, 0), (deployment(), 1)] {
+        let world = world(2);
+        let named = Expect::get(SERVICE)
+            .query("exact_name", "old")
+            .query("limit", "100")
+            .query("offset", "0");
+        let known = json!({
+            "id": uuid(77), "name": "old", "description": null, "scope_name": "dock", "is_default": false,
+            "status": "inactive", "tsg_id": "1", "created_at": "2026-12-01T10:00:00Z", "updated_at": null,
+            "created_by": "ops@example.test",
+        });
+        let answer = json!({"workspaces": [known], "total_count": 1, "limit": 100, "offset": 0});
+        world.expect(named, 200, answer);
+        gateway_lists(&world);
+        found(&world, &item);
+        let run = run(&world, &["update", "pier", "--allowed-workspace", "old"]);
+        let said = run.stderr_text();
+        assert_eq!(run.code(), Some(code), "{said}");
+        says(
+            &said,
+            &[if code == 0 {
+                "nothing changed"
+            } else {
+                "only active"
+            }],
+        );
+        world.done();
+    }
+}
+
 /// The vendor's documents say that an empty list means every workspace.
 #[test]
 fn a_change_does_not_let_every_workspace_in_by_an_empty_list() {
     let list = "/auth_settings/workspaces_allowed";
     let all = "/auth_settings/allow_all_workspaces";
-    let open = with(deployment(), list, json!([]));
+    let open = without(with(deployment(), list, json!([])), "/workspaces");
     let every = with(open.clone(), all, 1.into());
     let empty = json!({"auth_settings": {"workspaces_allowed": []}});
     let not_all = json!({"auth_settings": {"allow_all_workspaces": false}});
@@ -1319,6 +1539,236 @@ fn what_the_mapping_adds_to_the_lists_is_no_loss() {
     world.done();
 }
 
+/// The service may show null or nothing for what is empty.
+#[test]
+fn what_was_emptied_can_be_shown_in_any_way() {
+    let mapping = "/auth_settings/jwt_sub_workspace_mapping";
+    let subjects = "/auth_settings/jwt_subs_allowed";
+    let without_mapping = without(deployment(), mapping);
+    let without_subjects = without(sent(), mapping);
+    let without_subjects = with(without_subjects, subjects, json!([]));
+    let order = "/auth_settings/remove_subs_allowed";
+    let without_subjects = with(without_subjects, order, json!(["crane", "winch"]));
+    for (item, pointer, file, body) in [
+        (
+            deployment(),
+            mapping,
+            json!({"jwt_sub_workspace_mapping": {"crane": null}}),
+            with(sent(), mapping, json!({})),
+        ),
+        (
+            without_mapping,
+            subjects,
+            json!({"jwt_subs_allowed": []}),
+            without_subjects,
+        ),
+    ] {
+        let file = json!({"name": "pier", "auth_settings": file});
+        let empty = if pointer == mapping {
+            json!({})
+        } else {
+            json!([])
+        };
+        for now in [
+            with(item.clone(), pointer, empty),
+            with(item.clone(), pointer, Value::Null),
+            without(item.clone(), pointer),
+        ] {
+            let world = world(2);
+            found_any(&world, &item);
+            put(&world, body.clone());
+            get_any(&world, &now);
+            let run = import(&world, &file);
+            works(&run);
+            assert_eq!(data(&run)[0]["result"], "updated");
+            // The same file once more has nothing to do.
+            found_any(&world, &now);
+            let report = data(&import(&world, &file));
+            assert_eq!(report[0]["result"], "unchanged", "{now}");
+            world.done();
+        }
+        // What is still there is an error.
+        let world = world(1);
+        found_any(&world, &item);
+        put(&world, body);
+        get_any(&world, &item);
+        says(&refused(&import(&world, &file)), &["`auth_settings`"]);
+        world.done();
+    }
+}
+
+#[test]
+fn a_deployment_that_does_not_show_all_workspaces_does_not_serve_all() {
+    let all = "/auth_settings/allow_all_workspaces";
+    for item in [
+        without(deployment(), all),
+        with(deployment(), all, Value::Null),
+    ] {
+        let world = world(1);
+        found_any(&world, &item);
+        let words = ["update", "pier", "--allow-all-workspaces", "false"];
+        says(&run(&world, &words).stderr_text(), &["nothing changed"]);
+        world.done();
+
+        // It can come and go, as long as it is not on.
+        for (now, code) in [(json!(0), 0), (json!(1), 1)] {
+            let world = self::world(1);
+            found_any(&world, &item);
+            put(&world, without(sent_as_mole(), all));
+            let after = with(deployment(), "/name", "mole".into());
+            get(&world, &with(after, all, now));
+            let run = run(&world, &["update", "pier", "--name", "mole"]);
+            assert_eq!(run.code(), Some(code), "{}", run.stderr_text());
+            world.done();
+        }
+    }
+}
+
+/// Settings with nothing in them can be shown as null or not at all too.
+#[test]
+fn settings_that_are_not_there_are_the_same_as_empty_ones() {
+    let bare = without(deployment(), "/workspaces");
+    let shown = [
+        with(bare.clone(), "/auth_settings", json!({})),
+        with(bare.clone(), "/auth_settings", Value::Null),
+        without(bare, "/auth_settings"),
+    ];
+    for item in &shown {
+        for settings in [
+            json!({}),
+            json!({"allow_all_workspaces": false}),
+            json!({"jwt_subs_allowed": [], "jwt_sub_workspace_mapping": {}}),
+            json!({"workspaces_allowed": []}),
+        ] {
+            let world = world(1);
+            found_any(&world, item);
+            let file = json!({"name": "pier", "auth_settings": settings});
+            let run = import(&world, &file);
+            works(&run);
+            assert_eq!(data(&run)[0]["result"], "unchanged", "{item} {settings}");
+            world.done();
+        }
+
+        // A change of something else can make the service show them in another way.
+        let body = without(sent_as_mole(), "/auth_settings");
+        let body = if item["auth_settings"].is_object() {
+            with(body, "/auth_settings", json!({}))
+        } else {
+            body
+        };
+        for now in &shown {
+            let world = world(1);
+            found_any(&world, item);
+            put(&world, body.clone());
+            get_any(&world, &with(now.clone(), "/name", "mole".into()));
+            let file = json!({"name": "mole", "auth_settings": {"allow_all_workspaces": false}});
+            let words = ["update", "pier", "--file", "-"];
+            works(&run_with(&world, &words, &file.to_string()));
+            world.done();
+        }
+
+        // What appears in them is an error.
+        let world = world(1);
+        found_any(&world, item);
+        put(&world, body);
+        let after = with(item.clone(), "/name", "mole".into());
+        let open = json!({"allow_all_workspaces": 1});
+        get_any(&world, &with(after, "/auth_settings", open));
+        let run = run(&world, &["update", "pier", "--name", "mole"]);
+        says(&failure(&run, 1), &["`auth_settings`"]);
+        world.done();
+    }
+}
+
+/// A new deployment may show nothing of what was asked to be off, and more than what was asked for.
+#[test]
+fn a_new_deployment_need_not_show_settings_that_are_empty() {
+    for settings in [
+        None,
+        Some(Value::Null),
+        Some(json!({})),
+        Some(json!({"allow_all_workspaces": 0, "gateway_base_url": "https://edge.pier.example"})),
+    ] {
+        let world = world(1);
+        let path = typed(&world, "made");
+        let body = with(new_body(&world), "/auth_settings", json!({}));
+        world.expect(Expect::post(PATH).json(body), 200, made());
+        let there = without(new_deployment(), "/auth_settings");
+        let there = without(there, "/workspaces");
+        let there = match settings {
+            Some(settings) => with(there, "/auth_settings", settings),
+            None => there,
+        };
+        get_any(&world, &there);
+        let words = [
+            &create_words(&path)[..],
+            &["--allow-all-workspaces", "false"],
+        ]
+        .concat();
+        works(&run(&world, &words));
+        world.done();
+    }
+}
+
+/// Only a slug is shown there. In any other form there could be a secret.
+#[test]
+fn a_mapping_that_is_no_text_hides_its_secrets() {
+    let mapping = "/auth_settings/jwt_sub_workspace_mapping";
+    let odd = json!({
+        "ci-token": LAB_SLUG, "crane": {"token": "s3cret-nested-1"}, "api-token": {"value": "s3cret-nested-2"},
+    });
+    let world = world(1);
+    found_any(&world, &with(deployment(), mapping, odd));
+    let run = run(&world, &["get", "pier"]);
+    works(&run);
+    let hidden = "[redacted]";
+    assert_eq!(
+        data(&run).pointer(mapping),
+        Some(&json!({
+            "ci-token": LAB_SLUG, "crane": {"token": hidden}, "api-token": {"value": hidden},
+        }))
+    );
+    world.done();
+}
+
+/// `scm` cannot tell what a subject is called, and the value is the slug of a workspace.
+#[test]
+fn a_subject_that_is_called_like_a_secret_hides_no_workspace() {
+    let mapping = "/auth_settings/jwt_sub_workspace_mapping";
+    let item = with(deployment(), mapping, json!({"ci-token": LAB_SLUG}));
+    let world = world(4);
+    found(&world, &item);
+    let shown = data(&run(&world, &["get", "pier"]));
+    assert_eq!(shown.pointer(mapping), Some(&json!({"ci-token": LAB_SLUG})));
+    assert_eq!(
+        shown["auth_settings"]["workspaces_allowed"],
+        json!([LAB_SLUG, QUAY_SLUG])
+    );
+    assert_eq!(shown["workspaces"][0]["slug"], LAB_SLUG);
+
+    found(&world, &item);
+    let export = run(&world, &["export", "pier"]);
+    let said = export.stderr_text();
+    assert!(!said.contains("had a secret"), "{said}");
+    let exported = without(data(&export), "/auth_settings/workspaces_allowed");
+    found(&world, &item);
+    let report = data(&import(&world, &exported));
+    assert_eq!(report[0]["result"], "unchanged");
+
+    // Another workspace for that subject is noticed.
+    found(&world, &item);
+    let body = with(sent_as_mole(), mapping, json!({"ci-token": LAB_SLUG}));
+    put(&world, body);
+    let after = with(item, "/name", "mole".into());
+    get(
+        &world,
+        &with(after, mapping, json!({"ci-token": QUAY_SLUG})),
+    );
+    let error = failure(&run(&world, &["update", "pier", "--name", "mole"]), 1);
+    says(&error, &["`auth_settings`"]);
+    world.done();
+}
+
 /// The vendor's documents say that the service then shows the private link as the address of the gateway.
 #[test]
 fn an_address_behind_the_private_link_proxy_stops_a_change() {
@@ -1377,6 +1827,94 @@ fn workspaces_without_the_list_go_back_too() {
     }
 }
 
+/// The vendor's documents say that an empty list means every workspace, and `workspaces` names some.
+#[test]
+fn an_empty_list_beside_workspaces_stops_a_change() {
+    let item = with(deployment(), "/auth_settings/workspaces_allowed", json!([]));
+    let item = without(item, "/auth_settings/jwt_sub_workspace_mapping");
+    for words in [
+        &["update", "pier", "--name", "mole"][..],
+        &["update", "pier", "--allowed-workspace", MOLE, "--dry-run"],
+        &["rotate-credentials", "pier", "--dry-run"],
+    ] {
+        let names_one = words.contains(&MOLE);
+        let world = world(if names_one { 2 } else { 1 });
+        if names_one {
+            gateway_lists(&world);
+        }
+        found(&world, &item);
+        says(
+            &failure(&run(&world, words), 1),
+            &[
+                "`auth_settings.workspaces_allowed` is empty",
+                "`workspaces`",
+                "Strata Cloud Manager",
+            ],
+        );
+        world.done();
+    }
+    // It is shown as it is, and what is so already needs no change.
+    let world = world(2);
+    found(&world, &item);
+    let shown = data(&run(&world, &["get", "pier"]));
+    assert_eq!(shown["auth_settings"]["workspaces_allowed"], json!([]));
+    found(&world, &item);
+    let words = ["update", "pier", "--allow-all-workspaces", "false"];
+    says(&run(&world, &words).stderr_text(), &["nothing changed"]);
+    world.done();
+}
+
+/// It is there by its ID.
+#[test]
+fn a_workspace_without_a_slug_is_not_lost() {
+    let item = without(deployment(), "/auth_settings/workspaces_allowed");
+    let served = json!([{"id": LAB, "slug": null}, {"id": QUAY, "slug": QUAY_SLUG}]);
+    let nameless = with(item, "/workspaces", served);
+    let world = world(1);
+    found_any(&world, &nameless);
+    let body = with(
+        sent_as_mole(),
+        "/auth_settings/workspaces_allowed",
+        json!([LAB, QUAY_SLUG]),
+    );
+    put(&world, body);
+    get_any(&world, &with(nameless.clone(), "/name", "mole".into()));
+    works(&run(&world, &["update", "pier", "--name", "mole"]));
+    world.done();
+
+    // What goes is named, also by its ID.
+    let world = self::world(2);
+    gateway_lists(&world);
+    let words = ["update", "pier", "--allowed-workspace", QUAY, "--dry-run"];
+    let unmapped = without(nameless, "/auth_settings/jwt_sub_workspace_mapping");
+    found_any(&world, &unmapped);
+    let run_ = run(&world, &words);
+    works(&run_);
+    let named = format!("takes the workspace with the ID {LAB} from");
+    says(&run_.stderr_text(), &[&named]);
+    world.done();
+}
+
+/// The change would take the deployment from it without a word.
+#[test]
+fn a_workspace_with_neither_slug_nor_id_stops_a_change() {
+    let item = without(deployment(), "/auth_settings/workspaces_allowed");
+    let served = json!([{"id": null, "slug": null}, {"id": QUAY, "slug": QUAY_SLUG}]);
+    let unclear = with(item, "/workspaces", served);
+    for words in [
+        &["update", "pier", "--name", "mole"][..],
+        &["rotate-credentials", "pier", "--dry-run"],
+    ] {
+        let world = world(1);
+        found_any(&world, &unclear);
+        says(
+            &failure(&run(&world, words), 1),
+            &["`workspaces`", "Strata Cloud Manager"],
+        );
+        world.done();
+    }
+}
+
 /// Every name in the file is looked up before the first deployment is read.
 #[test]
 fn an_import_takes_names_of_workspaces_too() {
@@ -1415,13 +1953,22 @@ fn an_archived_deployment_can_be_changed_and_asked_to_come_back() {
 
 #[test]
 fn a_workspace_that_nobody_knows_changes_nothing() {
-    let world = world(1);
+    let world = world(3);
     looked_up(&world, "buoy");
-    let error = failure(
-        &run(&world, &["update", "pier", "--allowed-workspace", "buoy"]),
-        1,
+    // Only the deployment says whether it is one that is there already.
+    found(&world, &deployment());
+    let words = ["update", "pier", "--allowed-workspace", "buoy"];
+    let error = failure(&run(&world, &words), 1);
+    says(&error, &["`buoy`", "no workspace"]);
+
+    looked_up(&world, "buoy");
+    let path = typed(&world, "made");
+    let words = [&create_words(&path)[..], &["--allowed-workspace", "buoy"]].concat();
+    says(
+        &failure(&run(&world, &words), 1),
+        &["`buoy`", "no workspace"],
     );
-    says(&error, &["buoy", "no workspace"]);
+    assert!(!Path::new(&path).exists());
     world.done();
 }
 

@@ -2745,7 +2745,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-This changes only the name. To change `checks` or `actions`, use `import` with a file that has the name, and what should change. If several share the name, the file needs the ID as well.
+This changes only the name. To change `checks` or `actions`, use `import` with a file that has the name, and what should change. If several share the name, the file needs the ID as well. `sequential` and `soft_deny_200` in `actions` are sent only if one is on, or if false or null turns it off.
 
 The item can also be given by its slug.
 
@@ -3385,7 +3385,7 @@ Options:
 
 Without `--allowed-workspace` the deployment serves every workspace, as the vendor's documents say. They have `allow_all_workspaces` only for a change, so give it to `update` afterwards. The first active deployment of a tenant always becomes the default one. Nobody says what becomes of the default deployment when another one is made the default. `deployment_config`, `tags` and the other parts of `auth_settings` need `--file`.
 
-The file of `--secret-output` is one JSON object with `id`, `credentials.username`, `client_auth` and `credentials.password`, each in its place as in the answer of the service. It lacks `credentials.password` if the service does not send that: the vendor's documents promise it only for a new deployment of a tenant with registry credentials.
+The file of `--secret-output` is one JSON object with `id`, `credentials.username`, `client_auth` and `credentials.password`, each in its place as in the answer of the service. It lacks `credentials.password` if the service does not send that: the vendor's documents promise it only for a new deployment of a tenant with registry credentials, and one that is masked, also in part, does not count.
 ```
 
 ## `scm airs gateway deployments update`
@@ -3414,7 +3414,7 @@ Options:
       --file <PATH>                     Read the input from this file, or from standard input with `-`
   -h, --help                            Print help
 
-What is given for `--allowed-workspace` takes the place of the whole list. scm names each workspace that is taken away. An empty list means every workspace, so scm refuses to take the last one away. A list does not go with `--allow-all-workspaces true` in the same change, because nobody says which of the two counts; one that is there already stays and is sent too. In a file, null takes away one tag, all tags or `deployment_config`, and what the file leaves out stays.
+What is given for `--allowed-workspace` takes the place of the whole list. scm names each workspace that is taken away. One that the AI Gateway does not list can only stay, by the ID or the slug that the deployment shows. An empty list means every workspace, so scm refuses to take the last one away. A list does not go with `--allow-all-workspaces true` in the same change, because nobody says which of the two counts; one that is there already stays and is sent too. In a file, null takes away one tag, all tags or `deployment_config`, and what the file leaves out stays.
 
 The item can also be given by its slug.
 
@@ -3467,7 +3467,7 @@ Options:
 
 The vendor's documents promise a new `client_auth`, and say nothing of the password. Nobody says how long the old credentials still work, so be ready to give the gateway the new ones at once. The service takes this order only in a change, so scm sends back all that it shows of the deployment, and looks afterwards whether that is still there.
 
-The file of `--secret-output` is one JSON object with `id`, `credentials.username`, `client_auth` and `credentials.password`, each in its place as in the answer of the service. It lacks `credentials.password` if the service does not send that: the vendor's documents promise it only for a new deployment of a tenant with registry credentials.
+The file of `--secret-output` is one JSON object with `id`, `credentials.username`, `client_auth` and `credentials.password`, each in its place as in the answer of the service. It lacks `credentials.password` if the service does not send that: the vendor's documents promise it only for a new deployment of a tenant with registry credentials, and one that is masked, also in part, does not count.
 
 The item can also be given by its slug.
 
@@ -3898,7 +3898,7 @@ Options:
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
-This changes only the name. To change `checks` or `actions`, use `import` with a file that has the name, and what should change. If several share the name, the file needs the ID as well.
+This changes only the name. To change `checks` or `actions`, use `import` with a file that has the name, and what should change. If several share the name, the file needs the ID as well. `sequential` and `soft_deny_200` in `actions` are sent only if one is on, or if false or null turns it off.
 
 The item can also be given by its slug.
 

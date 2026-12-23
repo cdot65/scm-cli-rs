@@ -1278,7 +1278,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
     }
 
     /// A text that is no secret although its name looks like one, so it is shown. The pointer may have
-    /// `*` in it.
+    /// `*` in it. If there is an object or a list instead, what looks like a secret in it is hidden.
     #[must_use]
     pub fn public_at(mut self, pointer: &'static str) -> Self {
         self.spec.public.push(pointer);
@@ -1572,6 +1572,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
     /// and in a file, and the item gets what `form` says. They are looked up before anything else is asked for or
     /// sent, also for a dry run. UUIDs are in lower case, so let `get` return them like that. If the API takes slugs,
     /// a UUID that the AI Gateway does not list stays: refuse it in [`settle`](Self::settle) unless the item has it.
+    /// Any other word that it does not list is refused, but not before the item is read, because it can be a slug that
+    /// the item has there or as the `slug` of an entry of its `workspaces`.
     #[must_use]
     pub fn workspaces_at(mut self, pointer: &'static str, form: WorkspaceForm) -> Self {
         self.spec.workspaces_at = Some((pointer, form));

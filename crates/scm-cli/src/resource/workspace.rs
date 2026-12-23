@@ -56,12 +56,22 @@ pub(super) async fn find(
     typed: &str,
     form: WorkspaceForm,
 ) -> Result<Workspace, Error> {
+    look_up(call, connection, typed, form).await?
+}
+
+/// The same, but the inner error says that the gateway lists no such workspace, and nothing else went wrong.
+pub(super) async fn look_up(
+    call: &Call<'_>,
+    connection: &Connection,
+    typed: &str,
+    form: WorkspaceForm,
+) -> Result<Result<Workspace, Error>, Error> {
     let is_uuid = IdForm::Uuid.fits(typed);
     if is_uuid && form == WorkspaceForm::Uuid {
-        return Ok(Workspace {
+        return Ok(Ok(Workspace {
             value: typed.to_owned(),
             label: format!("the workspace {typed}"),
-        });
+        }));
     }
     let service = airs::workspaces();
     let service = call.of(&service.spec, &service.calls);
@@ -72,7 +82,7 @@ pub(super) async fn find(
         let item = item.ok_or_else(|| {
             Error::Operational(format!("there is no workspace with that ID{DEFAULT_HINT}"))
         })?;
-        return unless_default(&service, &item, word);
+        return unless_default(&service, &item, word).map(Ok);
     }
 
     let mut found = Vec::new();
@@ -99,9 +109,11 @@ pub(super) async fn find(
         }
     }
     let [workspace] = found.as_slice() else {
-        return Err(if !found.is_empty() {
-            several("an ID", found.iter().map(|item| gateway.label(item)))
-        } else if is_uuid {
+        if !found.is_empty() {
+            let labels = found.iter().map(|item| gateway.label(item));
+            return Err(several("an ID", labels));
+        }
+        return Ok(Err(if is_uuid {
             Error::Operational(format!(
                 "the AI Gateway lists no workspace with that ID; {ONLY_ACTIVE}"
             ))
@@ -114,7 +126,7 @@ pub(super) async fn find(
                     WorkspaceForm::Uuid | WorkspaceForm::Slug => "",
                 }
             ))
-        });
+        }));
     };
     let label = gateway.label(workspace);
     let id = item::text(workspace, "/id").unwrap_or_default();
@@ -123,14 +135,15 @@ pub(super) async fn find(
         WorkspaceForm::Slug => {
             let same = listed.iter().find(|item| has_id(item, &id));
             let slug = same.and_then(|item| item::text(item, "/slug"));
-            slug.ok_or_else(|| {
-                Error::Operational(format!(
+            let Some(slug) = slug else {
+                return Ok(Err(Error::Operational(format!(
                     "the AI Gateway does not list {label}, so its slug is not known; {ONLY_ACTIVE}"
-                ))
-            })?
+                ))));
+            };
+            slug
         }
         WorkspaceForm::UuidUnlessDefault(word) if is_from_service => {
-            return unless_default(&service, workspace, word);
+            return unless_default(&service, workspace, word).map(Ok);
         }
         WorkspaceForm::UuidUnlessDefault(word) => {
             let item = read(&service, connection, &id).await?;
@@ -140,10 +153,10 @@ pub(super) async fn find(
                      says whether it is the default one"
                 ))
             })?;
-            return unless_default(&service, &item, word);
+            return unless_default(&service, &item, word).map(Ok);
         }
     };
-    Ok(Workspace { value, label })
+    Ok(Ok(Workspace { value, label }))
 }
 
 /// The slug of each workspace that the AI Gateway lists, by its UUID in lower case.

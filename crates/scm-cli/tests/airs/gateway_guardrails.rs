@@ -618,6 +618,76 @@ fn a_change_that_turns_off_what_nobody_documents_is_an_error() {
     world.done();
 }
 
+/// The service may keep what a request leaves out, so only an explicit false says that it is to go off.
+#[test]
+fn what_nobody_documents_can_be_turned_off() {
+    for (name, off) in [
+        ("sequential", json!(false)),
+        ("sequential", Value::Null),
+        ("soft_deny_200", json!(false)),
+    ] {
+        let world = world(1);
+        let checks = json!([words()]);
+        let mut item = there(checks.clone());
+        item["actions"][name] = true.into();
+        found(&world, &item);
+        let mut sent = body("Breakwater", &checks);
+        sent["actions"][name] = false.into();
+        put(&world, sent);
+        get(&world, &there(checks));
+        let change = json!([{"name": "Breakwater", "actions": {name: off}}]);
+        let run = import(&world, &change);
+        assert_eq!(data(&run)[0]["result"], "updated");
+        world.done();
+    }
+}
+
+/// `soft_deny_200` in the actions, or nothing for a service that does not show it.
+fn reported(item: &Value, value: Option<&Value>) -> Value {
+    let mut item = item.clone();
+    if let Some(actions) = item["actions"].as_object_mut() {
+        actions.remove("soft_deny_200");
+        actions.extend(value.map(|value| ("soft_deny_200".to_owned(), value.clone())));
+    }
+    item
+}
+
+/// False, null and nothing mean the same in every answer. In a file, false and null do, and what it leaves out stays.
+#[test]
+fn what_nobody_documents_is_off_in_three_ways() {
+    let checks = json!([words()]);
+    let item = there(checks.clone());
+    let (off, null) = (json!(false), Value::Null);
+    for before in [None, Some(&null), Some(&off)] {
+        for wanted in [&null, &off] {
+            let world = world(1);
+            found(&world, &reported(&item, before));
+            let change = json!([{"name": "Breakwater", "actions": {"soft_deny_200": wanted}}]);
+            let run = import(&world, &change);
+            assert_eq!(run.code(), Some(0), "{before:?}: {}", run.stdout_text());
+            assert_eq!(data(&run)[0]["result"], "unchanged", "{before:?}");
+            world.done();
+        }
+        for (now, code) in [
+            (None, 0),
+            (Some(&null), 0),
+            (Some(&off), 0),
+            (Some(&json!(true)), 1),
+        ] {
+            let world = world(1);
+            found(&world, &reported(&item, before));
+            put(&world, body("Mole", &checks));
+            let after = with(item.clone(), "name", "Mole".into());
+            get(&world, &reported(&after, now));
+            let run = run(&world, &["update", "Breakwater", "--name", "Mole"]);
+            let said = run.stderr_text();
+            assert_eq!(run.code(), Some(code), "{before:?} {now:?}: {said}");
+            assert_eq!(said.contains("`actions` is not"), code == 1, "{said}");
+            world.done();
+        }
+    }
+}
+
 #[test]
 fn a_new_guardrail_can_have_what_the_service_reports() {
     let world = world(0);
