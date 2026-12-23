@@ -367,6 +367,11 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         flag: "--scsg-uuid",
         new: "airs model-security artifact-scans lookup --supply-chain-group-id",
     },
+    MovedFlag {
+        old: &["model-security", "pypi-auth"],
+        flag: "--url-file",
+        new: "airs model-security pypi-auth --secret-output",
+    },
 ];
 
 const SCAN: &[&str] = &["runtime", "scan"];

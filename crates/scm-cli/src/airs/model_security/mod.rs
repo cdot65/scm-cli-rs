@@ -9,6 +9,7 @@ mod groups;
 mod model_version_files;
 mod model_versions;
 mod models;
+mod pypi_auth;
 mod rule_instances;
 mod rules;
 mod scan_evaluations;
@@ -73,6 +74,7 @@ pub(super) fn area() -> Area {
     .resource(models::models())
     .resource(model_versions::model_versions())
     .resource(model_version_files::model_version_files())
+    .hand_written(pypi_auth::command(), pypi_auth::run)
 }
 
 /// The clients of both planes, for a client of [`HOST`].

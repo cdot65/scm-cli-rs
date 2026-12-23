@@ -1668,6 +1668,7 @@ Commands:
   models                       Scanned models, each with the latest outcome of its latest version
   model-versions               Versions of a scanned model, each with its latest outcome
   model-version-files          Files of a model version, each with the result of its latest scan
+  pypi-auth                    Ask for the address of the vendor's Python package index, with a credential in it
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -3093,6 +3094,31 @@ Options:
       --offset <N>             Skip this many items first
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
+```
+
+## `scm airs model-security pypi-auth`
+
+```text
+Ask for the address of the vendor's Python package index, with a credential in it
+
+Usage: scm airs model-security pypi-auth [OPTIONS] --secret-output <PATH>
+
+Options:
+      --secret-output <PATH>  Write the secret, which is shown only once, to this new file that only you can read
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>         Use this registered tenant for this command
+  -h, --help                  Print help
+
+The file has only the address, with a user name and a token in it. Whoever has it can use the index in your place until it expires, so keep it off a command line, and delete the file afterwards. The time when it expires is in UTC, unless it says otherwise.
+
+uv and pip take the address from the environment:
+
+  UV_INDEX="$(cat <file>)" uv pip install <package>
+  PIP_INDEX_URL="$(cat <file>)" pip install --only-binary :all: <package>
+
+Keep `--only-binary :all:`: to build a package, pip can start another pip with the address on its command line.
 ```
 
 ## `scm airs supplychain`

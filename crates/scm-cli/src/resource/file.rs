@@ -336,7 +336,8 @@ impl Drop for NewFile {
 /// the request. The program has no other way to write such a secret.
 pub(crate) struct SecretFile {
     file: NewFile,
-    /// What is there without the secret, and what to do then. It ends each error about a lost one.
+    /// What is there without the secret, and what to do then. It ends each error about a lost one, after "and" or
+    /// a semicolon, so it is a clause and not a command.
     left: Option<&'static str>,
 }
 

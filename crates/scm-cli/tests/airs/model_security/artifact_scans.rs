@@ -120,7 +120,7 @@ fn upload() -> Value {
     })
 }
 
-fn path(world: &World, name: &str) -> String {
+pub(super) fn path(world: &World, name: &str) -> String {
     world
         .sandbox
         .home()
@@ -136,7 +136,7 @@ fn file(world: &World, body: &Value) -> String {
 }
 
 #[track_caller]
-fn hides(text: &str, secrets: &[&str]) {
+pub(super) fn hides(text: &str, secrets: &[&str]) {
     let text = text.to_lowercase();
     for secret in secrets {
         assert!(!text.contains(&secret.to_lowercase()), "{secret}: {text}");
@@ -145,7 +145,7 @@ fn hides(text: &str, secrets: &[&str]) {
 
 /// Interrupts the program after it has sent `request`, which is never answered, and returns its error.
 #[track_caller]
-fn interrupted(world: &World, request: Expect, words: &str) -> String {
+pub(super) fn interrupted(world: &World, request: Expect, words: &str) -> String {
     let request = request.bearer(&world.tenant.access_token);
     world.fixture.expect(request, Reply::stall());
     let words = format!("airs model-security {words}");

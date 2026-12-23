@@ -7,7 +7,7 @@ description: How to scan models and skills with Prisma AIRS AI model security, s
 
 `scm airs model-security` is for the part of Prisma AIRS that checks AI models and skills of agents before you use them. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security groups, supply chain groups, the rule instances of both, rules, scans, models, artifacts, artifact scans and artifact overrides work yet. Labels and the rest are planned: until then, any other command of `scm airs model-security` is unknown.
+Only security groups, supply chain groups, the rule instances of both, rules, scans, models, artifacts, artifact scans, artifact overrides and the address of the package index work yet. Labels and the rest are planned: until then, any other command of `scm airs model-security` is unknown.
 
 :::note[Not tried with a real tenant yet]
 
@@ -410,3 +410,25 @@ scm airs model-security artifact-overrides delete <id>
 ```
 
 An override cannot be changed: delete it and create another one. `get` and `delete` take only its ID, because the name is that of the skill, and each version can have an override. If the same version has another override, `delete` names it afterwards: the version passes until that one is deleted too.
+
+## Use the vendor's package index
+
+The vendor has a Python package index of its own for its packages, such as `model-security-client`. Each address for it works only for a time and has a token in it:
+
+```sh
+scm airs model-security pypi-auth --secret-output ./index.txt
+```
+
+This shows when the address expires, in UTC. The address itself is only in the new file, which only you can read. Whoever has it can use the index in your place.
+
+uv and pip read the address from the environment. So it is not on a command line, where other users could see it:
+
+```sh
+UV_INDEX="$(cat index.txt)" uv pip install model-security-client
+rm index.txt
+```
+
+- uv looks in this index first. It takes what is not there from PyPI, or from your own default index.
+- For pip, use `PIP_INDEX_URL="$(cat index.txt)" pip install --only-binary :all: model-security-client`. Keep `--only-binary :all:`: to build a package from its source, pip can start another pip with the address on its command line. With the option, pip takes only packages that are already built, and stops if there is none. pip also looks only in this index, and stops if it needs a package that is not there. Do not use `PIP_EXTRA_INDEX_URL`: pip could then take a package of the same name from PyPI.
+- If the time is null, the service did not send one that `scm` understands. The address can still work.
+- When the address has expired, run `pypi-auth` again with a new file.

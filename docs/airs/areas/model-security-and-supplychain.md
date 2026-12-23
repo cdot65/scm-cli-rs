@@ -97,8 +97,8 @@ Useful filters (one value each, optional). SDK option types are in `ms/query.rs`
 | `artifact-scans upload-url` | `--secret-output <file>` | No item. Returns a signed URL and headers (`ms/artifact_scans.rs:207`). 100 MB zip, valid 15 minutes, starts no scan (`spec`) |
 | `artifact-scans lookup` | `--fingerprint`, `--supply-chain-group-id`, `--channel`, `--dry-run` | Looks like a read but **creates a scan** each time it finds one (`ms/artifact_scans.rs:186`; `spec`). Uses no quota. 404 means "upload it instead" |
 | `artifact-scans upload-archive <archive>` (new, optional) | `--scan-name`, `--supply-chain-group`, `--source-uri` | Task of three steps: upload URL, PUT, create. The SDK has no upload call. See decision 5. Not `upload`, which takes an item in red team, and not `--name`, which outside `create` and `update` is the list filter |
-| `pypi-auth` | `--secret-output <file>` | Mints a time-limited credential (`ms/client.rs:100`); no item |
-| `install` | `--extras`, `--dir`, `--dry-run` | Starts `uv` with the credential from `pypi-auth`; no SDK call of its own |
+| `pypi-auth` | `--secret-output <file>` | Mints a time-limited credential (`ms/client.rs:100`); no item. **Done in #92** |
+| `install` | `--extras`, `--dir`, `--dry-run` | Starts `uv` with the credential from `pypi_auth.rs`, whose `package_index` gives the address without a file; no SDK call of its own |
 | `custom-rules archive` / `unarchive <rule>` (new) | `--force`, `--dry-run` on archive | The API has no delete (`ms/custom_rules.rs:133,145`) |
 | `custom-rules bind` / `unbind <rule>` (new) | `--group` | Assignments (`ms/custom_rules.rs:177,197`). Bind answers HTTP 207: some groups can fail while others succeed, so read every entry and exit 1 on any failure |
 
@@ -107,7 +107,8 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 - `set` is banned, and `add`/`remove` mean "on this machine", so the old label verbs cannot stay.
 - Done in #91: `upload-url`, and the meaning of `lookup`.
 - Register new actions: `label`, `replace-labels`, `unlabel`, `archive`, `unarchive`. A name has one meaning for the item in the whole tree: runtime uses `lookup` and red team `archive` and `unarchive` in the same way. `bind` and `unbind` exist already.
-- Register tasks: `airs model-security pypi-auth`, `airs model-security install`. Register singleton: `airs supplychain stats`.
+- Done in #92: the task `airs model-security pypi-auth`.
+- Register the task `airs model-security install`. Register singleton: `airs supplychain stats`.
 
 ## 4. Secrets
 
@@ -121,7 +122,7 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 
 - No resource here has a secret field that an update could lose.
 - The URI of `scans` is done in #86 with `.address_at`, which the other addresses here can use too. `resource/guess.rs` works on field names. It catches none of `url`, `upload_url`, `model_uri` and `uri`. It catches an upload header only if the header's name looks secret. Mark these explicitly.
-- The whole `/url` is the secret, and so is the token inside it. Register the URL, its raw user info and its decoded password with the redactor before anything is printed.
+- The whole `/url` is the secret, and so is the token inside it. **Done in #92:** both are hidden, also decoded, before anything is printed. The user name is hidden only if it is long, because Google's `oauth2accesstoken` is the same for everybody.
 - Not credentials, but sensitive: AgentGuard findings hold source code, a suggested fix, a file path and a description (`ag:1873`); scans hold a Git URL and device metadata (`ag:425`).
 
 ## 5. Quirks that would lose data or mislead
@@ -239,7 +240,7 @@ Each includes its registry entries, `old_wordings` rows, docs page, skill text a
 8. **Done in #89: `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`.** Needs 1 and 2.
 9. **Done in #90: `artifacts` and `artifact-overrides`.** Needs 1.
 10. **Done in #91: `artifact-scans`** with evaluations, violations, `lookup` and `upload-url`. Needs 1 and 2.
-11. **`pypi-auth`.** Needs 2.
+11. **Done in #92: `pypi-auth`.** Needs 2.
 12. **`install`.** Needs 11.
 13. **`supplychain`**: scans, vulnerabilities, rules, stats. Needs 1, decision 6 and the larger response limit.
 14. **`custom-rules`** (optional, new). Needs 3.
@@ -261,6 +262,7 @@ Before a release, check against a real tenant, with the user's agreement: what P
 - Of a supply chain group: whether it can have two members for the same source and which one counts, whether the service refuses to delete the last member, whether it ever leaves out an empty list of members, and whether a change of one member counts in the version of the others (#89).
 - Whether the PATCH of supply chain rule instances keeps `field_values` that are left out (#89 sends them whole).
 - Of an artifact override: whether it counts in every supply chain group, whether the name has to match beside the fingerprint, what `original_scan_uuid` does, and whether a second one for the same version is refused, or answered with the first (#90). The spec says nothing on these.
+- Of `pypi-auth`: how long the address works, whether its index also has the packages that the vendor's own ones need, and whether a new address ends an older one (#92). The spec says only that it is a URL of the Google Artifact Registry with a token in it.
 - Whether AgentGuard sends other null fields that the SDK requires.
 - What `total_items` is when `count_capped` is true. The SDK's documents say that it is incomplete, the vendor's nothing.
 - Whether the service takes a filter for the `result` of a scanned file, and which language `labels_query` has.

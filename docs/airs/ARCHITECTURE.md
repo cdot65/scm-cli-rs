@@ -84,7 +84,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | A secret only if its sibling says so | red team adapters | Decide from the item, not from a pointer alone |
 | A filter with several values | model security, red team | Done in #84: a flag of `.filters` with `ArgAction::Append` can be repeated, and `Query::filter_values` reads it |
 | A delete that is only requested | model security | Done in #84: `.deleted_softly` with the place of the mark |
-| Secrets inside an address | model security: scans, artifact scans, `pypi-auth` | Done in #86: `.address_at`, and `redact::address` and `redact::learn_address` for a hand-written command |
+| Secrets inside an address | model security: scans, artifact scans, `pypi-auth` | Done in #86: `.address_at`, and `redact::address` and `redact::learn_address` for a hand-written command. #92 adds `redact::learn_encoded` for one part |
 | A total that is a cap | model security: scans, artifact scans, artifacts | Done in #86: `More::AtLeast` |
 | A window between two times | model security, gateway usage | Done in #86: `flags::start` and `flags::end`, `.start_and_end` and `Query::start_and_end` |
 | A `create` that must not be done twice | model security, red team | Done in #86: `.if_lost` also without a secret |

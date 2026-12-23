@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `models`, `model-versions` and `model-version-files`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `channels`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `models`, `model-versions`, `model-version-files` and `pypi-auth`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -69,6 +69,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs model-security artifact-overrides list`, `get`, `create`, `delete` | The same, with [other flags](#ai-model-security) |
 | `airs model-security artifact-scans list`, `get`, `create`, `lookup`, `upload-url` | The same, with [other flags](#ai-model-security) |
 | `airs model-security artifact-scans evaluations`, `violations` | `scm airs model-security artifact-scan-evaluations`, `artifact-scan-violations` with `list --artifact-scan-id <ID>` |
+| `airs model-security pypi-auth` | The same, with [another flag](#ai-model-security) |
 | The rest of `airs model-security` | Still to come: an unknown command for now |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
@@ -219,6 +220,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `artifact-scans lookup --config <path>` | `artifact-scans lookup` with `--fingerprint`, `--supply-chain-group-id` and `--channel` |
 | `artifact-scans lookup --scsg-uuid <id>` | `artifact-scans lookup --supply-chain-group-id <id>` |
 | `artifact-scans upload-url`, which showed the URL | `artifact-scans upload-url --secret-output <path>`. The URL and its headers are only in that file |
+| `pypi-auth`, with or without `--url-file <path>` | `pypi-auth --secret-output <path>`. The address is only in that file |
 | `rules list --offset <n>` | None. `--all` or a higher `--limit` shows the rest |
 | `--search <text>`, which the service applied | `--search <text>`, which `scm` applies to the columns of the table |
 | `--sort-field`, `--sort-dir`, `--sort-order` | None |

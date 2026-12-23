@@ -126,6 +126,10 @@ _Avoid_: Skill scan, supply chain scan (which is one of another product)
 What lets one version of an artifact pass, whatever its scans find. A person decides it, and it is for exactly one fingerprint.
 _Avoid_: Exception, exemption, allow list, trusted artifact
 
+**Package index**:
+Where uv and pip find the Python packages that the vendor of AI Model Security offers. Its address has a token in it and works only for a time.
+_Avoid_: PyPI (which is the public one), registry, repository
+
 **AIRS shortcut**:
 The `airs` command, which is the `airs` product domain entered directly, without naming the domain. It also reaches a few other parts of `scm` that AIRS users rely on, which still belong to `scm`.
 _Avoid_: AIRS CLI, legacy command, compatibility name

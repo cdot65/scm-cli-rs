@@ -57,6 +57,15 @@ pub(crate) fn learn(secret: &str) -> Result<(), TooShort> {
         .learn(secret)
 }
 
+/// Hides `secret`, which is an address or a part of one, as it is and decoded as often as it was encoded. One that
+/// was encoded too often is hidden only as it is.
+pub(crate) fn learn_encoded(secret: &str) {
+    let _ = learn(secret);
+    for view in address_views(secret).iter().flatten() {
+        let _ = learn(&String::from_utf8_lossy(&view.bytes));
+    }
+}
+
 /// Hides what may be a secret in an address: the user name and the password, and each value in the query and the
 /// fragment.
 ///
@@ -75,9 +84,7 @@ pub(crate) fn learn_address(address: &str, is_secret_name: impl Fn(&str) -> bool
         }
     }
     if !is_every_part_hidden {
-        for view in address_views(address).iter().flatten() {
-            let _ = learn(&String::from_utf8_lossy(&view.bytes));
-        }
+        learn_encoded(address);
     }
 }
 
