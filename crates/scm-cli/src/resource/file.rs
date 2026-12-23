@@ -27,7 +27,7 @@ const TO_FILE: &str = "--to-file";
 const SECRET_OUTPUT: &str = "--secret-output";
 
 /// Reads the one item that a `--file` flag names.
-pub(super) fn read_one(path: &Path) -> Result<Value, Error> {
+pub(crate) fn read_one(path: &Path) -> Result<Value, Error> {
     let mut documents = documents(&read(path)?)?;
     match (documents.pop(), documents.is_empty()) {
         (Some(item @ Value::Object(_)), true) => Ok(item),
@@ -37,7 +37,7 @@ pub(super) fn read_one(path: &Path) -> Result<Value, Error> {
 
 /// Reads the items that a `--file` flag names: any number of documents, each an item or a list of
 /// items.
-pub(super) fn read_all(path: &Path) -> Result<Vec<Value>, Error> {
+pub(crate) fn read_all(path: &Path) -> Result<Vec<Value>, Error> {
     let documents = documents(&read(path)?)?;
     if documents.is_empty() {
         return Err(bad("is empty; a file without items has `[]` in it"));

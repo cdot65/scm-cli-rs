@@ -108,6 +108,14 @@ What a dynamic red team scan tries to make its target do. Such a scan has goals 
 An AI application, agent or model that AI Red Teaming attacks, with how to reach it and how to sign in to it.
 _Avoid_: Victim, endpoint
 
+**Red team instance**:
+What a tenant gets when AI Red Teaming is set up for it. Its ID is the field `tenant_id`, which is not the TSG ID. Devices, such as firewalls, belong to it.
+_Avoid_: Tenant. "Instance" alone only where the command says it, because a rule instance is something else.
+
+**Agreement**:
+The text that a tenant accepts to use AI Red Teaming, which its commands call `eula`.
+_Avoid_: Terms, license, which a device has
+
 **Target profile**:
 What the service found out about one target, such as what it is for. Not a security profile.
 

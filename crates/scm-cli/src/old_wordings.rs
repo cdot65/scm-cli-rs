@@ -181,6 +181,10 @@ const MOVED: &[Moved] = &[
         new: &["airs redteam targets import"],
     },
     Moved {
+        old: &["redteam", "eula", "status"],
+        new: &["airs redteam eula get"],
+    },
+    Moved {
         old: &["model-security", "scans", "evaluations"],
         new: &["airs model-security scan-evaluations list"],
     },
@@ -341,6 +345,10 @@ const MOVED_WITHOUT_VERB: &[Moved] = &[
         old: &["redteam", "languages"],
         new: &["airs redteam languages list"],
     },
+    Moved {
+        old: &["redteam", "registry-credentials"],
+        new: &["airs redteam registry-credentials create --secret-output"],
+    },
 ];
 
 /// A flag that made another command of an old one. The command without it is still right.
@@ -403,6 +411,62 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         old: &["redteam", "prompt-sets", "archive"],
         flag: "--unarchive",
         new: "airs redteam prompt-sets unarchive",
+    },
+    MovedFlag {
+        old: NEW_INSTANCE,
+        flag: "--tsg-id",
+        new: "airs redteam instances create --file",
+    },
+    MovedFlag {
+        old: NEW_INSTANCE,
+        flag: "--tenant-id",
+        new: "airs redteam instances create --file",
+    },
+    MovedFlag {
+        old: NEW_INSTANCE,
+        flag: "--app-id",
+        new: "airs redteam instances create --file",
+    },
+    MovedFlag {
+        old: NEW_INSTANCE,
+        flag: "--region",
+        new: "airs redteam instances create --file",
+    },
+    MovedFlag {
+        old: INSTANCE,
+        flag: "--tsg-id",
+        new: "airs redteam instances update --file",
+    },
+    MovedFlag {
+        old: INSTANCE,
+        flag: "--app-id",
+        new: "airs redteam instances update --file",
+    },
+    MovedFlag {
+        old: INSTANCE,
+        flag: "--region",
+        new: "airs redteam instances update --file",
+    },
+    MovedFlag {
+        old: &["redteam", "devices", "create"],
+        flag: "--config",
+        new: "airs redteam devices create --file",
+    },
+    MovedFlag {
+        old: &["redteam", "devices", "update"],
+        flag: "--config",
+        new: "airs redteam devices update --file",
+    },
+    // One at a time, with the instance in `--instance-id`.
+    MovedFlag {
+        old: &["redteam", "devices", "delete"],
+        flag: "--serial-numbers",
+        new: "airs redteam devices delete",
+    },
+    MovedFlag {
+        old: &["redteam", "eula", "accept"],
+        flag: "--confirm",
+        new: "airs redteam eula accept --force",
     },
     // The group, which was an argument, is now given with `--group`. The usage says so.
     MovedFlag {
@@ -467,6 +531,10 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         new: "airs model-security pypi-auth --secret-output",
     },
 ];
+
+const NEW_INSTANCE: &[&str] = &["redteam", "instances", "create"];
+
+const INSTANCE: &[&str] = &["redteam", "instances", "update"];
 
 const SCAN: &[&str] = &["runtime", "scan"];
 

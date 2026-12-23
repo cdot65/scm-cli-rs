@@ -420,6 +420,56 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs redteam prompt-sets unarchive`"],
         ),
         (
+            &["redteam", "eula", "status"],
+            &["`scm airs redteam eula get`"],
+        ),
+        (
+            &["airs", "redteam", "registry-credentials"],
+            &["`scm airs redteam registry-credentials create --secret-output`"],
+        ),
+        (
+            &[
+                "redteam",
+                "instances",
+                "create",
+                "--tsg-id",
+                "1",
+                "--region",
+                "x",
+            ],
+            &["`scm airs redteam instances create --file`"],
+        ),
+        (
+            &[
+                "airs",
+                "redteam",
+                "instances",
+                "update",
+                "x",
+                "--app-id",
+                "y",
+            ],
+            &["`scm airs redteam instances update --file`"],
+        ),
+        (
+            &["redteam", "devices", "create", "x", "--config", "x.json"],
+            &["`scm airs redteam devices create --file`"],
+        ),
+        (
+            &[
+                "airs", "redteam", "devices", "update", "x", "--config", "x.json",
+            ],
+            &["`scm airs redteam devices update --file`"],
+        ),
+        (
+            &["redteam", "devices", "delete", "x", "--serial-numbers", "y"],
+            &["`scm airs redteam devices delete`"],
+        ),
+        (
+            &["airs", "redteam", "eula", "accept", "--confirm"],
+            &["`scm airs redteam eula accept --force`"],
+        ),
+        (
             &["redteam", "targets", "templates"],
             &["`scm airs redteam targets starter-file`"],
         ),

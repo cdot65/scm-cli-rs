@@ -153,6 +153,8 @@ pub const REGISTERED: Registry = Registry {
         // Of batches of scans: begins one, whose state is kept on this machine, and goes on with one.
         ("start", Item::No),
         ("resume", Item::Required),
+        // Of an agreement: shows its text, asks, and accepts it for the tenant.
+        ("accept", Item::No),
         // Of red team channels: one summary of all. Not `stats`, which is a resource of the supply chain.
         ("show-stats", Item::No),
         // Take one item out of the everyday list, where nothing can delete it, and bring it back.
@@ -187,7 +189,7 @@ pub const REGISTERED: Registry = Registry {
         "airs redteam targets metadata",
         "airs redteam targets starter-file",
     ],
-    singletons: &["iam user-info"],
+    singletons: &["iam user-info", "airs redteam eula"],
     selected: &["tenant"],
     short_names: &[
         ("list", "ls"),

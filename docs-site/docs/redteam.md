@@ -1,13 +1,13 @@
 ---
 title: AI Red Teaming
-description: How to read the scans, attacks and reports of Prisma AIRS AI Red Teaming, stop a scan, look at targets, manage prompt sets, their prompts and the channels of the network broker, and list attack categories and languages.
+description: How to read the scans, attacks and reports of Prisma AIRS AI Red Teaming, stop a scan, look at targets, manage prompt sets, their prompts and the channels of the network broker, instances and devices, read the agreement, and list attack categories and languages.
 ---
 
 # AI Red Teaming
 
 `scm airs redteam` is for the AI Red Teaming of Prisma AIRS, which attacks an AI application to find its weak points. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only scans that exist already, channels, prompt sets with their prompts and properties, a part of targets, attack categories and languages work yet. Changing targets and starting a scan are planned: until then, any other command of `scm airs redteam` is unknown.
+Only scans that exist already, channels, prompt sets with their prompts and properties, a part of targets, attack categories, languages, instances with their devices, registry credentials and the agreement work yet. Changing targets and starting a scan are planned: until then, any other command of `scm airs redteam` is unknown.
 
 :::note[Only a part was tried with a real tenant]
 
@@ -239,3 +239,71 @@ This lists the languages that the tenant may use for scans. The service has a se
 The service also says whether more than one language is turned on for the tenant, and for which types of scan. `scm` does not show that yet.
 
 Categories and languages belong to no workspace.
+
+## Instances and devices
+
+An instance is what a tenant gets when AI Red Teaming is set up for it. Devices, such as firewalls, belong to an instance.
+
+```sh
+scm airs redteam instances get <tenant-id>
+scm airs redteam instances create --file instance.yaml --dry-run
+scm airs redteam instances update <tenant-id> --file changes.yaml --dry-run
+scm airs redteam instances delete <tenant-id> --dry-run
+scm airs redteam devices create --instance-id <tenant-id> --file devices.yaml
+scm airs redteam devices update <serial-number> --instance-id <tenant-id> --file device.yaml
+scm airs redteam devices delete <serial-number> --instance-id <tenant-id> --dry-run
+```
+
+```yaml title="instance.yaml"
+tsg_id: "1000000001" # the registered tenant
+tenant_id: harbour-7 # becomes the ID of the instance
+app_id: tidewatch
+region: north-quay
+```
+
+:::warning[Nobody can see what goes with a deletion]
+
+The service has no list of instances and no call that shows a device. So `scm` cannot say what belongs to an instance that you delete, or whether a device is there at all. Nobody has tried these commands with a real tenant yet.
+
+:::
+
+- `scm` only touches an instance whose `tsg_id` is that of the registered tenant.
+- **`instances update` needs more than your change.** The service takes seven fields that it does not return in the same place, and may forget them if a change leaves them out. So the file has to name each: `extra.deployment_profiles`, `extra.airs_shared_by_tsg`, `extra.airs_unshared_dps`, `iam_controlled`, `platform_region`, `csp_tenant_id` and `tsg_instances`. Give null where the instance has none. Without one of them, the command stops and says which.
+- **Deployment profiles come back in another place.** `instances get` shows them as `deployment_profiles`, without their auth codes. If there are any, the file needs them in `extra.deployment_profiles` with all that they have, auth codes included. Otherwise the command stops and names what is missing. Give an empty list there to remove them all. A profile that you leave out of the list is not sent.
+- A deployment profile in a file needs `aveTextRecord`, because 0 would be sent without it.
+- Put serial numbers in quotes in a file, or YAML drops their leading zeros.
+- The devices commands print a report with one row for each device: `serial_number`, `result`, `status` and `detail`. `created`, `updated` or `deleted` means that it is done. `failed` has the reason of the service. `not known` means that the service said nothing clear. The exit code is 0 only if every device is done.
+- `update` of a device sends only what is in the file. What the service does with the other fields is not known.
+- An auth code of a device in a file needs at least 4 characters.
+- Auth codes are `[redacted]`, and so is every part of a deployment profile or a license that `scm` does not know to be harmless.
+
+## Registry credentials
+
+```sh
+scm airs redteam registry-credentials create --secret-output registry-token
+```
+
+This writes a token for the vendor's container registry to a new file that only you can read, and shows when it expires. Delete the file afterwards. The service does not say whether each call makes a new token, whether an earlier one still works, or which user name belongs to it.
+
+## The agreement
+
+A tenant has to accept an agreement (EULA) to use AI Red Teaming.
+
+```sh
+scm airs redteam eula get
+scm airs redteam eula content
+scm airs redteam eula accept
+```
+
+`get` shows whether it is accepted, when and by whom, as far as the service says. `content` prints the text.
+
+:::warning[Accepting is a legal act]
+
+`accept` binds the tenant, and no command takes it back. Only someone who may decide that for the organization should run it. Never let a script or an AI agent do it.
+
+:::
+
+- `accept` always shows the text first, on standard error, and then asks. `--dry-run` only shows it.
+- Without a terminal, it needs `--force`, which still shows the text.
+- `scm` sends exactly the text that it showed. If the text has changed by the time you answer, nothing is accepted.
+- If the agreement is accepted already, nothing is sent and you see its status.

@@ -71,7 +71,10 @@ pub use describe::{
     WorkspaceForm,
 };
 
-pub(crate) use file::{NewFile, SecretFile, Target, read as read_input};
+pub(crate) use file::{
+    NewFile, SecretFile, Target, read as read_input, read_all as read_definitions,
+    read_one as read_definition,
+};
 pub(crate) use item::{is_plain, keep_texts};
 pub(crate) use run::{has_mask, hide_in_addresses, hide_suspects};
 pub(crate) use workspace::{WITHOUT_THE_FLAG, Workspace};
@@ -183,6 +186,10 @@ const PREFER_THE_NAME: &str =
 impl Spec {
     fn id_changes(&self) -> bool {
         self.identity.is_some_and(|identity| identity.id_changes)
+    }
+
+    fn takes_a_file_to_create(&self) -> bool {
+        self.create_needs_file || self.fields.iter().any(Field::needs_file)
     }
 
     /// The limit of [`Resource::finds_only`] in a sentence. None where an ID finds every item.
@@ -468,20 +475,21 @@ impl<C: 'static> Resource<C> {
         run::changed(program, &self.spec, &self.calls, matches, current, changes)
     }
 
-    /// Shows one item that a hand-written command got, as `get` does and without its secrets.
-    pub(crate) fn show(
+    /// The item as [`show`](Self::show) shows it, for a command that shows something else. From now on, no output
+    /// has a secret of the item. `item` can also be a part or an older form of one.
+    pub(crate) fn hide(&self, program: Program, matches: &ArgMatches, item: &Value) -> Value {
+        run::hide(program, &self.spec, &self.calls, matches, item)
+    }
+
+    /// Takes in the secrets of an item that the user gave to a hand-written command, as the verbs do with one
+    /// from a file. Fails if one is no usable secret, such as one that is too short to be hidden everywhere.
+    pub(crate) fn learn_given(
         &self,
         program: Program,
         matches: &ArgMatches,
         item: &Value,
     ) -> Result<(), Error> {
-        run::show(program, &self.spec, &self.calls, matches, item)
-    }
-
-    /// The same without showing it, for a command that shows something else. From now on, no output has a
-    /// secret of the item. `item` can also be a part or an older form of one.
-    pub(crate) fn hide(&self, program: Program, matches: &ArgMatches, item: &Value) -> Value {
-        run::hide(program, &self.spec, &self.calls, matches, item)
+        run::learn_given(program, &self.spec, &self.calls, matches, item)
     }
 
     /// The type of `B` is the SDK's own type for the request.
@@ -1013,6 +1021,18 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// The same for a call that looks at more than the answer, such as whether the item belongs to the tenant.
+    /// Every command that finds an item by its ID then refuses it.
+    #[must_use]
+    pub fn get_checked<T: Serialize + DeserializeOwned>(
+        mut self,
+        call: impl AsyncFn(C, K) -> Result<T, Failure> + 'static,
+    ) -> Self {
+        self.calls.learn::<T>(Shape::Answer);
+        self.calls.get = Some(api::item_call(call));
+        self
+    }
+
     /// For an API that takes a whole item and forgets what is left out.
     #[must_use]
     pub fn replace<B: DeserializeOwned, T: Serialize>(
@@ -1199,6 +1219,16 @@ impl<C: 'static, K: Key> Resource<C, K> {
     pub fn known_later(mut self, fields: &'static [&'static str]) -> Self {
         self.spec.known_later = fields;
         self
+    }
+
+    /// Shows one item that a hand-written command got, as `get` does and without its secrets.
+    pub(crate) fn show(
+        &self,
+        program: Program,
+        matches: &ArgMatches,
+        item: &Value,
+    ) -> Result<(), Error> {
+        run::show(program, &self.spec, &self.calls, matches, item)
     }
 
     /// A command beside the verbs, with code of its own, for what no verb and no action can do.

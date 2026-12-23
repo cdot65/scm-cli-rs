@@ -2,11 +2,15 @@
 
 mod categories;
 mod channels;
+mod devices;
+mod eula;
+mod instances;
 mod languages;
 mod prompt_set_files;
 mod prompt_sets;
 mod prompts;
 mod properties;
+mod registry_credentials;
 mod scans;
 mod targets;
 
@@ -40,6 +44,9 @@ pub(super) fn area() -> Area {
         .resource(categories::categories())
         .resource(languages::languages())
         .resource(targets::targets())
+        .resource(instances::instances())
+        .areas([devices::area(), registry_credentials::area()])
+        .resource(eula::eula())
 }
 
 /// The clients of the three planes, for a client of [`HOST`]. They name no workspace, because the service

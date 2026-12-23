@@ -181,6 +181,17 @@ pub(super) fn hide(
     call.hide(item)
 }
 
+/// See [`Resource::learn_given`](super::Resource::learn_given).
+pub(super) fn learn_given(
+    program: Program,
+    spec: &Spec,
+    api: &dyn Api,
+    matches: &ArgMatches,
+    item: &Value,
+) -> Result<(), Error> {
+    Call::new(program, spec, api, matches).learn_given(item)
+}
+
 /// One run of a command.
 pub(super) struct Call<'a> {
     pub(super) spec: &'a Spec,
@@ -401,6 +412,9 @@ impl<'a> Call<'a> {
         };
         self.settle_container(&mut item)?;
         let mut body = self.new_body(&item);
+        if let Some(pointer) = self.given_id() {
+            item::set(&mut body, pointer, item.pointer(pointer).cloned().into());
+        }
         self.prepare(&mut body, None)?;
         self.sign("create", &who, &mut body);
         if let Some(lookup) = &self.spec.lookup {
@@ -465,6 +479,12 @@ impl<'a> Call<'a> {
             .status(&format!("created {what}{}", self.place("in")));
         self.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
         self.show(answer_or(&created, &body))
+    }
+
+    /// Where a new item has the ID that the user gives it.
+    fn given_id(&self) -> Option<&'static str> {
+        let identity = self.spec.identity.filter(|identity| identity.id_is_given);
+        identity.map(|identity| identity.key)
     }
 
     /// Without a list and a `get`, nothing but the answer to `create` ever tells the ID, or that there is
@@ -1414,6 +1434,13 @@ impl<'a> Call<'a> {
                 return Err(self.needs_secret(&pattern));
             }
         }
+        for field in &self.spec.fields {
+            if let (Kind::InFile, Some(or)) = (&field.kind, field.or)
+                && changes.pointer(&field.pointer).is_some()
+            {
+                item::remove(&mut result, or);
+            }
+        }
         Ok(Some(Change { body, result }))
     }
 
@@ -1890,6 +1917,20 @@ impl<'a> Call<'a> {
         {
             return wrong(format!("`{}` is required", spell(pointer)));
         }
+        if needs == Needs::Everything
+            && let Some(pointer) = self.given_id()
+        {
+            let given = item.pointer(pointer).filter(|id| !id.is_null());
+            let problem = match given.map(Value::as_str) {
+                None => "is required",
+                Some(None) => "must be text; put it in quotes",
+                Some(Some(id)) if !is_plain(id) => PLAIN,
+                Some(Some(_)) => "",
+            };
+            if !problem.is_empty() {
+                return wrong(format!("`{}` {problem}", spell(pointer)));
+            }
+        }
         if needs == Needs::Everything && self.containers_of(item).len() > 1 {
             return wrong("it names more than one container, but a new item has only one".into());
         }
@@ -2163,7 +2204,13 @@ impl<'a> Call<'a> {
     }
 
     fn show(&self, item: &Value) -> Result<(), Error> {
-        self.output.item(&self.columns(true), &self.hide(item))
+        let mut columns = self.columns(true);
+        for field in self.spec.fields.iter().filter(|field| field.only_if_there) {
+            if item.pointer(&field.pointer).is_none() {
+                columns.retain(|column| !column.is_at(&field.pointer));
+            }
+        }
+        self.output.item(&columns, &self.hide(item))
     }
 
     fn columns_of(&self, shows: Shows) -> Vec<Column> {

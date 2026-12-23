@@ -2,10 +2,14 @@
 
 mod categories;
 mod channels;
+mod devices;
+mod eula;
+mod instances;
 mod languages;
 mod prompt_sets;
 mod prompts;
 mod properties;
+mod registry_credentials;
 mod scans;
 mod targets;
 

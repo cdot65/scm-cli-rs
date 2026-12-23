@@ -12,6 +12,8 @@ use scm_sdk::error::DiagnosticPathSegment;
 use scm_sdk::validation::{self, Mode};
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::Value;
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
 
 use crate::error::Error;
 use crate::resource::{Area, IdForm, More};
@@ -64,6 +66,12 @@ fn known(total: Patch<FiniteNumber>) -> Option<FiniteNumber> {
         Patch::Value(total) => Some(total),
         _ => None,
     }
+}
+
+/// The vendor's documents promise a time in UTC, which can come without its zone.
+fn is_time(text: &str) -> bool {
+    let is_whole = |text: &str| OffsetDateTime::parse(text, &Rfc3339).is_ok();
+    is_whole(text) || is_whole(&format!("{text}Z"))
 }
 
 /// Refuses a `body` that the SDK would not send, so that a dry run does too. `one` is what it describes.

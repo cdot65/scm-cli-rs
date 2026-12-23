@@ -88,7 +88,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             create = create.after_help(note);
         }
         // What the flags give would never be enough.
-        let needs_file = spec.create_needs_file || spec.fields.iter().any(Field::needs_file);
+        let needs_file = spec.takes_a_file_to_create();
         if needs_file {
             create = create.mut_arg("file", |file| file.required(true));
         }

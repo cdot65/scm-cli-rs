@@ -50,6 +50,10 @@ impl Column {
         }
     }
 
+    pub(crate) fn is_at(&self, pointer: &str) -> bool {
+        self.pointer == pointer
+    }
+
     /// The field in `item`, if it is there and not null.
     pub(crate) fn value<'a>(&self, item: &'a Value) -> Option<&'a Value> {
         let at = |pointer: &str| item.pointer(pointer).filter(|value| !value.is_null());

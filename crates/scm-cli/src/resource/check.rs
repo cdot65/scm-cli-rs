@@ -159,9 +159,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         if let Some(or) = field.or {
             check(or.starts_with('/'), format!("`{or}` is not a JSON Pointer"));
             check(
-                matches!(field.kind, Kind::ReadOnly),
+                matches!(field.kind, Kind::ReadOnly | Kind::InFile),
                 format!(
-                    "`{pointer}` can be in two places, so it must be only a `Field::read_only`"
+                    "`{pointer}` can be in two places, so it must be only a `Field::read_only` or a \
+                     `Field::only_in_file`"
                 ),
             );
         }
@@ -299,6 +300,13 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         !api.checks_new()
             || (offers.create && (spec.no_export || !command::can_import(spec, offers))),
         "`check_new` needs a `create` without `import`, whose dry run would not ask it".into(),
+    );
+    check(
+        !spec.identity.is_some_and(|identity| identity.id_is_given)
+            || (offers.create
+                && spec.takes_a_file_to_create()
+                && !command::can_import(spec, offers)),
+        "an ID that the user gives needs a `create` that takes only a file, and no `import`".into(),
     );
     check(
         !spec.create_needs_file || offers.create,
@@ -472,8 +480,8 @@ fn unknown_fields(spec: &Spec, types: &[(Shape, Probe)]) -> Vec<String> {
     let fields = || spec.fields.iter().filter(|field| !is_read_only(field));
     let read_only = spec.fields.iter().filter(is_read_only);
     let others: Vec<&str> = read_only
-        .flat_map(|field| [Some(field.pointer.as_str()), field.or])
-        .flatten()
+        .map(|field| field.pointer.as_str())
+        .chain(spec.fields.iter().filter_map(|field| field.or))
         .chain(spec.secrets.iter().map(|rule| rule.pointer))
         .filter(|pointer| !pointer.ends_with("/**"))
         .chain(spec.shown_once("create"))
@@ -772,6 +780,9 @@ mod tests {
         assert_eq!(with(maker().or_at("/id")), "");
         assert!(with(maker().or_at("/revison")).contains("the field `/revison`;"));
         assert!(with(maker().or_at("id")).contains("`id` is not a JSON Pointer"));
+        let in_file = || Field::only_in_file("maker").at("/revision");
+        assert_eq!(with(in_file().or_at("/id")), "");
+        assert!(with(in_file().or_at("/revison")).contains("the field `/revison`;"));
         let sent = Field::integer("size", "Size").or_at("/id");
         assert!(with(sent).contains("must be only a `Field::read_only`"));
     }
@@ -807,6 +818,23 @@ mod tests {
         assert_eq!(checked(with_import().without_export()), "");
         let problems = found(&resource().create_needs_file());
         assert!(problems.contains("no `create`"), "{problems}");
+    }
+
+    #[test]
+    fn an_id_that_the_user_gives_needs_a_file() {
+        let given = |resource: Resource<Client>| {
+            let mut resource = resource;
+            let identity = Identity::id(IdForm::Any, "/id").named("/name");
+            resource.spec.identity = Some(identity.id_is_given());
+            found(&resource)
+        };
+        let new = || resource().create(async |_, body: Value| Ok(body));
+        assert_eq!(given(new().create_needs_file()), "");
+        let with_import = new().create_needs_file();
+        let with_import = with_import.replace(async |_, _, body: Value| Ok(body));
+        for wrong in [resource(), new(), with_import] {
+            assert!(given(wrong).contains("an ID that the user gives"));
+        }
     }
 
     #[test]

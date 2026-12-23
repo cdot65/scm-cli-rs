@@ -46,6 +46,8 @@ pub struct Identity {
     pub(super) has_fixed_name: bool,
     /// The ID is another one after each change.
     pub(super) id_changes: bool,
+    /// Whoever creates an item says its ID.
+    pub(super) id_is_given: bool,
 }
 
 impl Identity {
@@ -60,6 +62,7 @@ impl Identity {
             told_apart_by: &[],
             has_fixed_name: false,
             id_changes: false,
+            id_is_given: false,
         }
     }
 
@@ -106,6 +109,7 @@ impl Identity {
             told_apart_by: &[],
             has_fixed_name: false,
             id_changes: false,
+            id_is_given: false,
         }
     }
 
@@ -125,6 +129,16 @@ impl Identity {
     pub const fn id_changes(self) -> Self {
         Self {
             id_changes: true,
+            ..self
+        }
+    }
+
+    /// A new item gets its ID from the user and not from the service, so the file of `create` needs it as text.
+    /// Only for a resource without `import`, which would take the ID for that of an item that is there.
+    #[must_use]
+    pub const fn id_is_given(self) -> Self {
+        Self {
+            id_is_given: true,
             ..self
         }
     }
@@ -312,6 +326,7 @@ pub struct Field {
     pub(super) only_on_create: bool,
     pub(super) in_list: bool,
     pub(super) only_in_json: bool,
+    pub(super) only_if_there: bool,
     pub(super) group: Option<&'static str>,
     pub(super) heading: Option<&'static str>,
 }
@@ -329,6 +344,7 @@ impl Field {
             only_on_create: false,
             in_list: false,
             only_in_json: false,
+            only_if_there: false,
             group: None,
             heading: None,
         }
@@ -391,6 +407,9 @@ impl Field {
     /// Where a [`read_only`](Self::read_only) field is in an item that has nothing at its own place, such as
     /// the name of the one or the other object that it can be about. `pretty`, `table` and `--search` look at
     /// both.
+    ///
+    /// Also for an [`only_in_file`](Self::only_in_file) field that the service returns at `pointer` and takes at
+    /// the place of the field. What a change shows then has only the one that the file gives.
     #[must_use]
     pub fn or_at(mut self, pointer: &'static str) -> Self {
         self.or = Some(pointer);
@@ -440,6 +459,14 @@ impl Field {
     #[must_use]
     pub fn only_in_json(mut self) -> Self {
         self.only_in_json = true;
+        self
+    }
+
+    /// `get` and a change leave it out of `pretty` and `table` for an item without it, as for a field that the
+    /// service takes and does not return. A `-` there would say that the item has none.
+    #[must_use]
+    pub fn only_if_there(mut self) -> Self {
+        self.only_if_there = true;
         self
     }
 

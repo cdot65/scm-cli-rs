@@ -7,10 +7,9 @@
 use clap::{ArgMatches, Command};
 use scm_sdk::airs::model_security::ModelSecurityClient;
 use serde_json::json;
-use time::OffsetDateTime;
-use time::format_description::well_known::Rfc3339;
 
 use super::{HOST, connect};
+use crate::airs::is_time;
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
 use crate::error::Error;
@@ -119,10 +118,4 @@ fn credential(address: &str) -> Option<(&str, &str)> {
         && !has_mask(address)
         && !redact::is_hidden_address(address, has_mask);
     is_usable.then_some((user_name, token))
-}
-
-/// The vendor's documents promise a time in UTC, which can come without its zone.
-fn is_time(text: &str) -> bool {
-    let is_whole = |text: &str| OffsetDateTime::parse(text, &Rfc3339).is_ok();
-    is_whole(text) || is_whole(&format!("{text}Z"))
 }

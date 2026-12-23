@@ -65,7 +65,7 @@ Facts per resource:
 - **prompts.** Get, update and delete need both the set UUID and the prompt UUID. No name field, so the identity is the ID alone. Filters: status, active, and a search in the text. A change takes only `prompt`, `goal` and `properties`, so nothing sets `active`. `goal` can be made by the service; `user_defined_goal` tells (MP, `CustomPromptResponseSchema`). `properties` maps each name to one text.
 - **properties.** No get, update or delete. Name and value up to 256 characters each. The list is plain strings, not objects. The vendor documents the answer to a new name as the list of all names (MP); the SDK also takes a message or nothing.
 - **scans.** No delete. Filters: status, job type, target. Scan names are 3 to 255 characters and are not known to be unique.
-- **instances.** The request requires `tsg_id`, `tenant_id`, `app_id`, `region`.
+- **instances.** The request requires `tsg_id`, `tenant_id`, `app_id`, `region`. Neither MP nor DP describes instances, devices, registry credentials or the EULA (checked on 2026-12-22): only the types of the SDK do. The SDK sends `aveTextRecord: 0` for a deployment profile without one.
 
 ## 3. Actions and hand-written commands
 
@@ -92,11 +92,11 @@ Facts per resource:
 | `prompt-sets upload <set>` | `--file` (CSV), `--dry-run` | Hand-written: multipart file, 8 MiB request limit. `RT/custom_attacks.rs:248` |
 | `properties values <property>` | | Action. `RT/custom_attacks.rs:410` |
 | `properties create-value <property>` | `--value` | Action. Not `add-value`: `add` is for things on this machine. `RT/custom_attacks.rs:449` |
-| `devices create` | `--instance-id`, `--file` | Hand-written. The instance is the parent, and it has only an ID. One file may hold several devices; report each |
-| `devices update <serial-number>` | `--instance-id`, `--file` | Hand-written. The item is one device: send a batch of one |
+| `devices create` | `--instance-id`, `--file`, `--dry-run` | Hand-written. The instance is the parent, and it has only an ID. One file may hold several devices; report each |
+| `devices update <serial-number>` | `--instance-id`, `--file`, `--dry-run` | Hand-written. The item is one device: send a batch of one |
 | `devices delete <serial-number>` | `--instance-id`, `--force`, `--dry-run` | The same |
 | `eula content` | | Hand-written, read-only: the agreement's text, not a field of the status. `RT/eula.rs:20` |
-| `eula accept` | `--force` | Hand-written. A legal act: show the text, ask, then send exactly the text that was shown |
+| `eula accept` | `--force`, `--dry-run` | Hand-written. A legal act: show the text, ask, then send exactly the text that was shown |
 | `registry-credentials create` | `--secret-output` (required) | Hand-written. A POST that may mint a credential (`RT/instances.rs:136-137`), though the SDK calls it "get" |
 
 Rules for `scan` and `wait`:
@@ -147,6 +147,9 @@ In an update: a value sets it, `null` keeps the stored value, and **a key that i
 
 | Where | Pointer | Notes |
 |---|---|---|
+| `deployment_profiles` of instances, also in `extra` | `dAuthCode`, and every field that is not known to be harmless, also in `attributes` |
+| `licenses` of devices | `authorizationCode` and `licensePanDbIdentification` |
+| `tsg_instances` of instances | Every text, also one in place of the list: nobody says what is in there |
 | `registry-credentials create` answer | `/token` | Treat as one-time: `--secret-output` |
 | `targets validate-auth` | in `/auth_config/**`; out `/token_preview` | Do not print the preview; report only the result |
 | Copilot sign-in (later) | in `/client_secret`, `/auth_response/*` | The answer has only a reference UUID |
@@ -165,7 +168,7 @@ In an update: a value sets it, `null` keeps the stored value, and **a key that i
 7. **A channel filter can answer with everything.** `include_all_if_empty` returns all channels when none match. Never send it.
 8. **Channel lists may lack a total or even `data`:** both are optional in the model. Missing `data` is not the same as an empty list; report it as an answer that scm does not understand.
 9. **The SDK's own walks stop without an error** at an empty page, even if the total says more (`RT/common.rs:307`). Use the single-page calls with scm's own reader, not `list_all`.
-10. **An instance update loses fields.** Read-back has no `extra`, `iam_controlled`, `platform_region`, `csp_tenant_id` or `tsg_instances`, but the PUT accepts them. Name this in the help, or require `--file` with the full item.
+10. **An instance update loses fields.** Read-back has no `extra`, `iam_controlled`, `platform_region`, `csp_tenant_id` or `tsg_instances`, but the PUT accepts them. It has the deployment profiles of `extra` at the top, as `deployment_profiles`. Only `tsg_instances` can be null in the PUT. Name this in the help, or require `--file` with the full item.
 11. **Not found by name is not proof.** Two targets or scans can have one name. scm already refuses an ambiguous name; keep that.
 12. **Request types differ in strictness.** Target and adapter bodies refuse unknown top-level fields. Prompt-set, prompt, channel, instance and device bodies pass them on, so a typing error there is sent. Target connection settings are a union with a catch-all, so typing errors inside them are sent too.
 13. **Deletes** of targets, adapters and prompts answer 204 with no body. The vendor calls target deletion permanent. Nothing suggests they are asynchronous.
@@ -231,7 +234,7 @@ Checked against `describe.rs`, `run.rs` and `flags.rs`. Items 1 to 3 block every
 4. **A required input that is never returned:** an adapter's `prompt`. `.required()` covers create. On update, `.prepare` can refuse a body without it, with a clear message.
 5. **"Send the mask back to keep the secret"** is not a `WhenUnchanged` value. There are `SendBack`, `LeaveOut` and `Refuse` (`describe.rs:193`), and masks are never sent. Deliberate, but it makes target updates ask for all credentials again.
 6. **Two lists for one resource** (active and archived prompt sets), and an action that looks in a list other than `list`'s. The list call can read both, but then `--offset` and totals must cover both. **Done in #107:** `Query::wants_all`.
-7. **A resource without a list.** `instances` can be described with an ID-only identity and `.get`, but get no `list`, `export` or `import`. Confirm that the implementation and grammar test accept that.
+7. **A resource without a list.** `instances` can be described with an ID-only identity and `.get`, but get no `list`, `export` or `import`. They do (#115): `Identity::id_is_given` is for the ID that the user gives, and `.get_checked` refuses an instance of another tenant.
 8. **Lists of plain strings.** Map property names to `{"name": …}` in the list call. No change needed.
 9. **Actions whose answer is a file or text,** and actions with their own paged list. `Shows` has `Item`, `Items` and `Other` only (`describe.rs:174`). A file or text stays hand-written. **Done in #40** for a paged list: `.item_list_by_offset`.
 10. **Success answers that say failure.** Return an error from the closure. The error type is the SDK's, and scm shows only its kind, so script output and per-device reasons are lost. Such commands are easier by hand.
@@ -269,7 +272,7 @@ Each is one pull request. All need loopback tests; none needs the live service.
 9. **Adapters:** everyday verbs and validate. After 1 and 3.
 10. **Done in #113,** without `--workspace` and without `--to-file` for the report: **scans, reading:** list, get, abort, report, attacks. After 1. DESIGN section 6 says what each does for a type that is not known, a locked report and a scan that is not complete.
 11. **Scans, running:** scan and wait, with a shared polling helper. After 4, 6 and 10.
-12. **Provisioning:** instances, devices, registry credentials, EULA. After 1. Split off the EULA if it grows.
+12. **Done in #115:** **provisioning:** instances, devices, registry credentials, EULA. After 1. Split off the EULA if it grows.
 13. **Migration page and old wordings.** Each issue adds its own; this one checks that all 60 are covered.
 14. **Live test,** only with the owner's permission: R1, PUT behaviour of prompt sets, prompts and instances, uniqueness of names.
 

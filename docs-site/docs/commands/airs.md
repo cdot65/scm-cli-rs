@@ -1546,14 +1546,18 @@ AI Red Teaming
 Usage: scm airs redteam [OPTIONS] <COMMAND>
 
 Commands:
-  scans        Scans that attack a target
-  channels     Channels of the network broker
-  prompt-sets  Prompt sets of your own for red team scans
-  prompts      Prompts of a prompt set
-  properties   Properties that prompts can have a value for
-  categories   Attack categories
-  languages    Languages that the tenant may use
-  targets      Targets of attacks
+  scans                 Scans that attack a target
+  channels              Channels of the network broker
+  prompt-sets           Prompt sets of your own for red team scans
+  prompts               Prompts of a prompt set
+  properties            Properties that prompts can have a value for
+  categories            Attack categories
+  languages             Languages that the tenant may use
+  targets               Targets of attacks
+  instances             Instances of AI Red Teaming, which the service finds only by their tenant ID
+  devices               Devices of an instance of AI Red Teaming
+  registry-credentials  Token for the container registry of AI Red Teaming
+  eula                  Agreement that a tenant accepts to use AI Red Teaming
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -2589,6 +2593,301 @@ Options:
   -h, --help                 Print help
 
 The service writes the file. It is YAML, or JSON with `--output json`. It shows how to reach such a target, and is no definition of one: its fields are others. A provider that the service does not have gives an error with those that it has.
+```
+
+## `scm airs redteam instances`
+
+```text
+Instances of AI Red Teaming, which the service finds only by their tenant ID
+
+Usage: scm airs redteam instances [OPTIONS] <COMMAND>
+
+Commands:
+  get     Show one instance
+  create  Create one instance
+  update  Change the given fields of one instance
+  delete  Delete one instance [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam instances get`
+
+```text
+Show one instance
+
+Usage: scm airs redteam instances get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam instances create`
+
+```text
+Create one instance
+
+Usage: scm airs redteam instances create [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file needs `tsg_id`, which is that of the registered tenant, `tenant_id`, which becomes the ID of the instance, `app_id` and `region`.
+```
+
+## `scm airs redteam instances update`
+
+```text
+Change the given fields of one instance
+
+Usage: scm airs redteam instances update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service does not return all of an instance, and nobody knows whether it forgets what a change leaves out. So the file also needs each of these, with null where the instance has none: `extra.deployment_profiles`, `extra.airs_shared_by_tsg`, `extra.airs_unshared_dps`, `iam_controlled`, `platform_region`, `csp_tenant_id` and `tsg_instances`. The service returns the deployment profiles in another place, as `deployment_profiles`, and `instances get` shows them there without their secrets. If there are any, the file needs them with all that they have, or an empty list to remove them. All other fields stay as they are.
+```
+
+## `scm airs redteam instances delete`
+
+```text
+Delete one instance
+
+Usage: scm airs redteam instances delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service does not say what belongs to an instance, such as its devices, so nobody can see what goes with it.
+```
+
+## `scm airs redteam devices`
+
+```text
+Devices of an instance of AI Red Teaming
+
+Usage: scm airs redteam devices [OPTIONS] <COMMAND>
+
+Commands:
+  create  Create devices from a file
+  update  Update one device from a file
+  delete  Delete one device [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam devices create`
+
+```text
+Create devices from a file
+
+Usage: scm airs redteam devices create [OPTIONS] --instance-id <ID> --file <PATH>
+
+Options:
+      --instance-id <ID>  ID of the instance that has the devices, which is its tenant ID
+      --file <PATH>       Read the input from this file, or from standard input with `-`
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run           Show what would change without changing anything
+      --quiet             Print only data and errors, not status messages
+      --debug             Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>     Use this registered tenant for this command
+  -h, --help              Print help
+
+The file is YAML or JSON with one device or a list of them. Each needs a `serial_number`, as text. The service has no call that shows a device, so scm cannot say what an instance has. It answers for each device apart. The exit code is 1 unless it says for each one that it is done.
+```
+
+## `scm airs redteam devices update`
+
+```text
+Update one device from a file
+
+Usage: scm airs redteam devices update [OPTIONS] --instance-id <ID> --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --instance-id <ID>  ID of the instance that has the devices, which is its tenant ID
+      --file <PATH>       Read the input from this file, or from standard input with `-`
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run           Show what would change without changing anything
+      --quiet             Print only data and errors, not status messages
+      --debug             Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>     Use this registered tenant for this command
+  -h, --help              Print help
+
+The item is the serial number of the device. The file is YAML or JSON with the fields to change, and the service gets only what is in it. It is not known what it does with a field that is left out, or with a list of licenses that is shorter than before. The service has no call that shows a device, so scm cannot say what an instance has. It answers for each device apart. The exit code is 1 unless it says for each one that it is done.
+```
+
+## `scm airs redteam devices delete`
+
+```text
+Delete one device
+
+Usage: scm airs redteam devices delete [OPTIONS] --instance-id <ID> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --instance-id <ID>  ID of the instance that has the devices, which is its tenant ID
+      --force             Do not ask for confirmation
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run           Show what would change without changing anything
+      --quiet             Print only data and errors, not status messages
+      --debug             Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>     Use this registered tenant for this command
+  -h, --help              Print help
+
+The item is the serial number of the device. The service has no call that shows a device, so scm cannot say what an instance has. It answers for each device apart. The exit code is 1 unless it says for each one that it is done.
+```
+
+## `scm airs redteam registry-credentials`
+
+```text
+Token for the container registry of AI Red Teaming
+
+Usage: scm airs redteam registry-credentials [OPTIONS] <COMMAND>
+
+Commands:
+  create  Ask for a token for the vendor's container registry
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam registry-credentials create`
+
+```text
+Ask for a token for the vendor's container registry
+
+Usage: scm airs redteam registry-credentials create [OPTIONS] --secret-output <PATH>
+
+Options:
+      --secret-output <PATH>  Write the secret, which is shown only once, to this new file that only you can read
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>         Use this registered tenant for this command
+  -h, --help                  Print help
+
+The file has only the token. Whoever has it can use the registry in your place until it expires, so keep it off a command line, and delete the file afterwards. The time when it expires is in UTC, unless it says otherwise.
+
+It is not known whether each call makes a new token, whether an earlier one then still works, and which user name belongs to it: the service does not say.
+```
+
+## `scm airs redteam eula`
+
+```text
+Agreement that a tenant accepts to use AI Red Teaming
+
+Usage: scm airs redteam eula [OPTIONS] <COMMAND>
+
+Commands:
+  get      Show the agreement
+  content  Show the text of the agreement
+  accept   Accept the agreement for the tenant, after showing its text
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam eula get`
+
+```text
+Show the agreement
+
+Usage: scm airs redteam eula get [OPTIONS]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam eula content`
+
+```text
+Show the text of the agreement
+
+Usage: scm airs redteam eula content [OPTIONS]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam eula accept`
+
+```text
+Accept the agreement for the tenant, after showing its text
+
+Usage: scm airs redteam eula accept [OPTIONS]
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This is a legal act for the whole tenant, and nothing takes it back. Only a person who may bind the organization should decide it, never a script or an agent. The text goes to standard error, also with `--quiet` and `--force`. The service gets exactly the text that was shown: if it has changed since then, nothing is accepted.
 ```
 
 ## `scm airs model-security`
