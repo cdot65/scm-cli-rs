@@ -173,7 +173,7 @@ const ACCOUNT: &str = "/iam/v1/service_accounts/sa-1";
 const ROLES: &str = "/iam/v1/custom_roles";
 const ROLE: &str = "/iam/v1/custom_roles/logs";
 
-/// Each public call of the SDK's IAM clients (`scm_sdk::shared::iam`, 0.10.0), a command that makes it,
+/// Each public call of the SDK's IAM clients (`scm_sdk::shared::iam`, 0.11.0), a command that makes it,
 /// how often that command signs in, and its requests.
 fn operations() -> Vec<(&'static str, &'static str, usize, Vec<Call>)> {
     let role = || json!({"name": "r-1", "label": "R 1", "description": "d"});

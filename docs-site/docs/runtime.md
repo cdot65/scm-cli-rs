@@ -401,6 +401,7 @@ fi
 - **`scm` does not repeat a scan.** If the answer is lost, the error says that nobody knows whether it was scanned. Each run is a new scan.
 - A file or standard input is sent as it is, with its last line ending. It must be UTF-8 text of at most 2 MiB and not blank.
 - **Use the name of the profile.** Its [ID changes](#the-id-changes) with every change.
+- **A verdict needs all its flags.** If the answer lacks `timeout`, `error` or `errors`, nobody knows whether every check finished. That is an error too, which names what is missing.
 - An allowed prompt can have findings, because the profile decides what is blocked. `prompt_detected` and `response_detected` have them.
 - The answer can have the prompt or the response, with marks over what was found. They may be private, so `scm` shows `[hidden]` instead. They are also in no error, status message or debug trace.
 - A scan does not sign in to the tenant, so it works without the token endpoint.
@@ -428,13 +429,15 @@ scm airs runtime scan-reports lookup --report-id <report ID>
 |---|---|
 | `allow` | The scan is complete, and the profile allows what was scanned |
 | `block` | The scan is complete, and the profile blocks it |
-| `unclear` | Nobody knows. The scan is not finished or failed, a check had an error or timed out, or the action is one that `scm` does not know. `unclear_because` says which |
+| `unclear` | Nobody knows. The scan is not finished or failed, there is no result yet, a check had an error or timed out, the scanner did not say whether one did, or the action is one that `scm` does not know. `unclear_because` says which |
 
 :::warning[Unclear is not allowed]
 
 The exit code is 0 for all three, because the look-up worked. A script has to read `verdict` from `--output json` for every result, and go on only if each is `allow`.
 
 :::
+
+If `unclear_because` says `the scanner did not send` with `timeout`, `error` or `errors`, the scanner left out whether every check finished. An example in the vendor's documentation has finished results without these three. Whether the service really sends them like that has not been tried. If it does, every result is `unclear`, here and in [`scan-batches`](#scan-many-prompts), and asking again does not help.
 
 In an unclear result, the action and the category of the scanner are `[unclear]` too, unless they say `block` or `malicious`. In a report, the action of a detection is `[unclear]` if it is not `allow` or `block`, and a `-` means that the scanner sent none. The details of a detection, which only `--output json` shows, keep the scanner's own words, also for an action.
 
@@ -506,7 +509,7 @@ If the error says that nothing was scanned, there is nothing to resume: use `sta
 
 - **No prompt is sent twice.** `resume` sends only those that were never about to be sent, and asks for the results of the others. Prompts whose answer was lost end as `not known`.
 - **`--file`** is the same input as before. It is only needed if some prompts were not sent yet. If it was changed, nothing is sent.
-- **The time limit** is `--wait-timeout`, 600 seconds unless given. It counts from the moment when everything is sent, and only while a scan is not finished: reading many finished results can take longer. Afterwards, `resume` waits again.
+- **The time limit** is `--wait-timeout`, 600 seconds unless given. It counts from the moment when everything is sent, and only while a scan is not finished: reading many finished results can take longer. Afterwards, `resume` waits again. A scan that the scanner calls complete, but without its result, is not finished either. If that result never comes, [look up](#look-up-earlier-scans) the scans of the batch: their IDs are in its folder.
 - **The batch belongs to the tenant that started it,** with the TSG ID and the scanner endpoint that it had then.
 - If the program was killed, an empty file may be left where the results should go. Delete it before you run `resume`, but only if no other `scm` is still waiting to write its results there. Do not run `start` again: it sends every prompt again.
 

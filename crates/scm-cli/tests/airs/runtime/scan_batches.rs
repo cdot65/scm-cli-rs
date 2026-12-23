@@ -16,7 +16,7 @@ use scm_cli_test_harness::{Expect, Reply, Run, Runner, Signal};
 use serde_json::{Value, json};
 
 use super::super::{SCM, data, done, failure};
-use super::scan::{BOTH, Hosts, KEY, ONLY_KEY, ONLY_TOKEN, TOKEN};
+use super::scan::{BOTH, Hosts, KEY, ONLY_KEY, ONLY_TOKEN, TOKEN, twice};
 
 const SEND: &str = "/v1/scan/async/request";
 const RESULTS: &str = "/v1/scan/results";
@@ -785,6 +785,11 @@ fn a_lost_answer_stops_the_run_and_is_never_sent_again() {
         Reply::empty(200),
         Reply::json(200, json!({"received": "now"})),
         Reply::json(200, not_an_id),
+        twice(
+            &json!({"received": "now", "scan_id": scan_id(1)}),
+            "scan_id",
+            &format!("\"{}\"", scan_id(2)),
+        ),
     ] {
         let hosts = Hosts::new(BOTH).unwrap();
         hosts.scanner.expect(with_both(request(1..=1)), reply);
@@ -884,32 +889,39 @@ fn not_finished() -> Vec<Reply> {
             .unwrap_or_else(|| panic!("{pointer}")) = value;
         Reply::json(200, json!([result(1, 1, "allow"), row]))
     };
-    let mut without_result = result(1, 2, "allow");
-    let mut without_number = without_result.clone();
-    for (row, key) in [
-        (&mut without_result, "result"),
-        (&mut without_number, "req_id"),
-    ] {
-        row.as_object_mut()
-            .unwrap_or_else(|| panic!("{key}"))
-            .remove(key);
+    let mut without_number = result(1, 2, "allow");
+    if let Some(row) = without_number.as_object_mut() {
+        row.remove("req_id");
     }
     vec![
         with("/status", "pending".into()),
         with("/status", "lichen".into()),
-        with("/result", Value::Null),
-        with("/result", json!({})),
         with("/req_id", 3.into()),
         with("/scan_id", scan_id(2).into()),
-        Reply::json(200, json!([result(1, 1, "allow"), without_result])),
         Reply::json(200, json!([result(1, 1, "allow"), without_number])),
         Reply::json(200, json!([result(1, 1, "allow")])),
         Reply::json(200, json!([])),
         Reply::json(200, json!({})),
+        twice(
+            &json!([result(1, 1, "allow"), result(1, 2, "allow")]),
+            "action",
+            "\"block\"",
+        ),
         Reply::json(429, json!({})).header("retry-after", "3600"),
         // The SDK itself asks twice more. This header is longer than it waits.
         Reply::json(503, json!({})).header("retry-after", "3600"),
     ]
+}
+
+/// The second of two rows has this status, and its result is null, empty or not there.
+fn without_result(status: &str) -> [Reply; 3] {
+    let mut row = json!({"scan_id": scan_id(1), "req_id": 2, "status": status});
+    let without = Reply::json(200, json!([row, result(1, 1, "allow")]));
+    let [null, empty] = [Value::Null, json!({})].map(|nothing| {
+        row["result"] = nothing;
+        Reply::json(200, json!([row, result(1, 1, "allow")]))
+    });
+    [null, empty, without]
 }
 
 fn sent_both(hosts: &Hosts) {
@@ -921,7 +933,8 @@ fn sent_both(hosts: &Hosts) {
 #[test]
 fn a_scan_that_is_not_finished_is_asked_for_again() {
     thread::scope(|scope| {
-        for reply in not_finished() {
+        let without_result = ["complete", "pending"].map(without_result).concat();
+        for reply in [not_finished(), without_result].concat() {
             scope.spawn(|| {
                 let hosts = Hosts::new(BOTH).unwrap();
                 sent_both(&hosts);
@@ -938,7 +951,8 @@ fn a_scan_that_is_not_finished_is_asked_for_again() {
 /// Nothing is written then, because a part must not be taken for the whole, and the batch is not lost.
 #[test]
 fn the_time_limit_keeps_the_batch_and_writes_nothing() {
-    for reply in not_finished() {
+    let without_result = ["complete", "pending"].map(without_result).concat();
+    for reply in [not_finished(), without_result].concat() {
         let hosts = Hosts::new(BOTH).unwrap();
         sent_both(&hosts);
         hosts.scanner.expect(asked(1), reply);
@@ -952,6 +966,63 @@ fn the_time_limit_keeps_the_batch_and_writes_nothing() {
         data(&hosts.run(as_told(&hosts, &stderr)));
         hosts.done();
     }
+}
+
+/// It is not finished, which is no trouble with the answer, and the prompt is named.
+#[test]
+fn a_prompt_without_a_result_is_named() {
+    for (status, why) in [
+        ("pending", "prompt 2 is not finished"),
+        (
+            "complete",
+            "prompt 2 is complete, but its result is missing",
+        ),
+    ] {
+        for reply in without_result(status) {
+            let hosts = Hosts::new(BOTH).unwrap();
+            sent_both(&hosts);
+            hosts.scanner.expect(asked(1), reply);
+            let run = hosts.run(resume(&hosts, BATCH).args(["--wait-timeout", "0"]));
+            let stderr = failure(&run, 1);
+            assert!(stderr.contains(why), "{stderr}");
+            assert!(!stderr.contains("no usable answer"), "{stderr}");
+            hosts.done();
+        }
+    }
+}
+
+/// Neither waiting to the limit nor an earlier scan that used it up makes a missing result final: it may still
+/// come, and the batch has the only copy of the scan IDs.
+#[test]
+fn a_complete_prompt_without_a_result_is_never_final() {
+    let [missing, ..] = without_result("complete");
+    let hosts = Hosts::new(BOTH).unwrap();
+    sent_both(&hosts);
+    hosts.scanner.expect(asked(1).times(2), missing);
+    let run = hosts.run(resume(&hosts, BATCH).args(["--wait-timeout", "1"]));
+    let stderr = failure(&run, 1);
+    assert!(!output(&hosts).exists());
+    hosts.scanner.expect(asked(1), allowed(1, 1..=2));
+    data(&hosts.run(as_told(&hosts, &stderr)));
+    assert_eq!(verdicts(&hosts), ["allow", "allow"]);
+    hosts.done();
+
+    let hosts = Hosts::new(BOTH).unwrap();
+    save(&hosts, state(&hosts, 2, &[Some(1), Some(2)]).to_string());
+    let slow = allowed(1, 1..=1).after(Duration::from_millis(1300));
+    hosts.scanner.expect(asked(1), slow);
+    let missing =
+        json!([{"scan_id": scan_id(2), "req_id": 2, "status": "complete", "result": null}]);
+    hosts.scanner.expect(asked(2), Reply::json(200, missing));
+    let run = hosts.run(resume(&hosts, BATCH).args(["--wait-timeout", "1"]));
+    let stderr = failure(&run, 1);
+    assert!(stderr.contains(&scan_id(2)), "{stderr}");
+    assert!(!output(&hosts).exists());
+    hosts.scanner.expect(asked(1), allowed(1, 1..=1));
+    hosts.scanner.expect(asked(2), allowed(2, 2..=2));
+    data(&hosts.run(as_told(&hosts, &stderr)));
+    assert_eq!(verdicts(&hosts), ["allow", "allow"]);
+    hosts.done();
 }
 
 /// The first pause is a second, so a limit of 2 seconds has room for three questions.
@@ -1030,6 +1101,13 @@ fn an_unclear_result_never_looks_allowed() {
         row.pointer_mut(parent).unwrap()[key] = value;
         vec![row]
     };
+    let without = |action: &str, flags: &[&str]| {
+        let mut row = result(1, 2, action);
+        for flag in flags {
+            row["result"].as_object_mut().unwrap().remove(*flag);
+        }
+        vec![row]
+    };
     let mut failed = result(1, 2, "allow");
     failed["status"] = "failed".into();
     failed.as_object_mut().unwrap().remove("result");
@@ -1038,6 +1116,14 @@ fn an_unclear_result_never_looks_allowed() {
         (with("/result/timeout", true.into()), "timed out"),
         (with("/result/errors", json!([{}])), "did not finish"),
         (with("/result/action", "lichen".into()), "does not know"),
+        (without("allow", &["timeout"]), "did not send `timeout`"),
+        (without("allow", &["error"]), "did not send `error`"),
+        (without("block", &["errors"]), "did not send `errors`"),
+        // As in the example of finished results in the published API.
+        (
+            without("allow", &["timeout", "error", "errors"]),
+            "did not send `timeout`, the scanner did not send `error`, the scanner did not send `errors`",
+        ),
         (with("/status", "Failed".into()), "not complete"),
         (vec![failed], "not complete"),
         (

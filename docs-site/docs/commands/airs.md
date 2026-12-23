@@ -1267,7 +1267,7 @@ Options:
       --tenant <NAME>         Use this registered tenant for this command
   -h, --help                  Print help
 
-The verdict is `action`: `allow` or `block`. For both, the exit code is 0, because the scan worked. With `--fail-on-block` it is 1 for `block`. A scan that failed, or that has no clear verdict because a check failed or timed out, always has exit code 1. Then standard output is empty, which tells it from a prompt that was blocked.
+The verdict is `action`: `allow` or `block`. For both, the exit code is 0, because the scan worked. With `--fail-on-block` it is 1 for `block`. A scan that failed, or that has no clear verdict because a check failed or timed out, or because the answer does not say whether one did, always has exit code 1. Then standard output is empty, which tells it from a prompt that was blocked.
 
 In a script, give the prompt with `--prompt-file -` and not as an argument: a prompt that starts with `-` would be read as a flag, such as `--help`, whose exit code is 0. A file is sent as it is, with its last line ending.
 
@@ -1389,7 +1389,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Read `verdict`: it is `allow` or `block` only if the scan is complete and the scanner clearly said so. For anything else, such as a scan that is not finished or a check that failed or timed out, it is `unclear`, and `unclear_because` says why: do not take it as allowed. The exit code is 0 for each of the three.
+Read `verdict`: it is `allow` or `block` only if the scan is complete and the scanner clearly said so. For anything else, such as a scan that is not finished or a check that failed or timed out, it is `unclear`, and so it is if the scanner does not say whether one did. `unclear_because` says why: do not take it as allowed. The exit code is 0 for each of the three.
 
 One scan can have several results. If an ID has none, or a request fails, the command fails and shows nothing. Text that was scanned is hidden.
 ```

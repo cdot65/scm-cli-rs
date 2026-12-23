@@ -68,7 +68,7 @@ Notes per resource:
 **topics**
 - Fields: `topic_name`, `description`, `examples` (required), `active` (`generated/management.rs:1686, 2129`). The type for a request takes one without a description or examples. The vendor file requires both.
 - Limits, in UTF-8 bytes (old CLI): name 100, description 250, 2 to 5 examples of 250 each, 1000 for name, description and examples together. Checked in `.prepare`, and only what a change touches.
-- **Do not use the SDK's latest-only list** (`management/topics.rs:120-164`). It keeps the highest revision of each *name*, so the old name of a topic that was renamed stays as an item of its own, and the first of two topics with one name and an equal revision hides the other. It walks with `optional_items` (`management/mod.rs:336`), which takes a page without `custom_topics` for an empty one, also with `without_response_defaults()`. Its `limit` counts in the result, and what is over it is only told by `next_offset`.
+- **Do not use the SDK's lists of latest revisions** (`management/topics.rs`). `latest_only` keeps the highest revision of each *name*, so the old name of a topic that was renamed stays as an item of its own, and the first of two topics with one name and an equal revision hides the other. `list_latest_by_id`, new in 0.11.0, goes by the ID, and with `without_response_defaults()` it refuses a page without `custom_topics`. But it has the limits of section 5, 12, does not notice a page that comes twice under another offset, and returns a topic without an ID as it is. Its `limit` counts in the result, and what is over it is only told by `next_offset`. So it would not be simpler (#164).
 - Do not feed raw pages to the shared code: it drops items with an ID it has seen, so it would keep the *first* revision, not the highest.
 - Done in #52: the list call reads each page itself and returns the highest revision of each ID in one answer.
 - The type for an update needs the name, so a debug build takes `.update` with it for a `replace`. The call takes a `Map`, and `.prepare` completes the body and checks it against the type.
@@ -168,8 +168,8 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 **Lists**
 
 10. No list has a total. Return the service's `next_offset` as `More::NextOffset`, never as `More::Yes`. The shared code goes on at that offset, and 0 or none ends the list. A value that is not a whole number is an error, as in `customer_apps.rs`.
-11. By default the SDK turns a missing `ai_profiles`, `custom_topics` or `examples` into an empty list (`sdkdocs:RESPONSE_DEFAULTS.md`). Use `RequestOptions::without_response_defaults()` (`sdk:config.rs:406`) and fail when the list is missing, as `iam.rs` does. For keys and apps a missing list is visible; make it an error too.
-12. `latest_only` for topics fails rather than return part of the list if it reaches 10,000 items, 64 MiB or 1,000 pages (`sdkdocs:MANAGEMENT.md:29`), or 60 seconds for all pages. `scm` does not use it (section 2, topics) and has none of these limits; each request has 60 seconds of its own.
+11. By default the SDK turns a missing `ai_profiles`, `custom_topics` or `examples` into an empty list (`sdkdocs:RESPONSE_DEFAULTS.md`). Use `RequestOptions::without_response_defaults()` (`sdk:config.rs:406`) and fail when the list is missing, as `iam.rs` does. For keys and apps a missing list is visible; make it an error too. Since 0.11.0 the SDK's own walks refuse such a page for topics. For profiles, keys and apps they still take it for an empty one, so read single pages there.
+12. `latest_only` and `list_latest_by_id` for topics fail rather than return part of the list if they reach 10,000 items, 64 MiB or 1,000 pages (`sdkdocs:MANAGEMENT.md:29`), or 60 seconds for all pages. `scm` uses neither (section 2, topics) and has none of these limits; each request has 60 seconds of its own.
 
 **Deletes**
 
@@ -188,7 +188,7 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 19. Undeclared fields of scan content are dropped by the SDK type (`content.rs:6-7`). If scm accepts content from a file, refuse unknown fields.
 20. Scans are not repeated automatically. If an answer is lost, the scan may have happened. A batch must save "about to send" before each request and never send that part again. A refused connection is also reported as unknown.
 21. One async scan ID returns several rows, in any order. Match them by `req_id`, and never by position. The published API gives `complete` and `pending` as examples of `status`, and no full list. `completed` and `failed` are known only from the old CLI. `scm` takes `complete` and `completed` for finished.
-22. The SDK refuses a whole answer if one `result` lacks `timeout`, `error` or `errors`, or is null or empty. The schema of the published API requires the three, but its own example of finished results (`ExampleAsyncScanResults`) leaves them out. Such a row fails `scan-results lookup` and `search` for every ID. `scan-batches` takes such an answer for not finished and asks again until its time limit, so a batch whose finished results look like that never ends. If the SDK ever takes one, it must be `unclear`: a missing flag is not `false`.
+22. The schema of the published API requires `timeout`, `error` and `errors` in each `result`, but its own example of finished results (`ExampleAsyncScanResults`) leaves them out. Since 0.11.0 the SDK reads such a result, and one that is null or empty. It is `unclear`: a missing flag is not `false`. If the service always leaves them out, that is so for every result (UNKNOWN below). A result with content but without `action`, `category` or its IDs, or with null for a flag, still fails the whole answer, and so does a field that is sent twice.
 
 ## 6. Old to new commands
 
@@ -332,7 +332,7 @@ Each is one pull request and includes tests against the local fixture server, gr
 - Whether the total of a session counts its scans. `scm` takes it so, and `get` fails if fewer come.
 - Whether two applications can have a session with the same ID. `scm` takes it that they can.
 - Which other fields than the prompt and the response the content of a scan can have.
-- Whether the scanner sends results without `timeout`, `error` and `errors`, as the example of the published API does, or a null or empty `result` for a pending scan. If it does, `scan-results lookup` and `search` fail for them (section 5, 22), and the SDK has to change. Needs a live check.
+- Whether the scanner sends results without `timeout`, `error` and `errors`, as the example of the published API does, or a null or empty `result` for a pending scan. If it never sends the three, every result of `scan-results` and `scan-batches` is `unclear` (section 5, 22), and the commands are of no use until somebody decides what a missing flag means. Needs a live check.
 - Whether the dashboard lists every scan in a session, also one that was sent without a session ID, and in which order it lists sessions and scans. `scan-results search` promises neither.
 - Whether the dashboard ever lists a session without the name of its application, such as for scans that sent none. It cannot be asked about such a session, so `scan-results search` fails without `--app-name`, and says that the flag helps.
 - How long the scanner keeps a result. `scan-results search` shows a scan without one as `unclear`.

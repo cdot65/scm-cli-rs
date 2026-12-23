@@ -146,7 +146,7 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 11. **SKILL rules are hidden by default.** `rules` and `custom-rules` read `MODEL` only unless `artifact_type` is given (`spec`). Read both types, or say so in the help. Custom rules also hide archived ones by default.
 12. **Batches.** Model Security artifact scans leave a batch's parent out of the list (`spec`). AgentGuard lists parents **and** children, so a sum counts twice (old CLI). The two are opposites.
 13. **`PARTIALLY_COMPLETED`** on an artifact scan already has its final verdict (`spec`), so a wait must stop there.
-14. **AgentGuard scans fail to decode.** The service sends `"fingerprint": null` (old CLI, seen live 2026-10-20), but the SDK requires text (`ag:455`), so one such scan fails the whole list.
+14. **AgentGuard scans can have nulls.** The service sends `"fingerprint": null` (old CLI, seen live 2026-10-20). Since 0.11.0 the SDK takes null there and in `artifact_type`. Before, one such scan failed the whole list. A null in another required field still does.
 15. **AgentGuard rules have no total**: the number is the page's own count (`airs/agentguard/client.rs:126`). Use `More::Unknown`.
 16. **AgentGuard findings can be large.** The old CLI raised the response limit to 32 MiB for them; scm's default is 8 MiB (`config.rs:290`).
 17. A rule instance of a custom rule has `custom_rule` in place of `rule` (old CLI; `gen:4837`), so a name column must look at both. **Done in #85:** `.or_at` of a field.
@@ -219,7 +219,7 @@ Checked against `crates/scm-cli/src/resource/{mod,describe,command,check,run}.rs
 3. **Keep `install`?** Recommended: yes, last, and without `--fetch-uv`. Downloading a tool is not scm's work; name the missing `uv` in the error instead.
 4. **Keep the HTML report?** Decided: no (D4 in the PRD).
 5. **Upload skill archives?** Today a user needs three steps and `curl` with a signed URL. Recommended: keep parity first (`upload-url`, then `create`), and file `artifact-scans upload-archive` as a later issue. It needs an HTTP PUT outside the SDK, so settle that with the SDK first.
-6. **AgentGuard's null fingerprint.** Recommended: wait for the fix of the type in scm-sdk-rs (its issue #12) and for that release. If it cannot wait, read raw JSON with `data_client().send_json(RawRequest::read("/v1/scans"), …)` (`engine.rs:63,1378`) and remove that when the fix lands.
+6. **AgentGuard's null fingerprint.** Settled: fixed in scm-sdk 0.11.0 (its issue #12), which `scm` has since #164.
 7. **Sensitive AgentGuard fields.** Recommended: leave them out of tables and JSON unless `--include-content` is given, and say on standard error that they were left out. This is safer than redacting, which looks like a missing value.
 8. **Short name for `supply-chain-groups`.** Recommended: none.
 9. **Confirm before a billed scan?** Recommended: no question, since `create` never asks. State the cost in the help and support `--dry-run`.
@@ -243,7 +243,7 @@ Each includes its registry entries, `old_wordings` rows, docs page, skill text a
 10. **Done in #91: `artifact-scans`** with evaluations, violations, `lookup` and `upload-url`. Needs 1 and 2.
 11. **Done in #92: `pypi-auth`.** Needs 2.
 12. **Done in #93: `install`.** Needs 11.
-13. **`supplychain`**: scans, vulnerabilities, rules, stats. Needs 1, decision 6 and the larger response limit.
+13. **`supplychain`**: scans, vulnerabilities, rules, stats. Needs 1 and the larger response limit. The SDK no longer blocks it (decision 6).
 14. **`custom-rules`** (optional, new). Needs 3.
 
 Before a release, check against a real tenant, with the user's agreement: what PUT does with omitted fields (groups, rule instances), how long a deleted group stays readable, and all supply-chain calls. Scan creation costs money.

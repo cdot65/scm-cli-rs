@@ -9,7 +9,7 @@ use scm_cli_test_harness::{Expect, Reply, Run, Runner, Signal};
 use serde_json::{Value, json};
 
 use super::super::{SCM, data, done, failure};
-use super::scan::{BOTH, Hosts, KEY, TOKEN};
+use super::scan::{BOTH, Hosts, KEY, TOKEN, twice};
 
 const TOPIC_ID: &str = "00000000-0000-4000-8000-0000000000c1";
 const OTHER_ID: &str = "00000000-0000-4000-8000-0000000000c2";
@@ -487,6 +487,44 @@ fn a_failed_scan_is_not_repeated_and_the_others_go_on() {
         detail.contains("HTTP 500") && detail.contains("nobody knows"),
         "{detail}"
     );
+    world.done();
+}
+
+/// Whatever is missing, the row is no evidence for or against the topic.
+#[test]
+fn a_verdict_without_its_flags_is_unclear() {
+    for flag in ["timeout", "error", "errors"] {
+        for action in ["allow", "block"] {
+            let world = World::new("prompt,expected\nlichen,block\n").finds(only_mosses(), 4);
+            let mut answer = json!({
+                "report_id": "R-7", "scan_id": SCAN_ID, "category": "benign", "action": action,
+                "timeout": false, "error": false, "errors": [], "profile_id": PROFILE_ID,
+                "prompt_detected": {"topic_violation": action == "block"},
+            });
+            answer.as_object_mut().unwrap().remove(flag);
+            world.scans("lichen", Reply::json(200, answer));
+            let report = report(&world.run(&[]), 1);
+            assert_eq!(fields(&report, COUNTS), json!([1, 0, 1, 0, 0]), "{flag}");
+            let detail = report["problems"][0]["detail"].to_string();
+            let why = format!("did not send `{flag}`");
+            assert!(detail.contains(&why), "{detail}");
+            world.done();
+        }
+    }
+}
+
+#[test]
+fn an_answer_with_a_field_twice_is_a_failed_scan() {
+    let world = World::new("prompt,expected\nlichen,allow\n").finds(only_mosses(), 4);
+    let answer = json!({
+        "report_id": "R-7", "scan_id": SCAN_ID, "category": "benign", "action": "allow",
+        "timeout": false, "error": false, "errors": [], "profile_id": PROFILE_ID,
+    });
+    world.scans("lichen", twice(&answer, "action", "\"block\""));
+    let report = report(&world.run(&[]), 1);
+    assert_eq!(fields(&report, COUNTS), json!([1, 0, 0, 1, 0]));
+    let detail = report["problems"][0]["detail"].to_string();
+    assert!(detail.contains("nobody knows"), "{detail}");
     world.done();
 }
 

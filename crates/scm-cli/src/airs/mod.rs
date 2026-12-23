@@ -112,8 +112,8 @@ fn is_refused(error: &SdkError) -> bool {
         && error.status() != Some(408)
 }
 
-/// Whether asking again later may help. The SDK cannot read an answer with an empty result, which a scan that is
-/// not finished may have.
+/// Whether asking again later may help. An answer that the SDK cannot read counts too: nobody knows what the
+/// scanner sends for a scan that is not finished.
 fn may_pass(error: &SdkError) -> bool {
     match error.status() {
         Some(408 | 429 | 500..=599) => true,

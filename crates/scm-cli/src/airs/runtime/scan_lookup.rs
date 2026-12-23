@@ -8,7 +8,7 @@ use clap::{Arg, ArgAction, ArgMatches, Command};
 use scm_sdk::Result as SdkResult;
 use scm_sdk::airs::scan::Scanner;
 use scm_sdk::airs::scan::models::{ScanIdResult, ThreatScanReport};
-use scm_sdk::data::Optional;
+use scm_sdk::data::Patch;
 use serde_json::{Value, json};
 
 use super::applications::json as to_json;
@@ -53,8 +53,9 @@ const UNCLEAR: &str = "[unclear]";
 
 const RESULTS_NOTE: &str = "Read `verdict`: it is `allow` or `block` only if the scan is complete and the scanner \
                             clearly said so. For anything else, such as a scan that is not finished or a check \
-                            that failed or timed out, it is `unclear`, and `unclear_because` says why: do not \
-                            take it as allowed. The exit code is 0 for each of the three.\n\n\
+                            that failed or timed out, it is `unclear`, and so it is if the scanner does not say \
+                            whether one did. `unclear_because` says why: do not take it as allowed. The exit \
+                            code is 0 for each of the three.\n\n\
                             One scan can have several results. If an ID has none, or a request fails, the \
                             command fails and shows nothing. Text that was scanned is hidden.";
 
@@ -186,7 +187,7 @@ pub(super) async fn results_from(
     let own = |row: &ScanIdResult| {
         let of_result = match &row.result {
             // The SDK requires this ID, so an empty one is all that a missing one can be.
-            Optional::Value(result) if !result.scan_id.is_empty() => Some(result.scan_id.clone()),
+            Patch::Value(result) if !result.scan_id.is_empty() => Some(result.scan_id.clone()),
             _ => None,
         };
         [row.scan_id.clone().into_option(), of_result]
@@ -206,8 +207,8 @@ fn judged(row: ScanIdResult) -> Result<Value, Error> {
         why.push("its status is not complete");
     }
     match &row.result {
-        Optional::Value(result) => why.extend(problems(result)),
-        Optional::Unset => why.push("it has no result"),
+        Patch::Value(result) => why.extend(problems(result)),
+        Patch::Null | Patch::Unset => why.push("it has no result"),
     }
     let mut row = to_json(row)?;
     if why.is_empty() {

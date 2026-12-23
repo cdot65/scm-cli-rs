@@ -105,7 +105,7 @@ Each milestone leaves `main` releasable. Create Forgejo issues for one milestone
 | **B. Runtime management** | See below | A |
 | **C. Scanning** | See below | B |
 | **D. Red team** | See below, then `redteam.md` issues 2 to 13. Settle the host after issue 1 (section 9) | A |
-| **E. Model security and supply chain** | See below, and `model-security-and-supplychain.md` issues 1 to 13. Of 1 and 2, build only what milestone A did not: filters with several values, a delete that is only requested, and `--secret-output` for a command without an item | A; supply chain scans need an SDK fix |
+| **E. Model security and supply chain** | See below, and `model-security-and-supplychain.md` issues 1 to 13. Of 1 and 2, build only what milestone A did not: filters with several values, a delete that is only requested, and `--secret-output` for a command without an item | A |
 | **F. Gateway** | See below; `gateway-resources.md` issues 1 to 15, telemetry, then inference | A; inference needs C |
 | **G. Workflows** | `workspace-bootstrap` (can come right after A), `gateway-provider-onboard` | F |
 | **H. Parity** | A last check against `old-commands.txt`, whether named scanners are needed after all (D3), live checks | all |
@@ -217,13 +217,15 @@ The issues of the Forgejo milestone, in order. [gateway-resources](areas/gateway
 |---|---|
 | The API behaves differently from what the SDK and vendor files say. The area files were written by reading only. | Each area file lists its unknowns. Take the safe reading, say so in DESIGN, and settle it with a live check under D5. |
 | The `apps` host may not serve red team or model security for everything. | Settled for reading: a live check (one development tenant, read only, on 2026-12-22) got an answer from `apps` for all lists that `scm` had. Nothing that changes something was tried. |
-| The SDK cannot read what AgentGuard sends: `null` where it wants text. | Needs a fix and a release of scm-sdk-rs (its issue #12) before supply chain scans. |
+| The SDK could not read what AgentGuard sends: `null` where it wants text. | Fixed in scm-sdk 0.11.0 for the two fields that are known (#164), so #94 is no longer blocked by the SDK. Another null would still fail the whole list. |
+| The scanner may leave `timeout`, `error` and `errors` out of finished results, as an example of the vendor does. Then every result of `scan-results` and `scan-batches` is `unclear`. | DESIGN section 6 has the rule and why it stays. Settle it with a live check under D5. |
 | The shared implementation grows an option for each odd API. | Two resources need it, or it stays in the domain's own code. |
 | A new secret field is missed. | Declare each one from section 4 of its area file, and test each. The guess from the name misses `auth_code` and signed URLs. |
 
 The SDK gaps found so far, with their issues in cdot.io/scm-sdk-rs:
 
-- #12: the AgentGuard `null`.
 - #13: scope updates drop fields that the SDK does not know.
 - #14: no paging for gateway providers, guardrails, API keys and MCP capabilities.
 - #15: access policies refuse OAuth.
+
+Fixed in 0.11.0, which `scm` has since #164: #12 (the AgentGuard `null`), #16 (scan results without their flags or without a result), #17 (a field that is sent twice in a scan answer) and #18 (the latest topics by ID).

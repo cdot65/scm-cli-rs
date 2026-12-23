@@ -8,7 +8,7 @@ use scm_cli_test_harness::{Expect, Reply, Run, Runner, Signal};
 use serde_json::{Value, json};
 
 use super::super::{SCM, data, done, failure};
-use super::scan::{BOTH, Hosts, KEY, ONLY_KEY, ONLY_TOKEN, TOKEN};
+use super::scan::{BOTH, Hosts, KEY, ONLY_KEY, ONLY_TOKEN, TOKEN, twice};
 
 const RESULTS: &str = "/v1/scan/results";
 const REPORTS: &str = "/v1/scan/reports";
@@ -255,26 +255,71 @@ fn an_empty_scan_id_inside_a_result_says_nothing() {
     assert_eq!(data(&run), json!([judged(row, "allow")]));
 }
 
-/// The SDK refuses such a row, also a finished one without the flags for problems, as in the example of the
-/// published API. Should it take them one day, they must be `unclear`: a missing flag does not say that all went
-/// well.
+/// The SDK reads an answer as a whole or not at all, and one with a field twice could mean either.
 #[test]
-fn a_result_that_lacks_required_fields_hides_the_others() {
+fn a_result_that_is_no_verdict_hides_the_others() {
     let ids = scan_ids(&[1, 2]);
-    let mut without_flags = result(&ids[1], 0, "allow");
-    let fields = without_flags["result"].as_object_mut().unwrap();
-    for flag in ["timeout", "error", "errors"] {
-        fields.remove(flag);
-    }
-    for row in [
-        without_flags,
-        json!({"scan_id": ids[1], "status": "pending", "result": null}),
-        json!({"scan_id": ids[1], "status": "pending", "result": {}}),
+    let with = |field: &str, value: Value| {
+        let mut row = result(&ids[1], 0, "allow");
+        row["result"][field] = value;
+        row
+    };
+    let mut without_action = result(&ids[1], 0, "allow");
+    let fields = without_action["result"].as_object_mut().unwrap();
+    fields.remove("action");
+    let good = result(&ids[0], 0, "allow");
+    let answer = |row| Reply::json(200, json!([good, row]));
+    for reply in [
+        answer(without_action),
+        answer(with("timeout", Value::Null)),
+        answer(with("errors", Value::Null)),
+        twice(
+            &json!([result(&ids[1], 0, "allow"), good]),
+            "action",
+            "\"block\"",
+        ),
+        twice(
+            &json!([result(&ids[1], 0, "allow"), good]),
+            "status",
+            "\"pending\"",
+        ),
     ] {
         for format in FORMATS {
-            let rows = json!([result(&ids[0], 0, "allow"), row]);
-            let stderr = failure(&once(RESULTS, &ids, format, Reply::json(200, rows)), 1);
+            let stderr = failure(&once(RESULTS, &ids, format, reply.clone()), 1);
             assert!(stderr.contains("does not understand"), "{stderr}");
+            assert!(stderr.contains("nothing is shown"), "{stderr}");
+        }
+    }
+
+    let ids = report_ids(&[1]);
+    let reply = twice(&json!([report(&ids[0], 0)]), "action", "\"allow\"");
+    let stderr = failure(&once(REPORTS, &ids, "json", reply), 1);
+    assert!(stderr.contains("nothing is shown"), "{stderr}");
+}
+
+/// The published API has an example of finished results without any of the three flags.
+#[test]
+fn a_result_names_the_flags_that_it_lacks() {
+    let ids = scan_ids(&[1]);
+    for missing in [
+        &["timeout"][..],
+        &["error"],
+        &["errors"],
+        &["timeout", "error", "errors"],
+    ] {
+        for action in ["allow", "block"] {
+            let mut row = result(&ids[0], 0, action);
+            for flag in missing {
+                row["result"].as_object_mut().unwrap().remove(*flag);
+            }
+            let run = once(RESULTS, &ids, "json", Reply::json(200, json!([row])));
+            let shown = data(&run);
+            assert_eq!(shown[0]["verdict"], "unclear");
+            let why = missing
+                .iter()
+                .map(|flag| format!("the scanner did not send `{flag}`"));
+            let why = why.collect::<Vec<_>>().join(", ");
+            assert_eq!(shown[0]["unclear_because"], why);
         }
     }
 }
@@ -421,6 +466,11 @@ fn a_verdict_that_is_unclear_never_looks_allowed() {
         row.as_object_mut().unwrap().remove(key);
         row
     };
+    let without_flag = |flag: &str| {
+        let mut row = result(&ids[1], 4, "allow");
+        row["result"].as_object_mut().unwrap().remove(flag);
+        row
+    };
     let failed = json!([{"content_type": "prompt", "feature": "dlp", "status": "timeout"}]);
     let mut cases = vec![
         (with("/result/error", true.into()), "had an error"),
@@ -438,6 +488,19 @@ fn a_verdict_that_is_unclear_never_looks_allowed() {
             "not complete",
         ),
         (without("result"), "no result"),
+        (with("/result", Value::Null), "no result"),
+        (with("/result", json!({})), "no result"),
+        (
+            json!({"scan_id": ids[1], "status": "pending", "result": null}),
+            "not complete",
+        ),
+        (
+            json!({"scan_id": ids[1], "status": "pending", "result": {}}),
+            "not complete",
+        ),
+        (without_flag("timeout"), "did not send `timeout`"),
+        (without_flag("error"), "did not send `error`"),
+        (without_flag("errors"), "did not send `errors`"),
         (json!({"scan_id": ids[1], "status": "pending"}), "no result"),
     ];
     for action in ["", "Allow", "ALLOW", "allow ", "allowed", "alert"] {

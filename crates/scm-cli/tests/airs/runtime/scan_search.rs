@@ -8,7 +8,7 @@ use scm_cli_test_harness::{Expect, Reply, Run, Runner, Signal};
 use serde_json::{Value, json};
 
 use super::super::{SCM, data, done, failure};
-use super::scan::{BOTH, Hosts, KEY, ONLY_KEY, TOKEN};
+use super::scan::{BOTH, Hosts, KEY, ONLY_KEY, TOKEN, twice};
 
 const SESSIONS: &str = "/aisec/v1/mgmt/dashboard/v2/sessions";
 const FORMATS: [&str; 3] = ["json", "pretty", "table"];
@@ -659,6 +659,59 @@ fn an_unclear_result_never_looks_allowed() {
         );
         hosts.done();
     }
+}
+
+/// Neither a result without its flags nor one that is not there yet hides the others, and `--action allow` finds
+/// neither of them.
+#[test]
+fn a_result_that_lacks_something_stays_and_never_looks_allowed() {
+    let moss = session(1, "Moss atlas");
+    let with = |status: &str, answer: Value| {
+        let mut row = result(1, "allow");
+        row["status"] = status.into();
+        row["result"] = answer;
+        row
+    };
+    let mut without_flags = result(1, "allow")["result"].clone();
+    for flag in ["timeout", "error", "errors"] {
+        without_flags.as_object_mut().unwrap().remove(flag);
+    }
+    for (row, why) in [
+        (with("complete", without_flags), "did not send `timeout`"),
+        (with("complete", Value::Null), "it has no result"),
+        (with("pending", Value::Null), "its status is not complete"),
+        (with("pending", json!({})), "its status is not complete"),
+    ] {
+        for action in ["unclear", "allow"] {
+            let host = hosts();
+            host.lists(FIRST, std::slice::from_ref(&moss), 1);
+            host.has(FIRST, &moss, &entries(&moss, &[1, 2]), 2);
+            host.scanner_has(&[1, 2], &[row.clone(), result(2, "allow")]);
+            let run = run(host, &["--action", action]);
+            if action == "allow" {
+                assert_eq!(verdicts(&run), expected(&[(2, "allow")]));
+                assert!(run.stderr_text().contains("no clear verdict"));
+            } else {
+                assert_eq!(verdicts(&run), expected(&[(1, "unclear")]));
+                let because = data(&run)[0]["unclear_because"].to_string();
+                assert!(because.contains(why), "{because}");
+            }
+        }
+    }
+}
+
+#[test]
+fn an_answer_with_a_field_twice_shows_nothing() {
+    let moss = session(1, "Moss atlas");
+    let host = hosts();
+    host.lists(FIRST, std::slice::from_ref(&moss), 1);
+    host.has(FIRST, &moss, &entries(&moss, &[1, 2]), 2);
+    let rows = json!([result(1, "allow"), result(2, "allow")]);
+    host.scanner
+        .expect(results_of(&[1, 2]), twice(&rows, "action", "\"block\""));
+    let stderr = failure(&run(host, &[]), 1);
+    assert!(stderr.contains("the scanner: "), "{stderr}");
+    assert!(stderr.contains("nothing is shown"), "{stderr}");
 }
 
 /// `Hosts::run` looks for these words in all that is written.

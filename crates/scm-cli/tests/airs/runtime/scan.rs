@@ -162,6 +162,15 @@ fn with(action: &str, changes: Value) -> Value {
     answer
 }
 
+/// `answer` with `field` twice in the first object that has it: with `earlier`, and then as it is.
+pub(super) fn twice(answer: &Value, field: &str, earlier: &str) -> Reply {
+    let (text, name) = (answer.to_string(), format!("\"{field}\":"));
+    let both = format!("{name}{earlier},{name}");
+    Reply::empty(200)
+        .header("content-type", "application/json")
+        .body(text.replacen(&name, &both, 1))
+}
+
 const STRICT: [&str; 3] = ["--profile", "strict", PROMPT];
 
 fn allowed() -> Value {
@@ -268,9 +277,6 @@ fn an_answer_that_is_no_verdict_is_an_error() {
     };
     for reply in [
         without("action"),
-        without("error"),
-        without("errors"),
-        without("timeout"),
         without("category"),
         without("scan_id"),
         Reply::json(200, with("allow", json!({"errors": null}))),
@@ -292,6 +298,66 @@ fn an_answer_that_is_no_verdict_is_an_error() {
             "{stderr}"
         );
         hosts.done();
+    }
+}
+
+/// A missing flag does not say that all went well, neither for `allow` nor for `block`. The error names each one
+/// that is missing and no other.
+#[test]
+fn a_verdict_without_its_flags_is_unclear() {
+    const FLAGS: [&str; 3] = ["timeout", "error", "errors"];
+    for missing in [&FLAGS[..1], &FLAGS[1..2], &FLAGS[2..], &FLAGS[..]] {
+        for mut answer in [allowed(), blocked()] {
+            for flag in missing {
+                answer.as_object_mut().unwrap().remove(*flag);
+            }
+            for option in [None, Some("--fail-on-block")] {
+                let hosts = Hosts::new(BOTH).unwrap();
+                hosts.answers(Reply::json(200, answer.clone()));
+                let stderr = failure(&hosts.run(hosts.scan(&STRICT).args(option)), 1);
+                assert!(stderr.contains("no clear verdict"), "{answer}: {stderr}");
+                assert!(stderr.contains(SCAN_ID), "{stderr}");
+                assert!(!stderr.contains("blocked"), "{stderr}");
+                for flag in FLAGS {
+                    let says_so = stderr.contains(&format!("did not send `{flag}`"));
+                    assert_eq!(says_so, missing.contains(&flag), "{answer}: {stderr}");
+                }
+                hosts.done();
+            }
+        }
+    }
+}
+
+/// Whichever comes first, and also if both say the same. The scan was sent, so it may have been done.
+#[test]
+fn an_answer_with_a_field_twice_is_no_verdict() {
+    let escaped = allowed()
+        .to_string()
+        .replacen('{', r#"{"\u0061ction":"block","#, 1);
+    let escaped = Reply::empty(200)
+        .header("content-type", "application/json")
+        .body(escaped);
+    for reply in [
+        twice(&allowed(), "action", "\"block\""),
+        twice(&blocked(), "action", "\"allow\""),
+        twice(&allowed(), "action", "\"allow\""),
+        twice(&allowed(), "error", "true"),
+        twice(&allowed(), "timeout", "true"),
+        twice(&allowed(), "errors", "[{}]"),
+        twice(&allowed(), "injection", "true"),
+        escaped,
+    ] {
+        for option in [None, Some("--fail-on-block")] {
+            let hosts = Hosts::new(BOTH).unwrap();
+            hosts.answers(reply.clone());
+            let stderr = failure(&hosts.run(hosts.scan(&STRICT).args(option)), 1);
+            assert!(stderr.contains("the scan failed"), "{stderr}");
+            assert!(
+                stderr.contains("nobody knows whether it was scanned"),
+                "{stderr}"
+            );
+            hosts.done();
+        }
     }
 }
 

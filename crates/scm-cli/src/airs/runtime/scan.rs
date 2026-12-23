@@ -29,8 +29,9 @@ pub(super) const LONGEST: usize = 2 * 1024 * 1024;
 
 const NOTE: &str = "The verdict is `action`: `allow` or `block`. For both, the exit code is 0, because the scan \
                     worked. With `--fail-on-block` it is 1 for `block`. A scan that failed, or that has no \
-                    clear verdict because a check failed or timed out, always has exit code 1. Then standard \
-                    output is empty, which tells it from a prompt that was blocked.\n\n\
+                    clear verdict because a check failed or timed out, or because the answer does not say \
+                    whether one did, always has exit code 1. Then standard output is empty, which tells it \
+                    from a prompt that was blocked.\n\n\
                     In a script, give the prompt with `--prompt-file -` and not as an argument: a prompt that \
                     starts with `-` would be read as a flag, such as `--help`, whose exit code is 0. A file \
                     is sent as it is, with its last line ending.\n\n\
@@ -187,22 +188,36 @@ pub(super) fn is_blocked(
 pub(super) const ALLOW: &str = "allow";
 pub(super) const BLOCK: &str = "block";
 
-/// Why the verdict is not clear. If there is no reason, the action is [`ALLOW`] or [`BLOCK`].
+/// Why the verdict is not clear. If there is no reason, the action is [`ALLOW`] or [`BLOCK`]. A flag that the
+/// scanner did not send says nothing: it is not `false`.
 pub(super) fn problems(answer: &ScanResponse) -> Vec<&'static str> {
     let is_category = |name: &str| answer.category.trim().eq_ignore_ascii_case(name);
+    let is_true = |flag: &Optional<bool>| *flag == Optional::Value(true);
     let problems = [
-        (answer.error || is_category("error"), "a check had an error"),
         (
-            answer.timeout || is_category("timeout"),
+            is_true(&answer.error) || is_category("error"),
+            "a check had an error",
+        ),
+        (
+            is_true(&answer.timeout) || is_category("timeout"),
             "a check timed out",
         ),
         (
-            !answer.errors.is_empty(),
+            matches!(&answer.errors, Optional::Value(errors) if !errors.is_empty()),
             "a part of the checks did not finish",
         ),
         (
             ![ALLOW, BLOCK].contains(&answer.action.as_str()),
             "it has an action that scm does not know",
+        ),
+        (
+            answer.timeout.is_unset(),
+            "the scanner did not send `timeout`",
+        ),
+        (answer.error.is_unset(), "the scanner did not send `error`"),
+        (
+            answer.errors.is_unset(),
+            "the scanner did not send `errors`",
         ),
     ];
     let problems = problems.iter().filter(|(is_so, _)| *is_so);

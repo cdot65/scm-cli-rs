@@ -616,8 +616,8 @@ fn entries(
         let is_its = |row: usize| u32::try_from(row).ok().map(f64::from) == number;
         let place = of_prompts.iter_mut().find(|(row, _)| is_its(*row));
         let (row, found) = place.ok_or("a result does not say which of the prompts it is about")?;
-        if !is_final(&result) {
-            return Err(format!("prompt {row} is not finished"));
+        if let Some(why) = unfinished(&result) {
+            return Err(format!("prompt {row} {why}"));
         }
         if let Some(fields) = result.as_object_mut() {
             fields.remove("req_id");
@@ -647,11 +647,19 @@ fn entries(
     of_prompts.into_iter().map(entry).collect()
 }
 
-/// Only these words are known for the end of a scan.
-fn is_final(result: &Value) -> bool {
+/// Why a result is not final. Only these words are known for the end of a scan.
+fn unfinished(result: &Value) -> Option<&'static str> {
     let status = result["status"].as_str().unwrap_or_default();
     let is = |word: &str| status.eq_ignore_ascii_case(word);
-    is("failed") || (is("complete") || is("completed")) && result["result"].is_object()
+    if is("failed") {
+        None
+    } else if !is("complete") && !is("completed") {
+        Some("is not finished")
+    } else if !result["result"].is_object() {
+        Some("is complete, but its result is missing")
+    } else {
+        None
+    }
 }
 
 /// The scanner need not say what it was asked about, but it must not say something else.

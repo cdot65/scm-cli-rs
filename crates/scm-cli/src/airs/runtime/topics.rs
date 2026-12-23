@@ -78,9 +78,9 @@ pub(super) fn topics() -> Resource<TopicsClient> {
 
 /// The latest revision of each topic, in the order in which the service first names the topics.
 ///
-/// The SDK can do this too, with `latest_only`, but it goes by the name. A topic that got a new name would
-/// be there twice, and one that has the old name of another could be missing. It also takes a page without
-/// a list for the end.
+/// The SDK can do this too, with `list_latest_by_id`, but it reads at most 10,000 revisions, all within the
+/// time for one request, and does not notice a page that comes twice. A topic without an ID would still have to
+/// be refused here.
 ///
 /// A page with nothing new on it is an error, because the service is not going on.
 async fn latest(client: &TopicsClient) -> SdkResult<Vec<CustomTopic>> {
