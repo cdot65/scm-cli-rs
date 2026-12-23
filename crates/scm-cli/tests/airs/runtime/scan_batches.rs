@@ -767,7 +767,8 @@ fn an_unknown_batch_lists_those_that_are_there() {
     save(&hosts, "");
     let stderr = failure(&hosts.run(resume(&hosts, "20260102T030405Z-78")), 1);
     assert!(
-        stderr.contains(BATCH) && !stderr.contains("Z-78"),
+        // The whole name: the one of the trace file can have a process ID that starts like this one.
+        stderr.contains(BATCH) && !stderr.contains("20260102T030405Z-78"),
         "{stderr}"
     );
     hosts.done();

@@ -18,6 +18,8 @@ pub(super) struct Reference {
     pub(super) api: Box<dyn Api>,
     /// What else the new item has of the other one.
     pub(super) takes: Vec<&'static str>,
+    /// An ID is not looked for.
+    pub(super) is_id_enough: bool,
 }
 
 impl Reference {
@@ -44,6 +46,9 @@ impl Reference {
                 self.spec.names.one
             )));
         }
+        if self.is_id_enough && form.is_some_and(|form| form.fits(&typed)) {
+            return Ok(());
+        }
         let link = Link {
             client: link.client.clone(),
             scopes: HashMap::new(),
@@ -54,7 +59,15 @@ impl Reference {
             Error::Operational(why) => {
                 let source = flag.map(|field| format!("--{}", field.flag));
                 let source = source.unwrap_or_else(|| spell(self.at));
-                Error::Operational(format!("`{source}`: {why}"))
+                let hint = if self.is_id_enough {
+                    format!(
+                        "; the ID works without a look at the {}",
+                        self.spec.names.one
+                    )
+                } else {
+                    String::new()
+                };
+                Error::Operational(format!("`{source}`: {why}{hint}"))
             }
             other => other,
         })?;

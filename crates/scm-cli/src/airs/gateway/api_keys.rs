@@ -16,7 +16,7 @@ use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
 use super::integration_workspaces::REPORTED_OF_LIMIT;
-use super::{Gateway, HOST};
+use super::{Gateway, HOST, refuse_lost_addresses};
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -447,10 +447,10 @@ async fn list(gateway: &Gateway, kind: Kind) -> SdkResult<(Vec<Value>, More)> {
     Ok((own.map(read).collect::<SdkResult<_>>()?, more))
 }
 
-/// Whether `key` says that it is in the workspace. The vendor's documents do not say that it always does, or that
+/// Whether an item, such as a key, says that it is in the workspace. The vendor's documents do not say that it always does, or that
 /// it is the UUID.
-fn is_in(workspace: &str, key: &Value) -> Option<bool> {
-    let own = key["workspace_id"].as_str();
+pub(super) fn is_in(workspace: &str, item: &Value) -> Option<bool> {
+    let own = item["workspace_id"].as_str();
     let own = own.filter(|own| IdForm::Uuid.fits(own))?;
     Some(IdForm::Uuid.is_same(own, workspace))
 }
@@ -679,16 +679,7 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
         fields.retain(|_, value| !value.is_null());
         return Ok(());
     };
-    // The service shows it, but no document has it, and the SDK takes it in no change. Without it, the key could work
-    // from everywhere.
-    let addresses = &current["allowed_ips"];
-    if !(addresses.is_null() || *addresses == json!([])) {
-        return Err(Error::Operational(
-            "the key has `allowed_ips`, which scm cannot send back, so the change could take that limit away; change \
-             the key in Strata Cloud Manager"
-                .into(),
-        ));
-    }
+    refuse_lost_addresses("key", current)?;
     for name in TAKEN {
         if !fields.contains_key(name) && !current[name].is_null() {
             fields.insert(name.into(), current[name].clone());

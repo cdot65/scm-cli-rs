@@ -199,7 +199,7 @@ The issues of the Forgejo milestone, in order. [gateway-resources](areas/gateway
 7. **#130: `admin-guardrails`.** Done. Nothing of it was tried with a real tenant. An MCP server is named only by its ID here, because the guardrail does not say in which workspace to look.
 8. **#131: `service-api-keys` and `user-api-keys`.** Done. Whether the calls work without a workspace, and what a change does with what it leaves out, still needs a live check.
 9. **#132: `mcp-integrations`.** Done. What a change does with what it leaves out still needs a live check. The SDK cannot read capabilities without a total, more than 100 of them, or the metadata of a server that was never reached.
-10. **#133: `mcp-servers`.**
+10. **#133: `mcp-servers`.** Done. Nothing of it was tried with a real tenant.
 11. **#134: `deployments`.**
 12. **#135: `organisation`, `auth-settings` and `plugins`.**
 13. **#136: `audit-logs list`.**

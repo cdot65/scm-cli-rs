@@ -5,25 +5,33 @@
 //! change first reads all that is there, says what would be different, and reads it again right before it sends its
 //! one request and after that.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use clap::ArgMatches;
-use scm_sdk::Result as SdkResult;
 use scm_sdk::error::DiagnosticPathSegment;
+use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
+use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::{Gateway, HOST};
+use super::{Gateway, HOST, paged};
 use crate::airs::{is_refused, show_with_rows};
 use crate::cli::Globals;
 use crate::connection::Connection;
 use crate::error::{Error, explain};
 use crate::output::{Column, Output};
 use crate::prompt::confirm;
-use crate::resource::{Resource, Workspace, hide_suspects, is_same, is_same_or_more};
+use crate::resource::{
+    More, Resource, Workspace, hide_suspects, is_same, is_same_or_more, read_by_page,
+};
 use crate::runtime;
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
 
 /// How many changes a question or an error names. A dry run names all.
 const MOST_NAMED: usize = 20;
+/// The most on one page of what an MCP server has.
+const MOST: u32 = 500;
 
 /// What has such a list.
 pub(super) struct Holder {
@@ -79,7 +87,7 @@ pub(super) trait List {
     /// there is to show.
     const ENTRIES: &'static str;
     const SETTING: Option<&'static str>;
-    /// The fields of an entry that a change sets.
+    /// The fields of an entry that a change sets, or that it changes by that. They are compared before and after it.
     const FIELDS: &'static [&'static str];
     const COLUMNS: &'static [Column];
     const ENTRY_COLUMNS: &'static [Column];
@@ -245,7 +253,11 @@ impl State {
         sent.collect()
     }
 
-    fn show<L: List>(&self, program: Program, matches: &ArgMatches) -> Result<(), Error> {
+    pub(super) fn show<L: List>(
+        &self,
+        program: Program,
+        matches: &ArgMatches,
+    ) -> Result<(), Error> {
         let answer = L::hide(program, matches, self.whole::<L>());
         if L::SETTING.is_none() {
             let entries = answer[L::ENTRIES].as_array();
@@ -356,15 +368,66 @@ pub(super) fn is_unread_at(error: &scm_sdk::Error, field: &str) -> bool {
     matches!(first, Some(DiagnosticPathSegment::Field(name)) if name == field)
 }
 
-async fn find<'a, L: List>(
+/// The whole of a list that comes in pages: the first answer, with the entries of all pages in `data`. `call` gets the
+/// size of a page and its number, from zero. The answers need not say how many there are.
+pub(super) async fn all_pages<T: Serialize>(
+    gateway: &Gateway,
+    call: impl AsyncFn(Gateway, u32, u64) -> SdkResult<T> + 'static,
+) -> Result<Value, Error> {
+    let first = Rc::new(RefCell::new(Value::Null));
+    let kept = Rc::clone(&first);
+    let page = async move |gateway: Gateway, size, page| -> SdkResult<(Vec<Value>, More)> {
+        let unreadable = || SdkError::new(ErrorKind::Decode);
+        let answer = call(gateway, size, page).await?;
+        let mut answer = serde_json::to_value(answer).map_err(|_| unreadable())?;
+        let Value::Array(items) = answer["data"].take() else {
+            return Err(unreadable());
+        };
+        let has_more = answer["has_more"].as_bool();
+        let more = match &answer["total"] {
+            Value::Null => {
+                has_more.map_or(
+                    More::Unknown,
+                    |has_more| {
+                        if has_more { More::Yes } else { More::No }
+                    },
+                )
+            }
+            total => {
+                let total = serde_json::from_value(total.clone()).map_err(|_| unreadable())?;
+                paged(total, has_more == Some(true), (page, size), items.len())?
+            }
+        };
+        if page == 0 {
+            *kept.borrow_mut() = answer;
+        }
+        Ok((items, more))
+    };
+    // No entry has an ID that is its own, so one comes twice if all of it does.
+    let (items, _) = read_by_page(gateway.clone(), MOST, "", None, page).await?;
+    let mut answer = first.take();
+    // The pages were compared with it.
+    if !answer["total"].is_null() {
+        answer["total"] = items.len().into();
+    }
+    if let Some(fields) = answer.as_object_mut() {
+        fields.remove("has_more");
+        fields.insert("data".into(), items.into());
+    }
+    Ok(answer)
+}
+
+/// The item that was typed, and what to call it in a sentence.
+pub(super) async fn find<'a>(
+    holder: &Holder,
     program: Program,
     matches: &'a ArgMatches,
     connection: &'a Connection,
 ) -> Result<(Site<'a>, String), Error> {
     let typed = matches.get_one::<String>("item").map(String::as_str);
     let typed = typed.unwrap_or_default();
-    let resource = (L::HOLDER.resource)();
-    let workspace = if L::HOLDER.is_in_workspace {
+    let resource = (holder.resource)();
+    let workspace = if holder.is_in_workspace {
         let found = resource.find_workspace(program, matches, connection);
         Some(found.await?)
     } else {
@@ -374,12 +437,12 @@ async fn find<'a, L: List>(
     let item = item.await?;
     let text = |field: &str| item[field].as_str().unwrap_or_default().to_owned();
     let (name, id) = (text("name"), text("id"));
-    let label = format!("the {} {name} (ID {id})", L::HOLDER.one);
+    let label = format!("the {} {name} (ID {id})", holder.one);
     let site = at(program, matches, connection, id, workspace, item)?;
     Ok((site, label))
 }
 
-fn at<'a>(
+pub(super) fn at<'a>(
     program: Program,
     matches: &'a ArgMatches,
     connection: &'a Connection,
@@ -403,7 +466,7 @@ fn at<'a>(
     })
 }
 
-fn refuse_no_item(matches: &ArgMatches) -> Result<(), Error> {
+pub(super) fn refuse_no_item(matches: &ArgMatches) -> Result<(), Error> {
     let typed = matches.get_one::<String>("item");
     if typed.is_none_or(|typed| typed.trim().is_empty()) {
         return Err(Error::Usage("the item needs a value".into()));
@@ -411,7 +474,7 @@ fn refuse_no_item(matches: &ArgMatches) -> Result<(), Error> {
     Ok(())
 }
 
-fn unfinished() -> Error {
+pub(super) fn unfinished() -> Error {
     Error::Operational("the command did not finish".into())
 }
 
@@ -423,7 +486,7 @@ pub(super) fn list<L: List>(program: Program, matches: &ArgMatches) -> Result<()
     let mut state = None;
     runtime::block_on(|session| async {
         let connection = Connection::new(&tenant, session)?;
-        let (site, _) = find::<L>(program, matches, &connection).await?;
+        let (site, _) = find(&L::HOLDER, program, matches, &connection).await?;
         state = Some(L::read(&site).await?);
         Ok(())
     })?;
@@ -450,7 +513,7 @@ pub(super) fn change<C: Change>(
     let mut settled = None;
     runtime::block_on(|session| async {
         let connection = Connection::new(&tenant, session)?;
-        let (site, label) = find::<C::List>(program, matches, &connection).await?;
+        let (site, label) = find(&C::List::HOLDER, program, matches, &connection).await?;
         let (before, mut plan) = settle(&wanted, &site).await.map_err(unchanged)?;
         // The question may not name all, so what somebody could miss comes first.
         plan.changes.sort_by_key(|step| !step.takes_away);
@@ -552,7 +615,7 @@ async fn make<C: Change>(
     Ok(now)
 }
 
-fn unchanged(error: Error) -> Error {
+pub(super) fn unchanged(error: Error) -> Error {
     match error {
         Error::Operational(why) => Error::Operational(format!("{why}; nothing changed")),
         other => other,

@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use super::integration_settings::{Settings, Sign, has_parts, read, settle};
 use super::integration_workspaces::{Access, GLOBAL, unreadable, with_workspaces};
 use super::item_lists::{Holder, Site, is_unread_at, unread};
-use super::mcp_integration_capabilities::with_capabilities;
+use super::mcp_integration_capabilities::{OfIntegration, with_capabilities};
 use super::{Gateway, HOST};
 use crate::airs::{goes_on, refuse_wrong};
 use crate::connection::without_response_defaults;
@@ -186,7 +186,8 @@ pub(super) fn mcp_integrations() -> Resource<Gateway> {
         Shows::Other(METADATA),
         async |gateway, found, _| metadata(&gateway, &found).await,
     );
-    with_workspaces::<ForMcp>(with_capabilities(with_secrets(with_calls(resource))))
+    let resource = with_secrets(with_calls(resource));
+    with_workspaces::<ForMcp>(with_capabilities::<OfIntegration>(resource))
 }
 
 /// What was read, with the texts of the server cleaned.
@@ -196,6 +197,12 @@ fn known(integration: &impl Serialize) -> SdkResult<Value> {
         item["metadata"] = foreign(metadata, &item["url"]);
     }
     Ok(item)
+}
+
+pub(super) async fn get(gateway: &Gateway, id: &str) -> SdkResult<Value> {
+    let integrations = gateway.client.mcp_integrations();
+    let defaults = without_response_defaults()?;
+    known(&integrations.get(id, Some(&defaults)).await?)
 }
 
 fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
@@ -244,11 +251,7 @@ fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
         })
         // The service has it as a text there, and as an object only in the answer to `get`.
         .not_in_list("/configurations")
-        .get(async |gateway, id| {
-            let integrations = gateway.client.mcp_integrations();
-            let defaults = without_response_defaults()?;
-            known(&integrations.get(&id, Some(&defaults)).await?)
-        })
+        .get(async |gateway, id| get(&gateway, &id).await)
         .create(async |gateway, body: McpIntegrationCreateRequest| {
             let integrations = gateway.client.mcp_integrations();
             let defaults = without_response_defaults()?;

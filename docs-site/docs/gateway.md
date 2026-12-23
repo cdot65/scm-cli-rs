@@ -1,13 +1,13 @@
 ---
 title: AI Gateway
-description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers and MCP servers, references to secrets in a vault that these use, the providers of a workspace, its configs and its guardrails, the guardrails of the whole tenant, and what an error of the gateway means.
+description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers and MCP servers, references to secrets in a vault that these use, the providers and MCP servers of a workspace, its configs and its guardrails, the guardrails of the whole tenant, and what an error of the gateway means.
 ---
 
 # AI Gateway
 
 `scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist, the integrations, the [MCP integrations](#mcp-integrations), the [secret references](#secret-references), the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+Only the egress allowlist, the integrations, the [MCP integrations](#mcp-integrations), the [MCP servers](#mcp-servers) of a workspace, the [secret references](#secret-references), the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
 
 ## Egress allowlist
 
@@ -157,7 +157,7 @@ Each command sends one request. Before it, `scm` looks whether somebody else cha
 
 ## MCP integrations
 
-An MCP integration is an MCP server outside that the gateway can reach, with what it takes to sign in there. It belongs to the whole tenant. A workspace uses it through an MCP server of its own, which `scm` cannot manage yet.
+An MCP integration is an MCP server outside that the gateway can reach, with what it takes to sign in there. It belongs to the whole tenant. A workspace uses it through an [MCP server](#mcp-servers) of its own.
 
 ```sh
 scm airs gateway mcp-integrations list
@@ -236,6 +236,74 @@ A file can also have only what is to change:
 `show-metadata` shows the name and the version of the server, and when the gateway last asked it. If the gateway has never reached the server, that can fail. `list --output json` may then show more under `metadata`.
 
 **Do not trust these texts.** Whoever runs the server chooses the names, descriptions and instructions. `scm` hides what looks like a secret in them, such as a word with 16 or more letters and digits.
+
+## MCP servers
+
+An MCP server is the use of one [MCP integration](#mcp-integrations) in one workspace. Every command needs `--workspace`, with a name, a slug or an ID.
+
+```sh
+scm airs gateway mcp-servers list --workspace web
+scm airs gateway mcp-servers create --workspace web --name "Help desk" --integration tickets --dry-run
+scm airs gateway mcp-servers test "Help desk" --workspace web
+scm airs gateway mcp-servers update "Help desk" --workspace web --description "Tickets of the web shop"
+scm airs gateway mcp-servers export --workspace web --to-file servers.yaml
+scm airs gateway mcp-servers delete "Help desk" --workspace web --dry-run
+```
+
+- **The workspace has to be allowed to use the integration.** `mcp-integrations list-workspaces` shows that, and `mcp-integrations set-workspaces` changes it. If it is not, `create` fails with the code `AB03`, and the error names the command.
+- **`--integration`** takes the name, the slug or the ID. For a name or a slug, `scm` looks at the integrations of the tenant, which your service account may not be allowed to. The ID always works. In a file, `mcp_integration_id` has it.
+- **`slug` and the integration cannot change later.** Tags are only in a file.
+- **The settings of the integration are hidden** as a whole. `mcp-integrations get` shows what is open in them.
+- **`test`** lets the gateway contact the server outside. The exit code is 1 unless the service says that it worked. The report is shown then too.
+- **Before you delete one,** look whether a guardrail names it and who is connected to it. Nobody says what happens to them then.
+
+### Choose what a workspace may use of a server
+
+`list-capabilities` and `set-capabilities` work [as for MCP integrations](#choose-what-the-gateway-lets-through), but only for this workspace, and with more than 100 too:
+
+```sh
+scm airs gateway mcp-servers list-capabilities "Help desk" --workspace web --output json > capabilities.json
+scm airs gateway mcp-servers set-capabilities "Help desk" --workspace web --file capabilities.json --dry-run
+```
+
+`integration_enabled` says whether the integration lets it through. Nobody says whether one that is disabled there can be used here. If you enable such a one, `scm` tells you.
+
+### Choose who may use a server
+
+```sh
+scm airs gateway mcp-servers list-users "Help desk" --workspace web --output json > users.json
+scm airs gateway mcp-servers set-users "Help desk" --workspace web --file users.json --dry-run
+```
+
+The list has the default and the users. A file can also have only what is to change:
+
+```yaml
+default_user_access: deny
+user_access:
+  - user_id: 7d1f3c52-0b64-4e0a-9a35-2f6c8e41b790
+    enabled: true
+```
+
+- **`default_user_access`** is `allow` or `deny`. It is for everybody without a setting of their own, for whom `has_override` is false.
+- **Who is not in the file keeps their setting.** Nothing can take a setting away again, so that somebody follows the default.
+- **If you change the default,** leave out of the file whoever is to follow it. Whoever is in the file with another access gets a setting of their own.
+- **If the service does not say who has a setting of their own,** a message says that a change could lose some. If `scm` sees afterwards that one is gone, the command exits with 1.
+- **If somebody loses access,** `scm` asks first. Nobody says whether their connections end then. To be sure, use `disconnect`.
+- **The list has the names of people.** Be careful where you save it. In messages, `scm` uses only their IDs.
+
+### Look at connections and end them
+
+```sh
+scm airs gateway mcp-servers list-connections "Help desk" --workspace web
+scm airs gateway mcp-servers disconnect "Help desk" --workspace web --user 7d1f3c52-0b64-4e0a-9a35-2f6c8e41b790 --dry-run
+scm airs gateway mcp-servers disconnect "Help desk" --workspace web --all-users --dry-run
+```
+
+`disconnect` needs `--user` or `--all-users`. It says how many connections end, and asks first. Whoever is disconnected can sign in again: to keep somebody out, use `set-users` first. Afterwards `scm` looks whether the connections are gone.
+
+- **`--all-users`** is about every user in the list. `scm` sends one request for each, and stops if one fails. The error then says how many were done.
+- **The list may not have everybody.** The vendor's documents say that some credentials get only their own connections, and nothing about the kind that `scm` uses.
+- **A connection with `connected: false`** counts as ended. `disconnect` leaves it alone, so it can stay in the list.
 
 ## Secret references
 

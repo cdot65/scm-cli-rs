@@ -292,6 +292,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
                 "`{at}` refers to another item, so it must be a text field that only `create` sets"
             ),
         );
+        check(
+            !reference.is_id_enough || reference.takes.is_empty(),
+            format!("without a look at what `{at}` refers to, nothing can be taken from it"),
+        );
         let of = &reference.spec;
         check(
             of.service == spec.service
@@ -1566,6 +1570,11 @@ mod tests {
         assert!(refers(boolean, resource()).contains("a text field"));
         let named = unlisted(Identity::name("/name"));
         assert!(refers(field().only_on_create(), named).contains("must have an ID"));
+        let unseen = creates(field().only_on_create()).refers_to("/kind_id", self::resource());
+        let unseen = unseen.takes_id_unseen("/kind_id");
+        assert_eq!(found(&unseen), "");
+        let unseen = unseen.takes_from_reference("/kind_id", "/size");
+        assert!(found(&unseen).contains("without a look"));
     }
 
     #[test]

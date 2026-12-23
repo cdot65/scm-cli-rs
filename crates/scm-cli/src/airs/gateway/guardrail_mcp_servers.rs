@@ -10,28 +10,25 @@ use std::path::PathBuf;
 use clap::builder::NonEmptyStringValueParser;
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use scm_sdk::airs::gateway::models::{
-    GatewayBulkSyncMcpServerMappingsRequest, GatewayMcpServerListItem, GatewayMcpServerMapping,
-    GatewayMcpServersClientListOptions, GatewayUpsertMcpServerMappingRequest,
+    GatewayBulkSyncMcpServerMappingsRequest, GatewayMcpServerMapping,
+    GatewayUpsertMcpServerMappingRequest,
 };
-use scm_sdk::data::Optional;
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
+use super::Gateway;
 use super::guardrails::{FOR_MCP, guardrails};
 use super::item_lists::{
     self, Change, Entry, Holder, List, Plan, Site, State, Step, about, settable, unread,
 };
-use super::{Gateway, HOST};
-use crate::airs::{refuse_wrong, whole};
+use super::mcp_servers::{MOST, mcp_servers, servers_on};
+use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::flags;
 use crate::output::Column;
-use crate::resource::{
-    Field, FirstPage, IdForm, Identity, More, Names, Need, Resource, WorkspaceForm, hide_suspects,
-    read_by_page, read_definitions,
-};
+use crate::resource::{IdForm, Resource, hide_suspects, read_by_page, read_definitions};
 use crate::shortcut::Program;
 
 const SERVERS: &str = "mcp_servers";
@@ -41,8 +38,6 @@ const TOOLS: &str = "capability_ids";
 /// What a request calls them.
 const SENT_TOOLS: &str = "mcp_integration_capability_ids";
 const FIELDS: &[&str] = &[RUN_ON, TOOLS];
-/// The most servers on one page.
-const MOST: u32 = 100;
 
 const ONLY_IDS: &str = "An MCP server belongs to a workspace, and a guardrail of the whole tenant does not say which \
                         one to look in, so only the ID of a server works here.";
@@ -186,44 +181,6 @@ pub(super) fn with_mcp_servers<K: Kind>(resource: Resource<Gateway>) -> Resource
 fn capability(text: &str) -> Result<String, &'static str> {
     let is_id = IdForm::Uuid.fits(text);
     is_id.then(|| text.to_owned()).ok_or("not an ID")
-}
-
-/// Only to find a server by its name. It is no command yet.
-fn servers() -> Resource<Gateway> {
-    Resource::new(
-        Names {
-            name: "mcp-servers",
-            one: "MCP server",
-            about: "MCP servers",
-        },
-        Identity::id(IdForm::Uuid, "/id")
-            .named("/name")
-            .with_slug("/slug"),
-        HOST,
-        Gateway::connect,
-    )
-    .workspace(Need::Required, WorkspaceForm::Uuid, |gateway, id| {
-        gateway.in_workspace(&id)
-    })
-    .fields([Field::read_only("slug").in_list()])
-    .list_by_page(FirstPage::Zero, MOST, async |gateway, query, page| {
-        servers_on(&gateway, query.size, page).await
-    })
-}
-
-type Page = (Vec<GatewayMcpServerListItem>, More);
-
-async fn servers_on(gateway: &Gateway, size: u32, page: u64) -> SdkResult<Page> {
-    let options = GatewayMcpServersClientListOptions::builder()
-        .current_page(Optional::Value(page.into()))
-        .page_size(Optional::Value(size.into()))
-        .build()?;
-    let servers = gateway.client.mcp_servers();
-    let defaults = without_response_defaults()?;
-    let answer = servers.list(&options, Some(&defaults)).await?;
-    // A real tenant left totals out that the vendor documents.
-    let total = answer.total.into_option().map(whole).transpose()?;
-    Ok((answer.data.into_option().unwrap_or_default(), total.into()))
 }
 
 fn id_of(server: &Value) -> String {
@@ -392,7 +349,7 @@ async fn chosen(site: &Site<'_>, typed: &str) -> Result<(String, String), Error>
         return Ok((id, label));
     }
     let workspace = site.workspace.as_ref();
-    let resource = servers();
+    let resource = mcp_servers();
     let found = resource.find(
         site.program,
         site.matches,
@@ -478,7 +435,9 @@ impl<K: Kind> Change for Synced<K> {
         if !others.is_empty() && can_name {
             // Only for the names: the IDs do too.
             let gateway = site.gateway.clone();
-            let call = async |gateway: Gateway, size, page| servers_on(&gateway, size, page).await;
+            let call = async |gateway: Gateway, size, page| {
+                servers_on(&gateway, Vec::new(), size, page).await
+            };
             if let Ok((all, _)) = read_by_page(gateway, MOST, "/id", None, call).await {
                 known = all;
             }

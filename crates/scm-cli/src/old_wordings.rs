@@ -488,6 +488,10 @@ const MOVED: &[Moved] = &[
         new: &["airs gateway integrations list-workspaces"],
     },
     Moved {
+        old: &["gateway", "mcp"],
+        new: &["airs gateway mcp-integrations", "airs gateway mcp-servers"],
+    },
+    Moved {
         old: &["gateway", "mcp", "integrations"],
         new: &["airs gateway mcp-integrations"],
     },

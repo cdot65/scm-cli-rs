@@ -460,11 +460,28 @@ impl<C: 'static> Resource<C> {
     /// without a flag, because the number of a page means nothing without its size.
     #[must_use]
     pub fn list_by_page<T: Serialize + DeserializeOwned, M: Into<More>>(
-        mut self,
+        self,
         first: FirstPage,
         most: u32,
         call: impl AsyncFn(C, Query, u64) -> SdkResult<(Vec<T>, M)> + 'static,
     ) -> Self {
+        self.list_by_page_checked(first, most, call)
+    }
+
+    /// The same as [`list_by_page`](Self::list_by_page) for a call that says itself what is wrong with a page, such
+    /// as an item that does not belong there.
+    #[must_use]
+    pub fn list_by_page_checked<T, M, E>(
+        mut self,
+        first: FirstPage,
+        most: u32,
+        call: impl AsyncFn(C, Query, u64) -> Result<(Vec<T>, M), E> + 'static,
+    ) -> Self
+    where
+        T: Serialize + DeserializeOwned,
+        M: Into<More>,
+        E: Into<Failure> + 'static,
+    {
         let paging = Paging::Number { first, size: most };
         self.calls.learn::<T>(Shape::Answer);
         self.calls.list = Some((paging, api::counted_call(call)));
@@ -1127,7 +1144,21 @@ impl<C: 'static, K: Key> Resource<C, K> {
             spec: other.spec,
             api: Box::new(other.calls),
             takes: Vec::new(),
+            is_id_enough: false,
         });
+        self
+    }
+
+    /// If what was typed for `at`, or is there in a file, can be an ID, [`refers_to`](Self::refers_to) sends it as it
+    /// is. For an item that not everybody who can make a new one may read: the service says whether it knows the ID.
+    #[must_use]
+    pub fn takes_id_unseen(mut self, at: &'static str) -> Self {
+        let mut references = self.spec.references.iter_mut();
+        let reference = references.find(|reference| reference.at == at);
+        debug_assert!(reference.is_some(), "`{at}` refers to nothing");
+        if let Some(reference) = reference {
+            reference.is_id_enough = true;
+        }
         self
     }
 

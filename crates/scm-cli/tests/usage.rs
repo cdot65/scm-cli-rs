@@ -1014,6 +1014,13 @@ fn an_old_wording_names_its_new_form() {
             ],
         ),
         (
+            &["gateway", "mcp", "ls"],
+            &[
+                "`scm airs gateway mcp-integrations`",
+                "`scm airs gateway mcp-servers`",
+            ],
+        ),
+        (
             &["gateway", "mcp", "integrations", "ls"],
             &["`scm airs gateway mcp-integrations`"],
         ),

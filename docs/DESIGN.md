@@ -900,7 +900,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### AI Gateway
 
-`scm airs gateway` has only `admin-guardrails`, `ai-providers`, `configs`, `egress-allowlist`, `guardrail-checks`, `guardrails`, `inference`, `integrations`, `mcp-integrations`, `providers`, `secret-references`, `service-api-keys`, `telemetry`, `user-api-keys` and `workspaces` so far. All of it but `inference` is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
+`scm airs gateway` has only `admin-guardrails`, `ai-providers`, `configs`, `egress-allowlist`, `guardrail-checks`, `guardrails`, `inference`, `integrations`, `mcp-integrations`, `mcp-servers`, `providers`, `secret-references`, `service-api-keys`, `telemetry`, `user-api-keys` and `workspaces` so far. All of it but `inference` is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
 
 - **HTTP 403 with the code `AB03`** can mean that a grant is missing: on the workspace for the data plane, or at the tenant's root for the admin plane. The gateway gives the same code for other reasons, so the error says only what it can mean, names both places and no role. An HTTP 403 with another code, or with none, gets no such advice.
 
@@ -972,6 +972,43 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **`set-capabilities --file`** takes the form of that list. Only `type`, `name` and `enabled` of an entry count. The request has only what is different, and what the file leaves out stays. One that the server does not offer is refused, and so is a change of a template, which no request can name, and of one of two with the same type and name. If the service counts more than it lists, the error for one that is not there says that, because it may only be disabled. It asks first if something is disabled. It reads before and after, as for the other lists. **It is not proven** that the service keeps what a request does not name, or that it lists one that is disabled: if not, the command exits with 1 and says what is different.
 - **`show-metadata`** shows what the server says about itself, and when the gateway last asked. The SDK cannot read the answer for a server that was never reached, and the error says so.
 - **Whoever runs the server chooses these texts.** They are escaped like all output, and `scm` hides what looks like a secret in them: a field with such a name, the user name, password and query of an address, and any part that looks like a key. That is hidden only where it is, and not elsewhere in the output: otherwise the server could choose which names of others `scm` does not show, and an export would be damaged. Names stay as they are, because a file needs them.
+
+**MCP servers**
+
+`mcp-servers` has the use of the MCP integrations in one workspace. Every command needs `--workspace`. It has every everyday verb but `replace`, and actions for a test, the capabilities, the users and the connections. What is not said here is as for `mcp-integrations`.
+
+- **`create`** needs a name and `--integration`, which takes a name, a slug or an ID. The integrations are on the admin plane, which not everybody may read who can use the workspace. So `scm` sends an ID without a look at it, also from a file, and the error for a name that cannot be looked up says so. `slug` and the integration cannot change later.
+- **`AB03` for `create`** can also mean that the integration is not enabled in the workspace. The error says so, with its ID and the `set-workspaces` that enables it.
+- **The settings of the integration** come with each server, on a real tenant perhaps with a secret in the clear. No call for a server takes them, so `configurations` is hidden as a whole, and an export has only the ID of the integration, and nothing of the workspace. A field that `scm` does not know is hidden.
+- **A change sends the name, the description and the tags,** which is all that the service takes, because it is not proven that it keeps what is left out. If a server shows addresses in `allowed_ips`, which only API keys were seen to have, every change of it is refused: no request can have them, and without them the server could work from everywhere.
+- **A server of another workspace** is refused, also by its ID, and a list with one is an error.
+- **The list** has pages from zero, of at most 100. Without a total, `scm` reads until a page is empty. `export` reads each server.
+- **`delete`** says that guardrails may still name the server and that people may be connected to it. What happens to them is not known. The commands for the MCP servers of a guardrail find a server by its name with this resource.
+
+`test` lets the gateway contact the server outside. The vendor's documents do not say that it changes anything, so it does not ask. It exits with 1 unless the answer says that it worked, and also if it has an error or an HTTP status from 400 on. The report is shown then too, without the secrets of the integration, which `scm` reads first. Without an answer, the error says that the gateway may have contacted the server.
+
+`list-capabilities` and `set-capabilities` are those of `mcp-integrations`, for one workspace, with these differences:
+
+- **The pages start at one** and have at most 500, and the SDK can ask for each. So more than 100 work, and a missing total is no error. A page that is cut, a total that gets smaller and a capability that comes twice are errors.
+- **The secrets of the integration** are not in the list of servers. So `scm` reads the server with `get` each time before it reads the capabilities, and hides them if a text of the server outside repeats one. The vendor documents them there, but a real tenant did not send them. Then `scm` reads the integration too. Who may not read it gets the texts all the same, and only what looks like a secret is hidden in them.
+- **`integration_enabled`** says whether the integration lets it through. If it does not, `scm` still enables it here, and a message says that nobody knows whether that is enough.
+
+`list-users` and `set-users` are about who may use a server.
+
+- **`list-users`** shows one object with `default_user_access`, which is `allow` or `deny`, and `user_access` with the users. `has_override` says whether somebody has a setting of their own. The names of people are shown, because that is what was asked for. An error and a status message have only the ID, or the place in the list if the ID is no UUID, because it could be an address ([section 7](#private-data)).
+- **`set-users --file`** takes that form. Of a user, only `user_id` and `enabled` count, and who is not in the file keeps the setting that they have. It is not known whether a request is the whole list. So it has the default, and every setting that somebody has of their own, as far as the service shows them. If the service does not say who has one, `scm` takes another access than the default for one, does not send the others, and a message says that they could get lost. If somebody has one and the service does not say which, the change is refused unless the file says it. There is no `--remove-others`, because no request can take a setting away.
+- **Another default** is for everybody without a setting of their own. If the file has somebody with another access than the new default, they get a setting of their own.
+- **Somebody who is not in the list** can be named with a UUID, and a message says so. Anything else is refused, and the error does not repeat it, because it could be an address of a person.
+- **It asks first** if somebody loses access, or if the default becomes `deny`. It reads before and after, as for the other lists, and compares `has_override` too: whoever loses a setting of their own could lose the access with the next default. So if the service drops a setting because it is like the default, which nobody knows, the command exits with 1 although everybody has the right access.
+- If the service does not say what the default is, `scm` makes none up, and says that.
+
+`list-connections` and `disconnect` are about the sessions of people at a server.
+
+- **`list-connections`** shows the user ID, whether it is connected, and two times. Every other field is hidden, because it could be a token. **It is not proven that the list has everybody.** The vendor's documents say that a service API key gets all connections and a user API key only its own, and nothing about the sign-in that `scm` uses.
+- **`disconnect` needs `--user` or `--all-users`.** Without one, it is a usage error and nothing is sent. `--user` takes only a UUID.
+- **Every request names a user.** By the vendor's documents, one without a user is refused, or ends only the connections of whoever sends it. So `--all-users` sends one for each user in the list, and stops at the first that fails. The error then says how many were done. A connection without the UUID of its user is an error before anything is sent.
+- **It asks first,** and says how many connections end. A user without one is an error, and nothing is sent. With `--all-users` it is none. An entry with `connected: false` counts as ended, and `scm` leaves it alone; the error for `--user` then says that the user is in the list. Whether such an entry still holds a sign-in is not known.
+- **It looks afterwards.** A connection that is still there is an error. One with another time of creation is new, because a program may connect again at once. Without an answer, the error says that it may have ended them.
 
 **Secret references**
 
@@ -1214,6 +1251,7 @@ Only `scm airs model-security install` does this, with `uv`.
 What people wrote and who they are is not a secret, so `scm` cannot hide it everywhere as it hides those. But it must be treated with care: the prompts and responses of scans, the user ID and IP address in them, what a target answered to a red team scan, what the script of an adapter wrote, in the telemetry of the AI Gateway the user, the metadata, the address and the feedback of a request, and what a model was asked and answered through the gateway.
 
 - It is shown only if a flag of that command asks for it. Otherwise the command says that there is some, also in JSON. `scan`, `scan-batches`, `scan-results` and `scan-reports` have no such flag, and in `airs gateway telemetry` only the user has one. `airs gateway inference` shows the answer of the model, because that is what was asked for.
+- `airs gateway mcp-servers list-users` shows the names of people, because that is what was asked for.
 - It is never in an error, a status message or a debug trace.
 - A file for it is new and has mode `0600`. It has the texts as they are, with everything in them that a terminal must not get, and also a secret that `scm` would hide in output.
 

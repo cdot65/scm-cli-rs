@@ -170,6 +170,13 @@ pub const REGISTERED: Registry = Registry {
         ("list-capabilities", Item::Required),
         ("set-capabilities", Item::Required),
         ("show-metadata", Item::Required),
+        // Of an MCP server of a workspace: whether the gateway reaches it, who may use it, and who is connected to it.
+        // Nobody can make a connection here, so ending one is no `delete`.
+        ("test", Item::Required),
+        ("list-users", Item::Required),
+        ("set-users", Item::Required),
+        ("list-connections", Item::Required),
+        ("disconnect", Item::Required),
         // Of a guardrail of the AI Gateway: the MCP servers that it looks at. `sync` replaces the whole list, and
         // `set` adds or changes one. They mean the same for a guardrail of the whole tenant.
         ("list-mcp-servers", Item::Required),

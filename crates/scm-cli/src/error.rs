@@ -210,7 +210,7 @@ fn is_ungranted(error: &scm_sdk::Error) -> bool {
     is_gateway && has_ungranted_code(error)
 }
 
-fn has_ungranted_code(error: &scm_sdk::Error) -> bool {
+pub(crate) fn has_ungranted_code(error: &scm_sdk::Error) -> bool {
     error.status() == Some(403) && error.service_code() == Some("AB03")
 }
 

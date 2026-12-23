@@ -16,6 +16,9 @@ mod integrations;
 mod item_lists;
 mod mcp_integration_capabilities;
 mod mcp_integrations;
+mod mcp_server_connections;
+mod mcp_server_users;
+mod mcp_servers;
 mod providers;
 mod secret_references;
 mod telemetry;
@@ -27,6 +30,7 @@ mod workspaces;
 use scm_sdk::airs::gateway::AIGatewayClient;
 use scm_sdk::data::FiniteNumber;
 use scm_sdk::{Client, ErrorKind, Result as SdkResult};
+use serde_json::{Value, json};
 
 use super::goes_on;
 use crate::connection::under;
@@ -50,6 +54,7 @@ pub(super) fn area() -> Area {
         .resource(guardrails::guardrails())
         .resource(integrations::integrations())
         .resource(mcp_integrations::mcp_integrations())
+        .resource(mcp_servers::mcp_servers())
         .resource(providers::providers())
         .resource(secret_references::secret_references())
         .resource(api_keys::service_api_keys())
@@ -106,6 +111,19 @@ impl Gateway {
             "the {one} with that ID belongs to another workspace than the one given"
         )))
     }
+}
+
+/// Fails if an item works only from some addresses. A service showed that in `allowed_ips`, but no document has it, and
+/// the SDK takes it in no change. Without it, the item could work from everywhere.
+fn refuse_lost_addresses(one: &str, current: &Value) -> Result<(), Error> {
+    let addresses = &current["allowed_ips"];
+    if addresses.is_null() || *addresses == json!([]) {
+        return Ok(());
+    }
+    Err(Error::Operational(format!(
+        "the {one} has `allowed_ips`, which scm cannot send back, so the change could take that limit away; change \
+         it in Strata Cloud Manager"
+    )))
 }
 
 /// How much more a list has that comes in one answer without pages, by what the service says of it.

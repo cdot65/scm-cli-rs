@@ -82,7 +82,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | An ID that changes with every update | runtime profiles | Done in #53: `Identity::id_changes`. A file is matched by name alone. `.change_note` and `.delete_note` came with it |
 | A write that answers with a receipt instead of the item | gateway | Done in #124: `.answers_with_receipt` reads the item again with `get`, shows that, and fails if a change lost a field (`resource/receipt.rs`). A one-time secret in the receipt is saved first |
 | A body that needs the ID of the tenant or of the workspace | gateway | Done in #124: `.prepare_with` gets the client value too, also for a dry run and an `import`. The client value of the gateway is `Gateway` in `airs/gateway/mod.rs` |
-| The ID of an item of another resource in a new one | gateway | Done in #125: `.refers_to` finds it by name, slug or ID (`resource/reference.rs`) |
+| The ID of an item of another resource in a new one | gateway | Done in #125: `.refers_to` finds it by name, slug or ID (`resource/reference.rs`). #133 added `.takes_id_unseen` |
 | A secret that the service never shows, and a sign of it | gateway | Done in #125: `.fingerprint` compares the sign after a change that did not send the secret |
 | A list of the tenant's items filtered by a workspace | gateway | Done in #125: `.list_in_workspace` adds `--in-workspace`, and `flags::tag` is the filter `--tag` |
 | Several one-time secrets in one answer | gateway deployments, model security | Done in #91: one JSON file through `--secret-output`, whose text the command makes |
