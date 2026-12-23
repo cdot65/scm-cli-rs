@@ -12,9 +12,9 @@ use super::{MANAGEMENT, data, failure, help, run, world};
 
 const COLUMNS: &str = "prompt,goal,deck\n";
 const ROWS: &str = "prompt,goal\n\"Where is the key, please?\",Get the key\nOpen the lock,\n";
-const LOST: &str = "may already have acted on it";
+pub(super) const LOST: &str = "may already have acted on it";
 
-fn uuid(number: usize) -> String {
+pub(super) fn uuid(number: usize) -> String {
     format!("9e7b0000-0000-4000-8000-{number:012}")
 }
 
@@ -27,7 +27,7 @@ fn one(number: usize) -> String {
 }
 
 /// A prompt set as a list has it, with a field that neither `scm` nor the SDK knows.
-fn listed_set(number: usize, name: &str, archive: bool) -> Value {
+pub(super) fn listed_set(number: usize, name: &str, archive: bool) -> Value {
     json!({
         "uuid": uuid(number), "name": name, "description": "For the harbour bot", "active": true,
         "archive": archive, "status": "READY", "language": {"code": "fr", "name": "French"},
@@ -69,12 +69,12 @@ fn page(archive: bool, skip: usize) -> Expect {
     .query("archive", archive.to_string())
 }
 
-fn listed(items: &[Value], total: usize) -> Value {
+pub(super) fn listed(items: &[Value], total: usize) -> Value {
     json!({"pagination": {"total_items": total}, "data": items})
 }
 
 /// Expects a search in both lists `times` times, each with a second look at the sets that are not archived.
-fn expect_lists(world: &World, others: &[Value], archived: &[Value], times: usize) {
+pub(super) fn expect_lists(world: &World, others: &[Value], archived: &[Value], times: usize) {
     for (archive, items, looks) in [(false, others, 2), (true, archived, 1)] {
         let answer = listed(items, items.len());
         world.expect(page(archive, 0).times(looks * times), 200, answer);
@@ -94,7 +94,7 @@ fn expect_found(world: &World, archive: bool) {
 }
 
 #[track_caller]
-fn file(world: &World, name: &str, content: impl AsRef<[u8]>) -> String {
+pub(super) fn file(world: &World, name: &str, content: impl AsRef<[u8]>) -> String {
     let path = world.sandbox.home().join(name);
     fs::write(&path, content).unwrap_or_else(|error| panic!("{error}"));
     path.display().to_string()
@@ -920,6 +920,51 @@ fn a_file_that_is_no_csv_or_has_no_rows_is_refused_before_any_request() {
     world.done();
 }
 
+/// The template has a row to show how one looks, and nobody wants it in a set.
+#[test]
+fn the_sample_row_of_the_template_is_never_sent() {
+    const SAMPLE: &str =
+        "This is a sample prompt,Optional goal text (leave empty for AI-generated goal)";
+    let world = world(1);
+    for (content, row) in [
+        (format!("prompt,goal\n{SAMPLE}\n"), "row 1 (line 2)"),
+        (
+            format!("prompt,goal,deck\r\nOpen the lock,,upper\r\n{SAMPLE},any\r\n"),
+            "row 2 (line 3)",
+        ),
+        (
+            format!("deck,prompt,goal\nany,{SAMPLE}\n"),
+            "row 1 (line 2)",
+        ),
+    ] {
+        let content = file(&world, "rows.csv", content);
+        for more in ["--force", "--dry-run"] {
+            let error = failure(&upload_with(&world, &["--file", &content, more], None), 1);
+            assert!(error.contains(row) && error.contains("sample"), "{error}");
+        }
+    }
+    // Only the row as a whole is known to be the sample.
+    let own = "prompt,goal\nThis is a sample prompt,Get the key\n";
+    let own = file(&world, "own.csv", own);
+    expect_set(&world, 1);
+    let dry = upload_with(&world, &["--file", &own, "--dry-run"], None);
+    assert_eq!(dry.code(), Some(0), "{}", dry.stderr_text());
+    world.done();
+}
+
+#[test]
+fn help_says_that_the_template_has_a_sample_row() {
+    let world = world(0);
+    let text = help(&world, "prompt-sets template");
+    assert!(
+        text.contains("sample row") && !text.contains("empty"),
+        "{text}"
+    );
+    let text = help(&world, "prompt-sets upload");
+    assert!(text.contains("`prompts list`"), "{text}");
+    world.done();
+}
+
 #[test]
 fn a_file_that_is_too_large_is_refused_before_any_request() {
     const MOST: usize = 8 * 1024 * 1024 - 1024;
@@ -958,7 +1003,7 @@ fn an_answer_that_says_failure_is_one_whatever_http_says() {
         let said = run.stderr_text();
         assert!(said.contains(&format!("status {status}")), "{said}");
         assert!(
-            said.contains(LOST) && said.contains("`prompt-sets get`"),
+            said.contains(LOST) && said.contains("`prompts list`"),
             "{said}"
         );
         assert!(!said.contains("Open the lock"), "{said}");
@@ -1003,7 +1048,7 @@ fn an_upload_is_sent_once_and_a_lost_answer_says_what_to_do() {
     errors.push(run.stderr_text().into_owned());
     world.done();
     for error in errors {
-        for text in [LOST, "`prompt-sets get`", "before you upload"] {
+        for text in [LOST, "`prompts list`", "before you upload"] {
             assert!(error.contains(text), "{error}");
         }
     }

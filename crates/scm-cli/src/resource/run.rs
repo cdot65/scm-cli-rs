@@ -495,7 +495,6 @@ impl<'a> Call<'a> {
             Some(path) => self.changes_in(path)?,
             None => self.typed_changes()?,
         };
-        let changes = self.new_body(&given);
         self.check_item()?;
         let (changed, shown) = self.online(async |link| {
             let found = self.find(link).await?;
@@ -503,7 +502,7 @@ impl<'a> Call<'a> {
             let label = self.label(&found.item);
             self.refuse_other(&found.item, &given)?;
             self.refuse_fixed(&found.item, &given)?;
-            let Some(mut change) = self.change(&found.item, &changes)? else {
+            let Some(mut change) = self.change(&found.item, &given)? else {
                 return Ok((Outcome::Same(label), found.item));
             };
             self.sign("update", &who, &mut change.body);
@@ -1342,9 +1341,11 @@ impl<'a> Call<'a> {
 
     // Changes.
 
-    /// What `changes` make of `current`, or nothing if it is like that already. Only the changes were
-    /// checked: what the service itself has in the item is not for the user to repair.
-    pub(super) fn change(&self, current: &Value, changes: &Value) -> Result<Option<Change>, Error> {
+    /// What the changes in `given`, which may also have what is never sent, make of `current`, or nothing if it
+    /// is like that already. Only the changes were checked: what the service itself has in the item is not for
+    /// the user to repair.
+    pub(super) fn change(&self, current: &Value, given: &Value) -> Result<Option<Change>, Error> {
+        let changes = &self.new_body(given);
         self.refuse_deleted(current)?;
         self.refuse_blank(changes, current)?;
         let mut result = current.clone();
@@ -1354,17 +1355,21 @@ impl<'a> Call<'a> {
             }
         }
         item::merge(&mut result, changes);
-        if result == *current {
+        let mut before = current.clone();
+        if let Some(settle) = self.spec.settle {
+            settle(&mut before, &mut result, given)?;
+        }
+        if result == before {
             return Ok(None);
         }
         let mut body = result.clone();
         self.strip_change(&mut body);
         if self.api.offers().update {
-            self.keep_changes(&mut body, current);
+            self.keep_changes(&mut body, &before);
         }
         let is_whole = !self.api.offers().update;
         // First, because it may add what the item has, and that can be a mask as well.
-        self.prepare(&mut body, (!is_whole).then_some(current))?;
+        self.prepare(&mut body, (!is_whole).then_some(&before))?;
         for rule in self.secrets() {
             if rule.when_unchanged == WhenUnchanged::LeaveOut {
                 for pointer in rule.find(&body) {
@@ -1923,16 +1928,29 @@ impl<'a> Call<'a> {
     fn refuse_blank(&self, given: &Value, current: &Value) -> Result<(), Error> {
         let mut fields = self.spec.fields.iter().filter(|field| {
             let value = given.pointer(&field.pointer);
+            let fits = |text: &str| {
+                if field.multiline {
+                    let is_wrong = |c: char| c.is_control() && !matches!(c, '\n' | '\r' | '\t');
+                    !text.trim().is_empty() && !text.contains(is_wrong)
+                } else {
+                    is_plain(text)
+                }
+            };
             field.required
                 && matches!(field.kind, Kind::Text)
                 && value
                     .and_then(Value::as_str)
-                    .is_some_and(|text| !is_plain(text))
+                    .is_some_and(|text| !fits(text))
                 && value != current.pointer(&field.pointer)
         });
         fields.next().map_or(Ok(()), |field| {
+            let needs = if field.multiline {
+                "must not be empty or have control characters other than line breaks and tabs"
+            } else {
+                PLAIN
+            };
             let field = spell(&field.pointer);
-            Err(Error::Operational(format!("`{field}` {PLAIN}")))
+            Err(Error::Operational(format!("`{field}` {needs}")))
         })
     }
 
@@ -2349,7 +2367,8 @@ fn loses_secret(
             return true;
         }
         if !is_in_list(body, &holder) {
-            return had.contains(&pointer);
+            // A call can want what was set to null left out.
+            return had.contains(&pointer) && given.pointer(&pointer).is_none();
         }
         match without.iter().position(|known| *known == value) {
             Some(index) => {

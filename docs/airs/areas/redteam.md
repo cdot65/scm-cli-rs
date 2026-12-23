@@ -29,7 +29,7 @@ Three planes are on the one host. Get them with `connection::under(&client, path
 | Data | `/ai-red-teaming/data-plane` | scans, reports, categories, error logs, languages, quota, score trend, sentiment |
 | Network broker | `/ai-red-teaming/data-plane/network-broker` | channels |
 
-**Host caution.** The vendor specs name `https://api.sase.paloaltonetworks.com` as the server for all three planes. The SDK's recorded live runs used `api.sase…/ai-red-teaming/mgmt`, and state that the default `apps` route was not exercised (`docs/LIVE_ACCEPTANCE.md`, "Current read-only qualification"). Those Red Team probes answered HTTP 403. So the `apps` default is what the SDK and DESIGN section 6 say, but that evidence does not prove it. **Settled for reading:** in a live check (one development tenant, read only, on 2026-12-22) `apps` answered the lists of channels, categories and languages. Nothing that changes something was tried. `HOST` in `airs/redteam/mod.rs` is the one place that names it.
+**Host caution.** The vendor specs name `https://api.sase.paloaltonetworks.com` as the server for all three planes. The SDK's recorded live runs used `api.sase…/ai-red-teaming/mgmt`, and state that the default `apps` route was not exercised (`docs/LIVE_ACCEPTANCE.md`, "Current read-only qualification"). Those Red Team probes answered HTTP 403. So the `apps` default is what the SDK and DESIGN section 6 say, but that evidence does not prove it. **Settled for reading:** in a live check (one development tenant, read only, on 2026-12-22) `apps` answered the lists of channels, categories and languages. `get`, `export` and `template` of `prompt-sets` answered too. `stats` was null for the set that was looked at, and its template had the columns `prompt` and `goal` and a sample row. Nothing that changes something was tried. `HOST` in `airs/redteam/mod.rs` is the one place that names it.
 
 **Workspace header is not sent** on: categories, scan metadata, quota, both language lists, adapter defaults, EULA, instances, devices, registry credentials, target metadata and target templates. Do not offer `--workspace` there: it would do nothing.
 
@@ -62,8 +62,8 @@ Facts per resource:
 - **adapters.** `name`, `script_b64` and `prompt` are required on create *and* on update. `prompt` is used only for the test run and is never stored or returned. The list leaves out script, variables and description.
 - **channels.** Name is 1 to 64 characters. There is no delete call. Status is `ONLINE|OFFLINE|DRAFT`.
 - **prompt-sets.** Name up to 255 characters, at most 2 property names (MP). There is no delete call; a set can only be archived. Filters: status, active, archive, language.
-- **prompts.** Get, update and delete need both the set UUID and the prompt UUID. No name field, so the identity is the ID alone.
-- **properties.** No get, update or delete. Name and value up to 256 characters each. The list is plain strings, not objects.
+- **prompts.** Get, update and delete need both the set UUID and the prompt UUID. No name field, so the identity is the ID alone. Filters: status, active, and a search in the text. A change takes only `prompt`, `goal` and `properties`, so nothing sets `active`. `goal` can be made by the service; `user_defined_goal` tells (MP, `CustomPromptResponseSchema`). `properties` maps each name to one text.
+- **properties.** No get, update or delete. Name and value up to 256 characters each. The list is plain strings, not objects. The vendor documents the answer to a new name as the list of all names (MP); the SDK also takes a message or nothing.
 - **scans.** No delete. Filters: status, job type, target. Scan names are 3 to 255 characters and are not known to be unique.
 - **instances.** The request requires `tsg_id`, `tenant_id`, `app_id`, `region`.
 
@@ -262,7 +262,7 @@ Each is one pull request. All need loopback tests; none needs the live service.
 2. **Shared: a parent item flag** (gap 1). Look first at what other areas need, so that it is built once.
 3. **Shared: conditional secrets and per-verb flags** (gaps 2 and 3). Two pull requests if large.
 4. **Prompt sets:** everyday verbs, `--archived`, archive, unarchive, template, upload. After 1. **Done in #107.** The PUT sends every field, `upload` asks first, and both wait for the live test.
-5. **Prompts and properties.** After 2 and 4.
+5. **Prompts and properties.** After 2 and 4. **Done in #108.** A change sends every field but a goal that the service made.
 6. **Done in #109,** without `--workspace`: **targets, reading:** list, get, delete, export, profile, error logs, metadata, starter-file. Every secret pointer and the no-defaults option. After 1.
 7. **Targets, writing:** create, update, import, update-profile, with R1 and R8. After 3 and 6.
 8. **Targets, testing:** probe and validate-auth. After 6.

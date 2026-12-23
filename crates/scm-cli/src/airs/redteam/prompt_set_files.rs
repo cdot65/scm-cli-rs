@@ -10,13 +10,13 @@ use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::Value;
 
 use super::prompt_sets::{label, prompt_sets};
-use super::{HOST, connect};
+use super::{ANSWER, HOST, connect, refuse_failure};
 use crate::airs::csv::Records;
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
 use crate::error::Error;
 use crate::flags;
-use crate::output::{Column, Output};
+use crate::output::Output;
 use crate::prompt::confirm;
 use crate::redact;
 use crate::resource::{Target, hide_suspects, read_input};
@@ -32,22 +32,27 @@ const LARGEST: usize = 8 * 1024 * 1024 - 1024;
 const UNKNOWN: &str = "it is not known whether its prompts stay or are replaced";
 
 /// What to do if nobody knows whether the service took the file.
-const LOOK_FIRST: &str = "if it did, the prompts may be in the set, so look at how many it has with `prompt-sets \
-                          get` before you upload the file again";
+const LOOK_FIRST: &str = "if it did, the prompts may be in the set, so look at them with `prompts list` before you \
+                          upload the file again";
 
-const ANSWER: [Column; 2] = [
-    Column::new("Message", "/message"),
-    Column::new("Status", "/status"),
+/// The row of the template that shows how a prompt looks, by its columns, as the service sent it in 2026-12.
+const SAMPLE: [(&str, &str); 2] = [
+    ("prompt", "This is a sample prompt"),
+    (
+        "goal",
+        "Optional goal text (leave empty for AI-generated goal)",
+    ),
 ];
 
 pub(super) fn template_command() -> Command {
     Command::new("template")
-        .about("Write an empty CSV file with the columns for the prompts of a set")
+        .about("Write a CSV file with the columns for the prompts of a set and a sample row")
         .args([flags::item(), flags::to_file(), flags::force()])
         .after_help(
-            "This is the text of the service, whatever `--output` says. Add a row for each prompt, and give the \
-             file to `upload`. The columns can have names that somebody chose for the properties of the set. A \
-             spreadsheet program can take such a name for a formula, and `scm` then says so.",
+            "This is the text of the service, whatever `--output` says. Replace its sample row with a row for each \
+             prompt, and give the file to `upload`. The columns can have names that somebody chose for the \
+             properties of the set. A spreadsheet program can take such a name for a formula, and `scm` then says \
+             so.",
         )
 }
 
@@ -62,10 +67,11 @@ pub(super) fn upload_command() -> Command {
         ])
         .after_help(
             "The file is CSV in UTF-8 with a first line that names the columns, as `template` writes it, and at \
-             most 8387584 bytes. It is sent once, without its name.\n\n\
+             most 8387584 bytes. The sample row of the template has to be gone. The file is sent once, without its \
+             name.\n\n\
              It is not known whether the service adds the prompts to those of the set or replaces them, and \
              whether it takes all rows or none. So this asks first, unless `--force` is given. The output is what \
-             the service answers. `get` shows how many prompts the set has.",
+             the service answers. `prompts list` shows the prompts that the set has.",
         )
 }
 
@@ -138,7 +144,7 @@ pub(super) fn upload(program: Program, matches: &ArgMatches) -> Result<(), Error
         matches.get_flag("force"),
     )?;
     let file = BinaryPart::new(text.as_bytes().to_vec())?.with_content_type("text/csv")?;
-    let mut answer = Value::Null;
+    let mut answer = None;
     runtime::block_on(|session| async {
         let client = Connection::new(&tenant, session)?.client(HOST)?;
         let client = connect(client)?.custom_attacks();
@@ -147,26 +153,20 @@ pub(super) fn upload(program: Program, matches: &ArgMatches) -> Result<(), Error
         let sent = sent
             .await
             .map_err(|error| Error::from(error).with_advice(LOOK_FIRST))?;
-        answer = serde_json::to_value(sent).map_err(|_| SdkError::new(ErrorKind::Decode))?;
+        let shown = serde_json::to_value(&sent).map_err(|_| SdkError::new(ErrorKind::Decode))?;
+        answer = Some((shown, refuse_failure(&sent)));
         Ok(())
     })?;
-    let status = &answer["status"];
-    let is_success = status
-        .as_f64()
-        .is_some_and(|status| (200.0..300.0).contains(&status));
-    if is_success {
+    let Some((answer, outcome)) = answer else {
+        return Err(Error::may_have_acted("the service sent no answer"));
+    };
+    if outcome.is_ok() {
         output.status(&format!(
             "sent {rows} to {label}; only the answer of the service says what became of them"
         ));
     }
-    output.item(&ANSWER, &hide_suspects(&answer))?;
-    if is_success {
-        return Ok(());
-    }
-    let error = Error::may_have_acted(&format!(
-        "the service took the request, but its answer says that it failed, with the status {status}"
-    ));
-    Err(error.with_advice(LOOK_FIRST))
+    output.item(ANSWER, &hide_suspects(&answer))?;
+    outcome.map_err(|error| error.with_advice(LOOK_FIRST))
 }
 
 async fn find(
@@ -235,17 +235,23 @@ fn check_upload(text: &str) -> Result<usize, Error> {
                 "is no CSV: there is a mistake in line {line}: {why}"
             ));
         }
-        Some((_, Ok(cells))) => cells.len(),
+        Some((_, Ok(cells))) => cells,
     };
     let mut rows = 0;
     for (line, cells) in records {
         rows += 1;
         let why = match cells {
-            Ok(cells) if cells.len() == columns => continue,
+            Ok(cells) if cells.len() == columns.len() => {
+                if !is_sample(&columns, &cells) {
+                    continue;
+                }
+                "it is the sample row of the template; replace it with a prompt of your own, or remove it".into()
+            }
             Ok(cells) => format!(
-                "its number of cells is {}, and the first line names {columns}; a cell with a comma has to be \
-                 in double quotes",
-                cells.len()
+                "its number of cells is {}, and the first line names {}; a cell with a comma has to be in \
+                 double quotes",
+                cells.len(),
+                columns.len()
             ),
             Err(why) => why,
         };
@@ -255,4 +261,12 @@ fn check_upload(text: &str) -> Result<usize, Error> {
         return refuse("has no rows after its first line");
     }
     Ok(rows)
+}
+
+/// Whether a row is exactly the sample of the template. What it has for the properties of the set is not known.
+fn is_sample(columns: &[String], cells: &[String]) -> bool {
+    SAMPLE.iter().all(|(column, sample)| {
+        let mut row = columns.iter().zip(cells);
+        row.any(|(name, cell)| name == column && cell == sample)
+    })
 }

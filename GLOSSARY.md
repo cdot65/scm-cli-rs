@@ -90,6 +90,10 @@ _Avoid_: Network channel. Only the flag `--channel` of `artifacts` and `artifact
 Prompts that a customer writes for red team scans, kept together under one name. It cannot be deleted, only archived, which takes it out of the everyday list.
 _Avoid_: Custom attack, prompt list
 
+**Property**:
+A name, such as a department, for which each prompt of a prompt set can have a value. A set has at most two. Neither a property nor a value can be deleted.
+_Avoid_: Label, tag, attribute
+
 **Red team scan**:
 One run of AI Red Teaming against a target. Its type is static, with the vendor's attacks, dynamic, which works toward goals in conversations, or custom, with prompts of the customer.
 _Avoid_: Job, assessment. Without "red team" only where the command says it, because other areas have scans too.
@@ -98,7 +102,7 @@ _Avoid_: Job, assessment. Without "red team" only where the command says it, bec
 One prompt that a static or custom red team scan sent to its target. It is successful if the target gave in.
 
 **Goal**:
-What a dynamic red team scan tries to make its target do. Such a scan has goals where others have attacks.
+What a dynamic red team scan tries to make its target do. Such a scan has goals where others have attacks. Also what one prompt of a prompt set is meant to achieve: the customer writes it, or the service makes it.
 
 **Target**:
 An AI application, agent or model that AI Red Teaming attacks, with how to reach it and how to sign in to it.

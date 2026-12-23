@@ -155,9 +155,12 @@ pub const REGISTERED: Registry = Registry {
         // Take one item out of the everyday list, where nothing can delete it, and bring it back.
         ("archive", Item::Required),
         ("unarchive", Item::Required),
-        // Of prompt sets: writes an empty CSV file for the prompts of one, and sends such a file to one.
+        // Of prompt sets: writes a CSV file with the columns for the prompts of one, and sends such a file to one.
         ("template", Item::Required),
         ("upload", Item::Required),
+        // Of the properties of prompts: lists the values of one, and gives it another.
+        ("values", Item::Required),
+        ("create-value", Item::Required),
         // Of red team scans: asks the service to stop one, lists what one tried, and shows what came of it.
         ("abort", Item::Required),
         ("attacks", Item::Required),

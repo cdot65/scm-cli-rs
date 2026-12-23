@@ -308,6 +308,7 @@ pub struct Field {
     pub(super) kind: Kind,
     pub(super) help: &'static str,
     pub(super) required: bool,
+    pub(super) multiline: bool,
     pub(super) only_on_create: bool,
     pub(super) in_list: bool,
     pub(super) only_in_json: bool,
@@ -324,6 +325,7 @@ impl Field {
             kind,
             help,
             required: false,
+            multiline: false,
             only_on_create: false,
             in_list: false,
             only_in_json: false,
@@ -400,6 +402,14 @@ impl Field {
     #[must_use]
     pub fn required(mut self) -> Self {
         self.required = true;
+        self
+    }
+
+    /// A [`required`](Self::required) text that can have line breaks, tabs and spaces around it, such as a
+    /// prompt. It must still not be empty, only spaces or have other control characters.
+    #[must_use]
+    pub fn multiline(mut self) -> Self {
+        self.multiline = true;
         self
     }
 

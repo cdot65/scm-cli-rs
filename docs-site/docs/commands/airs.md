@@ -1484,6 +1484,8 @@ Commands:
   scans        Scans that attack a target
   channels     Channels of the network broker
   prompt-sets  Prompt sets of your own for red team scans
+  prompts      Prompts of a prompt set
+  properties   Properties that prompts can have a value for
   categories   Attack categories
   languages    Languages that the tenant may use
   targets      Targets of attacks
@@ -1805,7 +1807,7 @@ Commands:
   unarchive  Bring an archived prompt set back
   export     Write prompt sets of your own for red team scans to a file; all of them unless one is named
   import     Create and update prompt sets of your own for red team scans from a file
-  template   Write an empty CSV file with the columns for the prompts of a set
+  template   Write a CSV file with the columns for the prompts of a set and a sample row
   upload     Send a CSV file with prompts to a prompt set
 
 Options:
@@ -1989,7 +1991,7 @@ The prompts of a set are not in the file, so a set that `import` creates from it
 ## `scm airs redteam prompt-sets template`
 
 ```text
-Write an empty CSV file with the columns for the prompts of a set
+Write a CSV file with the columns for the prompts of a set and a sample row
 
 Usage: scm airs redteam prompt-sets template [OPTIONS] <NAME_OR_ID>
 
@@ -2005,7 +2007,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-This is the text of the service, whatever `--output` says. Add a row for each prompt, and give the file to `upload`. The columns can have names that somebody chose for the properties of the set. A spreadsheet program can take such a name for a formula, and `scm` then says so.
+This is the text of the service, whatever `--output` says. Replace its sample row with a row for each prompt, and give the file to `upload`. The columns can have names that somebody chose for the properties of the set. A spreadsheet program can take such a name for a formula, and `scm` then says so.
 ```
 
 ## `scm airs redteam prompt-sets upload`
@@ -2028,9 +2030,242 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The file is CSV in UTF-8 with a first line that names the columns, as `template` writes it, and at most 8387584 bytes. It is sent once, without its name.
+The file is CSV in UTF-8 with a first line that names the columns, as `template` writes it, and at most 8387584 bytes. The sample row of the template has to be gone. The file is sent once, without its name.
 
-It is not known whether the service adds the prompts to those of the set or replaces them, and whether it takes all rows or none. So this asks first, unless `--force` is given. The output is what the service answers. `get` shows how many prompts the set has.
+It is not known whether the service adds the prompts to those of the set or replaces them, and whether it takes all rows or none. So this asks first, unless `--force` is given. The output is what the service answers. `prompts list` shows the prompts that the set has.
+```
+
+## `scm airs redteam prompts`
+
+```text
+Prompts of a prompt set
+
+Usage: scm airs redteam prompts [OPTIONS] <COMMAND>
+
+Commands:
+  list    List prompts of a prompt set [alias: ls]
+  get     Show one prompt
+  create  Create one prompt
+  update  Change the given fields of one prompt
+  delete  Delete one prompt [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam prompts list`
+
+```text
+List prompts of a prompt set
+
+Usage: scm airs redteam prompts list [OPTIONS] --prompt-set <NAME_OR_ID>
+
+Options:
+      --prompt-set <NAME_OR_ID>  Name or ID of the prompt set
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --status <STATUS>          Show only prompts with this status, spelled as `list` shows it
+      --active <BOOLEAN>         Show only active prompts, or with `false` only the others [possible values: true, false]
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --search <TEXT>            Show only items that partly match this text
+      --limit <N>                Show at most this many items in total [default: 100]
+      --tenant <NAME>            Use this registered tenant for this command
+      --all                      Show every item, however many there are
+      --offset <N>               Skip this many items first
+  -h, --help                     Print help
+```
+
+## `scm airs redteam prompts get`
+
+```text
+Show one prompt
+
+Usage: scm airs redteam prompts get [OPTIONS] --prompt-set <NAME_OR_ID> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --prompt-set <NAME_OR_ID>  Name or ID of the prompt set
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>            Use this registered tenant for this command
+  -h, --help                     Print help
+```
+
+## `scm airs redteam prompts create`
+
+```text
+Create one prompt
+
+Usage: scm airs redteam prompts create [OPTIONS] --prompt-set <NAME_OR_ID>
+
+Options:
+      --prompt-set <NAME_OR_ID>  Name or ID of the prompt set
+      --file <PATH>              Read the input from this file, or from standard input with `-`
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                  Show what would change without changing anything
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --prompt <TEXT>            The text that a scan sends to its target
+      --goal <TEXT>              What the prompt is meant to achieve; without one, the service can make it, also later
+      --tenant <NAME>            Use this registered tenant for this command
+  -h, --help                     Print help
+
+A text that starts with `-` needs an equals sign after the flag: `--prompt=<text>`. A file can have `properties` too, an object with a value for each name, such as `properties: {berth: north}`. It is not known whether the service takes a value that `properties values` does not show.
+```
+
+## `scm airs redteam prompts update`
+
+```text
+Change the given fields of one prompt
+
+Usage: scm airs redteam prompts update [OPTIONS] --prompt-set <NAME_OR_ID> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --prompt-set <NAME_OR_ID>  Name or ID of the prompt set
+      --dry-run                  Show what would change without changing anything
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --prompt <TEXT>            The text that a scan sends to its target
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --goal <TEXT>              What the prompt is meant to achieve; without one, the service can make it, also later
+      --file <PATH>              Read the input from this file, or from standard input with `-`
+      --tenant <NAME>            Use this registered tenant for this command
+  -h, --help                     Print help
+
+In a file, `properties` needs only the names whose value changes, and null takes a value away. The rest of the prompt is sent too, as it is now, but not a goal that the service made: it may keep that, make another or drop it, so look at the goal afterwards. To make such a goal your own, give it with `--goal` or in a file. A file that also has `user_defined_goal: false`, as `get` prints it, does not do that.
+```
+
+## `scm airs redteam prompts delete`
+
+```text
+Delete one prompt
+
+Usage: scm airs redteam prompts delete [OPTIONS] --prompt-set <NAME_OR_ID> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --prompt-set <NAME_OR_ID>  Name or ID of the prompt set
+      --force                    Do not ask for confirmation
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                  Show what would change without changing anything
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>            Use this registered tenant for this command
+  -h, --help                     Print help
+
+Nothing brings a deleted prompt back.
+```
+
+## `scm airs redteam properties`
+
+```text
+Properties that prompts can have a value for
+
+Usage: scm airs redteam properties [OPTIONS] <COMMAND>
+
+Commands:
+  list          List properties that prompts can have a value for [alias: ls]
+  create        Create one property
+  values        List the values of one property
+  create-value  Create a value for one property
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam properties list`
+
+```text
+List properties that prompts can have a value for
+
+Usage: scm airs redteam properties list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam properties create`
+
+```text
+Create one property
+
+Usage: scm airs redteam properties create [OPTIONS]
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>      Give the item this name
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nothing can change or delete a property afterwards. A prompt set names those that its prompts can have, with `--property-name`.
+```
+
+## `scm airs redteam properties values`
+
+```text
+List the values of one property
+
+Usage: scm airs redteam properties values [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam properties create-value`
+
+```text
+Create a value for one property
+
+Usage: scm airs redteam properties create-value [OPTIONS] --value <TEXT> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --value <TEXT>     The value, at most 256 characters
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nothing can change or delete a value afterwards. The output is what the service answers, also if the property has the value already.
 ```
 
 ## `scm airs redteam categories`

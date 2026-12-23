@@ -160,6 +160,7 @@ struct Spec {
     deleted_mark: Option<&'static str>,
     /// What to know of an item before its parts are listed.
     parent_note: Option<fn(&Value) -> Option<&'static str>>,
+    settle: Option<Settle>,
     prepare: Option<Prepare>,
     /// What an action or `create` will do, by its name.
     plans: Vec<(&'static str, Plan)>,
@@ -200,6 +201,8 @@ impl Spec {
 
 /// Finishes the body of a request, or refuses it.
 type Prepare = fn(&mut Value, Option<&Value>) -> Result<(), Error>;
+/// Corrects the item before and after a change, from what the user gave, or refuses the change.
+type Settle = fn(&mut Value, &mut Value, &Value) -> Result<(), Error>;
 type Plan = Box<dyn Fn(&Value, &ArgMatches) -> Result<String, Error>>;
 
 impl Spec {
@@ -784,6 +787,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 deleted_by_name: false,
                 deleted_mark: None,
                 parent_note: None,
+                settle: None,
                 prepare: None,
                 plans: Vec::new(),
                 known_later: &[],
@@ -1081,6 +1085,20 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn prepare(mut self, prepare: fn(&mut Value, Option<&Value>) -> Result<(), Error>) -> Self {
         self.spec.prepare = Some(prepare);
+        self
+    }
+
+    /// For an [`update`](Self::update) where comparing the fields is not enough to see what changes, for example
+    /// because the service has a value in two forms. It runs before `scm` compares, and gets the item as it is,
+    /// the item with the changes in it, where null stands for what was taken away, and what the user gave, with
+    /// the fields that are never sent. It can correct the first two. Nothing is sent if they are then equal, a
+    /// field is sent if it differs, and a dry run shows the second. [`prepare`](Self::prepare) gets the first.
+    #[must_use]
+    pub fn settle(
+        mut self,
+        settle: fn(&mut Value, &mut Value, &Value) -> Result<(), Error>,
+    ) -> Self {
+        self.spec.settle = Some(settle);
         self
     }
 

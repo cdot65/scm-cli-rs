@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `scans`, `channels`, `prompt-sets`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `scans`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories` and `languages`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -54,6 +54,10 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs redteam prompt-sets list`, `get`, `create`, `update`, `archive`, `upload` | `scm airs redteam prompt-sets` with the same verb, with [other flags](#ai-red-teaming) |
 | `airs redteam prompt-sets archive --unarchive` | `scm airs redteam prompt-sets unarchive` |
 | `airs redteam prompt-sets download` | `scm airs redteam prompt-sets template` |
+| `airs redteam prompts list`, `get`, `update`, `delete` | `scm airs redteam prompts` with the same verb and `--prompt-set` |
+| `airs redteam prompts add` | `scm airs redteam prompts create --prompt-set <set>` |
+| `airs redteam properties list`, `create`, `values` | `scm airs redteam properties` with the same verb |
+| `airs redteam properties add-value` | `scm airs redteam properties create-value` |
 | `airs redteam categories` | `scm airs redteam categories list` |
 | `airs redteam languages` | `scm airs redteam languages list`, and `--plane management` for `--management` |
 | `airs redteam list` | `scm airs redteam scans list`, with [other flags](#ai-red-teaming) |
@@ -212,13 +216,17 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `network-broker channels get` or `update <id>` | The same under `channels`, also by name |
 | `prompt-sets list --offset <n>` | None. `--all` or a higher `--limit` shows the rest |
 | `prompt-sets upload <id> <file>` | `prompt-sets upload <name-or-id> --file <file>`, which asks first unless `--force` is given |
+| `prompts <verb> <set-id> [<prompt-id>]` | `prompts <verb> [<prompt-id>] --prompt-set <name-or-id>` |
+| `prompts list`, which showed 50 prompts | `prompts list`, which shows 100. `--limit` and `--all` change that |
+| `properties list` and `values` with `--output json` | A list of objects, with `name` or `value` |
+| `properties add-value --name <name> --value <value>` | `properties create-value <name> --value <value>` |
 | `languages`, which also showed whether more than one language is turned on, and for which types of scan | `languages list` shows only the languages |
 | `channels`, `stats` and `languages` with `--output json` | The names of the API, such as `last_online_at` |
 | `targets` with an ID | The same, also by name |
 | `targets error-logs`, without `--limit` as many as the service gives by itself | At most 100, or `--limit` |
 | `targets init <provider> --output-file <file>`, or `targets templates` for all providers | `targets starter-file --provider <provider>`, with `--to-file <file>`; without it, on standard output |
 | `targets backup --output-dir <dir> --name <name>`, a file in a form of its own | `targets export [<name-or-id>] --to-file <file>`, YAML or JSON with the fields of the API. Every secret is `[redacted]` |
-| `--workspace <id>` | None yet: channels, prompt sets and targets are those of the default workspace |
+| `--workspace <id>` | None yet: channels, prompt sets, properties and targets are those of the default workspace |
 
 ### AI model security
 

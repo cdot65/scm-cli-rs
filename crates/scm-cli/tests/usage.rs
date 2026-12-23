@@ -420,6 +420,14 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs redteam targets import`, which is still to come"],
         ),
         (
+            &["redteam", "prompts", "add", "x", "--prompt", "y"],
+            &["`scm airs redteam prompts create`"],
+        ),
+        (
+            &["airs", "redteam", "properties", "add-value", "--name", "x"],
+            &["`scm airs redteam properties create-value`"],
+        ),
+        (
             &["airs", "redteam", "languages", "--output", "json"],
             &["`scm airs redteam languages list`"],
         ),

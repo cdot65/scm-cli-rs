@@ -93,6 +93,11 @@ pub(super) fn prompt_sets() -> Resource<RedTeamCustomAttacksClient> {
     .export_note(
         "The prompts of a set are not in the file, so a set that `import` creates from it has none.",
     )
+    // Nobody says what the service lets change in one.
+    .parent_note(|set| {
+        let is_archived = set["archive"] == true;
+        is_archived.then_some("the prompt set is archived, and `unarchive` brings it back")
+    })
     .update_note("The names given with `--property-name` take the place of all that the set has.")
     .list_leaves_out_fields()
     .filters([Arg::new("archived")
@@ -299,7 +304,7 @@ fn no_code() -> Error {
     )
 }
 
-fn refused(why: &str) -> Error {
+pub(super) fn refused(why: &str) -> Error {
     Error::Operational(why.into())
 }
 
@@ -341,6 +346,6 @@ fn check_answer(sent: &Value, answer: &Value) -> Result<(), Error> {
     })
 }
 
-fn as_json(value: &impl Serialize) -> Result<Value, Error> {
-    serde_json::to_value(value).map_err(|_| refused("the prompt set cannot be read"))
+pub(super) fn as_json(value: &impl Serialize) -> Result<Value, Error> {
+    serde_json::to_value(value).map_err(|_| refused("the item cannot be read"))
 }

@@ -136,6 +136,14 @@ const MOVED: &[Moved] = &[
         new: &["airs redteam prompt-sets template"],
     },
     Moved {
+        old: &["redteam", "prompts", "add"],
+        new: &["airs redteam prompts create"],
+    },
+    Moved {
+        old: &["redteam", "properties", "add-value"],
+        new: &["airs redteam properties create-value"],
+    },
+    Moved {
         old: &["redteam", "list"],
         new: &["airs redteam scans list"],
     },
