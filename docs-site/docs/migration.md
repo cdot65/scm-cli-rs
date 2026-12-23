@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `scans`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `scan`, `scans`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -61,6 +61,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs redteam properties add-value` | `scm airs redteam properties create-value` |
 | `airs redteam categories` | `scm airs redteam categories list` |
 | `airs redteam languages` | `scm airs redteam languages list`, and `--plane management` for `--management` |
+| `airs redteam scan` | The same, with [other flags](#ai-red-teaming) |
 | `airs redteam list` | `scm airs redteam scans list`, with [other flags](#ai-red-teaming) |
 | `airs redteam status` | `scm airs redteam scans get` |
 | `airs redteam abort` | `scm airs redteam scans abort` |
@@ -214,6 +215,13 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 
 | prisma-airs-cli | [scm](redteam.md) |
 |---|---|
+| `scan --name <name>` | `scan --scan-name <name>` |
+| `scan` without `--type`, a static scan | `scan --type STATIC`. `--type` is required |
+| `scan --categories <json>` | `scan --category <category>` or `--category <category>/<sub-category>`, once for each |
+| `scan --prompt-sets <id>,<id>` | `scan --prompt-set <name-or-id>`, once for each |
+| `scan --goals <file>` | `scan --goal <text>`, once for each |
+| `scan`, which waited for up to 24 hours | `scan` waits for 10 minutes, or for `--wait-timeout <seconds>`. `scans wait` goes on |
+| `scan --wait-timeout <minutes>` | `scan --wait-timeout <seconds>`: multiply by 60. The old number is accepted, and then the waiting ends too early while the scan goes on |
 | `list --target <id>` | `scans list --target-id <id>` |
 | `list`, which showed 10 scans | `scans list`, which shows 100. `--limit` and `--all` change that |
 | `status`, `abort` or `report <id>` | The same under `scans`, also by name |

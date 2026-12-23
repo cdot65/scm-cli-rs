@@ -8,16 +8,16 @@ use serde_json::{Value, json};
 use super::super::World;
 use super::{DATA, data, done, failure, help, run, world};
 
-fn uuid(number: usize) -> String {
+pub(super) fn uuid(number: usize) -> String {
     format!("7c0a0000-0000-4000-8000-{number:012}")
 }
 
-fn path() -> String {
+pub(super) fn path() -> String {
     format!("{DATA}/v1/scan")
 }
 
 /// A scan as the service sends it, with a field that neither `scm` nor the SDK knows.
-fn scan(number: usize, kind: &str, status: &str) -> Value {
+pub(super) fn scan(number: usize, kind: &str, status: &str) -> Value {
     let settings = match kind {
         "DYNAMIC" => json!({"stream_breadth": 3, "stream_depth": 4, "attack_goals": []}),
         "CUSTOM" => json!({"custom_prompt_sets": [uuid(300)]}),
@@ -37,7 +37,7 @@ fn scan(number: usize, kind: &str, status: &str) -> Value {
     })
 }
 
-fn with(mut item: Value, pointer: &str, value: Value) -> Value {
+pub(super) fn with(mut item: Value, pointer: &str, value: Value) -> Value {
     let (parent, key) = pointer.rsplit_once('/').unwrap_or_default();
     if let Some(parent) = item.pointer_mut(parent) {
         parent[key] = value;
@@ -45,7 +45,7 @@ fn with(mut item: Value, pointer: &str, value: Value) -> Value {
     item
 }
 
-fn without(mut item: Value, key: &str) -> Value {
+pub(super) fn without(mut item: Value, key: &str) -> Value {
     if let Some(fields) = item.as_object_mut() {
         fields.remove(key);
     }
@@ -53,13 +53,13 @@ fn without(mut item: Value, key: &str) -> Value {
 }
 
 /// A request for a page of `path`.
-fn page(path: &str, skip: usize, limit: usize) -> Expect {
+pub(super) fn page(path: &str, skip: usize, limit: usize) -> Expect {
     Expect::get(path)
         .query("skip", skip.to_string())
         .query("limit", limit.to_string())
 }
 
-fn listed(items: &[Value], total: usize) -> Value {
+pub(super) fn listed(items: &[Value], total: usize) -> Value {
     json!({"pagination": {"total_items": total}, "data": items})
 }
 

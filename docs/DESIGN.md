@@ -216,6 +216,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs redteam categories` / `languages`, without a verb | `scm airs redteam categories list` / `languages list` |
 | `airs redteam languages --management` | `scm airs redteam languages list --plane management` |
 | `airs redteam list` / `status` / `abort` | `scm airs redteam scans list` / `get` / `abort` |
+| `airs redteam scan`, with `--name`, `--categories`, `--prompt-sets` or `--goals` | `scm airs redteam scan`, with `--scan-name`, `--category`, `--prompt-set` or `--goal`. `--wait-timeout` is the exception to the rule above: it had minutes and has seconds, and no error can tell, because the flag itself is valid |
 | `airs redteam report <id>` / with `--attacks` | `scm airs redteam scans report <item>` / `attacks <item>` |
 | `airs redteam dashboard` | None: `scm` makes no HTML report of the whole environment. For one scan, `scm airs redteam scans report <item>` |
 | `airs redteam targets templates` / `init` | `scm airs redteam targets starter-file` |
@@ -616,7 +617,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### AI Red Teaming
 
-`scm airs redteam` has only `scans`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `instances`, `devices`, `registry-credentials`, `eula` and the reading part of `targets` so far. The API has three planes, all on the `apps` endpoint: `/ai-red-teaming/data-plane`, `/ai-red-teaming/mgmt-plane` and `/ai-red-teaming/data-plane/network-broker`.
+`scm airs redteam` has only the action `scan`, `scans`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `instances`, `devices`, `registry-credentials`, `eula` and the reading part of `targets` so far. The API has three planes, all on the `apps` endpoint: `/ai-red-teaming/data-plane`, `/ai-red-teaming/mgmt-plane` and `/ai-red-teaming/data-plane/network-broker`.
 
 - **The host is that of `apps`,** as in the SDK. The vendor's documents name that of `sase`. In a live check (one development tenant, read only, on 2026-12-22) `apps` answered the lists of channels, prompt sets, categories and languages, and `get`, `export` and `template` of `prompt-sets`. `prompts` and `properties` came later and were not tried, nor was anything that changes something. One line in `airs/redteam/mod.rs` names the endpoint for all of it.
 - **Workspaces:** channels are in a workspace, which the header `x-workspace-id` names. The vendor's documents say only that it is a text, and the SDK takes any. In the live check, it took only `workspace_default`. Any other value, the UUID of the default workspace included, got HTTP 404. So nobody knows how to name another workspace, and there is no `--workspace` yet. Requests leave the header out, and the service then uses the default workspace, if the service account may use that one. A channel of another workspace is not found. Categories and languages belong to no workspace.
@@ -661,7 +662,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 **Scans**
 
-`scans` has `list`, `get`, `abort`, `attacks` and `report`. No command starts a scan or waits for one yet, and the service has no call that deletes one. Nothing here was tried with a real tenant.
+`scans` has `list`, `get`, `wait`, `abort`, `attacks` and `report`, and the action `scan` starts one. The service has no call that deletes one. Nothing here was tried with a real tenant.
 
 - **Which call it is depends on the type of the scan.** So `attacks` and `report` read the scan first:
 
@@ -704,6 +705,38 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
   - After the answer, `scm` reads the text again. If one character differs, nothing is accepted. Between that and the request, the service could still change it. But the request has the text that was shown, unchanged.
   - The request leaves out the time. It has no field for who accepts, so what the service records there is not known.
   - It is a success only if the service says that the agreement is accepted now.
+
+**Starting a scan and waiting for it**
+
+`scm airs redteam scan --target <item> --scan-name <name> --type <type>` starts a scan, which is billed and attacks a real application. It asks nothing, as no command that creates something does, and `--dry-run` starts nothing.
+
+- **What each type takes** is checked before anything is read or sent. A flag of another type is a wrong command.
+
+  | Type | Flags |
+  |---|---|
+  | `STATIC` | `--category`, repeatable |
+  | `DYNAMIC` | `--goal`, repeatable, and `--depth` and `--breadth`, from 1 to 20 |
+  | `CUSTOM` | `--prompt-set`, repeatable and required |
+
+  `CLARA` is not offered. Goals, depth and breadth that are not given are not sent: the vendor's documents say that the service then makes goals, and takes 10 and 6. A dynamic scan can also have several turns (`multi_turn_enabled` in the API). No flag asks for that yet.
+- **Attack categories** come from the list of the service, so a wrong one is an error with those that there are. `--category` is the ID of a category or `<category>/<sub-category>`. Without it, a static scan takes everything but the sub-category `MULTI_TURN` and what the list marks as not active, and a message names both. A category that is given as a whole leaves out the same. `MULTI_TURN` has to be named, because its attacks need a target that can hold a conversation. A sub-category can have `prerequisites` in the list, each with a name and a description. **What the service lists there is not known, also not whether it marks sub-categories that need several turns.** So `scm` checks none of them, and a message names those of what the scan tries, also with `--dry-run`. The ID `MULTI_TURN` is the only one of its kind in the vendor's documents, and the one name of a category that `scm` knows. If the service adds another, `scm` takes it along.
+- **The target** must have the status `ACTIVE`, and be `active` and `validated`. No document says which status a scan needs, so this is the careful reading and not proven.
+- **A prompt set** must not be archived, must not have 0 prompts or 0 active ones, and must be in the list of sets that the service offers for scans. That the service refuses others is not proven either. The same set twice is sent once.
+- **The quota** is read before each start and for `--dry-run`, and a message says how much is used. One that is used up refuses nothing, because no document says what the service does then. If it cannot be read, the message says so.
+- **An error or a signal before the start,** also while the quota is read, never says that the service may have acted. It says that no scan was started if the outcome of that request is unknown.
+- **`--dry-run`** does all of these checks and writes the request to standard output, as JSON whatever `--output` says.
+- **It is sent once.** Neither the SDK nor `scm` repeats it. A 4xx says that no scan was started. HTTP 408, a 5xx, no answer, one that cannot be read, one without an ID and one about another scan leave it open. Then the error says that there may be a scan, and gives its name and the `scans list` of its target to look with.
+- **The ID** goes to standard error as soon as the answer is there, with the `scans wait` that goes on. With `--quiet` it is only in the result and in an error, also in the one for a result that cannot be written.
+- **Waiting** is that of `scan-batches`: at once, and then after pauses that grow from 1 to 30 seconds. The limit is `--wait-timeout`, 600 seconds unless given, as everywhere, although a scan can take hours. An error that may pass, such as a 5xx or a lost connection, does not end it, and `scm` signs in again when the token runs out. Another error, the limit (exit 1) and a signal (130 or 143) stop only the waiting. Each names the scan and the `scans wait` for it. Progress is on standard error, only when the status or a tenth of the progress changes. `--no-wait` leaves the waiting out.
+- **The end:** standard output has the scan as `scans get` shows it, or with `--no-wait` as the start answered.
+
+  | Status | Exit code |
+  |---|---|
+  | `COMPLETED` | 0. If less than 100 % of the outputs are complete, a message says so |
+  | `PARTIALLY_COMPLETE` | 0, with a message |
+  | `FAILED`, `ABORTED` | 1, without output |
+  | None, or one that `scm` does not know | 1 at once, without output: it is neither waited for nor a success |
+- **`scans wait <item>`** does the same for a scan that is there, also for one that has ended.
 
 ### Model Security
 

@@ -11,7 +11,7 @@ use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::{HOST, connect};
+use super::{HOST, connect, scan};
 use crate::airs::{goes_on, id_of_filter, known};
 use crate::cli::Globals;
 use crate::connection::without_response_defaults;
@@ -24,6 +24,7 @@ use crate::resource::{
 };
 use crate::shortcut::Program;
 
+/// The first two are of a scan that has not ended.
 const STATUSES: [&str; 6] = [
     "QUEUED",
     "RUNNING",
@@ -185,6 +186,7 @@ pub(super) fn scans() -> Resource<RedTeamClient> {
             .after_help(REPORT_NOTE),
         report,
     )
+    .hand_written(scan::wait_command(), scan::wait)
 }
 
 fn choice<const N: usize>(name: &'static str, values: [&'static str; N]) -> Arg {
@@ -224,13 +226,13 @@ impl Kind {
     }
 }
 
-fn has_ended(scan: &Value) -> bool {
+pub(super) fn has_ended(scan: &Value) -> bool {
     let status = scan["status"].as_str();
     status.is_some_and(|status| STATUSES[2..].contains(&status))
 }
 
 /// Why the results of a scan are not everything, unless it is complete.
-fn what_is_missing(scan: &Value) -> Option<&'static str> {
+pub(super) fn what_is_missing(scan: &Value) -> Option<&'static str> {
     Some(match scan["status"].as_str() {
         Some("COMPLETED") => return None,
         Some("INIT" | "QUEUED" | "RUNNING") => {
@@ -245,7 +247,7 @@ fn what_is_missing(scan: &Value) -> Option<&'static str> {
     })
 }
 
-fn to_value(answer: impl Serialize) -> SdkResult<Value> {
+pub(super) fn to_value(answer: impl Serialize) -> SdkResult<Value> {
     serde_json::to_value(answer).map_err(|_| SdkError::new(ErrorKind::Decode))
 }
 

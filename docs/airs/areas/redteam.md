@@ -271,7 +271,7 @@ Each is one pull request. All need loopback tests; none needs the live service.
 8. **Targets, testing:** probe and validate-auth. After 6.
 9. **Adapters:** everyday verbs and validate. After 1 and 3.
 10. **Done in #113,** without `--workspace` and without `--to-file` for the report: **scans, reading:** list, get, abort, report, attacks. After 1. DESIGN section 6 says what each does for a type that is not known, a locked report and a scan that is not complete.
-11. **Scans, running:** scan and wait, with a shared polling helper. After 4, 6 and 10.
+11. **Done in #114,** without `--workspace` and `--file`: **scans, running:** scan and wait, with the shared `wait::until_done`. After 4, 6 and 10. DESIGN section 6 says what is checked and what is not proven.
 12. **Done in #115:** **provisioning:** instances, devices, registry credentials, EULA. After 1. Split off the EULA if it grows.
 13. **Migration page and old wordings.** Each issue adds its own; this one checks that all 60 are covered.
 14. **Live test,** only with the owner's permission: R1, PUT behaviour of prompt sets, prompts and instances, uniqueness of names.

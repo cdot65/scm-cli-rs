@@ -10,10 +10,10 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use clap::{Arg, ArgMatches, Command, value_parser};
+use scm_sdk::Session;
 use scm_sdk::airs::scan::models::{AsyncScanObject, ScanRequest};
 use scm_sdk::airs::scan::{Content, Scanner};
 use scm_sdk::data::Optional;
-use scm_sdk::{Error as SdkError, ErrorKind, Session};
 use serde_json::{Value, json};
 
 use super::is_refused;
@@ -22,6 +22,7 @@ use super::scan_batch_state::{Batch, MOST_IN_REQUEST, State, VERSION, batch_ids,
 use super::scan_lookup::{conceal, results_from};
 use super::sessions::text;
 use super::topic_rows::prompts;
+use crate::airs::may_pass;
 use crate::cli::Globals;
 use crate::connection::{self, SCAN_BYTES};
 use crate::error::Error;
@@ -592,19 +593,6 @@ fn refuse_too_large(state: &State, input: &Input) -> Result<(), Error> {
         }
     }
     Ok(())
-}
-
-/// Whether asking again later may help. The SDK cannot read an answer with an empty result, which a scan that is
-/// not finished may have.
-fn may_pass(error: &SdkError) -> bool {
-    match error.status() {
-        Some(408 | 429 | 500..=599) => true,
-        Some(300..=499) => false,
-        _ => matches!(
-            error.kind(),
-            ErrorKind::Decode | ErrorKind::Protocol | ErrorKind::Transport | ErrorKind::Deadline
-        ),
-    }
 }
 
 fn not_known(row: usize) -> Value {

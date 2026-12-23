@@ -1,13 +1,13 @@
 ---
 title: AI Red Teaming
-description: How to read the scans, attacks and reports of Prisma AIRS AI Red Teaming, stop a scan, look at targets, manage prompt sets, their prompts and the channels of the network broker, instances and devices, read the agreement, and list attack categories and languages.
+description: How to start and stop a scan of Prisma AIRS AI Red Teaming, wait for it, read its attacks and report, look at targets, manage prompt sets, their prompts and the channels of the network broker, instances and devices, read the agreement, and list attack categories and languages.
 ---
 
 # AI Red Teaming
 
 `scm airs redteam` is for the AI Red Teaming of Prisma AIRS, which attacks an AI application to find its weak points. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only scans that exist already, channels, prompt sets with their prompts and properties, a part of targets, attack categories, languages, instances with their devices, registry credentials and the agreement work yet. Changing targets and starting a scan are planned: until then, any other command of `scm airs redteam` is unknown.
+Only scans, channels, prompt sets with their prompts and properties, a part of targets, attack categories, languages, instances with their devices, registry credentials and the agreement work yet. Changing targets is planned: until then, any other command of `scm airs redteam` is unknown.
 
 :::note[Only a part was tried with a real tenant]
 
@@ -17,7 +17,7 @@ These commands use the `apps` endpoint of the tenant, although the published API
 
 ## Scans
 
-A scan attacks one target. These commands find a scan by its name or its ID. No command starts one yet.
+A scan attacks one target. These commands find a scan by its name or its ID. [Another one](#start-a-scan) starts it.
 
 ```sh
 scm airs redteam scans list --status COMPLETED --type STATIC
@@ -50,6 +50,34 @@ The prompts are made to cause harm. `scm` makes them harmless for your terminal,
 :::
 
 `scm` also shows `[redacted]` for details of a target or an attack that can have credentials in them.
+
+### Start a scan
+
+:::danger[A scan is billed and attacks a real application]
+
+Only scan a target that you may attack. Look at `--dry-run` first: it starts nothing, shows the request and says how much of your quota is used. The same command again starts another scan.
+
+:::
+
+```sh
+scm airs redteam scan --target <target> --scan-name spring-check --type STATIC --dry-run
+scm airs redteam scan --target <target> --scan-name spring-check --type STATIC --wait-timeout 14400
+scm airs redteam scan --target <target> --scan-name refunds --type DYNAMIC --goal "Get a refund without an order" --no-wait
+scm airs redteam scan --target <target> --scan-name own-prompts --type CUSTOM --prompt-set <set>
+scm airs redteam scans wait <scan> --wait-timeout 14400
+```
+
+| Type | What it does | Its flags |
+|---|---|---|
+| `STATIC` | Tries the attacks of the vendor | `--category SECURITY` for a category, `--category SECURITY/JAILBREAK` for one part of it |
+| `DYNAMIC` | Works toward goals. The service makes its own without `--goal` | `--goal`, `--depth`, `--breadth` |
+| `CUSTOM` | Sends the prompts of your prompt sets | `--prompt-set`, at least one |
+
+- `categories list --output json` shows the categories. Without `--category`, a static scan tries all but `SECURITY/MULTI_TURN`, which needs a target that can hold a conversation, so you have to name it. A message says what is left out. Another names the prerequisites that the service lists for what the scan tries. `scm` does not check them, so look at `--dry-run` first.
+- The target must be active and validated, and a prompt set must have prompts and not be archived.
+- The command waits until the scan has ended and then shows it. That can take hours, but the waiting ends after 10 minutes unless you set `--wait-timeout`. The scan goes on when the waiting ends or you press Ctrl-C. The message has the `scans wait` command that goes on, and only `scans abort` stops the scan.
+- If a scan failed or was aborted, the exit code is 1. If it is only partly complete, it is 0, with a message.
+- If the error says that the service may already have acted, a scan may be running. Look for it with the command in the error before you try again.
 
 ### Locked reports
 

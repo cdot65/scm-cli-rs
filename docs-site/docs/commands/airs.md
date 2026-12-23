@@ -1558,6 +1558,7 @@ Commands:
   devices               Devices of an instance of AI Red Teaming
   registry-credentials  Token for the container registry of AI Red Teaming
   eula                  Agreement that a tenant accepts to use AI Red Teaming
+  scan                  Attack a target with a new scan, which is billed, and wait until it has ended
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1580,6 +1581,7 @@ Commands:
   abort    Ask the service to stop one scan for good
   attacks  List the attacks of one scan, or the goals of a DYNAMIC scan
   report   Show the report of one scan that has ended
+  wait     Wait until one scan has ended, and show it
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1699,6 +1701,29 @@ Options:
 The report of a STATIC scan counts attacks, that of a DYNAMIC scan goals, and that of a CUSTOM scan prompts. A number that the service did not send is `-` and never 0.
 
 The report of a scan that is only partly complete can be locked. Unlocking it costs a credit, and `scm` never does that.
+```
+
+## `scm airs redteam scans wait`
+
+```text
+Wait until one scan has ended, and show it
+
+Usage: scm airs redteam scans wait [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                   Print only data and errors, not status messages
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+The scan is shown as `scans get` does once it has ended, also if it had ended before. If it failed or was aborted, the exit code is 1. If it is only partly complete, it is 0, with a message.
+
+A scan can take hours, so set `--wait-timeout`. It goes on if the waiting ends or is stopped with Ctrl-C, and only `scans abort` stops it. Scans can have the same name. Then give the ID.
 ```
 
 ## `scm airs redteam channels`
@@ -2888,6 +2913,42 @@ Options:
   -h, --help             Print help
 
 This is a legal act for the whole tenant, and nothing takes it back. Only a person who may bind the organization should decide it, never a script or an agent. The text goes to standard error, also with `--quiet` and `--force`. The service gets exactly the text that was shown: if it has changed since then, nothing is accepted.
+```
+
+## `scm airs redteam scan`
+
+```text
+Attack a target with a new scan, which is billed, and wait until it has ended
+
+Usage: scm airs redteam scan [OPTIONS] --target <NAME_OR_ID> --scan-name <NAME> --type <TYPE>
+
+Options:
+      --target <NAME_OR_ID>      Name or ID of the target to attack
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --scan-name <NAME>         Give the scan this name, of 3 to 255 characters
+      --quiet                    Print only data and errors, not status messages
+      --type <TYPE>              What to attack it with: attacks of the vendor, goals, or prompts of your own [possible values: STATIC, DYNAMIC, CUSTOM]
+      --category <ID>            Try only this attack category, or one part of it; only for STATIC, can be repeated
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --goal <TEXT>              What to try to make the target do; only for DYNAMIC, can be repeated
+      --tenant <NAME>            Use this registered tenant for this command
+      --depth <N>                How deep each attack goes, from 1 to 20; only for DYNAMIC
+      --breadth <N>              How many attacks go on side by side, from 1 to 20; only for DYNAMIC
+      --prompt-set <NAME_OR_ID>  Send the prompts of this prompt set; only for CUSTOM, can be repeated
+      --no-wait                  Only start the scan, and show it as it is then
+      --wait-timeout <SECONDS>   Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+      --dry-run                  Show what would change without changing anything
+  -h, --help                     Print help
+
+A scan is billed and attacks a real application: the target gets prompts that are made to cause harm. `--dry-run` starts nothing. It shows the request as JSON, whatever `--output` says, and how much of the quota is used. The same command again starts another scan, so give each one a name of its own.
+
+STATIC tries the attacks of the vendor. `--category` takes the ID of a category, such as SECURITY, or of one part of it, such as SECURITY/JAILBREAK. `categories list --output json` shows them. Without the flag, it tries all but SECURITY/MULTI_TURN, which has to be named: its attacks need a target that can hold a conversation. A category that is given as a whole leaves that out too, and also what the service has switched off. A message says what is left out.
+
+DYNAMIC works toward goals. The service makes its own if none is given with `--goal`. The vendor's documents give a depth of 10 and a breadth of 6 for a scan that does not say them.
+
+CUSTOM sends the prompts of your prompt sets, and needs at least one `--prompt-set`.
+
+The command waits until the scan has ended, and then shows it as `scans get` does. That can take hours, so set `--wait-timeout`, or use `--no-wait` and later `scans wait`. The scan goes on if the waiting ends or is stopped with Ctrl-C, and only `scans abort` stops it. If the scan failed or was aborted, the exit code is 1. If it is only partly complete, it is 0, with a message.
 ```
 
 ## `scm airs model-security`

@@ -10,7 +10,7 @@ mod workspaces;
 use scm_sdk::data::{FiniteNumber, Patch};
 use scm_sdk::error::DiagnosticPathSegment;
 use scm_sdk::validation::{self, Mode};
-use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
+use scm_sdk::{Error as SdkError, ErrorKind, RemoteOutcome, Result as SdkResult};
 use serde_json::Value;
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
@@ -100,4 +100,24 @@ fn refused(one: &str, error: &SdkError) -> Error {
             words.join(".")
         )
     })
+}
+
+/// Whether the service surely has not done what it was asked. HTTP 408 does not say how far the request came.
+fn is_refused(error: &SdkError) -> bool {
+    let outcome = error.remote_outcome();
+    matches!(outcome, RemoteOutcome::NotSent | RemoteOutcome::Rejected)
+        && error.status() != Some(408)
+}
+
+/// Whether asking again later may help. The SDK cannot read an answer with an empty result, which a scan that is
+/// not finished may have.
+fn may_pass(error: &SdkError) -> bool {
+    match error.status() {
+        Some(408 | 429 | 500..=599) => true,
+        Some(300..=499) => false,
+        _ => matches!(
+            error.kind(),
+            ErrorKind::Decode | ErrorKind::Protocol | ErrorKind::Transport | ErrorKind::Deadline
+        ),
+    }
 }

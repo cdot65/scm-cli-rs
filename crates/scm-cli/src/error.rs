@@ -116,6 +116,16 @@ impl Error {
         }
     }
 
+    /// The same error for a request before the one that changes something. `nothing` says what was not done.
+    pub(crate) fn before_the_change(self, nothing: &str) -> Self {
+        match self {
+            Self::Operational(message) => {
+                Self::Operational(message.replacen(MAY_HAVE_ACTED, &format!("; {nothing}"), 1))
+            }
+            other => other,
+        }
+    }
+
     fn message(&self) -> String {
         match self {
             Self::Usage(message) => redact::text(message),

@@ -502,6 +502,22 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs redteam languages list --plane management`"],
         ),
         (
+            &["redteam", "scan", "--target", "x", "--name", "y"],
+            &["`scm airs redteam scan --scan-name`"],
+        ),
+        (
+            &["airs", "redteam", "scan", "--categories", "{}"],
+            &["`scm airs redteam scan --category`"],
+        ),
+        (
+            &["airs", "redteam", "scan", "--prompt-sets=x,y"],
+            &["`scm airs redteam scan --prompt-set`"],
+        ),
+        (
+            &["redteam", "scan", "--goals", "goals.json"],
+            &["`scm airs redteam scan --goal`"],
+        ),
+        (
             &["redteam", "list", "--status", "x"],
             &["`scm airs redteam scans list`"],
         ),

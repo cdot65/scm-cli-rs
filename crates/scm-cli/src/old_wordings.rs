@@ -403,6 +403,26 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         new: "airs runtime scan --response-file",
     },
     MovedFlag {
+        old: &["redteam", "scan"],
+        flag: "--name",
+        new: "airs redteam scan --scan-name",
+    },
+    MovedFlag {
+        old: &["redteam", "scan"],
+        flag: "--categories",
+        new: "airs redteam scan --category",
+    },
+    MovedFlag {
+        old: &["redteam", "scan"],
+        flag: "--prompt-sets",
+        new: "airs redteam scan --prompt-set",
+    },
+    MovedFlag {
+        old: &["redteam", "scan"],
+        flag: "--goals",
+        new: "airs redteam scan --goal",
+    },
+    MovedFlag {
         old: &["redteam", "languages"],
         flag: "--management",
         new: "airs redteam languages list --plane management",

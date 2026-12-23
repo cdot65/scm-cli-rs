@@ -23,9 +23,10 @@ mod topics;
 
 use clap::ArgMatches;
 use scm_sdk::airs::management::{DEFAULT_WORKSPACE_ID, DashboardClient, ManagementClient};
-use scm_sdk::{Client, Error as SdkError, RemoteOutcome, Result as SdkResult};
+use scm_sdk::{Client, Result as SdkResult};
 use serde_json::Value;
 
+use super::is_refused;
 use crate::cli::Globals;
 use crate::connection::{Connection, under};
 use crate::error::Error;
@@ -57,13 +58,6 @@ const WORKSPACE: WorkspaceForm = WorkspaceForm::UuidUnlessDefault(DEFAULT_WORKSP
 /// The clients of the management API, for a client of `Service::Apps`.
 fn connect(client: Client) -> SdkResult<ManagementClient> {
     ManagementClient::new(under(&client, "/aisec")?)
-}
-
-/// Whether the service surely has not done what it was asked. HTTP 408 does not say how far the request came.
-fn is_refused(error: &SdkError) -> bool {
-    let outcome = error.remote_outcome();
-    matches!(outcome, RemoteOutcome::NotSent | RemoteOutcome::Rejected)
-        && error.status() != Some(408)
 }
 
 /// Runs `work` with the client of the dashboard, for a command that is not about an item.

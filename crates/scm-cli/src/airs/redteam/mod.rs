@@ -11,6 +11,7 @@ mod prompt_sets;
 mod prompts;
 mod properties;
 mod registry_credentials;
+mod scan;
 mod scans;
 mod targets;
 
@@ -47,6 +48,7 @@ pub(super) fn area() -> Area {
         .resource(instances::instances())
         .areas([devices::area(), registry_credentials::area()])
         .resource(eula::eula())
+        .hand_written(scan::command(), scan::scan)
 }
 
 /// The clients of the three planes, for a client of [`HOST`]. They name no workspace, because the service
