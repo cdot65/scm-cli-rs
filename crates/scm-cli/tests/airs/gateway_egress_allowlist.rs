@@ -339,7 +339,7 @@ fn an_empty_description_is_none() {
         let words = ["update", "models.example", "--description", ""];
         let same = run(&world, &words);
         assert_eq!(data(&same), old);
-        assert!(same.stderr_text().contains("is like that already"));
+        assert!(same.stderr_text().contains("no change needed for"));
         page(&world, 0, &[old], 1.into());
         let file = "{domain: models.example, description: ''}";
         let report = data(&run_with(&world, &["import", "--file", "-"], file));

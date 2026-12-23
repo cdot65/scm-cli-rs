@@ -1,13 +1,13 @@
 ---
 title: AI Gateway
-description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers and MCP servers, references to secrets in a vault that these use, the providers and MCP servers of a workspace, its configs, its guardrails and its limits, the guardrails of the whole tenant, and what an error of the gateway means.
+description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers and MCP servers, references to secrets in a vault that these use, the providers and MCP servers of a workspace, its configs, its guardrails and its limits, the guardrails of the whole tenant, who can sign in, and what an error of the gateway means.
 ---
 
 # AI Gateway
 
 `scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist, the integrations, the [MCP integrations](#mcp-integrations), the [MCP servers](#mcp-servers) of a workspace, the [secret references](#secret-references), the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), the [usage limits and rate limits](#usage-limits-and-rate-limits) of a workspace, the [deployments](#deployments), the [audit logs](#audit-logs), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+Only the egress allowlist, the integrations, the [MCP integrations](#mcp-integrations), the [MCP servers](#mcp-servers) of a workspace, the [secret references](#secret-references), the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), the [usage limits and rate limits](#usage-limits-and-rate-limits) of a workspace, the [deployments](#deployments), the [audit logs](#audit-logs), the [organisation](#organisation), the [auth settings](#auth-settings), the [plugins](#plugins), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
 
 ## Egress allowlist
 
@@ -624,6 +624,85 @@ Nobody says what becomes of the default deployment when you make another one the
 
 `delete` archives the deployment and does not erase it. `list` may still show it. Nobody says whether the gateway can still connect then, or whether the deployment can come back. If there is a new one of the same name, use the ID.
 
+## Organisation
+
+The organisation is your tenant as the AI Gateway knows it. There is exactly one, so these commands take no name.
+
+```sh
+scm airs gateway organisation get
+scm airs gateway organisation update --name "Harbour works"
+```
+
+- **Only the name can change.** `scm` looks afterwards whether everything else is as before. A file for `update` or `import` with another `id`, `disable_portkey_gateway` or `settings`, or with a field that `scm` does not know, is refused. What the service sets by itself, such as `subscription`, `benefits` and the times, is ignored there.
+- **The settings of the organisation are never shown,** because they can have secrets. Output has `[redacted]` in their place, and an export leaves them out.
+- **A part can be missing,** such as `subscription`: it comes from a second request, which the service may refuse to your service account. If that request fails in another way, the command fails too.
+
+## Auth settings
+
+They decide who can sign in to the AI Gateway of the whole tenant: `auth_settings` has what the gateway needs of your identity provider, `domains` lists the domains whose people can sign in, and with `scim_token` the identity provider manages the accounts.
+
+**A wrong value can lock people out, and `scm` too.** Then no command can undo it. So look at a dry run first, and have somebody at hand who can still sign in to Strata Cloud Manager.
+
+```sh
+scm airs gateway auth-settings get
+scm airs gateway auth-settings update --domain harbour.example --domain pier.example --dry-run
+scm airs gateway auth-settings update --domain harbour.example --domain pier.example
+scm airs gateway auth-settings update --scim-token-file new-token
+```
+
+- **`update` and `import` ask first** and name what changes. No other `update` does. `--force` does not ask, and without a terminal nothing works without it.
+- **The domains that you give take the place of the whole list.** Nobody says what a list without a domain means, everybody or nobody.
+- **Secrets are never shown.** A new one comes from a file or from standard input, never from a flag.
+- **Everything else in `auth_settings`** needs a file. What the file leaves out stays:
+
+    ```yaml
+    auth_settings:
+      issuer: https://login.harbour.example
+    ```
+
+- **If the answer is lost, or if `scm` cannot read the settings afterwards,** people may be locked out already. The error says so. Do not repeat the command before you know.
+
+### When a change of the auth settings is refused
+
+Nobody says whether the service keeps what a change leaves out. So `scm` sends everything back, and refuses a change if the service shows only a mask or nothing for `domains`, `auth_settings`, `scim_token` or the client secret. The same holds for a secret deeper in `auth_settings`, such as a password, that comes as a mask or as null. The error names what is missing. Give that value too, or say in a file that there is none:
+
+```yaml
+domains: [harbour.example, pier.example]
+scim_token: null
+auth_settings:
+  client_secret: null
+```
+
+An empty text means the same as null. For `domains`, `auth_settings`, `scim_token` and the client secret, either is an error if the service has something there, also if it shows only a mask, because no request can take it away.
+
+**For a secret deeper in `auth_settings`, null or an empty text is sent as it is and can erase the secret,** also if the service shows a mask. Write it only if there should be none.
+
+An export leaves out `domains`, `auth_settings` and each secret that the service shows as null or empty. So `import` stops a change until you add them to the file, or say with null that there is none.
+
+### When a change of the auth settings is not what you asked for
+
+After a change, `scm` reads the settings again. It exits with 1 if something is another value or gone, or if the service did not take a new setting. It cannot tell whether a new secret was saved if the service shows a mask, or never showed that secret. The same goes for a new text that looks like a key, such as a client ID: if the service does not show it afterwards, that is no error. So look with `get`, and test the sign-in after you change one.
+
+## Plugins
+
+A plugin has the credentials of a third party that the gateway works with. It has no name, only an ID.
+
+```sh
+scm airs gateway plugins list
+scm airs gateway plugins get 7d0c5a52-93f1-4e0b-8a53-5f1f0f0e6b11
+scm airs gateway plugins create --file plugin.yaml --dry-run
+```
+
+```yaml
+integration_id: 2b8e6c0e-41a7-4a5e-9f57-0d1b6a7c3e21
+credentials:
+  api_key: …
+```
+
+**Nothing can delete or change a plugin afterwards.** So `scm` refuses a second one for the same integration, and also if it cannot tell for which integration a plugin is. If the answer to `create` is lost, look with `list` before you try again. The credentials are never shown.
+
+None of this, nor of the organisation and the auth settings, was tried with a real tenant.
+
 ## API keys
 
 A program or a person needs an API key of the gateway to send requests to models. `service-api-keys` has the keys of programs, and `user-api-keys` those of people. Both have the same commands. A key belongs to a workspace, so every command needs `--workspace`.
@@ -784,7 +863,7 @@ An entity is whatever the limit counts by itself: one API key, or one person. `l
 
 ## What a change shows
 
-The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration of either kind, the secret reference, the provider, the config, the deployment, the guardrail, the key or the limit again, and shows what the gateway has now.
+The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration of either kind, the secret reference, the provider, the config, the deployment, the organisation, the auth settings, the plugin, the guardrail, the key or the limit again, and shows what the gateway has now.
 
 - If that fails, the command exits with 1, and the error starts with what was done, such as `the service created …`. Look at the entry with `get`. Do not repeat the command.
 - If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. That also holds for a new entry: it is there, so do not create it again. An `import` then stops, and its report says which entries were not tried. The status of a provider is no such field, because it follows from the limits and the expiry.

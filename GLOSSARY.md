@@ -82,6 +82,18 @@ _Avoid_: Secret, vault
 A gateway that the customer runs, and that belongs to the AI Gateway of the whole tenant. It has credentials of its own. Not a deployment profile, which is a license of runtime security.
 _Avoid_: Instance, data plane
 
+**Organisation**:
+The tenant as the AI Gateway knows it. Only `scm airs gateway organisation` speaks of it, and everywhere else it is the tenant.
+_Avoid_: Organization, account
+
+**Auth settings**:
+What decides who can sign in to the AI Gateway of a tenant: the settings of the identity provider, the domains and the SCIM token. Not how `scm` signs in.
+_Avoid_: Login settings, SSO settings
+
+**Plugin**:
+What the AI Gateway keeps for a third party that it works with: the credentials, and the integration that they are for. It has an ID and no name. Nothing in `scm` itself is a plugin.
+_Avoid_: Extension, add-on
+
 **Capability**:
 One tool, prompt, resource or template for resources that an MCP server offers. The AI Gateway finds them and can disable them.
 _Avoid_: Function, feature

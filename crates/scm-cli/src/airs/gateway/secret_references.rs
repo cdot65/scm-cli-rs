@@ -17,6 +17,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use super::integration_settings::{self, settle_tags};
+use super::sign_in::{is_other, unmask_names};
 use super::{Gateway, HOST};
 use crate::airs::{goes_on, refuse_wrong};
 use crate::connection::without_response_defaults;
@@ -24,7 +25,6 @@ use crate::error::Error;
 use crate::flags::{self, Pair};
 use crate::resource::{
     Field, FirstPage, IdForm, Identity, Names, Resource, WhenUnchanged, WorkspaceForm, has_mask,
-    is_same,
 };
 
 const ONE: &str = "secret reference";
@@ -133,9 +133,6 @@ const VAULTS: [(&str, &str, &[Way]); 3] = [
         ],
     ),
 ];
-
-/// What the service puts before the name of a setting whose value it masks.
-const MASKED: &str = "masked_";
 
 pub(super) fn secret_references() -> Resource<Gateway> {
     let resource = Resource::new(
@@ -347,18 +344,10 @@ fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
 /// What was read, with one form for what the service can say in several.
 fn read(reference: &impl Serialize) -> SdkResult<Value> {
     let mut item = integration_settings::read(reference)?;
-    if let Some(settings) = item.get_mut(SIGN_IN).and_then(Value::as_object_mut) {
-        settings.retain(|_, value| !value.is_null());
-        let names = settings.keys();
-        let masked: Vec<String> = names
-            .filter(|name| name.starts_with(MASKED))
-            .cloned()
-            .collect();
-        for name in masked {
-            settings.remove(&name);
-            // Whatever the mask looks like, this is one that is never sent.
-            let name = &name[MASKED.len()..];
-            settings.entry(name).or_insert_with(|| "***".into());
+    if let Some(settings) = item.get_mut(SIGN_IN) {
+        unmask_names(settings);
+        if let Some(settings) = settings.as_object_mut() {
+            settings.retain(|_, value| !value.is_null());
         }
     }
     // An entry can be an object with the ID in it.
@@ -716,37 +705,17 @@ fn settle_after(before: &mut Value, result: &mut Value, now: &mut Value) {
             sort_workspaces(fields);
         }
     }
-    let shows = |reference: &Value| reference[SIGN_IN].is_object();
-    if !shows(now) && !shows(before) {
-        // It never shows it.
-        if let Some(fields) = result.as_object_mut() {
-            fields.remove(SIGN_IN);
-        }
-    } else if is_other_sign_in(&before[SIGN_IN], &result[SIGN_IN], &now[SIGN_IN]) {
-        // The comparison sees only that there is one.
-        now[SIGN_IN] = Value::Null;
-    }
+    // The comparison sees only that there is one. No setting is sure to be shown.
+    let (old, wanted) = ([&before[SIGN_IN]], result.get(SIGN_IN));
+    let is_other = is_other("", &old, wanted, now.get(SIGN_IN), |_, _| true);
+    now[SIGN_IN] = if is_other {
+        Value::Null
+    } else {
+        result[SIGN_IN].clone()
+    };
     if let (Some(before), Some(now)) = (before.as_object(), now.as_object_mut()) {
         // Nothing is lost by a field that nobody knows and that had nothing in it.
         let is_empty = |name: &str| before.get(name).is_none_or(Value::is_null);
         now.retain(|name, _| SHOWN.contains(&&**name) || name == SIGN_IN || !is_empty(name));
     }
-}
-
-/// Whether something in `now` is not what it was to be. A value that the service masks or leaves out does not count,
-/// if it is one that it may hide.
-fn is_other_sign_in(before: &Value, result: &Value, now: &Value) -> bool {
-    let mut settings = result.as_object().into_iter().flatten();
-    settings.any(|(name, wanted)| {
-        let there = now.get(name).filter(|there| {
-            let text = there.as_str();
-            !text.is_some_and(has_mask)
-        });
-        // The service showed it before the change.
-        let is_gone = now.get(name).is_none()
-            && before
-                .get(name)
-                .is_some_and(|before| !before.as_str().is_some_and(has_mask));
-        (there.is_some() || is_gone) && !is_same(Some(wanted), there)
-    })
 }

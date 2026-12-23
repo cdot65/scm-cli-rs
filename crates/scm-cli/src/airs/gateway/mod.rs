@@ -4,6 +4,7 @@ mod admin_guardrails;
 mod ai_providers;
 mod api_keys;
 mod audit_logs;
+mod auth_settings;
 mod configs;
 mod deployments;
 mod egress_allowlist;
@@ -22,9 +23,12 @@ mod mcp_integrations;
 mod mcp_server_connections;
 mod mcp_server_users;
 mod mcp_servers;
+mod organisation;
+mod plugins;
 mod providers;
 mod rate_limits;
 mod secret_references;
+mod sign_in;
 mod telemetry;
 mod telemetry_groups;
 mod telemetry_logs;
@@ -35,13 +39,14 @@ mod workspaces;
 
 use scm_sdk::airs::gateway::AIGatewayClient;
 use scm_sdk::data::FiniteNumber;
-use scm_sdk::{Client, ErrorKind, Result as SdkResult};
+use scm_sdk::{Client, ErrorKind, RawRequest, Result as SdkResult};
+use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::goes_on;
-use crate::connection::under;
+use crate::connection::{under, without_response_defaults};
 use crate::error::Error;
-use crate::resource::{Area, More};
+use crate::resource::{Area, Failure, More};
 use crate::tenant::Service;
 
 pub(crate) use workspaces::workspaces;
@@ -55,6 +60,7 @@ pub(super) fn area() -> Area {
         .areas([audit_logs::area()])
         .resource(admin_guardrails::admin_guardrails())
         .resource(ai_providers::ai_providers())
+        .resource(auth_settings::auth_settings())
         .resource(configs::configs())
         .resource(deployments::deployments())
         .resource(egress_allowlist::egress_allowlist())
@@ -63,6 +69,8 @@ pub(super) fn area() -> Area {
         .resource(integrations::integrations())
         .resource(mcp_integrations::mcp_integrations())
         .resource(mcp_servers::mcp_servers())
+        .resource(organisation::organisation())
+        .resource(plugins::plugins())
         .resource(providers::providers())
         .resource(rate_limits::rate_limits())
         .resource(secret_references::secret_references())
@@ -123,6 +131,42 @@ impl Gateway {
     }
 }
 
+/// The answer to a read of `path` and the segments after it. The SDK insists on fields that a real tenant may not have,
+/// and then it is read once more without the SDK's types.
+async fn or_raw(
+    client: &Client,
+    answer: SdkResult<impl Serialize>,
+    path: &'static str,
+    segments: &[&str],
+) -> SdkResult<Value> {
+    match answer {
+        Ok(answer) => {
+            serde_json::to_value(answer).map_err(|_| scm_sdk::Error::new(ErrorKind::Decode))
+        }
+        Err(error) if error.kind() == ErrorKind::Decode => {
+            let mut segments = segments.iter();
+            let request = segments.try_fold(RawRequest::read(path), |request, segment| {
+                request.segment(segment)
+            })?;
+            let options = without_response_defaults()?;
+            client.send_json(request, Some(&options)).await
+        }
+        Err(error) => Err(error),
+    }
+}
+
+/// The answer to a request that changes something, unless it says that it failed.
+fn refuse_failed_change(answer: impl Serialize) -> Result<Value, Failure> {
+    let answer =
+        serde_json::to_value(answer).map_err(|_| scm_sdk::Error::new(ErrorKind::Decode))?;
+    if answer["success"] == false {
+        let failed =
+            "the service says that it failed, although its HTTP status is that of a success";
+        return Err(Error::may_have_acted(failed).into());
+    }
+    Ok(answer)
+}
+
 /// Fails if an item works only from some addresses. A service showed that in `allowed_ips`, but no document has it, and
 /// the SDK takes it in no change. Without it, the item could work from everywhere.
 fn refuse_lost_addresses(one: &str, current: &Value) -> Result<(), Error> {
@@ -131,7 +175,7 @@ fn refuse_lost_addresses(one: &str, current: &Value) -> Result<(), Error> {
         return Ok(());
     }
     Err(Error::Operational(format!(
-        "the {one} has `allowed_ips`, which scm cannot send back, so the change could take that limit away; change \
+        "scm cannot send back the `allowed_ips` of the {one}, so the change could take that limit away; change \
          it in Strata Cloud Manager"
     )))
 }

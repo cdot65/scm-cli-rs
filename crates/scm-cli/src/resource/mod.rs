@@ -40,6 +40,7 @@
 //! ```
 
 mod api;
+mod ask;
 mod check;
 mod command;
 mod describe;
@@ -63,6 +64,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use api::{Api, Calls, Paging, Shape};
+use ask::Ask;
 use lookup::Lookup;
 use parent::Parent;
 use reference::Reference;
@@ -207,6 +209,8 @@ struct Spec {
     draft: Option<Draft>,
     /// See [`Resource::difference_note`].
     difference_note: Option<fn(&Value, &Value) -> Option<String>>,
+    /// See [`Resource::asks_before_change`].
+    asks: Option<Ask>,
     /// See [`Resource::workspaces_at`].
     workspaces_at: Option<(&'static str, WorkspaceForm)>,
     /// What an action or `create` will do, by its name.
@@ -698,14 +702,6 @@ impl<C: 'static> Resource<C> {
         self
     }
 
-    /// What the user should know before changing an item, such as what a change does not reach. The help of
-    /// `update` ends with it.
-    #[must_use]
-    pub fn update_note(mut self, note: &'static str) -> Self {
-        self.spec.update_note = Some(note);
-        self
-    }
-
     /// Which items the list call returns when it leaves some out, such as `active ones`. A name or a slug
     /// finds no others, so help and the error for an unknown item say it.
     #[must_use]
@@ -989,6 +985,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 parent_at: None,
                 version: None,
                 difference_note: None,
+                asks: None,
                 workspaces_at: None,
                 help_note: None,
                 create_note: None,
@@ -1520,6 +1517,14 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// What the user should know before changing an item, such as what a change does not reach. The help of
+    /// `update` ends with it.
+    #[must_use]
+    pub fn update_note(mut self, note: &'static str) -> Self {
+        self.spec.update_note = Some(note);
+        self
+    }
+
     /// What the user should know before a change, such as what nobody knows about it. It is a sentence in the
     /// help of `update`, `replace` and `import`, and a message with every change and its dry run.
     #[must_use]
@@ -1553,6 +1558,16 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// `update` and `import` ask before a change, and get `--force`. Other changes do not ask, so this is only for a
+    /// singleton with which a wrong value can lock people out. The question has `danger`, the end of a sentence such
+    /// as `Change the door, which can lock everybody out`, and what [`difference_note`](Self::difference_note) says.
+    /// `advice` says what to do if nobody knows what became of the change. It ends the error then.
+    #[must_use]
+    pub fn asks_before_change(mut self, danger: &'static str, advice: &'static str) -> Self {
+        self.spec.asks = Some(Ask { danger, advice });
+        self
+    }
+
     /// The [`Field::texts`] at `pointer` has workspaces. The user can name each by its name, UUID or slug, in a flag
     /// and in a file, and the item gets what `form` says. They are looked up before anything else is asked for or
     /// sent, also for a dry run. UUIDs are in lower case, so let `get` return them like that. If the API takes slugs,
@@ -1571,7 +1586,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
     }
 
     /// Takes out of an item in an export what no call takes and `import` would refuse, such as a secret that only
-    /// the service sets. What the user has to put in again stays: that is hidden, and a message says so.
+    /// the service sets, or what `import` would take for the word of the user, such as null for a secret that may be
+    /// there. What the user has to put in again stays: that is hidden, and a message says so.
     #[must_use]
     pub fn settle_export(mut self, settle: fn(&mut Value)) -> Self {
         self.spec.settle_export = Some(settle);

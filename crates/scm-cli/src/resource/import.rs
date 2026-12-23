@@ -80,9 +80,9 @@ pub(super) fn run(call: &Call<'_>) -> Result<(), Error> {
 fn change_the_one(call: &Call<'_>, item: Value) -> Result<(), Error> {
     call.learn_given(&item)?;
     call.check_file(&item, Needs::Nothing)?;
-    let (result, detail) = call.online(async |link| {
+    let (result, detail) = call.changing(async |link| {
         let found = call.find(link).await?;
-        Ok(update(call, link, &found, &call.new_body(&item)).await?)
+        Ok(update(call, link, &found, &item).await?)
     })?;
     let row = json!({"item": call.spec.names.one, "result": result, "detail": detail});
     call.output.list(REPORT, &[row])
@@ -327,6 +327,8 @@ async fn update(
     call.fit_change(&mut change).map_err(this_one)?;
     call.note_change();
     let difference = call.difference_note(&found.item, &change);
+    let agreed = call.agree(&found.item, &change, difference.as_deref());
+    agreed.map_err(this_one)?;
     if call.dry_run() {
         let notes = [difference, call.saved_note(&change.result)];
         return Ok(("would update", joined(notes)));

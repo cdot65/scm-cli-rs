@@ -11,6 +11,7 @@ use serde_json::{Map, Number, Value};
 use time::OffsetDateTime;
 
 use super::api::{Answer, Api, Calls, Failure, Found, Link, Page, Paging, Shape};
+use super::ask::Asked;
 use super::describe::{
     Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, WorkspaceForm, settle_number,
     spell, spell_all,
@@ -227,7 +228,7 @@ pub(super) fn check_given(
 pub(super) struct Call<'a> {
     pub(super) spec: &'a Spec,
     pub(super) api: &'a dyn Api,
-    matches: &'a ArgMatches,
+    pub(super) matches: &'a ArgMatches,
     globals: Globals,
     pub(super) output: Output,
     /// Read once and first: somebody may select another tenant while a question is open or a file is
@@ -244,6 +245,8 @@ pub(super) struct Call<'a> {
     has_told_test: Cell<bool>,
     /// The same for what the service runs.
     has_told_run: Cell<bool>,
+    /// See [`agree`](Self::agree).
+    pub(super) asked: OnceCell<Asked>,
     /// The command is known to change nothing.
     pub(super) only_reads: bool,
     /// The command reads the list whatever the user gives it, so an ID is no way around it.
@@ -268,6 +271,7 @@ impl<'a> Call<'a> {
             has_noted: Cell::new(false),
             has_told_test: Cell::new(false),
             has_told_run: Cell::new(false),
+            asked: OnceCell::new(),
             only_reads: false,
             always_lists: false,
         }
@@ -291,6 +295,7 @@ impl<'a> Call<'a> {
             has_noted: Cell::new(false),
             has_told_test: Cell::new(false),
             has_told_run: Cell::new(false),
+            asked: OnceCell::new(),
             only_reads: self.only_reads,
             always_lists: self.always_lists,
         }
@@ -700,7 +705,7 @@ impl<'a> Call<'a> {
         };
         self.check_item()?;
         self.settle_workspaces(std::slice::from_mut(&mut given))?;
-        let (changed, shown) = self.online(async |link| {
+        let (changed, shown) = self.changing(async |link| {
             let found = self.find(link).await?;
             let found = self.whole(link, found).await?;
             let label = self.label(&found.item);
@@ -715,7 +720,9 @@ impl<'a> Call<'a> {
             self.prepare_change(link, &found.item, &mut change)?;
             self.fit_change(&mut change)?;
             self.note_change();
-            if let Some(note) = self.difference_note(&found.item, &change) {
+            let note = self.difference_note(&found.item, &change);
+            self.agree(&found.item, &change, note.as_deref())?;
+            if let Some(note) = note.filter(|_| !self.has_asked()) {
                 self.output.status(&note);
             }
             if self.dry_run() {
@@ -730,7 +737,7 @@ impl<'a> Call<'a> {
         let is_same = matches!(changed, Outcome::Same(_));
         self.output.status(&match changed {
             Outcome::Same(label) => {
-                format!("{label}{place} is like that already; nothing changed")
+                format!("no change needed for {label}{place}; nothing changed")
             }
             Outcome::Dry(label) => format!("dry run: would update {label}{place}; nothing changed"),
             Outcome::Done(label, new_id) => format!("updated {label}{place}{new_id}"),
@@ -2183,7 +2190,13 @@ impl<'a> Call<'a> {
                     (Some(412), _) | (Some(409), Some(_)) => {
                         Error::Operational(format!("nothing changed: {CHANGED}"))
                     }
-                    _ => failure.into(),
+                    _ => {
+                        let error = Error::from(failure);
+                        match &self.spec.asks {
+                            Some(ask) => error.with_advice(ask.advice),
+                            None => error,
+                        }
+                    }
                 },
             }),
         }
@@ -2880,7 +2893,8 @@ pub(super) fn several(by: &str, labels: impl ExactSizeIterator<Item = String>) -
     ))
 }
 
-const CHANGED: &str = "somebody else changed the item in the meantime; look at it again first";
+pub(super) const CHANGED: &str =
+    "somebody else changed the item in the meantime; look at it again first";
 
 /// Secrets that the service shows only once: the file for them, and where they are in the answer.
 struct Once {

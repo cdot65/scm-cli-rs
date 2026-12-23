@@ -249,6 +249,9 @@ pub const REGISTERED: Registry = Registry {
         "airs redteam eula",
         // What the supply chain counted in the last 30 days.
         "airs supplychain stats",
+        // A tenant has one organisation in the AI Gateway, and one set of rules for who can sign in.
+        "airs gateway organisation",
+        "airs gateway auth-settings",
         // What the AI Gateway counted: one answer for a workspace and a window.
         "airs gateway telemetry cost",
         "airs gateway telemetry requests",

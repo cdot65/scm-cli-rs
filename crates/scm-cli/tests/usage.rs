@@ -1156,6 +1156,68 @@ fn an_old_wording_names_its_new_form() {
             &["gateway", "deployments", "update", "x", "--rotate-auth"],
             &["`scm airs gateway deployments rotate-credentials --secret-output`"],
         ),
+        (
+            &["gateway", "organisations", "self", "get"],
+            &["`scm airs gateway organisation get`"],
+        ),
+        (
+            &["airs", "gateway", "organisations", "self", "update"],
+            &["`scm airs gateway organisation update`"],
+        ),
+        (
+            &["gateway", "organisations", "self", "update", "--set=a=b"],
+            &[
+                "`scm airs gateway organisation update`",
+                "`--set` is now `--file`",
+            ],
+        ),
+        (
+            &[
+                "gateway",
+                "organisations",
+                "auth-settings",
+                "get",
+                "--tsg-id=7",
+            ],
+            &["`scm airs gateway auth-settings get`", "`--tsg-id` is gone"],
+        ),
+        (
+            &[
+                "gateway",
+                "organisations",
+                "auth-settings",
+                "update",
+                "--domains",
+                "a.example",
+            ],
+            &[
+                "`scm airs gateway auth-settings update`",
+                "`--domains` is now `--domain`",
+            ],
+        ),
+        (
+            &[
+                "airs",
+                "gateway",
+                "organisations",
+                "auth-settings",
+                "update",
+                "--scim-token",
+                "s3cret",
+            ],
+            &[
+                "`scm airs gateway auth-settings update`",
+                "now `--scim-token-file`",
+            ],
+        ),
+        (
+            &["gateway", "plugins", "create", "--credential", "a=s3cret"],
+            &["`scm airs gateway plugins create --file`"],
+        ),
+        (
+            &["gateway", "plugins", "create", "--integration-id", "x"],
+            &["`scm airs gateway plugins create --file`"],
+        ),
         (&["airs", "gateway", "scopes"], &["`scm iam scopes`"]),
         (&["airs", "iam", "roles", "list"], &["now `scm iam`"]),
         (&["airs", "runtime", "dlp"], &["`scm dlp`"]),
@@ -1260,6 +1322,20 @@ fn a_dropped_flag_of_a_deployment_says_why() {
         for part in ["was dropped", flag, why] {
             assert!(stderr.contains(part), "{command} {flag}: {stderr}");
         }
+    }
+}
+
+#[test]
+fn the_other_look_at_the_organisation_was_dropped() {
+    for domain in [&["gateway"][..], &["airs", "gateway"]] {
+        let stderr = usage_error(&[domain, &["organisations", "info", "--tsg-id", "7"]].concat());
+        for part in ["was dropped", "`scm airs gateway organisation get`"] {
+            assert!(stderr.contains(part), "{stderr}");
+        }
+    }
+    let stderr = usage_error(&["gateway", "plugins", "create", "--organisation-id", "7"]);
+    for part in ["was dropped", "the tenant of the login"] {
+        assert!(stderr.contains(part), "{stderr}");
     }
 }
 

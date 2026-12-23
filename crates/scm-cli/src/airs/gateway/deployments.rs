@@ -396,30 +396,12 @@ fn label(deployment: &Value) -> String {
 
 // Calls.
 
-/// The answer to a read. The SDK insists on fields that a real tenant may not have, and then it is read once more
-/// without the SDK's types.
 async fn or_raw(
     gateway: &Gateway,
     answer: SdkResult<impl Serialize>,
     path: &[&str],
 ) -> SdkResult<Value> {
-    match answer {
-        Ok(answer) => serde_json::to_value(answer).map_err(|_| SdkError::new(ErrorKind::Decode)),
-        Err(error) if error.kind() == ErrorKind::Decode => {
-            let request = path
-                .iter()
-                .try_fold(RawRequest::read(PATH), |request, part| {
-                    request.segment(part)
-                })?;
-            let deployments = gateway.client.deployments();
-            let options = without_response_defaults()?;
-            deployments
-                .client()
-                .send_json(request, Some(&options))
-                .await
-        }
-        Err(error) => Err(error),
-    }
+    super::or_raw(gateway.client.deployments().client(), answer, PATH, path).await
 }
 
 fn request(method: &str, id: Option<&str>) -> SdkResult<RawRequest> {

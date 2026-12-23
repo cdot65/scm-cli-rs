@@ -50,7 +50,9 @@ fn domains() -> [Area; 5] {
             .areas(shared()),
         Area::new("sase", "Prisma Access")
             .areas(shared())
-            .areas([Area::new("deployment", "Deployment").resource(settings())]),
+            .areas([Area::new("deployment", "Deployment")
+                .resource(settings())
+                .resource(door())]),
         Area::new("airs", "Prisma AIRS")
             .resource(apps())
             .resource(reports())
@@ -1107,6 +1109,43 @@ fn settings() -> Resource<Client, ()> {
     .replace(async |client, (), body: Value| {
         client
             .send_empty(with_body(Method::PUT, "/settings", &body)?, None)
+            .await
+    })
+}
+
+/// There is always one, and a wrong change can lock everybody out, so a change asks first. It is answered with
+/// nothing.
+fn door() -> Resource<Client, ()> {
+    Resource::singleton(
+        Names {
+            name: "door",
+            one: "door",
+            about: "Door",
+        },
+        Service::Strata,
+        Ok::<Client, _>,
+    )
+    .fields([
+        Field::text("color", "Its color"),
+        Field::texts("guest", "Who may enter").at("/guests"),
+    ])
+    .answers_with_receipt()
+    .change_note("The key stays the same.")
+    .difference_note(|before, after| {
+        (before["guests"] != after["guests"]).then(|| "other guests".into())
+    })
+    .asks_before_change(
+        "can lock everybody out",
+        "if nobody can enter now, call the janitor",
+    )
+    .get(async |client, ()| {
+        client
+            .send_json::<JsonValue>(RawRequest::read("/door"), None)
+            .await
+    })
+    .update(async |client, (), body: Value| {
+        client
+            .send_empty(with_body(Method::PUT, "/door", &body)?, None)
             .await
     })
 }

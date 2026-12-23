@@ -163,7 +163,7 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     for field in &spec.fields {
         for flag in field.flag_ids() {
             check(
-                !reserved.contains(&flag),
+                !reserved.contains(&flag) || (flag == "name" && spec.identity.is_none()),
                 format!("`--{flag}` is a common flag"),
             );
             check(!flags.contains(&flag), format!("`--{flag}` is there twice"));
@@ -329,6 +329,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     check(
         spec.difference_note.is_none() || offers.update,
         "a note on what a change does needs an `update` call".into(),
+    );
+    check(
+        spec.asks.is_none() || (offers.update && spec.identity.is_none()),
+        "only an `update` call of a singleton can ask before a change".into(),
     );
     for (secret, shown) in &spec.fingerprints {
         let field = |pointer: &str| spec.fields.iter().find(|field| field.pointer == pointer);
@@ -1653,6 +1657,15 @@ mod tests {
         assert!(noted(resource()).contains("needs an `update` call"));
         let changes = resource().update(async |_, _, body: Value| Ok(body));
         assert_eq!(noted(changes), "");
+    }
+
+    #[test]
+    fn only_a_singleton_with_an_update_call_asks_before_a_change() {
+        let asks = |resource: Resource<Client>| found(&resource.asks_before_change("bites", "run"));
+        let changes = resource().update(async |_, _, body: Value| Ok(body));
+        for wrong in [resource(), changes] {
+            assert!(asks(wrong).contains("can ask before a change"));
+        }
     }
 
     #[test]

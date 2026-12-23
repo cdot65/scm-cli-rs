@@ -130,10 +130,10 @@ impl Call<'_> {
         };
         Err(done_but(
             is_general,
-            format!(
+            self.with_way_out(format!(
                 "{done}, but what it has now is not known, because it could not be read again: {why}; look at it \
                  with `get` before you try again"
-            ),
+            )),
         ))
     }
 

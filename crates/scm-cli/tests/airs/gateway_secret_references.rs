@@ -733,6 +733,51 @@ fn a_part_of_the_sign_in_that_changed_by_itself_is_an_error() {
     }
 }
 
+/// A setting that no document has can be a list or an object. The service showed a mask if there was a secret.
+#[test]
+fn a_mask_is_no_difference_and_a_mask_that_is_gone_is_one() {
+    let odd = |hooks: Value| whole(json!({"gcp_auth": "wish", "hooks": hooks}));
+    let hook = |name: &str, value: &str| json!([{"dock": {"name": "tug", name: value}}]);
+    let file = json!({"auth_config": {"hooks": hook("pin", "s3cret-pin-2")}});
+    for (before, after, is_right) in [
+        (hook("pin", "s3cr****"), hook("pin", "s3cr****"), true),
+        (
+            hook("masked_pin", "s3cr****"),
+            hook("masked_pin", "s3cr****"),
+            true,
+        ),
+        // It was never shown, so nobody knows. That holds for each setting here.
+        (json!([{"dock": {}}]), json!([{"dock": {}}]), true),
+        (
+            hook("pin", "s3cr****"),
+            json!([{"dock": {"name": "tug"}}]),
+            false,
+        ),
+        (hook("pin", "s3cr****"), json!([]), false),
+    ] {
+        let [before, after] =
+            [before, after].map(|hooks| with(odd(hooks), "manager_type", "gcp_sm".into()));
+        let world = world(1);
+        found(&world, &before);
+        let body = with(
+            sent(&before),
+            "auth_config",
+            json!({"gcp_auth": "wish", "hooks": hook("pin", "s3cret-pin-2")}),
+        );
+        world.expect(Expect::put(path(1)).json(body), 200, json!({}));
+        world.expect(Expect::get(path(1)), 200, after);
+        let run = run_from(&world, &["update", "Crane keys"], &file);
+        let error = run.stderr_text();
+        assert_eq!(run.code(), Some(i32::from(!is_right)), "{error}");
+        assert_eq!(
+            error.contains("`auth_config` is not what"),
+            !is_right,
+            "{error}"
+        );
+        world.done();
+    }
+}
+
 #[test]
 fn a_field_that_was_not_named_and_changed_is_an_error() {
     for (field, value) in [

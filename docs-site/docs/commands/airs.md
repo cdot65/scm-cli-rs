@@ -1472,6 +1472,7 @@ Commands:
   audit-logs         Who managed what in the AI Gateway
   admin-guardrails   Guardrails of the whole tenant
   ai-providers       AI providers
+  auth-settings      Who can sign in to the AI Gateway
   configs            Configs of the AI Gateway
   deployments        Gateways that you run yourself
   egress-allowlist   Egress allowlist entries, the domains that the AI Gateway may call
@@ -1480,6 +1481,8 @@ Commands:
   integrations       Integrations
   mcp-integrations   MCP integrations
   mcp-servers        MCP servers of a workspace
+  organisation       The tenant as the AI Gateway knows it
+  plugins            Plugins of the gateway, which nothing can delete
   providers          Providers
   rate-limits        Rate limits of a workspace
   secret-references  Secret references to vaults of AWS, Azure and HashiCorp
@@ -2951,6 +2954,118 @@ Options:
   -h, --help             Print help
 
 The item can also be given by its slug.
+```
+
+## `scm airs gateway auth-settings`
+
+```text
+Who can sign in to the AI Gateway
+
+Usage: scm airs gateway auth-settings [OPTIONS] <COMMAND>
+
+Commands:
+  get     Show the auth settings
+  update  Change the given fields of the auth settings
+  export  Write the auth settings to a file
+  import  Change the auth settings as a file says
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+They decide who can sign in to the AI Gateway of the whole tenant: the settings of the identity provider in `auth_settings`, the domains whose people can sign in, and the SCIM token with which the identity provider manages the accounts. No document of the vendor describes them. A text in `auth_settings` that looks like a key is hidden, and so is every field that scm does not know.
+```
+
+## `scm airs gateway auth-settings get`
+
+```text
+Show the auth settings
+
+Usage: scm airs gateway auth-settings get [OPTIONS]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+They decide who can sign in to the AI Gateway of the whole tenant: the settings of the identity provider in `auth_settings`, the domains whose people can sign in, and the SCIM token with which the identity provider manages the accounts. No document of the vendor describes them. A text in `auth_settings` that looks like a key is hidden, and so is every field that scm does not know.
+```
+
+## `scm airs gateway auth-settings update`
+
+```text
+Change the given fields of the auth settings
+
+Usage: scm airs gateway auth-settings update [OPTIONS]
+
+Options:
+      --dry-run                    Show what would change without changing anything
+      --force                      Do not ask for confirmation
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --domain <TEXT>              A domain whose people can sign in; these take the place of all that were there; can be repeated
+      --quiet                      Print only data and errors, not status messages
+      --client-secret-stdin        Read the client secret for the identity provider from standard input
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --client-secret-file <PATH>  Read the client secret for the identity provider from this file
+      --tenant <NAME>              Use this registered tenant for this command
+      --scim-token-stdin           Read the SCIM token from standard input
+      --scim-token-file <PATH>     Read the SCIM token from this file
+      --file <PATH>                Read the input from this file, or from standard input with `-`
+  -h, --help                       Print help
+
+A wrong value can lock people out, and scm too, so this always asks first and says what changes. `--force` does not ask, and without a terminal only `--force` works. A dry run asks nothing.
+
+What is given for `--domain` takes the place of the whole list. Everything else in `auth_settings` than the client secret needs a file, and what the file leaves out stays. If the service shows a secret only as a mask or as null, or leaves out the client secret or the SCIM token, every change needs that secret. If there is none, say so with null in the file, such as `scim_token: null`.
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all that it can read and a request takes, and refuses a change that could lose a secret. It looks afterwards whether everything else is as before.
+```
+
+## `scm airs gateway auth-settings export`
+
+```text
+Write the auth settings to a file
+
+Usage: scm airs gateway auth-settings export [OPTIONS]
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The file has no secrets. `import` keeps those that the service shows, after you remove their marks from the file. The export leaves out each secret that the service shows as null or empty, because nobody knows whether there is one. Before a change, `import` then wants the secret, or null if there is none. It asks before a change, like `update`.
+```
+
+## `scm airs gateway auth-settings import`
+
+```text
+Change the auth settings as a file says
+
+Usage: scm airs gateway auth-settings import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --force            Do not ask for confirmation
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all that it can read and a request takes, and refuses a change that could lose a secret. It looks afterwards whether everything else is as before.
+
+The file has no secrets. `import` keeps those that the service shows, after you remove their marks from the file. The export leaves out each secret that the service shows as null or empty, because nobody knows whether there is one. Before a change, `import` then wants the secret, or null if there is none. It asks before a change, like `update`.
 ```
 
 ## `scm airs gateway configs`
@@ -4992,6 +5107,187 @@ Options:
 This asks first, and says how many connections end. Whoever is disconnected has to sign in again, and can do so: to keep somebody out, use `set-users` first. Afterwards scm looks whether the connections are gone, and shows those that are there. A user without a connection is an error, and with `--all-users` it is no error if there is none. One that `list-connections` shows with `connected: false` counts as ended, and scm leaves it alone.
 
 `--all-users` sends one request for each user in the list, and stops at the first that fails. Others may be connected who are not in the list, as the help of `list-connections` says.
+```
+
+## `scm airs gateway organisation`
+
+```text
+The tenant as the AI Gateway knows it
+
+Usage: scm airs gateway organisation [OPTIONS] <COMMAND>
+
+Commands:
+  get     Show the organisation
+  update  Change the given fields of the organisation
+  export  Write the organisation to a file
+  import  Change the organisation as a file says
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The fields come from two requests. If the service refuses the second one, such as for want of access, those that only it has are missing, such as `subscription`. scm never shows the `settings` of the organisation, because they can have secrets.
+```
+
+## `scm airs gateway organisation get`
+
+```text
+Show the organisation
+
+Usage: scm airs gateway organisation get [OPTIONS]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The fields come from two requests. If the service refuses the second one, such as for want of access, those that only it has are missing, such as `subscription`. scm never shows the `settings` of the organisation, because they can have secrets.
+```
+
+## `scm airs gateway organisation update`
+
+```text
+Change the given fields of the organisation
+
+Usage: scm airs gateway organisation update [OPTIONS]
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --name <NAME>      Give the item this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+scm can change only the name. It is not proven that the service keeps what a change leaves out, so scm looks afterwards whether everything else is as before, as far as the service shows it.
+```
+
+## `scm airs gateway organisation export`
+
+```text
+Write the organisation to a file
+
+Usage: scm airs gateway organisation export [OPTIONS]
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+Of an organisation, only `name` can be imported again. The file has neither its `settings` nor fields that scm does not know.
+```
+
+## `scm airs gateway organisation import`
+
+```text
+Change the organisation as a file says
+
+Usage: scm airs gateway organisation import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+scm can change only the name. It is not proven that the service keeps what a change leaves out, so scm looks afterwards whether everything else is as before, as far as the service shows it.
+
+Of an organisation, only `name` can be imported again. The file has neither its `settings` nor fields that scm does not know.
+```
+
+## `scm airs gateway plugins`
+
+```text
+Plugins of the gateway, which nothing can delete
+
+Usage: scm airs gateway plugins [OPTIONS] <COMMAND>
+
+Commands:
+  list    List plugins of the gateway, which nothing can delete [alias: ls]
+  get     Show one plugin
+  create  Create one plugin
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A plugin has only an ID. Its credentials are never shown. The service can neither change nor delete one, and `get` finds it in the list. No document of the vendor describes these calls.
+```
+
+## `scm airs gateway plugins list`
+
+```text
+List plugins of the gateway, which nothing can delete
+
+Usage: scm airs gateway plugins list [OPTIONS]
+
+Options:
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --all              Show every item, however many there are
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A plugin has only an ID. Its credentials are never shown. The service can neither change nor delete one, and `get` finds it in the list. No document of the vendor describes these calls.
+```
+
+## `scm airs gateway plugins get`
+
+```text
+Show one plugin
+
+Usage: scm airs gateway plugins get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway plugins create`
+
+```text
+Create one plugin
+
+Usage: scm airs gateway plugins create [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+scm can neither change nor delete the new plugin, because the service has no request for that. So nothing can delete a wrong one, and scm refuses a second one for the same integration. The file needs `integration_id`, a UUID, and `credentials`, an object with one or more texts.
 ```
 
 ## `scm airs gateway providers`

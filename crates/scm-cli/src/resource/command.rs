@@ -125,6 +125,9 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
     if offers.update || offers.replace {
         let about = format!("Change the given fields of {the} {one}");
         let mut update = on_item("update", about).arg(flags::dry_run());
+        if spec.asks.is_some() {
+            update = update.arg(flags::force());
+        }
         if let Some(note) = spec.update_note {
             update = update.after_help(note);
         }
@@ -205,10 +208,12 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             command = command.arg(flags::item().required(false));
         }
         commands.push(command);
-        commands.push(
-            verb("import", import, Need::Optional)
-                .args([flags::file().required(true), flags::dry_run()]),
-        );
+        let mut command = verb("import", import, Need::Optional)
+            .args([flags::file().required(true), flags::dry_run()]);
+        if spec.asks.is_some() {
+            command = command.arg(flags::force());
+        }
+        commands.push(command);
     }
     for command in &mut commands {
         if spec.updated_by(command.get_name()).is_some() {

@@ -360,6 +360,7 @@ impl Field {
         }
     }
 
+    /// A flag called `name` is the common one, which has the same help everywhere, so `help` is not used for it.
     #[must_use]
     pub fn text(flag: &'static str, help: &'static str) -> Self {
         Self::new(flag, Kind::Text, help)
@@ -552,6 +553,8 @@ impl Field {
         let value = |name: &'static str| flag(self.flag.into()).value_name(name).help(self.help);
         match self.kind {
             Kind::ReadOnly | Kind::InFile => vec![],
+            // Only a singleton has a field for it.
+            Kind::Text if self.flag == "name" => vec![flags::new_name()],
             Kind::Text => vec![value("TEXT")],
             Kind::Texts => vec![
                 value("TEXT")

@@ -145,6 +145,23 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
         "is gone, because a workspace that is not named stays unless you give `--remove-others`",
     ),
     (DEPLOYMENT_ARCHIVE, "--organisation-id", ITS_LOGIN),
+    (AUTH_SETTINGS_GET, "--tsg-id", ITS_LOGIN),
+    (AUTH_SETTINGS_UPDATE, "--tsg-id", ITS_LOGIN),
+    (
+        AUTH_SETTINGS_UPDATE,
+        "--domains",
+        "is now `--domain`, once for each",
+    ),
+    (
+        AUTH_SETTINGS_UPDATE,
+        "--scim-token",
+        "is now `--scim-token-file` or `--scim-token-stdin`",
+    ),
+    (AUTH_SETTINGS_UPDATE, "--auth-settings", IN_FILE),
+    (AUTH_SETTINGS_UPDATE, "--set", IN_FILE),
+    (AUTH_SETTINGS_UPDATE, "--set-string", IN_FILE),
+    (ORGANISATION_UPDATE, "--set", IN_FILE),
+    (ORGANISATION_UPDATE, "--set-string", IN_FILE),
 ];
 
 /// It was the most items with `--all`.
@@ -171,6 +188,11 @@ const MCP_SET_WORKSPACES: &[&str] = &["gateway", "mcp", "integrations", "workspa
 const DEPLOYMENT_CREATE: &[&str] = &["gateway", "deployments", "create"];
 const DEPLOYMENT_UPDATE: &[&str] = &["gateway", "deployments", "update"];
 const DEPLOYMENT_ARCHIVE: &[&str] = &["gateway", "deployments", "archive"];
+
+const ORGANISATION_UPDATE: &[&str] = &["gateway", "organisations", "self", "update"];
+const AUTH_SETTINGS_GET: &[&str] = &["gateway", "organisations", "auth-settings", "get"];
+const AUTH_SETTINGS_UPDATE: &[&str] = &["gateway", "organisations", "auth-settings", "update"];
+const PLUGIN_CREATE: &[&str] = &["gateway", "plugins", "create"];
 
 const RED_TEAM_SCANS: &[&str] = &["redteam", "list"];
 const RED_TEAM_SCANS_SHORT: &[&str] = &["redteam", "ls"];
@@ -557,6 +579,34 @@ const MOVED: &[Moved] = &[
     Moved {
         old: DEPLOYMENT_ARCHIVE,
         new: &["airs gateway deployments delete"],
+    },
+    Moved {
+        old: &["gateway", "organisations"],
+        new: &["airs gateway organisation", "airs gateway auth-settings"],
+    },
+    Moved {
+        old: &["gateway", "organisations", "self"],
+        new: &["airs gateway organisation"],
+    },
+    Moved {
+        old: &["gateway", "organisations", "self", "get"],
+        new: &["airs gateway organisation get"],
+    },
+    Moved {
+        old: ORGANISATION_UPDATE,
+        new: &["airs gateway organisation update"],
+    },
+    Moved {
+        old: &["gateway", "organisations", "auth-settings"],
+        new: &["airs gateway auth-settings"],
+    },
+    Moved {
+        old: AUTH_SETTINGS_GET,
+        new: &["airs gateway auth-settings get"],
+    },
+    Moved {
+        old: AUTH_SETTINGS_UPDATE,
+        new: &["airs gateway auth-settings update"],
     },
     Moved {
         old: &["gateway", "configs", "versions"],
@@ -1131,6 +1181,26 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         new: "airs gateway audit-logs list --start",
     },
     MovedFlag {
+        old: PLUGIN_CREATE,
+        flag: "--credential",
+        new: "airs gateway plugins create --file",
+    },
+    MovedFlag {
+        old: PLUGIN_CREATE,
+        flag: "--integration-id",
+        new: "airs gateway plugins create --file",
+    },
+    MovedFlag {
+        old: PLUGIN_CREATE,
+        flag: "--set",
+        new: "airs gateway plugins create --file",
+    },
+    MovedFlag {
+        old: PLUGIN_CREATE,
+        flag: "--set-string",
+        new: "airs gateway plugins create --file",
+    },
+    MovedFlag {
         old: TELEMETRY_LOGS,
         flag: "--page-size",
         new: "airs gateway telemetry logs list --limit",
@@ -1512,6 +1582,12 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
         instead: &["airs gateway deployments update"],
     },
     DroppedFlag {
+        old: PLUGIN_CREATE,
+        flag: "--organisation-id",
+        reason: "it is the tenant of the login",
+        instead: &["airs gateway plugins create"],
+    },
+    DroppedFlag {
         old: NEW_ADMIN_GUARDRAIL,
         flag: "--organisation",
         reason: "it is the tenant of the login",
@@ -1653,6 +1729,11 @@ const MANAGED_FOR_EVER: &str =
     "Strata Cloud Manager manages the workspaces, and nothing can delete one";
 
 const DROPPED: &[Dropped] = &[
+    Dropped {
+        old: &["gateway", "organisations", "info"],
+        reason: "`get` of the organisation has its fields too, but for the settings, which can have secrets",
+        instead: &["airs gateway organisation get"],
+    },
     Dropped {
         old: &["mcp"],
         reason: MCP_SERVICE,
