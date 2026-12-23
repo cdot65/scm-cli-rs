@@ -175,6 +175,8 @@ pub const REGISTERED: Registry = Registry {
         // Of red team targets: what the service found out about one, and the errors of finding it out.
         ("profile", Item::Required),
         ("error-logs", Item::Required),
+        // Of adapters: runs the script of one, or one that is not saved yet, and saves nothing.
+        ("validate", Item::Optional),
     ],
     tasks: &[
         "doctor",

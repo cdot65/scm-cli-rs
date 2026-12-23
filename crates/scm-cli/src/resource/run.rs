@@ -20,7 +20,7 @@ use crate::connection::Connection;
 use crate::error::Error;
 use crate::output::{self, Column, Output};
 use crate::prompt::confirm;
-use crate::redact::{self, HIDDEN};
+use crate::redact::{self, HIDDEN, PRIVATE};
 use crate::runtime;
 use crate::secret::Secret;
 use crate::shortcut::Program;
@@ -211,6 +211,8 @@ pub(super) struct Call<'a> {
     has_noted: Cell<bool>,
     /// The same for what the service contacts.
     has_told_test: Cell<bool>,
+    /// The same for what the service runs.
+    has_told_run: Cell<bool>,
     /// The command is known to change nothing.
     pub(super) only_reads: bool,
 }
@@ -232,6 +234,7 @@ impl<'a> Call<'a> {
             parent: OnceCell::new(),
             has_noted: Cell::new(false),
             has_told_test: Cell::new(false),
+            has_told_run: Cell::new(false),
             only_reads: false,
         }
     }
@@ -253,6 +256,7 @@ impl<'a> Call<'a> {
             parent: OnceCell::new(),
             has_noted: Cell::new(false),
             has_told_test: Cell::new(false),
+            has_told_run: Cell::new(false),
             only_reads: self.only_reads,
         }
     }
@@ -416,6 +420,7 @@ impl<'a> Call<'a> {
         };
         self.settle_container(&mut item)?;
         let mut body = self.new_body(&item);
+        self.settle_new(&mut body, &item)?;
         if let Some(pointer) = self.given_id() {
             item::set(&mut body, pointer, item.pointer(pointer).cloned().into());
         }
@@ -449,6 +454,7 @@ impl<'a> Call<'a> {
             }
             let place = self.place("in");
             self.tell_test();
+            self.tell_run();
             self.output.status(&format!(
                 "dry run: would create {what}{place}; nothing changed"
             ));
@@ -461,6 +467,7 @@ impl<'a> Call<'a> {
                 self.fit(Shape::Create, &mut body, &Value::Null)?;
             }
             self.tell_test();
+            self.tell_run();
             let created = self.api.create(link, body.clone()).await;
             let created =
                 created.map_err(|failure| match (&once, self.spec.if_lost("create")) {
@@ -558,6 +565,7 @@ impl<'a> Call<'a> {
             self.refuse_other(&found.item, &given)?;
             self.refuse_fixed(&found.item, &given)?;
             let Some(mut change) = self.change(&found.item, &given)? else {
+                self.refuse_draft(&found.item)?;
                 return Ok((Outcome::Same(label), found.item));
             };
             self.sign("update", &who, &mut change.body);
@@ -858,6 +866,9 @@ impl<'a> Call<'a> {
             }
             Ok((whole, others))
         })?;
+        if let Some(check) = self.spec.check_export {
+            items.iter().try_for_each(check)?;
+        }
         // A secret of one item can be a text in another, so what the file will have is what counts.
         let hidden = items.iter().map(|item| output::hidden(&self.hide(item)));
         let hidden: Vec<Value> = hidden.collect();
@@ -1077,6 +1088,12 @@ impl<'a> Call<'a> {
             }
             let value = match field.kind {
                 Kind::Secret(_) | Kind::ReadOnly | Kind::InFile => None,
+                Kind::FromFile(read) => match self.matches.get_one::<PathBuf>(field.flag) {
+                    Some(path) => Some(read(path).map_err(|error| {
+                        Error::Operational(format!("`--{}`: {error}", field.flag))
+                    })?),
+                    None => None,
+                },
                 Kind::Text | Kind::Choice(_) => self.text(field.flag).map(Value::from),
                 Kind::Boolean => self.text(field.flag).map(|text| (text == "true").into()),
                 Kind::Integer => self.matches.get_one::<i64>(field.flag).map(|n| (*n).into()),
@@ -1101,6 +1118,12 @@ impl<'a> Call<'a> {
                     item::set(&mut item, &field.pointer, secret.expose().into());
                 }
             }
+        }
+        let mut fields = self.spec.fields.iter();
+        if fields.any(|field| matches!(field.kind, Kind::FromFile(_))) {
+            // Such a file can have secrets in it too, and masks.
+            self.learn_given(&item)?;
+            self.check_file(&item, Needs::Nothing)?;
         }
         Ok(item)
     }
@@ -1198,6 +1221,9 @@ impl<'a> Call<'a> {
             && matches!(self.matches.try_get_one::<bool>("validate"), Ok(Some(true)))
         {
             scopes.insert("validate".into(), String::new());
+        }
+        if self.spec.draft.is_some() && self.is_draft() {
+            scopes.insert("draft".into(), String::new());
         }
         Ok(Link {
             client: connection.client(self.spec.service)?,
@@ -1468,16 +1494,79 @@ impl<'a> Call<'a> {
                 return Err(self.needs_secret(&item::pattern(&body, &pointer)));
             }
         }
+        self.foresee_status(&mut result);
         Ok(Some(Change { body, result }))
     }
 
     /// What the description does with a body before it is sent. `current` is given if `body` has only
     /// changes.
     pub(super) fn prepare(&self, body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
-        match self.spec.prepare {
-            Some(prepare) => prepare(body, current),
+        if let Some(prepare) = self.spec.prepare {
+            prepare(body, current)?;
+        }
+        match self.spec.draft.as_ref().filter(|_| !self.is_draft()) {
+            Some(draft) => (draft.can_run)(body),
             None => Ok(()),
         }
+    }
+
+    /// What the description corrects in the body of a new item.
+    pub(super) fn settle_new(&self, body: &mut Value, given: &Value) -> Result<(), Error> {
+        match self.spec.settle {
+            Some(settle) => settle(&mut Value::Null, body, given),
+            None => Ok(()),
+        }
+    }
+
+    fn is_draft(&self) -> bool {
+        matches!(self.matches.try_get_one::<bool>("draft"), Ok(Some(true)))
+    }
+
+    /// Fails if `item`, in which nothing is to change, is only a draft, and that is not what was asked for.
+    pub(super) fn refuse_draft(&self, item: &Value) -> Result<(), Error> {
+        match self.spec.draft.as_ref().filter(|_| !self.is_draft()) {
+            Some(draft) if item["status"] == "DRAFT" => Err(Error::Operational(format!(
+                "nothing differs, but the {} is still a DRAFT; {}, and `--draft` accepts it as it is",
+                self.spec.names.one, draft.run_again
+            ))),
+            _ => Ok(()),
+        }
+    }
+
+    /// Puts the status that a change leads to into `result`, or none if a run decides it.
+    fn foresee_status(&self, result: &mut Value) {
+        if self.spec.draft.is_none() {
+            return;
+        }
+        if self.is_draft() {
+            item::set(result, "/status", "DRAFT".into());
+        } else {
+            item::remove(result, "/status");
+        }
+    }
+
+    /// Says once what the service runs when it saves something, before it is asked to.
+    pub(super) fn tell_run(&self) {
+        let Some(draft) = &self.spec.draft else {
+            return;
+        };
+        if self.has_told_run.replace(true) {
+            return;
+        }
+        let verb = match (self.dry_run(), self.is_draft()) {
+            (false, false) => "runs",
+            (false, true) => "does not run",
+            (true, false) => "would run",
+            (true, true) => "would not run",
+        };
+        let why = if self.is_draft() {
+            ", because of `--draft`"
+        } else {
+            ""
+        };
+        let runs = draft.runs;
+        self.output
+            .status(&format!("the service {verb} {runs}{why}"));
     }
 
     /// Leaves only what differs from `current` in `body`, and adds the version. An object with a change in
@@ -1558,6 +1647,9 @@ impl<'a> Call<'a> {
                 item::set(&mut result, pointer, now.clone());
             }
         }
+        if let Some(settle) = self.spec.settle {
+            settle(&mut current.clone(), &mut result, definition)?;
+        }
         let mut body = result.clone();
         self.strip_change(&mut body);
         let undeclared = self.undeclared_patterns([current, &body]);
@@ -1573,6 +1665,7 @@ impl<'a> Call<'a> {
             }
         }
         self.prepare(&mut body, None)?;
+        self.foresee_status(&mut result);
         Ok(Change { body, result })
     }
 
@@ -1642,6 +1735,7 @@ impl<'a> Call<'a> {
             self.output.status(note);
         }
         self.tell_test();
+        self.tell_run();
     }
 
     /// Says once whether the service will contact a system of the customer to test what it saves.
@@ -2006,6 +2100,12 @@ impl<'a> Call<'a> {
                 if let Some(problem) = field.problem(value) {
                     return wrong(format!("`{}` {problem}", spell(&field.pointer)));
                 }
+                if field.never_returned && value == PRIVATE {
+                    return wrong(format!(
+                        "`{}` is `{PRIVATE}`, which is what scm shows in place of the text; put in the text",
+                        spell(&field.pointer)
+                    ));
+                }
                 if needs == Needs::Everything
                     && field.required
                     && matches!(field.kind, Kind::Secret(_))
@@ -2257,6 +2357,11 @@ impl<'a> Call<'a> {
                 Some(Value::Null) | None => {}
                 Some(Value::String(address)) => *address = redact::address(address),
                 Some(other) => *other = HIDDEN.into(),
+            }
+        }
+        for field in self.spec.fields.iter().filter(|field| field.never_returned) {
+            if item::is_set(&hidden, &field.pointer) {
+                item::set(&mut hidden, &field.pointer, PRIVATE.into());
             }
         }
         hidden

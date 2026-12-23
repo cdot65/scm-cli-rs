@@ -224,6 +224,12 @@ pub fn validate() -> Arg {
     switch("validate").help("Let the service test it before it saves it; see below")
 }
 
+/// What the service does without it depends on what it saves, so the help of the command has to say it.
+#[must_use]
+pub fn draft() -> Arg {
+    switch("draft").help("Save it as a draft, without the run described below")
+}
+
 /// The flags that may be written before or after the command. Only the root defines them;
 /// [`crate::Globals`] reads them.
 #[must_use]

@@ -21,6 +21,9 @@ use crate::terminal;
 
 pub(crate) const HIDDEN: &str = "[redacted]";
 
+/// What is shown in place of something private that is no secret, such as a prompt.
+pub(crate) const PRIVATE: &str = "[hidden]";
+
 /// Fewer characters than this, not counting spaces, cannot be hidden: they turn up by chance all
 /// over ordinary output, and the gaps would show what they are.
 const SHORTEST: usize = 4;

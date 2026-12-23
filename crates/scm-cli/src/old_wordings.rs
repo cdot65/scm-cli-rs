@@ -180,6 +180,11 @@ const MOVED: &[Moved] = &[
         old: &["redteam", "targets", "restore"],
         new: &["airs redteam targets import"],
     },
+    // `validate --adapter` too, whose adapter is the item now.
+    Moved {
+        old: &["redteam", "adapter"],
+        new: &["airs redteam adapters"],
+    },
     Moved {
         old: &["redteam", "eula", "status"],
         new: &["airs redteam eula get"],

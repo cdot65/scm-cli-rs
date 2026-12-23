@@ -62,6 +62,12 @@ pub(crate) fn read_all(path: &Path) -> Result<Vec<Value>, Error> {
 
 /// The text that a `--file` flag names. It need not be a definition, so an error does not call it one.
 pub(crate) fn read(path: &Path) -> Result<String, Error> {
+    String::from_utf8(read_bytes(path, LARGEST)?)
+        .map_err(|_| Error::Operational("the file is not valid UTF-8".into()))
+}
+
+/// The same for a file that need not be text and has at most `largest` bytes, a whole number of MiB.
+pub(crate) fn read_bytes(path: &Path, largest: u64) -> Result<Vec<u8>, Error> {
     let mut bytes = Vec::new();
     // The path is not named: it may be a secret, given to the wrong flag.
     let unreadable =
@@ -74,15 +80,18 @@ pub(crate) fn read(path: &Path) -> Result<String, Error> {
                     .into(),
             ));
         }
-        stdin.lock().take(LARGEST + 1).read_to_end(&mut bytes)
+        stdin.lock().take(largest + 1).read_to_end(&mut bytes)
     } else {
-        File::open(path).and_then(|file| file.take(LARGEST + 1).read_to_end(&mut bytes))
+        File::open(path).and_then(|file| file.take(largest + 1).read_to_end(&mut bytes))
     }
     .map_err(unreadable)?;
-    if bytes.len() as u64 > LARGEST {
-        return Err(Error::Operational("the file is larger than 64 MiB".into()));
+    if bytes.len() as u64 > largest {
+        return Err(Error::Operational(format!(
+            "the file is larger than {} MiB",
+            largest / 1024 / 1024
+        )));
     }
-    String::from_utf8(bytes).map_err(|_| Error::Operational("the file is not valid UTF-8".into()))
+    Ok(bytes)
 }
 
 fn bad(what: &str) -> Error {

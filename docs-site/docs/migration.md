@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `scan`, `scans`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `scan`, `scans`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `adapters`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -69,6 +69,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs redteam dashboard` | None: `scm` makes no HTML report of the whole environment. For one scan, `scm airs redteam scans report` |
 | `airs redteam targets list`, `get`, `delete`, `profile`, `error-logs`, `metadata` | The same, with [differences](#ai-red-teaming) |
 | `airs redteam targets templates` and `init` | `scm airs redteam targets starter-file --provider <provider>` |
+| `airs redteam adapter` | `scm airs redteam adapters` with the same verb, with [other flags](#ai-red-teaming) |
 | `airs redteam targets backup` | `scm airs redteam targets export`, [without the secrets](#ai-red-teaming) |
 | `airs redteam targets restore` | `scm airs redteam targets import`, [after you put in the secrets](#ai-red-teaming) |
 | `airs redteam targets create`, `update`, `update-profile` | The same, with [other flags](#ai-red-teaming) |
@@ -248,12 +249,17 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `targets update <id> --config <file>` | `targets update <name-or-id>` with flags, or `targets import --file <file>`, which goes by the name or the `uuid` in the file |
 | `targets update-profile <id> --config <file>` | `targets update-profile <name-or-id> --file <file>`. What the file leaves out stays |
 | `targets backup --output-dir <dir> --name <name>`, a file in a form of its own | `targets export [<name-or-id>] --to-file <file>`, YAML or JSON with the fields of the API. Every secret is `[redacted]` |
+| `adapter` with an ID | `adapters`, also by name |
+| `adapter create` and `update` with `--script-b64` | `--script-file`, or `script_b64` in a file. An unchanged adapter is not sent, and its script does not run |
+| `adapter create` and `update` with `--variables <json>` | `--variables-file`. A list that leaves out a secret variable is refused, unless its entry has [`remove: true`](redteam.md#adapters) |
+| `adapter create`, `update` and `validate` with `--channel <id>` | `--channel-id <id>` |
+| `adapter validate --adapter <id>` | `adapters validate <name-or-id>`. What the script wrote is `[hidden]` without `--show-outputs` |
 | `instances create` and `update`, with a flag for each field | The same with `--file`. `update` refuses a file without the fields that the service does not return, and names them |
 | `devices create` and `update <instance> --config <file>` | The same with `--instance-id <instance> --file <file>`; `update` takes one device, by its serial number |
 | `devices delete <instance> --serial-numbers <list>` | `devices delete <serial-number> --instance-id <instance>`, one at a time |
 | `devices` with a device that failed | A row for each device, and exit 1 |
 | `eula accept --confirm` | `eula accept --force`, which still shows the text |
-| `--workspace <id>` | None yet: channels, prompt sets, properties and targets are those of the default workspace |
+| `--workspace <id>` | None yet: channels, prompt sets, properties, targets and adapters are those of the default workspace |
 
 ### AI model security
 

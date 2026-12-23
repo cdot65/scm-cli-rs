@@ -72,7 +72,7 @@ pub use describe::{
 };
 
 pub(crate) use file::{
-    NewFile, SecretFile, Target, read as read_input, read_all as read_definitions,
+    NewFile, SecretFile, Target, read as read_input, read_all as read_definitions, read_bytes,
     read_one as read_definition,
 };
 pub(crate) use item::{has_hidden, is_plain, keep_texts, merge};
@@ -131,6 +131,8 @@ struct Spec {
     /// What the user should know before a change.
     change_note: Option<&'static str>,
     export_note: Option<&'static str>,
+    /// See [`Resource::check_export`].
+    check_export: Option<CheckItem>,
     /// Which items a name or a slug finds, if not all of them.
     finds_only: Option<&'static str>,
     actions: Vec<(Command, Shows)>,
@@ -168,6 +170,8 @@ struct Spec {
     /// What the service does with `--validate`.
     test: Option<Test>,
     saved_note: Option<fn(&Value) -> Option<String>>,
+    /// What the service runs when it saves an item, unless `--draft` is given.
+    draft: Option<Draft>,
     /// What an action or `create` will do, by its name.
     plans: Vec<(&'static str, Plan)>,
     /// The fields of a new item that can be null in the answer to `create`, although they were sent.
@@ -179,6 +183,13 @@ struct Spec {
 struct Test {
     whom: &'static str,
     what: &'static str,
+}
+
+/// See [`Resource::draft`].
+struct Draft {
+    runs: &'static str,
+    run_again: &'static str,
+    can_run: fn(&Value) -> Result<(), Error>,
 }
 
 struct ItemList {
@@ -215,6 +226,8 @@ impl Spec {
         Some(format!("{by} finds only {}", self.finds_only?))
     }
 }
+
+type CheckItem = fn(&Value) -> Result<(), Error>;
 
 /// Finishes the body of a request, or refuses it.
 type Prepare = fn(&mut Value, Option<&Value>) -> Result<(), Error>;
@@ -810,6 +823,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 delete_help: None,
                 change_note: None,
                 export_note: None,
+                check_export: None,
                 finds_only: None,
                 actions: Vec::new(),
                 only_requested: Vec::new(),
@@ -829,6 +843,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 settle: None,
                 test: None,
                 saved_note: None,
+                draft: None,
                 prepare: None,
                 plans: Vec::new(),
                 known_later: &[],
@@ -1036,6 +1051,32 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// Adds the switch `--draft` to the commands that save an item, for a service that runs code of the customer
+    /// before it saves, unless it is told not to. `select` makes the client tell it that. The client that `connect`
+    /// makes has to ask for the run in each request, so that no request leaves it to the service.
+    ///
+    /// `runs` is what runs and where, such as `the script of the adapter on its channel`. Help says it, and so
+    /// does each change and its dry run, before anything is sent. The item has the `status` `DRAFT` until a run
+    /// passes. If nothing else is to change in such an item, that is an error with `run_again`, which says how to
+    /// run it. `can_run` refuses a body that the service cannot run, such as one without a channel.
+    #[must_use]
+    pub fn draft(
+        mut self,
+        runs: &'static str,
+        run_again: &'static str,
+        can_run: fn(&Value) -> Result<(), Error>,
+        select: impl Fn(C) -> SdkResult<C> + 'static,
+    ) -> Self {
+        self.spec.draft = Some(Draft {
+            runs,
+            run_again,
+            can_run,
+        });
+        let select = move |client, _| select(client);
+        self.calls.scopes.push(("draft", Box::new(select)));
+        self
+    }
+
     /// Another flag that the calls need belongs in `flags.rs`, with a method like those above.
     fn scope(
         mut self,
@@ -1077,6 +1118,18 @@ impl<C: 'static, K: Key> Resource<C, K> {
     pub fn replace<B: DeserializeOwned, T: Serialize>(
         mut self,
         call: impl AsyncFn(C, K::Found, B) -> SdkResult<T> + 'static,
+    ) -> Self {
+        self.calls.learn::<B>(Shape::Replace);
+        self.calls.replace = Some(api::write_call(call));
+        self
+    }
+
+    /// The same as [`replace`](Self::replace) for a call that says itself what is wrong, as in
+    /// [`create_checked`](Resource::create_checked).
+    #[must_use]
+    pub fn replace_checked<B: DeserializeOwned, T: Serialize>(
+        mut self,
+        call: impl AsyncFn(C, K::Found, B) -> Result<T, Failure> + 'static,
     ) -> Self {
         self.calls.learn::<B>(Shape::Replace);
         self.calls.replace = Some(api::write_call(call));
@@ -1157,6 +1210,13 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// Refuses to export an item that the service did not show in full. It gets the item as `get` has it.
+    #[must_use]
+    pub fn check_export(mut self, check: fn(&Value) -> Result<(), Error>) -> Self {
+        self.spec.check_export = Some(check);
+        self
+    }
+
     /// Finishes a body, or refuses one that the SDK would not send as it is. It runs for each call that
     /// sends one: `create`, `replace` and `update`, also from `import` and for a dry run. So this is the
     /// place to check what the SDK would only refuse with the request, or drop. For
@@ -1168,11 +1228,12 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
-    /// For an [`update`](Self::update) where comparing the fields is not enough to see what changes, for example
-    /// because the service has a value in two forms. It runs before `scm` compares, and gets the item as it is,
+    /// Where comparing the fields is not enough to see what changes, for example because the service has a value in
+    /// two forms. It runs before `scm` compares, and gets the item as it is,
     /// the item with the changes in it, where null stands for what was taken away, and what the user gave, with
     /// the fields that are never sent. It can correct the first two. Nothing is sent if they are then equal, a
     /// field is sent if it differs, and a dry run shows the second. [`prepare`](Self::prepare) gets the first.
+    /// It also runs for `replace`, which always sends, and for a new item, where the first is null.
     #[must_use]
     pub fn settle(
         mut self,

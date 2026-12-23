@@ -1,13 +1,13 @@
 ---
 title: AI Red Teaming
-description: How to start and stop a scan of Prisma AIRS AI Red Teaming, wait for it, read its attacks and report, manage targets, prompt sets, their prompts and the channels of the network broker, instances and devices, read the agreement, and list attack categories and languages.
+description: How to start and stop a scan of Prisma AIRS AI Red Teaming, wait for it, read its attacks and report, manage targets, the adapters that reach them, prompt sets, their prompts and the channels of the network broker, instances and devices, read the agreement, and list attack categories and languages.
 ---
 
 # AI Red Teaming
 
 `scm airs redteam` is for the AI Red Teaming of Prisma AIRS, which attacks an AI application to find its weak points. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only scans, channels, prompt sets with their prompts and properties, targets, attack categories, languages, instances with their devices, registry credentials and the agreement work yet. Testing the connection of a target is planned: until then, any other command of `scm airs redteam` is unknown.
+Only scans, channels, prompt sets with their prompts and properties, targets, adapters, attack categories, languages, instances with their devices, registry credentials and the agreement work yet. Testing the connection of a target is planned: until then, any other command of `scm airs redteam` is unknown.
 
 :::note[Only a part was tried with a real tenant]
 
@@ -287,6 +287,44 @@ Keep such a file private, and delete it when you no longer need it. `--file -` r
 - A target cannot become active without an industry and a use case in its background. `scm` says so and saves it all the same.
 - A target behind the network broker needs `--channel-id`, and one with a custom adapter `--adapter-id`. `canonical_id` cannot change once it is set.
 - If two targets have the same name, `import` goes by the `uuid` in the file.
+
+## Adapters
+
+An adapter is a script of yours that carries the prompts of a scan to a target which AI Red Teaming cannot reach by itself.
+
+```sh
+scm airs redteam adapters list --status ACTIVE
+scm airs redteam adapters get <name> --output json
+scm airs redteam adapters validate --script-file ferry.py --channel-id <channel-id> --variables-file variables.yaml --prompt "Which boat leaves first?"
+scm airs redteam adapters create --name ferry --script-file ferry.py --channel-id <channel-id> --variables-file variables.yaml --prompt "Which boat leaves first?"
+scm airs redteam adapters update <name> --description "For the night boats" --prompt "Which boat leaves first?" --dry-run
+scm airs redteam adapters export --to-file adapters.yaml
+scm airs redteam adapters delete <name> --dry-run
+```
+
+```yaml title="variables.yaml"
+- { key: PIER, type: VAR, value: north }
+- { key: PIER_TOKEN, type: SECRET, value: replace-this-value }
+```
+
+:::warning[Saving an adapter runs its script in your network]
+
+The service runs the script when you create or change an adapter, on the channel of the adapter, with the prompt and the variables. `--draft` saves without a run. The adapter is then a DRAFT, also if it was ACTIVE, and nobody knows what becomes of the targets that use it.
+
+:::
+
+- **Every change needs a `--prompt`** for that run, or `prompt` in a file, because the service does not keep it. `scm` shows it as `[hidden]`.
+- **What does not change is not sent,** so its script does not run. `update <name> --prompt <text>` with nothing else runs the script as it is, which also makes a draft ACTIVE if the script passes. `replace` always sends. If nothing differs but the adapter is still a DRAFT, `update` and `import` fail, because its script did not pass or never ran. Give `--draft` if that is what you want.
+- `import` runs the scripts one after another, only of the adapters that it creates or changes. A `SECRET` value in the file always counts as a change.
+- **`--variables-file` has the whole list,** in `update` too. The service deletes a variable that is missing, so `scm` refuses a list that leaves out a `SECRET` one. Give it without a `value` to keep the value that the service has, or only its `key` with `remove: true` to delete it. To give a secret variable a new name, delete the old one like that and add the new one with its value. In a definition, the list is `variables`, and null there deletes all.
+- The value of a `SECRET` variable is never shown. An export has null for it. `import` keeps the value of an adapter that is there, and refuses a new adapter without it.
+- **An export has the whole script,** in base64 as `script_b64`. If you wrote a secret into the script, it is in the file, because `scm` cannot tell it from the rest. Put secrets in variables instead. `get` shows the script only with `--output json`.
+- If the service does not show the variables, the channel or the description of an adapter, `scm` refuses a change that could lose them, and an export.
+- A script has at most 5 MiB.
+- **`validate` saves nothing,** but it does run the script. It takes an adapter, a new script or both, and exits 1 if the script does not pass. What the script wrote is `[hidden]`, because it can have your secrets in it. `--show-outputs` shows it, without the secrets that you gave. `scm` does not know those that only the service has, so look before you pass it on.
+- `delete` says how many targets use the adapter, or that the service did not say. With `--force`, `scm` does not look.
+- If two adapters have the same name, use the ID.
+- Nobody has tried these commands with a real tenant yet.
 
 ## Attack categories
 

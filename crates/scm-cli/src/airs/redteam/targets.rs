@@ -584,7 +584,7 @@ fn shown_of(
 }
 
 /// Asks the service for something that is the same for every target.
-fn ask<T: Serialize>(
+pub(super) fn ask<T: Serialize>(
     program: Program,
     matches: &ArgMatches,
     call: impl AsyncFnOnce(RedTeamClient) -> SdkResult<T>,

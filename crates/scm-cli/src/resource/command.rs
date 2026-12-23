@@ -36,6 +36,7 @@ pub(super) fn common_flags() -> Vec<Arg> {
         flags::region(),
         flags::rulebase(),
         flags::validate(),
+        flags::draft(),
     ];
     common.extend(flags::global());
     common
@@ -134,7 +135,10 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             update = update.arg(flags::new_name());
         }
         let changing = spec.fields.iter().filter(|field| !field.only_on_create);
-        update = update.args(changing.flat_map(Field::flags));
+        update = update.args(changing.flat_map(|field| {
+            let flags = field.flags().into_iter();
+            flags.map(|flag| flag.required(field.never_returned))
+        }));
         if spec.update_from_file {
             let own: Vec<_> = spec.fields.iter().flat_map(Field::flag_ids).collect();
             update = update.mut_args(|flag| {
@@ -217,6 +221,12 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         if test.is_some() {
             *command = std::mem::take(command).arg(flags::validate());
         }
+        let draft = spec.draft.as_ref();
+        let draft = draft.filter(|_| is_change || command.get_name() == "create");
+        if draft.is_some() {
+            *command = std::mem::take(command).arg(flags::draft());
+        }
+        let is_import = command.get_name() == "import";
         let is_file = ["export", "import"].contains(&command.get_name());
         let is_delete = command.get_name() == "delete";
         let is_export = command.get_name() == "export";
@@ -242,6 +252,18 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
                     "With `--validate` the service contacts {} and sends it {}. Without the flag, scm asks it not \
                      to.",
                     test.whom, test.what
+                )
+            }),
+            draft.map(|draft| {
+                let each = if is_import {
+                    " It does so one after another, and not for one that is like that already."
+                } else {
+                    ""
+                };
+                format!(
+                    "The service runs {}.{each} With `--draft` it runs nothing, and what is saved is \
+                     a DRAFT, also if it was ACTIVE before.",
+                    draft.runs
                 )
             }),
         ];

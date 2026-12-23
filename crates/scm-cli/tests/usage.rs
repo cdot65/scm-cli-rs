@@ -486,6 +486,14 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs redteam targets import`"],
         ),
         (
+            &["redteam", "adapter", "create", "--name", "x"],
+            &["`scm airs redteam adapters`"],
+        ),
+        (
+            &["airs", "redteam", "adapter", "validate", "--adapter", "x"],
+            &["`scm airs redteam adapters`"],
+        ),
+        (
             &["redteam", "prompts", "add", "x", "--prompt", "y"],
             &["`scm airs redteam prompts create`"],
         ),

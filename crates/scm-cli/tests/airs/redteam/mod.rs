@@ -1,5 +1,6 @@
 //! `scm airs redteam`: one module for each resource.
 
+mod adapters;
 mod categories;
 mod channels;
 mod devices;
@@ -100,7 +101,7 @@ fn each_plane_has_its_path_on_the_one_host() {
 #[test]
 fn what_is_still_to_come_is_an_unknown_command() {
     let world = world(0);
-    for words in ["adapters list", "targets probe"] {
+    for words in ["targets probe", "targets validate-auth"] {
         let error = failure(&run(&world, words), 2);
         assert!(error.contains("unknown command"), "{error}");
     }

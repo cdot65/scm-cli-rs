@@ -1,5 +1,6 @@
 //! `scm airs redteam`: AI Red Teaming (DESIGN section 6). Each resource has a file of its own.
 
+mod adapters;
 mod categories;
 mod channels;
 mod devices;
@@ -46,6 +47,7 @@ pub(super) fn area() -> Area {
         .resource(categories::categories())
         .resource(languages::languages())
         .resource(targets::targets())
+        .resource(adapters::adapters())
         .resource(instances::instances())
         .areas([devices::area(), registry_credentials::area()])
         .resource(eula::eula())

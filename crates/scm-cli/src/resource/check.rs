@@ -128,6 +128,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         spec.test.is_none() || offers.create || offers.update || offers.replace,
         "a test of what is saved needs a call that saves something".into(),
     );
+    check(
+        spec.draft.is_none() || offers.create || offers.update || offers.replace,
+        "a run of what is saved needs a call that saves something".into(),
+    );
     let own = [
         spec.identity.map(|identity| identity.key),
         spec.identity.and_then(|identity| identity.name),
@@ -165,6 +169,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
                 ),
             );
         }
+        check(
+            !field.never_returned || (field.required && matches!(field.kind, Kind::Text)),
+            format!("`{pointer}` is never returned, so it must be a required `Field::text`"),
+        );
         check(
             !pointer.contains('*'),
             format!("`{pointer}` cannot have a flag, because it is many fields"),
@@ -1368,6 +1376,21 @@ mod tests {
         let mut resource = resource();
         resource.spec.identity = Some(identity);
         resource
+    }
+
+    #[test]
+    fn a_draft_and_a_text_that_never_comes_back_need_what_makes_sense_of_them() {
+        let drafted = |resource: Resource<Client>| resource.draft("it", "again", |_| Ok(()), Ok);
+        assert_eq!(found(&drafted(all_calls(resource()))), "");
+        assert!(found(&drafted(resource())).contains("a run of what is saved"));
+        let with = |field: Field| found(&resource().fields([field.never_returned()]));
+        assert_eq!(with(Field::text("prompt", "The prompt").required()), "");
+        for wrong in [
+            Field::text("prompt", "The prompt"),
+            Field::integer("count", "A number").required(),
+        ] {
+            assert!(with(wrong).contains("is never returned"));
+        }
     }
 
     #[test]

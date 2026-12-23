@@ -1,9 +1,12 @@
 //! The words a resource is described with.
 
+use std::path::Path;
+
 use clap::builder::PossibleValue;
 use clap::{Arg, ArgAction, value_parser};
 use serde_json::Value;
 
+use crate::error::Error;
 use crate::flags;
 use crate::output::Column;
 
@@ -307,6 +310,8 @@ pub(super) enum Kind {
     ReadOnly,
     /// It has no flag, but `--file` can set it.
     InFile,
+    /// Its flag names a file, which this reads.
+    FromFile(fn(&Path) -> Result<Value, Error>),
 }
 
 /// One field of an item: where it is, and the flag that sets it.
@@ -327,6 +332,7 @@ pub struct Field {
     pub(super) in_list: bool,
     pub(super) only_in_json: bool,
     pub(super) only_if_there: bool,
+    pub(super) never_returned: bool,
     pub(super) group: Option<&'static str>,
     pub(super) heading: Option<&'static str>,
 }
@@ -345,6 +351,7 @@ impl Field {
             in_list: false,
             only_in_json: false,
             only_if_there: false,
+            never_returned: false,
             group: None,
             heading: None,
         }
@@ -395,6 +402,19 @@ impl Field {
     #[must_use]
     pub fn only_in_file(name: &'static str) -> Self {
         Self::new(name, Kind::InFile, "")
+    }
+
+    /// What a flag cannot say and a file of its own can, such as a script or a list of objects. The flag, such as
+    /// `script-file`, names that file, and `read` makes the value of it. In the file of `--file` the value is at
+    /// the place of the field, so say where with [`at`](Self::at), and check it there with
+    /// [`prepare`](super::Resource::prepare). `help` completes "Read ... from this file".
+    #[must_use]
+    pub fn from_file(
+        flag: &'static str,
+        read: fn(&Path) -> Result<Value, Error>,
+        help: &'static str,
+    ) -> Self {
+        Self::new(flag, Kind::FromFile(read), help)
     }
 
     /// The JSON Pointer of the field in the item, such as `/owner/team`.
@@ -470,6 +490,15 @@ impl Field {
         self
     }
 
+    /// A private text that the service wants with each change and never returns, such as the prompt of a test run.
+    /// It has to be [`required`](Self::required). `update` insists on its flag, and output has `[hidden]` in its
+    /// place. Do not take it for a difference in [`settle`](super::Resource::settle).
+    #[must_use]
+    pub fn never_returned(mut self) -> Self {
+        self.never_returned = true;
+        self.only_if_there()
+    }
+
     /// The heading in output, if it is not simply the name of the flag, such as `TSG ID`.
     #[must_use]
     pub fn heading(mut self, heading: &'static str) -> Self {
@@ -519,6 +548,11 @@ impl Field {
                 vec![value("BOOLEAN").value_parser(["true", "false"].map(PossibleValue::new))]
             }
             Kind::Choice(values) => vec![value("VALUE").value_parser(values.to_vec())],
+            Kind::FromFile(_) => vec![
+                value("PATH")
+                    .value_parser(value_parser!(std::path::PathBuf))
+                    .help(format!("Read {} from this file", self.help)),
+            ],
             Kind::Secret(_) => vec![
                 flag(self.stdin_flag())
                     .action(ArgAction::SetTrue)
@@ -535,7 +569,7 @@ impl Field {
     /// What a value of this field must be, if `value` is not it.
     pub(super) fn problem(&self, value: &Value) -> Option<String> {
         let (fits, needs) = match self.kind {
-            Kind::ReadOnly | Kind::InFile => (true, ""),
+            Kind::ReadOnly | Kind::InFile | Kind::FromFile(_) => (true, ""),
             Kind::Text | Kind::Secret(_) => (value.is_string(), "text"),
             Kind::Texts => (
                 value
@@ -556,7 +590,7 @@ impl Field {
     /// A value that fits, for checking a description. Null if there is no telling.
     pub(super) fn sample(&self) -> Value {
         match self.kind {
-            Kind::InFile => Value::Null,
+            Kind::InFile | Kind::FromFile(_) => Value::Null,
             Kind::ReadOnly | Kind::Text | Kind::Secret(_) => "sample".into(),
             Kind::Texts => vec!["sample"].into(),
             Kind::Integer => 1.into(),

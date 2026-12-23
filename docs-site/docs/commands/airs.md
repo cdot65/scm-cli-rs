@@ -1554,6 +1554,7 @@ Commands:
   categories            Attack categories
   languages             Languages that the tenant may use
   targets               Targets of attacks
+  adapters              Adapters of targets
   instances             Instances of AI Red Teaming, which the service finds only by their tenant ID
   devices               Devices of an instance of AI Red Teaming
   registry-credentials  Token for the container registry of AI Red Teaming
@@ -2730,6 +2731,244 @@ Options:
   -h, --help                 Print help
 
 The service writes the file. It is YAML, or JSON with `--output json`. It shows how to reach such a target, and is no definition of one: its fields are others. A provider that the service does not have gives an error with those that it has.
+```
+
+## `scm airs redteam adapters`
+
+```text
+Adapters of targets
+
+Usage: scm airs redteam adapters [OPTIONS] <COMMAND>
+
+Commands:
+  list      List adapters of targets [alias: ls]
+  get       Show one adapter
+  create    Create one adapter
+  update    Change the given fields of one adapter
+  replace   Replace one adapter with a whole new definition
+  delete    Delete one adapter [alias: rm]
+  export    Write adapters of targets to a file; all of them unless one is named
+  import    Create and update adapters of targets from a file
+  validate  Run the script of an adapter, or a new one, and say whether it works
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam adapters list`
+
+```text
+List adapters of targets
+
+Usage: scm airs redteam adapters list [OPTIONS]
+
+Options:
+      --status <STATUS>  Show only adapters with this status [possible values: DRAFT, ACTIVE]
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --search <TEXT>    Show only items that partly match this text
+      --debug            Write a redacted debug trace to a private file and print its path
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+      --tenant <NAME>    Use this registered tenant for this command
+      --offset <N>       Skip this many items first
+  -h, --help             Print help
+```
+
+## `scm airs redteam adapters get`
+
+```text
+Show one adapter
+
+Usage: scm airs redteam adapters get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam adapters create`
+
+```text
+Create one adapter
+
+Usage: scm airs redteam adapters create [OPTIONS]
+
+Options:
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>            Give the item this name
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --description <TEXT>     What the adapter is for
+      --script-file <PATH>     Read the script from this file
+      --tenant <NAME>          Use this registered tenant for this command
+      --channel-id <TEXT>      The ID of the channel on which the script runs; only a draft can do without
+      --variables-file <PATH>  Read the whole list of the variables of the script from this file
+      --prompt <TEXT>          The prompt for the run of the script; the service does not keep it
+      --draft                  Save it as a draft, without the run described below
+  -h, --help                   Print help
+
+The file of `--variables-file` is a list in YAML or JSON. Each variable has a `key`, a `type`, which is `VAR` or `SECRET`, and a `value`. In the file of `--file` the same list is `variables`, the channel is `network_broker_channel_uuid`, and the script is `script_b64`, its bytes as base64.
+
+The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
+```
+
+## `scm airs redteam adapters update`
+
+```text
+Change the given fields of one adapter
+
+Usage: scm airs redteam adapters update [OPTIONS] --prompt <TEXT> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                Show what would change without changing anything
+      --name <NAME>            Give the item this name
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>     What the adapter is for
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --script-file <PATH>     Read the script from this file
+      --channel-id <TEXT>      The ID of the channel on which the script runs; only a draft can do without
+      --tenant <NAME>          Use this registered tenant for this command
+      --variables-file <PATH>  Read the whole list of the variables of the script from this file
+      --prompt <TEXT>          The prompt for the run of the script; the service does not keep it
+      --draft                  Save it as a draft, without the run described below
+  -h, --help                   Print help
+
+With `--prompt` alone the service runs the script as it is, which makes a draft ACTIVE. `--variables-file` has the whole list: a `SECRET` variable without a `value` keeps the one that the service has, one that has only a `key` and `remove: true` is deleted, and a list that leaves a secret one out is refused.
+
+The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
+```
+
+## `scm airs redteam adapters replace`
+
+```text
+Replace one adapter with a whole new definition
+
+Usage: scm airs redteam adapters replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --draft            Save it as a draft, without the run described below
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
+```
+
+## `scm airs redteam adapters delete`
+
+```text
+Delete one adapter
+
+Usage: scm airs redteam adapters delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam adapters export`
+
+```text
+Write adapters of targets to a file; all of them unless one is named
+
+Usage: scm airs redteam adapters export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+A secret in the text of a script is in the file as it is, because scm cannot tell it from the rest. The value of a `SECRET` variable is not: an adapter that is there keeps the one it has, and a new one needs it in the file.
+```
+
+## `scm airs redteam adapters import`
+
+```text
+Create and update adapters of targets from a file
+
+Usage: scm airs redteam adapters import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --draft            Save it as a draft, without the run described below
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A secret in the text of a script is in the file as it is, because scm cannot tell it from the rest. The value of a `SECRET` variable is not: an adapter that is there keeps the one it has, and a new one needs it in the file.
+
+The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. It does so one after another, and not for one that is like that already. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
+```
+
+## `scm airs redteam adapters validate`
+
+```text
+Run the script of an adapter, or a new one, and say whether it works
+
+Usage: scm airs redteam adapters validate [OPTIONS] --prompt <TEXT> [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --script-file <PATH>     Run the script in this file, and not that of the adapter
+      --channel-id <UUID>      Run it on the channel with this ID, and not on that of the adapter
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --variables-file <PATH>  Run it with the variables in this file, and not with those of the adapter
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --prompt <TEXT>          The prompt that the script gets
+      --show-outputs           Show what the script wrote, which can have secrets in it
+      --tenant <NAME>          Use this registered tenant for this command
+      --dry-run                Show what would change without changing anything
+  -h, --help                   Print help
+
+The service runs the script on the channel into your network, with the prompt and the variables, and saves nothing. A script that does not pass is an error. The file of `--variables-file` is as for `create`; for an adapter that is there, a `SECRET` variable without a `value` gets the one that the service has. What the script wrote comes from it and from what it reached. `scm` hides the secrets in it that it knows, and those that only the service has are not among them.
 ```
 
 ## `scm airs redteam instances`

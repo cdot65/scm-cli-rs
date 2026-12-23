@@ -85,7 +85,7 @@ Facts per resource:
 | `targets error-logs <target>` | `--limit` | Hand-written since #109, to say that there may be more. The service takes only `limit`: no offset, no search. `--limit` is the common flag with its default of 100, which is also the most the service gives; refuse more. Do not keep the service's default of 5. `RT/facade.rs:279` |
 | `targets starter-file` | `--provider`, `--to-file` | Hand-written. Prints the examples of one provider: `url`, `request_json`, `response_json` and more. These are not the fields of a target (seen on 2026-12-22). Not `template`, which takes an item in `prompt-sets`. `RT/targets.rs:347` |
 | `targets metadata` | | Hand-written: limits, model names and `nat_ips` of the service, not one item (seen on 2026-12-22). `RT/targets.rs:333` |
-| `adapters validate [<adapter>]` | `--script-file`, `--prompt`, `--channel`, `--variables-file` | Hand-written. Runs a script that need not be saved. `RT/adapters.rs:190` |
+| `adapters validate [<adapter>]` | `--script-file`, `--prompt`, `--channel-id`, `--variables-file`, `--show-outputs`, `--dry-run` | Hand-written. Runs a script that need not be saved. `RT/adapters.rs:190` |
 | `channels show-stats` | | Hand-written: one summary for all channels. Not `stats`: `airs supplychain stats` is a resource, and a resource cannot have the name of an action. `RT/network_broker.rs:93` |
 | `prompt-sets archive <set>`, `unarchive <set>` | `--dry-run` | Actions. `RT/custom_attacks.rs:158` |
 | `prompt-sets template <set>` | `--to-file` | Hand-written: the answer is CSV text. `RT/custom_attacks.rs:232` |
@@ -269,7 +269,7 @@ Each is one pull request. All need loopback tests; none needs the live service.
 6. **Done in #109,** without `--workspace`: **targets, reading:** list, get, delete, export, profile, error logs, metadata, starter-file. Every secret pointer and the no-defaults option. After 1.
 7. **Done in #110,** without `--workspace`: **targets, writing:** create, update, import, update-profile, with R1 and R8. `update-profile` is hand-written, to hide the secrets of the target. What a PUT keeps, and whether the service shows every field that a target has, waits for the live test. After 3 and 6.
 8. **Targets, testing:** probe and validate-auth. After 6.
-9. **Adapters:** everyday verbs and validate. After 1 and 3.
+9. **Done in #112,** without `--workspace`: **adapters:** everyday verbs and validate. After 1 and 3. A variable without `value` is sent as null.
 10. **Done in #113,** without `--workspace` and without `--to-file` for the report: **scans, reading:** list, get, abort, report, attacks. After 1. DESIGN section 6 says what each does for a type that is not known, a locked report and a scan that is not complete.
 11. **Done in #114,** without `--workspace` and `--file`: **scans, running:** scan and wait, with the shared `wait::until_done`. After 4, 6 and 10. DESIGN section 6 says what is checked and what is not proven.
 12. **Done in #115:** **provisioning:** instances, devices, registry credentials, EULA. After 1. Split off the EULA if it grows.

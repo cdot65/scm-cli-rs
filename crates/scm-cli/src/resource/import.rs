@@ -243,9 +243,11 @@ async fn import_one(
         }
         call.check(item, Needs::Everything).map_err(this_one)?;
         let mut body = call.new_body(item);
+        call.settle_new(&mut body, item).map_err(this_one)?;
         call.prepare(&mut body, None).map_err(this_one)?;
         call.fit(Shape::Create, &mut body, &Value::Null)
             .map_err(this_one)?;
+        call.tell_run();
         if call.dry_run() {
             call.tell_test();
             return Ok(("would create", call.saved_note(&body)));
@@ -266,6 +268,7 @@ async fn import_one(
     let changes = call.new_body(item);
     let version_given = call.spec.version.filter(|at| item::is_set(item, at));
     if !call.spec.change_needs_whole && call.change(found, &changes).map_err(this_one)?.is_none() {
+        call.refuse_draft(found).map_err(this_one)?;
         return Ok(("unchanged", None));
     }
     let Some(id) = call.id_of(found) else {
@@ -311,6 +314,7 @@ async fn update(
 ) -> Result<Outcome, SendError> {
     call.refuse_fixed(&found.item, changes).map_err(this_one)?;
     let Some(mut change) = call.change(&found.item, changes).map_err(this_one)? else {
+        call.refuse_draft(&found.item).map_err(this_one)?;
         return Ok(("unchanged", None));
     };
     call.fit_change(&mut change).map_err(this_one)?;

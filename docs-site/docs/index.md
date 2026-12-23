@@ -44,7 +44,7 @@ target/release/scm --version
 - [Identity and access](iam.md): roles, service accounts, access policies and scopes.
 - [AIRS workspaces](workspaces.md): how to create and change them.
 - [Runtime security](runtime.md): security profiles, custom topics, API keys, customer apps, applications that were scanned, sessions, scans of a prompt, a response or a file of prompts, results of earlier scans, deployment profiles and exception patterns.
-- [AI Red Teaming](redteam.md): scans with their attacks and reports, channels of the network broker, prompt sets with their prompts and properties, targets, attack categories, languages, instances with their devices, and the agreement.
+- [AI Red Teaming](redteam.md): scans with their attacks and reports, channels of the network broker, prompt sets with their prompts and properties, targets, adapters, attack categories, languages, instances with their devices, and the agreement.
 - [AI model security](model-security.md): security groups and supply chain groups, their rules and the settings of each, scans of models, scans of skills, models and skills that were scanned, overrides that let one pass, and the vendor's package index.
 - [Command reference](commands/index.md): every command there is, and which ones work.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
