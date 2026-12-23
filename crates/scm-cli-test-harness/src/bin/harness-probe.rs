@@ -55,7 +55,15 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             }
             std::thread::sleep(Duration::from_millis(1));
         }
-        // The same with calls whose destination the guard has to read from memory.
+        // Never ends. The first thread is busy with system calls, and another one is there.
+        [_, "stay-busy"] => {
+            std::thread::spawn(|| std::thread::sleep(Duration::from_secs(600)));
+            println!("busy");
+            loop {
+                std::thread::yield_now();
+            }
+        }
+        // Ends while its other threads send, which are calls whose destination the guard has to read from memory.
         [_, "exit-with-sending-threads", address] => {
             let address = address.parse::<SocketAddr>()?;
             for _ in 0..4 {

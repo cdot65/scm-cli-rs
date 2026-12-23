@@ -352,6 +352,28 @@ fn dropping_a_running_child_ends_it() {
     assert!(started.elapsed() < Duration::from_secs(20));
 }
 
+/// It may be killed at the moment in which the guard has seen that a thread stopped, but has not looked at it yet.
+#[test]
+fn a_busy_child_with_another_thread_can_be_dropped() {
+    let (done, waiting) = mpsc::channel();
+    // A thread of its own, so that a drop that hangs fails the test and does not keep it.
+    let children = thread::spawn(move || {
+        let sandbox = Sandbox::new().unwrap();
+        for _ in 0..150 {
+            let mut running = probe(&sandbox, &["stay-busy"]).start().unwrap();
+            running.wait_for_stdout("busy").unwrap();
+            drop(running);
+            done.send(()).unwrap();
+        }
+    });
+    for number in 0..150 {
+        let dropped = waiting.recv_timeout(Duration::from_secs(20));
+        assert!(dropped.is_ok(), "child {number}: {dropped:?}");
+    }
+    // It still has to remove its folder.
+    children.join().unwrap();
+}
+
 /// The end of a child kills its other threads, also one that the guard is looking at.
 #[test]
 fn a_child_may_end_while_its_threads_are_busy() {

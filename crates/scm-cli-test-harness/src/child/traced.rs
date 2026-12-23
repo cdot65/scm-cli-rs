@@ -137,9 +137,13 @@ impl Tracer {
             return Ok(None);
         };
         // Only now is the status collected, under the lock. See `Control`.
+        //
+        // Never wait here. If the child was killed in the meantime, its first thread is no longer stopped, and its
+        // end is reported only after that of all others. Only this thread can collect those, so it would wait for
+        // itself, and whoever wants the lock for ever.
         let root = self.root;
         let status = self.control.with(|running| {
-            let status = waitpid(pid, Some(all));
+            let status = waitpid(pid, Some(all | WaitPidFlag::WNOHANG));
             if pid == root
                 && matches!(
                     status,
