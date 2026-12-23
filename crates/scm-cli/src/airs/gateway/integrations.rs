@@ -4,72 +4,83 @@
 //! So a change sends all that was read, and is refused if a secret in `configurations` could get lost.
 
 use clap::Arg;
+use scm_sdk::Result as SdkResult;
 use scm_sdk::airs::gateway::models::{
     GatewayIntegrationCreateRequest, GatewayIntegrationUpdateRequest,
 };
 use scm_sdk::airs::gateway::{GatewayIntegrationsListOptions, mcp_tags_filter};
-use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
-use serde::Serialize;
 use serde_json::Value;
 
 use super::ai_providers::ai_providers;
 use super::integration_models::with_models;
-use super::integration_workspaces::with_workspaces;
+use super::integration_settings::{Settings, Sign, has_parts, read, settle};
+use super::integration_workspaces::{ForProviders, with_workspaces};
 use super::item_lists::Holder;
 use super::{Gateway, HOST, paged};
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::flags::{self, Pair};
-use crate::resource::{
-    Field, FirstPage, IdForm, Identity, Names, Resource, WhenUnchanged, has_mask,
-};
+use crate::resource::{Field, FirstPage, IdForm, Identity, Names, Resource, WhenUnchanged};
 
 const ONE: &str = "integration";
 
-/// What the service takes in a change, without the key.
-const TAKEN: [&str; 6] = [
-    "name",
-    "description",
-    "configurations",
-    "secret_mappings",
-    "pricing_adjustments",
-    "tags",
-];
-
-/// What the service takes of a secret in a vault.
-const MAPPING: [&str; 4] = [
-    "target_field",
-    "secret_reference_id",
-    "secret_key",
-    "value_format",
-];
-
-/// What says that an integration signs in with a secret in `configurations`: a setting, its value if only one says
-/// so, and the secret. An ID is of no use without its secret, whatever else is set.
-const SIGNS: [(&str, Option<&str>, &str); 8] = [
-    ("aws_auth_type", Some("accessKey"), "aws_secret_access_key"),
-    ("aws_access_key_id", None, "aws_secret_access_key"),
-    (
-        "azure_auth_mode",
-        Some("entra"),
-        "azure_entra_client_secret",
-    ),
-    ("azure_entra_client_id", None, "azure_entra_client_secret"),
-    (
-        "vertex_auth_type",
-        Some("serviceAccount"),
-        "vertex_service_account_json",
-    ),
-    (
-        "provider_auth_type",
-        Some("oauthClientCredentials"),
-        "oauth_client_secret",
-    ),
-    // The vendor's documents need the client secret for this one too.
-    ("provider_auth_type", Some("wif"), "oauth_client_secret"),
-    ("oauth_client_id", None, "oauth_client_secret"),
-];
+/// What the service takes in a change, without the key, and what says that there is a secret in `configurations`.
+/// An ID is of no use without its secret, whatever else is set.
+const SETTINGS: Settings = Settings {
+    one: ONE,
+    taken: &[
+        "name",
+        "description",
+        "configurations",
+        "secret_mappings",
+        "pricing_adjustments",
+        "tags",
+    ],
+    signs: &[
+        Sign::of(
+            "/configurations/aws_auth_type",
+            Some("accessKey"),
+            "aws_secret_access_key",
+        ),
+        Sign::of(
+            "/configurations/aws_access_key_id",
+            None,
+            "aws_secret_access_key",
+        ),
+        Sign::of(
+            "/configurations/azure_auth_mode",
+            Some("entra"),
+            "azure_entra_client_secret",
+        ),
+        Sign::of(
+            "/configurations/azure_entra_client_id",
+            None,
+            "azure_entra_client_secret",
+        ),
+        Sign::of(
+            "/configurations/vertex_auth_type",
+            Some("serviceAccount"),
+            "vertex_service_account_json",
+        ),
+        Sign::of(
+            "/configurations/provider_auth_type",
+            Some("oauthClientCredentials"),
+            "oauth_client_secret",
+        ),
+        // The vendor's documents need the client secret for this one too.
+        Sign::of(
+            "/configurations/provider_auth_type",
+            Some("wif"),
+            "oauth_client_secret",
+        ),
+        Sign::of(
+            "/configurations/oauth_client_id",
+            None,
+            "oauth_client_secret",
+        ),
+    ],
+};
 
 const KEY_NOT_PROVEN: &str = "The service never shows `key`, so a change that does not name it leaves it out. It is \
                               not proven that the service then keeps the key: scm looks at `masked_key` before and \
@@ -180,7 +191,7 @@ pub(super) fn integrations() -> Resource<Gateway> {
         };
         refuse_wrong(schema, ONE, body)
     });
-    with_workspaces(with_models(with_secrets(with_calls(resource))))
+    with_workspaces::<ForProviders>(with_models(with_secrets(with_calls(resource))))
 }
 
 fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
@@ -254,27 +265,6 @@ fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
                     .into(),
             ))
         })
-}
-
-/// What was read, with `configurations` as an object: the SDK knows that it can be the text of one.
-fn read(integration: &impl Serialize) -> SdkResult<Value> {
-    let item = serde_json::to_value(integration);
-    let mut item = item.map_err(|_| SdkError::new(ErrorKind::Decode))?;
-    if let Some(configurations) = item.get_mut("configurations")
-        && let Some(text) = configurations.as_str()
-    {
-        let decoded = serde_json::from_str(text).ok();
-        if let Some(decoded @ (Value::Object(_) | Value::Null)) = decoded {
-            *configurations = decoded;
-        } else if text.is_empty() {
-            *configurations = Value::Null;
-        }
-        // Any other text stays, and is hidden.
-    }
-    if let Some(tags) = item.get_mut("tags") {
-        settle_tags(tags);
-    }
-    Ok(item)
 }
 
 fn with_secrets(resource: Resource<Gateway>) -> Resource<Gateway> {
@@ -393,138 +383,12 @@ fn is_harmless(name: &str) -> bool {
     .contains(&name)
 }
 
-fn has_parts(value: &Value) -> bool {
-    value.is_object() || value.is_array()
-}
-
-/// Null takes one tag away. The service has only texts there, and takes null for all of them.
-fn settle(before: &mut Value, after: &mut Value, _: &Value) -> Result<(), Error> {
-    for integration in [before, after] {
-        if let Some(fields) = integration.as_object_mut() {
-            settle_tags(fields.entry("tags").or_insert(Value::Null));
-        }
+/// Completes the body of a new integration, and that of a change with what the integration has.
+fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
+    SETTINGS.prepare(body, current)?;
+    if current.is_none() && body.get("create_default_provider").is_none() {
+        // The vendor's default is true, and that would make a provider that nobody asked for.
+        body["create_default_provider"] = false.into();
     }
     Ok(())
-}
-
-/// No tags are null, in whichever way that is said.
-fn settle_tags(tags: &mut Value) {
-    if let Some(all) = tags.as_object_mut() {
-        all.retain(|_, value| !value.is_null());
-        if all.is_empty() {
-            *tags = Value::Null;
-        }
-    }
-}
-
-/// Completes the body of a new integration, and that of a change with what the integration has. Only `create` has
-/// no `current`.
-fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
-    let Some(fields) = body.as_object_mut() else {
-        return Err(Error::Operational(
-            "the definition of an integration must be an object".into(),
-        ));
-    };
-    if let Some(current) = current {
-        for field in TAKEN {
-            // The service takes null for few of them, and it says nothing.
-            if let Some(now) = current.get(field).filter(|now| !now.is_null())
-                && !fields.contains_key(field)
-            {
-                let mut now = now.clone();
-                if field == "secret_mappings" {
-                    without_foreign_fields(&mut now);
-                }
-                fields.insert(field.into(), now);
-            }
-        }
-    } else {
-        // An export has null for what is not there, and the service takes it for few fields.
-        fields.retain(|_, value| !value.is_null());
-        // The vendor's default is true, and that would make a provider that nobody asked for.
-        fields
-            .entry("create_default_provider")
-            .or_insert(false.into());
-    }
-    if let Some(description @ Value::Null) = fields.get_mut("description") {
-        *description = "".into();
-    }
-    if current.is_none() {
-        return Ok(());
-    }
-    let (secret, why, or) = if let Some(secret) = masked(body) {
-        (
-            secret,
-            "the service shows only a mask there".to_owned(),
-            String::new(),
-        )
-    } else if let Some((sign, secret)) = unshown(body) {
-        let why = format!(
-            "`configurations.{sign}` says that there is a secret, which the service does not show"
-        );
-        (
-            secret,
-            why,
-            format!(", or that changes `configurations.{sign}` if there is none"),
-        )
-    } else {
-        return Ok(());
-    };
-    Err(Error::Operational(format!(
-        "this change could lose `configurations.{secret}`: {why}, and nobody knows whether it keeps what a change \
-         leaves out; use `update --file` or `import` with a file that has it{or}"
-    )))
-}
-
-/// The service may add fields to what it was given, and takes none of them back.
-fn without_foreign_fields(mappings: &mut Value) {
-    let mappings = mappings.as_array_mut().into_iter().flatten();
-    for mapping in mappings.filter_map(Value::as_object_mut) {
-        mapping.retain(|name, _| MAPPING.contains(&name.as_str()));
-    }
-}
-
-/// The first setting with a mask in it. That comes from the service, because one in a file was refused before.
-/// The shared check would refuse it too, but could not name the setting.
-fn masked(body: &Value) -> Option<&str> {
-    // A text such as `*` is an ordinary value.
-    let is_masked = |text: &str| text.chars().count() > 2 && has_mask(text);
-    let mut settings = body["configurations"].as_object().into_iter().flatten();
-    let setting = settings.find(|(_, value)| has_text(value, &is_masked));
-    setting.map(|(name, _)| name.as_str())
-}
-
-fn has_text(value: &Value, fits: &impl Fn(&str) -> bool) -> bool {
-    match value {
-        Value::String(text) => fits(text),
-        Value::Array(values) => values.iter().any(|value| has_text(value, fits)),
-        Value::Object(fields) => fields.values().any(|value| has_text(value, fits)),
-        _ => false,
-    }
-}
-
-/// The secret that an integration signs in with and that is nowhere in `body`, after the setting that says so.
-fn unshown(body: &Value) -> Option<(&str, &str)> {
-    let configurations = &body["configurations"];
-    let mappings = body["secret_mappings"].as_array();
-    let is_in_vault = |secret: &str| {
-        let mut mappings = mappings.into_iter().flatten();
-        mappings.any(|mapping| {
-            let target = mapping["target_field"].as_str();
-            // Nobody says whether it starts with `configurations`.
-            target.is_some_and(|target| target.rsplit(['.', '/']).next() == Some(secret))
-        })
-    };
-    let is_empty = |name: &str| match &configurations[name] {
-        Value::Null => true,
-        Value::String(text) => text.is_empty(),
-        Value::Object(fields) => fields.is_empty(),
-        _ => false,
-    };
-    let mut signs = SIGNS.iter();
-    let sign = signs.find(|(sign, value, secret)| {
-        let says_so = value.map_or(!is_empty(sign), |value| configurations[*sign] == value);
-        says_so && is_empty(secret) && !is_in_vault(secret)
-    });
-    sign.map(|(sign, _, secret)| (*sign, *secret))
 }

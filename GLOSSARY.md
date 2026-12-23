@@ -51,7 +51,7 @@ A part of a tenant's Prisma AIRS that has its own configuration, keys and access
 _Avoid_: Project, environment
 
 **Slug**:
-The short word by which the AI Gateway knows a workspace, an AI provider, an integration or a provider. No other service knows that of a workspace.
+The short word by which the AI Gateway knows a workspace, an AI provider, an integration, an MCP integration or a provider. No other service knows that of a workspace.
 _Avoid_: Handle, short name (which is another spelling of a command)
 
 **Egress allowlist**:
@@ -65,6 +65,14 @@ _Avoid_: Provider alone, which is what a workspace uses of an integration
 **Integration**:
 An account at an AI provider with its credentials, which the AI Gateway keeps for a tenant.
 _Avoid_: Connection, provider
+
+**MCP integration**:
+An MCP server outside that the AI Gateway can reach, with what it takes to sign in there. A workspace uses it through an MCP server of its own.
+_Avoid_: MCP server alone, which is what a workspace uses of an MCP integration
+
+**Capability**:
+One tool, prompt, resource or template for resources that an MCP server offers. The AI Gateway finds them and can disable them.
+_Avoid_: Function, feature
 
 **Provider**:
 What one workspace uses of an integration, with limits and an expiry of its own.

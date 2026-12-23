@@ -114,13 +114,33 @@ pub(crate) fn has_key(text: &str) -> bool {
     })
 }
 
+/// `text` with a mark in the place of each part that [looks like a key](has_key). For what somebody else wrote, such
+/// as the texts of an MCP server.
+pub(crate) fn without_keys(text: &str) -> String {
+    let mut left = String::new();
+    let mut rest = text;
+    for word in words_in(text).filter(|word| has_key(word)) {
+        if let Some((before, after)) = rest.split_once(word) {
+            left.push_str(before);
+            left.push_str(HIDDEN);
+            rest = after;
+        }
+    }
+    left + rest
+}
+
 /// Whether the path of `address` can have a key in it, as that of a webhook often has.
 pub(crate) fn has_key_in_path(address: &str) -> bool {
+    keys_in_path(address).next().is_some()
+}
+
+/// Each part of the path of `address` that can be a key.
+pub(crate) fn keys_in_path(address: &str) -> impl Iterator<Item = &str> {
     let end = address.find(['?', '#']).unwrap_or(address.len());
     let address = &address[..end];
     let rest = address.split_once("://").map_or(address, |(_, rest)| rest);
     let path = rest.split_once('/').map_or("", |(_, path)| path);
-    words_in(path).any(looks_random)
+    words_in(path).filter(|word| looks_random(word))
 }
 
 /// The parts of `text` that a key could be: ASCII letters, digits, `-` and `_` in a row.
@@ -210,8 +230,19 @@ pub(crate) fn long_words(text: &str) -> impl Iterator<Item = &str> {
 }
 
 /// A message with every address in it as [`address`] shows it. What that hides is hidden everywhere, as with
-/// [`learn_address`]. Nobody knows where in a word an address starts and ends, so this rather hides too much.
+/// [`learn_address`].
 pub(crate) fn addresses_in(message: &str, is_secret_name: impl Fn(&str) -> bool) -> String {
+    each_address(message, |text| learn_address(text, &is_secret_name))
+}
+
+/// The same, but what is hidden there is not hidden anywhere else. For what a stranger wrote, who could otherwise
+/// choose what the rest of the output does not show.
+pub(crate) fn addresses_in_place(message: &str) -> String {
+    each_address(message, |_| ())
+}
+
+/// Nobody knows where in a word an address starts and ends, so this rather hides too much.
+fn each_address(message: &str, learn: impl Fn(&str)) -> String {
     let words = message.split_inclusive(char::is_whitespace);
     let words = words.map(|word| {
         let text = word.trim_end();
@@ -219,7 +250,7 @@ pub(crate) fn addresses_in(message: &str, is_secret_name: impl Fn(&str) -> bool)
         if !text.contains("://") && !text.contains(r":\/\/") {
             return Cow::Borrowed(word);
         }
-        learn_address(text, &is_secret_name);
+        learn(text);
         Cow::Owned(address(text) + &word[text.len()..])
     });
     words.collect()
@@ -1425,6 +1456,15 @@ mod tests {
         ] {
             assert!(!has_key_in_path(address), "{address}");
         }
+    }
+
+    #[test]
+    fn a_key_in_a_text_is_marked_and_the_rest_stays() {
+        let text = "Send tide8key9for0boats, or tide8key9for0boats again (see chapter-2).";
+        let left = "Send [redacted], or [redacted] again (see chapter-2).";
+        assert_eq!(without_keys(text), left);
+        assert_eq!(without_keys("tide8key9for0boats"), "[redacted]");
+        assert_eq!(without_keys("no key in here"), "no key in here");
     }
 
     #[test]

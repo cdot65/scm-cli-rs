@@ -1221,7 +1221,7 @@ impl<'a> Call<'a> {
                     .map(|texts| texts.cloned().collect::<Vec<_>>().into()),
             };
             if let Some(value) = value {
-                self.refuse_secret_in_address(field, &value)?;
+                self.refuse_secret_address(field, &value)?;
                 item::set(&mut item, &field.pointer, value);
             }
         }
@@ -1246,18 +1246,30 @@ impl<'a> Call<'a> {
         Ok(item)
     }
 
-    /// Fails if a flag has an address with a secret in it, which other users of the machine could see.
-    fn refuse_secret_in_address(&self, field: &Field, value: &Value) -> Result<(), Error> {
-        let has_secret = |address: &str| redact::address(address) != address;
-        if !self.spec.addresses.contains(&field.pointer.as_str())
-            || !value.as_str().is_some_and(has_secret)
-        {
+    /// Fails if a flag has an address that is a secret or has one in it, which other users of the machine could
+    /// see.
+    fn refuse_secret_address(&self, field: &Field, value: &Value) -> Result<(), Error> {
+        let pointer = field.pointer.as_str();
+        if !self.spec.addresses.contains(&pointer) {
             return Ok(());
         }
+        let has_secret = |address: &str| redact::address(address) != address;
+        let is_secret = || {
+            let mut item = Value::Object(Map::new());
+            item::set(&mut item, pointer, value.clone());
+            let mut rules = self.secrets().filter(|rule| rule.pointer == pointer);
+            rules.any(|rule| !rule.find(&item).is_empty())
+        };
+        let what = if value.as_str().is_some_and(has_secret) {
+            "a user name, a password, a query or a fragment"
+        } else if is_secret() {
+            "what looks like a key in its path"
+        } else {
+            return Ok(());
+        };
         Err(Error::Usage(format!(
-            "`--{}` takes no address with a user name, a password, a query or a fragment, because that can be a \
-             secret and other users can see a command line; give it in a file or on standard input, with \
-             `--file`",
+            "`--{}` takes no address with {what}, because that can be a secret and other users can see a command \
+             line; give it in a file or on standard input, with `--file`",
             field.flag
         )))
     }
@@ -1377,7 +1389,7 @@ impl<'a> Call<'a> {
         let is_no_id = want.is_no_id;
         let listed = page::read(paging, &call, key, want).await;
         let one = self.spec.names.one;
-        let listed = listed.map_err(|error| match error {
+        let mut listed = listed.map_err(|error| match error {
             Error::Operational(why)
                 if self.spec.id_is_enough && has_answer.get() && !self.always_lists =>
             {
@@ -1389,8 +1401,11 @@ impl<'a> Call<'a> {
             }
             other => other,
         })?;
-        for item in &listed.items {
+        for item in &mut listed.items {
             self.learn(item);
+            for pointer in &self.spec.not_in_list {
+                item::remove(item, pointer);
+            }
         }
         Ok(listed)
     }
@@ -2901,14 +2916,24 @@ fn entry_of<'a>(item: &Value, pointer: &'a str) -> Option<&'a str> {
     Some(&pointer[..ends.next().unwrap_or(pointer.len())])
 }
 
-/// An answer that no description covers, without what looks like a secret by its name.
+/// An answer that no description covers, without what looks like a secret by its name. From now on, no output has
+/// these texts.
 pub(crate) fn hide_suspects(answer: &Value) -> Value {
+    for pointer in guess::find(answer) {
+        let text = answer.pointer(&pointer).and_then(Value::as_str);
+        if let Some(text) = text.filter(|text| !is_mask(text)) {
+            let _ = redact::learn(text);
+        }
+    }
+    hide_suspects_in_place(answer)
+}
+
+/// The same for what a stranger wrote. These texts are hidden only in their place: otherwise the stranger could
+/// choose what the rest of the output does not show, such as the name of another item.
+pub(crate) fn hide_suspects_in_place(answer: &Value) -> Value {
     let mut hidden = answer.clone();
     for pointer in guess::find(answer) {
-        if let Some(Value::String(text)) = hidden.pointer_mut(&pointer) {
-            if !is_mask(text) {
-                let _ = redact::learn(text);
-            }
+        if let Some(text) = hidden.pointer_mut(&pointer) {
             *text = HIDDEN.into();
         }
     }

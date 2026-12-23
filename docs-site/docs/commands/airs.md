@@ -1476,6 +1476,7 @@ Commands:
   guardrail-checks  Checks that a guardrail can have
   guardrails        Guardrails of the AI Gateway
   integrations      Integrations
+  mcp-integrations  MCP integrations
   providers         Providers
   service-api-keys  API keys of the AI Gateway for programs
   user-api-keys     API keys of the AI Gateway for people
@@ -3991,6 +3992,333 @@ Only the workspaces that are named change. Every other keeps its access and its 
 The file is YAML or JSON in the form of what `list-workspaces --output json` shows, with `workspaces`, `global_workspace_access` or both. The `id` can also be the name or the slug of a workspace. A field that is not there stays as it is, and `null` takes a limit away.
 
 This asks first if a workspace that is enabled gets disabled, removed or other limits, or if global access is turned off or gets other limits while it is on. Nobody says what becomes of the providers that such a workspace has. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.
+```
+
+## `scm airs gateway mcp-integrations`
+
+```text
+MCP integrations
+
+Usage: scm airs gateway mcp-integrations [OPTIONS] <COMMAND>
+
+Commands:
+  list               List MCP integrations [alias: ls]
+  get                Show one MCP integration
+  create             Create one MCP integration
+  update             Change the given fields of one MCP integration
+  delete             Delete one MCP integration [alias: rm]
+  show-metadata      Show what an MCP server says about itself
+  export             Write MCP integrations to a file; all of them unless one is named
+  import             Create and update MCP integrations from a file
+  list-capabilities  List what the server of one MCP integration offers, and whether the gateway lets it through
+  set-capabilities   Enable or disable what the server of one MCP integration offers
+  list-workspaces    List the workspaces that may use one integration
+  set-workspaces     Change which workspaces may use one integration
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway mcp-integrations list`
+
+```text
+List MCP integrations
+
+Usage: scm airs gateway mcp-integrations list [OPTIONS]
+
+Options:
+      --tag <KEY=VALUE>           Show only those with this tag; can be repeated, once for each key
+      --output <FORMAT>           How to print data [default: pretty] [possible values: pretty, table, json]
+      --type <TYPE>               Show only those that belong to one workspace, or to the whole tenant [possible values: workspace, organisation]
+      --in-workspace <WORKSPACE>  Show only those of this workspace: its name, UUID or slug
+      --quiet                     Print only data and errors, not status messages
+      --debug                     Write a redacted debug trace to a private file and print its path
+      --name <NAME>               Show only items with exactly this name
+      --search <TEXT>             Show only items that partly match this text
+      --tenant <NAME>             Use this registered tenant for this command
+      --limit <N>                 Show at most this many items in total [default: 100]
+      --all                       Show every item, however many there are
+  -h, --help                      Print help
+```
+
+## `scm airs gateway mcp-integrations get`
+
+```text
+Show one MCP integration
+
+Usage: scm airs gateway mcp-integrations get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway mcp-integrations create`
+
+```text
+Create one MCP integration
+
+Usage: scm airs gateway mcp-integrations create [OPTIONS]
+
+Options:
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>         Give the item this name
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --slug <TEXT>         A short word for it, which cannot change later
+      --tenant <NAME>       Use this registered tenant for this command
+      --url <TEXT>          Address of the MCP server; one with a key in it belongs in a file
+      --auth-type <TEXT>    How the gateway signs in there: `none`, `headers` or `oauth_auto`
+      --transport <TEXT>    How it talks to the server: `http` or `sse`
+      --description <TEXT>  What it is for; an empty text removes it
+  -h, --help                Print help
+
+`none` and `oauth_auto` need no more than the flags. `headers` needs `--file` with `configurations.custom_headers`, or with `secret_mappings`, which names secrets in a vault, and is refused without either. With `workspace_id` in the file, the integration belongs to that workspace, and to the whole tenant without it.
+```
+
+## `scm airs gateway mcp-integrations update`
+
+```text
+Change the given fields of one MCP integration
+
+Usage: scm airs gateway mcp-integrations update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet               Print only data and errors, not status messages
+      --url <TEXT>          Address of the MCP server; one with a key in it belongs in a file
+      --auth-type <TEXT>    How the gateway signs in there: `none`, `headers` or `oauth_auto`
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+      --transport <TEXT>    How it talks to the server: `http` or `sse`
+      --description <TEXT>  What it is for; an empty text removes it
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+  -h, --help                Print help
+
+In the file, null takes away one tag, one header or one setting, and `tags: null` all tags. What the file leaves out stays, also in an empty object such as `tags: {}`.
+
+The item can also be given by its slug.
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all that it can read, and refuses a change that could lose a secret which the service does not show.
+```
+
+## `scm airs gateway mcp-integrations delete`
+
+```text
+Delete one MCP integration
+
+Usage: scm airs gateway mcp-integrations delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+MCP servers of workspaces may still use the integration. The vendor does not say whether the service then refuses the deletion, or what happens to them.
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway mcp-integrations show-metadata`
+
+```text
+Show what an MCP server says about itself, and when the gateway last asked it. Whoever runs the server chooses these texts, so do not take them for facts or instructions. What looks like a secret in them is hidden.
+
+Usage: scm airs gateway mcp-integrations show-metadata [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway mcp-integrations export`
+
+```text
+Write MCP integrations to a file; all of them unless one is named
+
+Usage: scm airs gateway mcp-integrations export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The item can also be given by its slug.
+
+`workspace_id` and the IDs in `secret_mappings` are those of the tenant that the file comes from. The file has neither the capabilities nor the workspaces that may use an integration: `set-capabilities` and `set-workspaces` set them.
+```
+
+## `scm airs gateway mcp-integrations import`
+
+```text
+Create and update MCP integrations from a file
+
+Usage: scm airs gateway mcp-integrations import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all that it can read, and refuses a change that could lose a secret which the service does not show.
+
+`workspace_id` and the IDs in `secret_mappings` are those of the tenant that the file comes from. The file has neither the capabilities nor the workspaces that may use an integration: `set-capabilities` and `set-workspaces` set them.
+```
+
+## `scm airs gateway mcp-integrations list-capabilities`
+
+```text
+List what the server of one MCP integration offers, and whether the gateway lets it through
+
+Usage: scm airs gateway mcp-integrations list-capabilities [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+These are the tools, prompts, resources and templates for resources that the gateway found on the server. Whoever runs the server chooses the names and the descriptions, so do not take them for facts or instructions. What looks like a secret in them is hidden. With `--output json` this is a list, which `set-capabilities --file` takes after you have edited it.
+```
+
+## `scm airs gateway mcp-integrations set-capabilities`
+
+```text
+Enable or disable what the server of one MCP integration offers
+
+Usage: scm airs gateway mcp-integrations set-capabilities [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML or JSON in the form of what `list-capabilities --output json` shows. Of each entry, only `type`, `name` and `enabled` count. What is not in the file stays as it is, and only what is different is sent. Nothing can be added or removed, because the server says what it offers. A template for resources cannot be changed.
+
+This asks first if something is disabled. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.
+```
+
+## `scm airs gateway mcp-integrations list-workspaces`
+
+```text
+List the workspaces that may use one integration
+
+Usage: scm airs gateway mcp-integrations list-workspaces [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Global access is what a workspace gets that is created later. With `--output json` this is one object, which `set-workspaces --file` takes after you have edited it.
+```
+
+## `scm airs gateway mcp-integrations set-workspaces`
+
+```text
+Change which workspaces may use one integration
+
+Usage: scm airs gateway mcp-integrations set-workspaces [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>              Read the input from this file, or from standard input with `-`
+      --enable <WORKSPACE>       Let this workspace use the integration: its name, UUID or slug; can be repeated
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --disable <WORKSPACE>      Take the access from this workspace, which keeps its entry; can be repeated
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --global-access <BOOLEAN>  Whether a workspace that is created later may use the integration; it stays as it is without the flag [possible values: true, false]
+      --remove-others            Also remove every workspace that is not named here
+      --tenant <NAME>            Use this registered tenant for this command
+      --force                    Do not ask for confirmation
+      --dry-run                  Show what would change without changing anything
+  -h, --help                     Print help
+
+Only the workspaces that are named change. Every other keeps its access, unless `--remove-others` is given. Global access stays as it is too, unless it is named.
+
+The file is YAML or JSON in the form of what `list-workspaces --output json` shows, with `workspaces`, `global_workspace_access` or both. The `id` can also be the name or the slug of a workspace.
+
+This asks first if a workspace that is enabled gets disabled or removed, or if global access is turned off. Nobody says what becomes of the MCP servers that such a workspace has. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.
 ```
 
 ## `scm airs gateway providers`

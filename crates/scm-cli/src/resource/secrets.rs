@@ -47,6 +47,11 @@ impl<'a> Rule<'a> {
         }
     }
 
+    /// Whether what is there can be something else than a secret.
+    pub(super) fn has_condition(&self) -> bool {
+        self.is_public.is_some() || self.is_public_text.is_some()
+    }
+
     /// Whether only the description can tell if a change loses such a secret.
     pub(super) fn leaves_losses_to_description(&self) -> bool {
         self.is_public_text.is_some()

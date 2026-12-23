@@ -188,9 +188,16 @@ const UNUSABLE_HOST: &str = "; its code AB01 has three known causes: the host is
                              `egress-allowlist list` shows; no credential was given; or the host is unsafe \
                              or cannot be resolved";
 
-/// Whether the AI Gateway gave that code for a new integration. Its causes are known for nothing else.
+/// Whether the AI Gateway gave that code for a new integration, with an AI provider or an MCP server. Its causes are
+/// known for nothing else.
 fn is_unusable_host(error: &scm_sdk::Error) -> bool {
-    error.operation() == Some("airs.gateway.integrations.create")
+    let creates = [
+        "airs.gateway.integrations.create",
+        "airs.gateway.mcp_integrations.create",
+    ];
+    error
+        .operation()
+        .is_some_and(|name| creates.contains(&name))
         && error.status() == Some(400)
         && error.service_code() == Some("AB01")
 }

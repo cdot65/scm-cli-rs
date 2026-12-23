@@ -7,6 +7,7 @@
 
 use clap::ArgMatches;
 use scm_sdk::Result as SdkResult;
+use scm_sdk::error::DiagnosticPathSegment;
 use serde_json::{Map, Value};
 
 use super::{Gateway, HOST};
@@ -43,7 +44,7 @@ pub(super) struct Site<'a> {
     pub(super) id: String,
     /// The one that `gateway` acts in, if the item belongs to one.
     pub(super) workspace: Option<Workspace>,
-    /// The item as it was found, or null when it is not looked for again.
+    /// The item as it was found. It is not looked for again after a question.
     pub(super) item: Value,
 }
 
@@ -92,6 +93,17 @@ pub(super) trait List {
     /// change asks for another value of it.
     fn comparable_to(field: &str, _old: &Value, _wanted: &Value, value: &Value) -> Value {
         Self::comparable(field, value)
+    }
+
+    /// What an entry has, or the setting beside them, that `scm` does not know and no change can send, by the name
+    /// of the field.
+    fn unknown(_item: &Value) -> Map<String, Value> {
+        Map::new()
+    }
+
+    /// What there is to know about a list besides, when it is shown.
+    fn notes(_: &State) -> Vec<String> {
+        Vec::new()
     }
 
     /// The whole answer without its secrets.
@@ -199,6 +211,8 @@ impl State {
                     found.push(format!("`{field}` of {} is different", entry.label));
                 }
             }
+            let lost = lost::<L>(&entry.item, &other.item);
+            found.extend(lost.map(|field| format!("`{field}` of {} is different", entry.label)));
         }
         let others = now.entries.iter();
         let others = others.filter(|other| self.entry(&other.key).is_none());
@@ -213,6 +227,8 @@ impl State {
         if !is_same(Some(&setting(self)), Some(&setting(now))) {
             found.push(format!("`{name}` is different"));
         }
+        let lost = lost::<L>(&self.answer[name], &now.answer[name]);
+        found.extend(lost.map(|field| format!("`{name}.{field}` is different")));
         found
     }
 
@@ -242,6 +258,15 @@ impl State {
         let entries = format!("/{}", L::ENTRIES);
         show_with_rows(matches, &answer, L::COLUMNS, &entries, L::ENTRY_COLUMNS)
     }
+}
+
+/// Each field of `item` that no change can send, and that `now` does not have like that.
+fn lost<L: List>(item: &Value, now: &Value) -> impl Iterator<Item = String> {
+    let now = L::unknown(now);
+    let known = L::unknown(item).into_iter();
+    known.filter_map(move |(field, value)| {
+        (!is_same(Some(&value), now.get(&field))).then_some(field)
+    })
 }
 
 /// What a file says, with no field beside the entries and the setting that a change could not set.
@@ -324,6 +349,13 @@ pub(super) fn unread(error: &scm_sdk::Error) -> Error {
     Error::Operational(explain(error))
 }
 
+/// Whether the SDK could not read an answer because of this field, which is then missing or null.
+pub(super) fn is_unread_at(error: &scm_sdk::Error, field: &str) -> bool {
+    let path = error.diagnostic().map(|diagnostic| diagnostic.path());
+    let first = path.and_then(|path| path.first());
+    matches!(first, Some(DiagnosticPathSegment::Field(name)) if name == field)
+}
+
 async fn find<'a, L: List>(
     program: Program,
     matches: &'a ArgMatches,
@@ -343,8 +375,8 @@ async fn find<'a, L: List>(
     let text = |field: &str| item[field].as_str().unwrap_or_default().to_owned();
     let (name, id) = (text("name"), text("id"));
     let label = format!("the {} {name} (ID {id})", L::HOLDER.one);
-    let site = at(program, matches, connection, id, workspace)?;
-    Ok((Site { item, ..site }, label))
+    let site = at(program, matches, connection, id, workspace, item)?;
+    Ok((site, label))
 }
 
 fn at<'a>(
@@ -353,6 +385,7 @@ fn at<'a>(
     connection: &'a Connection,
     id: String,
     workspace: Option<Workspace>,
+    item: Value,
 ) -> Result<Site<'a>, Error> {
     let gateway = Gateway::connect(connection.client(HOST)?)?;
     let gateway = match &workspace {
@@ -366,7 +399,7 @@ fn at<'a>(
         gateway,
         id,
         workspace,
-        item: Value::Null,
+        item,
     })
 }
 
@@ -395,6 +428,10 @@ pub(super) fn list<L: List>(program: Program, matches: &ArgMatches) -> Result<()
         Ok(())
     })?;
     let state = state.ok_or_else(unfinished)?;
+    let output = Output::new(&globals);
+    for note in L::notes(&state) {
+        output.status(&note);
+    }
     state.show::<L>(program, matches)
 }
 
@@ -417,10 +454,10 @@ pub(super) fn change<C: Change>(
         let (before, mut plan) = settle(&wanted, &site).await.map_err(unchanged)?;
         // The question may not name all, so what somebody could miss comes first.
         plan.changes.sort_by_key(|step| !step.takes_away);
-        settled = Some((site.id, site.workspace, label, before, plan));
+        settled = Some((site.id, site.workspace, site.item, label, before, plan));
         Ok(())
     })?;
-    let (id, workspace, label, before, plan) = settled.ok_or_else(unfinished)?;
+    let (id, workspace, item, label, before, plan) = settled.ok_or_else(unfinished)?;
     let is_dry = matches.get_flag("dry-run");
     if plan.changes.is_empty() {
         output.status(&format!("{label} is like that already; nothing changed"));
@@ -447,7 +484,7 @@ pub(super) fn change<C: Change>(
     let mut now = None;
     runtime::block_on(|session| async {
         let connection = Connection::new(&tenant, session)?;
-        let site = at(program, matches, &connection, id, workspace)?;
+        let site = at(program, matches, &connection, id, workspace, item)?;
         now = Some(make::<C>(&site, &before, plan.body, &plan.after).await?);
         Ok(())
     })?;

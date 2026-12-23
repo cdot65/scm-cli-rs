@@ -80,7 +80,9 @@ pub(crate) use file::{
 };
 pub(crate) use item::{has_hidden, is_plain, keep_texts, merge};
 pub(crate) use receipt::{is_same, is_same_or_more};
-pub(crate) use run::{has_mask, hide_in_addresses, hide_suspects, is_mask, masked_suspect};
+pub(crate) use run::{
+    has_mask, hide_in_addresses, hide_suspects, hide_suspects_in_place, is_mask, masked_suspect,
+};
 pub(crate) use workspace::{WITHOUT_THE_FLAG, Workspace};
 
 use crate::cli::{is_available, not_available, not_available_yet, placeholder};
@@ -153,6 +155,8 @@ struct Spec {
     known_parts: Vec<(String, Vec<&'static str>)>,
     /// See [`Resource::id_needs_no_list`].
     id_is_enough: bool,
+    /// What is taken out of the items of a list.
+    not_in_list: Vec<&'static str>,
     /// Which items a name or a slug finds, if not all of them.
     finds_only: Option<&'static str>,
     actions: Vec<(Command, Shows)>,
@@ -661,6 +665,15 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// Takes what is at `pointer` out of each item of a list, for example because the service has it in another form
+    /// there. Never take out a secret in the call: this makes it known first, so that no other field, and no
+    /// command that finds an item through the list, shows it.
+    #[must_use]
+    pub fn not_in_list(mut self, pointer: &'static str) -> Self {
+        self.spec.not_in_list.push(pointer);
+        self
+    }
+
     /// `list` returns less of each item than `get`, so `export` reads every item by itself.
     #[must_use]
     pub fn list_leaves_out_fields(mut self) -> Self {
@@ -938,6 +951,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 hides_unknown: false,
                 known_parts: Vec::new(),
                 id_is_enough: false,
+                not_in_list: Vec::new(),
                 finds_only: None,
                 actions: Vec::new(),
                 only_requested: Vec::new(),

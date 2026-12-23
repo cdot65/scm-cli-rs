@@ -109,6 +109,41 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
     (SET_SERVER, "--file", FROM_FLAGS),
     (SET_SERVER, "--set", FROM_FLAGS),
     (SET_SERVER, "--set-string", FROM_FLAGS),
+    (MCP_LIST, "--workspace", "is now `--in-workspace`"),
+    (MCP_LIST, "--page-size", "is now `--limit`"),
+    (MCP_LIST, "--current-page", "is now `--limit` or `--all`"),
+    (MCP_LIST, "--organisation-id", ITS_LOGIN),
+    (MCP_CREATE, "--organisation-id", ITS_LOGIN),
+    (MCP_CREATE, "--configurations", IN_FILE),
+    (MCP_CREATE, "--secret-mappings", IN_FILE),
+    (MCP_CREATE, "--tag", IN_FILE),
+    (MCP_CREATE, "--set", IN_FILE),
+    (MCP_CREATE, "--set-string", IN_FILE),
+    (MCP_UPDATE, "--configurations", IN_FILE),
+    (MCP_UPDATE, "--secret-mappings", IN_FILE),
+    (MCP_UPDATE, "--tag", IN_FILE),
+    (MCP_UPDATE, "--set", IN_FILE),
+    (MCP_UPDATE, "--set-string", IN_FILE),
+    (
+        MCP_UPDATE,
+        "--clear-tags",
+        "is now `tags: null` in `--file`",
+    ),
+    (MCP_SET_CAPABILITIES, "--capability", IN_FILE),
+    (MCP_SET_CAPABILITIES, "--set", IN_FILE),
+    (MCP_SET_CAPABILITIES, "--set-string", IN_FILE),
+    (MCP_SET_WORKSPACES, "--set", IN_FILE),
+    (MCP_SET_WORKSPACES, "--set-string", IN_FILE),
+    (
+        MCP_SET_WORKSPACES,
+        "--workspace-binding",
+        "is now `--enable` or `--disable`",
+    ),
+    (
+        MCP_SET_WORKSPACES,
+        "--preserve-existing",
+        "is gone, because a workspace that is not named stays unless you give `--remove-others`",
+    ),
 ];
 
 /// It was the most items with `--all`.
@@ -123,6 +158,14 @@ const ONE_EMAIL: &str = "is now `--alert-email`, once for each";
 const FROM_LOGIN: &str = "is gone, because scm knows the tenant";
 const FROM_COMMAND: &str = "is gone, because the command says it";
 const WITH_UNIT: &str = "is now `--transition`, which has its unit, such as `30m` or `2h`";
+
+const ITS_LOGIN: &str = "is gone, because it is the tenant of the login";
+
+const MCP_LIST: &[&str] = &["gateway", "mcp", "integrations", "list"];
+const MCP_CREATE: &[&str] = &["gateway", "mcp", "integrations", "create"];
+const MCP_UPDATE: &[&str] = &["gateway", "mcp", "integrations", "update"];
+const MCP_SET_CAPABILITIES: &[&str] = &["gateway", "mcp", "integrations", "capabilities", "set"];
+const MCP_SET_WORKSPACES: &[&str] = &["gateway", "mcp", "integrations", "workspaces", "set"];
 
 const RED_TEAM_SCANS: &[&str] = &["redteam", "list"];
 const RED_TEAM_SCANS_SHORT: &[&str] = &["redteam", "ls"];
@@ -443,6 +486,64 @@ const MOVED: &[Moved] = &[
     Moved {
         old: &["gateway", "integrations", "workspaces", "list"],
         new: &["airs gateway integrations list-workspaces"],
+    },
+    Moved {
+        old: &["gateway", "mcp", "integrations"],
+        new: &["airs gateway mcp-integrations"],
+    },
+    Moved {
+        old: MCP_LIST,
+        new: &["airs gateway mcp-integrations list"],
+    },
+    Moved {
+        old: &["gateway", "mcp", "integrations", "get"],
+        new: &["airs gateway mcp-integrations get"],
+    },
+    Moved {
+        old: MCP_CREATE,
+        new: &["airs gateway mcp-integrations create"],
+    },
+    Moved {
+        old: MCP_UPDATE,
+        new: &["airs gateway mcp-integrations update"],
+    },
+    Moved {
+        old: &["gateway", "mcp", "integrations", "delete"],
+        new: &["airs gateway mcp-integrations delete"],
+    },
+    Moved {
+        old: &["gateway", "mcp", "integrations", "capabilities"],
+        new: &[
+            "airs gateway mcp-integrations list-capabilities",
+            "airs gateway mcp-integrations set-capabilities",
+        ],
+    },
+    Moved {
+        old: &["gateway", "mcp", "integrations", "capabilities", "list"],
+        new: &["airs gateway mcp-integrations list-capabilities"],
+    },
+    Moved {
+        old: MCP_SET_CAPABILITIES,
+        new: &["airs gateway mcp-integrations set-capabilities"],
+    },
+    Moved {
+        old: &["gateway", "mcp", "integrations", "metadata"],
+        new: &["airs gateway mcp-integrations show-metadata"],
+    },
+    Moved {
+        old: &["gateway", "mcp", "integrations", "workspaces"],
+        new: &[
+            "airs gateway mcp-integrations list-workspaces",
+            "airs gateway mcp-integrations set-workspaces",
+        ],
+    },
+    Moved {
+        old: &["gateway", "mcp", "integrations", "workspaces", "list"],
+        new: &["airs gateway mcp-integrations list-workspaces"],
+    },
+    Moved {
+        old: MCP_SET_WORKSPACES,
+        new: &["airs gateway mcp-integrations set-workspaces"],
     },
     Moved {
         old: &["gateway", "configs", "versions"],

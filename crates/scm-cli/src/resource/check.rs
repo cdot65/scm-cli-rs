@@ -414,8 +414,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         );
     }
     for pointer in spec.addresses.iter().chain(&spec.addresses_or_names) {
+        let mut perhaps = spec.secrets.iter().filter(|rule| rule.has_condition());
         check(
-            !secrets.contains(pointer),
+            // An address can be a secret as a whole only sometimes, such as with a key in its path.
+            !secrets.contains(pointer) || perhaps.any(|rule| rule.pointer == *pointer),
             format!("`{pointer}` is a secret as a whole, so it needs no `address_at`"),
         );
         let mut fields = spec.fields.iter().filter(|field| field.pointer == *pointer);
@@ -1113,6 +1115,8 @@ mod tests {
         assert!(at("map").contains("`map` is not a JSON Pointer"));
         let both = resource().secret_at("/map", WhenUnchanged::SendBack);
         assert!(found(&both.address_at("/map")).contains("`/map` is a secret as a whole"));
+        let sometimes = resource().secret_unless("/map", WhenUnchanged::SendBack, |_, _| true);
+        assert!(!found(&sometimes.address_at("/map")).contains("as a whole"));
         let number = resource().fields([Field::integer("map", "Map")]);
         assert!(found(&number.address_at("/map")).contains("`/map` is an address, so"));
         let either = |field| found(&resource().fields([field]).address_or_name_at("/map"));

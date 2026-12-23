@@ -1,13 +1,13 @@
 ---
 title: AI Gateway
-description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers, the providers of a workspace, its configs and its guardrails, the guardrails of the whole tenant, and what an error of the gateway means.
+description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers and MCP servers, the providers of a workspace, its configs and its guardrails, the guardrails of the whole tenant, and what an error of the gateway means.
 ---
 
 # AI Gateway
 
 `scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist, the integrations, the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+Only the egress allowlist, the integrations, the [MCP integrations](#mcp-integrations), the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
 
 ## Egress allowlist
 
@@ -71,13 +71,15 @@ tags:
 The vendor does not say whether a change keeps what it leaves out. So `scm` sends all that it can read of the integration, and is careful with the rest:
 
 - **The key is not proven to stay.** A change that does not name it cannot send it, because nobody can read it. `scm` compares `masked_key` before and after. If that is not the same, the command exits with 1 and says that `key` may be lost: give it again with `--key-file`. If an integration has no `masked_key`, there is no sign of it.
-- **A secret in `configurations` that the service does not show stops the change,** also one that names only the description. `scm` notices a mask, and a way to sign in or an ID, such as `aws_access_key_id`, without its secret. Write a file with that secret, and use `update --file`. What the file leaves out stays as it is:
+- **A secret in `configurations` that the service does not show stops the change,** also one that names only the description. `scm` notices a mask, a header without its value, and a way to sign in or an ID, such as `aws_access_key_id`, without its secret. Write a file with that secret, and use `update --file`. What the file leaves out stays as it is:
 
 ```yaml
 description: For the search team
 configurations:
   aws_secret_access_key: put-the-secret-here
 ```
+
+If the integration has no such secret, write null for it.
 
 - `scm` hides every setting in `configurations` that it does not know to be harmless. `secret_mappings` only has names in a vault, which are shown.
 
@@ -150,7 +152,89 @@ In a file, `usage_limits: null` or `rate_limits: null` takes a limit away. The s
 
 `scm` asks first if something that is enabled gets disabled, removed or other limits, and if a custom model is deleted. The question names up to 20 changes, and first what is taken away. If some of that has no room, it says how many. `--dry-run` names all of them and shows the list as it would be.
 
-Each command sends one request. Before it, `scm` looks whether somebody else changed the list, and then changes nothing. Afterwards it reads the list again. If anything is not as it should be, the command exits with 1 and names it. If nothing would change, nothing is sent.
+Each command sends one request. Before it, `scm` looks whether somebody else changed the list, and then changes nothing. Afterwards it reads the list again. If anything is not as it should be, the command exits with 1 and names it. That can also be a field that `scm` does not know and cannot send. If nothing would change, nothing is sent.
+
+## MCP integrations
+
+An MCP integration is an MCP server outside that the gateway can reach, with what it takes to sign in there. It belongs to the whole tenant. A workspace uses it through an MCP server of its own, which `scm` cannot manage yet.
+
+```sh
+scm airs gateway mcp-integrations list
+scm airs gateway mcp-integrations create --name "Ticket tools" --slug tickets --url https://tickets.example/mcp --auth-type none --transport http --dry-run
+scm airs gateway mcp-integrations update tickets --description "Tools of the help desk"
+scm airs gateway mcp-integrations show-metadata tickets
+scm airs gateway mcp-integrations delete tickets --dry-run
+```
+
+- **`--auth-type`** says how the gateway signs in at the server: `none`, `headers` or `oauth_auto`. **`--transport`** is `http` or `sse`. `scm` sends any other text as it is, because the service itself reports more.
+- **`headers` needs a file,** because a header is mostly a secret. Without a header or a name in `secret_mappings`, `scm` refuses it. `none` and `oauth_auto` do not:
+
+```yaml
+name: Ticket tools
+slug: tickets
+url: https://tickets.example/mcp
+auth_type: headers
+transport: http
+configurations:
+  custom_headers:
+    X-Desk-Key: put-the-key-here
+```
+
+- **With `workspace_id` in the file,** the integration belongs to that workspace alone. Neither that nor `slug` can change later.
+- **An address with a key in it** belongs in a file too. If the path of an address looks as if it had one, `scm` shows `[redacted]` in its place, and `--url` does not take it. That can also be a harmless word with 8 or more characters and a digit, such as `tickets-2024`.
+- **To remove something with `update --file`,** give null for it, as for [integrations](#integrations).
+- The meaning of `AB01` is the same [as for integrations](#when-an-integration-is-refused).
+
+A change sends all that `scm` can read back. It is refused if it could lose a secret that the service does not show: a mask, a header without its value, headers that are missing although `auth_type` is `headers`, or an OAuth client without its secret. Put the secret in a file and use `update --file`. If the OAuth client has no secret, or a header has no value, say so with null:
+
+```yaml
+description: Tools of the help desk
+configurations:
+  client_secret: null
+```
+
+In `configurations`, `scm` shows the names of headers, the IDs of OAuth clients and the addresses of the identity provider, and hides everything else. An export has `[redacted]` in those places, and `import` refuses the file until you put the values in.
+
+Before you delete one, look whether MCP servers of workspaces still use it. Nobody says what happens to them then, and `scm` cannot look for you.
+
+### Choose which workspaces may use it
+
+`list-workspaces` and `set-workspaces` work [as for integrations](#choose-who-may-use-it), but there are no limits and no default provider:
+
+```sh
+scm airs gateway mcp-integrations list-workspaces tickets
+scm airs gateway mcp-integrations set-workspaces tickets --enable web --dry-run
+scm airs gateway mcp-integrations set-workspaces tickets --global-access false --dry-run
+```
+
+If nobody has set global access yet, the list shows null. It stays so until you give `--global-access`.
+
+### Choose what the gateway lets through
+
+The gateway asks the server what it offers: tools, prompts, resources, and templates for resources. These are its capabilities. Save the list, change `enabled`, and send it:
+
+```sh
+scm airs gateway mcp-integrations list-capabilities tickets --output json > capabilities.json
+scm airs gateway mcp-integrations set-capabilities tickets --file capabilities.json --dry-run
+```
+
+A file can also have only what is to change:
+
+```yaml
+- type: tool
+  name: close-ticket
+  enabled: false
+```
+
+- **Only what is different is sent.** What is not in the file stays as it is. If something gets disabled, `scm` asks first.
+- **You cannot add or remove one.** The server says what it offers. A template for resources cannot be changed. If a server has two of one type with the same name, neither can be.
+- **If the service counts more than it lists,** `scm` says so. It may leave out those that are disabled, and `scm` cannot enable one that it does not see.
+- **More than 100 do not work yet.** `scm` cannot ask for the rest, so both commands fail with both numbers. They also fail if the service does not say how many there are.
+- `scm` reads the list before and after, [as for the lists of an integration](#what-these-changes-check).
+
+`show-metadata` shows the name and the version of the server, and when the gateway last asked it. If the gateway has never reached the server, that can fail. `list --output json` may then show more under `metadata`.
+
+**Do not trust these texts.** Whoever runs the server chooses the names, descriptions and instructions. `scm` hides what looks like a secret in them, such as a word with 16 or more letters and digits.
 
 ## Providers
 
@@ -413,7 +497,7 @@ If the answer is lost, the old value may stop working soon, and nobody has the n
 
 ## What a change shows
 
-The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration, the provider, the config, the guardrail or the key again, and shows what the gateway has now.
+The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration of either kind, the provider, the config, the guardrail or the key again, and shows what the gateway has now.
 
 - If that fails, the command exits with 1, and the error starts with what was done, such as `the service created …`. Look at the entry with `get`. Do not repeat the command.
 - If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. That also holds for a new entry: it is there, so do not create it again. An `import` then stops, and its report says which entries were not tried. The status of a provider is no such field, because it follows from the limits and the expiry.

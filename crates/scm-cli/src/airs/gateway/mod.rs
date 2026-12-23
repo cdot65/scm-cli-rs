@@ -10,9 +10,12 @@ mod guardrail_mcp_servers;
 mod guardrails;
 mod inference;
 mod integration_models;
+mod integration_settings;
 mod integration_workspaces;
 mod integrations;
 mod item_lists;
+mod mcp_integration_capabilities;
+mod mcp_integrations;
 mod providers;
 mod telemetry;
 mod telemetry_groups;
@@ -45,6 +48,7 @@ pub(super) fn area() -> Area {
         .resource(guardrail_checks::guardrail_checks())
         .resource(guardrails::guardrails())
         .resource(integrations::integrations())
+        .resource(mcp_integrations::mcp_integrations())
         .resource(providers::providers())
         .resource(api_keys::service_api_keys())
         .resource(api_keys::user_api_keys())

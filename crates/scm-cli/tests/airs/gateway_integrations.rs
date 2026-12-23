@@ -830,6 +830,15 @@ fn a_change_that_could_erase_a_secret_is_refused() {
             json!({"vertex_service_account_json": "********"}),
             "configurations.vertex_service_account_json",
         ),
+        // A header without its value.
+        (
+            json!({"custom_headers": {"X-Harbour": ""}}),
+            "configurations.custom_headers.X-Harbour",
+        ),
+        (
+            json!({"custom_headers": {"X-Harbour": null}}),
+            "configurations.custom_headers.X-Harbour",
+        ),
         (
             json!({"vertex_service_account_json": {"private_key": "*****"}}),
             "configurations",
@@ -902,6 +911,11 @@ fn a_file_that_has_the_secret_makes_the_change_possible() {
             json!({"aws_auth_type": "accessKey"}),
             json!({"aws_secret_access_key": "s3cret-aws-2"}),
         ),
+        // The user knows that there is none.
+        (
+            json!({"provider_auth_type": "apiKey", "oauth_client_id": "c1"}),
+            json!({"oauth_client_secret": null}),
+        ),
         // Another way to sign in, which has no secret.
         (
             json!({"aws_auth_type": "accessKey", "aws_secret_access_key": "ab****yz"}),
@@ -929,6 +943,26 @@ fn a_file_that_has_the_secret_makes_the_change_possible() {
         assert!(!run.stderr_text().contains("s3cret"));
         world.done();
     }
+}
+
+/// The service can show null or an empty text itself, which does not say so. A file does.
+#[test]
+fn null_in_a_file_says_that_there_is_no_secret() {
+    let read = json!({
+        "oauth_client_id": "c1", "oauth_client_secret": null, "custom_headers": {"X-Harbour": ""},
+    });
+    let given = json!({"oauth_client_secret": null, "custom_headers": {"X-Harbour": null}});
+    let world = world(1);
+    found(&world, &whole(read.clone()));
+    let mut body = sent("Tugs");
+    body["configurations"] = read.clone();
+    body["configurations"]["custom_headers"] = given["custom_headers"].clone();
+    world.expect(Expect::put(path(1)).json(body), 200, json!({}));
+    let after = with(whole(read), "description", "Tugs".into());
+    world.expect(Expect::get(path(1)), 200, after);
+    let file = json!({"description": "Tugs", "configurations": given}).to_string();
+    data(&run_with(&world, &["update", "Pier", "--file", "-"], &file));
+    world.done();
 }
 
 /// Then the secret is in a vault, and there is none that a change could lose.

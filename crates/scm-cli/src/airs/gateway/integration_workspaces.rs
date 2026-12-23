@@ -1,8 +1,10 @@
-//! `list-workspaces` and `set-workspaces` of `scm airs gateway integrations`: which workspaces may use one.
+//! `list-workspaces` and `set-workspaces` of `scm airs gateway integrations` and `mcp-integrations`: which
+//! workspaces may use one. [`Access`] says what is not the same for the two.
 //!
 //! What the service does with a workspace that a request does not name depends on one field of it, and nobody says
 //! what it does with limits that are left out. So the field is always sent, and the limits always go back.
 
+use std::marker::PhantomData;
 use std::path::PathBuf;
 
 use clap::builder::NonEmptyStringValueParser;
@@ -12,14 +14,14 @@ use scm_sdk::airs::gateway::models::{
     GatewayGlobalWorkspaceAccessInput, GatewayIntegrationWorkspacesBulkUpdateRequest,
     GatewayWorkspaceBinding,
 };
-use scm_sdk::error::DiagnosticPathSegment;
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use super::Gateway;
-use super::integrations::{INTEGRATION, integrations};
+use super::integrations::INTEGRATION;
 use super::item_lists::{
-    self, Change, Entry, Holder, List, Plan, Site, State, Step, about, check_file, settable, unread,
+    self, Change, Entry, Holder, List, Plan, Site, State, Step, about, check_file, is_unread_at,
+    settable, unread,
 };
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
@@ -29,14 +31,14 @@ use crate::output::Column;
 use crate::resource::{IdForm, Resource, WorkspaceForm, hide_suspects, is_same, read_definition};
 use crate::shortcut::Program;
 
-const GLOBAL: &str = "global_workspace_access";
+pub(super) const GLOBAL: &str = "global_workspace_access";
 const LIMITS: [&str; 2] = ["usage_limits", "rate_limits"];
-const FIELDS: &[&str] = &["enabled", "usage_limits", "rate_limits"];
 /// When the usage of a limit starts again at zero. It moves on by itself, and a request can set it too.
 pub(super) const NEXT_RESET: &str = "next_usage_reset_at";
 /// What the service only reports, of a workspace and of a limit.
-const REPORTED: [&str; 5] = [
+const REPORTED: [&str; 6] = [
     "id",
+    "object",
     "status",
     "created_at",
     "last_updated_at",
@@ -52,7 +54,83 @@ pub(super) const REPORTED_OF_LIMIT: [&str; 7] = [
     "last_updated_at",
 ];
 
-pub(super) fn with_workspaces(resource: Resource<Gateway>) -> Resource<Gateway> {
+/// What is particular to one kind of integration.
+pub(super) trait Access: 'static {
+    const HOLDER: Holder;
+    /// What a request has of a workspace and of global access.
+    const FIELDS: &'static [&'static str];
+    const COLUMNS: &'static [Column];
+    const ENTRY_COLUMNS: &'static [Column];
+    /// The schemas of the SDK for both.
+    const BINDING: &'static str;
+    const GLOBAL_ACCESS: &'static str;
+    /// Whether the service can also make a provider for a workspace.
+    const MAKES_PROVIDER: bool;
+    const HELP_OF_SET: &'static str;
+
+    /// The answer, with the entries in `workspaces` and with global access.
+    async fn read(site: &Site<'_>) -> Result<Value, Error>;
+
+    async fn send(gateway: &Gateway, id: &str, body: Value) -> SdkResult<()>;
+}
+
+/// An integration with an AI provider.
+pub(super) struct ForProviders;
+
+impl Access for ForProviders {
+    const HOLDER: Holder = INTEGRATION;
+    const FIELDS: &'static [&'static str] = &["enabled", "usage_limits", "rate_limits"];
+    const COLUMNS: &'static [Column] = &[
+        Column::new("Global access", "/global_workspace_access/enabled"),
+        Column::new(
+            "Global usage limits",
+            "/global_workspace_access/usage_limits",
+        ),
+        Column::new("Global rate limits", "/global_workspace_access/rate_limits"),
+        Column::new("Workspaces", "/total"),
+    ];
+    const ENTRY_COLUMNS: &'static [Column] = &[
+        Column::new("Workspace ID", "/id"),
+        Column::new("Enabled", "/enabled"),
+        Column::new("Status", "/status"),
+        Column::new("Usage limits", "/usage_limits"),
+        Column::new("Rate limits", "/rate_limits"),
+    ];
+    const BINDING: &'static str = GatewayWorkspaceBinding::SCHEMA;
+    const GLOBAL_ACCESS: &'static str = GatewayGlobalWorkspaceAccessInput::SCHEMA;
+    const MAKES_PROVIDER: bool = true;
+    const HELP_OF_SET: &'static str = "Only the workspaces that are named change. Every other keeps its access and its limits, unless \
+             `--remove-others` is given. A workspace that is named keeps the limits that it has, and only a file can \
+             change them. The same is true for global access and its limits.\n\n\
+             The file is YAML or JSON in the form of what `list-workspaces --output json` shows, with `workspaces`, \
+             `global_workspace_access` or both. The `id` can also be the name or the slug of a workspace. A field \
+             that is not there stays as it is, and `null` takes a limit away.\n\n\
+             This asks first if a workspace that is enabled gets disabled, removed or other limits, or if global \
+             access is turned off or gets other limits while it is on. Nobody says what becomes of the providers \
+             that such a workspace has. Before it sends anything, it looks whether somebody else made a change, and \
+             afterwards whether all is as it should be.";
+
+    async fn read(site: &Site<'_>) -> Result<Value, Error> {
+        let defaults = without_response_defaults()?;
+        let integrations = site.gateway.client.integrations();
+        let answer = integrations.get_workspaces(&site.id, Some(&defaults)).await;
+        let answer = answer.map_err(|error| unread_access(&error))?;
+        serde_json::to_value(answer).map_err(|_| unreadable())
+    }
+
+    async fn send(gateway: &Gateway, id: &str, body: Value) -> SdkResult<()> {
+        let body: GatewayIntegrationWorkspacesBulkUpdateRequest =
+            serde_json::from_value(body).map_err(|_| SdkError::new(ErrorKind::Validation))?;
+        let integrations = gateway.client.integrations();
+        let defaults = without_response_defaults()?;
+        let sent = integrations
+            .set_workspaces(id, &body, Some(&defaults))
+            .await;
+        sent.map(drop)
+    }
+}
+
+pub(super) fn with_workspaces<K: Access>(resource: Resource<Gateway>) -> Resource<Gateway> {
     let workspace = |name: &'static str, help: &'static str| {
         Arg::new(name)
             .long(name)
@@ -73,6 +151,19 @@ pub(super) fn with_workspaces(resource: Resource<Gateway>) -> Resource<Gateway> 
             "Global access is what a workspace gets that is created later. With `--output json` this is one object, \
              which `set-workspaces --file` takes after you have edited it.",
         );
+    let provider = [
+        boolean(
+            "create-default-provider",
+            "Whether the service also makes a default provider, through which a workspace uses the integration; \
+                 without the flag, scm asks it not to",
+        ),
+        Arg::new("default-provider-slug")
+            .long("default-provider-slug")
+            .value_name("TEXT")
+            .value_parser(NonEmptyStringValueParser::new())
+            .help("Slug of that provider"),
+    ];
+    let provider = provider.into_iter().filter(|_| K::MAKES_PROVIDER);
     let set = Command::new("set-workspaces")
         .about("Change which workspaces may use one integration")
         .args([
@@ -84,7 +175,11 @@ pub(super) fn with_workspaces(resource: Resource<Gateway>) -> Resource<Gateway> 
             ),
             workspace(
                 "disable",
-                "Take the access from this workspace, which keeps its entry and its limits; can be repeated",
+                if K::MAKES_PROVIDER {
+                    "Take the access from this workspace, which keeps its entry and its limits; can be repeated"
+                } else {
+                    "Take the access from this workspace, which keeps its entry; can be repeated"
+                },
             ),
             boolean(
                 "global-access",
@@ -94,43 +189,31 @@ pub(super) fn with_workspaces(resource: Resource<Gateway>) -> Resource<Gateway> 
             Arg::new("remove-others")
                 .long("remove-others")
                 .action(ArgAction::SetTrue)
-                .help("Also remove every workspace that is not named here, with its limits"),
-            boolean(
-                "create-default-provider",
-                "Whether the service also makes a default provider, through which a workspace uses the integration; \
-                 without the flag, scm asks it not to",
-            ),
-            Arg::new("default-provider-slug")
-                .long("default-provider-slug")
-                .value_name("TEXT")
-                .value_parser(NonEmptyStringValueParser::new())
-                .help("Slug of that provider"),
+                .help(if K::MAKES_PROVIDER {
+                    "Also remove every workspace that is not named here, with its limits"
+                } else {
+                    "Also remove every workspace that is not named here"
+                }),
+        ])
+        .args(provider)
+        .args([
             flags::force(),
             flags::dry_run(),
         ])
         .after_help(
-            "Only the workspaces that are named change. Every other keeps its access and its limits, unless \
-             `--remove-others` is given. A workspace that is named keeps the limits that it has, and only a file can \
-             change them. The same is true for global access and its limits.\n\n\
-             The file is YAML or JSON in the form of what `list-workspaces --output json` shows, with `workspaces`, \
-             `global_workspace_access` or both. The `id` can also be the name or the slug of a workspace. A field \
-             that is not there stays as it is, and `null` takes a limit away.\n\n\
-             This asks first if a workspace that is enabled gets disabled, removed or other limits, or if global \
-             access is turned off or gets other limits while it is on. Nobody says what becomes of the providers \
-             that such a workspace has. Before it sends anything, it looks whether somebody else made a change, and \
-             afterwards whether all is as it should be.",
+            K::HELP_OF_SET,
         );
     resource
-        .hand_written(list, item_lists::list::<Workspaces>)
+        .hand_written(list, item_lists::list::<Workspaces<K>>)
         .hand_written(set, |program, matches| {
             check_flags(matches)?;
-            item_lists::change(program, matches, || Wanted::read(matches))
+            item_lists::change(program, matches, || Wanted::<K>::read(matches))
         })
 }
 
 fn check_flags(matches: &ArgMatches) -> Result<(), Error> {
     let usage = |message: &str| Err(Error::Usage(message.into()));
-    let has = |name| matches.contains_id(name);
+    let has = |name| matches.try_contains_id(name).unwrap_or_default();
     let names_some = has("enable") || has("disable") || has("file");
     if !names_some && matches.get_flag("remove-others") {
         return usage(
@@ -150,40 +233,23 @@ fn check_flags(matches: &ArgMatches) -> Result<(), Error> {
 }
 
 fn is_true(matches: &ArgMatches, name: &str) -> Option<bool> {
-    matches.get_one::<String>(name).map(|value| value == "true")
+    let value = matches.try_get_one::<String>(name).ok().flatten();
+    value.map(|value| value == "true")
 }
 
-struct Workspaces;
+struct Workspaces<K>(PhantomData<K>);
 
-impl List for Workspaces {
-    const HOLDER: Holder = INTEGRATION;
+impl<K: Access> List for Workspaces<K> {
+    const HOLDER: Holder = K::HOLDER;
     const COMMAND: &'static str = "list-workspaces";
     const ENTRIES: &'static str = "workspaces";
     const SETTING: Option<&'static str> = Some(GLOBAL);
-    const FIELDS: &'static [&'static str] = FIELDS;
-    const COLUMNS: &'static [Column] = &[
-        Column::new("Global access", "/global_workspace_access/enabled"),
-        Column::new(
-            "Global usage limits",
-            "/global_workspace_access/usage_limits",
-        ),
-        Column::new("Global rate limits", "/global_workspace_access/rate_limits"),
-        Column::new("Workspaces", "/total"),
-    ];
-    const ENTRY_COLUMNS: &'static [Column] = &[
-        Column::new("Workspace ID", "/id"),
-        Column::new("Enabled", "/enabled"),
-        Column::new("Status", "/status"),
-        Column::new("Usage limits", "/usage_limits"),
-        Column::new("Rate limits", "/rate_limits"),
-    ];
+    const FIELDS: &'static [&'static str] = K::FIELDS;
+    const COLUMNS: &'static [Column] = K::COLUMNS;
+    const ENTRY_COLUMNS: &'static [Column] = K::ENTRY_COLUMNS;
 
     async fn read(site: &Site<'_>) -> Result<State, Error> {
-        let defaults = without_response_defaults()?;
-        let integrations = site.gateway.client.integrations();
-        let answer = integrations.get_workspaces(&site.id, Some(&defaults)).await;
-        let answer = answer.map_err(|error| unread_access(&error))?;
-        let answer = serde_json::to_value(answer).map_err(|_| unreadable())?;
+        let answer = K::read(site).await?;
         // From here on, no output has what looks like a secret in it.
         hide_suspects(&answer);
         let entries = entries(site, &answer).await?;
@@ -192,7 +258,7 @@ impl List for Workspaces {
 
     fn comparable(field: &str, value: &Value) -> Value {
         if field == GLOBAL {
-            let fields = FIELDS
+            let fields = K::FIELDS
                 .iter()
                 .map(|field| ((*field).into(), Self::comparable(field, &value[*field])));
             return Value::Object(fields.collect());
@@ -211,7 +277,7 @@ impl List for Workspaces {
 
     fn comparable_to(field: &str, old: &Value, wanted: &Value, value: &Value) -> Value {
         if field == GLOBAL {
-            let fields = FIELDS.iter().map(|field| {
+            let fields = K::FIELDS.iter().map(|field| {
                 let of = |item: &Value| item[*field].clone();
                 let value = Self::comparable_to(field, &of(old), &of(wanted), &of(value));
                 ((*field).into(), value)
@@ -222,6 +288,18 @@ impl List for Workspaces {
             return sendable(value);
         }
         Self::comparable(field, value)
+    }
+
+    fn unknown(item: &Value) -> Map<String, Value> {
+        let fields = item.as_object().into_iter().flatten();
+        let others = fields.filter(|(name, value)| {
+            !K::FIELDS.contains(&&***name)
+                && !REPORTED.contains(&&***name)
+                && !sendable(value).is_null()
+        });
+        others
+            .map(|(name, value)| (name.clone(), Self::comparable(name, value)))
+            .collect()
     }
 
     fn hide(_: Program, _: &ArgMatches, answer: Value) -> Value {
@@ -238,15 +316,13 @@ fn sets_reset(old: &Value, wanted: &Value) -> bool {
     })
 }
 
-fn unreadable() -> Error {
+pub(super) fn unreadable() -> Error {
     Error::Operational("the answer of the service cannot be read".into())
 }
 
 /// The SDK takes no answer without global access, which is what the service sends as long as nobody has set it.
 fn unread_access(error: &SdkError) -> Error {
-    let path = error.diagnostic().map(|diagnostic| diagnostic.path());
-    let first = path.and_then(|path| path.first());
-    if !matches!(first, Some(DiagnosticPathSegment::Field(name)) if name == GLOBAL) {
+    if !is_unread_at(error, GLOBAL) {
         return unread(error);
     }
     Error::Operational(format!(
@@ -328,9 +404,9 @@ fn sendable(limits: &Value) -> Value {
 }
 
 /// What a request has of a workspace, or of global access.
-fn row(item: &Value) -> Value {
+fn row<K: Access>(item: &Value) -> Value {
     let mut row = json!({});
-    for field in FIELDS {
+    for field in K::FIELDS {
         if let Some(value) = item.get(*field) {
             row[*field] = if LIMITS.contains(field) {
                 sendable(value)
@@ -342,7 +418,7 @@ fn row(item: &Value) -> Value {
     row
 }
 
-struct Wanted {
+struct Wanted<K> {
     /// What was typed for each workspace, or is its ID in the file, and what it is to be.
     workspaces: Vec<(String, Value)>,
     global: Value,
@@ -350,9 +426,10 @@ struct Wanted {
     removes_others: bool,
     creates_provider: bool,
     provider_slug: Option<String>,
+    kind: PhantomData<K>,
 }
 
-impl Wanted {
+impl<K: Access> Wanted<K> {
     fn read(matches: &ArgMatches) -> Result<Self, Error> {
         let mut wanted = Self {
             workspaces: Vec::new(),
@@ -360,11 +437,16 @@ impl Wanted {
             is_file: false,
             removes_others: matches.get_flag("remove-others"),
             creates_provider: is_true(matches, "create-default-provider") == Some(true),
-            provider_slug: matches.get_one("default-provider-slug").cloned(),
+            provider_slug: matches
+                .try_get_one("default-provider-slug")
+                .ok()
+                .flatten()
+                .cloned(),
+            kind: PhantomData,
         };
         if let Some(path) = matches.get_one::<PathBuf>("file") {
             let file = read_definition(path)?;
-            check_file::<Workspaces>(&file, "id")?;
+            check_file::<Workspaces<K>>(&file, "id")?;
             let entries = file["workspaces"].as_array().into_iter().flatten();
             let entries = entries.map(|entry| {
                 let id = entry["id"].as_str().unwrap_or_default();
@@ -377,7 +459,8 @@ impl Wanted {
                         .into(),
                 ));
             }
-            if let Some(global) = file.get(GLOBAL) {
+            // Null is what the list shows as long as nobody has set it.
+            if let Some(global) = file.get(GLOBAL).filter(|global| !global.is_null()) {
                 wanted.global = global.clone();
             }
             wanted.is_file = true;
@@ -408,8 +491,8 @@ impl Wanted {
         if let Some(entry) = same {
             return Ok((entry.clone(), true));
         }
-        let integrations = integrations();
-        let workspace = integrations
+        let resource = (K::HOLDER.resource)();
+        let workspace = resource
             .workspace_called(
                 site.program,
                 site.matches,
@@ -429,9 +512,10 @@ impl Wanted {
         let mut others = before.entries.iter();
         if let Some(other) = others.find(|entry| !IdForm::Uuid.fits(&entry.key)) {
             return Err(Error::Operational(format!(
-                "the integration has an entry for {}, and the AI Gateway does not say which workspace that is, so it \
-                 could be {}",
-                other.label, workspace.label
+                "the {} has an entry for {}, and the AI Gateway does not say which workspace that is, so it could be {}",
+                K::HOLDER.one,
+                other.label,
+                workspace.label
             )));
         }
         let entry = Entry {
@@ -445,12 +529,29 @@ impl Wanted {
     }
 }
 
+/// What the service has of something that a request sends, and that no request takes. A limit could get lost.
+fn left_out<K: Access>(label: &str, item: &Value) -> Result<Option<String>, Error> {
+    let others = Workspaces::<K>::unknown(item);
+    let names: Vec<&str> = others.keys().map(String::as_str).collect();
+    if let Some(limit) = names.iter().find(|name| LIMITS.contains(name)) {
+        return Err(Error::Operational(format!(
+            "{label} has `{limit}`, which scm cannot send back, so this change could take the limit away"
+        )));
+    }
+    Ok((!names.is_empty()).then(|| {
+        format!(
+            "scm does not know `{}` of {label} and cannot send it; nobody says whether it stays",
+            names.join("`, `")
+        )
+    }))
+}
+
 /// How the fields of something change, in words. `label` is a workspace or global access.
-fn changes_of(label: &str, before: &Value, after: &Value) -> Vec<String> {
+fn changes_of<K: Access>(label: &str, before: &Value, after: &Value) -> Vec<String> {
     let mut changes = Vec::new();
     for field in LIMITS {
         let (old, new) = (&before[field], &after[field]);
-        let of = |limits: &Value| Workspaces::comparable_to(field, old, new, limits);
+        let of = |limits: &Value| Workspaces::<K>::comparable_to(field, old, new, limits);
         if is_same(Some(&of(old)), Some(&of(new))) {
             continue;
         }
@@ -470,8 +571,8 @@ fn steps(texts: Vec<String>, takes_away: bool) -> impl Iterator<Item = Step> {
     texts.into_iter().map(step)
 }
 
-impl Change for Wanted {
-    type List = Workspaces;
+impl<K: Access> Change for Wanted<K> {
+    type List = Workspaces<K>;
     const VERB: &'static str = "set the workspaces of";
     const DONE: &'static str = "set the workspaces of";
 
@@ -494,11 +595,12 @@ impl Change for Wanted {
             }
             if !is_there && !self.is_file && given["enabled"] == false {
                 return Err(Error::Operational(format!(
-                    "{label} has no entry in the integration, so there is no access to take away"
+                    "{label} has no entry in the {}, so there is no access to take away",
+                    K::HOLDER.one
                 )));
             }
             let old = entry.item.clone();
-            for (field, value) in settable(&label, given, &old, FIELDS, &REPORTED)? {
+            for (field, value) in settable(&label, given, &old, K::FIELDS, &REPORTED)? {
                 entry.item[field] = value;
             }
             let mut own = Vec::new();
@@ -510,15 +612,16 @@ impl Change for Wanted {
                 let verb = if is_on { "enable" } else { "disable" };
                 own.push(format!("{verb} {label}"));
             }
-            own.extend(changes_of(&label, &old, &entry.item));
+            own.extend(changes_of::<K>(&label, &old, &entry.item));
             gives |= is_on && !was_on;
-            let mut row = row(&entry.item);
+            let mut row = row::<K>(&entry.item);
             row["id"] = entry.item["id"].clone();
             // A value that is neither true nor false is a change too, and refused here.
             let is_changed = !own.is_empty() || entry.item["enabled"] != old["enabled"];
             if is_changed || self.removes_others || self.creates_provider {
-                let checked = refuse_wrong(GatewayWorkspaceBinding::SCHEMA, "entry", &row);
+                let checked = refuse_wrong(K::BINDING, "entry", &row);
                 checked.map_err(|error| about(&label, error))?;
+                notes.extend(left_out::<K>(&label, &old)?);
             }
             changes.extend(steps(own, was_on));
             rows.push((entry.key.clone(), row, is_changed));
@@ -528,11 +631,11 @@ impl Change for Wanted {
         let label = "global access";
         let old = &before.answer[GLOBAL];
         let mut global = old.clone();
-        for (field, value) in settable(label, &self.global, old, FIELDS, &REPORTED)? {
+        for (field, value) in settable(label, &self.global, old, K::FIELDS, &REPORTED)? {
             global[field] = value;
         }
         let (was_on, is_on) = (old["enabled"] == true, global["enabled"] == true);
-        let mut own = changes_of(label, old, &global);
+        let mut own = changes_of::<K>(label, old, &global);
         if was_on != is_on {
             own.insert(
                 0,
@@ -541,8 +644,9 @@ impl Change for Wanted {
         }
         let is_other = !own.is_empty() || global["enabled"] != old["enabled"];
         changes.extend(steps(own, was_on));
-        let global_row = row(&global);
-        after.answer[GLOBAL] = global;
+        let global_row = row::<K>(&global);
+        let is_unset = old["enabled"].is_null() && global["enabled"].is_null();
+        after.answer[GLOBAL] = global.clone();
 
         let is_named = |entry: &Entry| rows.iter().any(|(key, ..)| *key == entry.key);
         let others = before.entries.iter().filter(|entry| !is_named(entry));
@@ -588,7 +692,7 @@ impl Change for Wanted {
                 "the request is for access with a default provider; the service does not show whether it makes one"
                     .into(),
             );
-        } else if gives {
+        } else if gives && K::MAKES_PROVIDER {
             notes.push(
                 "access is given without a default provider, through which a workspace uses the integration; \
                  `--create-default-provider true` asks for one"
@@ -597,12 +701,11 @@ impl Change for Wanted {
         }
 
         if !changes.is_empty() || is_other {
-            refuse_wrong(
-                GatewayGlobalWorkspaceAccessInput::SCHEMA,
-                label,
-                &global_row,
-            )
-            .map_err(|error| about(label, error))?;
+            if !is_unset {
+                refuse_wrong(K::GLOBAL_ACCESS, label, &global_row)
+                    .map_err(|error| about(label, error))?;
+            }
+            notes.extend(left_out::<K>(label, old)?);
         }
         // The service drops what is not in the request, so then all that was named is in it.
         let is_whole = !others.is_empty();
@@ -610,11 +713,14 @@ impl Change for Wanted {
             is_whole || *is_changed || (self.creates_provider && row["enabled"] == true)
         });
         let rows: Vec<Value> = rows.map(|(_, row, _)| row).collect();
-        let mut body = json!({
-            GLOBAL: global_row,
-            "override_existing_workspace_access": is_whole,
-            "create_default_provider": self.creates_provider,
-        });
+        let mut body = json!({ "override_existing_workspace_access": is_whole });
+        // Nobody has set it yet, and this change does not either.
+        if !is_unset {
+            body[GLOBAL] = global_row;
+        }
+        if K::MAKES_PROVIDER {
+            body["create_default_provider"] = self.creates_provider.into();
+        }
         if !rows.is_empty() {
             body["workspaces"] = rows.into();
         }
@@ -630,13 +736,6 @@ impl Change for Wanted {
     }
 
     async fn send(gateway: &Gateway, id: &str, body: Value) -> SdkResult<()> {
-        let body: GatewayIntegrationWorkspacesBulkUpdateRequest =
-            serde_json::from_value(body).map_err(|_| SdkError::new(ErrorKind::Validation))?;
-        let integrations = gateway.client.integrations();
-        let defaults = without_response_defaults()?;
-        let sent = integrations
-            .set_workspaces(id, &body, Some(&defaults))
-            .await;
-        sent.map(drop)
+        K::send(gateway, id, body).await
     }
 }
