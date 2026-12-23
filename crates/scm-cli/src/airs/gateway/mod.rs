@@ -1,6 +1,7 @@
 //! `scm airs gateway`: the AI Gateway (DESIGN section 6). Its other resources come later.
 
 mod ai_providers;
+mod configs;
 mod egress_allowlist;
 mod inference;
 mod integration_access;
@@ -29,6 +30,7 @@ pub(super) fn area() -> Area {
     Area::new("gateway", "AI Gateway")
         .areas([telemetry::area(), inference::area()])
         .resource(ai_providers::ai_providers())
+        .resource(configs::configs())
         .resource(egress_allowlist::egress_allowlist())
         .resource(integrations::integrations())
         .resource(workspaces())
@@ -65,7 +67,6 @@ impl Gateway {
 
     /// Acts in the workspace with this UUID, for `.workspace` of a resource that belongs to one. A body gets the
     /// UUID in `.prepare_with`, from `client.workspace_id()`.
-    #[allow(dead_code, reason = "the resources of a workspace come next (#127)")]
     fn in_workspace(self, id: &str) -> SdkResult<Self> {
         Ok(Self {
             client: self.client.with_workspace(id)?,

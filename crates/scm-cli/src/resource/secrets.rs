@@ -34,6 +34,15 @@ impl<'a> Rule<'a> {
         }
     }
 
+    /// The same rule for one of the places that it is for.
+    pub(super) fn at<'b>(&self, pointer: &'b str) -> Rule<'b> {
+        Rule {
+            pointer,
+            when_unchanged: self.when_unchanged,
+            is_public: self.is_public,
+        }
+    }
+
     /// The pointer of each secret in `item`. A text with a mask in it stands for a secret, whatever is
     /// beside it.
     pub(super) fn find(&self, item: &Value) -> Vec<String> {
@@ -55,7 +64,7 @@ impl<'a> Rule<'a> {
 
     /// Whether the names of the secrets come from the service or the user, such as those of headers.
     pub(super) fn has_free_names(&self) -> bool {
-        self.pointer.ends_with("/*")
+        self.pointer.ends_with("/*") || self.pointer.ends_with("/**")
     }
 }
 

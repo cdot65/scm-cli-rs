@@ -394,7 +394,7 @@ fn a_change_loses_no_secret_that_depends_on_its_neighbour() {
     there["variables"][1]["value"] = "s3cret-kind".into();
     there["drawer"]["lining"] = json!({"deep": ["ab***"]});
     let error = settings("import", &there, &json!({"timeout": 6}), None);
-    assert!(error.contains("`drawer.**`"), "{error}");
+    assert!(error.contains("`drawer.lining.deep.*`"), "{error}");
 }
 
 #[test]

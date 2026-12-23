@@ -1,13 +1,13 @@
 ---
 title: AI Gateway
-description: How to manage the domains that the AI Gateway of Prisma AIRS may call and its integrations with AI providers, and what an error of the gateway means.
+description: How to manage the domains that the AI Gateway of Prisma AIRS may call and its integrations with AI providers and its configs, and what an error of the gateway means.
 ---
 
 # AI Gateway
 
 `scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist, the integrations, the catalog of AI providers, [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+Only the egress allowlist, the integrations, the catalog of AI providers, the [configs](#configs), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
 
 ## Egress allowlist
 
@@ -152,9 +152,62 @@ In a file, `usage_limits: null` or `rate_limits: null` takes a limit away. The s
 
 Each command sends one request. Before it, `scm` looks whether somebody else changed the list, and then changes nothing. Afterwards it reads the list again. If anything is not as it should be, the command exits with 1 and names it. If nothing would change, nothing is sent.
 
+## Configs
+
+A config says how the gateway handles requests: which providers get them, when it tries again and what it caches. It belongs to a workspace, so every command needs `--workspace`, with a name, a slug or an ID.
+
+```sh
+scm airs gateway configs list --workspace web
+scm airs gateway configs get tideway --workspace web
+scm airs gateway configs create --workspace web --file config.yaml --dry-run
+scm airs gateway configs update tideway --workspace web --name "Night traffic"
+scm airs gateway configs import --workspace web --file config.yaml --dry-run
+scm airs gateway configs list-versions tideway --workspace web
+scm airs gateway configs delete tideway --workspace web --dry-run
+```
+
+The file for `create` and for `import` has the name and the config, always as an object:
+
+```yaml
+name: Tideway
+config:
+  strategy:
+    mode: fallback
+  retry:
+    attempts: 2
+    on_status_codes: [429, 503]
+  targets:
+    - provider: lab-models
+    - provider: spare-models
+```
+
+- **`update` only changes the name.** The config and the `status` are changed with `import`, which finds the config by its ID or its name.
+- **What the file leaves out stays, and null takes a setting away:** `retry: null` removes `retry`. A list is the exception: the one in the file takes the place of the whole list, so write down all targets. To take an entry out of a list, leave it out: null in a list is refused. In a new config, a setting with null is left out.
+- **Two configs can have the same name.** Then the commands want the slug or the ID, which the error shows. The service makes the slug.
+- **`status` cannot be set for a new config.** The vendor does not say which values there are. If the file has another than `active`, `create` and `import` refuse to make a new config from it.
+- **`scm` checks only what the vendor describes in a config** before it sends it. The service may refuse more.
+
+### Secrets in a config
+
+A config can have secrets anywhere: an `api_key`, a header, a service account. So `scm` hides every text in it, with every `--output`, except the values of `mode`, `model` and `provider`, and those of `name`, `default` and `then` unless they look like a key. So you can see which target a condition leads to, but not what it compares, nor the guardrails. A `virtual_key` is hidden too, because no document says whether it is a name or the key itself. Numbers and names of settings are shown.
+
+- **A change sends the whole config back,** with the secrets that `scm` read, because the vendor does not say whether the service keeps what is left out.
+- **If the service shows only a mask,** such as `ab****yz`, no change is possible until `import` has a file with the real value.
+- **If a target in your file lacks something hidden** that a target in the config has, `import` refuses the file and names it. Put it in, or null if this target has none.
+- **An export has `[redacted]`** in the place of each hidden text. `import` refuses the file until you put the real values in. The providers that it names have to exist in the workspace that you import it to, and `scm` does not look.
+- If the service sends a config that `scm` cannot read as an object, the command fails and does not show it.
+
+### Versions of a config
+
+`list-versions` shows every version that the service has of one config, in the order in which it sends them. JSON has the config of each. An old version can still have the secrets of that time, and they are hidden in the same way. The vendor does not say what makes a new version. `scm` sends nothing if nothing changes.
+
+### Before you delete a config
+
+An API key can have a config as its default, and a request can name one. Nobody says whether the service then refuses the deletion, or what happens to them. The question also says if this is the default config of the workspace, because nobody says what takes its place. `scm` cannot look for you, and no command can bring a config back.
+
 ## What a change shows
 
-The gateway answers a change with little more than an ID. So `scm` reads the entry or the integration again, and shows what the gateway has now.
+The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration or the config again, and shows what the gateway has now.
 
 - If that fails, the command exits with 1, and the error starts with what was done, such as `the service created …`. Look at the entry with `get`. Do not repeat the command.
 - If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. That also holds for a new entry: it is there, so do not create it again. An `import` then stops, and its report says which entries were not tried.

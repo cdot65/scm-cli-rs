@@ -391,6 +391,10 @@ const MOVED: &[Moved] = &[
         new: &["airs gateway integrations list-workspaces"],
     },
     Moved {
+        old: &["gateway", "configs", "versions"],
+        new: &["airs gateway configs list-versions"],
+    },
+    Moved {
         old: &["gateway", "telemetry", "cache"],
         new: &[
             "airs gateway telemetry cache-summary get",
@@ -664,6 +668,36 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         new: "airs gateway integrations update --file",
     },
     MovedFlag {
+        old: NEW_CONFIG,
+        flag: "--set",
+        new: "airs gateway configs create --file",
+    },
+    MovedFlag {
+        old: NEW_CONFIG,
+        flag: "--set-string",
+        new: "airs gateway configs create --file",
+    },
+    MovedFlag {
+        old: CONFIG,
+        flag: "--file",
+        new: "airs gateway configs import --file",
+    },
+    MovedFlag {
+        old: CONFIG,
+        flag: "--set",
+        new: "airs gateway configs import --file",
+    },
+    MovedFlag {
+        old: CONFIG,
+        flag: "--set-string",
+        new: "airs gateway configs import --file",
+    },
+    MovedFlag {
+        old: CONFIG,
+        flag: "--status",
+        new: "airs gateway configs import --file",
+    },
+    MovedFlag {
         old: TELEMETRY_LOGS,
         flag: "--page-size",
         new: "airs gateway telemetry logs list --limit",
@@ -929,6 +963,9 @@ const INTEGRATIONS_LIST: &[&str] = &["gateway", "integrations", "list"];
 /// A new integration, and the change of one.
 const NEW_INTEGRATION: &[&str] = &["gateway", "integrations", "create"];
 const INTEGRATION: &[&str] = &["gateway", "integrations", "update"];
+/// A new config, and the change of one, which only `import` makes from a file.
+const NEW_CONFIG: &[&str] = &["gateway", "configs", "create"];
+const CONFIG: &[&str] = &["gateway", "configs", "update"];
 const TELEMETRY_LOGS: &[&str] = &["gateway", "telemetry", "logs"];
 
 const NEW_INSTANCE: &[&str] = &["redteam", "instances", "create"];

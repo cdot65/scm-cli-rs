@@ -66,6 +66,10 @@ _Avoid_: Provider alone, which is what a workspace uses of an integration
 An account at an AI provider with its credentials, which the AI Gateway keeps for a tenant.
 _Avoid_: Connection, provider
 
+**Config**:
+What the AI Gateway does with the requests that use it, such as which providers get them. It belongs to a workspace and has versions.
+_Avoid_: Configuration (which is any setting), route
+
 **Telemetry**:
 What the AI Gateway counted and measured in a workspace, for a window of time.
 _Avoid_: Analytics, statistics, usage

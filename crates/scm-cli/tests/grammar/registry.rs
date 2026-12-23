@@ -196,6 +196,8 @@ pub const REGISTERED: Registry = Registry {
         ("count-tokens", Item::No),
         ("embeddings", Item::No),
         ("decisions", Item::No),
+        // Of what the service keeps every version of, where a version has no command of its own.
+        ("list-versions", Item::Required),
     ],
     tasks: &[
         "doctor",

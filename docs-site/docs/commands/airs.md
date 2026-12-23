@@ -1470,6 +1470,7 @@ Commands:
   telemetry         What the AI Gateway counted in a workspace
   inference         Requests to a model through the AI Gateway
   ai-providers      AI providers
+  configs           Configs of the AI Gateway
   egress-allowlist  Egress allowlist entries, the domains that the AI Gateway may call
   integrations      Integrations
   workspaces        Workspaces
@@ -2619,6 +2620,231 @@ Options:
   -h, --help             Print help
 
 The item can also be given by its slug.
+```
+
+## `scm airs gateway configs`
+
+```text
+Configs of the AI Gateway
+
+Usage: scm airs gateway configs [OPTIONS] <COMMAND>
+
+Commands:
+  list           List configs of the AI Gateway [alias: ls]
+  get            Show one config
+  create         Create one config
+  update         Change the given fields of one config
+  delete         Delete one config [alias: rm]
+  list-versions  List every version of a config
+  export         Write configs of the AI Gateway to a file; all of them unless one is named
+  import         Create and update configs of the AI Gateway from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway configs list`
+
+```text
+List configs of the AI Gateway
+
+Usage: scm airs gateway configs list [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --name <NAME>            Show only items with exactly this name
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --search <TEXT>          Show only items that partly match this text
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+```
+
+## `scm airs gateway configs get`
+
+```text
+Show one config
+
+Usage: scm airs gateway configs get [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway configs create`
+
+```text
+Create one config
+
+Usage: scm airs gateway configs create [OPTIONS] --workspace <WORKSPACE> --file <PATH>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+The file needs `config`, an object. `scm` checks only the parts of it that the vendor's documents describe.
+```
+
+## `scm airs gateway configs update`
+
+```text
+Change the given fields of one config
+
+Usage: scm airs gateway configs update [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>            Give the item this name
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+This changes only the name. To change `config` or `status`, use `import` with a file that has the name or the ID, and what should change.
+
+The item can also be given by its slug.
+
+It is not proven that the service keeps what a change leaves out, so scm sends the whole config back, with the secrets in it.
+```
+
+## `scm airs gateway configs delete`
+
+```text
+Delete one config
+
+Usage: scm airs gateway configs delete [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+An API key can have a config as its default, and a request can name one. The vendor does not say whether the service then refuses the deletion, or what happens to them, or what takes the place of the default config of a workspace.
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway configs list-versions`
+
+```text
+List every version of a config. The order is that of the service, which is not documented. An old version can still have the secrets that it had then, and they are hidden like those of today.
+
+Usage: scm airs gateway configs list-versions [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>
+          Act in the workspace with this name, UUID or slug
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway configs export`
+
+```text
+Write configs of the AI Gateway to a file; all of them unless one is named
+
+Usage: scm airs gateway configs export [OPTIONS] --workspace <WORKSPACE> [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>         Write to this file, which only you can read, instead of standard output
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The item can also be given by its slug.
+
+The file does not say which workspace it comes from, and `import` takes it for any.
+
+What the file leaves out of `config` stays in a config that is there, null takes a setting away, and a list takes the place of the whole list. What a config names, such as a provider, has to exist in the workspace that it is imported to, and scm does not look.
+```
+
+## `scm airs gateway configs import`
+
+```text
+Create and update configs of the AI Gateway from a file
+
+Usage: scm airs gateway configs import [OPTIONS] --workspace <WORKSPACE> --file <PATH>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+It is not proven that the service keeps what a change leaves out, so scm sends the whole config back, with the secrets in it.
+
+What the file leaves out of `config` stays in a config that is there, null takes a setting away, and a list takes the place of the whole list. What a config names, such as a provider, has to exist in the workspace that it is imported to, and scm does not look.
 ```
 
 ## `scm airs gateway egress-allowlist`

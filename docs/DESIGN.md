@@ -246,6 +246,10 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs gateway integrations create` / `update`, with `--base-url`, `--configurations`, `--header`, `--secret-mappings`, `--tag` or `--clear-tags` | The same with `--file` |
 | `airs gateway integrations models list` / `set` | `scm airs gateway integrations list-models` / `set-models`, with `--file` for `--model` and `--set` |
 | `airs gateway integrations workspaces list` / `set` | `scm airs gateway integrations list-workspaces` / `set-workspaces`, with `--enable` and `--disable` for `--workspace-binding`. The others stay, unless `--remove-others` is given |
+| `airs gateway configs versions` | `scm airs gateway configs list-versions` |
+| `airs gateway configs create`, with `--set` or `--set-string` | The same with `--file` |
+| `airs gateway configs update`, with `--file`, `--set`, `--set-string` or `--status` | `scm airs gateway configs import --file` |
+| `airs gateway configs update --workspace` | None: the flag now says where the config is, and a config stays in its workspace. No error can tell, because the flag itself is valid, but a config that is not in that workspace is not found |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
@@ -875,7 +879,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### AI Gateway
 
-`scm airs gateway` has only `ai-providers`, `egress-allowlist`, `inference`, `integrations`, `telemetry` and `workspaces` so far. All of it but `inference` is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
+`scm airs gateway` has only `ai-providers`, `configs`, `egress-allowlist`, `inference`, `integrations`, `telemetry` and `workspaces` so far. All of it but `inference` is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
 
 - **HTTP 403 with the code `AB03`** can mean that a grant is missing: on the workspace for the data plane, or at the tenant's root for the admin plane. The gateway gives the same code for other reasons, so the error says only what it can mean, names both places and no role. An HTTP 403 with another code, or with none, gets no such advice.
 
@@ -920,6 +924,21 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **It asks first** if something that is enabled gets disabled, removed or other limits, if a custom model is deleted, if global access is turned off or gets other limits while it is on, or if `allow_all_models` is turned off. The question names up to 20 changes, and `--dry-run` all of them. What is taken away comes first in both. If some of that has no room in the question, the question says how many.
 - **Each command sends one request.** Right before it, `scm` reads the list again, and stops if somebody else changed it. Afterwards it reads it once more. If something that was asked for is not there, or anything else is different, the command exits with 1 and names it. There are two exceptions. If the service does not show the `configurations` that were sent for a model, a status message says that `scm` could not check them. And `next_usage_reset_at` of a limit moves on by itself, so another value counts only if the file asked for a new one.
 - **`next_usage_reset_at` in a file** that is not what the service has is a change like any other limit. A limit in the file without it asks for no change of it.
+
+**Configs**
+
+`configs` has how the gateway routes, retries and caches, in one workspace. It has every everyday verb but `replace`, and `list-versions`. `--workspace` is required, and the gateway gets the UUID. On a real tenant, only reading and dry runs were tried.
+
+- **`config` is a text with JSON in it when it is read, and an object when it is sent.** `scm` decodes it in every answer, before anything else looks at it, so files, output and changes have only the object. A text that is no JSON object, or has the same field twice, is an error that does not show it. The SDK takes only the text: an answer with an object already is an error too.
+- **What stays the same on the way:** every field, whether `scm` knows it or not, texts, and whole numbers up to 64 bits, which is from -2^63 to 2^64 - 1. The fields of an object are sent in alphabetical order. A whole number beyond that would lose digits, so a change of such a config is refused.
+- **Any text in a config can be a secret,** at any depth. `scm` shows only the values of `mode`, `model` and `provider`, a text that is only `*` or `**`, and `name`, `default` and `then` unless the text looks like a key. Those are the names of targets, without which nobody can read how a config of a real tenant routes. What a condition compares can be the name of a customer, so it stays hidden. All others are `[redacted]`, also in an export and in old versions. `virtual_key` is among them, because no document says whether it is a name or the key itself. Numbers and booleans are shown.
+- **A change sends `name`, `config`, `status` and `workspace_id`,** because nobody knows whether a PUT keeps what is left out. A secret that was read goes back as it is. If the service shows a mask, every change is refused until a file has the secret. A secret that the service leaves out without any sign of it cannot be noticed.
+- **`update` changes only the name.** `config` and `status` come from a file, with `import`. An object in it is merged, a list takes the place of the whole list, and null takes a setting away. The service takes no null for the settings that the vendor describes, so `scm` leaves the setting out of what it sends, also for a new config. A null as an entry of a list is refused, unless the list in the config has one, because nobody can tell whether it is meant as an entry. Nothing is sent if nothing changes.
+- **A target that would lose a secret is refused.** `scm` cannot tell which target in the file is which in the config. So if a target in the file is not one that is there already, and lacks a hidden text or an object with one, such as `custom_headers`, that any target there has, `import` names it. Null says that this target has none. The same holds for the entries of any other list. A text that is itself an entry of a list can be left out, because the file has the whole list.
+- **The service makes the slug,** and nobody says that a name is unique. Only a change takes a `status`, and its values are not documented, so a new config with another than `active` in the file is refused.
+- **The list** comes in one answer. If it has more or fewer than its total, or says that there are more, that is an error. The vendor does not say whether it leaves out any status. The gateway is asked for the configs of the workspace, and one that `get` finds in another workspace is refused.
+- **`list-versions`** shows the versions in the order of the service, which is not documented. The same rules hold for the total, and a version that comes twice counts once. The answer to a change has the ID of a version, so a change seems to make one, but no document says so, or what a change that changes nothing would do.
+- **`delete`** says that API keys and requests may still use the config, because an API key can have a default config. It also says if the config is the default one of the workspace. Nothing in the API makes a config the default one. Whether the service refuses such a deletion, deletes for good or only archives, and what takes the place of the default config, is not known.
 
 **Workspaces**
 

@@ -140,6 +140,13 @@ fn documents(text: &str) -> Result<Vec<Value>, Error> {
         .collect())
 }
 
+/// The object in a text of JSON, or nothing if there is no such one, or if it has the same key twice. There is no
+/// reason, because it could quote the text.
+pub(crate) fn object_in(text: &str) -> Option<Value> {
+    let Strict(value) = serde_json::from_str(text).ok()?;
+    value.is_object().then_some(value)
+}
+
 /// A JSON value from a text in which no object has the same key twice. [`Value`] itself would keep
 /// the last one without a word.
 struct Strict(Value);

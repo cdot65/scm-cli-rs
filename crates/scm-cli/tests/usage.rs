@@ -745,6 +745,22 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs gateway integrations update --file`"],
         ),
         (
+            &["gateway", "configs", "versions", "x"],
+            &["`scm airs gateway configs list-versions`"],
+        ),
+        (
+            &["gateway", "configs", "create", "--set", "a=1"],
+            &["`scm airs gateway configs create --file`"],
+        ),
+        (
+            &["gateway", "configs", "update", "x", "--file", "y"],
+            &["`scm airs gateway configs import --file`"],
+        ),
+        (
+            &["gateway", "configs", "update", "x", "--status=y"],
+            &["`scm airs gateway configs import --file`"],
+        ),
+        (
             &["airs", "gateway", "telemetry", "group-by", "ai_service"],
             &["`scm airs gateway telemetry groups list --by ai-service`"],
         ),

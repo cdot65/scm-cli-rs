@@ -1,7 +1,7 @@
 //! Runs the verbs of a resource.
 
 use std::cell::{Cell, OnceCell};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgMatches};
@@ -1548,8 +1548,8 @@ impl<'a> Call<'a> {
                         item::remove(&mut body, &pointer);
                     }
                 }
-            } else if loses_secret(current, &body, changes, rule, is_whole) {
-                return Err(self.needs_secret(rule.pointer));
+            } else if let Some(lost) = lost_secret(current, &body, changes, rule, is_whole) {
+                return Err(self.needs_secret(&lost));
             }
         }
         for pattern in self.undeclared_patterns([current, &body]) {
@@ -1736,11 +1736,11 @@ impl<'a> Call<'a> {
         let undeclared = undeclared.iter();
         let undeclared = undeclared.map(|pattern| Rule::always(pattern, WhenUnchanged::SendBack));
         for rule in self.secrets().chain(undeclared) {
-            if loses_secret(current, &body, definition, rule, true) {
+            if let Some(lost) = lost_secret(current, &body, definition, rule, true) {
                 return Err(Error::Operational(format!(
                     "the definition has no `{}`, a secret that the item would lose; put it in, or \
                      set it to null to remove it",
-                    spell(rule.pointer)
+                    spell(&lost)
                 )));
             }
         }
@@ -2089,6 +2089,11 @@ impl<'a> Call<'a> {
                 };
                 if with.is_empty() {
                     "no command of scm can give it, so this item cannot be changed here".into()
+                } else if pattern.ends_with("/*")
+                    && !self.secrets().any(|rule| rule.pointer == pattern)
+                {
+                    // An entry of a list, where null would be one more entry.
+                    format!("use {with} with a file that has the whole list")
                 } else {
                     format!("use {with} with a file that has it, or has null where there is none")
                 }
@@ -2645,6 +2650,35 @@ impl From<SendError> for Error {
     }
 }
 
+/// Where `body` loses a secret of `rule`, as [`loses_secret`] says. Below `**`, that is looked at for each name
+/// apart, because what is in a list can be at another place in it now.
+fn lost_secret(
+    current: &Value,
+    body: &Value,
+    given: &Value,
+    rule: Rule<'_>,
+    is_whole: bool,
+) -> Option<String> {
+    let is_lost = |pointer: &str| loses_secret(current, body, given, rule.at(pointer), is_whole);
+    if !rule.pointer.ends_with("/**") {
+        return is_lost(rule.pointer).then(|| rule.pointer.to_owned());
+    }
+    let mut patterns = BTreeSet::new();
+    for item in [current, body] {
+        for pointer in rule.find(item) {
+            let pattern = item::pattern(item, &pointer);
+            // What is in a list can also lack the object that had the secret.
+            let first = pattern.find("/*/").map_or(pattern.len(), |list| list + 3);
+            let ends = pattern[first..].match_indices('/');
+            let holders = ends.map(|(end, _)| &pattern[..first + end]);
+            let holders = holders.filter(|holder| !holder.ends_with("/*"));
+            patterns.extend(holders.map(str::to_owned));
+            patterns.insert(pattern);
+        }
+    }
+    patterns.into_iter().find(|pattern| is_lost(pattern))
+}
+
 /// Whether sending `body` would lose a secret of `rule` that the service does not keep by itself.
 /// `given` is the part that the user gave, in which null removes a secret. What holds the secret may be
 /// gone on purpose. If the body is not `is_whole`, the service keeps the fields that are not in it.
@@ -2674,20 +2708,23 @@ fn loses_secret(
         .into_iter()
         .filter(|pointer| item::is_set(current, pointer))
         .collect();
-    if key == "*" || key == "**" {
+    if key == "*" {
         return had.iter().any(|pointer| {
             let holder = pointer.rsplit_once('/').map_or("", |(holder, _)| holder);
-            // As below, a call can want what was set to null left out.
+            // As below, a call can want what was set to null left out. A list is only ever given as a whole, and a
+            // place in it is no name, so one that is shorter now is no loss.
             body.pointer(pointer).is_none()
+                && !current.pointer(holder).is_some_and(Value::is_array)
                 && !given.pointer(pointer).is_some_and(Value::is_null)
                 && body.pointer(holder).is_some_and(is_container)
         });
     }
-    // What had no secret before can stay without one, wherever it is in its list now.
+    // What had no secret before can stay without one, wherever it is in its list now. The whole entry of the list
+    // has to be the same: a part of it, such as an empty object, can be in another entry too.
     let mut without: Vec<&Value> = item::find(current, holders)
         .iter()
         .filter(|holder| !item::is_set(current, &format!("{holder}/{key}")))
-        .filter_map(|holder| current.pointer(holder))
+        .filter_map(|holder| current.pointer(entry_of(current, holder)?))
         .collect();
     item::find(body, holders).into_iter().any(|holder| {
         let pointer = format!("{holder}/{key}");
@@ -2701,11 +2738,12 @@ fn loses_secret(
         if when_unchanged == WhenUnchanged::Refuse {
             return true;
         }
-        if !is_in_list(body, &holder) {
+        let Some(entry) = entry_of(body, &holder) else {
             // A call can want what was set to null left out.
             return had.contains(&pointer) && given.pointer(&pointer).is_none();
-        }
-        match without.iter().position(|known| *known == value) {
+        };
+        let entry = body.pointer(entry);
+        match without.iter().position(|known| Some(*known) == entry) {
             Some(index) => {
                 without.swap_remove(index);
                 false
@@ -2719,11 +2757,12 @@ fn is_container(value: &Value) -> bool {
     value.is_object() || value.is_array()
 }
 
-/// Whether `pointer` goes through a list, where a position does not say which item it is.
-fn is_in_list(item: &Value, pointer: &str) -> bool {
-    let ends = pointer.match_indices('/').map(|(index, _)| index);
-    ends.into_iter()
-        .any(|end| item.pointer(&pointer[..end]).is_some_and(Value::is_array))
+/// The entry of the outermost list that `pointer` goes through, if there is one. Its position there does not say
+/// which entry it is.
+fn entry_of<'a>(item: &Value, pointer: &'a str) -> Option<&'a str> {
+    let mut ends = pointer.match_indices('/').map(|(index, _)| index);
+    ends.find(|end| item.pointer(&pointer[..*end]).is_some_and(Value::is_array))?;
+    Some(&pointer[..ends.next().unwrap_or(pointer.len())])
 }
 
 /// An answer that no description covers, without what looks like a secret by its name.

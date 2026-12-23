@@ -194,7 +194,7 @@ The issues of the Forgejo milestone, in order. [gateway-resources](areas/gateway
 2. **#125: `ai-providers` and `integrations`.** Done. What a change does with a key or a secret that it leaves out still needs a live check.
 3. **#126: the models and workspaces of `integrations`.** Done. The SDK cannot read the workspaces of an integration whose global access nobody has set yet.
 4. **#127: `providers`.**
-5. **#128: `configs`.**
+5. **#128: `configs`.** Done. What a change does with what it leaves out, and what makes a version, still needs a live check.
 6. **#129: `guardrail-checks` and `guardrails`.**
 7. **#130: `admin-guardrails`.**
 8. **#131: `service-api-keys` and `user-api-keys`.**

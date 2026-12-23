@@ -75,8 +75,8 @@ pub use describe::{
 };
 
 pub(crate) use file::{
-    NewFile, SecretFile, Target, read as read_input, read_all as read_definitions, read_bytes,
-    read_one as read_definition,
+    NewFile, SecretFile, Target, object_in, read as read_input, read_all as read_definitions,
+    read_bytes, read_one as read_definition,
 };
 pub(crate) use item::{has_hidden, is_plain, keep_texts, merge};
 pub(crate) use receipt::{is_same, is_same_or_more};

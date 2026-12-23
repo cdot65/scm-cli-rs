@@ -127,7 +127,7 @@ Rules to follow:
 - `/key` of an integration: `WhenUnchanged::LeaveOut`.
 - Secrets inside `configurations`, `auth_config` and `auth_settings`: `WhenUnchanged::Refuse` until the merge question has a live answer. A change of a URL beside an unseen secret could otherwise erase the secret. #125 is less strict where that is safe: a secret of an integration that the service shows goes back, and a mask or a missing one stops the change.
 - Whole objects: `.secret_at("/auth_config", …)` hides an object as one value (`resource/run.rs:1389`), so this works for output. There is no flag for an object that is secret; such values come with `--file`.
-- `configs`: decode the text first (quirk 1). Then the shared guess at secret names covers `api_key` and similar. While it is one text, **nothing in it is hidden**.
+- `configs`: decode the text first (quirk 1). Then the shared guess at secret names covers `api_key` and similar. While it is one text, **nothing in it is hidden**. #128 hides more than the guess does: every text in a config whose name is not known to be harmless. On a real tenant, the list and the versions had right totals, and the newest version came first.
 - `guardrails`: declare `/checks/*/parameters/headers`; whether the pointer form covers each evaluator needs a check against `guardrail-checks`.
 - Audit logs: never show the three fields, in any format. Show that they exist.
 - `/masked_key` and `/masked_api_key` are fingerprints, safe to show, and must never be sent back.
@@ -237,7 +237,7 @@ Each adds its old wordings, grammar entries, docs page and tests. "Live check" n
 3. **`ai-providers` and `integrations`** with all secrets. Errors for `AB01` and `AB03`. **Done in #125,** which refuses what could lose a secret. Live check, still open: what happens to `key` and `configurations` when left out, what a read has in the place of a secret, and which page is the first.
 4. **Actions of `integrations`:** models and workspaces. Section 7, points 9 and 10.
 5. **`providers`.** Needs the shared workspace resolver from the workspaces issues.
-6. **`configs`** and `list-versions`. Decoding and round-trip test.
+6. **`configs`** and `list-versions`. Decoding and round-trip test. **Done in #128.** Live check, still open: whether a change keeps what it leaves out, what makes a version, which statuses there are, what `delete` does, and whether `virtual_key` is a secret.
 7. **`guardrail-checks`, `guardrails`** and their MCP mappings.
 8. **`admin-guardrails`** and mappings, reusing 7.
 9. **`service-api-keys` and `user-api-keys`** with `rotate`.
