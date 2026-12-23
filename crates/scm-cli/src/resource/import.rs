@@ -245,6 +245,8 @@ async fn import_one(
         let mut body = call.new_body(item);
         call.settle_new(&mut body, item).map_err(this_one)?;
         call.prepare(&mut body, None).map_err(this_one)?;
+        let settled = call.settle_references(link, &mut body).await;
+        settled.map_err(this_one)?;
         let prepared = call.api.prepare(link, &mut body, None);
         prepared.map_err(|failure| this_one(failure.into()))?;
         call.fit(Shape::Create, &mut body, &Value::Null)

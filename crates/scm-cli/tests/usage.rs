@@ -716,6 +716,34 @@ fn an_old_wording_names_its_new_form() {
             &["gateway", "telemetry", "group-by", "model"],
             &["`scm airs gateway telemetry groups list --by`"],
         ),
+        (
+            &["gateway", "integrations", "providers"],
+            &["`scm airs gateway ai-providers list`"],
+        ),
+        (
+            &["gateway", "integrations", "list", "--workspace", "x"],
+            &["`scm airs gateway integrations list --in-workspace`"],
+        ),
+        (
+            &["gateway", "integrations", "create", "--ai-provider-id", "x"],
+            &["`scm airs gateway integrations create --ai-provider`"],
+        ),
+        (
+            &["airs", "gateway", "integrations", "create", "--key", "x"],
+            &["`scm airs gateway integrations create --key-file`"],
+        ),
+        (
+            &["gateway", "integrations", "create", "--base-url=x"],
+            &["`scm airs gateway integrations create --file`"],
+        ),
+        (
+            &["gateway", "integrations", "update", "x", "--key=y"],
+            &["`scm airs gateway integrations update --key-file`"],
+        ),
+        (
+            &["gateway", "integrations", "update", "x", "--clear-tags"],
+            &["`scm airs gateway integrations update --file`"],
+        ),
         (&["airs", "gateway", "scopes"], &["`scm iam scopes`"]),
         (&["airs", "iam", "roles", "list"], &["now `scm iam`"]),
         (&["airs", "runtime", "dlp"], &["`scm dlp`"]),

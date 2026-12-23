@@ -49,6 +49,9 @@ pub(crate) fn describe(program: Program, error: &clap::Error) -> Error {
             "\n  accepted values: a date and time with its offset from UTC, such as 2026-03-01T00:00:00Z",
         );
     }
+    if error.kind() == ErrorKind::ValueValidation && known_argument() == "--tag <KEY=VALUE>" {
+        message.push_str("\n  accepted values: <key>=<value>");
+    }
     let of_labels = match known_argument().as_str() {
         "--label <KEY=VALUE>" => {
             "<key>=<value>, where the key has up to 128 and the value up to 256"

@@ -237,7 +237,10 @@ pub(super) async fn read_while(
         let has_enough = work(&listed.items[before..]).await? || listed.items.len() as u64 == limit;
         only_moved = received > 0 && fresh == 0;
         if only_moved && !matches!(paging, Paging::Offset { size: whole } if size < whole) {
-            return Err(broken("sent the same page twice"));
+            return Err(broken(&format!(
+                "sent the same page twice{}",
+                so_far(start.saturating_add(different), least_total)
+            )));
         }
         empty_pages = if received == 0 { empty_pages + 1 } else { 0 };
         offset = offset.saturating_add(received);
@@ -272,11 +275,11 @@ pub(super) async fn read_while(
                     return Ok(listed);
                 }
                 if ends && !has_enough {
-                    return Err(Error::Operational(
-                        "the service sent fewer different items than it announced, so an item may \
-                         be missing; try again"
-                            .into(),
-                    ));
+                    return Err(Error::Operational(format!(
+                        "the service sent fewer different items than it announced{}, so an item may \
+                         be missing; try again",
+                        so_far(start.saturating_add(different), least_total)
+                    )));
                 }
                 match (paging, last, more) {
                     (
@@ -294,7 +297,10 @@ pub(super) async fn read_while(
                         Position::Offset(next)
                     }
                     _ if received == 0 => {
-                        return Err(broken("ended the list before its own count of the items"));
+                        return Err(broken(&format!(
+                            "ended the list before its own count of the items{}",
+                            so_far(start.saturating_add(different), least_total)
+                        )));
                     }
                     (Paging::Number { .. }, Position::Offset(number), _) => {
                         Position::Offset(number.saturating_add(1))
@@ -345,6 +351,14 @@ pub(super) fn parts_call<C: Clone + 'static, P: Copy + 'static>(
 
 fn at_most(size: u32, wanted: u64) -> u32 {
     u32::try_from(wanted).map_or(size, |wanted| wanted.min(size))
+}
+
+/// How much of the list there is, if the service said how long it is.
+fn so_far(different: u64, total: u64) -> String {
+    match total {
+        0 => String::new(),
+        _ => format!(" ({different} of {total})"),
+    }
 }
 
 fn broken(what: &str) -> Error {

@@ -1,7 +1,7 @@
 //! Runs the verbs of a resource.
 
 use std::cell::{Cell, OnceCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use clap::{Arg, ArgMatches};
@@ -9,7 +9,9 @@ use serde_json::{Map, Value};
 use time::OffsetDateTime;
 
 use super::api::{Api, Calls, Failure, Found, Link, Paging, Shape};
-use super::describe::{Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, spell};
+use super::describe::{
+    Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, WorkspaceForm, spell,
+};
 use super::item::{PLAIN, is_plain};
 use super::page::{self, Key, Listed, Want};
 use super::secrets::{Rule, shows_mask};
@@ -18,6 +20,7 @@ use super::{ItemList, PREFER_THE_NAME, Spec, command, file, guess, import, item}
 use crate::cli::Globals;
 use crate::connection::Connection;
 use crate::error::Error;
+use crate::flags;
 use crate::output::{self, Column, Output};
 use crate::prompt::confirm;
 use crate::redact::{self, HIDDEN, PRIVATE};
@@ -280,6 +283,7 @@ impl<'a> Call<'a> {
 
     fn list(&self) -> Result<(), Error> {
         self.refuse_empty(self.spec.filters.iter())?;
+        self.refuse_key_twice()?;
         self.refuse_no_time()?;
         let name = self.text("name");
         let search = self.text("search").map(str::to_lowercase);
@@ -360,6 +364,20 @@ impl<'a> Call<'a> {
             let mut values = self.matches.get_raw(id).into_iter().flatten();
             if values.any(|value| value.is_empty()) {
                 return Err(Error::Usage(format!("`--{id}` needs a value")));
+            }
+        }
+        Ok(())
+    }
+
+    /// Fails if a filter was given two values for one key. No item can have both.
+    fn refuse_key_twice(&self) -> Result<(), Error> {
+        for filter in &self.spec.filters {
+            let id = filter.get_id().as_str();
+            let pairs = self.matches.try_get_many::<flags::Pair>(id);
+            let pairs = pairs.ok().flatten().into_iter().flatten();
+            let mut keys = HashSet::new();
+            if !pairs.map(|pair| &pair.key).all(|key| keys.insert(key)) {
+                return Err(Error::Usage(format!("`--{id}` takes each key only once")));
             }
         }
         Ok(())
@@ -448,7 +466,8 @@ impl<'a> Call<'a> {
         }
         // The type may insist on the ID of the parent, which is not known before it is found, or on what the
         // client knows.
-        let needs_link = self.spec.parent_at.is_some() || self.api.prepares();
+        let has_references = !self.spec.references.is_empty();
+        let needs_link = self.spec.parent_at.is_some() || self.api.prepares() || has_references;
         if !needs_link {
             self.fit(Shape::Create, &mut body, &Value::Null)?;
         }
@@ -462,6 +481,7 @@ impl<'a> Call<'a> {
             if checks || needs_link || has_scope {
                 // The same for a workspace or a parent that is not there.
                 self.online(async |link| {
+                    self.settle_references(link, &mut body).await?;
                     if needs_link {
                         self.api.prepare(link, &mut body, None)?;
                         self.fit(Shape::Create, &mut body, &Value::Null)?;
@@ -483,6 +503,7 @@ impl<'a> Call<'a> {
         }
         let once = self.secret_file("create")?;
         let (created, item) = self.online(async |link| {
+            self.settle_references(link, &mut body).await?;
             if needs_link {
                 self.api.prepare(link, &mut body, None)?;
                 self.fit(Shape::Create, &mut body, &Value::Null)?;
@@ -516,6 +537,18 @@ impl<'a> Call<'a> {
         self.tell_saved(&body);
         self.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
         self.show(&item)
+    }
+
+    /// Finds the items of other resources that a new one names.
+    pub(super) async fn settle_references(
+        &self,
+        link: &Link,
+        body: &mut Value,
+    ) -> Result<(), Error> {
+        for reference in &self.spec.references {
+            reference.settle(self, link, body).await?;
+        }
+        Ok(())
     }
 
     /// Where a new item has the ID that the user gives it.
@@ -1243,6 +1276,13 @@ impl<'a> Call<'a> {
                 scopes.insert("workspace".into(), known.value.clone());
             }
         }
+        let mut filters = self.spec.filters.iter();
+        if filters.any(|filter| filter.get_id() == flags::IN_WORKSPACE)
+            && let Some(typed) = self.text(flags::IN_WORKSPACE)
+        {
+            let found = workspace::find(self, connection, typed, WorkspaceForm::Uuid).await?;
+            scopes.insert(flags::IN_WORKSPACE.into(), found.value);
+        }
         if self.spec.test.is_some()
             && matches!(self.matches.try_get_one::<bool>("validate"), Ok(Some(true)))
         {
@@ -1359,7 +1399,7 @@ impl<'a> Call<'a> {
         if !(direct && (is_key || only_id)) {
             let list_has_id = !direct && form.fits(typed);
             let fits = |item: &Value| {
-                item::text(item, identity.key).as_deref() == Some(typed)
+                item::text(item, identity.key).is_some_and(|id| form.is_same(&id, typed))
                     || self.is_called(item, typed)
             };
             let want = Want {

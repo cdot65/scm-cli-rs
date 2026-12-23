@@ -58,6 +58,14 @@ _Avoid_: Handle, short name (which is another spelling of a command)
 The domains that the AI Gateway of a tenant may call. Each entry is named after its domain.
 _Avoid_: Firewall rule, whitelist
 
+**AI provider**:
+A company or service whose models the AI Gateway can call, as its catalog has it.
+_Avoid_: Provider alone, which is what a workspace uses of an integration
+
+**Integration**:
+An account at an AI provider with its credentials, which the AI Gateway keeps for a tenant.
+_Avoid_: Connection, provider
+
 **Telemetry**:
 What the AI Gateway counted and measured in a workspace, for a window of time.
 _Avoid_: Analytics, statistics, usage

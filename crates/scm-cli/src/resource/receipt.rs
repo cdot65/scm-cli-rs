@@ -6,7 +6,7 @@
 use serde_json::Value;
 
 use super::api::{Failure, Found, Link};
-use super::describe::IdForm;
+use super::describe::{IdForm, spell};
 use super::item;
 use super::run::{Call, Change, SendError, answer_or};
 use crate::error::{Error, explain};
@@ -59,6 +59,7 @@ impl Call<'_> {
         let label = self.label(&found.item);
         let done = format!("the service changed {label}{}", self.place("in"));
         let now = self.read_after(link, &found.id, &done).await?;
+        self.refuse_other_secret(&done, &found.item, &change.body, &now)?;
         self.refuse_difference(&done, &found.item, &change.result, &now)?;
         Ok(Some(now))
     }
@@ -76,6 +77,34 @@ impl Call<'_> {
         let error = format!("{done}, but {problem}; look at it with `get`");
         // The next change could lose the same.
         Err(done_but(true, error))
+    }
+
+    /// Fails if a secret that was not in `sent` is no longer the one that it was, as far as the service shows.
+    fn refuse_other_secret(
+        &self,
+        done: &str,
+        before: &Value,
+        sent: &Value,
+        now: &Value,
+    ) -> Result<(), SendError> {
+        let mut fingerprints = self.spec.fingerprints.iter();
+        let lost = fingerprints.find(|(secret, shown)| {
+            !item::is_set(sent, secret)
+                && item::is_set(before, shown)
+                && !is_same(before.pointer(shown), now.pointer(shown))
+        });
+        let Some((secret, shown)) = lost else {
+            return Ok(());
+        };
+        let (secret, shown) = (spell(secret), spell(shown));
+        // The next change could lose the same.
+        Err(done_but(
+            true,
+            format!(
+                "{done}, but `{shown}` is not what it was, so its `{secret}` may be lost, although nothing was to \
+                 change it; look at it with `get`, and give `{secret}` again"
+            ),
+        ))
     }
 
     async fn read_after(&self, link: &Link, id: &str, done: &str) -> Result<Value, SendError> {
@@ -102,7 +131,7 @@ impl Call<'_> {
     }
 
     /// What is wrong with an item that is `now` there, if it should be `result` and was `before`. That is null for
-    /// a new item, to which the service may add fields.
+    /// a new item, to which the service may add fields, also inside its objects.
     fn difference(&self, before: &Value, result: &Value, now: &Value) -> Option<String> {
         let is_new = before.is_null();
         let [before, result, now] = [before, result, now].map(|item| self.comparable(item, before));
@@ -111,7 +140,9 @@ impl Call<'_> {
         let more = more.filter(|name| !is_new && !fields.contains_key(*name));
         let (mut lost, mut wrong) = (Vec::new(), Vec::new());
         for name in fields.keys().chain(more) {
-            if is_same(result.get(name), now.get(name)) {
+            if is_same_or_more(result.get(name), now.get(name), is_new)
+                || (is_new && now.get(name).is_none() && self.may_be_missing(name))
+            {
                 continue;
             }
             let is_named = is_new || !is_same(before.get(name), result.get(name));
@@ -126,6 +157,12 @@ impl Call<'_> {
         let problems = problems.map(|(names, what)| format!("{} is {what}", names.join(", ")));
         let problems: Vec<String> = problems.collect();
         (!problems.is_empty()).then(|| problems.join(", and "))
+    }
+
+    /// Whether the service takes this field and never returns it.
+    fn may_be_missing(&self, name: &str) -> bool {
+        let mut fields = self.spec.fields.iter();
+        fields.any(|field| field.only_if_there && field.pointer[1..] == *name)
     }
 
     /// What a change can send of `item`. In the place of a secret is only that there is one, and nothing for one
@@ -152,18 +189,25 @@ fn done_but(is_general: bool, error: String) -> SendError {
 
 /// Whether both mean the same. A service may leave out what is null or empty, and write a number in another way.
 fn is_same(one: Option<&Value>, other: Option<&Value>) -> bool {
+    is_same_or_more(one, other, false)
+}
+
+/// The same, but if `may_have_more`, the objects in `other` can have fields that are not in `one`.
+fn is_same_or_more(one: Option<&Value>, other: Option<&Value>, may_have_more: bool) -> bool {
     let is_nothing = |value: Option<&Value>| match value {
         None | Some(Value::Null) => true,
         Some(value) => value == "",
     };
     match (one, other) {
         (Some(Value::Object(one)), Some(Value::Object(other))) => {
-            let mut names = one.keys().chain(other.keys());
-            names.all(|name| is_same(one.get(name), other.get(name)))
+            let more = other.keys().filter(|_| !may_have_more);
+            let mut names = one.keys().chain(more);
+            names.all(|name| is_same_or_more(one.get(name), other.get(name), may_have_more))
         }
         (Some(Value::Array(one)), Some(Value::Array(other))) => {
             let mut pairs = one.iter().zip(other);
-            one.len() == other.len() && pairs.all(|(one, other)| is_same(Some(one), Some(other)))
+            one.len() == other.len()
+                && pairs.all(|(one, other)| is_same_or_more(Some(one), Some(other), may_have_more))
         }
         (Some(Value::Number(one)), Some(Value::Number(other))) => {
             one == other || ((one.is_f64() || other.is_f64()) && one.as_f64() == other.as_f64())
@@ -192,5 +236,20 @@ mod tests {
         // As floats they would be equal.
         let large = 9_007_199_254_740_993_u64;
         assert!(!same(json!(large), json!(large - 1)));
+    }
+
+    #[test]
+    fn a_new_item_can_have_more_fields_but_no_other_ones() {
+        let fits = |asked: Value, now: Value| is_same_or_more(Some(&asked), Some(&now), true);
+        let asked = json!({"a": [{"b": 1}], "c": {"d": "x"}});
+        let more = json!({"a": [{"b": 1, "id": 7}], "c": {"d": "x", "e": true}, "f": 2});
+        assert!(fits(asked.clone(), more.clone()));
+        assert!(!is_same(Some(&asked), Some(&more)));
+        assert!(!fits(more, asked.clone()));
+        assert!(!fits(
+            asked.clone(),
+            json!({"a": [{"b": 2}], "c": {"d": "x"}})
+        ));
+        assert!(!fits(asked, json!({"a": [{"b": 1}, {}], "c": {"d": "x"}})));
     }
 }

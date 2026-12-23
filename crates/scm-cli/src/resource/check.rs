@@ -265,6 +265,43 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             "`import` cannot look up a secret yet".into(),
         );
     }
+    for reference in &spec.references {
+        let at = reference.at;
+        let is_field = spec.fields.iter().any(|field| {
+            field.pointer == at && matches!(field.kind, Kind::Text) && field.only_on_create
+        });
+        check(
+            is_field && offers.create,
+            format!(
+                "`{at}` refers to another item, so it must be a text field that only `create` sets"
+            ),
+        );
+        let of = &reference.spec;
+        check(
+            of.service == spec.service
+                && of.identity.is_some_and(|identity| identity.form.is_some())
+                && of.scopes.is_empty()
+                && of.containers.is_empty()
+                && of.parent.is_none()
+                && reference.api.offers().list.is_some(),
+            format!(
+                "what `{at}` refers to must have an ID, be on the same host and be found in a list without another \
+                 flag"
+            ),
+        );
+    }
+    for (secret, shown) in &spec.fingerprints {
+        let field = |pointer: &str| spec.fields.iter().find(|field| field.pointer == pointer);
+        check(
+            spec.has_receipts
+                && field(secret).is_some_and(|field| matches!(field.kind, Kind::Secret(_)))
+                && field(shown).is_some_and(|field| matches!(field.kind, Kind::ReadOnly)),
+            format!(
+                "to tell `{secret}` by `{shown}`, it needs a secret and a read-only field there, and answers with a \
+                 receipt"
+            ),
+        );
+    }
     for (name, pointer) in &spec.updated_by {
         let mut actions = spec.actions.iter();
         let mut fields = spec.fields.iter();
@@ -1467,6 +1504,43 @@ mod tests {
         let tested = |resource: Resource<Client>| resource.validate("it", "words", Ok);
         assert_eq!(found(&tested(all_calls(resource()))), "");
         assert!(found(&tested(resource())).contains("a test of what is saved"));
+    }
+
+    #[test]
+    fn what_a_new_item_refers_to_is_found_without_another_flag() {
+        let creates = |field: Field| {
+            let resource = resource().fields([field]);
+            resource.create(async |_, body: Value| Ok(body))
+        };
+        let field = || Field::text("kind", "Kind").at("/kind_id");
+        let refers = |field, other| found(&creates(field).refers_to("/kind_id", other));
+        assert_eq!(refers(field().only_on_create(), resource()), "");
+        assert!(refers(field(), resource()).contains("only `create` sets"));
+        let boolean = Field::boolean("kind", "Kind")
+            .at("/kind_id")
+            .only_on_create();
+        assert!(refers(boolean, resource()).contains("a text field"));
+        let named = unlisted(Identity::name("/name"));
+        assert!(refers(field().only_on_create(), named).contains("must have an ID"));
+    }
+
+    #[test]
+    fn a_sign_of_a_secret_needs_both_and_a_receipt() {
+        let sign = |fields: [Field; 2], has_receipt: bool| {
+            let resource = resource().fields(fields).fingerprint("/pin", "/last_two");
+            found(&if has_receipt {
+                resource.answers_with_receipt()
+            } else {
+                resource
+            })
+        };
+        let pin = || Field::secret("pin", WhenUnchanged::LeaveOut, "the pin");
+        let shown = || Field::read_only("last-two");
+        let problem = "to tell `/pin` by `/last_two`";
+        assert!(!sign([pin(), shown()], true).contains(problem));
+        assert!(sign([pin(), shown()], false).contains(problem));
+        assert!(sign([Field::text("pin", "Pin"), shown()], true).contains(problem));
+        assert!(sign([pin(), Field::text("last-two", "Last two")], true).contains(problem));
     }
 
     #[test]

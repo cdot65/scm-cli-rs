@@ -2,7 +2,9 @@
 //! is tested in `crates/scm-cli-probe/tests/resource`.
 
 mod gateway;
+mod gateway_ai_providers;
 mod gateway_egress_allowlist;
+mod gateway_integrations;
 mod gateway_workspaces;
 mod model_security;
 mod redteam;

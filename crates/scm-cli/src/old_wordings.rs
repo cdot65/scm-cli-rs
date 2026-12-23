@@ -339,6 +339,10 @@ const MOVED: &[Moved] = &[
         new: &["iam access-policies"],
     },
     Moved {
+        old: &["gateway", "integrations", "providers"],
+        new: &["airs gateway ai-providers list"],
+    },
+    Moved {
         old: &["gateway", "telemetry", "cache"],
         new: &[
             "airs gateway telemetry cache-summary get",
@@ -518,6 +522,81 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         old: &["gateway", "egress-allowlist", "update"],
         flag: "--clear-description",
         new: "airs gateway egress-allowlist update --description \"\"",
+    },
+    MovedFlag {
+        old: INTEGRATIONS_LIST,
+        flag: "--workspace",
+        new: "airs gateway integrations list --in-workspace",
+    },
+    MovedFlag {
+        old: NEW_INTEGRATION,
+        flag: "--ai-provider-id",
+        new: "airs gateway integrations create --ai-provider",
+    },
+    MovedFlag {
+        old: NEW_INTEGRATION,
+        flag: "--key",
+        new: "airs gateway integrations create --key-file",
+    },
+    MovedFlag {
+        old: NEW_INTEGRATION,
+        flag: "--base-url",
+        new: "airs gateway integrations create --file",
+    },
+    MovedFlag {
+        old: NEW_INTEGRATION,
+        flag: "--configurations",
+        new: "airs gateway integrations create --file",
+    },
+    MovedFlag {
+        old: NEW_INTEGRATION,
+        flag: "--header",
+        new: "airs gateway integrations create --file",
+    },
+    MovedFlag {
+        old: NEW_INTEGRATION,
+        flag: "--secret-mappings",
+        new: "airs gateway integrations create --file",
+    },
+    MovedFlag {
+        old: NEW_INTEGRATION,
+        flag: "--tag",
+        new: "airs gateway integrations create --file",
+    },
+    MovedFlag {
+        old: INTEGRATION,
+        flag: "--key",
+        new: "airs gateway integrations update --key-file",
+    },
+    MovedFlag {
+        old: INTEGRATION,
+        flag: "--base-url",
+        new: "airs gateway integrations update --file",
+    },
+    MovedFlag {
+        old: INTEGRATION,
+        flag: "--configurations",
+        new: "airs gateway integrations update --file",
+    },
+    MovedFlag {
+        old: INTEGRATION,
+        flag: "--header",
+        new: "airs gateway integrations update --file",
+    },
+    MovedFlag {
+        old: INTEGRATION,
+        flag: "--secret-mappings",
+        new: "airs gateway integrations update --file",
+    },
+    MovedFlag {
+        old: INTEGRATION,
+        flag: "--tag",
+        new: "airs gateway integrations update --file",
+    },
+    MovedFlag {
+        old: INTEGRATION,
+        flag: "--clear-tags",
+        new: "airs gateway integrations update --file",
     },
     MovedFlag {
         old: &["runtime", "profiles", "list"],
@@ -768,6 +847,10 @@ const MOVED_FLAGS: &[MovedFlag] = &[
 
 const SETS: &[&str] = &["redteam", "prompt-sets", "list"];
 const PROPERTIES: &[&str] = &["redteam", "properties", "list"];
+const INTEGRATIONS_LIST: &[&str] = &["gateway", "integrations", "list"];
+/// A new integration, and the change of one.
+const NEW_INTEGRATION: &[&str] = &["gateway", "integrations", "create"];
+const INTEGRATION: &[&str] = &["gateway", "integrations", "update"];
 
 const NEW_INSTANCE: &[&str] = &["redteam", "instances", "create"];
 

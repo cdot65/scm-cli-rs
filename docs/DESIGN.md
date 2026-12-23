@@ -118,7 +118,7 @@ A list that belongs to one item can also be a verb of its own, such as the attac
 - A change is sent once. If the answer is lost, the error says that the service may have acted on it.
 - **Some services answer with a receipt,** such as an ID and a version, and not with the item. `scm` then reads the item again and shows that. After `create` it goes by the ID in the receipt, and after a change by the one that the item had.
   - If the item cannot be read, is not there or is another one, or if the receipt of `create` has no ID, the command exits 1. The error says first that the item was created or changed. Nothing goes to standard output. A secret that is shown once is in its file by then.
-  - `scm` then compares the item with what was asked for, and after a change also with what it was. If a field is not what was asked for, or not what it was, although nobody named it, the command exits 1 and names the field. What only the service sets, such as a time, does not count, nor does what it adds to a new item, and of a secret that the item had before only whether there still is one. Of a new secret nothing is said, because the service may never return it. Null, an empty text and a field that is not there count as the same.
+  - `scm` then compares the item with what was asked for, and after a change also with what it was. If a field is not what was asked for, or not what it was, although nobody named it, the command exits 1 and names the field. What only the service sets, such as a time, does not count, nor does what it adds to a new item, also inside an object that was sent, and of a secret that the item had before only whether there still is one. Of a new secret nothing is said, because the service may never return it. Null, an empty text and a field that is not there count as the same.
   - `import` does all this too. Such an item is `failed` in the report, and the detail says that it was created or changed. If a field was not right, it stops, because the next item could have the same problem.
   - A dry run sends nothing, so it reads nothing again. If a body needs the ID of the tenant or of the workspace, a dry run has it too. What a file says there is never sent.
 
@@ -238,6 +238,11 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs redteam … list --all --max <n>` | `scm airs redteam … list --limit <n>` |
 | `airs redteam … --workspace` | None: nobody knows yet how the service names a workspace, and without the flag it uses the default one |
 | `airs gateway egress-allowlist create` / `update`, with `--domain` or `--clear-description` | `scm airs gateway egress-allowlist create` / `update`, with `--name` or `--description ""` |
+| `airs gateway integrations providers` | `scm airs gateway ai-providers list` |
+| `airs gateway integrations list --workspace` | `scm airs gateway integrations list --in-workspace` |
+| `airs gateway integrations create` / `update`, with `--key` | The same with `--key-file` or `--key-stdin` |
+| `airs gateway integrations create --ai-provider-id` | `scm airs gateway integrations create --ai-provider` |
+| `airs gateway integrations create` / `update`, with `--base-url`, `--configurations`, `--header`, `--secret-mappings`, `--tag` or `--clear-tags` | The same with `--file` |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
@@ -864,7 +869,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### AI Gateway
 
-`scm airs gateway` has only `egress-allowlist`, the metrics of `telemetry` and `workspaces` so far. All of it is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
+`scm airs gateway` has only `ai-providers`, `egress-allowlist`, `integrations`, the metrics of `telemetry` and `workspaces` so far. All of it is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
 
 - **HTTP 403 with the code `AB03`** can mean that a grant is missing: on the workspace for the data plane, or at the tenant's root for the admin plane. The gateway gives the same code for other reasons, so the error says only what it can mean, names both places and no role. An HTTP 403 with another code, or with none, gets no such advice.
 
@@ -878,6 +883,21 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **Every change sends both fields,** the domain and the description, because nobody knows whether the service keeps what is left out. Null removes a description, so `--description ""` and a `replace` without one send that. An entry without one stays as it is if a file or a flag has an empty one. The answer to a change is not described, so the rules for a receipt hold.
 - **The list has pages from zero,** and its total is optional. Without one, `scm` reads until a page is empty. That also works if the service sends fewer entries on each page than it was asked for. The API can search, but nobody says how, so `scm` does not use that.
 - **`delete`** says in its question, its dry run and its help that an integration may still use the domain. What the service then does is not known.
+
+**AI providers and integrations**
+
+`ai-providers` shows the catalog of what an integration can be made for, with `list` and `get`. It comes in one answer without a total. `integrations` has the accounts at those AI providers, with their credentials, for the whole tenant. It has every everyday verb but `replace`. Its models and workspaces come later.
+
+- **`create --ai-provider`** takes a name, an ID or a slug. `scm` looks it up in the catalog before it sends anything, also for a dry run. No match is an error, and so are two, because one tenant can call `openai` what another calls `open-ai`, and the service has names and slugs of its own choice. Capitals count, except in an ID. A file has the ID, `ai_provider_id`, which is looked up as well: one from another tenant may not be there.
+- **`key`** comes with `--key-file`, `--key-stdin` or a file, and never as the value of a flag. The service shows only `masked_key`. **It is not proven that a change keeps a key that it does not name.** The help and the output of every change say so, and `scm` compares `masked_key` before and after: if it differs, the command exits with 1 and names `key`. An integration without a `masked_key` gives no sign of it.
+- **`configurations`** differs by AI provider. `scm` knows by name what is no secret in it, and hides everything else: the secrets of Azure, AWS and OAuth, each value of a service account and of `custom_headers`, a field that an AI provider adds later, the free text `amzn_sagemaker_custom_attributes` and the session ID of SageMaker, and the whole of it if it is a text that is no JSON. An address in it is shown without its user name, password and query. `secret_mappings` only names secrets in a vault, so it is shown.
+- **A change sends everything that the service takes and `scm` has read,** because nobody knows whether a PUT keeps what is left out. A secret that was read goes back as it is. No document says what a read has in the place of a secret, so a change is refused, whatever it names, if `configurations` has a mask in it, or if it says that the integration signs in with a secret and has none, and no `secret_mappings` names it. The way to sign in says so, which is `accessKey`, `entra`, `serviceAccount`, `oauthClientCredentials` or `wif`, and so does an ID that is of no use without its secret: `aws_access_key_id`, `azure_entra_client_id` or `oauth_client_id`. Then the secret has to come from a file: `update --file` or `import`. A secret that the service leaves out without any sign of it cannot be noticed.
+- **Null takes something away** in a file for a change: one tag, one header, one setting, or with `tags: null` all tags. A tag with null is left out of what is sent, because a tag can only be a text, and null for a header or a setting is sent. Nobody says whether the service then removes it, so if it is still there afterwards, that is an error. An empty object changes nothing, as in every file that is merged. No tags and `tags: {}` are the same, and `scm` shows both as null.
+- **Only `create` sets** `slug`, `ai_provider_id` and `workspace_id`, and whether the service makes a default provider. The vendor's default for that is yes. `scm` always sends the field, and no unless `--create-default-provider true` is given. The service does not return it, nor `default_provider_slug`, so nothing checks them.
+- **The list** has a total. The vendor says neither which page is the first nor how many items one has, so `scm` starts at zero and asks for 100. If that is wrong, the first page comes twice or the sum does not fit, which is an error with both numbers. If the service says that there are more than its total, only an empty page is the end.
+- **`--in-workspace`, `--tag <key>=<value>` and `--type`** are filters of the service. `--in-workspace` takes a name, a UUID or a slug. A tag ends at no comma and no further equals sign, and each key can be given once. No filter is used to find an integration by its name.
+- **HTTP 400 with the code `AB01`** has three causes when an integration is created, and the error names them all: the host is not on the egress allowlist, no credential was given, or the host is unsafe or cannot be resolved. For any other command nobody knows what it means.
+- **`delete`** says that providers and configs may still use the integration. What then happens to them is not known.
 
 **Workspaces**
 

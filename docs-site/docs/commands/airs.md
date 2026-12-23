@@ -1468,7 +1468,9 @@ Usage: scm airs gateway [OPTIONS] <COMMAND>
 
 Commands:
   telemetry         What the AI Gateway counted in a workspace
+  ai-providers      AI providers
   egress-allowlist  Egress allowlist entries, the domains that the AI Gateway may call
+  integrations      Integrations
   workspaces        Workspaces
 
 Options:
@@ -2252,6 +2254,64 @@ Options:
 Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0. Costs are in cents, not in dollars. The API keys and virtual keys are always hidden, because nobody knows what they contain. So is any field that scm does not know.
 ```
 
+## `scm airs gateway ai-providers`
+
+```text
+AI providers
+
+Usage: scm airs gateway ai-providers [OPTIONS] <COMMAND>
+
+Commands:
+  list  List AI providers [alias: ls]
+  get   Show one AI provider
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway ai-providers list`
+
+```text
+List AI providers
+
+Usage: scm airs gateway ai-providers list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway ai-providers get`
+
+```text
+Show one AI provider
+
+Usage: scm airs gateway ai-providers get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The item can also be given by its slug.
+```
+
 ## `scm airs gateway egress-allowlist`
 
 ```text
@@ -2437,6 +2497,215 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm airs gateway integrations`
+
+```text
+Integrations
+
+Usage: scm airs gateway integrations [OPTIONS] <COMMAND>
+
+Commands:
+  list    List integrations [alias: ls]
+  get     Show one integration
+  create  Create one integration
+  update  Change the given fields of one integration
+  delete  Delete one integration [alias: rm]
+  export  Write integrations to a file; all of them unless one is named
+  import  Create and update integrations from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway integrations list`
+
+```text
+List integrations
+
+Usage: scm airs gateway integrations list [OPTIONS]
+
+Options:
+      --tag <KEY=VALUE>           Show only those with this tag; can be repeated, once for each key
+      --output <FORMAT>           How to print data [default: pretty] [possible values: pretty, table, json]
+      --type <TYPE>               Show only those that belong to one workspace, or to the whole tenant [possible values: workspace, organisation]
+      --in-workspace <WORKSPACE>  Show only those of this workspace: its name, UUID or slug
+      --quiet                     Print only data and errors, not status messages
+      --debug                     Write a redacted debug trace to a private file and print its path
+      --name <NAME>               Show only items with exactly this name
+      --search <TEXT>             Show only items that partly match this text
+      --tenant <NAME>             Use this registered tenant for this command
+      --limit <N>                 Show at most this many items in total [default: 100]
+      --all                       Show every item, however many there are
+  -h, --help                      Print help
+```
+
+## `scm airs gateway integrations get`
+
+```text
+Show one integration
+
+Usage: scm airs gateway integrations get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway integrations create`
+
+```text
+Create one integration
+
+Usage: scm airs gateway integrations create [OPTIONS]
+
+Options:
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+      --dry-run
+          Show what would change without changing anything
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>
+          Give the item this name
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --slug <TEXT>
+          A short word for it, which cannot change later
+      --ai-provider <TEXT>
+          Name, ID or slug of the AI provider, as `ai-providers list` shows it
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --description <TEXT>
+          What it is for; an empty text removes it
+      --key-stdin
+          Read the key of the account at the AI provider from standard input
+      --key-file <PATH>
+          Read the key of the account at the AI provider from this file
+      --create-default-provider <BOOLEAN>
+          Whether the service also makes a default provider, through which a workspace uses the integration; without the flag, scm asks it not to [possible values: true, false]
+      --default-provider-slug <TEXT>
+          Slug of that provider
+  -h, --help
+          Print help
+
+Most AI providers need a credential: give the key with `--key-file` or `--key-stdin`, or use `--file` for one in `configurations`, or for `secret_mappings`, which names secrets in a vault.
+```
+
+## `scm airs gateway integrations update`
+
+```text
+Change the given fields of one integration
+
+Usage: scm airs gateway integrations update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>  What it is for; an empty text removes it
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --key-stdin           Read the key of the account at the AI provider from standard input
+      --key-file <PATH>     Read the key of the account at the AI provider from this file
+      --tenant <NAME>       Use this registered tenant for this command
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+  -h, --help                Print help
+
+In the file, null takes away one tag, one header or one setting, and `tags: null` all tags. What the file leaves out stays, also in an empty object such as `tags: {}`.
+
+The item can also be given by its slug.
+
+The service never shows `key`, so a change that does not name it leaves it out. It is not proven that the service then keeps the key: scm looks at `masked_key` before and after, and fails if that is not the same. An integration without a `masked_key` gives no sign of it.
+```
+
+## `scm airs gateway integrations delete`
+
+```text
+Delete one integration
+
+Usage: scm airs gateway integrations delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Providers and configs may still use the integration. The vendor does not say whether the service then refuses the deletion, or what happens to them.
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway integrations export`
+
+```text
+Write integrations to a file; all of them unless one is named
+
+Usage: scm airs gateway integrations export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The item can also be given by its slug.
+
+An export never has `key`: the integration that is there is not sent another, but a new one, such as in another tenant, needs it put in. `ai_provider_id`, `workspace_id` and the IDs in `secret_mappings` are those of the tenant that the file comes from.
+```
+
+## `scm airs gateway integrations import`
+
+```text
+Create and update integrations from a file
+
+Usage: scm airs gateway integrations import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service never shows `key`, so a change that does not name it leaves it out. It is not proven that the service then keeps the key: scm looks at `masked_key` before and after, and fails if that is not the same. An integration without a `masked_key` gives no sign of it.
+
+An export never has `key`: the integration that is there is not sent another, but a new one, such as in another tenant, needs it put in. `ai_provider_id`, `workspace_id` and the IDs in `secret_mappings` are those of the tenant that the file comes from.
 ```
 
 ## `scm airs gateway workspaces`

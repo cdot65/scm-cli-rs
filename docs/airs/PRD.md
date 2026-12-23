@@ -191,7 +191,7 @@ The issues of the Forgejo milestone, in order. [model-security-and-supplychain](
 The issues of the Forgejo milestone, in order. [gateway-resources](areas/gateway-resources.md) has the details, and [gateway-usage-and-workspaces](areas/gateway-usage-and-workspaces.md) those of telemetry and inference.
 
 1. **#124: start `airs gateway`** with its client for both planes, `egress-allowlist`, writes that answer with a receipt, and bodies that need the ID of the tenant.
-2. **#125: `ai-providers` and `integrations`.**
+2. **#125: `ai-providers` and `integrations`.** Done. What a change does with a key or a secret that it leaves out still needs a live check.
 3. **#126: the models and workspaces of `integrations`.**
 4. **#127: `providers`.**
 5. **#128: `configs`.**

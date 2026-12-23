@@ -125,7 +125,7 @@ The SDK's own table is `AI_GATEWAY_SECRET_FIELDS` in `crates/scm-sdk/src/constan
 Rules to follow:
 
 - `/key` of an integration: `WhenUnchanged::LeaveOut`.
-- Secrets inside `configurations`, `auth_config` and `auth_settings`: `WhenUnchanged::Refuse` until the merge question has a live answer. A change of a URL beside an unseen secret could otherwise erase the secret.
+- Secrets inside `configurations`, `auth_config` and `auth_settings`: `WhenUnchanged::Refuse` until the merge question has a live answer. A change of a URL beside an unseen secret could otherwise erase the secret. #125 is less strict where that is safe: a secret of an integration that the service shows goes back, and a mask or a missing one stops the change.
 - Whole objects: `.secret_at("/auth_config", …)` hides an object as one value (`resource/run.rs:1389`), so this works for output. There is no flag for an object that is secret; such values come with `--file`.
 - `configs`: decode the text first (quirk 1). Then the shared guess at secret names covers `api_key` and similar. While it is one text, **nothing in it is hidden**.
 - `guardrails`: declare `/checks/*/parameters/headers`; whether the pointer form covers each evaluator needs a check against `guardrail-checks`.
@@ -234,7 +234,7 @@ Each adds its old wordings, grammar entries, docs page and tests. "Live check" n
 
 1. **Gateway connection and `egress-allowlist`.** Feature `gateway`, facade on the apps host, TSG ID in the client value. **Done in #124.** The `gateway` feature was on already.
 2. **Shared: receipts and `prepare` with the client** (section 7, points 1 and 3). Tested with the resource probe. **Done in #124.**
-3. **`ai-providers` and `integrations`** with all secrets. Errors for `AB01` and `AB03`. Live check: what happens to `key` and `configurations` when left out.
+3. **`ai-providers` and `integrations`** with all secrets. Errors for `AB01` and `AB03`. **Done in #125,** which refuses what could lose a secret. Live check, still open: what happens to `key` and `configurations` when left out, what a read has in the place of a secret, and which page is the first.
 4. **Actions of `integrations`:** models and workspaces. Section 7, points 9 and 10.
 5. **`providers`.** Needs the shared workspace resolver from the workspaces issues.
 6. **`configs`** and `list-versions`. Decoding and round-trip test.

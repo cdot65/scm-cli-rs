@@ -1,13 +1,13 @@
 ---
 title: AI Gateway
-description: How to manage the domains that the AI Gateway of Prisma AIRS may call, and what an error of the gateway means.
+description: How to manage the domains that the AI Gateway of Prisma AIRS may call and its integrations with AI providers, and what an error of the gateway means.
 ---
 
 # AI Gateway
 
 `scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+Only the egress allowlist, the integrations, the catalog of AI providers and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
 
 ## Egress allowlist
 
@@ -27,9 +27,73 @@ scm airs gateway egress-allowlist export --to-file egress.yaml
 - The vendor's documents do not say what a wildcard means, or whether capitals matter. `scm` sends both as you typed them.
 - **Before you delete an entry,** look whether an integration of the gateway still needs the domain. Nobody says what happens to it then, and `scm` cannot look for you.
 
+## Integrations
+
+An integration is an account at an AI provider, with the credentials that the gateway uses there. `ai-providers` shows what an integration can be made for.
+
+```sh
+scm airs gateway ai-providers list
+scm airs gateway integrations list
+scm airs gateway integrations list --in-workspace web --tag team=search
+scm airs gateway integrations create --name "Search models" --slug search-models --ai-provider openai --key-file key.txt --dry-run
+scm airs gateway integrations update search-models --description "For the search team"
+scm airs gateway integrations update search-models --key-file new-key.txt
+scm airs gateway integrations delete search-models --dry-run
+```
+
+- **`--ai-provider`** takes the name, the slug or the ID of the AI provider. Slugs differ from tenant to tenant, so look with `ai-providers list`. If two AI providers match, give the ID.
+- **Give a key in a file or on standard input.** `scm` never shows it, and neither does the service: `masked_key` is only a sign of it.
+- **Everything else comes with `--file`:** `configurations`, `secret_mappings`, `tags`, `pricing_adjustments`, and `workspace_id` for a new integration. A file for `create` has `ai_provider_id`, the ID, in the place of `--ai-provider`:
+
+```yaml
+name: Lab models
+slug: lab-models
+ai_provider_id: 11111111-2222-4333-8444-555555555555
+key: put-the-key-here
+configurations:
+  custom_host: https://models.example/v1
+tags:
+  team: lab
+```
+
+- **`slug`, the AI provider and the workspace** cannot change later.
+- **To remove something with `update --file`,** give null for it. `tags: null` removes all tags. Null for one tag, one header in `custom_headers` or one other setting in `configurations` removes only that. What the file leaves out stays, so `tags: {}` changes nothing. This takes away the tag `team` and keeps the others:
+
+```yaml
+tags:
+  team: null
+```
+
+- **The service can make a default provider for a new integration.** That is not an AI provider, but what a workspace uses of an integration. `scm` asks the service not to make one, unless you give `--create-default-provider true`.
+
+### What happens to secrets in a change
+
+The vendor does not say whether a change keeps what it leaves out. So `scm` sends all that it can read of the integration, and is careful with the rest:
+
+- **The key is not proven to stay.** A change that does not name it cannot send it, because nobody can read it. `scm` compares `masked_key` before and after. If that is not the same, the command exits with 1 and says that `key` may be lost: give it again with `--key-file`. If an integration has no `masked_key`, there is no sign of it.
+- **A secret in `configurations` that the service does not show stops the change,** also one that names only the description. `scm` notices a mask, and a way to sign in or an ID, such as `aws_access_key_id`, without its secret. Write a file with that secret, and use `update --file`. What the file leaves out stays as it is:
+
+```yaml
+description: For the search team
+configurations:
+  aws_secret_access_key: put-the-secret-here
+```
+
+- `scm` hides every setting in `configurations` that it does not know to be harmless. `secret_mappings` only has names in a vault, which are shown.
+
+An export has `[redacted]` in the place of each secret, and no key. `import` refuses the file until you put the secrets in. For another tenant, also put in the key and the IDs of that tenant: `ai_provider_id`, `workspace_id` and those in `secret_mappings`.
+
+### When an integration is refused
+
+HTTP 400 with the code `AB01` for a new integration has three known causes: its host is not on the [egress allowlist](#egress-allowlist), no credential was given, or the host is unsafe or cannot be resolved.
+
+### Before you delete an integration
+
+Look whether providers, which are what workspaces use of an integration, or configs still use it. Nobody says what happens to them then, and `scm` cannot look for you.
+
 ## What a change shows
 
-The gateway answers a change with little more than an ID. So `scm` reads the entry again, and shows what the gateway has now.
+The gateway answers a change with little more than an ID. So `scm` reads the entry or the integration again, and shows what the gateway has now.
 
 - If that fails, the command exits with 1, and the error starts with what was done, such as `the service created …`. Look at the entry with `get`. Do not repeat the command.
 - If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. That also holds for a new entry: it is there, so do not create it again. An `import` then stops, and its report says which entries were not tried.

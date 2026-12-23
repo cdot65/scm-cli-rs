@@ -1,6 +1,8 @@
 //! `scm airs gateway`: the AI Gateway (DESIGN section 6). Its other resources come later.
 
+mod ai_providers;
 mod egress_allowlist;
+mod integrations;
 mod telemetry;
 mod telemetry_query;
 mod workspaces;
@@ -20,7 +22,9 @@ const HOST: Service = Service::Apps;
 pub(super) fn area() -> Area {
     Area::new("gateway", "AI Gateway")
         .areas([telemetry::area()])
+        .resource(ai_providers::ai_providers())
         .resource(egress_allowlist::egress_allowlist())
+        .resource(integrations::integrations())
         .resource(workspaces())
 }
 
@@ -29,8 +33,9 @@ struct Gateway {
     client: AIGatewayClient,
     /// Many bodies need it as `organisation_id`: set it in `.prepare_with`. The login fixes it, so it is that of
     /// every token of this client.
-    #[allow(dead_code, reason = "the resources with such a body come next (#125)")]
     tsg_id: String,
+    /// What a list of the tenant's items is filtered by: the UUID of a workspace.
+    listed_in: Option<String>,
 }
 
 impl Gateway {
@@ -48,6 +53,7 @@ impl Gateway {
                 endpoint("/ai_gw/admin/v2")?,
                 endpoint("/iam/v1")?,
             )?,
+            listed_in: None,
         })
     }
 

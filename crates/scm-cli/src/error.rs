@@ -170,6 +170,17 @@ impl From<scm_sdk::Error> for Error {
 const UNGRANTED: &str = "; its code AB03 can mean that the service account lacks a grant: on the workspace, for \
                          what belongs to one, or at the tenant's root, for what belongs to the whole tenant";
 
+const UNUSABLE_HOST: &str = "; its code AB01 has three known causes: the host is not on the egress allowlist, which \
+                             `egress-allowlist list` shows; no credential was given; or the host is unsafe \
+                             or cannot be resolved";
+
+/// Whether the AI Gateway gave that code for a new integration. Its causes are known for nothing else.
+fn is_unusable_host(error: &scm_sdk::Error) -> bool {
+    error.operation() == Some("airs.gateway.integrations.create")
+        && error.status() == Some(400)
+        && error.service_code() == Some("AB01")
+}
+
 /// Whether the AI Gateway gave that code. In another service it could mean anything.
 fn is_ungranted(error: &scm_sdk::Error) -> bool {
     let is_gateway = error
@@ -218,6 +229,9 @@ pub(crate) fn explain(error: &scm_sdk::Error) -> String {
     }
     if is_ungranted(error) {
         message.push_str(UNGRANTED);
+    }
+    if is_unusable_host(error) {
+        message.push_str(UNUSABLE_HOST);
     }
     message
 }

@@ -51,6 +51,7 @@ mod lookup;
 mod page;
 mod parent;
 mod receipt;
+mod reference;
 mod run;
 mod secrets;
 mod workspace;
@@ -64,6 +65,7 @@ use serde_json::Value;
 use api::{Api, Calls, Paging, Shape};
 use lookup::Lookup;
 use parent::Parent;
+use reference::Reference;
 use secrets::Rule;
 
 pub use api::{Failure, FirstPage, Found, Key, More, Query, Rulebase};
@@ -109,6 +111,10 @@ struct Spec {
     if_lost: Vec<(&'static str, &'static str)>,
     /// Where `create` finds a secret that it was not given.
     lookup: Option<Box<Lookup>>,
+    /// Where `create` takes the ID of an item of another resource.
+    references: Vec<Reference>,
+    /// Secrets that the service never shows, and where it shows what tells one from another.
+    fingerprints: Vec<(&'static str, &'static str)>,
     containers: &'static [ContainerKind],
     /// The flags besides the containers that say where a command acts.
     scopes: Vec<Arg>,
@@ -826,6 +832,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 shown_once: Vec::new(),
                 if_lost: Vec::new(),
                 lookup: None,
+                references: Vec::new(),
+                fingerprints: Vec::new(),
                 containers: &[],
                 scopes: Vec::new(),
                 workspace: None,
@@ -978,6 +986,31 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// The field at `at` of a new item is the ID of an item of another resource. `create` finds that by what was
+    /// typed after the flag of the field, which can be all that finds such an item, before it sends anything and
+    /// for a dry run too. No match and several are errors. A file has the ID itself, which is looked for as well,
+    /// also by `import`: a file from another tenant has an ID that this one may not know.
+    ///
+    /// The other resource is on the same host and is found without a flag of its own.
+    #[must_use]
+    pub fn refers_to<P: 'static>(mut self, at: &'static str, other: Resource<P>) -> Self {
+        self.spec.references.push(Reference {
+            at,
+            spec: other.spec,
+            api: Box::new(other.calls),
+        });
+        self
+    }
+
+    /// The service never shows the secret at `secret`, but has something at `shown` that tells one from another,
+    /// such as its last letters. After a change that did not send the secret, the command fails if that is not what
+    /// it was. Only for a resource that [answers with a receipt](Self::answers_with_receipt).
+    #[must_use]
+    pub fn fingerprint(mut self, secret: &'static str, shown: &'static str) -> Self {
+        self.spec.fingerprints.push((secret, shown));
+        self
+    }
+
     /// A text that is no secret although its name looks like one, so it is shown. The pointer may have
     /// `*` in it.
     #[must_use]
@@ -1014,6 +1047,21 @@ impl<C: 'static, K: Key> Resource<C, K> {
     ) -> Self {
         self.spec.workspace = Some(form);
         self.scope("workspace", flags::workspace(), need, select)
+    }
+
+    /// Adds the filter `--in-workspace` to `list`, for items of the tenant that also belong to a workspace. `scm`
+    /// looks up what was typed, as for [`workspace`](Self::workspace), and `select` gets the UUID, for the call of
+    /// the list to send. Nothing that looks for an item uses it.
+    #[must_use]
+    pub fn list_in_workspace(
+        mut self,
+        select: impl Fn(C, String) -> SdkResult<C> + 'static,
+    ) -> Self {
+        self.spec.filters.push(flags::in_workspace());
+        self.calls
+            .scopes
+            .push((flags::IN_WORKSPACE, Box::new(select)));
+        self
     }
 
     /// Adds the switch `--all-in-tenant` to every command. `select` makes the client see what is in the
@@ -1272,7 +1320,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
     /// the field. So everything that the service sets itself, such as a time, has to be a [`Field::read_only`].
     /// Of a secret that the item had before a change it compares only whether there still is one, and no other
     /// secret. If the calls take a field in another form than they return it, let `get` return the form that they
-    /// take. A field that the service never returns makes a command that names it fail.
+    /// take. A field that the service never returns makes a command that names it fail, unless it is a new item and the
+    /// field is [`only_if_there`](Field::only_if_there).
     #[must_use]
     pub fn answers_with_receipt(mut self) -> Self {
         self.spec.has_receipts = true;

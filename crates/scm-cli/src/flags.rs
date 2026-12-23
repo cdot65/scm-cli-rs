@@ -122,6 +122,39 @@ pub(crate) fn in_utc(time: OffsetDateTime) -> Option<String> {
         .ok()
 }
 
+pub(crate) const IN_WORKSPACE: &str = "in-workspace";
+
+/// A filter of `list`. It is not `--workspace`, which every command of a resource that belongs to one has.
+pub(crate) fn in_workspace() -> Arg {
+    value(IN_WORKSPACE, "WORKSPACE")
+        .help("Show only those of this workspace: its name, UUID or slug")
+}
+
+/// What [`tag`] gives.
+#[derive(Clone)]
+pub(crate) struct Pair {
+    pub(crate) key: String,
+    pub(crate) value: String,
+}
+
+/// A filter of `list`. No comma and no further equals sign ends the value.
+pub(crate) fn tag() -> Arg {
+    value("tag", "KEY=VALUE")
+        .value_parser(pair)
+        .action(ArgAction::Append)
+        .help("Show only those with this tag; can be repeated, once for each key")
+}
+
+/// Clap's text is never shown.
+fn pair(text: &str) -> Result<Pair, &'static str> {
+    let parts = text.split_once('=').filter(|(key, _)| !key.is_empty());
+    let (key, value) = parts.ok_or("no key and value")?;
+    Ok(Pair {
+        key: key.into(),
+        value: value.into(),
+    })
+}
+
 fn days_of(takes: ValueParser, default: &'static str) -> Arg {
     value("days", "N")
         .value_parser(takes)
