@@ -26,7 +26,7 @@ pub(crate) fn in_reef(expect: Expect) -> Expect {
 }
 
 /// As the list has it.
-fn listed(number: usize, name: &str, slug: &str) -> Value {
+pub(crate) fn listed(number: usize, name: &str, slug: &str) -> Value {
     json!({
         "id": uuid(number), "organisation_id": uuid(900), "name": name, "description": "Steers the ferry",
         "tags": {"env": "lab"}, "status": "active", "created_at": "2026-12-01T10:00:00Z", "owner_id": uuid(901),
@@ -72,7 +72,7 @@ fn page(number: &str) -> Expect {
     in_reef(page.query("page_size", "100"))
 }
 
-fn list(world: &World, items: &[Value]) {
+pub(crate) fn list(world: &World, items: &[Value]) {
     let answer = json!({"object": "list", "total": items.len(), "data": items});
     world.expect(page("0"), 200, answer);
 }
@@ -98,17 +98,35 @@ pub(crate) fn looked_at(world: &World, headers: Value) {
     let mut item = tiller();
     item["mcp_integration_details"]["configurations"]["headers"] = headers;
     get(world, &item);
+    integration(world, &json!({}));
 }
 
-/// The same with a server that does not say what its integration has, as a real tenant answers. `status` is that of
-/// the look at the integration itself.
-pub(crate) fn looked_up(world: &World, status: u16) {
+/// The server as a real tenant sends it, which does not say what its integration has.
+pub(crate) fn looked_at_alone(world: &World) {
+    get(world, &without_details());
+}
+
+fn without_details() -> Value {
     let mut item = tiller();
     if let Some(fields) = item.as_object_mut() {
         fields.remove("mcp_integration_details");
     }
-    get(world, &item);
+    item
+}
+
+/// The look at the integration of a server, with these `configurations`.
+fn integration(world: &World, configurations: &Value) {
+    let item = with(gateway_mcp_integrations::buoy(), "id", BUOY.into());
+    let item = with(item, "configurations", configurations.clone());
+    world.expect(Expect::get(format!("{INTEGRATIONS}/{BUOY}")), 200, item);
+}
+
+/// The same with a server that does not say what its integration has, as a real tenant answers. `status` is that of
+/// the look at the integration itself, whose address is `url`.
+pub(crate) fn looked_up(world: &World, status: u16, url: &str) {
+    looked_at_alone(world);
     let mut integration = with(gateway_mcp_integrations::buoy(), "id", BUOY.into());
+    integration["url"] = url.into();
     integration["configurations"] = json!({"headers": {"Authorization": "Bearer s3cret-tide-2"}});
     let expect = Expect::get(format!("{INTEGRATIONS}/{BUOY}"));
     if status == 200 {
@@ -312,6 +330,33 @@ fn the_id_of_an_integration_needs_no_look_at_it() {
     world.done();
 }
 
+/// The service has it in lower case, and the server is what was asked for.
+#[test]
+fn the_id_of_an_integration_can_be_typed_in_capital_letters() {
+    const TYPED: &str = "1B000000-0000-4000-8000-00000000000A";
+    let id = TYPED.to_ascii_lowercase();
+    let file = json!({"name": "Tiller", "mcp_integration_id": TYPED}).to_string();
+    for (words, stdin) in [
+        (
+            &["create", "--name", "Tiller", "--integration", TYPED][..],
+            "",
+        ),
+        (&["create", "--file", "-"], &file),
+    ] {
+        let world = world(1);
+        let body = with(new_body(), "mcp_integration_id", id.as_str().into());
+        let receipt = json!({"id": uuid(1), "slug": "tiller"});
+        world.expect(post(body), 200, receipt);
+        get(
+            &world,
+            &with(tiller(), "mcp_integration_id", id.as_str().into()),
+        );
+        let run = run_with(&world, words, stdin);
+        assert_eq!(data(&run)["mcp_integration_id"], id.as_str());
+        world.done();
+    }
+}
+
 /// The gateway has one code for a missing grant and for this.
 #[test]
 fn an_integration_that_is_not_enabled_in_the_workspace_is_named() {
@@ -473,6 +518,7 @@ fn an_export_comes_back_unchanged_and_without_the_integration() {
 
 fn tested(world: &World, status: u16, answer: Value) -> Run {
     found(world, &tiller());
+    integration(world, &json!({}));
     let test = in_reef(Expect::post(format!("{}/test", path(1))));
     world.expect(test, status, answer);
     run(world, &["test", "Tiller"])
@@ -541,6 +587,7 @@ fn a_part_of_a_header_is_a_secret_too() {
         let mut item = tiller();
         item["mcp_integration_details"]["configurations"] = configurations.clone();
         found(&world, &item);
+        integration(&world, &json!({}));
         let mut answer = with(passed(), "success", false.into());
         answer["error"] = "token s3cret-tide-2 was refused".into();
         let test = in_reef(Expect::post(format!("{}/test", path(1))));
@@ -564,4 +611,138 @@ fn a_test_without_an_answer_says_what_may_have_happened() {
     let error = failure(&tested(&world, 500, json!({})), 1);
     assert!(error.contains("may have contacted"), "{error}");
     world.done();
+}
+
+/// Runs `test`, whose answer has `text` as the error, and returns what the report shows of that.
+fn error_shown(world: &World, text: &str) -> Value {
+    let mut answer = with(passed(), "success", false.into());
+    answer["error"] = text.into();
+    let test = in_reef(Expect::post(format!("{}/test", path(1))));
+    world.expect(test, 200, answer);
+    let run = run(world, &["test", "Tiller"]);
+    assert_eq!(run.code(), Some(1), "{}", run.stderr_text());
+    serde_json::from_slice::<Value>(run.stdout()).unwrap_or_default()["error"].take()
+}
+
+/// What the server says of its integration can be a mask or nothing, and the integration has the secret in the clear.
+#[test]
+fn the_secrets_of_the_integration_are_hidden_whatever_the_server_has_of_it() {
+    let known = json!({"headers": {"Authorization": "Bearer s3cret-tide-2"}});
+    for configurations in [
+        json!({"custom_headers": {"Authorization": "Bearer ****"}}),
+        json!({"headers": {"Authorization": ""}}),
+        json!({}),
+        Value::Null,
+        // One of two.
+        json!({"headers": {"X-Tide": "s3cret-tide-1"}}),
+    ] {
+        for has_id in [true, false] {
+            let world = world(1);
+            let mut item = tiller();
+            item["mcp_integration_details"]["configurations"] = configurations.clone();
+            if !has_id {
+                item.as_object_mut().unwrap().remove("mcp_integration_id");
+            }
+            found(&world, &item);
+            integration(&world, &known);
+            let shown = error_shown(&world, "token s3cret-tide-2 was refused");
+            assert_eq!(shown, "token [redacted] was refused", "{configurations}");
+            assert!(!traced(&world).contains("s3cret"));
+            world.done();
+        }
+    }
+}
+
+/// Whoever may use a server need not have access to its integration.
+#[test]
+fn a_test_works_without_access_to_the_integration() {
+    // The SDK signs in again after each refusal.
+    for (status, sign_ins, times) in [(401, 3, 2), (403, 3, 2), (404, 1, 1)] {
+        let world = world(sign_ins);
+        found(&world, &tiller());
+        let look = Expect::get(format!("{INTEGRATIONS}/{BUOY}"));
+        world.expect(look.times(times), status, no_grant());
+        let test = in_reef(Expect::post(format!("{}/test", path(1))));
+        world.expect(test, 200, passed());
+        assert_eq!(data(&run(&world, &["test", "Tiller"]))["success"], true);
+        world.done();
+    }
+}
+
+/// The SDK does not take these nulls, and the service has sent the secret.
+#[test]
+fn a_null_in_the_integration_does_not_show_its_secret() {
+    for configurations in [
+        json!({"custom_headers": null, "headers": {"Authorization": "Bearer s3cret-tide-9"}}),
+        json!({
+            "passthrough_header": null,
+            "oauth_client_credentials": {"client_id": "a", "client_secret": "s3cret-tide-9"},
+        }),
+    ] {
+        let world = world(1);
+        searched(&world);
+        looked_at_alone(&world);
+        // It is read once more then.
+        integration(&world, &configurations);
+        integration(&world, &configurations);
+        let shown = error_shown(&world, "token s3cret-tide-9 was refused");
+        assert_eq!(shown, "token [redacted] was refused");
+        assert!(!traced(&world).contains("s3cret"));
+        world.done();
+    }
+}
+
+/// Then nobody knows what to hide, although the caller may have access. The server outside gets no request.
+#[test]
+fn an_integration_that_cannot_be_read_stops_what_would_show_its_secrets() {
+    let odd = json!({"id": BUOY, "configurations": 7});
+    for (status, answer, times) in [(503, json!({}), 3), (400, json!({}), 1), (200, odd, 2)] {
+        for words in [
+            &["test", "Tiller"][..],
+            &["list-capabilities", "Tiller"],
+            &["set-capabilities", "Tiller", "--file", "-", "--force"],
+        ] {
+            let world = world(1);
+            searched(&world);
+            looked_at_alone(&world);
+            let look = Expect::get(format!("{INTEGRATIONS}/{BUOY}"));
+            world.expect(look.times(times), status, answer.clone());
+            let file = r#"[{"type": "tool", "name": "ring-bell", "enabled": false}]"#;
+            let run = run_with(&world, words, file);
+            let error = failure(&run, 1);
+            assert!(error.contains("cannot hide its secrets"), "{error}");
+            world.done();
+        }
+    }
+}
+
+/// The gateway has little to say of a server that it did not reach. One request is all that the server gets.
+#[test]
+fn a_test_with_nulls_in_its_answer_shows_its_report() {
+    for name in ["server_name", "success"] {
+        let world = world(1);
+        let answer = json!({
+            "success": false, "status_code": null, "response_time_ms": null, "url": null, "server_name": "buoy-tools",
+            "error": "connection refused by s3cret-tide-2",
+        });
+        let run = tested(&world, 200, with(answer, name, Value::Null));
+        assert_eq!(run.code(), Some(1), "{}", run.stderr_text());
+        let report: Value = serde_json::from_slice(run.stdout()).unwrap();
+        assert_eq!(report["error"], "connection refused by [redacted]");
+        assert!(run.stderr_text().contains("does not say that the test"));
+        world.done();
+    }
+}
+
+/// It could be anything, also a secret.
+#[test]
+fn a_test_with_an_answer_that_is_no_report_shows_nothing_of_it() {
+    for answer in [json!("s3cret8key9"), json!(["s3cret8key9"])] {
+        let world = world(1);
+        let run = tested(&world, 200, answer);
+        let error = failure(&run, 1);
+        assert!(error.contains("may have contacted"), "{error}");
+        assert!(!error.contains("s3cret"), "{error}");
+        world.done();
+    }
 }

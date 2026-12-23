@@ -20,7 +20,7 @@ use super::item_lists::{
     self, Change, Entry, Holder, List, Plan, Site, State, Step, about, is_unread_at, settable,
     unread,
 };
-use super::mcp_integrations::{MCP_INTEGRATION, foreign};
+use super::mcp_integrations::{MCP_INTEGRATION, foreign_at};
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -68,11 +68,8 @@ pub(super) trait Offer: 'static {
     const ENTRY: &'static str;
     const COLUMNS: &'static [Column];
 
-    /// The address of the server outside, which `item` has.
-    fn address(item: &Value) -> &Value;
-
-    /// The answer of the service with all entries in `data`.
-    async fn read(site: &Site<'_>) -> Result<Value, Error>;
+    /// The answer of the service with all entries in `data`, and each address that is known of the server outside.
+    async fn read(site: &Site<'_>) -> Result<(Value, Vec<Value>), Error>;
 
     async fn send(gateway: &Gateway, id: &str, body: Value) -> SdkResult<()>;
 }
@@ -140,7 +137,7 @@ impl<O: Offer> List for Capabilities<O> {
     const ENTRY_COLUMNS: &'static [Column] = O::COLUMNS;
 
     async fn read(site: &Site<'_>) -> Result<State, Error> {
-        let mut answer = O::read(site).await?;
+        let (mut answer, addresses) = O::read(site).await?;
         let items = answer["data"].as_array().into_iter().flatten();
         let entries = items.map(|item| Entry {
             // Two resources can have one name and different addresses.
@@ -148,7 +145,7 @@ impl<O: Offer> List for Capabilities<O> {
                 .map(|field| text(item, field))
                 .join("\n"),
             label: label_of(item),
-            item: foreign(item, O::address(&site.item)),
+            item: foreign_at(item, &addresses),
             is_new: false,
             unseen: None,
         });
@@ -308,11 +305,7 @@ impl Offer for OfIntegration {
         Column::new("Title", "/title"),
     ];
 
-    fn address(item: &Value) -> &Value {
-        &item["url"]
-    }
-
-    async fn read(site: &Site<'_>) -> Result<Value, Error> {
+    async fn read(site: &Site<'_>) -> Result<(Value, Vec<Value>), Error> {
         let integrations = site.gateway.client.mcp_integrations();
         let defaults = without_response_defaults()?;
         // The SDK can ask for no page, and the service sends at most 100 then.
@@ -329,7 +322,8 @@ impl Offer for OfIntegration {
             }
             unread(&error)
         })?;
-        serde_json::to_value(answer).map_err(|_| unreadable())
+        let answer = serde_json::to_value(answer).map_err(|_| unreadable())?;
+        Ok((answer, vec![site.item["url"].clone()]))
     }
 
     async fn send(gateway: &Gateway, id: &str, body: Value) -> SdkResult<()> {

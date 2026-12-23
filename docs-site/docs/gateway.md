@@ -194,6 +194,16 @@ configurations:
   client_secret: null
 ```
 
+The error names the place. A tenant can have the settings of an OAuth client in an object of their own, and then the secret or the null belongs there too:
+
+```yaml
+configurations:
+  oauth_client_credentials:
+    client_secret: null
+```
+
+Null for `custom_headers`, or for `headers` if your tenant calls them so, says that there are no headers. If you use the name that your tenant does not use, `scm` refuses the change and names the other one.
+
 In `configurations`, `scm` shows the names of headers, the IDs of OAuth clients and the addresses of the identity provider, and hides everything else. An export has `[redacted]` in those places, and `import` refuses the file until you put the values in.
 
 Before you delete one, look whether MCP servers of workspaces still use it. Nobody says what happens to them then, and `scm` cannot look for you.
@@ -254,7 +264,7 @@ scm airs gateway mcp-servers delete "Help desk" --workspace web --dry-run
 - **`--integration`** takes the name, the slug or the ID. For a name or a slug, `scm` looks at the integrations of the tenant, which your service account may not be allowed to. The ID always works. In a file, `mcp_integration_id` has it.
 - **`slug` and the integration cannot change later.** Tags are only in a file.
 - **The settings of the integration are hidden** as a whole. `mcp-integrations get` shows what is open in them.
-- **`test`** lets the gateway contact the server outside. The exit code is 1 unless the service says that it worked. The report is shown then too.
+- **`test`** lets the gateway contact the server outside. The exit code is 1 unless the service says that it worked. The report is shown then too. `scm` hides the secrets of the integration in it, if your service account may read the integration. If that fails for another reason, such as an error of the service, `scm` does not start the test, and `list-capabilities` and `set-capabilities` fail too.
 - **Before you delete one,** look whether a guardrail names it and who is connected to it. Nobody says what happens to them then.
 
 ### Choose what a workspace may use of a server
@@ -285,6 +295,7 @@ user_access:
 ```
 
 - **`default_user_access`** is `allow` or `deny`. It is for everybody without a setting of their own, for whom `has_override` is false.
+- **Only `user_id` and `enabled` count.** So you can use an older list again, or that of another server. If `enabled` is null, the user keeps the setting.
 - **Who is not in the file keeps their setting.** Nothing can take a setting away again, so that somebody follows the default.
 - **If you change the default,** leave out of the file whoever is to follow it. Whoever is in the file with another access gets a setting of their own.
 - **If the service does not say who has a setting of their own,** a message says that a change could lose some. If `scm` sees afterwards that one is gone, the command exits with 1.

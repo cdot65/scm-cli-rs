@@ -11,15 +11,15 @@ use scm_sdk::airs::gateway::models::{
 };
 use scm_sdk::airs::gateway::{McpIntegrationWorkspacesOptions, mcp_tags_filter};
 use scm_sdk::data::Optional;
-use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
+use scm_sdk::{Error as SdkError, ErrorKind, RawRequest, Result as SdkResult};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::integration_settings::{Settings, Sign, has_parts, read, settle};
+use super::integration_settings::{Settings, Sign, has_parts, is_empty, read, settle};
 use super::integration_workspaces::{Access, GLOBAL, unreadable, with_workspaces};
 use super::item_lists::{Holder, Site, is_unread_at, unread};
 use super::mcp_integration_capabilities::{OfIntegration, with_capabilities};
-use super::{Gateway, HOST};
+use super::{Gateway, HOST, or_with_nulls};
 use crate::airs::{goes_on, refuse_wrong};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -43,6 +43,12 @@ const HEADERS: [&str; 4] = [
     "passthrough_headers",
 ];
 
+/// The two names of the same headers.
+const NAMES_OF_HEADERS: [[&str; 2]; 2] = [
+    ["custom_headers", "headers"],
+    ["passthrough_header", "passthrough_headers"],
+];
+
 /// What the service takes in a change, and what says that there is a secret in `configurations`.
 const SETTINGS: Settings = Settings {
     one: ONE,
@@ -56,26 +62,38 @@ const SETTINGS: Settings = Settings {
         "secret_mappings",
         "tags",
     ],
+    // The IDs come first, because they say best where the secret belongs.
     signs: &[
-        Sign::of("/auth_type", Some("headers"), "custom_headers")
-            .or(&["headers", "passthrough_header", "passthrough_headers"])
-            .also_for_new(),
         Sign::of(
-            "/auth_type",
-            Some("oauth_client_credentials"),
-            "client_secret",
-        )
-        // A real tenant has the last one, in the clear.
-        .or(&[
-            "oauth_client_secret",
+            "/configurations/oauth_client_credentials/client_id",
+            None,
             "oauth_client_credentials/client_secret",
-        ]),
+        ),
+        Sign::of(
+            "/configurations/external_auth_config/client_id",
+            None,
+            "external_auth_config/client_secret",
+        ),
         Sign::of("/configurations/client_id", None, "client_secret"),
         Sign::of(
             "/configurations/oauth_client_id",
             None,
             "oauth_client_secret",
         ),
+        Sign::of("/auth_type", Some("headers"), "custom_headers")
+            .also_at(&["headers"])
+            .or(&["passthrough_header", "passthrough_headers"])
+            .also_for_new(),
+        Sign::of(
+            "/auth_type",
+            Some("oauth_client_credentials"),
+            "client_secret",
+        )
+        // A real tenant has the first one, in the clear.
+        .also_at(&[
+            "oauth_client_credentials/client_secret",
+            "oauth_client_secret",
+        ]),
     ],
 };
 
@@ -164,8 +182,26 @@ pub(super) fn mcp_integrations() -> Resource<Gateway> {
          has neither the capabilities nor the workspaces that may use an integration: `set-capabilities` and \
          `set-workspaces` set them.",
     )
-    .settle(settle)
-    .prepare(|body, current| SETTINGS.prepare(body, current))
+    .settle(|before, after, given| {
+        refuse_null_beside_headers(after, given)?;
+        settle(before, after, given)
+    })
+    .settle_after(|before, result, now| {
+        for integration in [before, result, now] {
+            without_empty_headers(integration);
+        }
+    })
+    .prepare(|body, current| {
+        SETTINGS.prepare(body, current)?;
+        // The SDK takes no null for these two. If the service keeps what is left out, the look afterwards tells.
+        let settings = body.get_mut("configurations").and_then(Value::as_object_mut);
+        if let Some(settings) = settings {
+            settings.retain(|name, value| {
+                !value.is_null() || !["custom_headers", "passthrough_header"].contains(&name.as_str())
+            });
+        }
+        Ok(())
+    })
     .prepare_with(|gateway, body, current| {
         let schema = if current.is_some() {
             McpIntegrationUpdateRequest::SCHEMA
@@ -190,6 +226,40 @@ pub(super) fn mcp_integrations() -> Resource<Gateway> {
     with_workspaces::<ForMcp>(with_capabilities::<OfIntegration>(resource))
 }
 
+/// Fails if the file says with null that there are no headers, and the integration has some under the other name, of
+/// which the file says nothing. They would stay, and the user would take them for gone.
+fn refuse_null_beside_headers(after: &Value, given: &Value) -> Result<(), Error> {
+    let (after, given) = (&after["configurations"], &given["configurations"]);
+    for [one, other] in NAMES_OF_HEADERS {
+        for (null, used) in [(one, other), (other, one)] {
+            let is_null = given.get(null).is_some_and(Value::is_null);
+            if is_null && is_empty(given.get(used)) && !is_empty(after.get(used)) {
+                return Err(Error::Operational(format!(
+                    "the file has null for `configurations.{null}`, but the integration has these headers in \
+                     `configurations.{used}`, where they would stay; to take them away, give null for that"
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// No headers can be null, an empty object or a setting that is not there, and the service need not repeat the one that
+/// it got.
+fn without_empty_headers(integration: &mut Value) {
+    let Some(settings) = integration.get_mut("configurations") else {
+        return;
+    };
+    if let Some(fields) = settings.as_object_mut() {
+        fields.retain(|name, value| {
+            !HEADERS.contains(&name.as_str()) || !(value.is_null() || *value == json!({}))
+        });
+        if fields.is_empty() {
+            *settings = Value::Null;
+        }
+    }
+}
+
 /// What was read, with the texts of the server cleaned.
 fn known(integration: &impl Serialize) -> SdkResult<Value> {
     let mut item = read(integration)?;
@@ -202,7 +272,11 @@ fn known(integration: &impl Serialize) -> SdkResult<Value> {
 pub(super) async fn get(gateway: &Gateway, id: &str) -> SdkResult<Value> {
     let integrations = gateway.client.mcp_integrations();
     let defaults = without_response_defaults()?;
-    known(&integrations.get(id, Some(&defaults)).await?)
+    let answer = integrations.get(id, Some(&defaults)).await;
+    let request = RawRequest::read("/mcp-integrations").segment(id)?;
+    // Only some of the SDK's clients give their connection away. This one is on the same plane.
+    let organisations = gateway.client.organisations();
+    known(&or_with_nulls(organisations.client(), answer, request, "/configurations").await?)
 }
 
 fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
@@ -362,6 +436,12 @@ pub(super) fn foreign(item: &Value, url: &Value) -> Value {
     let texts = fields.filter(|(name, _)| !NAMES.contains(&name.as_str()));
     texts.for_each(|(_, value)| clean(value, url));
     item
+}
+
+/// The same with each of several addresses.
+pub(super) fn foreign_at(item: &Value, urls: &[Value]) -> Value {
+    urls.iter()
+        .fold(foreign(item, &Value::Null), |item, url| foreign(&item, url))
 }
 
 const METADATA: &[Column] = &[

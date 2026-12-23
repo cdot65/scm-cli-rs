@@ -33,8 +33,11 @@ pub(super) struct Sign {
     /// The field that says so, and its value if only one does.
     at: &'static str,
     value: Option<&'static str>,
+    /// Where the secret is, by the vendor's documents.
     secret: &'static str,
-    /// The settings that can be there in the place of the secret, one in an object as `<object>/<name>`.
+    /// Where a tenant can have it instead, one in an object as `<object>/<name>`.
+    elsewhere: &'static [&'static str],
+    /// The settings that can be there in the place of the secret.
     or: &'static [&'static str],
     /// Whether a new integration needs the secret too.
     is_for_new: bool,
@@ -50,9 +53,14 @@ impl Sign {
             at,
             value,
             secret,
+            elsewhere: &[],
             or: &[],
             is_for_new: false,
         }
+    }
+
+    pub(super) const fn also_at(self, elsewhere: &'static [&'static str]) -> Self {
+        Self { elsewhere, ..self }
     }
 
     pub(super) const fn or(self, or: &'static [&'static str]) -> Self {
@@ -69,6 +77,66 @@ impl Sign {
     /// As a file has it.
     fn field(&self) -> String {
         self.at[1..].replace('/', ".")
+    }
+
+    /// Every place that the secret can have.
+    fn places(&self) -> impl Iterator<Item = &'static str> {
+        self.elsewhere.iter().copied().chain([self.secret])
+    }
+
+    /// The place that these settings have for the secret, whether it is there or not.
+    fn place(&self, configurations: &Value) -> &'static str {
+        let has_room = |place: &&str| match place.rsplit_once('/') {
+            Some((object, _)) => configurations[object].is_object(),
+            None => configurations.get(place).is_some(),
+        };
+        self.places().find(has_room).unwrap_or(self.secret)
+    }
+
+    /// The places in which a secret, or a null for it, counts. If `configurations` have an object for it, one beside
+    /// the object counts only if the service has a place for it there too: it could drop any other.
+    fn own_places(
+        &self,
+        configurations: &Value,
+        current: &Value,
+    ) -> impl Iterator<Item = &'static str> {
+        let own = self.place(configurations);
+        self.places().filter(move |place| {
+            !own.contains('/') || *place == own || at(&current["configurations"], place).is_some()
+        })
+    }
+
+    /// Whether the user has said with null that there is no secret. One that `current` has too is of the service:
+    /// see [`settle`].
+    fn is_denied(&self, configurations: &Value, current: &Value) -> bool {
+        let is_null = |settings: &Value, place| at(settings, place).is_some_and(Value::is_null);
+        let mut places = self.own_places(configurations, current);
+        current.is_object()
+            && places.any(|place| {
+                is_null(configurations, place) && !is_null(&current["configurations"], place)
+            })
+    }
+
+    /// Whether the secret, or what can be there in its place, is in `configurations`.
+    fn is_there(&self, configurations: &Value, current: &Value) -> bool {
+        let mut places = self.own_places(configurations, current);
+        let mut or = self.or.iter().copied();
+        let is_set = |place| !is_empty(at(configurations, place));
+        places.any(is_set) || or.any(is_set)
+    }
+}
+
+/// The setting at `<name>` or `<object>/<name>`.
+fn at<'a>(configurations: &'a Value, place: &str) -> Option<&'a Value> {
+    configurations.pointer(&format!("/{place}"))
+}
+
+pub(super) fn is_empty(value: Option<&Value>) -> bool {
+    match value {
+        None | Some(Value::Null) => true,
+        Some(Value::String(text)) => text.is_empty(),
+        Some(Value::Object(fields)) => fields.is_empty(),
+        _ => false,
     }
 }
 
@@ -100,7 +168,7 @@ pub(super) fn has_parts(value: &Value) -> bool {
 /// Null takes one tag away. The service has only texts there, and takes null for all of them.
 ///
 /// Null for a setting that the service shows without a value says that there is none. If the change is more than
-/// that, `before` loses the setting, so that [`Settings::prepare`] can tell this null from one of the service.
+/// that, `before` gets an empty text there, so that [`Settings::prepare`] can tell this null from one of the service.
 pub(super) fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Error> {
     for integration in [&mut *before, &mut *after] {
         if let Some(fields) = integration.as_object_mut() {
@@ -110,20 +178,23 @@ pub(super) fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Re
     if before != after
         && let Some(settings) = before.get_mut("configurations")
     {
-        take_out_denied(settings, &given["configurations"]);
+        mark_denied(settings, &given["configurations"]);
     }
     Ok(())
 }
 
-fn take_out_denied(settings: &mut Value, given: &Value) {
+fn mark_denied(settings: &mut Value, given: &Value) {
     let (Some(settings), Some(given)) = (settings.as_object_mut(), given.as_object()) else {
         return;
     };
     for (name, value) in given {
-        if value.is_null() && settings.get(name).is_some_and(is_blank) {
-            settings.remove(name);
-        } else if let Some(setting) = settings.get_mut(name) {
-            take_out_denied(setting, value);
+        let Some(setting) = settings.get_mut(name) else {
+            continue;
+        };
+        if value.is_null() && is_blank(setting) {
+            *setting = "".into();
+        } else {
+            mark_denied(setting, value);
         }
     }
 }
@@ -198,8 +269,13 @@ impl Settings {
             let at = sign.field();
             let why =
                 format!("`{at}` says that there is a secret, which the service does not show");
-            let or = format!(", or null for it or another `{at}` if there is none");
-            (sign.secret.to_owned(), why, or)
+            // Only what leads to no second error.
+            let or = match self.way_out(sign, body, current) {
+                Some(way) => format!(", or null for it or {way} if there is none"),
+                None => ", or null for it if there is none".to_owned(),
+            };
+            let secret = sign.place(&body["configurations"]).replace('/', ".");
+            (secret, why, or)
         } else {
             return Ok(());
         };
@@ -207,6 +283,22 @@ impl Settings {
             "this change could lose `configurations.{secret}`: {why}, and nobody knows whether it keeps what a \
              change leaves out; use `update --file` or `import` with a file that has it{or}"
         )))
+    }
+
+    /// What else than null for the secret takes `sign` away, unless something would then still say that there is one:
+    /// another way to sign in, or null for the object that has the ID. Another ID would need its secret too.
+    fn way_out(&self, sign: &Sign, body: &Value, current: &Value) -> Option<String> {
+        let (pointer, way) = if sign.value.is_some() {
+            (sign.at, format!("another `{}`", sign.field()))
+        } else {
+            let (object, _) = sign.at.rsplit_once('/')?;
+            let name = object.strip_prefix("/configurations/")?;
+            (object, format!("for `configurations.{name}`"))
+        };
+        let mut without = body.clone();
+        *without.pointer_mut(pointer)? = Value::Null;
+        let is_enough = unshown(self.signs.iter(), &without, current).is_none();
+        is_enough.then_some(way)
     }
 }
 
@@ -227,27 +319,19 @@ fn unshown<'a>(
     current: &Value,
 ) -> Option<&'a Sign> {
     let configurations = &body["configurations"];
-    let is_empty = |value: Option<&Value>| match value {
-        None | Some(Value::Null) => true,
-        Some(Value::String(text)) => text.is_empty(),
-        Some(Value::Object(fields)) => fields.is_empty(),
-        _ => false,
-    };
-    // Null that the service does not show is from the user, who knows that there is none.
-    let is_denied = |secret: &str| {
-        configurations.get(secret).is_some_and(Value::is_null)
-            && current["configurations"].get(secret).is_none()
-    };
     signs.find(|sign| {
         let there = body.pointer(sign.at);
         let says_so = sign.value.map_or(!is_empty(there), |value| {
             there.and_then(Value::as_str) == Some(value)
         });
-        let there = |name: &str| configurations.pointer(&format!("/{name}"));
-        let mut enough = std::iter::once(&sign.secret).chain(sign.or);
+        let mut names = sign.places().chain(sign.or.iter().copied());
         says_so
-            && !is_denied(sign.secret)
-            && !enough.any(|name| !is_empty(there(name)) || is_in_vault(body, |part| part == *name))
+            && !sign.is_denied(configurations, current)
+            && !sign.is_there(configurations, current)
+            && !names.any(|place| {
+                let name = place.rsplit('/').next().unwrap_or(place);
+                is_in_vault(body, |part| part == name)
+            })
     })
 }
 
@@ -256,15 +340,16 @@ fn blank_header<'a>(body: &'a Value, current: &Value) -> Option<(&'static str, &
     ["custom_headers", "headers"]
         .into_iter()
         .find_map(|setting| {
-            let was_blank = |name: &str| {
+            // Null is the word of the user, unless the service has it too: see `settle`.
+            let was_blank = |name: &str, value: &Value| {
                 let was = current["configurations"][setting].get(name);
-                was.is_some_and(is_blank)
+                was.is_some_and(|was| is_blank(was) && (was.is_null() || !value.is_null()))
             };
             let headers = body["configurations"][setting].as_object();
             let mut names = headers.into_iter().flatten();
             let blank = names.find(|(name, value)| {
                 let is_it = |part: &str| part.eq_ignore_ascii_case(name);
-                is_blank(value) && was_blank(name) && !is_in_vault(body, is_it)
+                is_blank(value) && was_blank(name, value) && !is_in_vault(body, is_it)
             });
             blank.map(|(name, _)| (setting, name.as_str()))
         })

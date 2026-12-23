@@ -5,7 +5,8 @@ use scm_cli_test_harness::Expect;
 use serde_json::{Value, json};
 
 use super::gateway_mcp_servers::{
-    in_reef, looked_at, looked_up, path, run, run_with, searched, world,
+    in_reef, list, listed, looked_at, looked_at_alone, looked_up, path, run, run_with, searched,
+    uuid, world,
 };
 use super::{World, data, failure};
 
@@ -112,7 +113,7 @@ fn an_integration_that_the_server_does_not_show_is_looked_up() {
         // The SDK signs in again after each refusal.
         let world = world(if status == 200 { 1 } else { 3 });
         searched(&world);
-        looked_up(&world, status);
+        looked_up(&world, status, "https://tools.example/mcp");
         let mut bell = tool("ring-bell", true, true);
         bell["description"] = "token s3cret-tide-2 is used".into();
         let first = Expect::get(at())
@@ -121,6 +122,35 @@ fn an_integration_that_the_server_does_not_show_is_looked_up() {
         let answer = json!({"data": [bell], "total": 1, "has_more": false});
         world.expect(in_reef(first), 200, answer);
         assert_eq!(data(&run(&world, &LIST))[0]["description"], shown);
+        world.done();
+    }
+}
+
+/// A server that is found by its ID need not say what the address is, and the list says it to whoever may not read the
+/// integration.
+#[test]
+fn a_key_in_the_address_of_the_integration_is_hidden_however_the_server_is_found() {
+    const URL: &str = "https://tools.example/hook/tide8key9/mcp";
+    let id = uuid(1);
+    for (item, status, sign_ins) in [(&*id, 200, 1), ("Tiller", 200, 1), ("Tiller", 403, 3)] {
+        let world = world(sign_ins);
+        if item == id {
+            // The search by the ID, which looks at the list for the name too.
+            looked_at_alone(&world);
+        }
+        let mut listed = listed(1, "Tiller", "tiller");
+        listed["mcp_integration_url"] = URL.into();
+        list(&world, &[listed]);
+        looked_up(&world, status, URL);
+        let mut bell = tool("ring-bell", true, true);
+        bell["description"] = "POST to /hook/tide8key9/mcp".into();
+        let first = Expect::get(at())
+            .query("page", "1")
+            .query("page_size", "500");
+        let answer = json!({"data": [bell], "total": 1, "has_more": false});
+        world.expect(in_reef(first), 200, answer);
+        let shown = data(&run(&world, &["list-capabilities", item]));
+        assert_eq!(shown[0]["description"], "POST to /hook/[redacted]/mcp");
         world.done();
     }
 }

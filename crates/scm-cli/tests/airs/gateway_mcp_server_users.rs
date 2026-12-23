@@ -399,6 +399,141 @@ fn a_default_that_the_service_does_not_say_is_not_made_up() {
     world.done();
 }
 
+/// The answer with a null that the SDK does not take. It is read once more then.
+fn shown_with_null(world: &World, people: &[Value]) {
+    let page = Expect::get(access()).query("page", "1").times(2);
+    let answer = json!({
+        "data": people, "default_user_access": "allow", "total": people.len(), "has_more": null,
+    });
+    world.expect(in_reef(page.query("page_size", "500")), 200, answer);
+}
+
+/// Somebody who never connected can have null there.
+#[test]
+fn a_null_does_not_make_the_users_unreadable() {
+    let mut never = person(31, true, false);
+    never["connection_status"] = Value::Null;
+    let world = world(3);
+    searched(&world);
+    shown_with_null(&world, std::slice::from_ref(&never));
+    let list = data(&run(&world, &["list-users", "Tiller"]));
+    assert_eq!(list["user_access"], json!([never]));
+    // It can also come only after the change.
+    searched(&world);
+    let before = [person(31, true, false), person(33, true, false)];
+    shown(&world, "allow", &before);
+    shown(&world, "allow", &before);
+    put(
+        &world,
+        json!({"default_user_access": "allow", "user_access": [row(31, false)]}),
+    );
+    let mut after = [person(31, false, true), before[1].clone()];
+    after[1]["connection_status"] = Value::Null;
+    shown_with_null(&world, &after);
+    let file = json!({"user_access": [row(31, false)]}).to_string();
+    let run = run_with(&world, &SET, &file);
+    assert_eq!(data(&run)["user_access"], json!(after));
+    world.done();
+}
+
+/// A null means as little as a field that is not there.
+#[test]
+fn a_null_for_a_setting_is_no_setting() {
+    let mut unclear = person(33, true, true);
+    unclear["enabled"] = Value::Null;
+    let mut silent = person(34, true, true);
+    silent["has_override"] = Value::Null;
+    let world = world(1);
+    searched(&world);
+    shown_with_null(&world, &[person(31, true, false), unclear, silent]);
+    let file = json!({"user_access": [row(31, false)]}).to_string();
+    let error = failure(&run_with(&world, &SET, &file), 1);
+    assert!(error.contains(&uuid(33)), "{error}");
+    assert!(error.contains("nothing changed"), "{error}");
+    world.done();
+}
+
+/// Only a null is forgiven.
+#[test]
+fn users_that_nobody_can_read_are_an_error() {
+    let mut odd = person(31, true, false);
+    odd["enabled"] = "perhaps".into();
+    let world = world(1);
+    searched(&world);
+    shown_with_null(&world, &[odd]);
+    let error = failure(&run(&world, &["list-users", "Tiller"]), 1);
+    assert!(error.contains("does not understand"), "{error}");
+    world.done();
+}
+
+/// The list can be older than what is there now, or that of another server.
+#[test]
+fn what_else_a_list_says_of_somebody_does_not_count() {
+    let with_more = |number, enabled, own, seen: &str| {
+        let mut person = person(number, enabled, own);
+        person["last_seen"] = seen.into();
+        person["email"] = format!("quill{number}@ferry.example").into();
+        person
+    };
+    let world = world(1);
+    searched(&world);
+    shown(
+        &world,
+        "allow",
+        &[with_more(31, true, false, "today"), person(32, true, false)],
+    );
+    // One that did not change, one of another server, and one who is only there now.
+    let file = json!({"user_access": [
+        with_more(31, true, false, "yesterday"), with_more(32, false, true, "never"),
+        with_more(34, true, true, "never"),
+    ]});
+    let dry = run_with(&world, &DRY, &file.to_string());
+    let after = data(&dry);
+    let of = |field: &str| -> Vec<Value> {
+        let users = after["user_access"].as_array().unwrap().iter();
+        users.map(|user| user[field].clone()).collect()
+    };
+    assert_eq!(of("enabled"), [true, false, true]);
+    // Nothing of the file is taken for a fact.
+    assert_eq!(of("last_seen"), [json!("today"), Value::Null, Value::Null]);
+    assert!(!dry.stderr_text().contains("quill"));
+    world.done();
+}
+
+/// An older list can have a null, which says as little as no field.
+#[test]
+fn a_null_for_a_setting_in_the_file_changes_nothing() {
+    let world = world(2);
+    let mut old = person(31, true, false);
+    old["enabled"] = Value::Null;
+    old["last_seen"] = "yesterday".into();
+    let file = json!({"user_access": [old, row(32, false)]}).to_string();
+    searched(&world);
+    let now = [person(31, true, false), person(32, true, false)];
+    shown(&world, "allow", &now);
+    let after = data(&run_with(&world, &DRY, &file));
+    assert_eq!(after["user_access"][0], now[0]);
+    assert_eq!(after["user_access"][1]["enabled"], false);
+    // Somebody new has no setting that could stay.
+    searched(&world);
+    shown(&world, "allow", &now[1..]);
+    let error = failure(&run_with(&world, &DRY, &file), 1);
+    assert!(error.contains("`enabled`"), "{error}");
+    world.done();
+}
+
+/// It would change nothing without a word.
+#[test]
+fn a_typing_error_in_the_place_of_the_setting_is_an_error() {
+    let world = world(1);
+    searched(&world);
+    shown(&world, "allow", &[person(31, true, false)]);
+    let file = json!({"user_access": [{"user_id": uuid(31), "enable": false}]}).to_string();
+    let error = failure(&run_with(&world, &SET, &file), 1);
+    assert!(error.contains("`enable`"), "{error}");
+    world.done();
+}
+
 // Who is connected.
 
 fn connections() -> String {
@@ -442,6 +577,28 @@ fn a_connection_is_shown_without_its_tokens() {
     }
     assert!(!traced(&world).contains("s3cret"));
     world.done();
+}
+
+/// The answer is read once more, and what is no plain value in it could still be a token.
+#[test]
+fn a_null_does_not_make_the_connections_unreadable() {
+    for name in ["connected", "created_at", "last_updated_at"] {
+        let mut item = connection(31, MORNING);
+        item[name] = Value::Null;
+        let world = world(1);
+        searched(&world);
+        let page = Expect::get(connections()).query("current_page", "0");
+        let page = page.query("page_size", "500").times(2);
+        let answer = json!({"data": [item, connection(32, MORNING)], "total": 2, "has_more": null});
+        world.expect(in_reef(page), 200, answer);
+        let run = run(&world, &["list-connections", "Tiller"]);
+        let list = data(&run);
+        assert_eq!(ids(&list), [uuid(31), uuid(32)]);
+        assert_eq!(list[0][name], Value::Null);
+        assert_eq!(list[0]["access_token"], "[redacted]");
+        assert!(!traced(&world).contains("s3cret"));
+        world.done();
+    }
 }
 
 /// Pages are numbered from zero here.
@@ -618,7 +775,12 @@ fn a_connection_of_nobody_stops_all_before_the_first_request() {
         unclear["user_id"] = id;
         let world = world(1);
         searched(&world);
-        connected(&world, &[connection(31, MORNING), unclear]);
+        // A null is read once more.
+        let times = if unclear["user_id"].is_null() { 2 } else { 1 };
+        let page = Expect::get(connections()).query("current_page", "0");
+        let page = page.query("page_size", "500").times(times);
+        let answer = json!({"data": [connection(31, MORNING), unclear], "total": 2});
+        world.expect(in_reef(page), 200, answer);
         let error = failure(&run(&world, &ALL), 1);
         assert!(error.contains("nothing changed"), "{error}");
         assert!(!error.contains("quill"), "{error}");

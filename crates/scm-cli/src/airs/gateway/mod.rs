@@ -41,6 +41,7 @@ use scm_sdk::airs::gateway::AIGatewayClient;
 use scm_sdk::data::FiniteNumber;
 use scm_sdk::{Client, ErrorKind, RawRequest, Result as SdkResult};
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use super::goes_on;
@@ -152,6 +153,48 @@ async fn or_raw(
             client.send_json(request, Some(&options)).await
         }
         Err(error) => Err(error),
+    }
+}
+
+/// The answer to a read, which `request` makes once more if the SDK could not read it only because of a null: it takes
+/// some fields only as missing. The nulls stay in the answer. `at` is where those fields are, as a pointer: other
+/// fields can be ones that it takes only with the null.
+async fn or_with_nulls<T: Serialize + DeserializeOwned>(
+    client: &Client,
+    answer: SdkResult<T>,
+    request: RawRequest,
+    at: &str,
+) -> SdkResult<Value> {
+    let error = match answer {
+        Err(error) if error.kind() == ErrorKind::Decode => error,
+        Err(error) => return Err(error),
+        Ok(answer) => {
+            return serde_json::to_value(answer)
+                .map_err(|_| scm_sdk::Error::new(ErrorKind::Decode));
+        }
+    };
+    let options = without_response_defaults()?;
+    let answer: Value = client.send_json(request, Some(&options)).await?;
+    let mut plain = answer.clone();
+    if let Some(part) = plain.pointer_mut(at) {
+        *part = without_nulls(part.take());
+    }
+    match serde_json::from_value::<T>(plain) {
+        Ok(_) => Ok(answer),
+        Err(_) => Err(error),
+    }
+}
+
+fn without_nulls(value: Value) -> Value {
+    match value {
+        Value::Object(fields) => {
+            let fields = fields.into_iter().filter(|(_, value)| !value.is_null());
+            fields
+                .map(|(name, value)| (name, without_nulls(value)))
+                .collect()
+        }
+        Value::Array(values) => values.into_iter().map(without_nulls).collect(),
+        value => value,
     }
 }
 

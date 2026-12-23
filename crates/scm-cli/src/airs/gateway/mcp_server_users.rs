@@ -17,13 +17,13 @@ use scm_sdk::airs::gateway::models::{
 use scm_sdk::data::Optional;
 use serde_json::{Value, json};
 
-use super::Gateway;
 use super::guardrail_mcp_servers::typed;
 use super::item_lists::{
     self, Change, Entry, Holder, List, Plan, Site, State, Step, about, all_pages, check_file,
     settable,
 };
-use super::mcp_servers::MCP_SERVER;
+use super::mcp_servers::{MCP_SERVER, request};
+use super::{Gateway, or_with_nulls};
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -124,9 +124,11 @@ impl List for Users {
                 .build()?;
             let servers = gateway.client.mcp_servers();
             let defaults = without_response_defaults()?;
-            servers
-                .get_user_access(&id, &options, Some(&defaults))
-                .await
+            let answer = servers.get_user_access(&id, &options, Some(&defaults));
+            let pages = [("page", page + 1), ("page_size", size.into())];
+            let pages = pages.map(|(name, number)| (name.to_owned(), number.to_string()));
+            let request = request("GET", &gateway, &id, "user-access")?.query(pages);
+            or_with_nulls(gateway.client.client(), answer.await, request, "").await
         });
         let answer = answer.await?;
         // From here on, no output has what looks like a secret in it.
@@ -265,12 +267,15 @@ impl Change for Wanted {
             }
             named.push(key.clone());
             let current = before.entry(&key).map_or(&user.item, |entry| &entry.item);
-            let given = settable(&label, given, current, FIELDS, &REPORTED)?;
-            let row = json!({ "user_id": user.item["user_id"], "enabled": given.get("enabled") });
-            if !user.is_new && given.is_empty() {
-                continue;
+            if given.get("enabled").is_none() {
+                // Another field could be a typing error then. Beside `enabled`, what a list says can be out of date,
+                // or that of another server.
+                settable(&label, given, current, FIELDS, &REPORTED)?;
             }
-            if !user.is_new && user.item.get("enabled") == given.get("enabled") {
+            // A list has null if the service does not say it.
+            let enabled = given.get("enabled").filter(|enabled| !enabled.is_null());
+            let row = json!({ "user_id": user.item["user_id"], "enabled": enabled });
+            if !user.is_new && (enabled.is_none() || user.item.get("enabled") == enabled) {
                 continue;
             }
             refuse_wrong(

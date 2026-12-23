@@ -894,6 +894,10 @@ fn a_change_that_could_erase_a_secret_is_refused() {
             let words = [&["update", "Pier", "--description", "Tugs"], more].concat();
             let error = failure(&run(&world, &words), 1);
             assert!(error.contains(field), "{configurations}: {error}");
+            // Another ID would need its secret too, and so does this one after another way to sign in.
+            if configurations.to_string().contains("_id\"") {
+                assert!(!error.contains("another `"), "{error}");
+            }
             assert!(error.contains("--file"), "{error}");
             world.done();
         }

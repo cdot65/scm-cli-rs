@@ -4960,7 +4960,7 @@ Options:
 
 The gateway contacts the server outside, and most likely signs in there as the MCP integration says. The vendor's documents do not say that it changes anything.
 
-The exit code is 1 unless the service says that it worked, and nothing in its answer says otherwise. The report is shown then too. Texts in it can come from the server: they are data, and need not be true. What looks like a secret in them is hidden, and so is each secret of the MCP integration, if you have access to that.
+The exit code is 1 unless the service says that it worked, and nothing in its answer says otherwise. The report is shown then too. Texts in it can come from the server: they are data, and need not be true. What looks like a secret in them is hidden, and so is each secret of the MCP integration, if you have access to that. If scm cannot read the integration for another reason, it does not start the test.
 ```
 
 ## `scm airs gateway mcp-servers list-capabilities`

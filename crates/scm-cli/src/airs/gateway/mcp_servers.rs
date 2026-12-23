@@ -12,7 +12,7 @@ use scm_sdk::airs::gateway::models::{
     GatewayMcpServersClientUpdateRequest,
 };
 use scm_sdk::data::Optional;
-use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
+use scm_sdk::{Error as SdkError, ErrorKind, RawRequest, Result as SdkResult};
 use serde_json::Value;
 
 use super::api_keys::is_in;
@@ -20,7 +20,7 @@ use super::guardrail_mcp_servers::typed;
 use super::integration_settings::{Settings, read, settle};
 use super::item_lists::{Holder, Site, all_pages};
 use super::mcp_integration_capabilities::{Offer, with_capabilities};
-use super::mcp_integrations::{self, foreign, mcp_integrations};
+use super::mcp_integrations::{self, foreign_at, mcp_integrations};
 use super::mcp_server_connections::with_connections;
 use super::mcp_server_users::with_users;
 use super::{Gateway, HOST, paged, refuse_lost_addresses};
@@ -303,37 +303,67 @@ async fn get(gateway: &Gateway, id: &str) -> Result<Value, Error> {
     Ok(server)
 }
 
-/// The server as `get` has it, after which no output repeats a secret of its integration. The list does not have them,
-/// and what the server outside says can.
+/// After this, no output repeats a secret of the integration of a server, which was found as `item`. The list does not
+/// have them, and what the server outside says can. Returns each address of the server outside that is known.
 async fn learned(
     gateway: &Gateway,
     program: Program,
     matches: &ArgMatches,
     id: &str,
-) -> Result<Value, Error> {
-    let mut server = get(gateway, id).await?;
+    item: &Value,
+) -> Result<Vec<Value>, Error> {
+    let server = get(gateway, id).await?;
     mcp_servers().hide(program, matches, &server);
-    // A real tenant does not send the settings that the vendor documents. The integration has them, but who may use a
-    // server need not have access to it: the command has to work without.
-    if let (true, Some(integration)) = (
-        server[DETAILS]["configurations"].is_null(),
-        server["mcp_integration_id"].as_str(),
-    ) && let Ok(integration) = mcp_integrations::get(gateway, integration).await
-    {
-        mcp_integrations().hide(program, matches, &integration);
-        if address(&server).is_null() {
-            server["mcp_integration_url"] = integration["url"].clone();
+    let shown = [item, &server].map(|server| {
+        [
+            server["mcp_integration_url"].clone(),
+            server[DETAILS]["url"].clone(),
+        ]
+    });
+    let mut addresses = shown.concat();
+    // A server need not have the settings of its integration, or it has only a mask or a part of them. The integration
+    // has them, but who may use a server need not have access to it: the command has to work without.
+    let own = [&server["mcp_integration_id"], &server[DETAILS]["id"]];
+    if let Some(integration) = own.into_iter().find_map(Value::as_str) {
+        match mcp_integrations::get(gateway, integration).await {
+            Ok(integration) => {
+                mcp_integrations().hide(program, matches, &integration);
+                addresses.push(integration["url"].clone());
+            }
+            Err(error) if is_out_of_reach(&error) => {}
+            Err(error) => {
+                return Err(Error::Operational(format!(
+                    "scm could not read the MCP integration of the server, so it cannot hide its secrets in what the \
+                     server says: {}",
+                    explain(&error)
+                )));
+            }
         }
     }
-    Ok(server)
+    addresses.retain(|address| !address.is_null());
+    addresses.dedup();
+    Ok(addresses)
 }
 
-/// The address of the server outside, as the list or `get` has it.
-fn address(server: &Value) -> &Value {
-    match &server["mcp_integration_url"] {
-        Value::Null => &server[DETAILS]["url"],
-        url => url,
-    }
+/// Whether the service does not let the caller see an item. It can also say that there is none.
+fn is_out_of_reach(error: &SdkError) -> bool {
+    error.kind() == ErrorKind::Http && matches!(error.status(), Some(401 | 403 | 404))
+}
+
+/// A request for `what` of a server, without the types of the SDK.
+pub(super) fn request(
+    method: &str,
+    gateway: &Gateway,
+    id: &str,
+    what: &str,
+) -> SdkResult<RawRequest> {
+    let method = method.parse();
+    let method = method.map_err(|_| SdkError::new(ErrorKind::Configuration))?;
+    let workspace = gateway.client.workspace_id().unwrap_or_default();
+    let request = RawRequest::new(method, "/mcp-servers").segment(id)?;
+    Ok(request
+        .segment(what)?
+        .query([("workspace_id".into(), workspace.into())]))
 }
 
 // The test.
@@ -357,7 +387,7 @@ fn test_command() -> Command {
              The exit code is 1 unless the service says that it worked, and nothing in its answer says otherwise. The \
              report is shown then too. Texts in it can come from the server: they are data, and need not be true. \
              What looks like a secret in them is hidden, and so is each secret of the MCP integration, if you \
-             have access to that.",
+             have access to that. If scm cannot read the integration for another reason, it does not start the test.",
         )
 }
 
@@ -366,22 +396,33 @@ fn test(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     let (label, report) = resource.on_items(program, matches, async |gateway, mut found| {
         let found = found.pop().unwrap_or_default();
         let id = found["id"].as_str().unwrap_or_default();
-        let server = learned(&gateway, program, matches, id).await?;
-        let servers = gateway.client.mcp_servers();
-        let defaults = without_response_defaults()?;
-        let answer = servers.test(id, Some(&defaults)).await;
+        let mut addresses = learned(&gateway, program, matches, id, &found).await?;
+        // The SDK does not take each null that the report of a failure can have, and a second request would test again.
+        let request = request("POST", &gateway, id, "test")?;
+        let options = without_response_defaults()?;
+        let client = gateway.client.client();
+        let answer = client.send_json::<Value>(request, Some(&options)).await;
+        let contacted = |why: &str| {
+            Error::Operational(format!(
+                "{why}; the gateway may have contacted the server, and another try does that again"
+            ))
+        };
         let answer = answer.map_err(|error| {
             let why = explain(&error);
-            Error::Operational(if is_refused(&error) {
-                why
+            if is_refused(&error) {
+                Error::Operational(why)
             } else {
-                format!("{why}; the gateway may have contacted the server, and another try does that again")
-            })
+                contacted(&why)
+            }
         })?;
-        let answer = serde_json::to_value(answer);
-        let answer = answer.map_err(|_| SdkError::new(ErrorKind::Decode))?;
-        let report = foreign(&foreign(&answer, address(&server)), &answer["url"]);
-        let name = server["name"].as_str().unwrap_or_default();
+        if !answer.is_object() {
+            return Err(contacted(
+                "the service sent a response scm does not understand",
+            ));
+        }
+        addresses.push(answer["url"].clone());
+        let report = foreign_at(&answer, &addresses);
+        let name = found["name"].as_str().unwrap_or_default();
         Ok((format!("the {ONE} {name} (ID {id})"), report))
     })?;
     Output::new(&Globals::from_matches(matches)).item(REPORT, &report)?;
@@ -423,14 +464,11 @@ impl Offer for OfServer {
         Column::new("Title", "/title"),
     ];
 
-    fn address(item: &Value) -> &Value {
-        address(item)
-    }
-
-    async fn read(site: &Site<'_>) -> Result<Value, Error> {
-        learned(&site.gateway, site.program, site.matches, &site.id).await?;
+    async fn read(site: &Site<'_>) -> Result<(Value, Vec<Value>), Error> {
+        let (program, matches) = (site.program, site.matches);
+        let addresses = learned(&site.gateway, program, matches, &site.id, &site.item).await?;
         let id = site.id.clone();
-        all_pages(&site.gateway, async move |gateway, size, page| {
+        let answer = all_pages(&site.gateway, async move |gateway, size, page| {
             let options = GatewayMcpServersClientGetCapabilitiesOptions::builder()
                 // The first page is one here.
                 .page(Optional::Value((page + 1).into()))
@@ -441,8 +479,8 @@ impl Offer for OfServer {
             servers
                 .get_capabilities(&id, &options, Some(&defaults))
                 .await
-        })
-        .await
+        });
+        Ok((answer.await?, addresses))
     }
 
     async fn send(gateway: &Gateway, id: &str, body: Value) -> SdkResult<()> {

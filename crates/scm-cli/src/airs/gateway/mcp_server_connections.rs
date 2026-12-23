@@ -11,12 +11,12 @@ use scm_sdk::airs::gateway::models::{
 use scm_sdk::data::Optional;
 use serde_json::{Value, json};
 
-use super::Gateway;
 use super::item_lists::{
     self, Entry, Holder, List, Site, State, all_pages, at, find, refuse_no_item, unchanged,
     unfinished,
 };
-use super::mcp_servers::MCP_SERVER;
+use super::mcp_servers::{MCP_SERVER, request};
+use super::{Gateway, or_with_nulls};
 use crate::airs::{id_of_filter, is_refused};
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
@@ -112,9 +112,11 @@ impl List for Connections {
                 .build()?;
             let servers = gateway.client.mcp_servers();
             let defaults = without_response_defaults()?;
-            servers
-                .get_connections(&id, &options, Some(&defaults))
-                .await
+            let answer = servers.get_connections(&id, &options, Some(&defaults));
+            let pages = [("current_page", page), ("page_size", size.into())];
+            let pages = pages.map(|(name, number)| (name.to_owned(), number.to_string()));
+            let request = request("GET", &gateway, &id, "connections")?.query(pages);
+            or_with_nulls(gateway.client.client(), answer.await, request, "").await
         });
         let mut answer = answer.await?;
         let items = answer["data"].take();

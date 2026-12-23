@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use serde_json::Value;
 
 use super::api::{Api, Link};
-use super::describe::spell;
+use super::describe::{IdForm, spell};
 use super::run::Call;
 use super::{Spec, item};
 use crate::error::Error;
@@ -47,6 +47,10 @@ impl Reference {
             )));
         }
         if self.is_id_enough && form.is_some_and(|form| form.fits(&typed)) {
+            if form == Some(IdForm::Uuid) {
+                // As a service shows it, with which the new item is compared.
+                item::set(body, self.at, typed.to_ascii_lowercase().into());
+            }
             return Ok(());
         }
         let link = Link {
