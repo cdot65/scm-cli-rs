@@ -212,7 +212,7 @@ fn violations(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         matches,
         &hide_suspects(&answer),
         &[Column::new("Total violating", "/total_violating")],
-        "detection_type_violation_breakdown",
+        "/detection_type_violation_breakdown",
         &VIOLATIONS,
     )
 }

@@ -58,6 +58,14 @@ _Avoid_: Handle, short name (which is another spelling of a command)
 The domains that the AI Gateway of a tenant may call. Each entry is named after its domain.
 _Avoid_: Firewall rule, whitelist
 
+**Telemetry**:
+What the AI Gateway counted and measured in a workspace, for a window of time.
+_Avoid_: Analytics, statistics, usage
+
+**Metric**:
+One kind of telemetry, such as the cost or the latency. Each is a **singleton**.
+_Avoid_: Chart, graph, report
+
 **Customer app**:
 An application that is registered in Prisma AIRS, with the API keys that it uses.
 _Avoid_: Application (which is what was scanned)

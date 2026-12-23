@@ -476,18 +476,6 @@ impl<C: 'static> Resource<C> {
         run::find(program, spec, calls, matches, connection, within, typed).await
     }
 
-    /// The workspace that a hand-written command with a connection of its own acts in: the one that was typed,
-    /// or else the default one. Look it up once, first, and give it to every client of the command. For a
-    /// resource with [`WorkspaceForm::UuidUnlessDefault`].
-    pub(crate) async fn find_workspace(
-        &self,
-        program: Program,
-        matches: &ArgMatches,
-        connection: &Connection,
-    ) -> Result<Workspace, Error> {
-        run::find_workspace(program, &self.spec, &self.calls, matches, connection).await
-    }
-
     /// The body with which a hand-written command puts `changes` into `current`, an item that it found: completed
     /// and checked as for `update`, so that it loses no field and no secret. Nothing if the item is like that
     /// already. If there is something to know before a change, this says it.
@@ -807,6 +795,18 @@ impl<C: 'static> Resource<C, ()> {
 }
 
 impl<C: 'static, K: Key> Resource<C, K> {
+    /// The workspace that a hand-written command with a connection of its own acts in: the one that was typed,
+    /// or else the default one if the API has a word for it ([`WorkspaceForm::UuidUnlessDefault`]). Look it up
+    /// once, first, and give it to every client of the command.
+    pub(crate) async fn find_workspace(
+        &self,
+        program: Program,
+        matches: &ArgMatches,
+        connection: &Connection,
+    ) -> Result<Workspace, Error> {
+        run::find_workspace(program, &self.spec, &self.calls, matches, connection).await
+    }
+
     fn describe(
         names: Names,
         identity: Option<Identity>,

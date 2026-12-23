@@ -61,7 +61,7 @@ The Workspace Service's item has no slug (`models/gateway_official.rs:6195`). Th
 
 `scm airs gateway telemetry <metric> get --workspace <ref> [--days N | --start T] [--end T] [filters]`
 
-A chart has no items and no ID. It is one answer for a workspace and a window, so each is a **singleton** with only `get`. That keeps the shape `<area> <resource> <verb>`. It is hand-written because `get` of a singleton cannot take flags of its own (section 7). Write one function and one table of charts, not 18 commands.
+A chart has no items and no ID. It is one answer for a workspace and a window, so each is a **singleton** with only `get`. That keeps the shape `<area> <resource> <verb>`. It is hand-written because `get` of a singleton cannot take flags of its own (section 7). Write one function and one table of charts, not 18 commands. Done in #139.
 
 | `<metric>` | SDK method (`gw/telemetry.rs`) | Chart filters |
 |---|---|---|
@@ -258,7 +258,7 @@ No gap for `airs workspaces` itself beyond points 5 and 6: it can ship first.
 
 1. **`scm airs workspaces`.** Turns on the `gateway` feature and makes the `airs` domain, unless another area did. Everyday commands, limits, null descriptions, old wordings. Fix section 7 point 6 here, with a test in `resource-probe`.
 2. **Shared workspace resolver and `scm airs gateway workspaces`.** UUID, slug or name to the form a call needs, an ambiguous name an error. Read-only resource. *Needs 1. Other AIRS areas depend on it, so do it early.*
-3. **Time window and `telemetry <metric> get`.** Window flags in `flags.rs`, the chart table, chart filters, quota warning. Split off the filters if it grows too large. *Needs 2.*
+3. **Time window and `telemetry <metric> get`.** Window flags in `flags.rs`, the chart table, chart filters, quota warning. Split off the filters if it grows too large. *Needs 2.* Done in #139: `telemetry_query.rs` has the window, the filters and the quota message, for issue 4 as well.
 4. **`telemetry logs list` and `telemetry groups list`.** With points 2 and 3 of section 7. *Needs 3.*
 5. **`workspace-bootstrap`.** On `provision`, with a report of each step, commands to finish, and decision 15. *Needs 1.*
 6. **Inference credentials.** Tenant settings, `Connection` for a runtime key, migration. *Shared with the runtime area.*

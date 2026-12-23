@@ -400,7 +400,7 @@ fn get(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         matches,
         &hide_suspects(&answer),
         &columns,
-        "session_actions",
+        "/session_actions",
         &scans,
     )?;
     if answer["session_actions"]
@@ -471,7 +471,7 @@ fn transaction(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         matches,
         &hide_suspects(&answer),
         &columns,
-        "detection_type_violation_breakdown",
+        "/detection_type_violation_breakdown",
         &VIOLATIONS,
     )
 }
@@ -610,7 +610,7 @@ fn chart(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         matches,
         &hide_suspects(&answer),
         &[Column::new("Seconds per row", "/bucket_size_seconds")],
-        "buckets",
+        "/buckets",
         &columns,
     )
 }

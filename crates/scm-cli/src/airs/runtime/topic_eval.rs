@@ -163,7 +163,7 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
             matches,
             &tally.report(&target, count),
             COLUMNS,
-            "problems",
+            "/problems",
             PROBLEMS,
         );
     }
@@ -177,7 +177,7 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         matches,
         &tally.report(&target, count),
         COLUMNS,
-        "problems",
+        "/problems",
         PROBLEMS,
     )?;
     result?;

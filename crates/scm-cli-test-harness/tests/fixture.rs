@@ -57,10 +57,11 @@ fn an_expected_request_gets_its_reply_and_is_recorded() {
     fixture.expect(
         Expect::get("/things")
             .query("limit", "100")
-            .query("name", "a b"),
+            .query("name", "a b")
+            .query_where("since", |time| time == "1 2"),
         Reply::json(200, json!({"data": []})).header("x-request-id", "one"),
     );
-    let answer = get(&fixture, "/things?name=a+b&limit=100").unwrap();
+    let answer = get(&fixture, "/things?name=a+b&limit=100&since=1+2").unwrap();
 
     assert!(answer.starts_with("HTTP/1.1 200 "), "{answer}");
     assert!(answer.contains("x-request-id: one\r\n"));
@@ -73,7 +74,7 @@ fn an_expected_request_gets_its_reply_and_is_recorded() {
         (requests[0].method(), requests[0].path()),
         ("GET", "/things")
     );
-    assert_eq!(requests[0].query_names(), ["name", "limit"]);
+    assert_eq!(requests[0].query_names(), ["name", "limit", "since"]);
     assert_eq!(requests[0].header_names(), ["host"]);
     fixture.verify().unwrap();
 }
@@ -141,6 +142,24 @@ fn every_difference_is_refused_and_named() {
         (
             report(Expect::get("/a").query("limit", "1"), |f| get(f, "/a")),
             "limit",
+        ),
+        (
+            report(Expect::get("/a").query_where("since", |_| false), |f| {
+                get(f, "/a?since=1")
+            }),
+            "query parameter since",
+        ),
+        (
+            report(Expect::get("/a").query_where("since", |_| true), |f| {
+                get(f, "/a?since=1&since=2")
+            }),
+            "query parameter since",
+        ),
+        (
+            report(Expect::get("/a").query_where("since", |_| true), |f| {
+                get(f, "/a")
+            }),
+            "query parameter since",
         ),
         (
             report(Expect::get("/a"), |f| get(f, "/a?surprise=1")),

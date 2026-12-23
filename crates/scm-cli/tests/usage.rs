@@ -680,6 +680,42 @@ fn an_old_wording_names_its_new_form() {
             ],
             &["`scm airs gateway egress-allowlist update --description \"\"`"],
         ),
+        (
+            &["gateway", "telemetry", "cost", "--days", "3"],
+            &["`scm airs gateway telemetry cost get`"],
+        ),
+        (
+            &["airs", "gateway", "telemetry", "filter-boundaries"],
+            &["`scm airs gateway telemetry filter-boundaries get`"],
+        ),
+        (
+            &["gateway", "telemetry", "cache", "summary"],
+            &["`scm airs gateway telemetry cache-summary get`"],
+        ),
+        (
+            &["airs", "gateway", "telemetry", "cache", "trend"],
+            &["`scm airs gateway telemetry cache-hit-trend get`"],
+        ),
+        (
+            &["gateway", "telemetry", "feedback", "distribution"],
+            &["`scm airs gateway telemetry feedback-score-distribution get`"],
+        ),
+        (
+            &["gateway", "telemetry", "feedback", "models"],
+            &["`scm airs gateway telemetry feedback-models get`"],
+        ),
+        (
+            &["gateway", "telemetry", "feedback", "trend"],
+            &["`scm airs gateway telemetry feedback-trend get`"],
+        ),
+        (
+            &["gateway", "telemetry", "feedback", "weighted"],
+            &["`scm airs gateway telemetry feedback-weighted get`"],
+        ),
+        (
+            &["gateway", "telemetry", "group-by", "model"],
+            &["`scm airs gateway telemetry groups list --by`"],
+        ),
         (&["airs", "gateway", "scopes"], &["`scm iam scopes`"]),
         (&["airs", "iam", "roles", "list"], &["now `scm iam`"]),
         (&["airs", "runtime", "dlp"], &["`scm dlp`"]),

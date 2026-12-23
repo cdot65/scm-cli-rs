@@ -40,7 +40,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
   - `--name` filters a list by exact name; `--search` by partial match. On `create` and `update`, `--name` is the name that the item gets.
   - `--limit N` is a total (default 100); `--all` fetches everything; `--offset` or `--cursor` only where the API offers them.
   - `--days N` is how far back a command looks, for an API that takes such a window. Each API takes other numbers. Help says which, and the default of the command, and any other number is a usage error that lists them too.
-  - `--start` and `--end` list what is between two times, for an API that takes such a window. Each needs a date, a time and an offset from UTC (RFC 3339), and `scm` sends both in UTC. A start after the end is a usage error, because the service could answer with nothing.
+  - `--start` and `--end` show what is between two times, for an API that takes such a window. Each needs a date, a time and an offset from UTC (RFC 3339), and `scm` sends both in UTC. A start after the end is a usage error, because the service could answer with nothing.
   - Scope: `--workspace`, `--folder`, `--snippet`, `--device`, `--region`, written after the command. Rules also need `--rulebase pre|post`. It is never assumed.
   - A flag that is named after a parent item, such as `--prompt-set`, says which one the items belong to. It is not a common flag: each resource that needs one has its own.
   - `--all-in-tenant` looks at the whole tenant, where a service otherwise answers with what the service account may use. It needs more access.
@@ -242,6 +242,10 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs workspaces archive` / `delete` | None: the service cannot delete a workspace |
 | `airs gateway workspaces create` / `update` | None: Strata Cloud Manager manages the workspaces, and the gateway refuses to change them. The error names `scm airs workspaces create` / `update` |
 | `airs gateway workspaces archive` / `delete` | None: nothing can delete a workspace. The error names `scm airs workspaces` |
+| `airs gateway telemetry <metric>`, without a verb | `scm airs gateway telemetry <metric> get` |
+| `airs gateway telemetry cache summary` / `trend` | `scm airs gateway telemetry cache-summary get` / `cache-hit-trend get` |
+| `airs gateway telemetry feedback distribution` / `models` / `trend` / `weighted` | `scm airs gateway telemetry feedback-score-distribution get` / `feedback-models get` / `feedback-trend get` / `feedback-weighted get` |
+| `airs gateway telemetry group-by <dimension>` | `scm airs gateway telemetry groups list --by <dimension>` |
 | `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None: `scm` does not manage tenants in the cloud. The error names `scm tenant`, for registered tenants |
 | `airs mcp …`, and `airs runtime history …`, `jobs …`, `schedules …`, `receipts …` and `sync …` | None: `scm` does not include the commands of the MCP service. The error names prisma-airs-cli, which remains its client |
 | `airs tenant create` / `delete` | `scm tenant add` / `remove` |
@@ -855,7 +859,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### AI Gateway
 
-`scm airs gateway` has only `egress-allowlist` and `workspaces` so far. All of it is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
+`scm airs gateway` has only `egress-allowlist`, the metrics of `telemetry` and `workspaces` so far. All of it is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
 
 - **HTTP 403 with the code `AB03`** can mean that a grant is missing: on the workspace for the data plane, or at the tenant's root for the admin plane. The gateway gives the same code for other reasons, so the error says only what it can mean, names both places and no role. An HTTP 403 with another code, or with none, gets no such advice.
 
@@ -876,6 +880,14 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **`--status active|archived`** is a filter of the service. Without it, the service lists only active ones, and the help says so. `get` finds a workspace by its name or slug only among the active ones, and its help and the error for an unknown workspace say that too.
 - **The list comes in one answer.** One that says that there are more, or that has fewer than its total, is an error, also with a `--limit` that is reached.
 - **Settings and defaults** can hold anything. A text in them is hidden if its name looks like that of a secret, as in section 3.
+- **`telemetry` has 18 metrics, each a singleton with only `get`:** one answer for a workspace and a window. All 18 were read from a real tenant. `--workspace` is required, and the gateway gets the slug.
+- **The window** is the last 7 days without a flag. `--days` counts back from `--end`, or from now, and `--days` with `--start` is a usage error. `scm` reads the clock once for each command and sends both times. The service has only the last 365 days. No document says so, but every metric with times did it with a real tenant: a longer window was cut without a word, and one that ended before gave zero. So a window that starts earlier is a usage error, before anything is sent.
+- **Filters exist only for `cost`, `requests`, `latency` and `tokens`.** On any other metric they are unknown flags: its call takes none, and the numbers would look filtered. They are checked before anything is sent.
+- **Numbers are shown as they come:** money in cents and latency in milliseconds, which headings and help say. Null is null in JSON and `-` elsewhere, never 0. The rates of `error-trends` are in percent, as the TypeScript SDK describes them for this route and the numbers of a real tenant confirm. No document gives the unit of the hit rate, the speedup of the cache or the weighted feedback in this API, so nothing is said about them but that; for the hit rate, only the similar API of the upstream product says percent. With a real tenant it was above 1, so it is no fraction, but it was not the cache hits as a percentage of all requests either. The points of `grouped-errors` and `rescued-retries` have lists, which `pretty` and `table` show in JSON as the service sends them. What the lists of `rescued-retries` contain is not documented either.
+- **An exceeded quota** makes numbers too low, with HTTP 200. That is always a status message, so `--quiet` leaves it out. `pretty` and `table` therefore have it as a column too, and JSON has the field of the service.
+- **An answer that says `success: false`** is an error, whatever its HTTP status, and nothing of it is shown.
+- **`filter-boundaries` always hides the API keys and virtual keys,** because no document says whether they are IDs or the keys themselves. Any field there that `scm` does not know is hidden too. What looks like a key is then hidden everywhere in the output; an ordinary word is not, because it may be the name of an environment as well.
+- **HTTP 403** says that the service account may have no access to this workspace, or with the code `AB03` what is said of it above. Whether telemetry needs a permission of its own is not known.
 
 ## 7. Requirements carried over
 

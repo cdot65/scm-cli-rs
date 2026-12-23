@@ -7,7 +7,7 @@ description: The one grammar of every scm command.
 
 :::note[Mostly planned]
 
-Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`scm airs gateway egress-allowlist`](gateway.md), [`profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports` of `scm airs runtime`](runtime.md), [`scan`, `scans`, `channels`, `prompt-sets`, `prompts`, `properties`, `targets`, `adapters`, `categories`, `languages`, `instances`, `devices`, `registry-credentials` and `eula` of `scm airs redteam`](redteam.md), [`groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install` of `scm airs model-security`](model-security.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
+Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`scm airs gateway egress-allowlist`](gateway.md), [`scm airs gateway telemetry`](gateway-telemetry.md), [`profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports` of `scm airs runtime`](runtime.md), [`scan`, `scans`, `channels`, `prompt-sets`, `prompts`, `properties`, `targets`, `adapters`, `categories`, `languages`, `instances`, `devices`, `registry-credentials` and `eula` of `scm airs redteam`](redteam.md), [`groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install` of `scm airs model-security`](model-security.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
 
 :::
 
@@ -39,7 +39,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 | `--limit N` | Return at most N items in total (100 unless given) |
 | `--all` | Return everything |
 | `--days N` | Look back this many days. Each command takes other numbers and has its own default, and its help says which |
-| `--start <time>`, `--end <time>` | Show only what is between these times, where a list offers it. A time needs an offset from UTC, such as `2026-03-01T08:00:00+01:00` |
+| `--start <time>`, `--end <time>` | Show only what is between these times, where a command offers it. A time needs an offset from UTC, such as `2026-03-01T08:00:00+01:00` |
 | `--to-file <path>` | Write to this file instead of standard output. For [private data](runtime.md#content) it has to be a new file |
 | `--wait-timeout <seconds>` | Stop if the service has not finished after this time. It goes on by itself |
 | `--secret-output <path>` | Write a secret that the service makes and shows only once to this new file; commands that get one require it |
@@ -55,7 +55,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 
 ## Workspaces
 
-`--workspace` takes the name of a workspace, its UUID or its slug, and `scm` looks up what the service wants. So far only [runtime security](runtime.md#workspaces) has it. Without it, those commands act in the default workspace. If a word fits more than one workspace, the command fails and lists them with their UUIDs. A UUID is always exact.
+`--workspace` takes the name of a workspace, its UUID or its slug, and `scm` looks up what the service wants. So far only [runtime security](runtime.md#workspaces) and the [telemetry of the AI Gateway](gateway-telemetry.md) have it. Without it, the commands of runtime security act in the default workspace. Telemetry needs it. If a word fits more than one workspace, the command fails and lists them with their UUIDs. A UUID is always exact.
 
 ## Parent items
 

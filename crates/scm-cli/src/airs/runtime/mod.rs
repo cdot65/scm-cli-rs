@@ -24,13 +24,11 @@ mod topics;
 use clap::ArgMatches;
 use scm_sdk::airs::management::{DEFAULT_WORKSPACE_ID, DashboardClient, ManagementClient};
 use scm_sdk::{Client, Result as SdkResult};
-use serde_json::Value;
 
-use super::is_refused;
+use super::{is_refused, show_with_rows};
 use crate::cli::Globals;
 use crate::connection::{Connection, under};
 use crate::error::Error;
-use crate::output::{Column, Format, Output, write_data};
 use crate::resource::{Area, WorkspaceForm};
 use crate::runtime;
 use crate::shortcut::Program;
@@ -74,25 +72,4 @@ fn on_dashboard<T>(
         Ok(())
     })?;
     result.ok_or_else(|| Error::Operational("the command did not finish".into()))
-}
-
-/// Shows an answer that has a list in it at `rows`: first the answer itself, then a row for each. As JSON it
-/// is the answer.
-fn show_with_rows(
-    matches: &ArgMatches,
-    answer: &Value,
-    columns: &[Column],
-    rows: &str,
-    row_columns: &[Column],
-) -> Result<(), Error> {
-    let globals = Globals::from_matches(matches);
-    let output = Output::new(&globals);
-    output.item(columns, answer)?;
-    match answer[rows].as_array() {
-        Some(rows) if !rows.is_empty() && globals.format != Format::Json => {
-            write_data("\n")?;
-            output.list(row_columns, rows)
-        }
-        _ => Ok(()),
-    }
 }

@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway` with `egress-allowlist` and `workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `scan`, `scans`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `adapters`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway` with `egress-allowlist`, `telemetry` and `workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `scan`, `scans`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `adapters`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -110,6 +110,10 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs gateway workspaces list`, `get` | The same, with [other flags](#workspaces-of-the-ai-gateway) |
 | `airs gateway workspaces create`, `update` | `scm airs workspaces create`, `update`: Strata Cloud Manager manages the workspaces, and the gateway refuses to change them |
 | `airs gateway workspaces archive`, and its alias `delete` | None: nothing can delete a workspace |
+| `airs gateway telemetry cost`, `requests`, `latency`, `tokens`, `errors`, `users`, `user-trends`, `error-trends`, `error-category-trends`, `grouped-errors`, `rescued-retries`, `filter-boundaries` | [`scm airs gateway telemetry <metric> get`](gateway-telemetry.md), with the same name and [other flags](#ai-gateway-telemetry). `cost` is in cents |
+| `airs gateway telemetry cache summary`, `cache trend` | `scm airs gateway telemetry cache-summary get`, `cache-hit-trend get` |
+| `airs gateway telemetry feedback distribution`, `models`, `trend`, `weighted` | `scm airs gateway telemetry feedback-score-distribution get`, `feedback-models get`, `feedback-trend get`, `feedback-weighted get` |
+| `airs gateway telemetry group-by`, `logs` | Still to come: `scm airs gateway telemetry groups list --by`, `logs list` |
 | `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None, see [below](#what-scm-leaves-out) |
 | `airs mcp …`, and `airs runtime` with `history`, `jobs`, `schedules`, `receipts` or `sync` | None, see [below](#what-scm-leaves-out) |
 | `airs tenant create`, `airs tenant delete` | `scm tenant add`, `scm tenant remove` |
@@ -169,6 +173,21 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `update --clear-description` | `update --description ""` |
 | `list --current-page`, `--page-size` | `list --limit <n>`, or `list --all` |
 | `create` or `update` with `--file <json>` and other flags, `--set`, `--set-string` | `create --file`, `replace --file` or `import --file` with a whole entry, or a flag for each field |
+
+### AI Gateway telemetry
+
+`cost`, `requests`, `latency` and `tokens` still take filters, but most flags have a new name. A flag that took a list with commas now takes one value: repeat it for more. `--trace-id` and the flags for the window are the same.
+
+| prisma-airs-cli | [scm](gateway-telemetry.md) |
+|---|---|
+| `--ai-org-models <pair>,<pair>` | `--model <pair>`, once for each. A pair is still the provider and the model with two underscores between them |
+| `--api-key-ids <id>,<id>` | `--api-key-id <id>`, once for each |
+| `--status-codes <code>,<code>` | `--status-code <code>`, once for each |
+| `--metadata <json>`, an object | `--metadata <key>=<value>`, once for each key |
+| `--cost-min <cents>`, `--cost-max <cents>` | `--min-cost <cents>`, `--max-cost <cents>` |
+| `--total-units-min <n>`, `--total-units-max <n>` | `--min-tokens <n>`, `--max-tokens <n>` |
+| `cost`, which showed dollars unless `--output` was `json` or `table` | `cost get`, which shows **cents** with every `--output`: divide by 100 for dollars |
+| `cost --output json`, with fields such as `totalCents` and `totalUsd` | `cost get --output json`, the answer of the service: `total` and `avg` under `data`, in cents |
 
 ### Runtime security
 

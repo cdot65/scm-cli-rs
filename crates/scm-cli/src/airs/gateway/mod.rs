@@ -1,6 +1,8 @@
 //! `scm airs gateway`: the AI Gateway (DESIGN section 6). Its other resources come later.
 
 mod egress_allowlist;
+mod telemetry;
+mod telemetry_query;
 mod workspaces;
 
 use scm_sdk::airs::gateway::AIGatewayClient;
@@ -17,6 +19,7 @@ const HOST: Service = Service::Apps;
 
 pub(super) fn area() -> Area {
     Area::new("gateway", "AI Gateway")
+        .areas([telemetry::area()])
         .resource(egress_allowlist::egress_allowlist())
         .resource(workspaces())
 }

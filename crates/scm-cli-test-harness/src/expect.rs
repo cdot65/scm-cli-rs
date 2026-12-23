@@ -1,6 +1,7 @@
 //! What a test expects to be asked, and what it answers.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 use std::time::Duration;
 
 use base64::Engine as _;
@@ -12,6 +13,7 @@ use crate::http::{Request, Response};
 use crate::redact::escape_pointer;
 
 type Pairs = Vec<(String, String)>;
+type Check = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
 /// A request the test expects.
 ///
@@ -24,6 +26,7 @@ pub struct Expect {
     pub(crate) method: String,
     pub(crate) path: String,
     query: Pairs,
+    query_checks: Vec<(String, Check)>,
     headers: Pairs,
     body: Body,
     pub(crate) times: usize,
@@ -46,6 +49,7 @@ impl Expect {
             method: method.into(),
             path: path.into(),
             query: Vec::new(),
+            query_checks: Vec::new(),
             headers: Vec::new(),
             body: Body::None,
             times: 1,
@@ -76,6 +80,18 @@ impl Expect {
     /// Adds a query parameter, before encoding. Their order does not matter.
     pub fn query(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
         self.query.push((name.into(), value.into()));
+        self
+    }
+
+    /// Expects a query parameter once, with a value that `is_expected` accepts, for a value that the
+    /// test cannot know, such as the present time. Do not also give its name to
+    /// [`query`](Self::query).
+    pub fn query_where(
+        mut self,
+        name: impl Into<String>,
+        is_expected: impl Fn(&str) -> bool + Send + Sync + 'static,
+    ) -> Self {
+        self.query_checks.push((name.into(), Arc::new(is_expected)));
         self
     }
 
@@ -147,9 +163,18 @@ impl Expect {
     /// be read as a name, so a "name" may be a misplaced secret.
     pub(crate) fn differences(&self, request: &Request) -> Vec<String> {
         let mut found = Vec::new();
-        let query = form_urlencoded::parse(split(&request.target).1.as_bytes())
+        let mut query: Pairs = form_urlencoded::parse(split(&request.target).1.as_bytes())
             .into_owned()
             .collect();
+        for (name, is_expected) in &self.query_checks {
+            let values: Vec<String> = query
+                .extract_if(.., |(sent, _)| sent == name)
+                .map(|(_, value)| value)
+                .collect();
+            if !matches!(&values[..], [value] if is_expected(value)) {
+                found.push(format!("query parameter {name}"));
+            }
+        }
         compare_pairs(&self.query, &query, "query parameter", &mut found);
 
         let mut names: BTreeSet<&str> = self.headers.iter().map(|(name, _)| &**name).collect();

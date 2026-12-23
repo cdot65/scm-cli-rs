@@ -90,7 +90,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | Secrets inside an address | model security: scans, artifact scans, `pypi-auth` | Done in #86: `.address_at`, and `redact::address` and `redact::learn_address` for a hand-written command. #92 adds `redact::learn_encoded` for one part |
 | An action that is only requested | red team | Done in #113: `.only_requested`, as `.deleted_softly` for a delete |
 | A total that is a cap | model security: scans, artifact scans, artifacts | Done in #86: `More::AtLeast` |
-| A window between two times | model security, gateway usage | Done in #86: `flags::start` and `flags::end`, `.start_and_end` and `Query::start_and_end` |
+| A window between two times | model security, gateway usage | Done in #86: `flags::start` and `flags::end`, `.start_and_end` and `Query::start_and_end`. Since #139 `gateway/telemetry_query.rs` has the window of telemetry, with `--days` |
 | A `create` that must not be done twice | model security, red team | Done in #86: `.if_lost` also without a secret |
 | Parts of an item that may be incomplete | model security, red team | Done in #86: `.parent_note` of the parent. Since #113 also for the lists of one item |
 | `--secret-output` for a command without an item | model security | Done in #91: `resource::SecretFile` with `flags::secret_output`, which `.shown_once` uses too |

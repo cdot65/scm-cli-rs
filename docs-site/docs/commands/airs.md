@@ -1467,6 +1467,7 @@ AI Gateway
 Usage: scm airs gateway [OPTIONS] <COMMAND>
 
 Commands:
+  telemetry         What the AI Gateway counted in a workspace
   egress-allowlist  Egress allowlist entries, the domains that the AI Gateway may call
   workspaces        Workspaces
 
@@ -1476,6 +1477,779 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm airs gateway telemetry`
+
+```text
+What the AI Gateway counted in a workspace
+
+Usage: scm airs gateway telemetry [OPTIONS] <COMMAND>
+
+Commands:
+  cost                         Cost of the requests, in cents
+  requests                     Number of requests
+  latency                      Latency of the requests, in milliseconds
+  tokens                       Number of tokens
+  errors                       Number of errors
+  users                        Number of users
+  user-trends                  Requests of each user, on average
+  error-trends                 Share of errors, in percent
+  error-category-trends        Errors by status code
+  grouped-errors               Errors by time and status code
+  rescued-retries              Requests that a retry or a fallback rescued
+  cache-summary                Use of the cache
+  cache-hit-trend              Hits of the cache and what they saved
+  feedback-trend               Amount of feedback
+  feedback-weighted            Average weighted feedback
+  feedback-score-distribution  Feedback by score
+  feedback-models              Feedback by model
+  filter-boundaries            Values that occur, for the filters of other metrics
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry cost`
+
+```text
+Cost of the requests, in cents
+
+Usage: scm airs gateway telemetry cost [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the cost in cents
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry cost get`
+
+```text
+Show the cost in cents
+
+Usage: scm airs gateway telemetry cost get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>    Act in the workspace with this name, UUID or slug
+      --days <N>                 Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                    Print only data and errors, not status messages
+      --start <TIME>             Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --end <TIME>               Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>            Use this registered tenant for this command
+      --trace-id <ID>            Count only the requests with this trace ID
+      --metadata <KEY=VALUE>     Count only requests with this metadata; repeat the flag for another key
+      --status-code <CODE>       Count only requests with this HTTP status; repeat the flag for more
+      --api-key-id <ID>          Count only requests with the API key that has this ID, never the key itself; repeat the flag for more
+      --model <PROVIDER__MODEL>  Count only requests to this model, with its provider and two underscores before it; repeat the flag for more
+      --min-tokens <N>           Count only requests with at least this many tokens
+      --max-tokens <N>           Count only requests with at most this many tokens
+      --min-cost <CENTS>         Count only requests that cost at least this many cents, such as 0.25
+      --max-cost <CENTS>         Count only requests that cost at most this many cents, such as 0.25
+  -h, --help                     Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0. Costs are in cents, not in dollars.
+```
+
+## `scm airs gateway telemetry requests`
+
+```text
+Number of requests
+
+Usage: scm airs gateway telemetry requests [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the number of requests
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry requests get`
+
+```text
+Show the number of requests
+
+Usage: scm airs gateway telemetry requests get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>    Act in the workspace with this name, UUID or slug
+      --days <N>                 Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                    Print only data and errors, not status messages
+      --start <TIME>             Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --end <TIME>               Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>            Use this registered tenant for this command
+      --trace-id <ID>            Count only the requests with this trace ID
+      --metadata <KEY=VALUE>     Count only requests with this metadata; repeat the flag for another key
+      --status-code <CODE>       Count only requests with this HTTP status; repeat the flag for more
+      --api-key-id <ID>          Count only requests with the API key that has this ID, never the key itself; repeat the flag for more
+      --model <PROVIDER__MODEL>  Count only requests to this model, with its provider and two underscores before it; repeat the flag for more
+      --min-tokens <N>           Count only requests with at least this many tokens
+      --max-tokens <N>           Count only requests with at most this many tokens
+      --min-cost <CENTS>         Count only requests that cost at least this many cents, such as 0.25
+      --max-cost <CENTS>         Count only requests that cost at most this many cents, such as 0.25
+  -h, --help                     Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0.
+```
+
+## `scm airs gateway telemetry latency`
+
+```text
+Latency of the requests, in milliseconds
+
+Usage: scm airs gateway telemetry latency [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the latency in milliseconds
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry latency get`
+
+```text
+Show the latency in milliseconds
+
+Usage: scm airs gateway telemetry latency get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>    Act in the workspace with this name, UUID or slug
+      --days <N>                 Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                    Print only data and errors, not status messages
+      --start <TIME>             Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --end <TIME>               Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>            Use this registered tenant for this command
+      --trace-id <ID>            Count only the requests with this trace ID
+      --metadata <KEY=VALUE>     Count only requests with this metadata; repeat the flag for another key
+      --status-code <CODE>       Count only requests with this HTTP status; repeat the flag for more
+      --api-key-id <ID>          Count only requests with the API key that has this ID, never the key itself; repeat the flag for more
+      --model <PROVIDER__MODEL>  Count only requests to this model, with its provider and two underscores before it; repeat the flag for more
+      --min-tokens <N>           Count only requests with at least this many tokens
+      --max-tokens <N>           Count only requests with at most this many tokens
+      --min-cost <CENTS>         Count only requests that cost at least this many cents, such as 0.25
+      --max-cost <CENTS>         Count only requests that cost at most this many cents, such as 0.25
+  -h, --help                     Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0. Latencies are in milliseconds.
+```
+
+## `scm airs gateway telemetry tokens`
+
+```text
+Number of tokens
+
+Usage: scm airs gateway telemetry tokens [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the number of tokens
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry tokens get`
+
+```text
+Show the number of tokens
+
+Usage: scm airs gateway telemetry tokens get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>    Act in the workspace with this name, UUID or slug
+      --days <N>                 Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                    Print only data and errors, not status messages
+      --start <TIME>             Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --end <TIME>               Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>            Use this registered tenant for this command
+      --trace-id <ID>            Count only the requests with this trace ID
+      --metadata <KEY=VALUE>     Count only requests with this metadata; repeat the flag for another key
+      --status-code <CODE>       Count only requests with this HTTP status; repeat the flag for more
+      --api-key-id <ID>          Count only requests with the API key that has this ID, never the key itself; repeat the flag for more
+      --model <PROVIDER__MODEL>  Count only requests to this model, with its provider and two underscores before it; repeat the flag for more
+      --min-tokens <N>           Count only requests with at least this many tokens
+      --max-tokens <N>           Count only requests with at most this many tokens
+      --min-cost <CENTS>         Count only requests that cost at least this many cents, such as 0.25
+      --max-cost <CENTS>         Count only requests that cost at most this many cents, such as 0.25
+  -h, --help                     Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0.
+```
+
+## `scm airs gateway telemetry errors`
+
+```text
+Number of errors
+
+Usage: scm airs gateway telemetry errors [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the number of errors
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry errors get`
+
+```text
+Show the number of errors
+
+Usage: scm airs gateway telemetry errors get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0. The service can also count requests with a status of 2xx as errors, so this need not be the number of requests that failed.
+```
+
+## `scm airs gateway telemetry users`
+
+```text
+Number of users
+
+Usage: scm airs gateway telemetry users [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the number of users
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry users get`
+
+```text
+Show the number of users
+
+Usage: scm airs gateway telemetry users get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0.
+```
+
+## `scm airs gateway telemetry user-trends`
+
+```text
+Requests of each user, on average
+
+Usage: scm airs gateway telemetry user-trends [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the requests of each user over time
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry user-trends get`
+
+```text
+Show the requests of each user over time
+
+Usage: scm airs gateway telemetry user-trends get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0.
+```
+
+## `scm airs gateway telemetry error-trends`
+
+```text
+Share of errors, in percent
+
+Usage: scm airs gateway telemetry error-trends [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the share of errors over time, in percent
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry error-trends get`
+
+```text
+Show the share of errors over time, in percent
+
+Usage: scm airs gateway telemetry error-trends get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0. The service can also count requests with a status of 2xx as errors, so this need not be the number of requests that failed.
+```
+
+## `scm airs gateway telemetry error-category-trends`
+
+```text
+Errors by status code
+
+Usage: scm airs gateway telemetry error-category-trends [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the errors of each status code
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry error-category-trends get`
+
+```text
+Show the errors of each status code
+
+Usage: scm airs gateway telemetry error-category-trends get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0. The service can also count requests with a status of 2xx as errors, so this need not be the number of requests that failed.
+```
+
+## `scm airs gateway telemetry grouped-errors`
+
+```text
+Errors by time and status code
+
+Usage: scm airs gateway telemetry grouped-errors [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the errors of each status code over time
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry grouped-errors get`
+
+```text
+Show the errors of each status code over time
+
+Usage: scm airs gateway telemetry grouped-errors get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0. The service can also count requests with a status of 2xx as errors, so this need not be the number of requests that failed. `pretty` and `table` show the list of status codes at each time as the service sends it, in JSON.
+```
+
+## `scm airs gateway telemetry rescued-retries`
+
+```text
+Requests that a retry or a fallback rescued
+
+Usage: scm airs gateway telemetry rescued-retries [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the requests that a retry or a fallback rescued
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry rescued-retries get`
+
+```text
+Show the requests that a retry or a fallback rescued
+
+Usage: scm airs gateway telemetry rescued-retries get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0. The service sends the points in two forms. `pretty` and `table` show the one that keeps retries and fallbacks apart, as the service sends it, in JSON, and `--output json` has both. What is in these lists is not documented.
+```
+
+## `scm airs gateway telemetry cache-summary`
+
+```text
+Use of the cache
+
+Usage: scm airs gateway telemetry cache-summary [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the use of the cache
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry cache-summary get`
+
+```text
+Show the use of the cache
+
+Usage: scm airs gateway telemetry cache-summary get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0. The latency is in milliseconds. The vendor does not document the unit of the speedup.
+```
+
+## `scm airs gateway telemetry cache-hit-trend`
+
+```text
+Hits of the cache and what they saved
+
+Usage: scm airs gateway telemetry cache-hit-trend [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the hits of the cache over time
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry cache-hit-trend get`
+
+```text
+Show the hits of the cache over time
+
+Usage: scm airs gateway telemetry cache-hit-trend get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0. Savings are in cents, not in dollars, and each point has the sum up to its time.
+```
+
+## `scm airs gateway telemetry feedback-trend`
+
+```text
+Amount of feedback
+
+Usage: scm airs gateway telemetry feedback-trend [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the amount of feedback over time
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry feedback-trend get`
+
+```text
+Show the amount of feedback over time
+
+Usage: scm airs gateway telemetry feedback-trend get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0.
+```
+
+## `scm airs gateway telemetry feedback-weighted`
+
+```text
+Average weighted feedback
+
+Usage: scm airs gateway telemetry feedback-weighted [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the average weighted feedback over time
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry feedback-weighted get`
+
+```text
+Show the average weighted feedback over time
+
+Usage: scm airs gateway telemetry feedback-weighted get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0. The vendor does not document how the feedback is weighted.
+```
+
+## `scm airs gateway telemetry feedback-score-distribution`
+
+```text
+Feedback by score
+
+Usage: scm airs gateway telemetry feedback-score-distribution [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the feedback with each score
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry feedback-score-distribution get`
+
+```text
+Show the feedback with each score
+
+Usage: scm airs gateway telemetry feedback-score-distribution get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0.
+```
+
+## `scm airs gateway telemetry feedback-models`
+
+```text
+Feedback by model
+
+Usage: scm airs gateway telemetry feedback-models [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the feedback for each model
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry feedback-models get`
+
+```text
+Show the feedback for each model
+
+Usage: scm airs gateway telemetry feedback-models get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0. The vendor does not document how the feedback is weighted.
+```
+
+## `scm airs gateway telemetry filter-boundaries`
+
+```text
+Values that occur, for the filters of other metrics
+
+Usage: scm airs gateway telemetry filter-boundaries [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the values that the filters can have
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry filter-boundaries get`
+
+```text
+Show the values that the filters can have
+
+Usage: scm airs gateway telemetry filter-boundaries get [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0. Costs are in cents, not in dollars. The API keys and virtual keys are always hidden, because nobody knows what they contain. So is any field that scm does not know.
 ```
 
 ## `scm airs gateway egress-allowlist`

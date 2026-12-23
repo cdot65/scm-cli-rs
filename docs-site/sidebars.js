@@ -11,6 +11,7 @@ export default {
     'iam',
     'workspaces',
     'gateway',
+    'gateway-telemetry',
     'runtime',
     'redteam',
     'model-security',

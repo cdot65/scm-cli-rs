@@ -294,6 +294,50 @@ const MOVED: &[Moved] = &[
         new: &["iam access-policies"],
     },
     Moved {
+        old: &["gateway", "telemetry", "cache"],
+        new: &[
+            "airs gateway telemetry cache-summary get",
+            "airs gateway telemetry cache-hit-trend get",
+        ],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "cache", "summary"],
+        new: &["airs gateway telemetry cache-summary get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "cache", "trend"],
+        new: &["airs gateway telemetry cache-hit-trend get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "feedback"],
+        new: &[
+            "airs gateway telemetry feedback-trend get",
+            "airs gateway telemetry feedback-weighted get",
+            "airs gateway telemetry feedback-score-distribution get",
+            "airs gateway telemetry feedback-models get",
+        ],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "feedback", "distribution"],
+        new: &["airs gateway telemetry feedback-score-distribution get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "feedback", "models"],
+        new: &["airs gateway telemetry feedback-models get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "feedback", "trend"],
+        new: &["airs gateway telemetry feedback-trend get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "feedback", "weighted"],
+        new: &["airs gateway telemetry feedback-weighted get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "group-by"],
+        new: &["airs gateway telemetry groups list --by"],
+    },
+    Moved {
         old: &["gateway", "scopes"],
         new: &["iam scopes"],
     },
@@ -353,6 +397,54 @@ const MOVED_WITHOUT_VERB: &[Moved] = &[
     Moved {
         old: &["redteam", "registry-credentials"],
         new: &["airs redteam registry-credentials create --secret-output"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "cost"],
+        new: &["airs gateway telemetry cost get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "requests"],
+        new: &["airs gateway telemetry requests get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "latency"],
+        new: &["airs gateway telemetry latency get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "tokens"],
+        new: &["airs gateway telemetry tokens get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "errors"],
+        new: &["airs gateway telemetry errors get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "users"],
+        new: &["airs gateway telemetry users get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "user-trends"],
+        new: &["airs gateway telemetry user-trends get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "error-trends"],
+        new: &["airs gateway telemetry error-trends get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "error-category-trends"],
+        new: &["airs gateway telemetry error-category-trends get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "grouped-errors"],
+        new: &["airs gateway telemetry grouped-errors get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "rescued-retries"],
+        new: &["airs gateway telemetry rescued-retries get"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "filter-boundaries"],
+        new: &["airs gateway telemetry filter-boundaries get"],
     },
 ];
 

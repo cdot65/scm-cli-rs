@@ -7,6 +7,7 @@ mod redteam;
 mod runtime;
 mod workspaces;
 
+use clap::ArgMatches;
 use scm_sdk::data::{FiniteNumber, Patch};
 use scm_sdk::error::DiagnosticPathSegment;
 use scm_sdk::validation::{self, Mode};
@@ -15,7 +16,9 @@ use serde_json::Value;
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
+use crate::cli::Globals;
 use crate::error::Error;
+use crate::output::{Column, Format, Output, write_data};
 use crate::resource::{Area, IdForm, More};
 
 pub(crate) use workspaces::workspaces;
@@ -119,5 +122,26 @@ fn may_pass(error: &SdkError) -> bool {
             error.kind(),
             ErrorKind::Decode | ErrorKind::Protocol | ErrorKind::Transport | ErrorKind::Deadline
         ),
+    }
+}
+
+/// Shows an answer that has a list in it, at the pointer `rows`: first the answer itself, then a row for each. As
+/// JSON it is the answer.
+fn show_with_rows(
+    matches: &ArgMatches,
+    answer: &Value,
+    columns: &[Column],
+    rows: &str,
+    row_columns: &[Column],
+) -> Result<(), Error> {
+    let globals = Globals::from_matches(matches);
+    let output = Output::new(&globals);
+    output.item(columns, answer)?;
+    match answer.pointer(rows).and_then(Value::as_array) {
+        Some(rows) if !rows.is_empty() && globals.format != Format::Json => {
+            write_data("\n")?;
+            output.list(row_columns, rows)
+        }
+        _ => Ok(()),
     }
 }
