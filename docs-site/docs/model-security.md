@@ -15,7 +15,7 @@ These commands use the `apps` endpoint of the tenant, although the published API
 
 :::
 
-AI model security has [supply chain groups](#supply-chain-groups) of its own. They have nothing to do with `scm airs supplychain`, which is another product with scans of its own. Both products deal with skills, but what you see here are only the scans of AI model security.
+AI model security has [supply chain groups](#supply-chain-groups) of its own. They have nothing to do with [`scm airs supplychain`](supplychain.md), which is another product with scans of its own. Both products deal with skills, but what you see here are only the scans of AI model security.
 
 ## Rules
 

@@ -16,6 +16,7 @@ export default {
     'runtime',
     'redteam',
     'model-security',
+    'supplychain',
     // Written by `cargo run --package scm-cli-reference`.
     {
       type: 'category',

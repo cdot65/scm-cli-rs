@@ -24,7 +24,7 @@ How to read this file. SDK facts are cited as `path:line` under `scm-sdk-rs/crat
 
 - Each SDK client sets the tenant header itself, so scm must not add its own.
 - Turn on each feature only in the change that first calls it. scm-cli-rs pins the SDK with default features off.
-- The vendor spec names `api.sase.paloaltonetworks.com` as the host; the SDK defaults to `api.apps`. Keep `apps`, as DESIGN's endpoint table does. In a live check (one development tenant, read only, on 2026-12-22) `apps` answered every list of Model Security that `scm` had then. Nothing that changes something was tried, and nothing of AgentGuard. Whether `sase` serves the API too is UNKNOWN.
+- The vendor spec names `api.sase.paloaltonetworks.com` as the host; the SDK defaults to `api.apps`. Keep `apps`, as DESIGN's endpoint table does. In a live check (one development tenant, read only, on 2026-12-22) `apps` answered every list of Model Security that `scm` had then. Nothing that changes something was tried, and nothing of AgentGuard. On 2026-12-23 `apps` answered the scans, the rules and the statistics of AgentGuard with HTTP 403 for that tenant. Whether `sase` serves the API too is UNKNOWN.
 - **Two different "supply chains".** *Supply chain security groups* and *artifacts* belong to Model Security. `supplychain` is AgentGuard, which scans AI skills. They share no IDs that the SDK documents. Help text must say so.
 - No resource takes `--workspace`, `--folder` or another common scope flag. Some need a parent item (section 7, gap 1).
 
@@ -82,10 +82,10 @@ Useful filters (one value each, optional). SDK option types are in `ms/query.rs`
 
 | Resource | Verbs | SDK calls (`airs/agentguard/client.rs`) | Identity | Paging | Notes |
 |---|---|---|---|---|---|
-| `scans` | list | `list_scans` `:47` | `/uuid`, `/name` | skip/limit | The typed call fails on real data (section 5). No get in the API |
-| `vulnerabilities` | list | `list_scan_vulnerabilities` `:106` | `/uuid` | whole list, with `total_items` to check against | Parent: a scan. Sensitive content |
-| `rules` | list | `list_rules` `:127` | `/uuid`, `/name` (`ag:106`) | skip/limit; `total_items` counts **the page** | No get in the API |
-| `stats` | get (singleton) | `get_scan_stats` `:78` | none | none | 30 days only |
+| `scans` | list | `list_scans` `:47` | `/uuid`, `/name` | skip/limit | No get in the API. **Done in #94,** without `/name` as a name, because two scans can share one |
+| `vulnerabilities` | list | `list_scan_vulnerabilities` `:106` | `/uuid` | whole list, with `total_items` to check against | Parent: a scan. Sensitive content. **Done in #94,** hand-written |
+| `rules` | list | `list_rules` `:127` | `/uuid`, `/name` (`ag:106`) | skip/limit; `total_items` counts **the page** | No get in the API. **Done in #94** |
+| `stats` | get (singleton) | `get_scan_stats` `:78` | none | none | 30 days only. **Done in #94** |
 
 ## 3. Actions and hand-written commands
 
@@ -109,7 +109,8 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 - Done in #87: `label`, `replace-labels` and `unlabel`.
 - Register new actions: `archive`, `unarchive`. A name has one meaning for the item in the whole tree: runtime uses `lookup` and red team `archive` and `unarchive` in the same way. `bind` and `unbind` exist already.
 - Done in #92: the task `airs model-security pypi-auth`.
-- Done in #93: the task `airs model-security install`. Register singleton: `airs supplychain stats`.
+- Done in #93: the task `airs model-security install`.
+- Done in #94: the singleton `airs supplychain stats`.
 
 ## 4. Secrets
 
@@ -124,7 +125,7 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 - No resource here has a secret field that an update could lose.
 - The URI of `scans` is done in #86 with `.address_at`, which the other addresses here can use too. `resource/guess.rs` works on field names. It catches none of `url`, `upload_url`, `model_uri` and `uri`. It catches an upload header only if the header's name looks secret. Mark these explicitly.
 - The whole `/url` is the secret, and so is the token inside it. **Done in #92:** both are hidden, also decoded, before anything is printed. The user name is hidden only if it is long, because Google's `oauth2accesstoken` is the same for everybody.
-- Not credentials, but sensitive: AgentGuard findings hold source code, a suggested fix, a file path and a description (`ag:1873`); scans hold a Git URL and device metadata (`ag:425`).
+- Not credentials, but sensitive: AgentGuard findings hold source code, a suggested fix, a file path and a description (`ag:1873`); scans hold a Git URL and device metadata (`ag:425`). **Done in #94:** the first are left out without `--include-content`, `.address_at` hides what is secret in the URL, and the metadata is always hidden.
 
 ## 5. Quirks that would lose data or mislead
 
@@ -144,11 +145,11 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 9. **Totals can be caps.** `count_capped: true` means that `total_items` is a ceiling: scans (`ms/scans.rs:160-168`), artifact scans (`ms/artifact_scans.rs:142`), artifacts (`ms/artifacts.rs:124`). Done in #86 for scans and in #90 for artifacts: return `More::AtLeast` then, which also notices a list that ends before the cap. When the total is null, return `More::AtLeast(None)`, so that a total of a later page is not taken for the real one.
 10. **Invented zeros.** The SDK fills missing evaluation counts with 0 (`gen:2038`), so "0 rules failed" can be made up. Pass `RequestOptions::without_response_defaults()` (`config.rs:406`) in every scan and model version call. `connection::without_response_defaults` does.
 11. **SKILL rules are hidden by default.** `rules` and `custom-rules` read `MODEL` only unless `artifact_type` is given (`spec`). Read both types, or say so in the help. Custom rules also hide archived ones by default.
-12. **Batches.** Model Security artifact scans leave a batch's parent out of the list (`spec`). AgentGuard lists parents **and** children, so a sum counts twice (old CLI). The two are opposites.
+12. **Batches.** Model Security artifact scans leave a batch's parent out of the list (`spec`). AgentGuard lists parents **and** children, so a sum counts twice (old CLI). The two are opposites. The help says so since #94.
 13. **`PARTIALLY_COMPLETED`** on an artifact scan already has its final verdict (`spec`), so a wait must stop there.
-14. **AgentGuard scans can have nulls.** The service sends `"fingerprint": null` (old CLI, seen live 2026-10-20). Since 0.11.0 the SDK takes null there and in `artifact_type`. Before, one such scan failed the whole list. A null in another required field still does.
-15. **AgentGuard rules have no total**: the number is the page's own count (`airs/agentguard/client.rs:126`). Use `More::Unknown`.
-16. **AgentGuard findings can be large.** The old CLI raised the response limit to 32 MiB for them; scm's default is 8 MiB (`config.rs:290`).
+14. **AgentGuard scans can have nulls.** The service sends `"fingerprint": null` (old CLI, seen live 2026-10-20). Since 0.11.0 the SDK takes null there and in `artifact_type`. Before, one such scan failed the whole list. A null in another required field still does, and the error names it (#94).
+15. **AgentGuard rules have no total**: the number is the page's own count (`airs/agentguard/client.rs:126`). **Done in #94:** `More::Unknown`, unless the number is larger than what came. The same for scans, because nobody has seen their total.
+16. **AgentGuard findings can be large.** The old CLI raised the response limit to 32 MiB for them; scm's default is 8 MiB (`config.rs:290`). **Done in #94:** 32 MiB, only for this call.
 17. A rule instance of a custom rule has `custom_rule` in place of `rule` (old CLI; `gen:4837`), so a name column must look at both. **Done in #85:** `.or_at` of a field.
 18. **Repeat safety.** The SDK does not repeat a change. Repeating `artifact-scans create` with the same upload ID returns the existing scan (`spec`), with HTTP 200 and not 201, which the SDK does not show. Repeating `scans create` makes, and bills, a second one.
 19. Version histories (rules, groups, custom rules) use a cursor in which an **empty text is a valid token** (`docs/MODEL_SECURITY.md`, "Paging and saved positions").
@@ -209,7 +210,7 @@ Checked against `crates/scm-cli/src/resource/{mod,describe,command,check,run}.rs
 7. **Secrets from a command without an item.** `shown_once` (`mod.rs:326`) covers create and actions on an item, and one pointer. `pypi-auth` and `upload-url` have no item, and the second has several secret values. The writer behind `--secret-output` must be callable from hand-written commands. **Done in #91:** `resource::SecretFile`.
 8. **Lists of plain texts.** Label keys and values have no fields, so a description must wrap each as `{"key": …}` itself. Workable in the closure; no change needed.
 9. **`rule-instances` update body.** The SDK's type needs `security_group_uuid`, so the check that `update` takes an empty change (`check.rs`, `needs_whole_item`) would reject it. `.parent_id_at` tells the check about it and adds the group, so the SDK's type fits as it is (#85).
-10. **Per-request options and response limit.** A closure can pass `RequestOptions` itself for quirk 10. The larger limit for findings needs support in `connection.rs`.
+10. **Per-request options and response limit.** A closure can pass `RequestOptions` itself for quirk 10. The larger limit for findings needs support in `connection.rs`. **Done in #94:** `Connection::client_for_answers_of`.
 11. **A change from a file without `replace`.** `update` has flags only, and `rule-instances` have no `import`. So `field_values`, an object of lists, needs an `update` that takes `--file`, or a hand-written one. **Done in #85:** `.update_from_file`, the smaller of the two. Flags such as `--deny-org` would need no change, but cannot empty a list.
 
 ## 8. Product decisions needed
@@ -220,7 +221,7 @@ Checked against `crates/scm-cli/src/resource/{mod,describe,command,check,run}.rs
 4. **Keep the HTML report?** Decided: no (D4 in the PRD).
 5. **Upload skill archives?** Today a user needs three steps and `curl` with a signed URL. Recommended: keep parity first (`upload-url`, then `create`), and file `artifact-scans upload-archive` as a later issue. It needs an HTTP PUT outside the SDK, so settle that with the SDK first.
 6. **AgentGuard's null fingerprint.** Settled: fixed in scm-sdk 0.11.0 (its issue #12), which `scm` has since #164.
-7. **Sensitive AgentGuard fields.** Recommended: leave them out of tables and JSON unless `--include-content` is given, and say on standard error that they were left out. This is safer than redacting, which looks like a missing value.
+7. **Sensitive AgentGuard fields.** Recommended: leave them out of tables and JSON unless `--include-content` is given, and say on standard error that they were left out. This is safer than redacting, which looks like a missing value. **Done in #94.**
 8. **Short name for `supply-chain-groups`.** Recommended: none.
 9. **Confirm before a billed scan?** Recommended: no question, since `create` never asks. State the cost in the help and support `--dry-run`.
 10. **Credentials inside model URIs.** Recommended: redact user info and query values in all output, keep the rest, and never send the redacted form back.
@@ -243,7 +244,7 @@ Each includes its registry entries, `old_wordings` rows, docs page, skill text a
 10. **Done in #91: `artifact-scans`** with evaluations, violations, `lookup` and `upload-url`. Needs 1 and 2.
 11. **Done in #92: `pypi-auth`.** Needs 2.
 12. **Done in #93: `install`.** Needs 11.
-13. **`supplychain`**: scans, vulnerabilities, rules, stats. Needs 1 and the larger response limit. The SDK no longer blocks it (decision 6).
+13. **Done in #94: `supplychain`.** Scans, vulnerabilities, rules, stats. Needs 1 and the larger response limit.
 14. **`custom-rules`** (optional, new). Needs 3.
 
 Before a release, check against a real tenant, with the user's agreement: what PUT does with omitted fields (groups, rule instances), how long a deleted group stays readable, and all supply-chain calls. Scan creation costs money.
@@ -266,6 +267,7 @@ Before a release, check against a real tenant, with the user's agreement: what P
 - Of `pypi-auth`: how long the address works, whether its index also has the packages that the vendor's own ones need, and whether a new address ends an older one (#92). The spec says only that it is a URL of the Google Artifact Registry with a token in it.
 - Of `install`: whether the vendor's index has every package of the vendor that `model-security-client` needs, such as `airs-schemas` and `modelscan-pai`. If one is missing there, it comes from PyPI (#93). The name of the package, its extras and Python 3.11 or 3.12 are from the vendor's page "Install AI Model Security", read on 2026-12-22. PyPI has a placeholder with the name of the package.
 - Whether AgentGuard sends other null fields that the SDK requires.
+- Of AgentGuard, which nobody has seen through `scm` (#94): which role gives access, which words `status`, `eval_outcome` and `artifact_type` can have, whether `total_items` of the scans counts all of them, the largest page, what `isBackgroundRefresh` does (`scm` does not send it), which time `start_time` and `end_time` are about, and whether the vulnerabilities of a batch are those of its parts.
 - What `total_items` is when `count_capped` is true. The SDK's documents say that it is incomplete, the vendor's nothing.
 - Whether the service takes a filter for the `result` of a scanned file, and which language `labels_query` has.
 - Of labels: whether a scan always comes with its `labels`, which the spec does not require, whether it can have more than 50 in all, whether keys that differ only in case are two, and whether a change shows at once (#87).

@@ -233,7 +233,15 @@ _Avoid_: Package, model (which has scans of its own)
 
 **Artifact scan**:
 A check of one artifact by AI Model Security, with the rules of a supply chain group. A batch is an artifact scan that stands for several others. Its status says how far it is, and its outcome what came of it.
-_Avoid_: Skill scan, supply chain scan (which is one of another product)
+_Avoid_: Skill scan (which is one of another product), supply chain scan
+
+**Skill scan**:
+A check of one skill by AgentGuard, which `airs supplychain` shows. A batch is listed together with the skill scans that are its parts. It has nothing to do with an artifact scan of AI Model Security, although both check skills.
+_Avoid_: Artifact scan, supply chain scan, agent scan
+
+**Vulnerability**:
+One thing that a skill scan found in a skill. It has a type, and the service gives it no severity.
+_Avoid_: Violation (which is what AI Model Security finds), finding, issue
 
 **Artifact override**:
 What lets one version of an artifact pass, whatever its scans find. A person decides it, and it is for exactly one fingerprint.

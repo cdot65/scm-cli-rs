@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway` with `admin-guardrails`, `ai-providers`, `audit-logs`, `configs`, `deployments`, `egress-allowlist`, `guardrail-checks`, `guardrails`, `inference`, `integrations`, `mcp-integrations`, `mcp-servers`, `providers`, `secret-references`, `service-api-keys`, `telemetry`, `user-api-keys` and `workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `targets`, `adapters`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `scan`, `scans`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway` with `admin-guardrails`, `ai-providers`, `audit-logs`, `configs`, `deployments`, `egress-allowlist`, `guardrail-checks`, `guardrails`, `inference`, `integrations`, `mcp-integrations`, `mcp-servers`, `providers`, `secret-references`, `service-api-keys`, `telemetry`, `user-api-keys` and `workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `targets`, `adapters`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `scan`, `scans`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm airs supplychain`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -17,7 +17,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 
 ## From prisma-airs-cli
 
-| prisma-airs-cli | scm (planned, except `scm iam`, `scm airs workspaces`, the commands of `scm airs gateway`, `scm airs runtime`, `scm airs redteam` and `scm airs model-security` below and `scm tenant`) |
+| prisma-airs-cli | scm (planned, except `scm iam`, `scm airs workspaces`, the commands of `scm airs gateway`, `scm airs runtime`, `scm airs redteam` and `scm airs model-security` below, `scm airs supplychain` and `scm tenant`) |
 |---|---|
 | `scm strata objects addresses list` | `scm firewalls objects addresses list` or `scm sase objects addresses list` |
 | `scm strata network zones list` | `scm firewalls network zones list` |
@@ -99,6 +99,10 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs model-security pypi-auth` | The same, with [another flag](#ai-model-security) |
 | `airs model-security install` | The same, [without `--fetch-uv`](#ai-model-security) |
 | The rest of `airs model-security` | Still to come: an unknown command for now |
+| `airs supplychain scans list`, `rules list` | The same commands with other flags: `--limit <n>` was the size of a page, 10 by default, and is now the number of items in all, 100 by default. `--all` has [no limit](supplychain.md#see-the-scans), and `--limit <n>` replaces `--max <n>` |
+| `airs supplychain scans vulnerabilities <ID>` | `scm airs supplychain vulnerabilities list --scan-id <ID>`, also with `--include-content` |
+| `airs supplychain stats` | `scm airs supplychain stats get`, without `--time-period`: the service has only one window |
+| `airs supplychain report` | Dropped: `scm` makes no HTML report of the whole environment. `scm airs supplychain stats get` and `scans list` have the data |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` | `scm iam …` |

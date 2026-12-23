@@ -122,7 +122,7 @@ fn an_airs_command_is_the_scm_airs_command() {
         vec!["runtime", "profiles", "create"],
         vec!["runtime", "deployment-profiles", "create"],
         vec!["redteam", "--quiet", "instances", "list", "--limit", "5"],
-        vec!["--output", "json", "supplychain", "list"],
+        vec!["--output", "json", "supplychain", "scans"],
         vec!["workspaces", "archive", "s3cret"],
         vec!["--tenant=lab", "supplychain"],
         vec!["redteam", "network-broker", "stats"],
@@ -137,10 +137,10 @@ fn an_airs_command_is_the_scm_airs_command() {
 }
 
 #[test]
-fn an_area_that_has_not_landed_is_spelled_as_airs_reaches_it() {
+fn what_has_not_landed_is_spelled_as_airs_reaches_it() {
     assert_eq!(
-        usage_error(&["supplychain", "scans", "list"]),
-        "error: `airs supplychain` is not available yet\n"
+        usage_error(&["workflows", "deploy", "--dry-run"]),
+        "error: `airs workflows deploy` is not available yet\n"
     );
 }
 
@@ -158,7 +158,7 @@ fn a_word_after_two_dashes_is_no_command() {
 
 #[test]
 fn a_command_that_does_nothing_writes_no_debug_trace() {
-    for args in [["--debug", "supplychain"], ["tenant", "--debug"]] {
+    for args in [["--debug", "workflows"], ["tenant", "--debug"]] {
         let sandbox = Sandbox::new().unwrap();
         let output = Runner::new(&sandbox, SCM)
             .through_airs_link()

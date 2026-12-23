@@ -243,6 +243,8 @@ pub const REGISTERED: Registry = Registry {
     singletons: &[
         "iam user-info",
         "airs redteam eula",
+        // What the supply chain counted in the last 30 days.
+        "airs supplychain stats",
         // What the AI Gateway counted: one answer for a workspace and a window.
         "airs gateway telemetry cost",
         "airs gateway telemetry requests",

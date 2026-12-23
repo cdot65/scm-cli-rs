@@ -102,7 +102,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | A column for what is in one of two places | model security, for the instances of a rule in groups and in supply chain groups | Done in #85: `.or_at` of a `Field::read_only` |
 | A change that has to be compared with what was there | model security, for the members of supply chain groups | Done in #89: `.create_checked`, `.update_checked` and `.delete_checked`, with `.check_new` and `.delete_warning_checked` for a dry run |
 | Workspaces in a field of an item | gateway secret references and deployments | Done in #137: `.workspaces_at` takes names and slugs, and `.difference_note` says who loses access |
-| Limits and time for each resource | supply chain, inference, waiting | Larger answers, longer waits. Done in #141 for inference: `connection::inference` and `flags::timeout` |
+| Limits and time for each resource | supply chain, inference, waiting | Larger answers, longer waits. Done in #141 for inference: `connection::inference` and `flags::timeout`. Done in #94 for one call of the supply chain: `Connection::client_for_answers_of` |
 | Text output, and text that arrives in parts | inference | Must hide a secret that is split over two parts. Done: `terminal::escape_lines` for a whole answer (#141), and `redact::Parts` with `output::write_part` for one in parts (#142) |
 
 Section 7 of each area file has the evidence. Before adding an option, check that a second resource needs it. If not, keep it in the domain.
@@ -113,7 +113,7 @@ The full table is in [foundation-changes](areas/foundation-changes.md), section 
 
 The grammar test registers an action name once for the whole tree, so a name means the same everywhere: its item is required, optional or not allowed (`Item` in `registry.rs`). No area or resource can have the name of an action. Search all area files for a name before registering it.
 
-An area that lands leaves `PLANNED_AREAS` in `tests/usage.rs`. `airs` itself is available since `workspaces` (#38), `gateway` since `gateway workspaces` (#39), `runtime` since #49, `redteam` since #82, all of it since #116, and `model-security` since #84.
+Every area of `airs` has landed, so `tests/usage.rs` has no list of planned ones any more. `airs` itself is available since `workspaces` (#38), `gateway` since `gateway workspaces` (#39), `runtime` since #49, `redteam` since #82, all of it since #116, `model-security` since #84, and `supplychain` since #94.
 
 ## 6. Testing
 

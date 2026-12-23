@@ -24,7 +24,7 @@ Firewalls and Prisma Access share configuration such as objects, security rules 
 
 ### The AIRS shortcut
 
-Started under the name `airs`, the program is already inside the `airs` domain, so `airs runtime profiles list` means `scm airs runtime profiles list`. Only [`workspaces`](workspaces.md), [`redteam`](redteam.md), and a part of [`gateway`](gateway.md), of [`runtime`](runtime.md) and of [`model-security`](model-security.md) work yet, the profiles of this example among them. Everything else stops with exit code 2. It also reaches `dlp`, `tenant`, `doctor`, `iam` and `workflows`, which are the same commands as in `scm`. For any other domain it stops and names the `scm` command. Packages will install only `scm` until prisma-airs-cli is retired.
+Started under the name `airs`, the program is already inside the `airs` domain, so `airs runtime profiles list` means `scm airs runtime profiles list`. Only [`workspaces`](workspaces.md), [`redteam`](redteam.md), [`supplychain`](supplychain.md), and a part of [`gateway`](gateway.md), of [`runtime`](runtime.md) and of [`model-security`](model-security.md) work yet, the profiles of this example among them. Everything else stops with exit code 2. It also reaches `dlp`, `tenant`, `doctor`, `iam` and `workflows`, which are the same commands as in `scm`. For any other domain it stops and names the `scm` command. Packages will install only `scm` until prisma-airs-cli is retired.
 
 ## Tenants
 

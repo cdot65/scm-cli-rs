@@ -27,6 +27,7 @@ mod gateway_workspaces;
 mod model_security;
 mod redteam;
 mod runtime;
+mod supplychain;
 mod workspaces;
 
 use std::fs;

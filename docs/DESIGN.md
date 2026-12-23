@@ -25,7 +25,7 @@ scm
 
 - **Product domains** (`airs`, `sase`, `firewalls`, `browser`, `dlp`) hold what a customer can buy on its own. **Platform domains** (`iam`, `subscription`, `incidents`) hold services several products share.
 - **Shared configuration** (objects, security, identity, the VPN and QoS parts of network, setup folders/snippets/labels/variables, commit, jobs) is the same command under both `firewalls` and `sase`. The folder a command names decides what it touches, not the domain it was typed under ([ADR 0002](adr/0002-shared-configuration-in-each-product-domain.md)). Help and docs describe each shared command once and show both spellings.
-- **What is still to come** is in the tree and marked in help: a domain, an area of `airs` or a workflow. Any command in it stops with exit 2 and says that it is not available yet. An area that works in part has only the commands that work, so the rest of `airs gateway`, `airs model-security` and `airs runtime` is an unknown command for now.
+- **What is still to come** is in the tree and marked in help: a domain or a workflow. Any command in it stops with exit 2 and says that it is not available yet. An area that works in part has only the commands that work, so the rest of `airs gateway`, `airs model-security` and `airs runtime` is an unknown command for now.
 - **Workflows** all live in `scm workflows`: `workspace-bootstrap`, `gateway-provider-onboard`, `deploy` (was `strata-deploy`) and `migrate-to-scm-cli`.
 
 ## 3. Command grammar
@@ -238,6 +238,9 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs redteam eula status` | `scm airs redteam eula get` |
 | `airs redteam … list --all --max <n>` | `scm airs redteam … list --limit <n>` |
 | `airs redteam … --workspace` | None: nobody knows yet how the service names a workspace, and without the flag it uses the default one |
+| `airs supplychain scans vulnerabilities <id>` | `scm airs supplychain vulnerabilities list --scan-id <id>` |
+| `airs supplychain stats` | `scm airs supplychain stats get` |
+| `airs supplychain report` | None: `scm` makes no HTML report of the whole environment. The error names `scm airs supplychain stats get` and `scans list` |
 | `airs gateway egress-allowlist create` / `update`, with `--domain` or `--clear-description` | `scm airs gateway egress-allowlist create` / `update`, with `--name` or `--description ""` |
 | `airs gateway integrations providers` | `scm airs gateway ai-providers list` |
 | `airs gateway integrations list --workspace` | `scm airs gateway integrations list --in-workspace` |
@@ -834,7 +837,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 `scm airs model-security` has only `rules`, `groups`, `rule-instances`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install` so far. The API has two planes, both on the `apps` endpoint: `/aims/data` and `/aims/mgmt`. Rules, groups of both kinds and rule instances are on the second, scans, artifact scans, models and artifacts on the first, artifact overrides, `pypi-auth` and `install` on the second.
 
 - **The host is that of `apps`,** as in the SDK. The vendor's documents name that of `sase`. In a live check (one development tenant, read only, on 2026-12-22) `apps` answered every list of these commands that was there then. Nothing that changes or starts something was tried. One line in `airs/model_security/mod.rs` names the endpoint for all of it.
-- **Two supply chains.** Model Security has security groups for a supply chain and the artifacts in it. They are part of `model-security`. `scm airs supplychain` is another product with scans of its own. Both deal with skills, but no document says that they share items or IDs. The help of `model-security` says so.
+- **Two supply chains.** Model Security has security groups for a supply chain and the artifacts in it. They are part of `model-security`. `scm airs supplychain` is another product with scans of its own. Both deal with skills, but no document says that they share items or IDs. The help of both says so.
 - **`rules` shows the rules for models and those for skills.** The service leaves the second kind out unless it is asked, so `scm` asks for each kind and shows both, and `get` finds both by name. `--artifact-type` shows one kind. `--source-type` takes one source, because the API does. The vendor makes the rules, so nothing changes one.
 - **The list of rules is read as a whole.** The vendor's documents do not say how many a page may have: `scm` asks for 100 and goes on after what came. A list without a total is read until a page is empty. The rules of section 3 for a list that does not add up apply to each kind. Because the two lists are joined, there is no `--offset`.
 - **What a rule leaves out:** the SDK shows `editable_fields`, `constant_values` and `default_values` as empty if the service did not send them, and `scm` cannot tell the two apart. In the live check, `scm` knew every name in the `default_values` of the 26 rules.
@@ -902,6 +905,24 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **The vendor's package comes only from the vendor's index,** which the project says. PyPI has a package of the same name. All others are looked for in the vendor's index first, and `uv` takes one from PyPI only if it is not there. So a package that the vendor's one needs, and that is missing from the vendor's index, comes from PyPI, whoever made it. It is not known whether there is one.
 - **The user's settings for `uv` and pip do not count:** neither files nor variables such as `UV_DEFAULT_INDEX` and `UV_INDEX_STRATEGY`. They could send the credential to another host, or let PyPI win. Only those that say where the cache and Python are, whether Python is downloaded, how long to wait and which certificates to trust are passed on. Someone who needs another index for the rest can use `pypi-auth` and start `uv` without `scm`.
 - **`--dry-run`** shows the program, its arguments, the package and the folder, and checks that the folder can be made and that `uv` is there. It starts and asks for nothing.
+
+### Supply chain
+
+`scm airs supplychain` has `scans`, `vulnerabilities`, `rules` and `stats`, all read only. They are from AgentGuard, which scans the skills of AI agents. The API is on the `apps` endpoint: scans, vulnerabilities and statistics under `/aiag/data`, rules under `/aiag/mgmt`. It is not published: the types in the SDK come from what a browser got. On 2026-12-23 one tenant refused its service account the scans, the rules and the statistics with HTTP 403, so nobody has seen a real answer through `scm`. What is not known is therefore never shown as good or as complete.
+
+- **HTTP 403** says that the credentials were accepted, and that the service account may have no role for these scans or the tenant not the product. Nobody knows which role it takes, so the error names none.
+- **An answer that the SDK cannot read** fails the whole command, also if it is one scan of many. The error names the field, such as `scans.3.status`, without its value, and says that this does not mean that there is nothing.
+- **Lists end only with an empty page.** The total of the rules is the number of rules on the page. That of the scans is probably the real one, but nobody has seen it. So a total counts only while it is larger than what came: then fewer items are an error. The rules of section 3 for a page that comes twice and for a list that becomes shorter apply too.
+- **A scan passed only with the status `COMPLETED` and the outcome `ALLOWED`.** The help says so, and the list has both columns. `vulnerabilities list` says on standard error if the scan failed or has not finished, and also if `scm` does not know the words.
+- **A batch is listed with its parts,** unlike the artifact scans of Model Security. The help says that a sum counts twice, and that `is_batch`, `child_scan_uuids` and `parent_uuid` tell them apart.
+- **What can be private in a scan** is always `[redacted]`, and no flag shows it: `device_metadata`, `batch_summary`, `unknown_findings` and every field that `scm` does not know. The address in `git_url` follows the rules for addresses, and so does one in `name` or `error_message`, because git repeats the address in its errors.
+- **`vulnerabilities list` leaves the content out** unless `--include-content` is given, and says so on standard error. Only the IDs, the times, the type and the attack chains are no content. Source code, suggested fixes, file paths, titles, descriptions, nodes and every unknown field are. They are left out and not masked, because a mask looks like a value. With the flag, a table has the title and the file, and JSON everything.
+- **The scan is looked for first,** in the list of all scans, because the API has no call for one. So one that does not exist is no scan without vulnerabilities. The price is a read of the whole list.
+- **An answer with vulnerabilities can have 32 MiB,** because they come at once and with source code. That is only for this call. For this size the SDK also takes at most 400,000 JSON values, which many small vulnerabilities reach first. A larger answer is an error, and nothing is shown. So are fewer vulnerabilities than the service announced, and one of a scan that is neither the one asked for nor a part of it.
+- **The number of vulnerabilities is compared with the count of the scan,** because the total of the answer may be only that of a page, and the call cannot ask for another page. If fewer came, or if the count is not known, standard error says that some may be missing. It is no error, because nobody has seen that both count the same: a batch may count what is listed only with its parts.
+- **The exit code is 0 also if there are vulnerabilities,** as for every list. The API gives no severity, so there is no filter for it.
+- **`stats` is a singleton** with the numbers of the last 30 days, the only window of the API. A number that the service gives as null is `-` or null, never 0. One that is missing is an error.
+- **Its code** is hand-written only for `vulnerabilities`: no other resource leaves out content or needs a larger answer.
 
 ### AI Gateway
 
@@ -1288,7 +1309,7 @@ Only `scm airs model-security install` does this, with `uv`.
 
 ### Private data
 
-What people wrote and who they are is not a secret, so `scm` cannot hide it everywhere as it hides those. But it must be treated with care: the prompts and responses of scans, the user ID and IP address in them, what a target answered to a red team scan, what the script of an adapter wrote, in the telemetry of the AI Gateway the user, the metadata, the address and the feedback of a request, and what a model was asked and answered through the gateway.
+What people wrote and who they are is not a secret, so `scm` cannot hide it everywhere as it hides those. But it must be treated with care: the prompts and responses of scans, the user ID and IP address in them, what a target answered to a red team scan, what the script of an adapter wrote, in the telemetry of the AI Gateway the user, the metadata, the address and the feedback of a request, the source code and the descriptions in the vulnerabilities of a skill, and what a model was asked and answered through the gateway.
 
 - It is shown only if a flag of that command asks for it. Otherwise the command says that there is some, also in JSON. `scan`, `scan-batches`, `scan-results` and `scan-reports` have no such flag, and in `airs gateway telemetry` only the user has one. `airs gateway inference` shows the answer of the model, because that is what was asked for.
 - `airs gateway mcp-servers list-users` shows the names of people, because that is what was asked for.

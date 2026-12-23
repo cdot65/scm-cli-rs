@@ -184,7 +184,7 @@ The issues of the Forgejo milestone, in order. [model-security-and-supplychain](
 8. **#91: `artifact-scans`.**
 9. **#92: `pypi-auth`.**
 10. **#93: `install`.**
-11. **#94: `supplychain`:** scans, vulnerabilities, rules and stats.
+11. **#94: `supplychain`:** scans, vulnerabilities, rules and stats. Read only.
 
 ### Milestone F
 
@@ -217,7 +217,7 @@ The issues of the Forgejo milestone, in order. [gateway-resources](areas/gateway
 |---|---|
 | The API behaves differently from what the SDK and vendor files say. The area files were written by reading only. | Each area file lists its unknowns. Take the safe reading, say so in DESIGN, and settle it with a live check under D5. |
 | The `apps` host may not serve red team or model security for everything. | Settled for reading: a live check (one development tenant, read only, on 2026-12-22) got an answer from `apps` for all lists that `scm` had. Nothing that changes something was tried. |
-| The SDK could not read what AgentGuard sends: `null` where it wants text. | Fixed in scm-sdk 0.11.0 for the two fields that are known (#164), so #94 is no longer blocked by the SDK. Another null would still fail the whole list. |
+| The SDK could not read what AgentGuard sends: `null` where it wants text. | Fixed in scm-sdk 0.11.0 for the two fields that are known (#164), so the SDK no longer blocked #94. Another null still fails the whole list, and the error then names the field and says that nothing is shown. Nobody has seen a real answer yet: on 2026-12-23 one tenant refused its service account with HTTP 403. |
 | The scanner may leave `timeout`, `error` and `errors` out of finished results, as an example of the vendor does. Then every result of `scan-results` and `scan-batches` is `unclear`. | DESIGN section 6 has the rule and why it stays. Settle it with a live check under D5. |
 | The shared implementation grows an option for each odd API. | Two resources need it, or it stays in the domain's own code. |
 | A new secret field is missed. | Declare each one from section 4 of its area file, and test each. The guess from the name misses `auth_code` and signed URLs. |

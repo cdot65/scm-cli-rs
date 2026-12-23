@@ -256,7 +256,7 @@ No AIRS client needs `--region`.
 | `scm:workflows.rs` | Replace the placeholders `workspace-bootstrap` and `gateway-provider-onboard`; their names are already registered |
 | `tests/grammar/registry.rs` | Register new `actions`, `tasks`, `singletons` and `short_names`. An action name has one meaning for the item in the whole tree, so search the other area files for it first. No area may use the name or short name of a domain |
 | `scm:shortcut.rs` | None expected; it reads the tree |
-| Tests that use `airs` as "not available yet" | Done in #36: they use `sase`. The tests of the areas are in `tests/usage.rs` (`PLANNED_AREAS`); take out the one that lands |
+| Tests that use `airs` as "not available yet" | Done in #36: they use `sase`. All areas have landed since #94, so the tests of what is not available use a domain or a workflow |
 | `tests/shortcut.rs:119-135` | Compares `airs X` with `scm airs X`; check it still passes |
 | `scm-cli-sdk-tests` | The `customer_apps` sketch was removed in #50, when the real one shipped |
 | `crates/scm-cli/Cargo.toml` | Turn on an SDK feature with its first use; `check-test-features.sh` checks this |

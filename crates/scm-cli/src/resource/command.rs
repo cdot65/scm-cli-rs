@@ -230,12 +230,15 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         let is_import = command.get_name() == "import";
         let is_file = ["export", "import"].contains(&command.get_name());
         let is_delete = command.get_name() == "delete";
-        let is_list = command.get_name() == "list";
+        let shows_all = match spec.identity {
+            Some(_) => command.get_name() == "list",
+            None => command.get_name() == "get",
+        };
         let is_export = command.get_name() == "export";
         let has_default = matches!(spec.workspace, Some(WorkspaceForm::UuidUnlessDefault(_)));
         let on_item = command.get_positionals().next().is_some();
         let notes = [
-            spec.help_note.filter(|_| is_list).map(str::to_owned),
+            spec.help_note.filter(|_| shows_all).map(str::to_owned),
             spec.delete_help.filter(|_| is_delete).map(str::to_owned),
             spec.deleted_mark.filter(|_| is_delete).map(|_| {
                 format!(

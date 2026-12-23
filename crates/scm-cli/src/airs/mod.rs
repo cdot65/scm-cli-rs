@@ -5,6 +5,7 @@ pub(crate) mod gateway;
 mod model_security;
 mod redteam;
 mod runtime;
+mod supplychain;
 mod workspaces;
 
 use clap::ArgMatches;
@@ -23,7 +24,6 @@ use crate::resource::{Area, IdForm, More};
 
 pub(crate) use workspaces::workspaces;
 
-/// An area that lands replaces its placeholder.
 pub(crate) fn area() -> Area {
     Area::new("airs", "Prisma AIRS")
         .areas([
@@ -31,8 +31,8 @@ pub(crate) fn area() -> Area {
             gateway::area(),
             redteam::area(),
             model_security::area(),
+            supplychain::area(),
         ])
-        .placeholder("supplychain", "Agent and skill supply chain")
         .resource(workspaces())
 }
 
@@ -85,6 +85,14 @@ fn refuse_wrong(schema: &str, one: &str, body: &Value) -> Result<(), Error> {
 
 /// Names the field that the SDK refuses. It is one that the SDK knows, so it is no secret.
 fn refused(one: &str, error: &SdkError) -> Error {
+    Error::Operational(match place_of(error) {
+        None => format!("the {one} is not one that the service takes"),
+        Some(place) => format!("`{place}` is missing or not what the service takes"),
+    })
+}
+
+/// Where the JSON is that does not fit, as in `scans.3.status`. A name that the SDK does not know is a `*`.
+fn place_of(error: &SdkError) -> Option<String> {
     let path = error.diagnostic().map(|diagnostic| diagnostic.path());
     let words = path
         .unwrap_or_default()
@@ -95,14 +103,7 @@ fn refused(one: &str, error: &SdkError) -> Error {
             _ => "*".into(),
         });
     let words: Vec<String> = words.collect();
-    Error::Operational(if words.is_empty() {
-        format!("the {one} is not one that the service takes")
-    } else {
-        format!(
-            "`{}` is missing or not what the service takes",
-            words.join(".")
-        )
-    })
+    (!words.is_empty()).then(|| words.join("."))
 }
 
 /// Whether the service surely has not done what it was asked. HTTP 408 does not say how far the request came.

@@ -78,13 +78,28 @@ impl Connection {
 
     /// A client for the services on one host. It sends the access token to that host only.
     pub fn client(&self, service: Service) -> Result<Client, Error> {
+        self.client_with(service, Limits::default())
+    }
+
+    /// The same for a call whose answer can have up to `bytes`, which is more than other answers may.
+    pub(crate) fn client_for_answers_of(
+        &self,
+        service: Service,
+        bytes: usize,
+    ) -> Result<Client, Error> {
+        let mut limits = Limits::default();
+        limits.max_response_bytes = bytes;
+        self.client_with(service, limits)
+    }
+
+    fn client_with(&self, service: Service, limits: Limits) -> Result<Client, Error> {
         build(
             self.tenant.endpoint(service)?,
             // The SDK's client of a product adds the tenant's ID as a header if the product needs it.
             Authentication::oauth(self.sign_in.clone(), false),
             Arc::clone(&self.transport),
             self.session.clone(),
-            Limits::default(),
+            limits,
         )
     }
 }

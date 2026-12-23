@@ -16,7 +16,7 @@ Commands:
   gateway         AI Gateway
   redteam         AI Red Teaming
   model-security  AI model security; its supply chain groups are no part of `supplychain`
-  supplychain     Agent and skill supply chain (not available yet)
+  supplychain     Scans of AI skills; another product than the supply chain groups of `model-security`
   workspaces      Workspaces
 
 Options:
@@ -9417,7 +9417,200 @@ Of your variables for `uv`, only those for the cache, Python, the timeout and ce
 
 ## `scm airs supplychain`
 
-Not available yet.
+```text
+Scans of AI skills; another product than the supply chain groups of `model-security`
+
+Usage: scm airs supplychain [OPTIONS] <COMMAND>
+
+Commands:
+  scans            Scans of AI skills
+  vulnerabilities  What a scan found in a skill
+  rules            The catalog of rules for skills
+  stats            Numbers of the last 30 days
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain scans`
+
+```text
+Scans of AI skills
+
+Usage: scm airs supplychain scans [OPTIONS] <COMMAND>
+
+Commands:
+  list  List scans of AI skills [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Only a scan with the status `COMPLETED` and the outcome `ALLOWED` passed. One that failed or has not finished can show few vulnerabilities or none, and says nothing about the skill.
+
+A batch is listed with the scans that are its parts, so a sum over all of them counts twice. A batch has `is_batch` and `child_scan_uuids`, and a part has the ID of its batch in `parent_uuid`.
+
+`device_metadata` can say whose device it was, so it is always shown as `[redacted]`. So are `batch_summary`, `unknown_findings` and every field that scm does not know, and a user name or a token in `git_url` or in another address in `name` or `error_message`.
+
+Scans of skills by AI model security are in `model-security artifact-scans`.
+```
+
+## `scm airs supplychain scans list`
+
+```text
+List scans of AI skills
+
+Usage: scm airs supplychain scans list [OPTIONS]
+
+Options:
+      --start <TIME>     Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>       Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --search <TEXT>    Show only items that partly match this text
+      --debug            Write a redacted debug trace to a private file and print its path
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+      --tenant <NAME>    Use this registered tenant for this command
+      --offset <N>       Skip this many items first
+  -h, --help             Print help
+
+Only a scan with the status `COMPLETED` and the outcome `ALLOWED` passed. One that failed or has not finished can show few vulnerabilities or none, and says nothing about the skill.
+
+A batch is listed with the scans that are its parts, so a sum over all of them counts twice. A batch has `is_batch` and `child_scan_uuids`, and a part has the ID of its batch in `parent_uuid`.
+
+`device_metadata` can say whose device it was, so it is always shown as `[redacted]`. So are `batch_summary`, `unknown_findings` and every field that scm does not know, and a user name or a token in `git_url` or in another address in `name` or `error_message`.
+
+Scans of skills by AI model security are in `model-security artifact-scans`.
+```
+
+## `scm airs supplychain vulnerabilities`
+
+```text
+What a scan found in a skill
+
+Usage: scm airs supplychain vulnerabilities [OPTIONS] <COMMAND>
+
+Commands:
+  list  List what a scan found in a skill [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs supplychain vulnerabilities list`
+
+```text
+List what a scan found in a skill
+
+Usage: scm airs supplychain vulnerabilities list [OPTIONS] --scan-id <ID>
+
+Options:
+      --scan-id <ID>     ID of the scan
+      --include-content  Show source code, file paths and descriptions too, which may be private
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Without `--include-content`, source code, suggested fixes, file paths, titles, descriptions and every field that scm does not know are left out. With it, a table has only the title and the file, and `--output json` has everything.
+
+The service does not say how severe a vulnerability is. The exit code is 0 also if there are vulnerabilities.
+
+scm looks for the scan in the list of all scans first, to say whether it exists and has finished. The service sends all vulnerabilities of a scan at once. If they are more than 32 MiB, or have more than about 400,000 values, the command fails and shows nothing. If they are fewer than the scan counts, a message says that some may be missing.
+```
+
+## `scm airs supplychain rules`
+
+```text
+The catalog of rules for skills
+
+Usage: scm airs supplychain rules [OPTIONS] <COMMAND>
+
+Commands:
+  list  List the catalog of rules for skills [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The state is the default of the catalog. It does not say what applies in this tenant. The rules of AI model security are in `model-security rules`.
+```
+
+## `scm airs supplychain rules list`
+
+```text
+List the catalog of rules for skills
+
+Usage: scm airs supplychain rules list [OPTIONS]
+
+Options:
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --all              Show every item, however many there are
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The state is the default of the catalog. It does not say what applies in this tenant. The rules of AI model security are in `model-security rules`.
+```
+
+## `scm airs supplychain stats`
+
+```text
+Numbers of the last 30 days
+
+Usage: scm airs supplychain stats [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the statistics
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service counts over the last 30 days, and has no other window. A `-` in a table, or null in JSON, means that the service does not give the number. That is not 0.
+```
+
+## `scm airs supplychain stats get`
+
+```text
+Show the statistics
+
+Usage: scm airs supplychain stats get [OPTIONS]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service counts over the last 30 days, and has no other window. A `-` in a table, or null in JSON, means that the service does not give the number. That is not 0.
+```
 
 ## `scm airs workspaces`
 

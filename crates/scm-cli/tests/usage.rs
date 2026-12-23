@@ -87,41 +87,18 @@ fn a_domain_that_has_not_landed_says_so() {
     }
 }
 
-/// The areas of `airs` that do nothing yet.
-const PLANNED_AREAS: [&str; 1] = ["supplychain"];
-
 #[test]
-fn an_area_of_airs_that_has_not_landed_says_so() {
-    for area in PLANNED_AREAS {
-        for args in [
-            vec!["airs", area],
-            vec!["--output", "json", "airs", area, "--quiet"],
-            vec!["airs", area, "profiles", "list", "--limit", "s3cret"],
-        ] {
-            assert_eq!(
-                usage_error(&args),
-                format!("error: `scm airs {area}` is not available yet\n"),
-                "{args:?}"
-            );
-        }
-    }
-}
-
-#[test]
-fn help_marks_only_what_is_not_available_in_airs() {
+fn help_marks_no_area_of_airs_as_not_available() {
     let output = scm(&["airs", "--help"]).unwrap();
     let stdout = output.stdout_text();
     assert_eq!(output.code(), Some(0));
-    for area in PLANNED_AREAS {
-        let mut lines = stdout.lines();
-        let line = lines.find(|line| line.starts_with(&format!("  {area} ")));
-        assert!(line.unwrap().ends_with(" (not available yet)"), "{stdout}");
-    }
+    assert!(!stdout.contains("not available yet"), "{stdout}");
     for line in [
         "  runtime         Runtime security\n",
         "  gateway         AI Gateway\n",
         "  redteam         AI Red Teaming\n",
         "  model-security  AI model security; its supply chain groups are no part of `supplychain`\n",
+        "  supplychain     Scans of AI skills; another product than the supply chain groups of `model-security`\n",
         "  workspaces      Workspaces\n",
     ] {
         assert!(stdout.contains(line), "{stdout}");
@@ -160,7 +137,7 @@ fn a_command_that_does_nothing_writes_no_debug_trace() {
     let sandbox = Sandbox::new().unwrap();
     for args in [
         &["--debug", "sase"][..],
-        &["airs", "supplychain", "--debug"],
+        &["browser", "--debug"],
         &["workflows", "deploy", "--debug"],
     ] {
         let output = Runner::new(&sandbox, SCM).args(args).run().unwrap();
@@ -679,6 +656,14 @@ fn an_old_wording_names_its_new_form() {
                 "--clear-description",
             ],
             &["`scm airs gateway egress-allowlist update --description \"\"`"],
+        ),
+        (
+            &["supplychain", "scans", "vulnerabilities", "x"],
+            &["`scm airs supplychain vulnerabilities list --scan-id`"],
+        ),
+        (
+            &["airs", "supplychain", "stats", "--output", "json"],
+            &["`scm airs supplychain stats get`"],
         ),
         (
             &["gateway", "telemetry", "cost", "--days", "3"],
@@ -1337,6 +1322,20 @@ fn the_sample_of_a_prompt_file_is_in_the_help_now() {
             stderr.contains("see `scm airs runtime topics eval`\n"),
             "{stderr}"
         );
+        assert!(!stderr.contains("s3cret"), "{stderr}");
+    }
+}
+
+#[test]
+fn the_report_of_the_supply_chain_names_the_commands_with_its_data() {
+    for args in [
+        &["supplychain", "report", "--output-file", "s3cret"][..],
+        &["airs", "supplychain", "report"],
+    ] {
+        let stderr = usage_error(args);
+        let expected = "error: `supplychain report` was dropped, because scm makes no HTML report of the whole \
+                        environment; see `scm airs supplychain stats get` or `scm airs supplychain scans list`\n";
+        assert!(stderr.starts_with(expected), "{stderr}");
         assert!(!stderr.contains("s3cret"), "{stderr}");
     }
 }

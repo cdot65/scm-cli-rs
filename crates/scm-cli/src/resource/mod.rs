@@ -444,10 +444,26 @@ impl<C: 'static> Resource<C> {
     /// also gives `list` the flag `--offset`.
     #[must_use]
     pub fn list_by_offset<T: Serialize + DeserializeOwned, M: Into<More>>(
-        mut self,
+        self,
         most: u32,
         call: impl AsyncFn(C, Query, u64) -> SdkResult<(Vec<T>, M)> + 'static,
     ) -> Self {
+        self.list_by_offset_checked(most, call)
+    }
+
+    /// The same as [`list_by_offset`](Self::list_by_offset) for a call that says itself what is wrong with a page,
+    /// such as that the service account has no access.
+    #[must_use]
+    pub fn list_by_offset_checked<T, M, E>(
+        mut self,
+        most: u32,
+        call: impl AsyncFn(C, Query, u64) -> Result<(Vec<T>, M), E> + 'static,
+    ) -> Self
+    where
+        T: Serialize + DeserializeOwned,
+        M: Into<More>,
+        E: Into<Failure> + 'static,
+    {
         let paging = Paging::Offset { size: most };
         self.calls.learn::<T>(Shape::Answer);
         self.calls.list = Some((paging, api::counted_call(call)));
@@ -670,14 +686,6 @@ impl<C: 'static> Resource<C> {
         call: impl AsyncFn(C, Value) -> Result<(), Error> + 'static,
     ) -> Self {
         self.calls.check_new = Some(api::item_call(call));
-        self
-    }
-
-    /// What the user should know before choosing this resource, such as when another one is the right one. The help
-    /// of the resource and that of `list` end with it.
-    #[must_use]
-    pub fn help_note(mut self, note: &'static str) -> Self {
-        self.spec.help_note = Some(note);
         self
     }
 
@@ -1026,6 +1034,14 @@ impl<C: 'static, K: Key> Resource<C, K> {
             calls: Calls::new(connect),
             hand_written: Vec::new(),
         }
+    }
+
+    /// What the user should know before choosing this resource, such as when another one is the right one. The help
+    /// of the resource and that of `list` end with it, or that of `get` if there is only one item.
+    #[must_use]
+    pub fn help_note(mut self, note: &'static str) -> Self {
+        self.spec.help_note = Some(note);
+        self
     }
 
     /// The fields that have a flag or a place in `pretty` and `table` output, in the order that help

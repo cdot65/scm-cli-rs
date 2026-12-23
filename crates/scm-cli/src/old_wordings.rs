@@ -712,6 +712,10 @@ const MOVED: &[Moved] = &[
         new: &["tenant use"],
     },
     Moved {
+        old: &["supplychain", "scans", "vulnerabilities"],
+        new: &["airs supplychain vulnerabilities list --scan-id"],
+    },
+    Moved {
         old: &["workflows", "strata-deploy"],
         new: &["workflows deploy"],
     },
@@ -719,6 +723,10 @@ const MOVED: &[Moved] = &[
 
 /// Old commands whose words are now the name of a resource, so they are old only without a verb.
 const MOVED_WITHOUT_VERB: &[Moved] = &[
+    Moved {
+        old: &["supplychain", "stats"],
+        new: &["airs supplychain stats get"],
+    },
     Moved {
         old: &["redteam", "categories"],
         new: &["airs redteam categories list"],
@@ -1684,6 +1692,11 @@ const DROPPED: &[Dropped] = &[
         old: &["redteam", "dashboard"],
         reason: "scm makes no HTML report of the whole environment, only reports of single scans",
         instead: &["airs redteam scans report"],
+    },
+    Dropped {
+        old: &["supplychain", "report"],
+        reason: "scm makes no HTML report of the whole environment",
+        instead: &["airs supplychain stats get", "airs supplychain scans list"],
     },
     Dropped {
         old: &["workspaces", "archive"],
