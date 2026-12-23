@@ -8,7 +8,8 @@ use scm_sdk::airs::red_team::models::TargetContextUpdate;
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::{Map, Value};
 
-use super::targets::{targets, to_json};
+use super::targets::targets;
+use super::{file, to_json, wrong};
 use crate::airs::refuse_wrong;
 use crate::cli::Globals;
 use crate::connection::without_response_defaults;
@@ -127,10 +128,6 @@ const PROVIDERS: [(&str, &[&str]); 6] = [
         &["project_id", "location", "engine_id", "customer_sa_email"],
     ),
 ];
-
-pub(super) fn wrong<T>(what: impl Into<String>) -> Result<T, Error> {
-    Err(Error::Operational(what.into()))
-}
 
 fn refuse_starter_file(given: &Value) -> Result<(), Error> {
     if OF_A_STARTER_FILE
@@ -292,8 +289,7 @@ fn check_variables(body: &mut Value, before: &Value) -> Result<(), Error> {
         if (is_secret(variable) || is_stored) && variable["value"].is_null() {
             if !(is_secret(variable) && is_stored && keeps_adapter) {
                 return wrong(format!(
-                    "the secret variable `{}` in `{VARIABLES}` needs its value: there is none that the target \
-                     could keep",
+                    "the variable `{}` needs its value: the service has none for it that it could keep",
                     variable["key"].as_str().unwrap_or_default()
                 ));
             }
@@ -304,8 +300,8 @@ fn check_variables(body: &mut Value, before: &Value) -> Result<(), Error> {
     let mut stored = stored.iter().filter(|old| is_secret(old) && keeps_adapter);
     stored.find(is_gone).map_or(Ok(()), |gone| {
         wrong(format!(
-            "the change leaves the secret variable `{}` out of `{VARIABLES}`, and nothing can show its value \
-             again; put it in, where null keeps the value that the service has",
+            "the change leaves out the secret variable `{}` of `{VARIABLES}`, and nothing can show its value \
+             again; put it in without a value to keep it",
             gone["key"].as_str().unwrap_or_default()
         ))
     })
@@ -567,8 +563,7 @@ pub(super) fn profile_command() -> Command {
 }
 
 pub(super) fn update_profile(program: Program, matches: &ArgMatches) -> Result<(), Error> {
-    let path = matches.get_one::<std::path::PathBuf>("file");
-    let given = read_definition(path.map_or("-".as_ref(), |path| path.as_path()))?;
+    let given = read_definition(file(matches))?;
     let targets = targets();
     // From here on, nothing shows its secrets.
     targets.hide(program, matches, &given);

@@ -14,9 +14,9 @@ use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::{Map, Value, json};
 
 use super::prompt_sets::prompt_sets;
-use super::scans::{has_ended, scans, to_value, what_is_missing};
+use super::scans::{has_ended, scans, what_is_missing};
 use super::targets::targets;
-use super::{HOST, connect};
+use super::{HOST, connect, to_json};
 use crate::airs::{is_refused, may_pass, refuse_wrong};
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
@@ -410,7 +410,7 @@ impl Run<'_> {
         let mut parts = Vec::new();
         let mut off = Vec::new();
         let mut needs = Vec::new();
-        for category in &to_value(list)?.as_array().cloned().unwrap_or_default() {
+        for category in &to_json(list)?.as_array().cloned().unwrap_or_default() {
             for part in category["sub_categories"].as_array().into_iter().flatten() {
                 let part_id = (text(category, "id").to_owned(), text(part, "id").to_owned());
                 if part["active"] == false {
@@ -524,7 +524,7 @@ impl Run<'_> {
             .custom_attacks()
             .list_active_prompt_sets(Some(&options))
             .await?;
-        let usable = to_value(usable)?;
+        let usable = to_json(usable)?;
         // An answer without the list is no empty list.
         let usable = usable["data"]
             .as_array()
@@ -567,7 +567,7 @@ impl Run<'_> {
         let options = without_response_defaults()?;
         let answer = client.scans().create(&body, Some(&options)).await;
         let scan = match answer {
-            Ok(scan) => to_value(scan)?,
+            Ok(scan) => to_json(scan)?,
             Err(error) if is_refused(&error) => {
                 return Err(Error::Operational(format!(
                     "{}; no scan was started",
@@ -605,7 +605,7 @@ impl Run<'_> {
         let look = async || {
             let options = without_response_defaults()?;
             let scan = match client.scans().get(id, Some(&options)).await {
-                Ok(scan) => to_value(scan)?,
+                Ok(scan) => to_json(scan)?,
                 Err(error) if may_pass(&error) => {
                     let missing = format!("no usable answer yet, because {}", explain(&error));
                     say(&missing, &missing);

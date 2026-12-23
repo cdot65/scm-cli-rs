@@ -471,11 +471,11 @@ fn an_old_wording_names_its_new_form() {
         ),
         (
             &["redteam", "targets", "templates"],
-            &["`scm airs redteam targets starter-file`"],
+            &["`scm airs redteam targets starter-file --provider`"],
         ),
         (
             &["airs", "redteam", "targets", "init", "OPENAI"],
-            &["`scm airs redteam targets starter-file`"],
+            &["`scm airs redteam targets starter-file --provider`"],
         ),
         (
             &["redteam", "targets", "probe", "--config", "x.json"],
@@ -524,7 +524,7 @@ fn an_old_wording_names_its_new_form() {
         ),
         (
             &["redteam", "prompts", "add", "x", "--prompt", "y"],
-            &["`scm airs redteam prompts create`"],
+            &["`scm airs redteam prompts create --prompt-set`"],
         ),
         (
             &["airs", "redteam", "properties", "add-value", "--name", "x"],

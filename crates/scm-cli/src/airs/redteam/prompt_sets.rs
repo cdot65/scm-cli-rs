@@ -9,10 +9,9 @@ use scm_sdk::airs::red_team::models::{
 use scm_sdk::airs::red_team::{PromptSetListOptions, RedTeamCustomAttacksClient};
 use scm_sdk::data::Patch;
 use scm_sdk::{Error as SdkError, ErrorKind};
-use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::{HOST, connect, prompt_set_files};
+use super::{HOST, connect, prompt_set_files, to_json};
 use crate::airs::{goes_on, refuse_wrong};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -141,7 +140,7 @@ pub(super) fn prompt_sets() -> Resource<RedTeamCustomAttacksClient> {
     .create_checked(async |client, body: CustomPromptSetCreateRequest| {
         let options = without_response_defaults()?;
         let made = client.create_prompt_set(&body, Some(&options)).await?;
-        check_answer(&as_json(&body)?, &as_json(&made)?)?;
+        check_answer(&to_json(&body)?, &to_json(&made)?)?;
         Ok(made)
     })
     .update_checked(
@@ -151,7 +150,7 @@ pub(super) fn prompt_sets() -> Resource<RedTeamCustomAttacksClient> {
                 .update_prompt_set(&found.id, &body, Some(&options))
                 .await?;
             check_same(&found.id, &changed)?;
-            check_answer(&as_json(&body)?, &as_json(&changed)?)?;
+            check_answer(&to_json(&body)?, &to_json(&changed)?)?;
             Ok(changed)
         },
     )
@@ -191,7 +190,7 @@ async fn set_archive(
         .archive_prompt_set(&found.id, &body, Some(&options))
         .await?;
     check_same(&found.id, &answer)?;
-    check_answer(&as_json(&body)?, &as_json(&answer)?)?;
+    check_answer(&to_json(&body)?, &to_json(&answer)?)?;
     Ok(answer)
 }
 
@@ -344,8 +343,4 @@ fn check_answer(sent: &Value, answer: &Value) -> Result<(), Error> {
             "the service answered with a {ONE} whose `{field}` is not what was sent"
         )))
     })
-}
-
-pub(super) fn as_json(value: &impl Serialize) -> Result<Value, Error> {
-    serde_json::to_value(value).map_err(|_| refused("the item cannot be read"))
 }

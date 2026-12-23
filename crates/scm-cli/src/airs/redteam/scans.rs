@@ -11,13 +11,14 @@ use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::{HOST, connect, scan};
+use super::{HOST, connect, scan, to_json};
 use crate::airs::{goes_on, id_of_filter, known};
 use crate::cli::Globals;
 use crate::connection::without_response_defaults;
 use crate::error::{Error, explain};
 use crate::flags;
 use crate::output::{Column, Format, Output, write_data};
+use crate::redact::PRIVATE;
 use crate::resource::{
     Entries, Field, Found, IdForm, Identity, More, Names, Query, Resource, Shows, WhenUnchanged,
     hide_suspects,
@@ -41,9 +42,6 @@ const SEVERITIES: [&str; 4] = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
 
 /// The most scans, attacks and goals that the service sends in one page.
 const PAGE: u32 = 100;
-
-/// What is shown in place of something private, as for the sessions of `airs runtime`.
-const PRIVATE: &str = "[hidden]";
 
 const ATTACKS_NOTE: &str = "\
 What this lists depends on the type of the scan: the attacks of a STATIC scan, the goals of a DYNAMIC scan, which \
@@ -247,10 +245,6 @@ pub(super) fn what_is_missing(scan: &Value) -> Option<&'static str> {
     })
 }
 
-pub(super) fn to_value(answer: impl Serialize) -> SdkResult<Value> {
-    serde_json::to_value(answer).map_err(|_| SdkError::new(ErrorKind::Decode))
-}
-
 async fn abort(
     client: RedTeamClient,
     scan: Found,
@@ -395,7 +389,7 @@ async fn attack_page(
 }
 
 fn to_values<T: Serialize>(rows: Vec<T>) -> SdkResult<Vec<Value>> {
-    rows.into_iter().map(to_value).collect()
+    rows.into_iter().map(to_json).collect()
 }
 
 /// Tells a locked report from a missing permission. The service answers with HTTP 403 to both. The SDK keeps no
@@ -433,15 +427,15 @@ fn report(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         let report = match kind {
             Kind::Static => {
                 let report = client.reports().get_static_report(id, options).await;
-                report.and_then(to_value)
+                report.and_then(to_json)
             }
             Kind::Dynamic => {
                 let report = client.reports().get_dynamic_report(id, options).await;
-                report.and_then(to_value)
+                report.and_then(to_json)
             }
             Kind::Custom => {
                 let report = client.custom_attack_reports().get_report(id, options).await;
-                report.and_then(to_value)
+                report.and_then(to_json)
             }
         };
         let report = report.map_err(|error| refusal(error, scan, kind))?;

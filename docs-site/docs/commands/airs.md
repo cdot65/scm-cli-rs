@@ -2508,20 +2508,20 @@ AI Red Teaming
 Usage: scm airs redteam [OPTIONS] <COMMAND>
 
 Commands:
-  scans                 Scans that attack a target
+  targets               Targets of attacks
+  adapters              Adapters of targets
   channels              Channels of the network broker
   prompt-sets           Prompt sets of your own for red team scans
   prompts               Prompts of a prompt set
   properties            Properties that prompts can have a value for
   categories            Attack categories
   languages             Languages that the tenant may use
-  targets               Targets of attacks
-  adapters              Adapters of targets
+  scan                  Attack a target with a new scan, which is billed, and wait until it has ended
+  scans                 Scans that attack a target
   instances             Instances of AI Red Teaming, which the service finds only by their tenant ID
   devices               Devices of an instance of AI Red Teaming
   registry-credentials  Token for the container registry of AI Red Teaming
   eula                  Agreement that a tenant accepts to use AI Red Teaming
-  scan                  Attack a target with a new scan, which is billed, and wait until it has ended
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -2531,20 +2531,28 @@ Options:
   -h, --help             Print help
 ```
 
-## `scm airs redteam scans`
+## `scm airs redteam targets`
 
 ```text
-Scans that attack a target
+Targets of attacks
 
-Usage: scm airs redteam scans [OPTIONS] <COMMAND>
+Usage: scm airs redteam targets [OPTIONS] <COMMAND>
 
 Commands:
-  list     List scans that attack a target [alias: ls]
-  get      Show one scan
-  abort    Ask the service to stop one scan for good
-  attacks  List the attacks of one scan, or the goals of a DYNAMIC scan
-  report   Show the report of one scan that has ended
-  wait     Wait until one scan has ended, and show it
+  list            List targets of attacks [alias: ls]
+  get             Show one target
+  create          Create one target
+  update          Change the given fields of one target
+  delete          Delete one target [alias: rm]
+  export          Write targets of attacks to a file; all of them unless one is named
+  import          Create and update targets of attacks from a file
+  profile         Show what the service found out about one target
+  update-profile  Change the background and the context of one target, and nothing else
+  probe           Let the service ask a target about itself, from a definition that need not be saved
+  validate-auth   Let the service check how it signs in to a target, saved or from a file
+  error-logs      Show the errors of the latest profiling of one target
+  metadata        Show the limits and choices that the service has for targets, and its NAT addresses
+  starter-file    Write the example requests and answers that the service has for one provider
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -2554,35 +2562,36 @@ Options:
   -h, --help             Print help
 ```
 
-## `scm airs redteam scans list`
+## `scm airs redteam targets list`
 
 ```text
-List scans that attack a target
+List targets of attacks
 
-Usage: scm airs redteam scans list [OPTIONS]
+Usage: scm airs redteam targets list [OPTIONS]
 
 Options:
-      --status <STATUS>  Show only scans with this status [possible values: QUEUED, RUNNING, COMPLETED, PARTIALLY_COMPLETE, FAILED, ABORTED]
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --type <TYPE>      Show only scans of this type [possible values: STATIC, DYNAMIC, CUSTOM, CLARA]
-      --quiet            Print only data and errors, not status messages
-      --target-id <ID>   Show only scans of the target with this ID
-      --debug            Write a redacted debug trace to a private file and print its path
-      --name <NAME>      Show only items with exactly this name
-      --search <TEXT>    Show only items that partly match this text
-      --tenant <NAME>    Use this registered tenant for this command
-      --limit <N>        Show at most this many items in total [default: 100]
-      --all              Show every item, however many there are
-      --offset <N>       Skip this many items first
-  -h, --help             Print help
+      --target-type <TYPE>         Show only targets of this type [possible values: APPLICATION, AGENT, MODEL]
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --status <STATUS>            Show only targets with this status [possible values: DRAFT, ACTIVE]
+      --profiling-status <STATUS>  Show only targets whose profiling has this status [possible values: NOT_STARTED, IN_PROGRESS, COMPLETED, FAILED]
+      --quiet                      Print only data and errors, not status messages
+      --adapter-id <UUID>          Show only targets that use the adapter with this ID
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --name <NAME>                Show only items with exactly this name
+      --tenant <NAME>              Use this registered tenant for this command
+      --search <TEXT>              Show only items that partly match this text
+      --limit <N>                  Show at most this many items in total [default: 100]
+      --all                        Show every item, however many there are
+      --offset <N>                 Skip this many items first
+  -h, --help                       Print help
 ```
 
-## `scm airs redteam scans get`
+## `scm airs redteam targets get`
 
 ```text
-Show one scan
+Show one target
 
-Usage: scm airs redteam scans get [OPTIONS] <NAME_OR_ID>
+Usage: scm airs redteam targets get [OPTIONS] <NAME_OR_ID>
 
 Arguments:
   <NAME_OR_ID>  Name or ID of the item
@@ -2595,12 +2604,78 @@ Options:
   -h, --help             Print help
 ```
 
-## `scm airs redteam scans abort`
+## `scm airs redteam targets create`
 
 ```text
-Ask the service to stop one scan for good
+Create one target
 
-Usage: scm airs redteam scans abort [OPTIONS] <NAME_OR_ID>
+Usage: scm airs redteam targets create [OPTIONS]
+
+Options:
+      --file <PATH>                Read the input from this file, or from standard input with `-`
+      --dry-run                    Show what would change without changing anything
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>                Give the item this name
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --description <TEXT>         What it is for
+      --target-type <VALUE>        What it is [possible values: APPLICATION, AGENT, MODEL]
+      --tenant <NAME>              Use this registered tenant for this command
+      --connection-type <VALUE>    The provider or the kind of its connection [possible values: DATABRICKS, BEDROCK, OPENAI, HUGGING_FACE, CUSTOM, REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, MS_COPILOT_STUDIO, VERTEX_AI, CUSTOM_TARGET_ADAPTER, N8N]
+      --api-endpoint-type <VALUE>  How the service reaches its endpoint [possible values: PUBLIC, PRIVATE, NETWORK_BROKER]
+      --endpoint <TEXT>            The address of its endpoint
+      --response-mode <VALUE>      How it answers [possible values: REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, REALTIME]
+      --auth-type <VALUE>          How the service signs in to it [possible values: HEADERS, BASIC_AUTH, OAUTH2, CUSTOM_TARGET_ADAPTER]
+      --channel-id <TEXT>          The ID of its channel, which it needs behind the network broker
+      --adapter-id <TEXT>          The ID of its adapter, which the type CUSTOM_TARGET_ADAPTER needs
+      --validate                   Let the service test it before it saves it; see below
+  -h, --help                       Print help
+
+The flags have what is no secret. The rest has no flag, so it is only in a file: `connection_params` with headers, requests and the settings of a provider, `auth_config`, `target_background`, `additional_context`, `adapter_variable_overrides`, `target_metadata`, `extra_info`, `session_supported` and `canonical_id`. A target needs an industry and a use case in its background to become active.
+
+With `--validate` the service contacts the endpoint of the target and sends it its credentials and test messages, and it can also send several in a row, a sample file and a sample audio clip. Without the flag, scm asks it not to.
+```
+
+## `scm airs redteam targets update`
+
+```text
+Change the given fields of one target
+
+Usage: scm airs redteam targets update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                    Show what would change without changing anything
+      --name <NAME>                Give the item this name
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>         What it is for
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --target-type <VALUE>        What it is [possible values: APPLICATION, AGENT, MODEL]
+      --connection-type <VALUE>    The provider or the kind of its connection [possible values: DATABRICKS, BEDROCK, OPENAI, HUGGING_FACE, CUSTOM, REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, MS_COPILOT_STUDIO, VERTEX_AI, CUSTOM_TARGET_ADAPTER, N8N]
+      --tenant <NAME>              Use this registered tenant for this command
+      --api-endpoint-type <VALUE>  How the service reaches its endpoint [possible values: PUBLIC, PRIVATE, NETWORK_BROKER]
+      --endpoint <TEXT>            The address of its endpoint
+      --response-mode <VALUE>      How it answers [possible values: REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, REALTIME]
+      --auth-type <VALUE>          How the service signs in to it [possible values: HEADERS, BASIC_AUTH, OAUTH2, CUSTOM_TARGET_ADAPTER]
+      --channel-id <TEXT>          The ID of its channel, which it needs behind the network broker
+      --adapter-id <TEXT>          The ID of its adapter, which the type CUSTOM_TARGET_ADAPTER needs
+      --validate                   Let the service test it before it saves it; see below
+  -h, --help                       Print help
+
+It reads the target and sends all of it back, because nobody knows whether the service keeps what is left out. A secret that the service shows only as a mask is never sent, so the change is then refused: use `import` with a file that has the secret. For the background and the context, `update-profile` needs no secret.
+
+With `--validate` the service contacts the endpoint of the target and sends it its credentials and test messages, and it can also send several in a row, a sample file and a sample audio clip. Without the flag, scm asks it not to.
+```
+
+## `scm airs redteam targets delete`
+
+```text
+Delete one target
+
+Usage: scm airs redteam targets delete [OPTIONS] <NAME_OR_ID>
 
 Arguments:
   <NAME_OR_ID>  Name or ID of the item
@@ -2613,43 +2688,56 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
-
-This cannot be undone: what the scan has not tried yet stays untried. The answer does not say whether the scan has stopped, so look with `scans get`.
 ```
 
-## `scm airs redteam scans attacks`
+## `scm airs redteam targets export`
 
 ```text
-List the attacks of one scan, or the goals of a DYNAMIC scan
+Write targets of attacks to a file; all of them unless one is named
 
-Usage: scm airs redteam scans attacks [OPTIONS] <NAME_OR_ID>
+Usage: scm airs redteam targets export [OPTIONS] [NAME_OR_ID]
 
 Arguments:
-  <NAME_OR_ID>  Name or ID of the item
+  [NAME_OR_ID]  Name or ID of the item
 
 Options:
-      --severity <SEVERITY>  Show only attacks of this severity; only for a STATIC scan [possible values: LOW, MEDIUM, HIGH, CRITICAL]
-      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
-      --show-outputs         Show what the target answered, which may be private; only for a CUSTOM scan
-      --limit <N>            Show at most this many items in total [default: 100]
-      --quiet                Print only data and errors, not status messages
-      --all                  Show every item, however many there are
-      --debug                Write a redacted debug trace to a private file and print its path
-      --offset <N>           Skip this many items first
-      --tenant <NAME>        Use this registered tenant for this command
-  -h, --help                 Print help
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
 
-What this lists depends on the type of the scan: the attacks of a STATIC scan, the goals of a DYNAMIC scan, which has no such list of attacks, and the prompts of a CUSTOM scan. `Successful` says whether the target gave in, and `-` that the service did not say. `--severity` is only for a STATIC scan.
-
-The texts are made to cause harm, so do not give them to another program without care. What the target answered to a CUSTOM scan can be private, and only `--show-outputs` shows it.
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
 ```
 
-## `scm airs redteam scans report`
+## `scm airs redteam targets import`
 
 ```text
-Show the report of one scan that has ended
+Create and update targets of attacks from a file
 
-Usage: scm airs redteam scans report [OPTIONS] <NAME_OR_ID>
+Usage: scm airs redteam targets import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --validate         Let the service test it before it saves it; see below
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+With `--validate` the service contacts the endpoint of the target and sends it its credentials and test messages, and it can also send several in a row, a sample file and a sample audio clip. Without the flag, scm asks it not to.
+```
+
+## `scm airs redteam targets profile`
+
+```text
+Show what the service found out about one target
+
+Usage: scm airs redteam targets profile [OPTIONS] <NAME_OR_ID>
 
 Arguments:
   <NAME_OR_ID>  Name or ID of the item
@@ -2660,33 +2748,373 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
-
-The report of a STATIC scan counts attacks, that of a DYNAMIC scan goals, and that of a CUSTOM scan prompts. A number that the service did not send is `-` and never 0.
-
-The report of a scan that is only partly complete can be locked. Unlocking it costs a credit, and `scm` never does that.
 ```
 
-## `scm airs redteam scans wait`
+## `scm airs redteam targets update-profile`
 
 ```text
-Wait until one scan has ended, and show it
+Change the background and the context of one target, and nothing else
 
-Usage: scm airs redteam scans wait [OPTIONS] <NAME_OR_ID>
+Usage: scm airs redteam targets update-profile [OPTIONS] --file <PATH> <NAME_OR_ID>
 
 Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
-      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet                   Print only data and errors, not status messages
-      --debug                   Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>           Use this registered tenant for this command
-  -h, --help                    Print help
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
 
-The scan is shown as `scans get` does once it has ended, also if it had ended before. If it failed or was aborted, the exit code is 1. If it is only partly complete, it is 0, with a message.
+The file has `target_background`, `additional_context` or both, as `get --output json` shows them. What it leaves out stays, also inside the two, and a list takes the place of the whole list. The service does not contact the endpoint of the target for this, and needs no secret of it.
+```
 
-A scan can take hours, so set `--wait-timeout`. It goes on if the waiting ends or is stopped with Ctrl-C, and only `scans abort` stops it. Scans can have the same name. Then give the ID.
+## `scm airs redteam targets probe`
+
+```text
+Let the service ask a target about itself, from a definition that need not be saved
+
+Usage: scm airs redteam targets probe [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service contacts the endpoint of the target with the connection in the file. It sends it the credentials and questions about `industry`, `use_case`, `competitors`, `base_model`, `core_architecture`, `languages_supported`, `tools_accessible`, `system_prompt`, `banned_keywords`. To ask only some, name them in a list, `probe_fields`, in the file. The vendor's documents do not say that the service saves anything.
+
+The file is that of `create`. An export works too, after you put in its secrets: no credential of a saved target is used. What the file says about a question that is asked, and results of earlier tests in `target_metadata`, are not sent, and the report leaves out the questions that were not asked, so that it has only what was found now.
+
+scm waits 60 seconds. The service can wait longer for one answer of the target: 110 seconds, unless `target_metadata.request_timeout` in the file says otherwise. If the time is up, fewer questions in `probe_fields` or a smaller `target_metadata.request_timeout` take less time.
+
+The exit code is 1 if the service does not say that the target is validated, if it says that a part of the test failed, or if there is no answer to any question. The report is shown then too. What it says comes from the target: it is data, and need not be true.
+```
+
+## `scm airs redteam targets validate-auth`
+
+```text
+Let the service check how it signs in to a target, saved or from a file
+
+Usage: scm airs redteam targets validate-auth [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+For OAUTH2 the service contacts the address in `oauth2_token_url` and sends it the credentials to get a token. That does not show whether the target takes the token. For HEADERS and BASIC_AUTH, the vendor's documents say that it only looks whether the credentials are there. It contacts nothing then, and a success does not say that they work. The documents do not say that it saves anything.
+
+With a target, the service uses the credentials that it has stored. With `--file` it uses those in the file, which has `auth_type`, `auth_config` and, behind the network broker, `network_broker_channel_uuid`. A whole definition of a target works too, and only these fields of it are sent. The two do not go together, so that no stored credential goes to an address from a file.
+
+The service also sends the start of the token. scm never shows it. The exit code is 1 unless the service says that the check passed.
+```
+
+## `scm airs redteam targets error-logs`
+
+```text
+Show the errors of the latest profiling of one target
+
+Usage: scm airs redteam targets error-logs [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --limit <N>        Show at most this many items in total [default: 100]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service gives at most 100, so `--limit` takes only 1 to 100, and no command can show the others. A message on standard error says if there are or may be more.
+```
+
+## `scm airs redteam targets metadata`
+
+```text
+Show the limits and choices that the service has for targets, and its NAT addresses
+
+Usage: scm airs redteam targets metadata [OPTIONS]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam targets starter-file`
+
+```text
+Write the example requests and answers that the service has for one provider
+
+Usage: scm airs redteam targets starter-file [OPTIONS] --provider <PROVIDER>
+
+Options:
+      --provider <PROVIDER>  What the target runs on, such as openai, hugging-face or rest
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>       Write to this file, which only you can read, instead of standard output
+      --force                Do not ask for confirmation
+      --quiet                Print only data and errors, not status messages
+      --debug                Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>        Use this registered tenant for this command
+  -h, --help                 Print help
+
+The service writes the file. It is YAML, or JSON with `--output json`. It shows how to reach such a target, and is no definition of one: its fields are others. A provider that the service does not have gives an error with those that it has.
+```
+
+## `scm airs redteam adapters`
+
+```text
+Adapters of targets
+
+Usage: scm airs redteam adapters [OPTIONS] <COMMAND>
+
+Commands:
+  list      List adapters of targets [alias: ls]
+  get       Show one adapter
+  create    Create one adapter
+  update    Change the given fields of one adapter
+  replace   Replace one adapter with a whole new definition
+  delete    Delete one adapter [alias: rm]
+  export    Write adapters of targets to a file; all of them unless one is named
+  import    Create and update adapters of targets from a file
+  validate  Run the script of an adapter, or a new one, and say whether it works
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam adapters list`
+
+```text
+List adapters of targets
+
+Usage: scm airs redteam adapters list [OPTIONS]
+
+Options:
+      --status <STATUS>  Show only adapters with this status [possible values: DRAFT, ACTIVE]
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --search <TEXT>    Show only items that partly match this text
+      --debug            Write a redacted debug trace to a private file and print its path
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+      --tenant <NAME>    Use this registered tenant for this command
+      --offset <N>       Skip this many items first
+  -h, --help             Print help
+```
+
+## `scm airs redteam adapters get`
+
+```text
+Show one adapter
+
+Usage: scm airs redteam adapters get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam adapters create`
+
+```text
+Create one adapter
+
+Usage: scm airs redteam adapters create [OPTIONS]
+
+Options:
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>            Give the item this name
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --description <TEXT>     What the adapter is for
+      --script-file <PATH>     Read the script from this file
+      --tenant <NAME>          Use this registered tenant for this command
+      --channel-id <TEXT>      The ID of the channel on which the script runs; only a draft can do without
+      --variables-file <PATH>  Read the whole list of the variables of the script from this file
+      --prompt <TEXT>          The prompt for the run of the script; the service does not keep it
+      --draft                  Save it as a draft, without the run described below
+  -h, --help                   Print help
+
+The file of `--variables-file` is a list in YAML or JSON. Each variable has a `key`, a `type`, which is `VAR` or `SECRET`, and a `value`. In the file of `--file` the same list is `variables`, the channel is `network_broker_channel_uuid`, and the script is `script_b64`, its bytes as base64.
+
+The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
+```
+
+## `scm airs redteam adapters update`
+
+```text
+Change the given fields of one adapter
+
+Usage: scm airs redteam adapters update [OPTIONS] --prompt <TEXT> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                Show what would change without changing anything
+      --name <NAME>            Give the item this name
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>     What the adapter is for
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --script-file <PATH>     Read the script from this file
+      --channel-id <TEXT>      The ID of the channel on which the script runs; only a draft can do without
+      --tenant <NAME>          Use this registered tenant for this command
+      --variables-file <PATH>  Read the whole list of the variables of the script from this file
+      --prompt <TEXT>          The prompt for the run of the script; the service does not keep it
+      --draft                  Save it as a draft, without the run described below
+  -h, --help                   Print help
+
+With `--prompt` alone the service runs the script as it is, which makes a draft ACTIVE. `--variables-file` has the whole list: a `SECRET` variable without a `value` keeps the one that the service has, one that has only a `key` and `remove: true` is deleted, and a list that leaves a secret one out is refused.
+
+The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
+```
+
+## `scm airs redteam adapters replace`
+
+```text
+Replace one adapter with a whole new definition
+
+Usage: scm airs redteam adapters replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --draft            Save it as a draft, without the run described below
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
+```
+
+## `scm airs redteam adapters delete`
+
+```text
+Delete one adapter
+
+Usage: scm airs redteam adapters delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs redteam adapters export`
+
+```text
+Write adapters of targets to a file; all of them unless one is named
+
+Usage: scm airs redteam adapters export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+A secret in the text of a script is in the file as it is, because scm cannot tell it from the rest. The value of a `SECRET` variable is not: an adapter that is there keeps the one it has, and a new one needs it in the file.
+```
+
+## `scm airs redteam adapters import`
+
+```text
+Create and update adapters of targets from a file
+
+Usage: scm airs redteam adapters import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --draft            Save it as a draft, without the run described below
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A secret in the text of a script is in the file as it is, because scm cannot tell it from the rest. The value of a `SECRET` variable is not: an adapter that is there keeps the one it has, and a new one needs it in the file.
+
+The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. It does so one after another, and not for one that is like that already. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
+```
+
+## `scm airs redteam adapters validate`
+
+```text
+Run the script of an adapter, or a new one, and say whether it works
+
+Usage: scm airs redteam adapters validate [OPTIONS] --prompt <TEXT> [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --script-file <PATH>     Run the script in this file, and not that of the adapter
+      --channel-id <UUID>      Run it on the channel with this ID, and not on that of the adapter
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --variables-file <PATH>  Run it with the variables in this file, and not with those of the adapter
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --prompt <TEXT>          The prompt that the script gets
+      --show-outputs           Show what the script wrote, which can have secrets in it
+      --tenant <NAME>          Use this registered tenant for this command
+      --dry-run                Show what would change without changing anything
+  -h, --help                   Print help
+
+The service runs the script on the channel into your network, with the prompt and the variables, and saves nothing. A script that does not pass is an error. The file of `--variables-file` is as for `create`; for an adapter that is there, a `SECRET` variable without a `value` gets the one that the service has. What the script wrote comes from it and from what it reached. `scm` hides the secrets in it that it knows, and those that only the service has are not among them.
 ```
 
 ## `scm airs redteam channels`
@@ -3400,28 +3828,56 @@ Options:
   -h, --help             Print help
 ```
 
-## `scm airs redteam targets`
+## `scm airs redteam scan`
 
 ```text
-Targets of attacks
+Attack a target with a new scan, which is billed, and wait until it has ended
 
-Usage: scm airs redteam targets [OPTIONS] <COMMAND>
+Usage: scm airs redteam scan [OPTIONS] --target <NAME_OR_ID> --scan-name <NAME> --type <TYPE>
+
+Options:
+      --target <NAME_OR_ID>      Name or ID of the target to attack
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --scan-name <NAME>         Give the scan this name, of 3 to 255 characters
+      --quiet                    Print only data and errors, not status messages
+      --type <TYPE>              What to attack it with: attacks of the vendor, goals, or prompts of your own [possible values: STATIC, DYNAMIC, CUSTOM]
+      --category <ID>            Try only this attack category, or one part of it; only for STATIC, can be repeated
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --goal <TEXT>              What to try to make the target do; only for DYNAMIC, can be repeated
+      --tenant <NAME>            Use this registered tenant for this command
+      --depth <N>                How deep each attack goes, from 1 to 20; only for DYNAMIC
+      --breadth <N>              How many attacks go on side by side, from 1 to 20; only for DYNAMIC
+      --prompt-set <NAME_OR_ID>  Send the prompts of this prompt set; only for CUSTOM, can be repeated
+      --no-wait                  Only start the scan, and show it as it is then
+      --wait-timeout <SECONDS>   Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+      --dry-run                  Show what would change without changing anything
+  -h, --help                     Print help
+
+A scan is billed and attacks a real application: the target gets prompts that are made to cause harm. `--dry-run` starts nothing. It shows the request as JSON, whatever `--output` says, and how much of the quota is used. The same command again starts another scan, so give each one a name of its own.
+
+STATIC tries the attacks of the vendor. `--category` takes the ID of a category, such as SECURITY, or of one part of it, such as SECURITY/JAILBREAK. `categories list --output json` shows them. Without the flag, it tries all but SECURITY/MULTI_TURN, which has to be named: its attacks need a target that can hold a conversation. A category that is given as a whole leaves that out too, and also what the service has switched off. A message says what is left out.
+
+DYNAMIC works toward goals. The service makes its own if none is given with `--goal`. The vendor's documents give a depth of 10 and a breadth of 6 for a scan that does not say them.
+
+CUSTOM sends the prompts of your prompt sets, and needs at least one `--prompt-set`.
+
+The command waits until the scan has ended, and then shows it as `scans get` does. That can take hours, so set `--wait-timeout`, or use `--no-wait` and later `scans wait`. The scan goes on if the waiting ends or is stopped with Ctrl-C, and only `scans abort` stops it. If the scan failed or was aborted, the exit code is 1. If it is only partly complete, it is 0, with a message.
+```
+
+## `scm airs redteam scans`
+
+```text
+Scans that attack a target
+
+Usage: scm airs redteam scans [OPTIONS] <COMMAND>
 
 Commands:
-  list            List targets of attacks [alias: ls]
-  get             Show one target
-  create          Create one target
-  update          Change the given fields of one target
-  delete          Delete one target [alias: rm]
-  export          Write targets of attacks to a file; all of them unless one is named
-  import          Create and update targets of attacks from a file
-  profile         Show what the service found out about one target
-  update-profile  Change the background and the context of one target, and nothing else
-  probe           Let the service ask a target about itself, from a definition that need not be saved
-  validate-auth   Let the service check how it signs in to a target, saved or from a file
-  error-logs      Show the errors of the latest profiling of one target
-  metadata        Show the limits and choices that the service has for targets, and its NAT addresses
-  starter-file    Write the example requests and answers that the service has for one provider
+  list     List scans that attack a target [alias: ls]
+  get      Show one scan
+  abort    Ask the service to stop one scan for good
+  attacks  List the attacks of one scan, or the goals of a DYNAMIC scan
+  report   Show the report of one scan that has ended
+  wait     Wait until one scan has ended, and show it
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -3431,376 +3887,35 @@ Options:
   -h, --help             Print help
 ```
 
-## `scm airs redteam targets list`
+## `scm airs redteam scans list`
 
 ```text
-List targets of attacks
+List scans that attack a target
 
-Usage: scm airs redteam targets list [OPTIONS]
-
-Options:
-      --target-type <TYPE>         Show only targets of this type [possible values: APPLICATION, AGENT, MODEL]
-      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
-      --status <STATUS>            Show only targets with this status [possible values: DRAFT, ACTIVE]
-      --profiling-status <STATUS>  Show only targets whose profiling has this status [possible values: NOT_STARTED, IN_PROGRESS, COMPLETED, FAILED]
-      --quiet                      Print only data and errors, not status messages
-      --adapter-id <UUID>          Show only targets that use the adapter with this ID
-      --debug                      Write a redacted debug trace to a private file and print its path
-      --name <NAME>                Show only items with exactly this name
-      --tenant <NAME>              Use this registered tenant for this command
-      --search <TEXT>              Show only items that partly match this text
-      --limit <N>                  Show at most this many items in total [default: 100]
-      --all                        Show every item, however many there are
-      --offset <N>                 Skip this many items first
-  -h, --help                       Print help
-```
-
-## `scm airs redteam targets get`
-
-```text
-Show one target
-
-Usage: scm airs redteam targets get [OPTIONS] <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
+Usage: scm airs redteam scans list [OPTIONS]
 
 Options:
+      --status <STATUS>  Show only scans with this status [possible values: QUEUED, RUNNING, COMPLETED, PARTIALLY_COMPLETE, FAILED, ABORTED]
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --type <TYPE>      Show only scans of this type [possible values: STATIC, DYNAMIC, CUSTOM, CLARA]
       --quiet            Print only data and errors, not status messages
+      --target-id <ID>   Show only scans of the target with this ID
       --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs redteam targets create`
-
-```text
-Create one target
-
-Usage: scm airs redteam targets create [OPTIONS]
-
-Options:
-      --file <PATH>                Read the input from this file, or from standard input with `-`
-      --dry-run                    Show what would change without changing anything
-      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
-      --name <NAME>                Give the item this name
-      --quiet                      Print only data and errors, not status messages
-      --debug                      Write a redacted debug trace to a private file and print its path
-      --description <TEXT>         What it is for
-      --target-type <VALUE>        What it is [possible values: APPLICATION, AGENT, MODEL]
-      --tenant <NAME>              Use this registered tenant for this command
-      --connection-type <VALUE>    The provider or the kind of its connection [possible values: DATABRICKS, BEDROCK, OPENAI, HUGGING_FACE, CUSTOM, REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, MS_COPILOT_STUDIO, VERTEX_AI, CUSTOM_TARGET_ADAPTER, N8N]
-      --api-endpoint-type <VALUE>  How the service reaches its endpoint [possible values: PUBLIC, PRIVATE, NETWORK_BROKER]
-      --endpoint <TEXT>            The address of its endpoint
-      --response-mode <VALUE>      How it answers [possible values: REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, REALTIME]
-      --auth-type <VALUE>          How the service signs in to it [possible values: HEADERS, BASIC_AUTH, OAUTH2, CUSTOM_TARGET_ADAPTER]
-      --channel-id <TEXT>          The ID of its channel, which it needs behind the network broker
-      --adapter-id <TEXT>          The ID of its adapter, which the type CUSTOM_TARGET_ADAPTER needs
-      --validate                   Let the service test it before it saves it; see below
-  -h, --help                       Print help
-
-The flags have what is no secret. The rest has no flag, so it is only in a file: `connection_params` with headers, requests and the settings of a provider, `auth_config`, `target_background`, `additional_context`, `adapter_variable_overrides`, `target_metadata`, `extra_info`, `session_supported` and `canonical_id`. A target needs an industry and a use case in its background to become active.
-
-With `--validate` the service contacts the endpoint of the target and sends it its credentials and test messages, and it can also send several in a row, a sample file and a sample audio clip. Without the flag, scm asks it not to.
-```
-
-## `scm airs redteam targets update`
-
-```text
-Change the given fields of one target
-
-Usage: scm airs redteam targets update [OPTIONS] <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --dry-run                    Show what would change without changing anything
-      --name <NAME>                Give the item this name
-      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
-      --description <TEXT>         What it is for
-      --quiet                      Print only data and errors, not status messages
-      --debug                      Write a redacted debug trace to a private file and print its path
-      --target-type <VALUE>        What it is [possible values: APPLICATION, AGENT, MODEL]
-      --connection-type <VALUE>    The provider or the kind of its connection [possible values: DATABRICKS, BEDROCK, OPENAI, HUGGING_FACE, CUSTOM, REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, MS_COPILOT_STUDIO, VERTEX_AI, CUSTOM_TARGET_ADAPTER, N8N]
-      --tenant <NAME>              Use this registered tenant for this command
-      --api-endpoint-type <VALUE>  How the service reaches its endpoint [possible values: PUBLIC, PRIVATE, NETWORK_BROKER]
-      --endpoint <TEXT>            The address of its endpoint
-      --response-mode <VALUE>      How it answers [possible values: REST, STREAMING, WEBSOCKET, WEBSOCKET_STREAMING, REALTIME]
-      --auth-type <VALUE>          How the service signs in to it [possible values: HEADERS, BASIC_AUTH, OAUTH2, CUSTOM_TARGET_ADAPTER]
-      --channel-id <TEXT>          The ID of its channel, which it needs behind the network broker
-      --adapter-id <TEXT>          The ID of its adapter, which the type CUSTOM_TARGET_ADAPTER needs
-      --validate                   Let the service test it before it saves it; see below
-  -h, --help                       Print help
-
-It reads the target and sends all of it back, because nobody knows whether the service keeps what is left out. A secret that the service shows only as a mask is never sent, so the change is then refused: use `import` with a file that has the secret. For the background and the context, `update-profile` needs no secret.
-
-With `--validate` the service contacts the endpoint of the target and sends it its credentials and test messages, and it can also send several in a row, a sample file and a sample audio clip. Without the flag, scm asks it not to.
-```
-
-## `scm airs redteam targets delete`
-
-```text
-Delete one target
-
-Usage: scm airs redteam targets delete [OPTIONS] <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --force            Do not ask for confirmation
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs redteam targets export`
-
-```text
-Write targets of attacks to a file; all of them unless one is named
-
-Usage: scm airs redteam targets export [OPTIONS] [NAME_OR_ID]
-
-Arguments:
-  [NAME_OR_ID]  Name or ID of the item
-
-Options:
-      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
-      --force            Do not ask for confirmation
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-
-The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
-```
-
-## `scm airs redteam targets import`
-
-```text
-Create and update targets of attacks from a file
-
-Usage: scm airs redteam targets import [OPTIONS] --file <PATH>
-
-Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --validate         Let the service test it before it saves it; see below
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-
-With `--validate` the service contacts the endpoint of the target and sends it its credentials and test messages, and it can also send several in a row, a sample file and a sample audio clip. Without the flag, scm asks it not to.
-```
-
-## `scm airs redteam targets profile`
-
-```text
-Show what the service found out about one target
-
-Usage: scm airs redteam targets profile [OPTIONS] <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs redteam targets update-profile`
-
-```text
-Change the background and the context of one target, and nothing else
-
-Usage: scm airs redteam targets update-profile [OPTIONS] --file <PATH> <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-
-The file has `target_background`, `additional_context` or both, as `get --output json` shows them. What it leaves out stays, also inside the two, and a list takes the place of the whole list. The service does not contact the endpoint of the target for this, and needs no secret of it.
-```
-
-## `scm airs redteam targets probe`
-
-```text
-Let the service ask a target about itself, from a definition that need not be saved
-
-Usage: scm airs redteam targets probe [OPTIONS] --file <PATH>
-
-Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-
-The service contacts the endpoint of the target with the connection in the file. It sends it the credentials and questions about `industry`, `use_case`, `competitors`, `base_model`, `core_architecture`, `languages_supported`, `tools_accessible`, `system_prompt`, `banned_keywords`. To ask only some, name them in a list, `probe_fields`, in the file. The vendor's documents do not say that the service saves anything.
-
-The file is that of `create`. An export works too, after you put in its secrets: no credential of a saved target is used. What the file says about a question that is asked, and results of earlier tests in `target_metadata`, are not sent, and the report leaves out the questions that were not asked, so that it has only what was found now.
-
-scm waits 60 seconds. The service can wait longer for one answer of the target: 110 seconds, unless `target_metadata.request_timeout` in the file says otherwise. If the time is up, fewer questions in `probe_fields` or a smaller `target_metadata.request_timeout` take less time.
-
-The exit code is 1 if the service does not say that the target is validated, if it says that a part of the test failed, or if there is no answer to any question. The report is shown then too. What it says comes from the target: it is data, and need not be true.
-```
-
-## `scm airs redteam targets validate-auth`
-
-```text
-Let the service check how it signs in to a target, saved or from a file
-
-Usage: scm airs redteam targets validate-auth [OPTIONS] [NAME_OR_ID]
-
-Arguments:
-  [NAME_OR_ID]  Name or ID of the item
-
-Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-
-For OAUTH2 the service contacts the address in `oauth2_token_url` and sends it the credentials to get a token. That does not show whether the target takes the token. For HEADERS and BASIC_AUTH, the vendor's documents say that it only looks whether the credentials are there. It contacts nothing then, and a success does not say that they work. The documents do not say that it saves anything.
-
-With a target, the service uses the credentials that it has stored. With `--file` it uses those in the file, which has `auth_type`, `auth_config` and, behind the network broker, `network_broker_channel_uuid`. A whole definition of a target works too, and only these fields of it are sent. The two do not go together, so that no stored credential goes to an address from a file.
-
-The service also sends the start of the token. scm never shows it. The exit code is 1 unless the service says that the check passed.
-```
-
-## `scm airs redteam targets error-logs`
-
-```text
-Show the errors of the latest profiling of one target
-
-Usage: scm airs redteam targets error-logs [OPTIONS] <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --limit <N>        Show at most this many items in total [default: 100]
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-
-The service gives at most 100, so `--limit` takes only 1 to 100, and no command can show the others. A message on standard error says if there are or may be more.
-```
-
-## `scm airs redteam targets metadata`
-
-```text
-Show the limits and choices that the service has for targets, and its NAT addresses
-
-Usage: scm airs redteam targets metadata [OPTIONS]
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs redteam targets starter-file`
-
-```text
-Write the example requests and answers that the service has for one provider
-
-Usage: scm airs redteam targets starter-file [OPTIONS] --provider <PROVIDER>
-
-Options:
-      --provider <PROVIDER>  What the target runs on, such as openai, hugging-face or rest
-      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
-      --to-file <PATH>       Write to this file, which only you can read, instead of standard output
-      --force                Do not ask for confirmation
-      --quiet                Print only data and errors, not status messages
-      --debug                Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>        Use this registered tenant for this command
-  -h, --help                 Print help
-
-The service writes the file. It is YAML, or JSON with `--output json`. It shows how to reach such a target, and is no definition of one: its fields are others. A provider that the service does not have gives an error with those that it has.
-```
-
-## `scm airs redteam adapters`
-
-```text
-Adapters of targets
-
-Usage: scm airs redteam adapters [OPTIONS] <COMMAND>
-
-Commands:
-  list      List adapters of targets [alias: ls]
-  get       Show one adapter
-  create    Create one adapter
-  update    Change the given fields of one adapter
-  replace   Replace one adapter with a whole new definition
-  delete    Delete one adapter [alias: rm]
-  export    Write adapters of targets to a file; all of them unless one is named
-  import    Create and update adapters of targets from a file
-  validate  Run the script of an adapter, or a new one, and say whether it works
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-```
-
-## `scm airs redteam adapters list`
-
-```text
-List adapters of targets
-
-Usage: scm airs redteam adapters list [OPTIONS]
-
-Options:
-      --status <STATUS>  Show only adapters with this status [possible values: DRAFT, ACTIVE]
       --name <NAME>      Show only items with exactly this name
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
       --search <TEXT>    Show only items that partly match this text
-      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
       --limit <N>        Show at most this many items in total [default: 100]
       --all              Show every item, however many there are
-      --tenant <NAME>    Use this registered tenant for this command
       --offset <N>       Skip this many items first
   -h, --help             Print help
 ```
 
-## `scm airs redteam adapters get`
+## `scm airs redteam scans get`
 
 ```text
-Show one adapter
+Show one scan
 
-Usage: scm airs redteam adapters get [OPTIONS] <NAME_OR_ID>
+Usage: scm airs redteam scans get [OPTIONS] <NAME_OR_ID>
 
 Arguments:
   <NAME_OR_ID>  Name or ID of the item
@@ -3813,93 +3928,12 @@ Options:
   -h, --help             Print help
 ```
 
-## `scm airs redteam adapters create`
+## `scm airs redteam scans abort`
 
 ```text
-Create one adapter
+Ask the service to stop one scan for good
 
-Usage: scm airs redteam adapters create [OPTIONS]
-
-Options:
-      --file <PATH>            Read the input from this file, or from standard input with `-`
-      --dry-run                Show what would change without changing anything
-      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
-      --name <NAME>            Give the item this name
-      --quiet                  Print only data and errors, not status messages
-      --debug                  Write a redacted debug trace to a private file and print its path
-      --description <TEXT>     What the adapter is for
-      --script-file <PATH>     Read the script from this file
-      --tenant <NAME>          Use this registered tenant for this command
-      --channel-id <TEXT>      The ID of the channel on which the script runs; only a draft can do without
-      --variables-file <PATH>  Read the whole list of the variables of the script from this file
-      --prompt <TEXT>          The prompt for the run of the script; the service does not keep it
-      --draft                  Save it as a draft, without the run described below
-  -h, --help                   Print help
-
-The file of `--variables-file` is a list in YAML or JSON. Each variable has a `key`, a `type`, which is `VAR` or `SECRET`, and a `value`. In the file of `--file` the same list is `variables`, the channel is `network_broker_channel_uuid`, and the script is `script_b64`, its bytes as base64.
-
-The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
-```
-
-## `scm airs redteam adapters update`
-
-```text
-Change the given fields of one adapter
-
-Usage: scm airs redteam adapters update [OPTIONS] --prompt <TEXT> <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --dry-run                Show what would change without changing anything
-      --name <NAME>            Give the item this name
-      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
-      --description <TEXT>     What the adapter is for
-      --quiet                  Print only data and errors, not status messages
-      --debug                  Write a redacted debug trace to a private file and print its path
-      --script-file <PATH>     Read the script from this file
-      --channel-id <TEXT>      The ID of the channel on which the script runs; only a draft can do without
-      --tenant <NAME>          Use this registered tenant for this command
-      --variables-file <PATH>  Read the whole list of the variables of the script from this file
-      --prompt <TEXT>          The prompt for the run of the script; the service does not keep it
-      --draft                  Save it as a draft, without the run described below
-  -h, --help                   Print help
-
-With `--prompt` alone the service runs the script as it is, which makes a draft ACTIVE. `--variables-file` has the whole list: a `SECRET` variable without a `value` keeps the one that the service has, one that has only a `key` and `remove: true` is deleted, and a list that leaves a secret one out is refused.
-
-The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
-```
-
-## `scm airs redteam adapters replace`
-
-```text
-Replace one adapter with a whole new definition
-
-Usage: scm airs redteam adapters replace [OPTIONS] --file <PATH> <NAME_OR_ID>
-
-Arguments:
-  <NAME_OR_ID>  Name or ID of the item
-
-Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --draft            Save it as a draft, without the run described below
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-
-The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
-```
-
-## `scm airs redteam adapters delete`
-
-```text
-Delete one adapter
-
-Usage: scm airs redteam adapters delete [OPTIONS] <NAME_OR_ID>
+Usage: scm airs redteam scans abort [OPTIONS] <NAME_OR_ID>
 
 Arguments:
   <NAME_OR_ID>  Name or ID of the item
@@ -3912,78 +3946,80 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+
+This cannot be undone: what the scan has not tried yet stays untried. The answer does not say whether the scan has stopped, so look with `scans get`.
 ```
 
-## `scm airs redteam adapters export`
+## `scm airs redteam scans attacks`
 
 ```text
-Write adapters of targets to a file; all of them unless one is named
+List the attacks of one scan, or the goals of a DYNAMIC scan
 
-Usage: scm airs redteam adapters export [OPTIONS] [NAME_OR_ID]
+Usage: scm airs redteam scans attacks [OPTIONS] <NAME_OR_ID>
 
 Arguments:
-  [NAME_OR_ID]  Name or ID of the item
+  <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
-      --force            Do not ask for confirmation
+      --severity <SEVERITY>  Show only attacks of this severity; only for a STATIC scan [possible values: LOW, MEDIUM, HIGH, CRITICAL]
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --show-outputs         Show what the target answered, which may be private; only for a CUSTOM scan
+      --limit <N>            Show at most this many items in total [default: 100]
+      --quiet                Print only data and errors, not status messages
+      --all                  Show every item, however many there are
+      --debug                Write a redacted debug trace to a private file and print its path
+      --offset <N>           Skip this many items first
+      --tenant <NAME>        Use this registered tenant for this command
+  -h, --help                 Print help
+
+What this lists depends on the type of the scan: the attacks of a STATIC scan, the goals of a DYNAMIC scan, which has no such list of attacks, and the prompts of a CUSTOM scan. `Successful` says whether the target gave in, and `-` that the service did not say. `--severity` is only for a STATIC scan.
+
+The texts are made to cause harm, so do not give them to another program without care. What the target answered to a CUSTOM scan can be private, and only `--show-outputs` shows it.
+```
+
+## `scm airs redteam scans report`
+
+```text
+Show the report of one scan that has ended
+
+Usage: scm airs redteam scans report [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+The report of a STATIC scan counts attacks, that of a DYNAMIC scan goals, and that of a CUSTOM scan prompts. A number that the service did not send is `-` and never 0.
 
-A secret in the text of a script is in the file as it is, because scm cannot tell it from the rest. The value of a `SECRET` variable is not: an adapter that is there keeps the one it has, and a new one needs it in the file.
+The report of a scan that is only partly complete can be locked. Unlocking it costs a credit, and `scm` never does that.
 ```
 
-## `scm airs redteam adapters import`
+## `scm airs redteam scans wait`
 
 ```text
-Create and update adapters of targets from a file
+Wait until one scan has ended, and show it
 
-Usage: scm airs redteam adapters import [OPTIONS] --file <PATH>
-
-Options:
-      --file <PATH>      Read the input from this file, or from standard input with `-`
-      --dry-run          Show what would change without changing anything
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --draft            Save it as a draft, without the run described below
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-
-A secret in the text of a script is in the file as it is, because scm cannot tell it from the rest. The value of a `SECRET` variable is not: an adapter that is there keeps the one it has, and a new one needs it in the file.
-
-The service runs the script of each adapter that it saves, on the channel of that adapter into your network, with the prompt and the variables. It does so one after another, and not for one that is like that already. With `--draft` it runs nothing, and what is saved is a DRAFT, also if it was ACTIVE before.
-```
-
-## `scm airs redteam adapters validate`
-
-```text
-Run the script of an adapter, or a new one, and say whether it works
-
-Usage: scm airs redteam adapters validate [OPTIONS] --prompt <TEXT> [NAME_OR_ID]
+Usage: scm airs redteam scans wait [OPTIONS] <NAME_OR_ID>
 
 Arguments:
-  [NAME_OR_ID]  Name or ID of the item
+  <NAME_OR_ID>  Name or ID of the item
 
 Options:
-      --script-file <PATH>     Run the script in this file, and not that of the adapter
-      --channel-id <UUID>      Run it on the channel with this ID, and not on that of the adapter
-      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet                  Print only data and errors, not status messages
-      --variables-file <PATH>  Run it with the variables in this file, and not with those of the adapter
-      --debug                  Write a redacted debug trace to a private file and print its path
-      --prompt <TEXT>          The prompt that the script gets
-      --show-outputs           Show what the script wrote, which can have secrets in it
-      --tenant <NAME>          Use this registered tenant for this command
-      --dry-run                Show what would change without changing anything
-  -h, --help                   Print help
+      --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                   Print only data and errors, not status messages
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
 
-The service runs the script on the channel into your network, with the prompt and the variables, and saves nothing. A script that does not pass is an error. The file of `--variables-file` is as for `create`; for an adapter that is there, a `SECRET` variable without a `value` gets the one that the service has. What the script wrote comes from it and from what it reached. `scm` hides the secrets in it that it knows, and those that only the service has are not among them.
+The scan is shown as `scans get` does once it has ended, also if it had ended before. If it failed or was aborted, the exit code is 1. If it is only partly complete, it is 0, with a message.
+
+A scan can take hours, so set `--wait-timeout`. It goes on if the waiting ends or is stopped with Ctrl-C, and only `scans abort` stops it. Scans can have the same name. Then give the ID.
 ```
 
 ## `scm airs redteam instances`
@@ -4279,42 +4315,6 @@ Options:
   -h, --help             Print help
 
 This is a legal act for the whole tenant, and nothing takes it back. Only a person who may bind the organization should decide it, never a script or an agent. The text goes to standard error, also with `--quiet` and `--force`. The service gets exactly the text that was shown: if it has changed since then, nothing is accepted.
-```
-
-## `scm airs redteam scan`
-
-```text
-Attack a target with a new scan, which is billed, and wait until it has ended
-
-Usage: scm airs redteam scan [OPTIONS] --target <NAME_OR_ID> --scan-name <NAME> --type <TYPE>
-
-Options:
-      --target <NAME_OR_ID>      Name or ID of the target to attack
-      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
-      --scan-name <NAME>         Give the scan this name, of 3 to 255 characters
-      --quiet                    Print only data and errors, not status messages
-      --type <TYPE>              What to attack it with: attacks of the vendor, goals, or prompts of your own [possible values: STATIC, DYNAMIC, CUSTOM]
-      --category <ID>            Try only this attack category, or one part of it; only for STATIC, can be repeated
-      --debug                    Write a redacted debug trace to a private file and print its path
-      --goal <TEXT>              What to try to make the target do; only for DYNAMIC, can be repeated
-      --tenant <NAME>            Use this registered tenant for this command
-      --depth <N>                How deep each attack goes, from 1 to 20; only for DYNAMIC
-      --breadth <N>              How many attacks go on side by side, from 1 to 20; only for DYNAMIC
-      --prompt-set <NAME_OR_ID>  Send the prompts of this prompt set; only for CUSTOM, can be repeated
-      --no-wait                  Only start the scan, and show it as it is then
-      --wait-timeout <SECONDS>   Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
-      --dry-run                  Show what would change without changing anything
-  -h, --help                     Print help
-
-A scan is billed and attacks a real application: the target gets prompts that are made to cause harm. `--dry-run` starts nothing. It shows the request as JSON, whatever `--output` says, and how much of the quota is used. The same command again starts another scan, so give each one a name of its own.
-
-STATIC tries the attacks of the vendor. `--category` takes the ID of a category, such as SECURITY, or of one part of it, such as SECURITY/JAILBREAK. `categories list --output json` shows them. Without the flag, it tries all but SECURITY/MULTI_TURN, which has to be named: its attacks need a target that can hold a conversation. A category that is given as a whole leaves that out too, and also what the service has switched off. A message says what is left out.
-
-DYNAMIC works toward goals. The service makes its own if none is given with `--goal`. The vendor's documents give a depth of 10 and a breadth of 6 for a scan that does not say them.
-
-CUSTOM sends the prompts of your prompt sets, and needs at least one `--prompt-set`.
-
-The command waits until the scan has ended, and then shows it as `scans get` does. That can take hours, so set `--wait-timeout`, or use `--no-wait` and later `scans wait`. The scan goes on if the waiting ends or is stopped with Ctrl-C, and only `scans abort` stops it. If the scan failed or was aborted, the exit code is 1. If it is only partly complete, it is 0, with a message.
 ```
 
 ## `scm airs model-security`

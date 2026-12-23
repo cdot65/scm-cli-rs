@@ -1,6 +1,8 @@
 # Area: `scm airs redteam`
 
-Checked against scm-cli-rs `f2ef278` and scm-sdk 0.10.0. Nothing here was tested against the live service.
+Written against scm-cli-rs `f2ef278` and scm-sdk 0.10.0, before the area was built. All of it is built now (#82 and #107 to #116). DESIGN section 6 says what `scm` does, and this file why, and what nobody knows. Only the few reads that section 1 names were tested against the live service. Section 10 has the checks that are left.
+
+Where the tables say `--workspace`, no command has it yet (section 1).
 
 Path shorthand:
 
@@ -29,7 +31,7 @@ Three planes are on the one host. Get them with `connection::under(&client, path
 | Data | `/ai-red-teaming/data-plane` | scans, reports, categories, error logs, languages, quota, score trend, sentiment |
 | Network broker | `/ai-red-teaming/data-plane/network-broker` | channels |
 
-**Host caution.** The vendor specs name `https://api.sase.paloaltonetworks.com` as the server for all three planes. The SDK's recorded live runs used `api.sase…/ai-red-teaming/mgmt`, and state that the default `apps` route was not exercised (`docs/LIVE_ACCEPTANCE.md`, "Current read-only qualification"). Those Red Team probes answered HTTP 403. So the `apps` default is what the SDK and DESIGN section 6 say, but that evidence does not prove it. **Settled for reading:** in a live check (one development tenant, read only, on 2026-12-22) `apps` answered the lists of channels, categories and languages. `get`, `export` and `template` of `prompt-sets` answered too. `stats` was null for the set that was looked at, and its template had the columns `prompt` and `goal` and a sample row. Nothing that changes something was tried. `HOST` in `airs/redteam/mod.rs` is the one place that names it.
+**Host caution.** The vendor specs name `https://api.sase.paloaltonetworks.com` as the server for all three planes. The SDK's recorded live runs used `api.sase…/ai-red-teaming/mgmt`, and state that the default `apps` route was not exercised (`docs/LIVE_ACCEPTANCE.md`, "Current read-only qualification"). Those Red Team probes answered HTTP 403. So the `apps` default is what the SDK and DESIGN section 6 say, but that evidence does not prove it. **Settled for reading:** in a live check (one development tenant, read only, on 2026-12-22) `apps` answered the lists of channels, categories and languages. `get`, `export` and `template` of `prompt-sets` answered too. `stats` was null for the set that was looked at, and its template had the columns `prompt` and `goal` and a sample row. The form of what `targets metadata` and `targets starter-file` show was seen too (section 3). Nothing that changes something was tried. `HOST` in `airs/redteam/mod.rs` is the one place that names it.
 
 **Workspace header is not sent** on: categories, scan metadata, quota, both language lists, adapter defaults, EULA, instances, devices, registry credentials, target metadata and target templates. Do not offer `--workspace` there: it would do nothing.
 
@@ -69,14 +71,14 @@ Facts per resource:
 
 ## 3. Actions and hand-written commands
 
-"Action" means the shared `.action(…)` can carry it. "Hand-written" means it cannot, or should not. New action words must be registered in `tests/grammar/registry.rs`; of these, only `scan` and `wait` are there now. A name has one meaning for the item in the whole tree.
+"Action" means the shared `.action(…)` can carry it. "Hand-written" means it cannot, or should not. New action words must be registered in `tests/grammar/registry.rs`, where all of these are. A name has one meaning for the item in the whole tree.
 
 | Command | Flags | Kind and reason |
 |---|---|---|
-| `scan` | `--target` (name or ID), `--scan-name` (not `--name`, which outside `create` and `update` is the list filter), `--type STATIC\|DYNAMIC\|CUSTOM`, `--category` (repeatable), `--prompt-set` (repeatable), `--goal` (repeatable), `--depth`, `--breadth`, `--file`, `--no-wait`, `--wait-timeout`, `--dry-run`, `--workspace` | Hand-written. Starts billed work, resolves names of other resources, then polls. `RT/scans.rs:65` |
-| `scans wait <scan>` | `--wait-timeout`, `--workspace` | Hand-written. Much longer than the 60-second limit of one operation |
+| `scan` | `--target` (name or ID), `--scan-name` (not `--name`, which outside `create` and `update` is the list filter), `--type STATIC\|DYNAMIC\|CUSTOM`, `--category` (repeatable), `--prompt-set` (repeatable), `--goal` (repeatable), `--depth`, `--breadth`, `--no-wait`, `--wait-timeout`, `--dry-run` | Hand-written. Starts billed work, resolves names of other resources, then polls. `RT/scans.rs:65` |
+| `scans wait <scan>` | `--wait-timeout` | Hand-written. Much longer than the 60-second limit of one operation |
 | `scans abort <scan>` | `--force`, `--dry-run` | Action. Stops work and cannot be undone. Answer is only `{job_id, message}` (`RT/scans.rs:131`) |
-| `scans report <scan>` | `--to-file`, `--workspace` | Hand-written. Reads the scan, then picks the static, dynamic or custom report call by its type (`RT/reports.rs:134`, `:185`; `RT/custom_attack_reports.rs:63`) |
+| `scans report <scan>` | | Hand-written. Reads the scan, then picks the static, dynamic or custom report call by its type (`RT/reports.rs:134`, `:185`; `RT/custom_attack_reports.rs:63`) |
 | `scans attacks <scan>` | `--severity`, `--limit`, `--all`, `--offset` | Action, `.item_list_by_offset`; the scan decides the columns, and its call picks the list by the type of the scan. Static: `RT/reports.rs:59`. Custom: `RT/custom_attack_reports.rs:154`. Dynamic scans have goals: `RT/reports.rs:236` |
 | `targets probe` | `--file`, `--dry-run` | Hand-written since #111. Asks a target that need not be saved about itself, so there is no item. The nine questions are in `probe_fields` (MP, `TargetProbeRequest`). `RT/targets.rs:265` |
 | `targets validate-auth [<target>]` | `--file`, `--dry-run` | Hand-written since #111. Either a target or a file, and no `--auth-type`, which is in both. Gets a token for `OAUTH2`; for `HEADERS` and `BASIC_AUTH` it checks only that the fields are there. With `target_id`, the service puts the stored credentials in the place of redacted values. A failure can be an HTTP error (MP). `RT/targets.rs:317` |
@@ -89,7 +91,7 @@ Facts per resource:
 | `channels show-stats` | | Hand-written: one summary for all channels. Not `stats`: `airs supplychain stats` is a resource, and a resource cannot have the name of an action. `RT/network_broker.rs:93` |
 | `prompt-sets archive <set>`, `unarchive <set>` | `--dry-run` | Actions. `RT/custom_attacks.rs:158` |
 | `prompt-sets template <set>` | `--to-file` | Hand-written: the answer is CSV text. `RT/custom_attacks.rs:232` |
-| `prompt-sets upload <set>` | `--file` (CSV), `--dry-run` | Hand-written: multipart file, 8 MiB request limit. `RT/custom_attacks.rs:248` |
+| `prompt-sets upload <set>` | `--file` (CSV), `--force`, `--dry-run` | Hand-written: multipart file, 8 MiB request limit. `RT/custom_attacks.rs:248` |
 | `properties values <property>` | | Action. `RT/custom_attacks.rs:410` |
 | `properties create-value <property>` | `--value` | Action. Not `add-value`: `add` is for things on this machine. `RT/custom_attacks.rs:449` |
 | `devices create` | `--instance-id`, `--file`, `--dry-run` | Hand-written. The instance is the parent, and it has only an ID. One file may hold several devices; report each |
@@ -222,16 +224,16 @@ In an update: a value sets it, `null` keeps the stored value, and **a key that i
 | `eula accept` | `P eula accept` |
 | `registry-credentials` | `P registry-credentials create --secret-output` |
 
-`--workspace` moves from the group to each command. Put every changed spelling in `old_wordings.rs`, so that it stops with exit 2 and names the new form.
+`--workspace` is gone from the group, and its error says why. Every changed spelling is in `old_wordings.rs`, so that it stops with exit 2 and names the new form. `tests/airs/redteam/old_commands.rs` types all 60 with their flags, as `scm airs redteam` and as `airs redteam`, and fails if one is missing there.
 
 ## 7. What the shared implementation cannot express
 
-Checked against `describe.rs`, `run.rs` and `flags.rs`. Items 1 to 3 block everyday commands. The rest have a workaround.
+Checked against `describe.rs`, `run.rs` and `flags.rs`. Items 1 to 3 blocked everyday commands. The rest had a workaround.
 
 1. **A parent item.** `prompts` live in a prompt set. The only scope flags are workspace, region, rulebase and the containers (`ContainerKind`, `describe.rs:117`). Needed: a parent flag (`--prompt-set`), with a method like `.workspace`. It is not one of the common flags, because `scan` has a repeatable `--prompt-set`. The value reaches the calls, and a name must be looked up to an ID first. **Done in #40:** `.parent`.
-2. **Secrets that depend on a neighbouring field.** `.secret_at("/variables/*/value", …)` hides plain `VAR` values too. Needed: "secret if `/type` is `SECRET`". By reading the code, a `null` value passes the change check and is sent as `null`, which is what the adapter API wants; prove it with a test. But an export would then hold `null`, not `[redacted]`, and an import could create an adapter without its secret. Import has to refuse that.
-3. **Flags for one verb that are not fields.** `--validate`, `--draft` and `--script-file` (which becomes base64) are not in the item. `Field` always writes to the body, and create and replace calls do not see what was typed. **Done in #110** for `--validate`: `.validate`.
-4. **A required input that is never returned:** an adapter's `prompt`. `.required()` covers create. On update, `.prepare` can refuse a body without it, with a clear message.
+2. **Secrets that depend on a neighbouring field.** `.secret_at("/variables/*/value", …)` hides plain `VAR` values too. Needed: "secret if `/type` is `SECRET`". **Done in #109:** `.secret_unless`. By reading the code, a `null` value passes the change check and is sent as `null`, which is what the adapter API wants; prove it with a test. But an export would then hold `null`, not `[redacted]`, and an import could create an adapter without its secret. Import has to refuse that.
+3. **Flags for one verb that are not fields.** `--validate`, `--draft` and `--script-file` (which becomes base64) are not in the item. `Field` always writes to the body, and create and replace calls do not see what was typed. **Done in #110** for `--validate`: `.validate`, and **in #112** for `--draft` and `--script-file`: `.draft` and `Field::from_file`.
+4. **A required input that is never returned:** an adapter's `prompt`. `.required()` covers create. On update, `.prepare` can refuse a body without it, with a clear message. **Done in #112:** `.never_returned`.
 5. **"Send the mask back to keep the secret"** is not a `WhenUnchanged` value. There are `SendBack`, `LeaveOut` and `Refuse` (`describe.rs:193`), and masks are never sent. Deliberate, but it makes target updates ask for all credentials again.
 6. **Two lists for one resource** (active and archived prompt sets), and an action that looks in a list other than `list`'s. The list call can read both, but then `--offset` and totals must cover both. **Done in #107:** `Query::wants_all`.
 7. **A resource without a list.** `instances` can be described with an ID-only identity and `.get`, but get no `list`, `export` or `import`. They do (#115): `Identity::id_is_given` is for the ID that the user gives, and `.get_checked` refuses an instance of another tenant.
@@ -262,8 +264,8 @@ Checked against `describe.rs`, `run.rs` and `flags.rs`. Items 1 to 3 block every
 Each is one pull request. All need loopback tests; none needs the live service.
 
 1. **Done in #82,** without `--workspace`: **area and connection.** Enable `red-team`, add the area, `channels` (list, get, create, update, show-stats) and `categories`, `languages`. Smallest path through all three planes. No blockers.
-2. **Shared: a parent item flag** (gap 1). Look first at what other areas need, so that it is built once.
-3. **Shared: conditional secrets and per-verb flags** (gaps 2 and 3). Two pull requests if large.
+2. **Done in #40:** **shared: a parent item flag** (gap 1).
+3. **Done in #109, #110 and #112,** with the commands that need them: **shared: conditional secrets and per-verb flags** (gaps 2 and 3).
 4. **Prompt sets:** everyday verbs, `--archived`, archive, unarchive, template, upload. After 1. **Done in #107.** The PUT sends every field, `upload` asks first, and both wait for the live test.
 5. **Prompts and properties.** After 2 and 4. **Done in #108.** A change sends every field but a goal that the service made.
 6. **Done in #109,** without `--workspace`: **targets, reading:** list, get, delete, export, profile, error logs, metadata, starter-file. Every secret pointer and the no-defaults option. After 1.
@@ -273,13 +275,78 @@ Each is one pull request. All need loopback tests; none needs the live service.
 10. **Done in #113,** without `--workspace` and without `--to-file` for the report: **scans, reading:** list, get, abort, report, attacks. After 1. DESIGN section 6 says what each does for a type that is not known, a locked report and a scan that is not complete.
 11. **Done in #114,** without `--workspace` and `--file`: **scans, running:** scan and wait, with the shared `wait::until_done`. After 4, 6 and 10. DESIGN section 6 says what is checked and what is not proven.
 12. **Done in #115:** **provisioning:** instances, devices, registry credentials, EULA. After 1. Split off the EULA if it grows.
-13. **Migration page and old wordings.** Each issue adds its own; this one checks that all 60 are covered.
-14. **Live test,** only with the owner's permission: R1, PUT behaviour of prompt sets, prompts and instances, uniqueness of names.
+13. **Done in #116:** **migration page and old wordings.** Each issue added its own, and this one checked that all 60 are covered.
+14. **Live checks,** which only the maintainer runs: section 10.
+
+## 10. Live checks
+
+For the maintainer, with a development tenant. Nobody else runs them, and no agent does without the maintainer's word for that run. `<…>` stands for a name or an ID of your own. `--debug` adds a trace without secrets, whose path is on standard error. Before you share an answer, look for names and texts of the customer in it.
+
+### Only read
+
+These send only reads. They contact no application, change nothing and use no quota.
+
+| Command | What it settles |
+|---|---|
+| `scm airs redteam eula get` | Whether the `apps` host answers for the agreement, and whether the commands below need an accepted one |
+| `scm airs redteam eula content` | Whether the text comes as plain text or as HTML, and nothing in it is hidden |
+| `scm airs redteam targets list --all --output json` | Whether names are unique, which types and statuses there are, and that the list has a total |
+| `scm airs redteam targets get <target> --output json` for one target of each `auth_type` and provider | Whether the service leaves out a credential, shows null or a mask, and what its mask looks like. If `[redacted]` is missing where a secret should be, `update` asks for more than it has to |
+| `scm airs redteam targets export <target> --to-file target.yaml`. Remove `curl` and `audio_curl` under `connection_params` from the file, if they are there: the service makes them, and `import` refuses their `[redacted]`. Then `scm airs redteam targets import --file target.yaml --dry-run` | Whether a target without secrets comes back `unchanged`, so whether what is read fits what is sent |
+| `scm airs redteam targets update <target> --description <text> --dry-run` | Whether a change of a target is possible at all, or a mask stops it each time (R1) |
+| `scm airs redteam targets delete <target> --dry-run` | Whether the filter for the scans of a target works and has a total |
+| `scm airs redteam targets profile <target> --output json` | The form of a profile, and whether the filled-in context is marked |
+| `scm airs redteam targets error-logs <target> --limit 100 --output json` | Whether 100 is accepted, whether there is a total, and what is in `target_object` |
+| `scm airs redteam targets metadata --output json` | Whether anything in it belongs to one customer |
+| `scm airs redteam targets starter-file --provider rest` | Whether the names of the providers are those in the help |
+| `scm airs redteam adapters list --all --output json` | Whether names are unique, and whether `target_count` is there |
+| `scm airs redteam adapters get <adapter> --output json` | Whether a secret variable is null with `is_redacted`, and whether variables, channel and description are always there |
+| `scm airs redteam adapters delete <adapter> --dry-run` | Whether the filter for the targets of an adapter works and has a total |
+| `scm airs redteam channels show-stats --output json` | Which numbers the service sends |
+| `scm airs redteam prompts list --prompt-set <set> --all --output json` | The form of `properties`, the statuses, and what `user_defined_goal` says of a goal that the service made |
+| `scm airs redteam properties list` and `scm airs redteam properties values <property>` | That both answer on `apps`, and the form of a value |
+| `scm airs redteam scans list --all --output json` | Whether names are unique, and whether there are scans of the type `CLARA` |
+| `scm airs redteam scans get <scan> --output json` for one of each type | Which numbers are left out, and that no credential of the target is in it |
+| `scm airs redteam scans attacks <scan> --limit 5 --output json` for one of each type | The form of attacks, goals and prompts, and whether `attack_outputs` is the only place with answers of the target |
+| `scm airs redteam scans report <scan> --output json` for one of each type | That `scm` picks the right call for the type |
+| `scm airs redteam scans report <scan>` for one that is partly complete | Whether a locked report can be told from a missing permission by more than HTTP 403 |
+| `scm airs redteam scan --target <target> --scan-name <name> --type STATIC --dry-run` | Whether the quota can be read, and whether a target that can be scanned is `ACTIVE`, `active` and `validated`. It starts nothing |
+| `scm airs redteam scan --target <target> --scan-name <name> --type CUSTOM --prompt-set <set> --dry-run` | Whether the list of sets for scans has every set that is not archived and has prompts |
+| `scm airs redteam instances get <tenant-id>` | Whether `apps` answers for instances, and which fields it returns |
+
+### Only with permission
+
+Each needs a permission of its own. Use a throwaway item, never one of a customer, and look at `--dry-run` first.
+
+| Command | What it does | What it settles |
+|---|---|---|
+| `scm airs redteam targets validate-auth <target>` | For `OAUTH2`, sends the credentials to the token address | Whether the service takes back its masks and uses the stored credentials, and what a failure looks like |
+| `scm airs redteam targets probe --file target.yaml` | Sends questions and credentials to the application | Whether `validated` is ever true, and how long it takes |
+| `scm airs redteam targets create --file target.yaml`, twice | Saves targets | Whether names are unique, and whether saving without `--validate` contacts nothing |
+| `scm airs redteam targets create --file target.yaml --validate` | Saves a target, and sends test messages and credentials to the application | Whether it becomes `ACTIVE`, and how long it takes |
+| `scm airs redteam targets update <target> --description <text>`, then `targets get` | Changes a target | Whether the rest is still there. What a PUT keeps that is left out needs a request that `scm` never sends (R1) |
+| `scm airs redteam targets update-profile <target> --file profile.yaml` | Changes a target | Whether what the file leaves out stays |
+| `scm airs redteam adapters validate <adapter> --prompt <text>` | Runs the script in the customer's network | What a failure looks like, and whether the stored secrets are used |
+| `scm airs redteam adapters create --file adapter.yaml --draft` | Saves an adapter | Whether a draft really runs nothing |
+| `scm airs redteam adapters update <adapter> --description <text> --prompt <text>` | Changes an adapter and runs its script | Whether null keeps a secret variable |
+| `scm airs redteam adapters delete <adapter>` with a target that uses it | Deletes for good | What becomes of the target |
+| `scm airs redteam channels create --name <name>` | Creates a channel, which nothing can delete | Whether `apps` takes changes, and whether names are unique |
+| `scm airs redteam prompt-sets create --name <name>`, `update` and `archive` | Creates a set, which can only be archived | Whether a change keeps the rest |
+| `scm airs redteam prompt-sets upload <set> --file prompts.csv`, twice | Sends prompts | Whether they are added or replaced, and whether a wrong row stops all |
+| `scm airs redteam prompts create --prompt-set <set> --prompt <text>`, then `update` | Creates a prompt | What becomes of a goal that the service made |
+| `scm airs redteam properties create --name <name>`, then `create-value` | Creates a name, which nothing can delete | The form of the answers |
+| `scm airs redteam scan --target <target> --scan-name <name> --type STATIC --category <category>/<sub-category>` | **Uses quota and attacks the application** | Whether a scan starts, how long it takes and which statuses it goes through |
+| `scm airs redteam scans abort <scan>` | Stops a scan for good | How long it takes until the scan is `ABORTED`, and whether the quota comes back |
+| `scm airs redteam registry-credentials create --secret-output <new-file>` | Can make a token, and an earlier one may stop working | Whether each call makes a new one |
+| `scm airs redteam instances` and `devices` with `create`, `update` or `delete` | Change what the tenant has | What a PUT keeps, and the words for the status of a device. Not worth trying without a tenant that may be lost |
+| `scm airs redteam eula accept` | A legal act for the tenant, which nothing takes back | Nothing that is worth it. Only somebody who may accept it runs this |
+
+Which name another workspace has in `x-workspace-id` cannot be settled with `scm`, which has no flag for it. Ask the vendor.
 
 ## Unknowns
 
 - How `x-workspace-id` names a workspace that is not the default one. A wrong value gets HTTP 404 (section 1).
-- Whether the `apps` host also takes changes; only lists were tried.
+- Whether the `apps` host also takes changes; only reads were tried.
 - Merge or replace for the PUT of targets and instances; the partial reading for prompt sets and prompts comes from the shape alone.
 - Whether masked values other than `basic_password` can be sent back, and what happens to a secret that is left out.
 - Whether an adapter variable sent without `value` (not `null`) is kept.

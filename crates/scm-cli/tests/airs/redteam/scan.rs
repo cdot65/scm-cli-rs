@@ -369,7 +369,6 @@ fn flags_that_do_not_fit_the_type_are_refused_before_anything_is_sent() {
             format!("{DYNAMIC} --no-wait --wait-timeout 9"),
             "cannot be used with",
         ),
-        (format!("{DYNAMIC} --workspace lab"), "unexpected argument"),
         (
             "scan --target x --scan-name mast --type CLARA".into(),
             "DYNAMIC",

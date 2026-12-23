@@ -7,7 +7,7 @@ use scm_sdk::data::Patch;
 use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::Value;
 
-use super::{HOST, connect};
+use super::{HOST, connect, to_json};
 use crate::airs::goes_on;
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
@@ -139,7 +139,7 @@ fn show_stats(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         let options = without_response_defaults()?;
         let broker = connect(client)?.network_broker();
         let answer = broker.get_channel_stats(Some(&options)).await?;
-        stats = serde_json::to_value(answer).map_err(|_| SdkError::new(ErrorKind::Decode))?;
+        stats = to_json(answer)?;
         Ok(())
     })?;
     Output::new(&globals).item(&STATS, &hide_suspects(&stats))

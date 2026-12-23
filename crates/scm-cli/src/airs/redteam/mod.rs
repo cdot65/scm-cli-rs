@@ -18,9 +18,13 @@ mod targets;
 mod targets_changes;
 mod targets_probe;
 
+use std::path::{Path, PathBuf};
+
+use clap::ArgMatches;
 use scm_sdk::airs::red_team::RedTeamClient;
 use scm_sdk::airs::red_team::models::BaseResponse;
-use scm_sdk::{Client, Result as SdkResult};
+use scm_sdk::{Client, Error as SdkError, ErrorKind, Result as SdkResult};
+use serde::Serialize;
 use serde_json::Value;
 
 use crate::connection::under;
@@ -38,21 +42,22 @@ const ANSWER: &[Column] = &[
     Column::new("Status", "/status"),
 ];
 
+/// In the order from a target to a report, which the documents have too.
 pub(super) fn area() -> Area {
     Area::new("redteam", "AI Red Teaming")
-        .resource(scans::scans())
+        .resource(targets::targets())
+        .resource(adapters::adapters())
         .resource(channels::channels())
         .resource(prompt_sets::prompt_sets())
         .resource(prompts::prompts())
         .resource(properties::properties())
         .resource(categories::categories())
         .resource(languages::languages())
-        .resource(targets::targets())
-        .resource(adapters::adapters())
+        .hand_written(scan::command(), scan::scan)
+        .resource(scans::scans())
         .resource(instances::instances())
         .areas([devices::area(), registry_credentials::area()])
         .resource(eula::eula())
-        .hand_written(scan::command(), scan::scan)
 }
 
 /// The clients of the three planes, for a client of [`HOST`]. They name no workspace, because the service
@@ -64,6 +69,21 @@ fn connect(client: Client) -> SdkResult<RedTeamClient> {
         plane("/mgmt-plane")?.endpoint().clone(),
         plane("/data-plane/network-broker")?.endpoint().clone(),
     )
+}
+
+/// What the SDK sends or has read.
+fn to_json(value: impl Serialize) -> SdkResult<Value> {
+    serde_json::to_value(value).map_err(|_| SdkError::new(ErrorKind::Decode))
+}
+
+fn wrong<T>(what: impl Into<String>) -> Result<T, Error> {
+    Err(Error::Operational(what.into()))
+}
+
+/// What `--file` names. Standard input is `-`.
+fn file(matches: &ArgMatches) -> &Path {
+    let path = matches.get_one::<PathBuf>("file");
+    path.map_or("-".as_ref(), PathBuf::as_path)
 }
 
 /// Whether a variable of an adapter, or a target's value for one, is no secret. One of a type that `scm` does not

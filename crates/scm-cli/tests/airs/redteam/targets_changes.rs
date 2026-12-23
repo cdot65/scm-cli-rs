@@ -326,6 +326,27 @@ fn an_import_creates_updates_and_leaves_alone() {
     }
 }
 
+/// The service makes them, so an export has their marks, and a file without them changes nothing.
+#[test]
+fn an_import_without_the_curl_commands_of_an_export_changes_nothing() {
+    let file = target(1, "pilot-chat");
+    let mut current = file.clone();
+    let mut exported = file.clone();
+    for made in ["curl", "audio_curl"] {
+        current["connection_params"][made] = "curl https://a.example".into();
+        exported["connection_params"][made] = "[redacted]".into();
+    }
+    // It fails before any request.
+    let world = world(0);
+    let error = failure(&with_file(&world, "import --dry-run", &exported), 1);
+    assert!(
+        error.contains("curl`") && error.contains("`[redacted]`"),
+        "{error}"
+    );
+    world.done();
+    assert_eq!(planned(&current, &file)["result"], "unchanged");
+}
+
 /// Every place where a target can have a secret, also a nested one, and one that is only a part of a text.
 fn places() -> Vec<&'static str> {
     let mut places: Vec<&str> = SECRETS.iter().map(|(pointer, _)| *pointer).collect();
@@ -822,7 +843,7 @@ fn the_same_adapter_in_other_letters_is_the_same() {
     assert_eq!(planned(&current, &change)["result"], "unchanged");
     let quay = json!({"key": "QUAY", "value": "south", "type": "VAR"});
     change["adapter_variable_overrides"] = json!([quay]);
-    refused(&current, &change, &["`TOKEN`", "null keeps"]);
+    refused(&current, &change, &["`TOKEN`", "without a value"]);
     let token = json!({"key": "TOKEN", "value": null, "type": "SECRET"});
     change["adapter_variable_overrides"] = json!([quay, token]);
     assert_eq!(planned(&current, &change)["result"], "would update");
@@ -836,7 +857,7 @@ fn a_secret_variable_is_never_lost_without_a_word() {
     let token = || json!({"key": "TOKEN", "value": null, "type": "SECRET"});
     // The list takes the place of the whole list.
     let without = change(json!([{"key": "QUAY", "value": "south", "type": "VAR"}]));
-    refused(&current, &without, &["`TOKEN`", "null keeps"]);
+    refused(&current, &without, &["`TOKEN`", "without a value"]);
     // There is no stored value to keep.
     let new = change(json!([token(), {"key": "PIN", "value": null, "type": "SECRET"}]));
     refused(&current, &new, &["`PIN`", "needs its value"]);

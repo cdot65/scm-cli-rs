@@ -25,6 +25,52 @@ const ALSO_DROPPED: &[(&[&str], &str)] = &[(
     "the HTML report of the whole environment, which it made without a job, was dropped",
 )];
 
+/// What became of a flag of a command in [`MOVED`], if the new command does not have it like that. The error says
+/// it for each one that was typed, after the command as it is there.
+const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
+    (RED_TEAM_SCANS, "--target", "is now `--target-id`"),
+    (RED_TEAM_SCANS, "--max", MOST),
+    (RED_TEAM_SCANS_SHORT, "--target", "is now `--target-id`"),
+    (RED_TEAM_SCANS_SHORT, "--max", MOST),
+    (CHANNELS, "--max", MOST),
+    (DOWNLOAD, "--output-file", "is now `--to-file`"),
+    (ADD_VALUE, "--name", AN_ITEM),
+    (STARTER_FILE, "--output-file", "is now `--to-file`"),
+    (BACKUP, "--output-dir", "is now `--to-file`"),
+    (BACKUP, "--file-format", "is now `--output json`"),
+    (BACKUP, "--name", AN_ITEM),
+    (
+        RESTORE,
+        "--overwrite",
+        "is gone, because `import` always changes the targets that are there",
+    ),
+    (RESTORE, "--force", "is gone, because `import` does not ask"),
+    (
+        RESTORE,
+        "--allow-other-tenant",
+        "is gone, because `import` takes a file from any tenant",
+    ),
+    (ADAPTER, "--adapter", AN_ITEM),
+    (ADAPTER, "--channel", "is now `--channel-id`"),
+    (ADAPTER, "--script-b64", "is now `--script-file`"),
+    (ADAPTER, "--variables", "is now `--variables-file`"),
+    (ADAPTER, "--max", MOST),
+];
+
+/// It was the most items with `--all`.
+const MOST: &str = "is now `--limit`";
+const AN_ITEM: &str = "is now the item, the first argument";
+
+const RED_TEAM_SCANS: &[&str] = &["redteam", "list"];
+const RED_TEAM_SCANS_SHORT: &[&str] = &["redteam", "ls"];
+const CHANNELS: &[&str] = &["redteam", "network-broker"];
+const DOWNLOAD: &[&str] = &["redteam", "prompt-sets", "download"];
+const ADD_VALUE: &[&str] = &["redteam", "properties", "add-value"];
+const STARTER_FILE: &[&str] = &["redteam", "targets", "init"];
+const BACKUP: &[&str] = &["redteam", "targets", "backup"];
+const RESTORE: &[&str] = &["redteam", "targets", "restore"];
+const ADAPTER: &[&str] = &["redteam", "adapter"];
+
 /// Each domain adds its own entries here when it lands.
 const MOVED: &[Moved] = &[
     Moved {
@@ -124,7 +170,7 @@ const MOVED: &[Moved] = &[
         new: &["airs runtime scan-reports lookup"],
     },
     Moved {
-        old: &["redteam", "network-broker"],
+        old: CHANNELS,
         new: &["airs redteam channels"],
     },
     Moved {
@@ -132,23 +178,23 @@ const MOVED: &[Moved] = &[
         new: &["airs redteam channels show-stats"],
     },
     Moved {
-        old: &["redteam", "prompt-sets", "download"],
+        old: DOWNLOAD,
         new: &["airs redteam prompt-sets template"],
     },
     Moved {
         old: &["redteam", "prompts", "add"],
-        new: &["airs redteam prompts create"],
+        new: &["airs redteam prompts create --prompt-set"],
     },
     Moved {
-        old: &["redteam", "properties", "add-value"],
+        old: ADD_VALUE,
         new: &["airs redteam properties create-value"],
     },
     Moved {
-        old: &["redteam", "list"],
+        old: RED_TEAM_SCANS,
         new: &["airs redteam scans list"],
     },
     Moved {
-        old: &["redteam", "ls"],
+        old: RED_TEAM_SCANS_SHORT,
         new: &["airs redteam scans list"],
     },
     Moved {
@@ -166,23 +212,22 @@ const MOVED: &[Moved] = &[
     },
     Moved {
         old: &["redteam", "targets", "templates"],
-        new: &["airs redteam targets starter-file"],
+        new: &["airs redteam targets starter-file --provider"],
     },
     Moved {
-        old: &["redteam", "targets", "init"],
-        new: &["airs redteam targets starter-file"],
+        old: STARTER_FILE,
+        new: &["airs redteam targets starter-file --provider"],
     },
     Moved {
-        old: &["redteam", "targets", "backup"],
+        old: BACKUP,
         new: &["airs redteam targets export"],
     },
     Moved {
-        old: &["redteam", "targets", "restore"],
+        old: RESTORE,
         new: &["airs redteam targets import"],
     },
-    // `validate --adapter` too, whose adapter is the item now.
     Moved {
-        old: &["redteam", "adapter"],
+        old: ADAPTER,
         new: &["airs redteam adapters"],
     },
     Moved {
@@ -580,6 +625,42 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         new: "airs redteam instances update --file",
     },
     MovedFlag {
+        old: &["redteam", "targets", "list"],
+        flag: "--max",
+        new: "airs redteam targets list --limit",
+    },
+    MovedFlag {
+        old: SETS,
+        flag: "--max",
+        new: "airs redteam prompt-sets list --limit",
+    },
+    MovedFlag {
+        old: &["redteam", "prompts", "list"],
+        flag: "--max",
+        new: "airs redteam prompts list --limit",
+    },
+    MovedFlag {
+        old: PROPERTIES,
+        flag: "--max",
+        new: "airs redteam properties list --limit",
+    },
+    MovedFlag {
+        old: &["redteam", "targets", "create"],
+        flag: "--config",
+        new: "airs redteam targets create --file",
+    },
+    // `update` takes only flags, and `import` finds the target by what is in the file.
+    MovedFlag {
+        old: &["redteam", "targets", "update"],
+        flag: "--config",
+        new: "airs redteam targets import --file",
+    },
+    MovedFlag {
+        old: &["redteam", "targets", "update-profile"],
+        flag: "--config",
+        new: "airs redteam targets update-profile --file",
+    },
+    MovedFlag {
         old: &["redteam", "targets", "probe"],
         flag: "--config",
         new: "airs redteam targets probe --file",
@@ -685,6 +766,9 @@ const MOVED_FLAGS: &[MovedFlag] = &[
     },
 ];
 
+const SETS: &[&str] = &["redteam", "prompt-sets", "list"];
+const PROPERTIES: &[&str] = &["redteam", "properties", "list"];
+
 const NEW_INSTANCE: &[&str] = &["redteam", "instances", "create"];
 
 const INSTANCE: &[&str] = &["redteam", "instances", "update"];
@@ -747,6 +831,30 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
         instead: &[],
     },
     DroppedFlag {
+        old: SETS,
+        flag: "--offset",
+        reason: NO_OFFSET,
+        instead: &["airs redteam prompt-sets list"],
+    },
+    DroppedFlag {
+        old: PROPERTIES,
+        flag: "--offset",
+        reason: NO_OFFSET,
+        instead: &["airs redteam properties list"],
+    },
+    DroppedFlag {
+        old: ERROR_LOGS,
+        flag: "--offset",
+        reason: ONLY_LIMIT,
+        instead: &["airs redteam targets error-logs"],
+    },
+    DroppedFlag {
+        old: ERROR_LOGS,
+        flag: "--search",
+        reason: ONLY_LIMIT,
+        instead: &["airs redteam targets error-logs"],
+    },
+    DroppedFlag {
         old: &["model-security", "artifacts", "list"],
         flag: "--artifact-type",
         reason: ONLY_SKILLS,
@@ -783,6 +891,21 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
         instead: &[],
     },
 ];
+
+/// The same for each command of an area. The error for a command that has moved says it too. Any other error that
+/// knows more about the command comes before it.
+const DROPPED_EVERYWHERE: &[DroppedFlag] = &[DroppedFlag {
+    old: &["redteam"],
+    flag: "--workspace",
+    reason: "nobody knows yet how the service names a workspace; without it, the service uses the default one",
+    instead: &[],
+}];
+
+const NO_OFFSET: &str = "`--limit` and `--all` show the rest";
+
+const ERROR_LOGS: &[&str] = &["redteam", "targets", "error-logs"];
+const ONLY_LIMIT: &str =
+    "the service shows the latest errors, at most 100, and takes only `--limit`";
 
 const ONLY_SKILLS: &str = "the service knows no artifacts but skills, so scm asks for those";
 
@@ -921,25 +1044,6 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
     if let Some(old) = DROPPED.iter().find(|dropped| is_typed(dropped.old, &words)) {
         return Some(dropped(&old.old.join(" "), old.reason, old.instead));
     }
-    let now = |moved: &Moved| {
-        let is_there = moved.new.iter().all(|new| is_there(root, new));
-        let mut others = ALSO_DROPPED.iter();
-        let also = others.find(|(old, _)| *old == moved.old);
-        let also = also.map_or(String::new(), |(_, dropped)| format!("; {dropped}"));
-        let later = if is_there {
-            ""
-        } else {
-            ", which is still to come"
-        };
-        Error::Usage(format!(
-            "`{}` from prisma-airs-cli is now {}{later}{also}\nMigration guide: {MIGRATION_GUIDE}",
-            moved.old.join(" "),
-            spell(moved.new),
-        ))
-    };
-    if let Some(moved) = longest_match(&words) {
-        return Some(now(moved));
-    }
     let has = |flag: &str| {
         // What comes after `--` is no flag. It may be a prompt that looks like one.
         let mut args = args.iter().take_while(|arg| *arg != "--");
@@ -948,13 +1052,53 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
                 .is_some_and(|arg| arg.split('=').next() == Some(flag))
         })
     };
-    let mut flags = DROPPED_FLAGS.iter();
-    if let Some(old) = flags.find(|old| is_typed(old.old, &words) && has(old.flag)) {
+    let now = |moved: &Moved| {
+        let is_there = moved.new.iter().all(|new| is_there(root, new));
+        let mut others = ALSO_DROPPED.iter();
+        let also = others.find(|(old, _)| *old == moved.old);
+        let also = also.map_or(String::new(), |(_, dropped)| format!("; {dropped}"));
+        let flags = FLAGS_OF_MOVED.iter();
+        let flags = flags.filter(|(old, flag, _)| *old == moved.old && has(flag));
+        let flags: String = flags
+            .map(|(_, flag, now)| format!("; `{flag}` {now}"))
+            .collect();
+        let gone = DROPPED_EVERYWHERE.iter();
+        let gone = gone.filter(|gone| moved.old.starts_with(gone.old) && has(gone.flag));
+        let gone: String = gone
+            .map(|gone| format!("; `{}` was dropped, because {}", gone.flag, gone.reason))
+            .collect();
+        let later = if is_there {
+            ""
+        } else {
+            ", which is still to come"
+        };
+        Error::Usage(format!(
+            "`{}` from prisma-airs-cli is now {}{later}{also}{flags}{gone}\nMigration guide: {MIGRATION_GUIDE}",
+            moved.old.join(" "),
+            spell(moved.new),
+        ))
+    };
+    if let Some(moved) = longest_match(&words) {
+        return Some(now(moved));
+    }
+    // Both CLIs have these short names.
+    let verbs = words.iter().map(|word| match *word {
+        "ls" => "list",
+        "rm" => "delete",
+        word => word,
+    });
+    let verbs: Vec<&str> = verbs.collect();
+    let dropped_flag = |flags: &[DroppedFlag]| {
+        let mut flags = flags.iter();
+        let old = flags.find(|old| is_typed(old.old, &verbs) && has(old.flag))?;
         let typed = format!("{} {}", old.old.join(" "), old.flag);
-        return Some(dropped(&typed, old.reason, old.instead));
+        Some(dropped(&typed, old.reason, old.instead))
+    };
+    if let Some(error) = dropped_flag(DROPPED_FLAGS) {
+        return Some(error);
     }
     let mut flags = MOVED_FLAGS.iter();
-    if let Some(moved) = flags.find(|moved| is_typed(moved.old, &words) && has(moved.flag)) {
+    if let Some(moved) = flags.find(|moved| is_typed(moved.old, &verbs) && has(moved.flag)) {
         return Some(Error::Usage(format!(
             "`{} {}` from prisma-airs-cli is now {}\nMigration guide: {MIGRATION_GUIDE}",
             moved.old.join(" "),
@@ -968,6 +1112,9 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         if let Some(moved) = resources.find(|moved| inside_airs(&words) == moved.old) {
             return Some(now(moved));
         }
+    }
+    if let Some(error) = dropped_flag(DROPPED_EVERYWHERE) {
+        return Some(error);
     }
     // The Python CLI was never called `airs`.
     if program == Program::Scm
@@ -1063,6 +1210,14 @@ mod tests {
                 let words: Vec<&str> = new.split(' ').collect();
                 assert!(longest_match(&words).is_none(), "{new} is itself old");
             }
+        }
+    }
+
+    #[test]
+    fn each_flag_belongs_to_a_moved_command() {
+        for (old, flag, _) in FLAGS_OF_MOVED {
+            let is_moved = MOVED.iter().any(|moved| moved.old == *old);
+            assert!(is_moved, "{} {flag}", old.join(" "));
         }
     }
 

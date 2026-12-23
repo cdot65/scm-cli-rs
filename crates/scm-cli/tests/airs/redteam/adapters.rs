@@ -1005,7 +1005,7 @@ fn delete_says_how_many_targets_use_the_adapter() {
         (json!({"total_items": 0}), "no target uses it"),
         (json!({"total_items": 1}), "1 target uses it"),
         (json!({"total_items": 12}), "12 targets use it"),
-        (json!({}), "how many targets use it is not known"),
+        (json!({}), "the service did not say how many targets use it"),
     ] {
         expect_found(&world, 1, &whole(1, "ferry"));
         world.expect(targets(), 200, json!({"pagination": total, "data": []}));

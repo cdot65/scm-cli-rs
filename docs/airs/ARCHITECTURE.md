@@ -108,7 +108,7 @@ The full table is in [foundation-changes](areas/foundation-changes.md), section 
 
 The grammar test registers an action name once for the whole tree, so a name means the same everywhere: its item is required, optional or not allowed (`Item` in `registry.rs`). No area or resource can have the name of an action. Search all area files for a name before registering it.
 
-An area that lands leaves `PLANNED_AREAS` in `tests/usage.rs`. `airs` itself is available since `workspaces` (#38), `gateway` since `gateway workspaces` (#39), `runtime` since #49, `redteam` since #82, and `model-security` since #84.
+An area that lands leaves `PLANNED_AREAS` in `tests/usage.rs`. `airs` itself is available since `workspaces` (#38), `gateway` since `gateway workspaces` (#39), `runtime` since #49, `redteam` since #82, all of it since #116, and `model-security` since #84.
 
 ## 6. Testing
 

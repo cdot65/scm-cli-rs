@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[Little to move to yet]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway` with `egress-allowlist`, `telemetry` and `workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `scan`, `scans`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `adapters`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway` with `egress-allowlist`, `telemetry` and `workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `targets`, `adapters`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `scan`, `scans`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
 
 :::
 
@@ -50,6 +50,13 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs runtime scan-logs reports` | `scm airs runtime scan-reports lookup` |
 | `airs runtime deployment-profiles list` | The same, and `get`. The [auth code is hidden](#runtime-security) |
 | `airs runtime exception-patterns create` | The same, with [other flags](#runtime-security) |
+| `airs redteam targets list`, `get`, `delete`, `profile`, `error-logs`, `metadata` | The same, with [differences](#ai-red-teaming) |
+| `airs redteam targets templates` and `init` | `scm airs redteam targets starter-file --provider <provider>` |
+| `airs redteam targets backup` | `scm airs redteam targets export`, [without the secrets](#ai-red-teaming) |
+| `airs redteam targets restore` | `scm airs redteam targets import`, [after you put in the secrets](#ai-red-teaming) |
+| `airs redteam targets create`, `update`, `update-profile` | The same, with [other flags](#ai-red-teaming). `update` no longer takes a file |
+| `airs redteam targets probe`, `validate-auth` | The same, with [other flags](#ai-red-teaming) |
+| `airs redteam adapter` | `scm airs redteam adapters` with the same verb, with [other flags](#ai-red-teaming) |
 | `airs redteam network-broker channels list`, `get`, `create`, `update` | `scm airs redteam channels` with the same verb, with [other flags](#ai-red-teaming) |
 | `airs redteam network-broker stats` | `scm airs redteam channels show-stats` |
 | `airs redteam prompt-sets list`, `get`, `create`, `update`, `archive`, `upload` | `scm airs redteam prompt-sets` with the same verb, with [other flags](#ai-red-teaming) |
@@ -67,18 +74,10 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs redteam abort` | `scm airs redteam scans abort` |
 | `airs redteam report <id>` | `scm airs redteam scans report`, and [`scans attacks`](#ai-red-teaming) for `--attacks` |
 | `airs redteam dashboard` | None: `scm` makes no HTML report of the whole environment. For one scan, `scm airs redteam scans report` |
-| `airs redteam targets list`, `get`, `delete`, `profile`, `error-logs`, `metadata` | The same, with [differences](#ai-red-teaming) |
-| `airs redteam targets templates` and `init` | `scm airs redteam targets starter-file --provider <provider>` |
-| `airs redteam adapter` | `scm airs redteam adapters` with the same verb, with [other flags](#ai-red-teaming) |
-| `airs redteam targets backup` | `scm airs redteam targets export`, [without the secrets](#ai-red-teaming) |
-| `airs redteam targets restore` | `scm airs redteam targets import`, [after you put in the secrets](#ai-red-teaming) |
-| `airs redteam targets create`, `update`, `update-profile` | The same, with [other flags](#ai-red-teaming) |
-| `airs redteam targets probe`, `validate-auth` | The same, with [other flags](#ai-red-teaming) |
 | `airs redteam instances` | `scm airs redteam instances` with the same verb, and [a file](#ai-red-teaming) for `create` and `update` |
 | `airs redteam devices` | `scm airs redteam devices` with the same verb and [`--instance-id`](#ai-red-teaming) |
 | `airs redteam registry-credentials` | `scm airs redteam registry-credentials create --secret-output <new-file>` |
 | `airs redteam eula status` / `content` / `accept` | `scm airs redteam eula get` / `content` / `accept` |
-| The rest of `airs redteam` | Still to come: an unknown command for now |
 | `airs model-security groups list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#ai-model-security) |
 | `airs model-security rule-instances list`, `get`, `update` | The same, with [`--group` and other flags](#ai-model-security) |
 | `airs model-security rules list`, `get` | The same, with [other flags](#ai-model-security) |
@@ -249,6 +248,38 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 
 | prisma-airs-cli | [scm](redteam.md) |
 |---|---|
+| `targets` with an ID | The same, also by name |
+| `targets error-logs`, without `--limit` as many as the service gives by itself | At most 100, or `--limit` |
+| `targets init <provider> --output-file <file>`, or `targets templates` for all providers | `targets starter-file --provider <provider>`, with `--to-file <file>`; without it, on standard output |
+| `targets create --config <file>` | `targets create --file <file>`. The service tests the target only with `--validate` |
+| `targets update <id> --config <file>` | `targets update <name-or-id>` with flags, or `targets import --file <file>`, which finds the target by the name in the file |
+| `targets update-profile <id> --config <file>` | `targets update-profile <name-or-id> --file <file>`. What the file leaves out stays |
+| `targets probe --config <file>` | `targets probe --file <file>`, with the file of `targets create`. Exit 1 if a part of the test failed |
+| `targets validate-auth --auth-type <type> --config <file>` | `targets validate-auth --file <file>`, whose file has `auth_type` and `auth_config` |
+| `targets validate-auth --target-id <id>` | `targets validate-auth <name-or-id>`, without a file |
+| `targets backup --output-dir <dir> --name <name>`, a file in a form of its own | `targets export [<name-or-id>] --to-file <file>`, YAML or JSON with the fields of the API. Every secret is `[redacted]` |
+| `targets restore --file <backup>` | `targets import --file <file>`, with a file of `targets export` in which you have put the secrets |
+| `targets restore`, which left a target that is there as it was unless `--overwrite` was given | `targets import` always changes it to what is in the file. Look at `--dry-run` first |
+| `targets restore --force`, `--allow-other-tenant` | None: `import` does not ask, and takes a file from any tenant |
+| `targets error-logs --offset`, `--search` | None: the service cannot do either |
+| `adapter` with an ID | `adapters`, also by name |
+| `adapter create` and `update` with `--script-b64` | `--script-file`, or `script_b64` in a file. An unchanged adapter is not sent, and its script does not run |
+| `adapter create` and `update` with `--variables <json>` | `--variables-file`. A list that leaves out a secret variable is refused, unless its entry has [`remove: true`](redteam.md#adapters) |
+| `adapter create`, `update` and `validate` with `--channel <id>` | `--channel-id <id>` |
+| `adapter list --search <text>`, which the service applied | `adapters list --search <text>`, which `scm` applies to the columns of the table |
+| `adapter validate --adapter <id>` | `adapters validate <name-or-id>`. What the script wrote is `[hidden]` without `--show-outputs` |
+| `network-broker channels list --status <a> <b>` | `channels list --status <status>`, one status at a time |
+| `network-broker channels list --search <text>`, which the service applied | `channels list --search <text>`, which `scm` applies to the columns of the table |
+| `network-broker channels get` or `update <id>` | The same under `channels`, also by name |
+| `channels`, `stats` and `languages` with `--output json` | The names of the API, such as `last_online_at` |
+| `prompt-sets list` and `properties list` with `--offset <n>` | None. `--all` or a higher `--limit` shows the rest |
+| `prompt-sets download <id> --output-file <file>` | `prompt-sets template <name-or-id> --to-file <file>` |
+| `prompt-sets upload <id> <file>` | `prompt-sets upload <name-or-id> --file <file>`, which asks first unless `--force` is given |
+| `prompts <verb> <set-id> [<prompt-id>]` | `prompts <verb> [<prompt-id>] --prompt-set <name-or-id>` |
+| `prompts list`, which showed 50 prompts | `prompts list`, which shows 100. `--limit` and `--all` change that |
+| `properties list` and `values` with `--output json` | A list of objects, with `name` or `value` |
+| `properties add-value --name <name> --value <value>` | `properties create-value <name> --value <value>` |
+| `languages`, which also showed whether more than one language is turned on, and for which types of scan | `languages list` shows only the languages |
 | `scan --name <name>` | `scan --scan-name <name>` |
 | `scan` without `--type`, a static scan | `scan --type STATIC`. `--type` is required |
 | `scan --categories <json>` | `scan --category <category>` or `--category <category>/<sub-category>`, once for each |
@@ -260,41 +291,16 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `list`, which showed 10 scans | `scans list`, which shows 100. `--limit` and `--all` change that |
 | `status`, `abort` or `report <id>` | The same under `scans`, also by name |
 | `abort` | `scans abort` says only that the service was asked. `scans get` shows whether the scan has stopped |
-| `report <id> --attacks --severity <severity> --limit <n>` | `scans attacks <scan> --severity <severity> --limit <n>`. `--severity` is an error for a scan that is not static |
+| `report <id> --attacks --severity <severity> --limit <n>` | `scans attacks <scan> --severity <severity> --limit <n>`. `--severity` is an error for a scan that is not static, and without `--limit` it shows 100 attacks and not 20 |
 | `report <id> --output json` | `scans report <scan> --output json`, an object with `scan` and `report` |
 | `report` without an ID, the HTML report of the environment | None |
-| `network-broker channels list --status <a> <b>` | `channels list --status <status>`, one status at a time |
-| `network-broker channels list --search <text>`, which the service applied | `channels list --search <text>`, which `scm` applies to the columns of the table |
-| `network-broker channels get` or `update <id>` | The same under `channels`, also by name |
-| `prompt-sets list --offset <n>` | None. `--all` or a higher `--limit` shows the rest |
-| `prompt-sets upload <id> <file>` | `prompt-sets upload <name-or-id> --file <file>`, which asks first unless `--force` is given |
-| `prompts <verb> <set-id> [<prompt-id>]` | `prompts <verb> [<prompt-id>] --prompt-set <name-or-id>` |
-| `prompts list`, which showed 50 prompts | `prompts list`, which shows 100. `--limit` and `--all` change that |
-| `properties list` and `values` with `--output json` | A list of objects, with `name` or `value` |
-| `properties add-value --name <name> --value <value>` | `properties create-value <name> --value <value>` |
-| `languages`, which also showed whether more than one language is turned on, and for which types of scan | `languages list` shows only the languages |
-| `channels`, `stats` and `languages` with `--output json` | The names of the API, such as `last_online_at` |
-| `targets` with an ID | The same, also by name |
-| `targets error-logs`, without `--limit` as many as the service gives by itself | At most 100, or `--limit` |
-| `targets init <provider> --output-file <file>`, or `targets templates` for all providers | `targets starter-file --provider <provider>`, with `--to-file <file>`; without it, on standard output |
-| `targets create --config <file>` | `targets create --file <file>`. The service tests the target only with `--validate` |
-| `targets update <id> --config <file>` | `targets update <name-or-id>` with flags, or `targets import --file <file>`, which goes by the name or the `uuid` in the file |
-| `targets update-profile <id> --config <file>` | `targets update-profile <name-or-id> --file <file>`. What the file leaves out stays |
-| `targets probe --config <file>` | `targets probe --file <file>`, with the file of `targets create`. Exit 1 if a part of the test failed |
-| `targets validate-auth --auth-type <type> --config <file>` | `targets validate-auth --file <file>`, whose file has `auth_type` and `auth_config` |
-| `targets validate-auth --target-id <id>` | `targets validate-auth <name-or-id>`, without a file |
-| `targets backup --output-dir <dir> --name <name>`, a file in a form of its own | `targets export [<name-or-id>] --to-file <file>`, YAML or JSON with the fields of the API. Every secret is `[redacted]` |
-| `adapter` with an ID | `adapters`, also by name |
-| `adapter create` and `update` with `--script-b64` | `--script-file`, or `script_b64` in a file. An unchanged adapter is not sent, and its script does not run |
-| `adapter create` and `update` with `--variables <json>` | `--variables-file`. A list that leaves out a secret variable is refused, unless its entry has [`remove: true`](redteam.md#adapters) |
-| `adapter create`, `update` and `validate` with `--channel <id>` | `--channel-id <id>` |
-| `adapter validate --adapter <id>` | `adapters validate <name-or-id>`. What the script wrote is `[hidden]` without `--show-outputs` |
 | `instances create` and `update`, with a flag for each field | The same with `--file`. `update` refuses a file without the fields that the service does not return, and names them |
 | `devices create` and `update <instance> --config <file>` | The same with `--instance-id <instance> --file <file>`; `update` takes one device, by its serial number |
 | `devices delete <instance> --serial-numbers <list>` | `devices delete <serial-number> --instance-id <instance>`, one at a time |
 | `devices` with a device that failed | A row for each device, and exit 1 |
 | `eula accept --confirm` | `eula accept --force`, which still shows the text |
-| `--workspace <id>` | None yet: channels, prompt sets, properties, targets and adapters are those of the default workspace |
+| `list` of any kind with `--all`, which stopped after 10000 items or `--max <n>` | `list --all`, which has no limit, or `list --limit <n>` |
+| `--workspace <id>` | None yet: targets, adapters, channels, prompt sets, prompts, properties and scans are those of the default workspace |
 
 ### AI model security
 

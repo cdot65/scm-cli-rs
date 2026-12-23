@@ -12,7 +12,7 @@ use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use super::{HOST, connect, is_plain_variable, targets_changes, targets_probe};
+use super::{HOST, connect, is_plain_variable, targets_changes, targets_probe, to_json};
 use crate::airs::{goes_on, id_of_filter, known, whole};
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
@@ -429,7 +429,7 @@ async fn what_goes(Targets { client, .. }: Targets, found: Found) -> SdkResult<O
     let answer = client.scans().list(&page, Some(&options)).await?;
     let adapter = found.item["adapter_uuid"].as_str();
     let scans = match known(answer.pagination.total_items).map(whole) {
-        None => "how many scans of it there are is not known".to_owned(),
+        None => "the service did not say how many scans of it there are".to_owned(),
         Some(total) => match total? {
             0 if adapter.is_none() => {
                 return Ok(Some(format!("{GONE}; there is no scan of it")));
@@ -458,10 +458,6 @@ async fn found(
     let options = without_response_defaults()?;
     hide(&to_json(&client.targets().get(id, Some(&options)).await?)?);
     Ok(id.to_owned())
-}
-
-pub(super) fn to_json(answer: &impl Serialize) -> SdkResult<Value> {
-    serde_json::to_value(answer).map_err(|_| SdkError::new(ErrorKind::Decode))
 }
 
 fn profile_command() -> Command {

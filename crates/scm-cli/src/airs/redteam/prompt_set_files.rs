@@ -6,11 +6,10 @@ use std::path::PathBuf;
 
 use clap::{ArgMatches, Command};
 use scm_sdk::validation::BinaryPart;
-use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::Value;
 
 use super::prompt_sets::{label, prompt_sets};
-use super::{ANSWER, HOST, connect, refuse_failure};
+use super::{ANSWER, HOST, connect, file, refuse_failure, to_json};
 use crate::airs::csv::Records;
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
@@ -117,8 +116,7 @@ pub(super) fn upload(program: Program, matches: &ArgMatches) -> Result<(), Error
     let tenant = Tenant::for_command(program, &globals)?;
     let output = Output::new(&globals);
     // Clap requires the file.
-    let path = matches.get_one::<PathBuf>("file");
-    let text = read_input(path.map_or("-".as_ref(), PathBuf::as_path))?;
+    let text = read_input(file(matches))?;
     // A byte order mark is no part of the name of the first column.
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
     let rows = match check_upload(text)? {
@@ -153,7 +151,7 @@ pub(super) fn upload(program: Program, matches: &ArgMatches) -> Result<(), Error
         let sent = sent
             .await
             .map_err(|error| Error::from(error).with_advice(LOOK_FIRST))?;
-        let shown = serde_json::to_value(&sent).map_err(|_| SdkError::new(ErrorKind::Decode))?;
+        let shown = to_json(&sent)?;
         answer = Some((shown, refuse_failure(&sent)));
         Ok(())
     })?;

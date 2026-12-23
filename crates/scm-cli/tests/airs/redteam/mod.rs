@@ -7,6 +7,7 @@ mod devices;
 mod eula;
 mod instances;
 mod languages;
+mod old_commands;
 mod prompt_sets;
 mod prompts;
 mod properties;
@@ -109,8 +110,6 @@ fn no_list_takes_a_workspace() {
         "scans list",
     ] {
         assert!(!help(&world, words).contains("--workspace"));
-        let error = failure(&run(&world, &format!("{words} --workspace lab")), 2);
-        assert!(error.contains("unexpected argument"), "{error}");
     }
     world.done();
 }

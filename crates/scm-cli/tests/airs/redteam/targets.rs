@@ -517,7 +517,7 @@ fn before_a_deletion_it_says_what_is_known_of_what_uses_the_target() {
         (
             json!(null),
             true,
-            ["how many scans", "not known", &*uuid(70)],
+            ["did not say", "how many scans", &*uuid(70)],
         ),
     ] {
         let world = world(1);
@@ -868,16 +868,5 @@ fn a_provider_without_a_starter_file_is_an_error() {
 
     let error = failure(&run(&world, "targets starter-file"), 2);
     assert!(error.contains("--provider"), "{error}");
-    world.done();
-}
-
-#[test]
-fn no_command_takes_a_workspace_yet() {
-    let world = world(0);
-    for command in ["list", "get x", "error-logs x", "metadata"] {
-        let words = format!("targets {command} --workspace lab");
-        let error = failure(&run(&world, &words), 2);
-        assert!(error.contains("unexpected argument"), "{error}");
-    }
     world.done();
 }

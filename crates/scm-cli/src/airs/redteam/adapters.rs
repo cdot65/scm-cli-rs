@@ -20,9 +20,8 @@ use scm_sdk::airs::red_team::{
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::{Map, Value, json};
 
-use super::prompt_sets::as_json;
 use super::targets::ask;
-use super::{HOST, connect, is_plain_variable, refuse_failure};
+use super::{HOST, connect, is_plain_variable, refuse_failure, to_json, wrong};
 use crate::airs::{goes_on, known, refuse_wrong, whole};
 use crate::cli::Globals;
 use crate::connection::without_response_defaults;
@@ -203,7 +202,7 @@ pub(super) fn adapters() -> Resource<Adapters> {
         let client = adapters.client.adapters();
         let operation = adapters.operation();
         let made = client.create(&body, Some(&operation), Some(&options)).await?;
-        check_answer(None, adapters.is_draft, &as_json(&body)?, &as_json(&made)?)?;
+        check_answer(None, adapters.is_draft, &to_json(&body)?, &to_json(&made)?)?;
         Ok(made)
     })
     .replace_checked(async |adapters, found, body: AdapterUpdateRequest| {
@@ -213,7 +212,7 @@ pub(super) fn adapters() -> Resource<Adapters> {
         let changed = client
             .update(&found.id, &body, Some(&operation), Some(&options))
             .await?;
-        let (sent, answer) = (as_json(&body)?, as_json(&changed)?);
+        let (sent, answer) = (to_json(&body)?, to_json(&changed)?);
         check_answer(Some(&found.id), adapters.is_draft, &sent, &answer)?;
         Ok(changed)
     })
@@ -225,10 +224,6 @@ pub(super) fn adapters() -> Resource<Adapters> {
         answer.as_ref().map_or(Ok(()), refuse_failure)
     })
     .hand_written(validate_command(), validate)
-}
-
-fn wrong<T>(what: impl Into<String>) -> Result<T, Error> {
-    Err(Error::Operational(what.into()))
 }
 
 fn read_script(path: &Path) -> Result<Value, Error> {
@@ -592,7 +587,7 @@ async fn who_uses(adapters: Adapters, found: Found) -> SdkResult<Option<String>>
     let answer = client.list(&page, Some(&options)).await?;
     const THEN: &str = ", and the service does not say what becomes of that";
     let targets = match known(answer.pagination.total_items).map(whole) {
-        None => format!("how many targets use it is not known{THEN}"),
+        None => format!("the service did not say how many targets use it{THEN}"),
         Some(total) => match total? {
             0 => "no target uses it".to_owned(),
             1 => format!("1 target uses it{THEN}"),
@@ -719,7 +714,7 @@ fn validate(program: Program, matches: &ArgMatches) -> Result<(), Error> {
                 _ => {
                     let options = without_response_defaults()?;
                     let client = adapters.client.adapters();
-                    as_json(&client.get(id, Some(&options)).await?)?
+                    to_json(&client.get(id, Some(&options)).await?)?
                 }
             };
             // From here on, nothing shows its secrets.
@@ -734,7 +729,7 @@ fn validate(program: Program, matches: &ArgMatches) -> Result<(), Error> {
             if is_dry {
                 return Ok(None);
             }
-            Ok(Some(as_json(&run(&adapters.client, &body).await?)?))
+            Ok(Some(to_json(&run(&adapters.client, &body).await?)?))
         })?
     } else {
         let body = body(&Value::Null)?;

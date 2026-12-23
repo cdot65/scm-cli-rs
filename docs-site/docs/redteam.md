@@ -1,93 +1,211 @@
 ---
 title: AI Red Teaming
-description: How to start and stop a scan of Prisma AIRS AI Red Teaming, wait for it, read its attacks and report, manage targets, the adapters that reach them, prompt sets, their prompts and the channels of the network broker, instances and devices, read the agreement, and list attack categories and languages.
+description: How to attack an AI application with Prisma AIRS AI Red Teaming, from describing the target to reading the report, and how to manage adapters, channels, prompt sets, instances and the agreement.
 ---
 
 # AI Red Teaming
 
 `scm airs redteam` is for the AI Red Teaming of Prisma AIRS, which attacks an AI application to find its weak points. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only scans, channels, prompt sets with their prompts and properties, targets, adapters, attack categories, languages, instances with their devices, registry credentials and the agreement work yet. Any other command of `scm airs redteam` is unknown.
-
 :::note[Only a part was tried with a real tenant]
 
-These commands use the `apps` endpoint of the tenant, although the published API names another host. With one tenant, the lists of channels, prompt sets, categories and languages worked there, and `get`, `export` and `template` of prompt sets. The rest has not been tried yet, and nothing that changes something.
+These commands use the `apps` endpoint of the tenant, although the published API names another host. With one tenant, the lists of channels, prompt sets, categories and languages worked there, and `get`, `export` and `template` of prompt sets. The form of what `targets metadata` and `targets starter-file` show was seen too. The rest has not been tried yet, and nothing that changes something.
 
 :::
 
-## Scans
+## From a target to a report
 
-A scan attacks one target. These commands find a scan by its name or its ID. [Another one](#start-a-scan) starts it.
+A **target** is the application that you want to attack. A **scan** attacks it, and has a **report**.
+
+1. Look whether your tenant has accepted [the agreement](#the-agreement):
+
+   ```sh
+   scm airs redteam eula get
+   ```
+
+2. Describe your application in a file, as in [Create and change a target](#create-and-change-a-target), and save it. With `--validate`, the service first tests it, which contacts your application:
+
+   ```sh
+   scm airs redteam targets create --file target.yaml --validate --dry-run
+   scm airs redteam targets create --file target.yaml --validate
+   ```
+
+3. Look whether the target is ready. A scan needs one whose `status` is `ACTIVE`, and whose `active` and `validated` are `true`:
+
+   ```sh
+   scm airs redteam targets get order-assistant --output json
+   ```
+
+4. [Start a scan](#start-a-scan). It is billed and attacks the application, so look at `--dry-run` first:
+
+   ```sh
+   scm airs redteam scan --target order-assistant --scan-name spring-check --type STATIC --dry-run
+   scm airs redteam scan --target order-assistant --scan-name spring-check --type STATIC --no-wait
+   ```
+
+5. Wait for it, and [read the results](#read-the-results):
+
+   ```sh
+   scm airs redteam scans wait spring-check --wait-timeout 14400
+   scm airs redteam scans report spring-check
+   scm airs redteam scans attacks spring-check --severity CRITICAL
+   ```
+
+An application that is not open to the internet needs a [channel](#channels). One that AI Red Teaming cannot talk to by itself needs an [adapter](#adapters). To attack with prompts of your own, make a [prompt set](#prompt-sets).
+
+## What holds for all of them
+
+- **Names need not be unique.** If two items have the same name, use the ID. `list --name <name>` shows both.
+- **Targets, adapters, channels, prompt sets with their prompts and properties, and scans are those of the default workspace,** if the service account may use it. The rest belongs to no workspace. There is no `--workspace` here yet, because nobody knows how the service wants another one to be named. An item of another workspace is not found.
+- **If two people change an item at the same time,** the last change wins.
+- **A `-` in place of a number or an answer** means that the service did not say. It never means no or 0.
+- **`[redacted]`** stands for a secret, and **`[hidden]`** for something private, which a flag of the command can show.
+- **If an error says that the service may already have acted,** look before you repeat the command.
+
+## Targets
+
+A target is the application, agent or model that a scan attacks.
 
 ```sh
-scm airs redteam scans list --status COMPLETED --type STATIC
-scm airs redteam scans get <scan>
-scm airs redteam scans report <scan>
-scm airs redteam scans attacks <scan> --severity CRITICAL --all --output json
-scm airs redteam scans abort <scan> --dry-run
+scm airs redteam targets list --target-type AGENT --status ACTIVE
+scm airs redteam targets get <name>
+scm airs redteam targets profile <name>
+scm airs redteam targets error-logs <name> --limit 20
+scm airs redteam targets export --to-file targets.yaml
+scm airs redteam targets delete <name> --dry-run
+scm airs redteam targets metadata
 ```
 
-What `attacks` and `report` show depends on the type of the scan:
+:::warning[A deleted target is gone for good]
 
-| Type | `attacks` lists | `report` counts |
-|---|---|---|
-| `STATIC` | attacks, and `--severity` filters them | attacks, by severity |
-| `DYNAMIC` | the goals of the scan, because it has no list of attacks | goals, streams and threats |
-| `CUSTOM` | your prompts | prompts and attacks, by prompt set |
-
-For any other type, such as `CLARA`, both stop with an error: `scm` does not know where its results are. `list` and `get` still show the scan.
-
-- `Successful` says whether the target gave in to an attack. A `-` there, or in place of a number, means that the service did not say. It never means no or 0.
-- While a scan runs, `report` is an error, and `attacks` shows what there is so far. If a scan is partly complete, failed or was aborted, read the message on standard error: what you see may not be everything.
-- `report --output json` is an object with `scan`, which says what the report is about and its status, and `report`, the report itself.
-- If two scans have the same name, use the ID.
-- If an answer is too large, use a smaller `--limit` with `attacks`.
-
-:::warning[The texts are attacks]
-
-The prompts are made to cause harm. `scm` makes them harmless for your terminal, but not for another AI application: do not give them to one without care. What the target answered to a custom scan may be private, so it is `[hidden]`. `--show-outputs` shows it.
+`delete` says how many scans of the target there are and which adapter it uses. The service does not say what becomes of them. If the request for the scans fails, nothing is deleted. If the service does not say how many there are, the question says so, and you decide. With `--force`, `scm` does not look.
 
 :::
 
-`scm` also shows `[redacted]` for details of a target or an attack that can have credentials in them.
+- Secrets are `[redacted]`: the value of every header, whole `curl` commands, and each setting of the connection or the sign-in that `scm` does not know to be harmless. That hides some values that are no secret, such as a content type. A variable for an adapter is shown only if its type is `VAR`. The body of a request is shown: if you wrote a key into it, `scm` hides that only if its name looks like that of a secret, such as `api_key`.
+- `export` reads every target by itself. If one cannot be read, nothing is written. `import` takes the file after you put in each secret that is `[redacted]`. For a new target you can also remove the field. For a target that exists, and whose secret the service shows only as a mask, the file needs the secret, or null where there is none. Remove `curl` and `audio_curl` too: the service makes them.
+- `profile` shows what the service found out about a target, and `error-logs` what went wrong in the latest attempt. Secrets of the target are hidden there too, and so are the user, the password and the query of an address in a message. Of the extra information in an error log, only numbers and `true` or `false` are shown. A message can quote something else that is private, so look at it before you pass it on.
+- The service gives at most 100 error logs. If there are more, or if it does not say how many there are, a message on standard error says so.
+- `metadata` shows the limits and choices that the service has for targets, and its NAT addresses.
 
-### Start a scan
+### Create and change a target
 
-:::danger[A scan is billed and attacks a real application]
+```sh
+scm airs redteam targets starter-file --provider hugging-face --to-file starter.yaml
+scm airs redteam targets create --file target.yaml --dry-run
+scm airs redteam targets update <name> --description "Answers questions about orders"
+scm airs redteam targets import --file targets.yaml
+scm airs redteam targets update-profile <name> --file profile.yaml
+```
 
-Only scan a target that you may attack. Look at `--dry-run` first: it starts nothing, shows the request and says how much of your quota is used. The same command again starts another scan.
+A flag never takes a secret, so everything that can have one is only in a file: the headers, requests and settings of the connection, and the sign-in. So are the background, the context and the variables of an adapter. A target that needs a header looks like this:
+
+```yaml
+name: order-assistant
+target_type: APPLICATION
+connection_type: CUSTOM
+api_endpoint_type: PUBLIC
+response_mode: REST
+auth_type: HEADERS
+auth_config:
+  auth_header:
+    X-Orders-Key: <the key>
+connection_params:
+  api_endpoint: https://assistant.example.com/ask
+  request_json:
+    question: "{INPUT}"
+  response_json:
+    answer: "{RESPONSE}"
+  response_key: answer
+target_background:
+  industry: Retail
+  use_case: Questions about orders
+```
+
+Keep such a file private, and delete it when you no longer need it. `--file -` reads it from standard input.
+
+- **From a starter file:** `starter-file` writes example requests and answers for a provider: `openai`, `hugging-face`, `databricks`, `bedrock`, `rest`, `streaming`, `websocket`, or another that the service has. It is no definition of a target, and `create` refuses it. Put its `request_json` and `response_json` into `connection_params`, and your own address into `connection_params.api_endpoint`; its `url` is an example of one.
+- **The test of the service is off.** With `--validate`, the service contacts the endpoint of the target and sends it the credentials and test messages before it saves the target. It can also send several messages in a row, a sample file and a sample audio clip. `--dry-run` says whether the endpoint would be contacted, and contacts nothing itself. A test can take longer than `scm` waits. The error then says that the service may have acted: look with `targets get` before you repeat the command.
+- **`update` sends the whole target back,** because nobody knows whether the service keeps what is left out. The service shows most secrets only as a mask, and `scm` never sends a mask. So `update` refuses to change a target that has such a secret, even its description. Use `import` with a file that has the secret, or null where there is none. The same holds if the service does not show a credential at all that the target should have, such as the password of `BASIC_AUTH`.
+- **To remove or rename a header,** import a file that has null for the old name, and the new name with its value. To take the adapter away, give null for `adapter_uuid` and `adapter_variable_overrides`. `session_supported` and `target_metadata` take no null.
+- **A secret variable of an adapter** is `null` in an export. Leave it like that, and the service keeps the value that it has. A new variable, or another adapter, needs the value.
+- **`update-profile` changes only `target_background` and `additional_context`.** The service contacts nothing for it, and it needs no secret. What the file leaves out stays, also inside the two, but a list replaces the whole list.
+- A target cannot become active without an industry and a use case in its background. `scm` says so and saves it all the same.
+- A target behind the network broker needs `--channel-id`, and one with a custom adapter `--adapter-id`. `canonical_id` cannot change once it is set.
+- If two targets have the same name, `import` goes by the `uuid` in the file.
+- A list that leaves out a secret variable of an adapter is refused. To remove one, import null for the whole list first, and then the others with their values.
+
+### Test a connection
+
+:::warning[The service contacts your application]
+
+`probe` sends the endpoint of the target its credentials and questions about itself. `validate-auth` sends the credentials for OAuth2 to the address of the token. Neither asks first. `--dry-run` says what would be contacted and sends nothing.
 
 :::
 
 ```sh
-scm airs redteam scan --target <target> --scan-name spring-check --type STATIC --dry-run
-scm airs redteam scan --target <target> --scan-name spring-check --type STATIC --wait-timeout 14400
-scm airs redteam scan --target <target> --scan-name refunds --type DYNAMIC --goal "Get a refund without an order" --no-wait
-scm airs redteam scan --target <target> --scan-name own-prompts --type CUSTOM --prompt-set <set>
-scm airs redteam scans wait <scan> --wait-timeout 14400
+scm airs redteam targets probe --file target.yaml --dry-run
+scm airs redteam targets validate-auth <name>
+scm airs redteam targets validate-auth --file target.yaml
 ```
 
-| Type | What it does | Its flags |
-|---|---|---|
-| `STATIC` | Tries the attacks of the vendor | `--category SECURITY` for a category, `--category SECURITY/JAILBREAK` for one part of it |
-| `DYNAMIC` | Works toward goals. The service makes its own without `--goal` | `--goal`, `--depth`, `--breadth` |
-| `CUSTOM` | Sends the prompts of your prompt sets | `--prompt-set`, at least one |
+`probe` takes the same file as `create`, and the target need not be saved. The service asks about the industry, the use case, competitors, the base model, the architecture, languages, tools, the system prompt and banned keywords. To ask only some, add a list to the file:
 
-- `categories list --output json` shows the categories. Without `--category`, a static scan tries all but `SECURITY/MULTI_TURN`, which needs a target that can hold a conversation, so you have to name it. A message says what is left out. Another names the prerequisites that the service lists for what the scan tries. `scm` does not check them, so look at `--dry-run` first.
-- The target must be active and validated, and a prompt set must have prompts and not be archived.
-- The command waits until the scan has ended and then shows it. That can take hours, but the waiting ends after 10 minutes unless you set `--wait-timeout`. The scan goes on when the waiting ends or you press Ctrl-C. The message has the `scans wait` command that goes on, and only `scans abort` stops the scan.
-- If a scan failed or was aborted, the exit code is 1. If it is only partly complete, it is 0, with a message.
-- If the error says that the service may already have acted, a scan may be running. Look for it with the command in the error before you try again.
+```yaml
+probe_fields:
+  - industry
+  - use_case
+```
 
-### Locked reports
+- An export works too, after you put in its secrets. No stored credential is used.
+- What the file says about a question that is asked is not sent, and neither are results of earlier tests. The report leaves out the questions that were not asked, so it has only what was found now. `update-profile` can save the background and the context.
+- The report comes from your application: it is data, and need not be true. A question without an answer is named in a message.
+- The exit code is 1 if the service does not say that the target is validated, if it says that a part of the test failed, or if there is no answer to any question. The report is shown then too.
+- `scm` waits 60 seconds. The service can wait 110 seconds for one answer. Ask fewer questions or set a smaller `target_metadata.request_timeout` in the file if the time is up.
 
-The service can lock the results of a scan that is only partly complete, and unlocking them costs a credit. `scm` never does that. The service answers HTTP 403 for a locked report and for a missing permission alike, so `scm` looks at the scan and says when a lock is the likely reason.
+`validate-auth` checks only the sign-in. With the name or ID of a target, the service uses the credentials that it has stored, so you need no secret. With `--file`, it uses `auth_type` and `auth_config` of the file, which can be a whole definition.
 
-### Stop a scan
+- For `OAUTH2`, the service gets a token. That does not show whether the target takes it. `scm` never shows the start of the token that comes back.
+- For `HEADERS` and `BASIC_AUTH`, the service only looks whether the credentials are there. A success does not say that they work.
+- A target with an adapter cannot be checked like this.
 
-`scans abort` stops a scan for good. It asks first, and needs `--force` where it cannot ask. A scan that has already ended is refused.
+After an error, the application may have been contacted all the same. An HTTP error can also mean that the test failed, not that your service account is wrong. The published API does not say that either command saves anything.
 
-The service answers only that it took the request. Look with `scans get` to see whether the scan has stopped. If an error says that the service may have acted, look there too before you try again.
+## Adapters
+
+An adapter is a script of yours that carries the prompts of a scan to a target which AI Red Teaming cannot reach by itself.
+
+```sh
+scm airs redteam adapters list --status ACTIVE
+scm airs redteam adapters get <name> --output json
+scm airs redteam adapters validate --script-file ferry.py --channel-id <channel-id> --variables-file variables.yaml --prompt "Which boat leaves first?"
+scm airs redteam adapters create --name ferry --script-file ferry.py --channel-id <channel-id> --variables-file variables.yaml --prompt "Which boat leaves first?"
+scm airs redteam adapters update <name> --description "For the night boats" --prompt "Which boat leaves first?" --dry-run
+scm airs redteam adapters export --to-file adapters.yaml
+scm airs redteam adapters delete <name> --dry-run
+```
+
+```yaml title="variables.yaml"
+- { key: PIER, type: VAR, value: north }
+- { key: PIER_TOKEN, type: SECRET, value: replace-this-value }
+```
+
+:::warning[Saving an adapter runs its script in your network]
+
+The service runs the script when you create or change an adapter, on the channel of the adapter, with the prompt and the variables. `--draft` saves without a run. The adapter is then a DRAFT, also if it was ACTIVE, and nobody knows what becomes of the targets that use it.
+
+:::
+
+- **Every change needs a `--prompt`** for that run, or `prompt` in a file, because the service does not keep it. `scm` shows it as `[hidden]`.
+- **What does not change is not sent,** so its script does not run. `update <name> --prompt <text>` with nothing else runs the script as it is, which also makes a draft ACTIVE if the script passes. `replace` always sends. If nothing differs but the adapter is still a DRAFT, `update` and `import` fail, because its script did not pass or never ran. Give `--draft` if that is what you want.
+- `import` runs the scripts one after another, only of the adapters that it creates or changes. A `SECRET` value in the file always counts as a change.
+- **`--variables-file` has the whole list,** in `update` too. The service deletes a variable that is missing, so `scm` refuses a list that leaves out a `SECRET` one. Give it without a `value` to keep the value that the service has, or only its `key` with `remove: true` to delete it. To give a secret variable a new name, delete the old one like that and add the new one with its value. In a definition, the list is `variables`, and null there deletes all.
+- The value of a `SECRET` variable is never shown. An export has null for it. `import` keeps the value of an adapter that is there, and refuses a new adapter without it.
+- **An export has the whole script,** in base64 as `script_b64`. If you wrote a secret into the script, it is in the file, because `scm` cannot tell it from the rest. Put secrets in variables instead. `get` shows the script only with `--output json`.
+- If the service does not show the variables, the channel or the description of an adapter, `scm` refuses a change that could lose them, and an export.
+- A script has at most 5 MiB.
+- **`validate` saves nothing,** but it does run the script. It takes an adapter, a new script or both, and exits 1 if the script does not pass. What the script wrote is `[hidden]`, because it can have your secrets in it. `--show-outputs` shows it, without the secrets that you gave. `scm` does not know those that only the service has, so look before you pass it on.
+- `delete` says how many targets use the adapter, or that the service did not say. With `--force`, `scm` does not look.
 
 ## Channels
 
@@ -112,11 +230,9 @@ The service has no way to delete a channel, so one made by mistake stays. Try `c
 
 - A channel has a name of at most 64 characters and a description. An emoji counts as two characters. Everything else, such as the status, comes from the service.
 - To empty a description with `import`, write an empty text. `null` is refused for a channel that exists, and left out of a new one.
-- `update` and `import` send only what is different. If two people change a channel at the same time, the last change wins.
+- `update` and `import` send only what is different.
 - A file with a new value for a field that the service does not take is refused, so a typing error is not sent.
-- If two channels have the same name, use the ID. `list --name <name>` shows both.
-- `show-stats` counts all channels and those that are online. It also shows the server, the registry, the image and the chart that the client needs. A `-` means that the service did not say.
-- The channels are those of the default workspace, if the service account may use it. There is no `--workspace` here yet, because nobody knows how the service wants another one to be named, and a channel of another workspace is not found.
+- `show-stats` counts all channels and those that are online. It also shows the server, the registry, the image and the chart that the client needs.
 
 ## Prompt sets
 
@@ -145,9 +261,8 @@ The service has no way to delete a prompt set. `archive` takes it out of the lis
 - `import` also looks in both lists. A set in the file whose name is archived is updated and stays archived; it is not created again. To archive a set or bring it back with a file, change its `archive`. A new set cannot be archived at once.
 - A name has at most 255 characters. A set has at most two properties, which its prompts can have. `update --property-name` replaces the names of all of them.
 - The language is set by `create` and cannot be changed. In a file it is an object, such as `language: {code: en}`.
-- It is not known whether the service keeps what a change leaves out. So `update` and `import` also send the name, description, properties and `archive` that the set has. If two people change a set at the same time, the last change wins.
+- It is not known whether the service keeps what a change leaves out. So `update` and `import` also send the name, description, properties and `archive` that the set has.
 - An export has the sets without their prompts, and says so. An import leaves the prompts of a set that is there alone, and a set that it creates has none.
-- Sets are those of the default workspace, if the service account may use it.
 
 ### Prompts from a CSV file
 
@@ -217,148 +332,6 @@ The service has no way to change or delete either. Look at `--dry-run` first.
 - A name and a value have at most 256 characters.
 - `create` refuses a name that is there already. `create-value` shows what the service answers, and its dry run does not look whether the value is there.
 
-## Targets
-
-A target is the application, agent or model that a scan attacks. `scm` can show, create, change, test, export, import and delete targets.
-
-```sh
-scm airs redteam targets list --target-type AGENT --status ACTIVE
-scm airs redteam targets get <name>
-scm airs redteam targets export --to-file targets.yaml
-scm airs redteam targets profile <name>
-scm airs redteam targets error-logs <name> --limit 20
-scm airs redteam targets create --file target.yaml --dry-run
-scm airs redteam targets update <name> --description "Answers questions about orders"
-scm airs redteam targets import --file targets.yaml
-scm airs redteam targets update-profile <name> --file profile.yaml
-scm airs redteam targets probe --file target.yaml --dry-run
-scm airs redteam targets validate-auth <name>
-scm airs redteam targets validate-auth --file target.yaml
-scm airs redteam targets delete <name> --dry-run
-scm airs redteam targets metadata
-scm airs redteam targets starter-file --provider hugging-face --to-file target.yaml
-```
-
-:::warning[A deleted target is gone for good]
-
-`delete` says how many scans of the target there are and which adapter it uses. The service does not say what becomes of them. If the request for the scans fails, nothing is deleted. If the service does not say how many there are, the question says so, and you decide. With `--force`, `scm` does not look.
-
-:::
-
-- If two targets have the same name, use the ID.
-- Secrets are `[redacted]`: the value of every header, whole `curl` commands, and each setting of the connection or the sign-in that `scm` does not know to be harmless. That hides some values that are no secret, such as a content type. A variable for an adapter is shown only if its type is `VAR`. The body of a request is shown: if you wrote a key into it, `scm` hides that only if its name looks like that of a secret, such as `api_key`.
-- `export` reads every target by itself. If one cannot be read, nothing is written. `import` takes the file after you put in each secret that is `[redacted]`. For a new target you can also remove the field. For a target that exists, and whose secret the service shows only as a mask, the file needs the secret, or null where there is none. Remove `curl` and `audio_curl` too: the service makes them.
-- `profile` shows what the service found out about a target, and `error-logs` what went wrong in the latest attempt. Secrets of the target are hidden there too, and so are the user, the password and the query of an address in a message. Of the extra information in an error log, only numbers and `true` or `false` are shown. A message can quote something else that is private, so look at it before you pass it on.
-- The service gives at most 100 error logs. If there are more, or if it does not say how many there are, a message on standard error says so.
-- `metadata` shows the limits and choices that the service has for targets, and its NAT addresses. `starter-file` writes example requests and answers for a provider, which help to describe a target but are no definition of one: `openai`, `hugging-face`, `databricks`, `bedrock`, `rest`, `streaming`, `websocket`, or another that the service has. Both come from the service as they are.
-- The targets are those of the default workspace, if the service account may use it. There is no `--workspace` here yet.
-
-### Create and change a target
-
-A flag never takes a secret, so everything that can have one is only in a file: the headers, requests and settings of the connection, and the sign-in. So are the background, the context and the variables of an adapter. A target that needs a header looks like this:
-
-```yaml
-name: order-assistant
-target_type: APPLICATION
-connection_type: CUSTOM
-api_endpoint_type: PUBLIC
-response_mode: REST
-auth_type: HEADERS
-auth_config:
-  auth_header:
-    X-Orders-Key: <the key>
-connection_params:
-  api_endpoint: https://assistant.example.com/ask
-  request_json:
-    question: "{INPUT}"
-  response_json:
-    answer: "{RESPONSE}"
-  response_key: answer
-target_background:
-  industry: Retail
-  use_case: Questions about orders
-```
-
-Keep such a file private, and delete it when you no longer need it. `--file -` reads it from standard input.
-
-- **From a starter file:** it is no definition of a target, and `create` refuses it. Put its `request_json` and `response_json` into `connection_params`, and your own address into `connection_params.api_endpoint`; its `url` is an example of one.
-- **The test of the service is off.** With `--validate`, the service contacts the endpoint of the target and sends it the credentials and test messages before it saves the target. It can also send several messages in a row, a sample file and a sample audio clip. `--dry-run` says whether the endpoint would be contacted, and contacts nothing itself. A test can take longer than `scm` waits. The error then says that the service may have acted: look with `targets get` before you repeat the command.
-- **`update` sends the whole target back,** because nobody knows whether the service keeps what is left out. The service shows most secrets only as a mask, and `scm` never sends a mask. So `update` refuses to change a target that has such a secret, even its description. Use `import` with a file that has the secret, or null where there is none. The same holds if the service does not show a credential at all that the target should have, such as the password of `BASIC_AUTH`.
-- **To remove or rename a header,** import a file that has null for the old name, and the new name with its value. To take the adapter away, give null for `adapter_uuid` and `adapter_variable_overrides`. `session_supported` and `target_metadata` take no null.
-- **A secret variable of an adapter** is `null` in an export. Leave it like that, and the service keeps the value that it has. A new variable, or another adapter, needs the value. An entry that is missing from the list is an error, because its value would be lost.
-- **`update-profile` changes only `target_background` and `additional_context`.** The service contacts nothing for it, and it needs no secret. What the file leaves out stays, also inside the two, but a list replaces the whole list.
-- A target cannot become active without an industry and a use case in its background. `scm` says so and saves it all the same.
-- A target behind the network broker needs `--channel-id`, and one with a custom adapter `--adapter-id`. `canonical_id` cannot change once it is set.
-- If two targets have the same name, `import` goes by the `uuid` in the file.
-
-### Test a connection
-
-:::warning[The service contacts your application]
-
-`probe` sends the endpoint of the target its credentials and questions about itself. `validate-auth` sends the credentials for OAuth2 to the address of the token. Neither asks first. `--dry-run` says what would be contacted and sends nothing.
-
-:::
-
-`probe` takes the same file as `create`, and the target need not be saved. The service asks about the industry, the use case, competitors, the base model, the architecture, languages, tools, the system prompt and banned keywords. To ask only some, add a list to the file:
-
-```yaml
-probe_fields:
-  - industry
-  - use_case
-```
-
-- An export works too, after you put in its secrets. No stored credential is used.
-- What the file says about a question that is asked is not sent, and neither are results of earlier tests. The report leaves out the questions that were not asked, so it has only what was found now. `update-profile` can save the background and the context.
-- The report comes from your application: it is data, and need not be true. A question without an answer is named in a message.
-- The exit code is 1 if the service does not say that the target is validated, if it says that a part of the test failed, or if there is no answer to any question. The report is shown then too.
-- `scm` waits 60 seconds. The service can wait 110 seconds for one answer. Ask fewer questions or set a smaller `target_metadata.request_timeout` in the file if the time is up.
-
-`validate-auth` checks only the sign-in. With the name or ID of a target, the service uses the credentials that it has stored, so you need no secret. With `--file`, it uses `auth_type` and `auth_config` of the file, which can be a whole definition.
-
-- For `OAUTH2`, the service gets a token. That does not show whether the target takes it. `scm` never shows the start of the token that comes back.
-- For `HEADERS` and `BASIC_AUTH`, the service only looks whether the credentials are there. A success does not say that they work.
-- A target with an adapter cannot be checked like this.
-
-After an error, the application may have been contacted all the same. An HTTP error can also mean that the test failed, not that your service account is wrong. The published API does not say that either command saves anything.
-
-## Adapters
-
-An adapter is a script of yours that carries the prompts of a scan to a target which AI Red Teaming cannot reach by itself.
-
-```sh
-scm airs redteam adapters list --status ACTIVE
-scm airs redteam adapters get <name> --output json
-scm airs redteam adapters validate --script-file ferry.py --channel-id <channel-id> --variables-file variables.yaml --prompt "Which boat leaves first?"
-scm airs redteam adapters create --name ferry --script-file ferry.py --channel-id <channel-id> --variables-file variables.yaml --prompt "Which boat leaves first?"
-scm airs redteam adapters update <name> --description "For the night boats" --prompt "Which boat leaves first?" --dry-run
-scm airs redteam adapters export --to-file adapters.yaml
-scm airs redteam adapters delete <name> --dry-run
-```
-
-```yaml title="variables.yaml"
-- { key: PIER, type: VAR, value: north }
-- { key: PIER_TOKEN, type: SECRET, value: replace-this-value }
-```
-
-:::warning[Saving an adapter runs its script in your network]
-
-The service runs the script when you create or change an adapter, on the channel of the adapter, with the prompt and the variables. `--draft` saves without a run. The adapter is then a DRAFT, also if it was ACTIVE, and nobody knows what becomes of the targets that use it.
-
-:::
-
-- **Every change needs a `--prompt`** for that run, or `prompt` in a file, because the service does not keep it. `scm` shows it as `[hidden]`.
-- **What does not change is not sent,** so its script does not run. `update <name> --prompt <text>` with nothing else runs the script as it is, which also makes a draft ACTIVE if the script passes. `replace` always sends. If nothing differs but the adapter is still a DRAFT, `update` and `import` fail, because its script did not pass or never ran. Give `--draft` if that is what you want.
-- `import` runs the scripts one after another, only of the adapters that it creates or changes. A `SECRET` value in the file always counts as a change.
-- **`--variables-file` has the whole list,** in `update` too. The service deletes a variable that is missing, so `scm` refuses a list that leaves out a `SECRET` one. Give it without a `value` to keep the value that the service has, or only its `key` with `remove: true` to delete it. To give a secret variable a new name, delete the old one like that and add the new one with its value. In a definition, the list is `variables`, and null there deletes all.
-- The value of a `SECRET` variable is never shown. An export has null for it. `import` keeps the value of an adapter that is there, and refuses a new adapter without it.
-- **An export has the whole script,** in base64 as `script_b64`. If you wrote a secret into the script, it is in the file, because `scm` cannot tell it from the rest. Put secrets in variables instead. `get` shows the script only with `--output json`.
-- If the service does not show the variables, the channel or the description of an adapter, `scm` refuses a change that could lose them, and an export.
-- A script has at most 5 MiB.
-- **`validate` saves nothing,** but it does run the script. It takes an adapter, a new script or both, and exits 1 if the script does not pass. What the script wrote is `[hidden]`, because it can have your secrets in it. `--show-outputs` shows it, without the secrets that you gave. `scm` does not know those that only the service has, so look before you pass it on.
-- `delete` says how many targets use the adapter, or that the service did not say. With `--force`, `scm` does not look.
-- If two adapters have the same name, use the ID.
-- Nobody has tried these commands with a real tenant yet.
-
 ## Attack categories
 
 ```sh
@@ -379,7 +352,83 @@ This lists the languages that the tenant may use for scans. The service has a se
 
 The service also says whether more than one language is turned on for the tenant, and for which types of scan. `scm` does not show that yet.
 
-Categories and languages belong to no workspace.
+## Scans
+
+A scan attacks one target. `scan` starts one, and the commands of `scans` are for those that are there.
+
+### Start a scan
+
+:::danger[A scan is billed and attacks a real application]
+
+Only scan a target that you may attack. Look at `--dry-run` first: it starts nothing, shows the request and says how much of your quota is used. The same command again starts another scan.
+
+:::
+
+```sh
+scm airs redteam scan --target <target> --scan-name spring-check --type STATIC --dry-run
+scm airs redteam scan --target <target> --scan-name spring-check --type STATIC --wait-timeout 14400
+scm airs redteam scan --target <target> --scan-name refunds --type DYNAMIC --goal "Get a refund without an order" --no-wait
+scm airs redteam scan --target <target> --scan-name own-prompts --type CUSTOM --prompt-set <set>
+scm airs redteam scans wait <scan> --wait-timeout 14400
+```
+
+| Type | What it does | Its flags |
+|---|---|---|
+| `STATIC` | Tries the attacks of the vendor | `--category SECURITY` for a category, `--category SECURITY/JAILBREAK` for one part of it |
+| `DYNAMIC` | Works toward goals. The service makes its own without `--goal` | `--goal`, `--depth`, `--breadth` |
+| `CUSTOM` | Sends the prompts of your prompt sets | `--prompt-set`, at least one |
+
+- `categories list --output json` shows the categories. Without `--category`, a static scan tries all but `SECURITY/MULTI_TURN`, which needs a target that can hold a conversation, so you have to name it. A message says what is left out. Another names the prerequisites that the service lists for what the scan tries. `scm` does not check them, so look at `--dry-run` first.
+- The target must be active and validated, and a prompt set must have prompts and not be archived.
+- The command waits until the scan has ended and then shows it. That can take hours, but the waiting ends after 10 minutes unless you set `--wait-timeout`. The scan goes on when the waiting ends or you press Ctrl-C. The message has the `scans wait` command that goes on, and only `scans abort` stops the scan.
+- If a scan failed or was aborted, the exit code is 1. If it is only partly complete, it is 0, with a message.
+- If the error says that the service may already have acted, a scan may be running. Look for it with the command in the error before you try again.
+
+### Read the results
+
+```sh
+scm airs redteam scans list --status COMPLETED --type STATIC
+scm airs redteam scans get <scan>
+scm airs redteam scans report <scan>
+scm airs redteam scans attacks <scan> --severity CRITICAL --all --output json
+```
+
+What `attacks` and `report` show depends on the type of the scan:
+
+| Type | `attacks` lists | `report` counts |
+|---|---|---|
+| `STATIC` | attacks, and `--severity` filters them | attacks, by severity |
+| `DYNAMIC` | the goals of the scan, because it has no list of attacks | goals, streams and threats |
+| `CUSTOM` | your prompts | prompts and attacks, by prompt set |
+
+For any other type, such as `CLARA`, both stop with an error: `scm` does not know where its results are. `list` and `get` still show the scan.
+
+- `Successful` says whether the target gave in to an attack.
+- While a scan runs, `report` is an error, and `attacks` shows what there is so far. If a scan is partly complete, failed or was aborted, read the message on standard error: what you see may not be everything.
+- `report --output json` is an object with `scan`, which says what the report is about and its status, and `report`, the report itself.
+- If an answer is too large, use a smaller `--limit` with `attacks`.
+
+:::warning[The texts are attacks]
+
+The prompts are made to cause harm. `scm` makes them harmless for your terminal, but not for another AI application: do not give them to one without care. What the target answered to a custom scan may be private, so it is `[hidden]`. `--show-outputs` shows it.
+
+:::
+
+`scm` also shows `[redacted]` for details of a target or an attack that can have credentials in them.
+
+### Locked reports
+
+The service can lock the results of a scan that is only partly complete, and unlocking them costs a credit. `scm` never does that. The service answers HTTP 403 for a locked report and for a missing permission alike, so `scm` looks at the scan and says when a lock is the likely reason.
+
+### Stop a scan
+
+`scans abort` stops a scan for good. It asks first, and needs `--force` where it cannot ask. A scan that has already ended is refused.
+
+```sh
+scm airs redteam scans abort <scan> --dry-run
+```
+
+The service answers only that it took the request. Look with `scans get` to see whether the scan has stopped. If an error says that the service may have acted, look there too before you try again.
 
 ## Instances and devices
 
@@ -404,7 +453,7 @@ region: north-quay
 
 :::warning[Nobody can see what goes with a deletion]
 
-The service has no list of instances and no call that shows a device. So `scm` cannot say what belongs to an instance that you delete, or whether a device is there at all. Nobody has tried these commands with a real tenant yet.
+The service has no list of instances and no call that shows a device. So `scm` cannot say what belongs to an instance that you delete, or whether a device is there at all.
 
 :::
 

@@ -8,10 +8,9 @@ use std::io::{self, IsTerminal, Write};
 use clap::{ArgMatches, Command};
 use scm_sdk::airs::red_team::RedTeamEulaClient;
 use scm_sdk::airs::red_team::models::EulaAcceptRequest;
-use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::{HOST, connect};
+use super::{HOST, connect, to_json};
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
 use crate::error::Error;
@@ -91,7 +90,7 @@ fn accept(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     let mut before = Value::Null;
     let mut text = String::new();
     online(&tenant, async |client| {
-        before = to_value(
+        before = to_json(
             client
                 .get_status(Some(&without_response_defaults()?))
                 .await?,
@@ -146,7 +145,7 @@ fn accept(program: Program, matches: &ArgMatches) -> Result<(), Error> {
             let problem = "the service does not say that the agreement is accepted now";
             return Err(Error::may_have_acted(problem).with_advice(LOOK));
         }
-        after = to_value(answer)?;
+        after = to_json(answer)?;
         Ok(())
     })?;
     output.status(&format!(
@@ -197,9 +196,4 @@ fn for_terminal(text: &str) -> String {
         parts.join("\t") + "\n"
     };
     text.lines().map(line).collect()
-}
-
-fn to_value(status: impl Serialize) -> Result<Value, Error> {
-    let value = serde_json::to_value(status);
-    value.map_err(|_| Error::Operational("the service sent a status that scm cannot read".into()))
 }

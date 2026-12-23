@@ -498,8 +498,6 @@ fn nothing_deletes_a_set_and_help_says_so() {
         let error = failure(&run(&world, &format!("prompt-sets {verb} locks")), 2);
         assert!(error.contains("unknown command"), "{error}");
     }
-    let error = failure(&run(&world, "prompt-sets list --workspace lab"), 2);
-    assert!(error.contains("unexpected argument"), "{error}");
     world.done();
 }
 

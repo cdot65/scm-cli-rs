@@ -7,8 +7,8 @@ use scm_sdk::data::Patch;
 use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::{Map, Value};
 
-use super::prompt_sets::{as_json, prompt_sets, refused};
-use super::{HOST, connect, refuse_failure};
+use super::prompt_sets::{prompt_sets, refused};
+use super::{HOST, connect, refuse_failure, to_json};
 use crate::airs::goes_on;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -113,7 +113,7 @@ pub(super) fn prompts() -> Resource<InSet> {
         async |(client, set), body: CustomPromptCreateRequest| {
             let options = without_response_defaults()?;
             let made = client.create_prompt(&body, Some(&options)).await?;
-            check_answer(&set, &as_json(&body)?, &as_json(&made)?)?;
+            check_answer(&set, &to_json(&body)?, &to_json(&made)?)?;
             Ok(made)
         },
     )
@@ -126,7 +126,7 @@ pub(super) fn prompts() -> Resource<InSet> {
             if !IdForm::Uuid.is_same(&found.id, &changed.uuid) {
                 return Err(another().into());
             }
-            check_answer(&set, &as_json(&body)?, &as_json(&changed)?)?;
+            check_answer(&set, &to_json(&body)?, &to_json(&changed)?)?;
             Ok(changed)
         },
     )

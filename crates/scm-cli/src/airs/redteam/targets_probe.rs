@@ -5,8 +5,6 @@
 //! error after that says what may have been contacted. An answer with HTTP 200 is a success only if it says so and
 //! nothing in it says otherwise.
 
-use std::path::{Path, PathBuf};
-
 use clap::{ArgMatches, Command};
 use scm_sdk::airs::red_team::RedTeamClient;
 use scm_sdk::airs::red_team::models::TargetAuthValidationResponse;
@@ -14,12 +12,12 @@ use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value, json};
 
-use super::targets::{has_parts, targets, to_json};
+use super::targets::{has_parts, targets};
 use super::targets_changes::{
     CHANNEL, OF_THE_SERVICE, PROFILE, WITH_ADAPTER, check_answer, check_together, drop_nulls,
-    find_unshown, prepare, refuse_foreign, shows, wrong,
+    find_unshown, prepare, refuse_foreign, shows,
 };
-use super::{HOST, connect};
+use super::{HOST, connect, file, to_json, wrong};
 use crate::airs::{is_refused, refuse_wrong};
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
@@ -448,11 +446,6 @@ fn sign_in(target: &Value, lacks: &str) -> Result<Value, Error> {
     }
     refuse_wrong("TargetAuthValidationRequestSchema", "file", &body)?;
     Ok(body)
-}
-
-fn file(matches: &ArgMatches) -> &Path {
-    let path = matches.get_one::<PathBuf>("file");
-    path.map_or("-".as_ref(), PathBuf::as_path)
 }
 
 fn list<'a>(names: impl Iterator<Item = &'a str>) -> String {
