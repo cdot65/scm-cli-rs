@@ -5,9 +5,9 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 # Moving to scm
 
-:::note[Little to move to yet]
+:::note[What works today]
 
-This page is a stub. Of the new commands below, only `scm iam`, `scm airs workspaces`, `scm airs gateway` with `admin-guardrails`, `ai-providers`, `audit-logs`, `auth-settings`, `configs`, `deployments`, `egress-allowlist`, `guardrail-checks`, `guardrails`, `inference`, `integrations`, `mcp-integrations`, `mcp-servers`, `organisation`, `plugins`, `providers`, `rate-limits`, `secret-references`, `service-api-keys`, `telemetry`, `usage-limits`, `user-api-keys` and `workspaces`, `scm airs runtime` with `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports`, `scm airs redteam` with `targets`, `adapters`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `scan`, `scans`, `instances`, `devices`, `registry-credentials` and `eula`, `scm airs model-security` with `groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`, `scm airs supplychain`, `scm tenant`, `scm doctor` and `scm workflows migrate-to-scm-cli` work ([command reference](commands/index.md)), so keep using your current CLI. The full guide is written as the commands arrive.
+`scm iam`, every area of `scm airs`, `scm tenant` and `scm workflows migrate-to-scm-cli` work. The new commands in `scm firewalls`, `scm sase`, `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
 
 :::
 
@@ -17,7 +17,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 
 ## From prisma-airs-cli
 
-| prisma-airs-cli | scm (planned, except `scm iam`, `scm airs workspaces`, the commands of `scm airs gateway`, `scm airs runtime`, `scm airs redteam` and `scm airs model-security` below, `scm airs supplychain` and `scm tenant`) |
+| prisma-airs-cli | scm |
 |---|---|
 | `scm strata objects addresses list` | `scm firewalls objects addresses list` or `scm sase objects addresses list` |
 | `scm strata network zones list` | `scm firewalls network zones list` |
@@ -48,6 +48,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs runtime resume-poll` | `scm airs runtime scan-batches resume <ID>`, with [other flags](#runtime-security) |
 | `airs runtime scan-logs results` | `scm airs runtime scan-results lookup` |
 | `airs runtime scan-logs reports` | `scm airs runtime scan-reports lookup` |
+| `airs runtime report` | Dropped: `scm` makes no HTML report of the whole environment. `scm airs runtime applications list` and `scan-results search` have the data |
 | `airs runtime deployment-profiles list` | The same, and `get`. The [auth code is hidden](#runtime-security) |
 | `airs runtime exception-patterns create` | The same, with [other flags](#runtime-security) |
 | `airs redteam targets list`, `get`, `delete`, `profile`, `error-logs`, `metadata` | The same, with [differences](#ai-red-teaming) |
@@ -98,7 +99,6 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs model-security artifact-scans evaluations`, `violations` | `scm airs model-security artifact-scan-evaluations`, `artifact-scan-violations` with `list --artifact-scan-id <ID>` |
 | `airs model-security pypi-auth` | The same, with [another flag](#ai-model-security) |
 | `airs model-security install` | The same, [without `--fetch-uv`](#ai-model-security) |
-| The rest of `airs model-security` | Still to come: an unknown command for now |
 | `airs supplychain scans list`, `rules list` | The same commands with other flags: `--limit <n>` was the size of a page, 10 by default, and is now the number of items in all, 100 by default. `--all` has [no limit](supplychain.md#see-the-scans), and `--limit <n>` replaces `--max <n>` |
 | `airs supplychain scans vulnerabilities <ID>` | `scm airs supplychain vulnerabilities list --scan-id <ID>`, also with `--include-content` |
 | `airs supplychain stats` | `scm airs supplychain stats get`, without `--time-period`: the service has only one window |
@@ -121,11 +121,11 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs gateway configs list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#configs-of-the-ai-gateway) |
 | `airs gateway configs versions` | `scm airs gateway configs list-versions` |
 | `airs gateway deployments list`, `get`, `create`, `update`, `ping` | The same, with [other flags](#deployments-of-the-ai-gateway) |
-| `airs gateway organisations self get`, `update` | `scm airs gateway organisation get`, `update` |
+| `airs gateway organisations self get`, `update` | `scm airs gateway organisation get`, `update`, with `--file` for `--set` and `--set-string`, and without `--force`: it does not ask |
 | `airs gateway organisations info` | `scm airs gateway organisation get`, without the settings, which can have secrets |
 | `airs gateway organisations auth-settings get`, `update` | `scm airs gateway auth-settings get`, `update`, with [other flags](#sign-in-to-the-ai-gateway) |
-| `airs gateway plugins list`, `create` | The same. `create` takes only `--file`, with `integration_id` and `credentials` in the file |
-| `airs gateway deployments archive` | `scm airs gateway deployments delete`, which archives too |
+| `airs gateway plugins list`, `create` | The same. `create` takes only `--file`, with `integration_id` and `credentials` in the file. So `--integration-id`, `--credential`, `--set`, `--set-string` and `--organisation-id` are gone |
+| `airs gateway deployments archive` | `scm airs gateway deployments delete`, which archives too, without `--organisation-id` |
 | `airs gateway guardrails list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#guardrails-of-the-ai-gateway) |
 | `airs gateway guardrails catalog` | `scm airs gateway guardrail-checks list` |
 | `airs gateway admin-guardrails list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#guardrails-of-the-whole-tenant) |
@@ -136,12 +136,13 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs gateway audit-logs list` | [The same](gateway.md#audit-logs), with [other flags](#audit-logs-of-the-ai-gateway) |
 | `airs gateway workspaces list`, `get` | The same, with [other flags](#workspaces-of-the-ai-gateway) |
 | `airs gateway workspaces create`, `update` | `scm airs workspaces create`, `update`: Strata Cloud Manager manages the workspaces, and the gateway refuses to change them |
-| `airs gateway workspaces archive`, and its alias `delete` | None: nothing can delete a workspace |
+| `airs gateway workspaces archive`, and its alias `delete` | None: nothing can delete a workspace. [`scm airs workspaces`](workspaces.md) manages them |
 | `airs gateway telemetry cost`, `requests`, `latency`, `tokens`, `errors`, `users`, `user-trends`, `error-trends`, `error-category-trends`, `grouped-errors`, `rescued-retries`, `filter-boundaries` | [`scm airs gateway telemetry <metric> get`](gateway-telemetry.md), with the same name and [other flags](#ai-gateway-telemetry). `cost` is in cents |
 | `airs gateway telemetry cache summary`, `cache trend` | `scm airs gateway telemetry cache-summary get`, `cache-hit-trend get` |
 | `airs gateway telemetry feedback distribution`, `models`, `trend`, `weighted` | `scm airs gateway telemetry feedback-score-distribution get`, `feedback-models get`, `feedback-trend get`, `feedback-weighted get` |
 | `airs gateway telemetry group-by <dimension>` | [`scm airs gateway telemetry groups list --by <dimension>`](gateway-telemetry.md#groups), with [other flags](#ai-gateway-telemetry) |
 | `airs gateway telemetry logs list` | [The same](gateway-telemetry.md#log-records), with [other flags](#ai-gateway-telemetry) |
+| `airs gateway report`, and its alias `dashboard` | Dropped: `scm` makes no HTML report of the whole environment. [`scm airs gateway telemetry`](gateway-telemetry.md) has the numbers |
 | `airs gateway inference chat`, `responses`, `messages`, `count-tokens`, `embeddings`, `decisions` | The same, with [other flags](#ai-gateway-inference) |
 | `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None, see [below](#what-scm-leaves-out) |
 | `airs mcp …`, and `airs runtime` with `history`, `jobs`, `schedules`, `receipts` or `sync` | None, see [below](#what-scm-leaves-out) |
@@ -192,6 +193,10 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `--plane admin` | `--all-in-tenant` |
 | `--plane data` | None: it is the default |
 
+### Files for the AI Gateway
+
+In prisma-airs-cli, `--file` could be combined with flags for single fields, which took precedence. `scm airs gateway` refuses the two together: give `--file` without those flags, and put what they say into the file. Flags for what a file cannot say, such as `--workspace` and `--secret-output`, still go with it.
+
 ### Egress allowlist of the AI Gateway
 
 [`scm airs gateway egress-allowlist`](gateway.md#egress-allowlist) also has `replace`, `export` and `import`.
@@ -201,7 +206,8 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `create --domain <domain>`, `update --domain <domain>` | `create --name <domain>`, `update --name <domain>` |
 | `update --clear-description` | `update --description ""` |
 | `list --current-page`, `--page-size` | `list --limit <n>`, or `list --all` |
-| `create` or `update` with `--file <json>` and other flags, `--set`, `--set-string` | `create --file`, `replace --file` or `import --file` with a whole entry, or a flag for each field |
+| `update --file <path>` | `import --file <path>`, or `replace --file <path>` with a whole entry |
+| `--set`, `--set-string` | `create --file <path>`, `import --file <path>`, or a flag for each field |
 
 ### AI Gateway telemetry
 
@@ -249,6 +255,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `models set --model` | `set-models --file` |
 | `--organisation-id` | None: it is the tenant of the login |
 | `--set`, `--set-string` | `--file` |
+| `update --force` | None: `update` does not ask |
 
 ### MCP integrations of the AI Gateway
 
@@ -265,6 +272,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `workspaces set --workspace-binding` | `set-workspaces --enable <workspace>` or `--disable <workspace>`, or `--file` |
 | `workspaces set --set`, `--set-string` | `set-workspaces --file` |
 | `--organisation-id` | None: it is the tenant of the login |
+| `update --force` | None: `update` does not ask |
 
 ### Providers of the AI Gateway
 
@@ -275,7 +283,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `create --integration-id <id>` | `create --integration <name, slug or ID>` |
 | `create --ai-provider-id <id>` | None: `scm` takes it from the integration |
 | `--rate-limit <json>`, `--usage-limit <json>`, `--set`, `--set-string` | [`--file`](gateway.md#limits-of-a-provider), with `rate_limits` and `usage_limits` |
-| `update --reset-usage` | None yet |
+| `update --reset-usage` | None: `scm` cannot start the usage of a provider again |
 | `get`, `update`, `delete` without `--workspace` | `--workspace <name, slug or ID>`, which every command needs |
 | `update --force` | None: `update` does not ask |
 
@@ -299,6 +307,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 |---|---|
 | `--workspace <id>` | `--workspace <name, slug or ID>`. Every command needs it |
 | `versions <id>` | `list-versions <name, slug or ID>` |
+| `create --name <name>` | `create --file <path>`, with `name` and `config` in the file |
 | `update --file <path>`, `update --status <status>` | `import --file <path>`, with `config` and `status` in the file |
 | `update --workspace <id>`, which moved the config | None: `--workspace` now says where the config is. `export` it, `import` it to the other workspace and delete the old one |
 | `--set`, `--set-string` | `create --file <path>`, `import --file <path>` |
@@ -309,11 +318,12 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 
 | prisma-airs-cli | scm |
 |---|---|
-| `create --organisation-id`, `archive --organisation-id` | None: `scm` knows the tenant |
+| `create --organisation-id`, `archive --organisation-id` | None: it is the tenant of the login |
 | `--auth-settings <json>`, `--deployment-config <json>`, `--set`, `--set-string` | `--file <path>`, with `auth_settings` and `deployment_config` in the file. Addresses and workspaces also have flags |
 | `update --rotate-auth true` | [`rotate-credentials <name, slug or ID> --secret-output <new file>`](gateway.md#give-a-deployment-new-credentials) |
 | `update --status archived` | `delete` |
 | `update --override-existing` | None: nobody says what it does |
+| `update --force` | None: `update` does not ask |
 
 ### Sign-in to the AI Gateway
 
@@ -321,7 +331,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 
 | prisma-airs-cli | scm |
 |---|---|
-| `--tsg-id` | None: `scm` knows the tenant |
+| `--tsg-id` | None: it is the tenant of the login |
 | `--domains` | `--domain <domain>`, once for each |
 | `--scim-token <token>` | `--scim-token-file <path>` or `--scim-token-stdin` |
 | `--auth-settings <json>`, `--set`, `--set-string` | `--file <path>`, with `auth_settings` in the file. The client secret also has `--client-secret-file` |
@@ -345,10 +355,11 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 |---|---|
 | No workspace for `get`, `update`, `delete` and `rotate` | Every command needs `--workspace <name, slug or ID>`, and refuses a key of another one |
 | `--scopes`, `--alert-emails`, each with a list | `--scope`, `--alert-email`, once for each |
-| `create --organisation-id`, `create --type` | None: `scm` knows the tenant, and the command says the type |
+| `create --organisation-id`, `create --type` | None: it is the tenant of the login, and the command says the type |
 | `create --set`, `create --set-string` | `create --file <path>` |
 | `update --file`, `--set`, `--set-string` | `import --file <path>` |
 | `update --reset-usage true` | `reset-usage <name or ID>` |
+| `update --force` | None: `update` does not ask |
 | `rotate --transition-ms 1800000` | `rotate --transition 30m`. A number without a unit is refused |
 
 ### Guardrails of the whole tenant
@@ -363,7 +374,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `create --workspace <id>` | `create --file <path>`, with `workspace_id` in the file |
 | `create --organisation <id>` | None: it is the tenant of the login |
 | `update --checks <json>`, `update --actions <json>`, `update --file <path>` | `import --file <path>`. `update` only changes the name |
-| `update --workspace <id>` | None: a guardrail stays in its workspace |
+| `update --workspace <id>` | None: a guardrail stays in its workspace. [`scm airs gateway guardrails`](#guardrails-of-the-ai-gateway) has those of one workspace |
 | `mcp-servers upsert <guardrail> <server>`, with a file | `set-mcp-server <guardrail> --mcp-server <ID>`, with `--run-on` and `--capability-id` |
 | `mcp-servers sync --file <path>`, with an object of servers | `sync-mcp-servers --file <path>`, with [a list](gateway.md#mcp-servers-of-a-guardrail) as `list-mcp-servers --output json` shows it |
 | `--set`, `--set-string` | `--file <path>` |

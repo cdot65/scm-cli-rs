@@ -31,6 +31,7 @@ mod gateway_usage_limit_entities;
 mod gateway_usage_limits;
 mod gateway_workspaces;
 mod model_security;
+mod old_commands;
 mod redteam;
 mod runtime;
 mod supplychain;

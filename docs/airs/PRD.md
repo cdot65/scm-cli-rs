@@ -172,7 +172,7 @@ The issues of the Forgejo milestone, in order. All of them are built, without `-
 
 ### Milestone E
 
-The issues of the Forgejo milestone, in order. [model-security-and-supplychain](areas/model-security-and-supplychain.md) has the details.
+The issues of the Forgejo milestone, in order. All of them are built. [model-security-and-supplychain](areas/model-security-and-supplychain.md) has the details.
 
 1. **#84: start `airs model-security`** with its client for both planes, `rules` and `groups`, a filter with several values and a delete that is only requested.
 2. **#85: `rule-instances`.**
@@ -188,7 +188,7 @@ The issues of the Forgejo milestone, in order. [model-security-and-supplychain](
 
 ### Milestone F
 
-The issues of the Forgejo milestone, in order. [gateway-resources](areas/gateway-resources.md) has the details, and [gateway-usage-and-workspaces](areas/gateway-usage-and-workspaces.md) those of telemetry and inference.
+The issues of the Forgejo milestone, in order. All of them are built. [gateway-resources](areas/gateway-resources.md) has the details, and [gateway-usage-and-workspaces](areas/gateway-usage-and-workspaces.md) those of telemetry and inference.
 
 1. **#124: start `airs gateway`** with its client for both planes, `egress-allowlist`, writes that answer with a receipt, and bodies that need the ID of the tenant.
 2. **#125: `ai-providers` and `integrations`.** Done. What a change does with a key or a secret that it leaves out still needs a live check.
@@ -205,11 +205,11 @@ The issues of the Forgejo milestone, in order. [gateway-resources](areas/gateway
 13. **#136: `audit-logs list`.** Done. Read from a real tenant, which showed that the list comes in pages of 50 that the SDK cannot ask for. `scm` asks for them itself.
 14. **#137: `secret-references`.** Done. A change is refused if it could lose the sign-in or the workspaces, because it is not known what the service does with what is left out. That needs a live check.
 15. **#138: `usage-limits` and `rate-limits`.** Done. Nothing of it was tried with a real tenant: the unit of a cost, whether a change keeps what it leaves out, and whether whoever has used up a limit can go on after it is raised, still need a live check.
-16. **#139: `telemetry`** with its charts.
-17. **#140: the logs and groups of telemetry.**
-18. **#141: `inference`.**
+16. **#139: `telemetry`** with its charts. Done.
+17. **#140: the logs and groups of telemetry.** Done.
+18. **#141: `inference`.** Done.
 19. **#142: `--stream` for `inference`.** Done.
-20. **#143: check the area for parity.**
+20. **#143: check the area for parity.** Done. One test types every old command with its flags, and compares the errors with the migration page. `providers update --reset-usage` has no new form. No change of this area was tried with a real tenant.
 
 ## 9. Risks
 

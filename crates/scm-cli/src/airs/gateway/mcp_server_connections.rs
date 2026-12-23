@@ -204,8 +204,7 @@ fn disconnect(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     );
     let what = format!("{} {whose} to {label}", count(ending.len()));
     if matches.get_flag("dry-run") {
-        output.status(&format!("dry run: would end {what}"));
-        output.status("dry run: nothing changed");
+        output.status(&format!("dry run: would end {what}; nothing changed"));
         let answer = json!({});
         let after = State {
             answer,

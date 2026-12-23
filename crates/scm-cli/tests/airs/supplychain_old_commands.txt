@@ -1,0 +1,15 @@
+# Every supply chain command of prisma-airs-cli with its flags, without the word `supplychain`. The form is that of
+# gateway/old_commands.txt.
+
+scans list --limit 5 --offset 5 --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+scans list --all
+scans ls
+scans list --all --max 5 | scans list --limit` | scans list --limit 5
+scans vulnerabilities 7 --include-content | vulnerabilities list --scan-id` | vulnerabilities list --scan-id 2c9e4b10-7d35-4f86-a1c2-5b8e0d3f6a94 --include-content
+rules list --limit 5 --offset 5
+rules list --all
+rules ls
+rules list --all --max 5 | rules list --limit` | rules list --limit 5
+stats | stats get` | stats get
+stats --time-period 30_DAYS | stats get` ; `--time-period` is gone, because the service has only one window | stats get
+report --max-pages 9 --output-file tide.html --strict --title Tide | no HTML report of the whole environment ; supplychain stats get` ; supplychain scans list` | stats get

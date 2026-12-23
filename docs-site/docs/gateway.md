@@ -1,17 +1,155 @@
 ---
 title: AI Gateway
-description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers and MCP servers, references to secrets in a vault that these use, the providers and MCP servers of a workspace, its configs, its guardrails and its limits, the guardrails of the whole tenant, who can sign in, and what an error of the gateway means.
+description: How to set up and manage the AI Gateway of Prisma AIRS with scm, from the first integration with an AI provider to a key for an application, and what an error of the gateway means.
 ---
 
 # AI Gateway
 
-`scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
+The AI Gateway of Prisma AIRS stands between your applications and the AI models and MCP servers that they use. `scm airs gateway` manages it. This page has three parts: [the way to the first request](#from-nothing-to-the-first-request), [what is the same everywhere](#what-is-the-same-everywhere), and then each resource by itself. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist, the integrations, the [MCP integrations](#mcp-integrations), the [MCP servers](#mcp-servers) of a workspace, the [secret references](#secret-references), the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), the [usage limits and rate limits](#usage-limits-and-rate-limits) of a workspace, the [deployments](#deployments), the [audit logs](#audit-logs), the [organisation](#organisation), the [auth settings](#auth-settings), the [plugins](#plugins), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+:::note[No change was tried with a real tenant]
+
+With `scm`, only some reads and dry runs were tried there. The vendor's documents leave many questions open. Where this page says that nobody says or knows something, be careful, and look at the result.
+
+:::
+
+## Before you start
+
+1. **A registered tenant.** [Save its credentials](tenants.md) with `scm tenant add`, and [check them](doctor.md) with `scm doctor`. The commands use the tenant that is selected, or the one that `--tenant` names.
+2. **Access.** The service account needs a grant on each workspace that it is to work in. For what belongs to the whole tenant, it needs a grant at the root of the tenant. [Identity and access](iam.md) shows how to look at grants and give them. If one is missing, the gateway [refuses the command](#when-the-gateway-refuses).
+3. **A workspace.** Look which ones the gateway has:
+
+    ```sh
+    scm airs gateway workspaces list
+    ```
+
+    If there is none for you, [create one](workspaces.md#create-one). Nothing can delete a workspace again.
+
+## From nothing to the first request
+
+In this example, the applications of the workspace `web` are to use a model of an AI provider. Try each command that changes something with `--dry-run` first.
+
+1. **Make an integration,** an account at an AI provider, with the key that the provider gave you in a file:
+
+    ```sh
+    scm airs gateway ai-providers list
+    scm airs gateway integrations create --name "Search models" --slug search-models --ai-provider openai --key-file key.txt
+    ```
+
+    For a model on a host of your own, put its domain on the [egress allowlist](#egress-allowlist) first. The address of the host goes in [a file](#integrations).
+
+2. **Let the workspace use it:**
+
+    ```sh
+    scm airs gateway integrations set-workspaces search-models --enable web
+    ```
+
+    If an error names `global_workspace_access`, nobody has said yet what new workspaces get. [Set it once](#choose-who-may-use-it) in Strata Cloud Manager, and try again.
+
+3. **Make a [provider](#providers),** which is what one workspace uses of an integration:
+
+    ```sh
+    scm airs gateway providers create --workspace web --name "Search models" --slug search --integration search-models
+    ```
+
+4. **Say how requests are handled and checked,** if you need that: with a [config](#configs) and a [guardrail](#guardrails).
+
+5. **Make an API key** for the application. The key is only in the new file, and nobody can show it again:
+
+    ```sh
+    scm airs gateway service-api-keys create --workspace web --name night-jobs --scope completions.write --secret-output night-jobs.key
+    ```
+
+6. **Send a request** with that key. Two things come from you:
+    - The address of your gateway, in the place of `https://gateway.example/v1`. `scm` does not know it: ask whoever set the gateway up.
+    - [The name of the model](gateway-inference.md#the-name-of-a-model): the slug of the provider from step 3 and that of a model, as in `@search/small`. `scm airs gateway integrations list-models search-models` shows the models.
+
+    Each request can be billed:
+
+    ```sh
+    scm tenant update lab --inference-api-key-file night-jobs.key --inference-endpoint https://gateway.example/v1
+    printf 'Name three rivers in Peru.' | scm airs gateway inference chat --model @search/small --prompt-file -
+    ```
+
+7. **Look at what the gateway counted.** [Telemetry](gateway-telemetry.md) has the costs, the errors and the single requests too:
+
+    ```sh
+    scm airs gateway telemetry requests get --workspace web
+    ```
+
+For tools in the place of models, make an [MCP integration](#mcp-integrations), let the workspace use it, and make an [MCP server](#mcp-servers).
+
+## What is the same everywhere
+
+These belong to one workspace. Each of their commands needs `--workspace`, with a name, a slug or a UUID:
+
+| Resource | What it is |
+|---|---|
+| [`providers`](#providers) | What the workspace uses of an integration |
+| [`configs`](#configs) | How the gateway handles requests |
+| [`guardrails`](#guardrails) | What the gateway checks |
+| [`service-api-keys`, `user-api-keys`](#api-keys) | The keys of programs and of people |
+| [`usage-limits`, `rate-limits`](#usage-limits-and-rate-limits) | How much may be used |
+| [`mcp-servers`](#mcp-servers) | What the workspace uses of an MCP integration |
+| [`telemetry`](gateway-telemetry.md) | What the gateway counted |
+
+These belong to the whole tenant:
+
+| Resource | What it is |
+|---|---|
+| [`egress-allowlist`](#egress-allowlist) | The domains that the gateway may call |
+| [`integrations`, `ai-providers`](#integrations) | Accounts at AI providers, and the catalog of these |
+| [`mcp-integrations`](#mcp-integrations) | The MCP servers outside that the gateway can reach |
+| [`secret-references`](#secret-references) | Names of secrets in a vault |
+| [`admin-guardrails`](#guardrails-of-the-whole-tenant), [`guardrail-checks`](#guardrails) | Guardrails for every workspace, and the catalog of checks |
+| [`deployments`](#deployments) | The gateways that you run yourself |
+| [`organisation`](#organisation), [`auth-settings`](#auth-settings), [`plugins`](#plugins) | Its name, who can sign in, and credentials of third parties |
+| [`audit-logs`](#audit-logs) | Who managed what |
+| [`workspaces`](workspaces.md#as-the-ai-gateway-has-them) | The workspaces as the gateway has them |
+
+[`inference`](gateway-inference.md) sends requests to the gateway itself, with an API key of its own.
+
+- **Names.** Commands on an item take its name or its ID, and its slug if it has one. A plugin has only an ID. If two items have the same name, the error shows their IDs: use one of them.
+- **Dry runs.** With `--dry-run`, every change shows what it would do and changes nothing.
+- **Secrets are never shown.** Output has `[redacted]` in their place or leaves them out. So does an export, and the part about each resource says what is missing there. `import` refuses a file with `[redacted]` until you put the values in, but it cannot always tell that something was left out.
+- **What a change leaves out.** Nobody says whether the service keeps it. So `scm` sends back all that it can read. If a change could still lose something, `scm` refuses it, or warns you and looks afterwards.
+- **Secrets that are shown once** go to the new file of `--secret-output`, which only you can read.
+
+### Before you delete something
+
+`delete` asks first. `--force` skips the question. Most of the time, `scm` cannot see whether something is still in use, and nobody says what happens then: the service may refuse the deletion, or whatever uses it may stop working. So look yourself:
+
+| Before you delete | Look at |
+|---|---|
+| An egress allowlist entry | Integrations that need the domain |
+| An integration | Providers and configs that use it |
+| A custom model | Configs that use it |
+| A secret reference | `secret_mappings` of integrations, MCP integrations and providers. Lists leave that out, so use `get` |
+| A provider | Configs, API keys and applications that name its slug |
+| A config | API keys that have it as their default, and requests that name it. The question says if it is the default config of the workspace. No command can bring it back |
+| A guardrail | Configs that name it. The vendor says that the service refuses the deletion while a default of a workspace or of the tenant names it. Its mappings to MCP servers go with it. One of the whole tenant can be in use in every workspace |
+| An API key | Whatever uses it, because that stops working. To exchange a key, [`rotate`](#give-a-key-a-new-value) it |
+| A usage limit or a rate limit | Whatever it was for can then be used without it. `list --status archived` may show it afterwards |
+| An MCP integration | MCP servers of workspaces that use it |
+| An MCP server | Guardrails that name it, and who is connected to it |
+| A deployment | [What becomes of it](#before-you-delete-a-deployment) is not certain |
+
+Nothing can delete a workspace or a plugin.
+
+### What a change shows
+
+The gateway answers a change with little more than an ID. So `scm` reads the item again, and shows what the gateway has now.
+
+- If that fails, the command exits with 1, and the error starts with what was done, such as `the service created …`. Look at the item with `get`. Do not repeat the command.
+- If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. That also holds for a new item: it is there, so do not create it again. An `import` then stops, and its report says which items were not tried. The status of a provider is no such field, because it follows from the limits and the expiry.
+
+### When the gateway refuses
+
+An error with HTTP 403 and the code `AB03` can mean that the service account lacks a grant. For what belongs to a workspace, that grant is on the workspace. For what belongs to the whole tenant, such as the egress allowlist, it is at the tenant's root. The gateway has other reasons for this code too, and any other HTTP 403 says nothing about grants. [Identity and access](iam.md) shows how to look at the access policies.
 
 ## Egress allowlist
 
-The egress allowlist has the domains that the gateway may call, such as the host of a model that you run yourself. It belongs to the whole tenant, so these commands have no `--workspace`.
+The egress allowlist has the domains that the gateway may call, such as the host of a model that you run yourself.
 
 ```sh
 scm airs gateway egress-allowlist list
@@ -22,10 +160,8 @@ scm airs gateway egress-allowlist export --to-file egress.yaml
 ```
 
 - **The name of an entry is its domain,** which is called `domain` in a file and in JSON. Give the domain alone. `scm` refuses a scheme, a port and a path. If an entry has such a domain already, change it with `update` or `import`, because `replace` refuses it.
-- **A domain can be there twice.** Then the commands want the ID of the entry, which the error shows.
 - **To remove a description,** give an empty one: `--description ""`.
 - The vendor's documents do not say what a wildcard means, or whether capitals matter. `scm` sends both as you typed them.
-- **Before you delete an entry,** look whether an integration of the gateway still needs the domain. Nobody says what happens to it then, and `scm` cannot look for you.
 
 ## Integrations
 
@@ -69,7 +205,7 @@ tags:
 
 ### What happens to secrets in a change
 
-The vendor does not say whether a change keeps what it leaves out. So `scm` sends all that it can read of the integration, and is careful with the rest:
+`scm` sends back all that it can read of the integration, and is careful with the rest:
 
 - **The key is not proven to stay.** A change that does not name it cannot send it, because nobody can read it. `scm` compares `masked_key` before and after. If that is not the same, the command exits with 1 and says that `key` may be lost: give it again with `--key-file`. If an integration has no `masked_key`, there is no sign of it.
 - **A secret in `configurations` that the service does not show stops the change,** also one that names only the description. `scm` notices a mask, a header without its value, and a way to sign in or an ID, such as `aws_access_key_id`, without its secret. Write a file with that secret, and use `update --file`. What the file leaves out stays as it is:
@@ -84,15 +220,11 @@ If the integration has no such secret, write null for it.
 
 - `scm` hides every setting in `configurations` that it does not know to be harmless. `secret_mappings` only has names in a vault, which are shown.
 
-An export has `[redacted]` in the place of each secret, and no key. `import` refuses the file until you put the secrets in. For another tenant, also put in the key and the IDs of that tenant: `ai_provider_id`, `workspace_id` and those in `secret_mappings`.
+An export has no key. To import into another tenant, also put in the key and the IDs of that tenant: `ai_provider_id`, `workspace_id` and those in `secret_mappings`.
 
 ### When an integration is refused
 
 HTTP 400 with the code `AB01` for a new integration has three known causes: its host is not on the [egress allowlist](#egress-allowlist), no credential was given, or the host is unsafe or cannot be resolved.
-
-### Before you delete an integration
-
-Look whether providers, which are what workspaces use of an integration, or configs still use it. Nobody says what happens to them then, and `scm` cannot look for you.
 
 ### Choose who may use it
 
@@ -136,7 +268,6 @@ models:
 
 - **`allow_all_models`** says whether a model that the AI provider adds later is enabled by itself.
 - **A custom model may have `configurations`,** such as its host and headers, that the service does not show. Nobody knows whether a change of the model keeps them. `scm` says so, and you can put them in the file. If the service does not show them afterwards either, `scm` says that it could not check them.
-- **Before you delete a model,** look whether a config still uses it. Nobody says what happens to it then.
 
 ### Edit a list and send it
 
@@ -155,9 +286,383 @@ In a file, `usage_limits: null` or `rate_limits: null` takes a limit away. The s
 
 Each command sends one request. Before it, `scm` looks whether somebody else changed the list, and then changes nothing. Afterwards it reads the list again. If anything is not as it should be, the command exits with 1 and names it. That can also be a field that `scm` does not know and cannot send. If nothing would change, nothing is sent.
 
+## Secret references
+
+A secret reference has the name of a secret in AWS Secrets Manager, Azure Key Vault or HashiCorp Vault, and what the gateway needs to sign in there. An integration can use it in the place of a key, so that the key never passes through `scm`.
+
+```sh
+scm airs gateway secret-references list --manager-type aws_sm
+scm airs gateway secret-references create --file reference.yaml --dry-run
+scm airs gateway secret-references update model-keys --secret-path lab/models-2 --dry-run
+scm airs gateway secret-references delete model-keys --dry-run
+```
+
+A new one needs a file, because the sign-in is a secret:
+
+```yaml
+name: Model keys
+slug: model-keys
+manager_type: aws_sm
+secret_path: lab/models
+secret_key: openai
+auth_config:
+  aws_auth_type: assumedRole
+  aws_role_arn: arn:aws:iam::123456789012:role/gateway
+  aws_region: eu-central-1
+allowed_workspaces: [web]
+```
+
+- **`manager_type`** is `aws_sm`, `azure_kv` or `hashicorp_vault`. It cannot change later, and neither can `slug`. `scm airs gateway secret-references create --help` lists what `auth_config` needs for each way to sign in.
+- **`secret_path`** is the name of the secret in the vault, and **`secret_key`** that of one value in it. They are names, so `scm` shows and exports them.
+- **`auth_config`** is never shown. JSON output has `[redacted]` in its place, `pretty` and `table` leave it out, and so does an export. To import into another tenant, put it into the file, and also the workspaces of that tenant.
+- **`list` leaves out** the description, the path and who can use the reference. `get` shows the first two and whether every workspace can use it. If only some can, it names them only if the service does, and no known answer has them.
+- `scm` does not look whether the secret is there.
+
+### Use one in an integration
+
+Name the reference in the file of an [integration](#integrations) or an [MCP integration](#mcp-integrations):
+
+```yaml
+name: Lab models
+slug: lab-models
+ai_provider_id: 11111111-2222-4333-8444-555555555555
+secret_mappings:
+  - target_field: key
+    secret_reference_id: 22222222-3333-4444-8555-666666666666
+```
+
+`target_field` is the field that gets the value, and `secret_reference_id` is the ID that `list` shows. `secret_key` can be there too, for a secret with several values.
+
+### Change the sign-in or the workspaces
+
+`scm` sends back all that it can read, and refuses a change that could lose the rest:
+
+- **If the service shows only a mask in `auth_config`,** also a change of the description needs the sign-in again. Use `update --file` with `auth_config`. What the service shows, such as the region, can stay out of the file. For another way to sign in, the file needs all of `auth_config`. A way or a setting that `create` would refuse is refused here too, unless the service itself shows it.
+- **If not every workspace can use the reference,** the service need not show which ones can. Then every change has to name them again.
+
+```sh
+scm airs gateway secret-references update model-keys --allowed-workspace web --allowed-workspace lab --dry-run
+scm airs gateway secret-references update model-keys --allow-all-workspaces true --dry-run
+```
+
+`--allowed-workspace` takes a name, a slug or a UUID. The workspaces that you give take the place of all that could use it before, and `scm` says who that was, also with `--dry-run`.
+
+If every workspace can use a reference, `allowed_workspaces: []` in a file ends that, and then none can. If only some can, `scm` refuses `[]`: the service has no request that takes the reference away from all of them. Name at least one that may use it, or delete the reference.
+
+## Providers
+
+A provider is what one workspace uses of an [integration](#integrations), with limits and an expiry of its own.
+
+```sh
+scm airs gateway providers list --workspace web
+scm airs gateway providers create --workspace web --name "Search models" --slug search --integration search-models --dry-run
+scm airs gateway providers update search --workspace web --expires-at 2027-03-31T00:00:00Z
+scm airs gateway providers update search --workspace web --file limits.yaml --dry-run
+scm airs gateway providers export --workspace web --to-file providers.yaml
+scm airs gateway providers delete search --workspace web --dry-run
+```
+
+- **The workspace has to be allowed to use the integration.** `integrations list-workspaces` shows that.
+- **`--integration`** takes the name, the slug or the ID. In a file, `integration_id` has the ID. The AI provider and the credentials come from the integration.
+- **`slug` and the integration cannot change later.**
+- **An empty text removes the note or the expiry:** `--note ""` or `--expires-at ""`. A time needs its offset, such as `Z` for UTC.
+- **`list` also shows providers that are expired or exhausted.** The status says which.
+
+### Limits of a provider
+
+Limits are only in a file, for `create`, `update` and `import`:
+
+```yaml
+rate_limits:
+  type: requests
+  unit: rpm
+  value: 120
+usage_limits:
+  type: cost
+  credit_limit: 250
+  periodic_reset: monthly
+```
+
+- **What the file leaves out stays,** also inside a limit. `rate_limits: null` takes the limit away.
+- **The service takes one limit of each kind.** If a provider has several, `scm` shows them as a list and refuses every change, because the others could get lost. Change such a provider in Strata Cloud Manager.
+- **A limit can have a part that `scm` does not know.** It shows it as `[redacted]`, and refuses every change that keeps the limit, because the part could get lost.
+- **`scm` cannot set the usage back to zero.** It refuses a file with `reset_usage`.
+
+### Credentials in a provider
+
+`scm` hides `key`, `model_config`, `credentials`, `configurations` and every field that it does not know, also inside a limit or an entry of `secret_mappings`. No command can send them, and the vendor does not say whether a change keeps them. Every change tells you so. Afterwards, `scm` compares `masked_api_key`, `secret_mappings` and `tags`, and looks whether the others are still there. If not, the command exits with 1 and names what is different. Then do not change other providers, and look at this one in Strata Cloud Manager.
+
+An export has none of the hidden fields and parts, and no `next_usage_reset_at`. So before you import a limit elsewhere, look with `get` whether it has a part that is `[redacted]`. You can import it into another workspace of the same tenant. For another tenant, put in the `integration_id` of that tenant.
+
+### When the list is not whole
+
+The gateway can say that there are more providers than it sends. `scm` cannot ask for the rest, so `list`, `export`, `import` and a command with a name or a slug fail, and the error has both numbers. A command with the ID of a provider still works. They also fail if the list has a provider of another workspace.
+
+## Configs
+
+A config says how the gateway handles requests: which providers get them, when it tries again and what it caches.
+
+```sh
+scm airs gateway configs list --workspace web
+scm airs gateway configs get tideway --workspace web
+scm airs gateway configs create --workspace web --file config.yaml --dry-run
+scm airs gateway configs update tideway --workspace web --name "Night traffic"
+scm airs gateway configs import --workspace web --file config.yaml --dry-run
+scm airs gateway configs list-versions tideway --workspace web
+scm airs gateway configs delete tideway --workspace web --dry-run
+```
+
+The file for `create` and for `import` has the name and the config, always as an object:
+
+```yaml
+name: Tideway
+config:
+  strategy:
+    mode: fallback
+  retry:
+    attempts: 2
+    on_status_codes: [429, 503]
+  targets:
+    - provider: lab-models
+    - provider: spare-models
+```
+
+- **`update` only changes the name.** The config and the `status` are changed with `import`, which finds the config by its name. So the file always needs the name, and also the ID if several configs share it.
+- **What the file leaves out stays, and null takes a setting away:** `retry: null` removes `retry`. A list is the exception: the one in the file takes the place of the whole list, so write down all targets. To take an entry out of a list, leave it out: null in a list is refused. In a new config, a setting with null is left out.
+- **The service makes the slug.**
+- **`status` cannot be set for a new config.** The vendor does not say which values there are. If the file has another than `active`, `create` and `import` refuse to make a new config from it.
+- **`scm` checks only what the vendor describes in a config** before it sends it. The service may refuse more.
+
+### Secrets in a config
+
+A config can have secrets anywhere: an `api_key`, a header, a service account. So `scm` hides every text in it, with every `--output`, except the values of `mode`, `model` and `provider`, and those of `name`, `default` and `then` unless they look like a key. So you can see which target a condition leads to, but not what it compares, nor the guardrails. A `virtual_key` is hidden too, because no document says whether it is a name or the key itself. Numbers and names of settings are shown.
+
+- **A change sends the whole config back,** with the secrets that `scm` read.
+- **If the service shows only a mask,** such as `ab****yz`, no change is possible until `import` has a file with the real value.
+- **If a target in your file lacks something hidden** that a target in the config has, `import` refuses the file and names it. Put it in, or null if this target has none.
+- **An export names providers.** They have to exist in the workspace that you import it to, and `scm` does not look.
+- If the service sends a config that `scm` cannot read as an object, the command fails and does not show it.
+
+### Versions of a config
+
+`list-versions` shows every version that the service has of one config, in the order in which it sends them. JSON has the config of each. An old version can still have the secrets of that time, and they are hidden in the same way. The vendor does not say what makes a new version. `scm` sends nothing if nothing changes.
+
+## Guardrails
+
+A guardrail says what the gateway checks in a request or in its answer, and what it does if a check fails. `guardrails` has those of a workspace, and [`admin-guardrails`](#guardrails-of-the-whole-tenant) those of the whole tenant. `guardrail-checks` shows what there is to check. That catalog belongs to the whole tenant, so it has no `--workspace`, and the service account needs access at the root of the tenant to read it.
+
+```sh
+scm airs gateway guardrail-checks list
+scm airs gateway guardrail-checks get default.contains --output json
+scm airs gateway guardrails list --workspace web
+scm airs gateway guardrails get breakwater --workspace web
+scm airs gateway guardrails create --workspace web --file guardrail.yaml --dry-run
+scm airs gateway guardrails update breakwater --workspace web --name "Outer breakwater"
+scm airs gateway guardrails import --workspace web --file guardrail.yaml --dry-run
+scm airs gateway guardrails delete breakwater --workspace web --dry-run
+```
+
+The file for `create` and for `import` has the name, the checks and the actions. The `id` of a check is the one that `guardrail-checks list` shows, and `get` shows its parameters:
+
+```yaml
+name: Breakwater
+checks:
+  - id: default.contains
+    name: No code names
+    parameters:
+      operator: none
+      words: [albatross, petrel]
+actions:
+  deny: true
+```
+
+- **The target cannot change later.** It is `llm`, for requests to models, unless you say `mcp_tools`, for calls of the tools of MCP servers. One for models needs `checks` and `actions`, so it needs a file. One for MCP tools does not: `create --name Lock --target mcp_tools` is enough.
+- **`update` only changes the name.** Checks and actions are changed with `import`, which finds the guardrail by its name. So the file always needs the name, and also the ID if several guardrails share it.
+- **The list of checks in the file is the whole list.** A check that is not in it is removed. To keep the checks as they are, leave out `checks`. To turn one off, give it `is_enabled: false`. The service takes no empty list, so the last check cannot be removed.
+- **What the file leaves out of `actions` stays.** `on_success: null` or `on_fail: null` takes the feedback away. `deny` and `async` are true or false, never null.
+- **The service reports `sequential` and `soft_deny_200` in the actions,** but the vendor does not say whether a change takes them. If one is on, `scm` sends it back with every change, and fails if it is off afterwards. To turn it off, set it to false or null. One that is off already is not sent.
+- **`scm` refuses a field that it does not know,** in the actions if the guardrail does not have it already, and in a check always, because it cannot send it.
+- **The service makes the slug.**
+
+### Secrets in a guardrail
+
+A check can have secrets in its parameters, such as the headers of a webhook or the credentials of another service. `scm` shows the ID and the name of each check, whether it is enabled, all numbers and booleans, and the parameters that the vendor describes as something harmless for this check, such as words, models, categories, profiles and a regular expression. Every other text is `[redacted]`. So is a word, an expression or an address in which something looks like a key: 16 or more letters, digits, `-` or `_` in a row, with at least one letter and one digit. That also hides a word such as `internal-codename-2026`. In the path of an address, 8 such characters with a digit are enough, or 20 without one.
+
+- **A change sends all checks and actions back,** with the secrets that `scm` read.
+- **If a check in your file lacks something hidden** that this check has in the guardrail, `import` refuses the file and names it. Put it in, or null if it is to go. In a list, such as `words`, this holds for each hidden entry: put them all in, or null for the whole list. To take out a single one that you do not know, import null first and then the new list. `scm` knows a check by its `id` and its `name`. If you give it another name, it is taken for any check with the same `id` that is no longer there.
+- **`import` also takes an export without `checks`.** Then you need not put the hidden texts in, and the checks stay as they are.
+
+### MCP servers of a guardrail
+
+A guardrail with the target `mcp_tools` checks nothing until it has an MCP server:
+
+```sh
+scm airs gateway guardrails list-mcp-servers lock --workspace web
+scm airs gateway guardrails set-mcp-server lock --workspace web --mcp-server search-tools --run-on input
+scm airs gateway guardrails list-mcp-servers lock --workspace web --output json > servers.json
+scm airs gateway guardrails sync-mcp-servers lock --workspace web --file servers.json --dry-run
+```
+
+- **`set-mcp-server` adds one server or changes how the guardrail looks at it.** The others stay as they are, and so does what no flag names. A new server is checked in both directions, `input` and `output`, and with all of its tools.
+- **`sync-mcp-servers` replaces the whole list.** A server that is not in the file is removed, and `[]` removes all. The service does not say how many there are, so one that it left out of the list would go too, and `scm` says so.
+- **A server** is named by its name, slug or ID, also in the file. `scm` does not look whether an ID exists.
+- **`capability_ids`** are the tools. An empty list means every tool of the server, which is also what `--all-capabilities` sets.
+- **It asks first** if a server is removed, or if the guardrail then looks at fewer tools or only in one direction. What is taken away comes first.
+- Before and after its one request, `scm` reads the list again, as for [the lists of an integration](#what-these-changes-check).
+
+### Guardrails of the whole tenant
+
+`admin-guardrails` manages the guardrails of the whole tenant. Use `guardrails` if you work in one workspace: a grant on that workspace is enough. Use `admin-guardrails` for a guardrail that is not for one workspace alone: the service account then needs a grant at the root of the tenant.
+
+```sh
+scm airs gateway admin-guardrails list
+scm airs gateway admin-guardrails list --in-workspace web
+scm airs gateway admin-guardrails get "Harbour rules" --output json
+scm airs gateway admin-guardrails create --file guardrail.yaml --dry-run
+scm airs gateway admin-guardrails list-mcp-servers "Tool rules"
+```
+
+The file, the checks, the actions and [the rules for secrets](#secrets-in-a-guardrail) are the same. This is different:
+
+- **There is no `--workspace`.** `list --in-workspace` asks the service for the guardrails of one workspace. The vendor does not say whether that leaves out those that are for every workspace, nor whether a guardrail of one kind shows up in the list of the other. On the one tenant where `scm` looked, none did, and the service refused `--in-workspace` with HTTP 403 although `list` alone worked. Then use `guardrails list --workspace`.
+- **A new one is for the whole tenant,** unless the file has the ID of a workspace as `workspace_id`. That cannot change later.
+- **A new one may not check anything yet.** The vendor says that the guardrails in the settings of the tenant, in Strata Cloud Manager, check every request. Look there whether yours is among them.
+- **`list` does not show** the checks, the actions and the MCP servers. `get` and `export` do.
+- **If the list cannot be read,** a command with the ID of a guardrail still works, but `import` does not. So you cannot change checks and actions then.
+- **A file of `guardrails` has a `workspace_id`,** and `admin-guardrails import` creates what is new for that workspace. Set it to null for the whole tenant. Run the import with `--dry-run` first: if it says `would create` for a guardrail that is there already, it would make a second one. The other way round, `guardrails import` takes the workspace from `--workspace`.
+- **An MCP server is named only by its ID,** because it belongs to a workspace and the guardrail does not say which. `sync-mcp-servers` removes every server that is not in the file, whichever workspace it belongs to.
+
+## API keys
+
+A program or a person needs an API key of the gateway to send requests to models. `service-api-keys` has the keys of programs, and `user-api-keys` those of people. Both have the same commands.
+
+```sh
+scm airs gateway service-api-keys list --workspace web
+scm airs gateway service-api-keys create --workspace web --name night-jobs --scope completions.write --secret-output night-jobs.key
+scm airs gateway user-api-keys create --workspace web --name ana --user-id <uuid> --scope completions.write --secret-output ana.key
+scm airs gateway service-api-keys update night-jobs --workspace web --expires-at 2027-06-30T00:00:00Z --dry-run
+scm airs gateway service-api-keys rotate night-jobs --workspace web --transition 2h --secret-output night-jobs-2.key
+scm airs gateway service-api-keys reset-usage night-jobs --workspace web --dry-run
+scm airs gateway service-api-keys delete night-jobs --workspace web --dry-run
+```
+
+- **The key is only in the file of `--secret-output`,** which is new and which only you can read. The service shows it once, and `scm` never prints it. If the file cannot be made, nothing is sent.
+- **If the key is lost,** because the answer did not come or the disk is full, the error says so. Look with `list` whether the key is there, and give it another value with `rotate`.
+- **`masked_key`** tells one key from another. It is not the key.
+- **Scopes** say what a key may do. Known ones are `agents.invoke`, `completions.write`, `logs.write`, `mcp.invoke` and `prompts.render`. There may be others, so `scm` passes on what you type. Everybody who has the key gets what you add. `--scope` can be repeated, and takes the place of all scopes that the key has.
+- **`list` shows `status` and `expires_at`,** because a key that is expired or `exhausted` stays in the list.
+
+### Limits and defaults
+
+These need a file, for `create --file` and for `import`:
+
+```yaml
+name: night-jobs
+scopes: [completions.write]
+usage_limits:
+  type: tokens
+  credit_limit: 200000
+  alert_threshold: 150000
+  periodic_reset: monthly
+rate_limits:
+  - {type: requests, unit: rpm, value: 60}
+alert_emails: [ops@example.com]
+defaults:
+  config_id: <id>
+  metadata: {team: search}
+```
+
+- **`import` changes keys that are there** and creates none, because one file could not take the keys of many. What the file leaves out stays, null takes a setting away, and a list takes the place of the whole list.
+- **Units:** `type: tokens` counts tokens. For `type: cost`, no document says whether `credit_limit` is in cents or dollars, so try it with a small one. A rate limit is for `requests` or `tokens`, and its unit is `rps`, `rpm`, `rph`, `rpd` or `rpw`: per second, minute, hour, day or week.
+- **`next_usage_reset_at` and `next_rotation_at`** say what happens next. The service moves them on by itself. It also lets you set them, but `scm` cannot do that yet: it shows them, and refuses a file with a time that the key does not have. Remove the field then. A time that is over, as in an old export, does no harm if the period is beside it.
+- **`config_id`** has to be that of a config in the same workspace. `scm` does not look.
+- **`metadata`** is shown as it is, so do not put anything private in it. Only a text that looks like a key is hidden.
+- **A key with `allowed_ips`** cannot be changed with `scm`, which cannot send that limit back. Change it in Strata Cloud Manager. `rotate` and `delete` still work.
+- **`rotation_policy` and `defaults.allow_config_override`** may not be shown by the service. Then `scm` cannot tell whether it took them, and exits with 1. If a key has one that you cannot see, look at it in Strata Cloud Manager after a change.
+
+### Give a key a new value
+
+`rotate` asks first, and makes a new value. The old one keeps working for the time of `--transition`, so that you can put the new one everywhere. Give the unit: `30m`, `2h` or `7d`, and at least 30 minutes. A number alone is refused. Without the flag, the service chooses how long. The output says until when the old value works, in UTC, or that the service did not say it.
+
+If the answer is lost, the old value may stop working soon, and nobody has the new one: run `rotate` again. Otherwise, wait with another `rotate` until the time is over. Nobody says what happens to an old value that still works then. Limits, scopes and the expiry stay as they are.
+
+### Count the usage from zero again
+
+`reset-usage` tells the service to do so once. It asks first, because a key whose limit was used up then works again. The service takes it only as a change of the key, so `scm` sends back all that it shows of the key, and looks afterwards whether that is still there. As with every change, a `rotation_policy` or `defaults.allow_config_override` that you cannot see could get lost.
+
+## Usage limits and rate limits
+
+A usage limit is a budget of a workspace, in tokens or in money. A rate limit says how many requests or tokens it may use in a minute, an hour, a day or a week. Both have conditions, and are for whatever fits them, such as the requests of one team.
+
+An API key, a provider and the access of a workspace to an integration can have `usage_limits` and `rate_limits` of their own. Those belong to that one thing, and you set them there. Nobody says which counts first if several fit.
+
+```sh
+scm airs gateway usage-limits list --workspace web
+scm airs gateway usage-limits create --workspace web --file budget.yaml --dry-run
+scm airs gateway usage-limits update "Ferry budget" --workspace web --credit-limit 300000.5
+scm airs gateway usage-limits delete "Ferry budget" --workspace web --dry-run
+scm airs gateway rate-limits create --workspace web --file pace.yaml
+scm airs gateway rate-limits update "Harbour pace" --workspace web --value 90
+scm airs gateway rate-limits export --workspace web --to-file pace.yaml
+```
+
+A new limit needs a file. This is a budget:
+
+```yaml
+name: Ferry budget
+type: tokens
+credit_limit: 250000
+alert_threshold: 200000
+periodic_reset: monthly
+conditions:
+  - {key: metadata.team, value: ferries}
+group_by:
+  - {key: api_key}
+```
+
+And this is a rate limit:
+
+```yaml
+name: Harbour pace
+type: requests
+unit: rpm
+value: 60
+target: llm
+conditions:
+  - {key: model, value: [model-a, model-b]}
+group_by:
+  - {key: metadata.crew}
+```
+
+- **`conditions`** say what the limit is for. A `value` can be a list, of which one is enough, and `excludes` takes something out. Nobody says whether all conditions have to fit or one is enough. Known keys are `api_key`, `virtual_key`, `provider`, `config`, `prompt`, `model`, `workspace_id` and `metadata.<name>`, and for MCP servers `mcp_server` and `mcp_tool`. For `api_key`, give the ID of a key and never the key itself. `scm` does not look whether what you name is there.
+- **`*` is every value.** If no condition leaves anything out, the limit is for everything in the workspace. `scm` says so, also with `--dry-run`, so look there first. Name the workspace by its UUID in a condition for `workspace_id`: with anything else, `scm` says that it cannot tell which one is meant.
+- **`group_by`** says what is counted by itself. With `api_key`, every key has the whole limit for itself.
+- **Cents or dollars:** for `type: cost`, no document says which of them `credit_limit` is in. The costs in [telemetry](gateway-telemetry.md) are in cents. Try it with a small one.
+- **Numbers** can have decimals, such as `12.5`. A flag takes neither an exponent nor a comma, and at most 15 digits.
+- **The count starts from zero again** each month or week with `periodic_reset`, or after a number of days with `periodic_reset_days`. Without either, it never does by itself. `update --periodic-reset-days` takes the place of `periodic_reset`, and the other way round. A new limit cannot have `periodic_reset_days` or a `description`: set them with `update` afterwards.
+- **`type`, `group_by` and `target` cannot change later.** Make a new limit and delete the old one.
+- **`update --file`** takes what a flag cannot say, and only what should change. The list of `conditions` takes the place of the whole list, and null takes a threshold or a period away.
+- **To use an export in another workspace,** look at its conditions first: they have the IDs of the workspace that it comes from. A limit that is only for another workspace is refused. A new limit takes no `description` and no `periodic_reset_days`, so remove them from the file too. For a usage limit, set them afterwards with `update`. A rate limit takes no description at all.
+
+### See who has used how much
+
+```sh
+scm airs gateway usage-limits list-entities "Ferry budget" --workspace web --status exhausted
+scm airs gateway usage-limits reset-entity "Ferry budget" --workspace web --entity <ID> --dry-run
+```
+
+An entity is whatever the limit counts by itself: one API key, or one person. `list-entities` shows its ID, its value key, which says what it is, what it has used, in the unit of `credit_limit`, and its status. The value key can have a name or an email address in it, so be careful where you paste it.
+
+`reset-entity` starts to count one entity from zero again. It asks first, and names the entity by its ID, with what it has used. Its value key is `[hidden]` there. What was used is then forgotten, and an entity that had used up the limit can most likely go on. Afterwards `scm` looks whether the usage is lower. If the answer is lost, look with `list-entities` before you try again.
+
+### Before you change a limit
+
+- **A lower `credit_limit`** probably stops whoever has used more at once.
+- **A higher one:** nobody says whether whoever has used up the limit can go on at once. Look with `list-entities --status exhausted`.
+
 ## MCP integrations
 
-An MCP integration is an MCP server outside that the gateway can reach, with what it takes to sign in there. It belongs to the whole tenant. A workspace uses it through an [MCP server](#mcp-servers) of its own.
+An MCP integration is an MCP server outside that the gateway can reach, with what it takes to sign in there. A workspace uses it through an [MCP server](#mcp-servers) of its own.
 
 ```sh
 scm airs gateway mcp-integrations list
@@ -204,9 +709,7 @@ configurations:
 
 Null for `custom_headers`, or for `headers` if your tenant calls them so, says that there are no headers. If you use the name that your tenant does not use, `scm` refuses the change and names the other one.
 
-In `configurations`, `scm` shows the names of headers, the IDs of OAuth clients and the addresses of the identity provider, and hides everything else. An export has `[redacted]` in those places, and `import` refuses the file until you put the values in.
-
-Before you delete one, look whether MCP servers of workspaces still use it. Nobody says what happens to them then, and `scm` cannot look for you.
+In `configurations`, `scm` shows the names of headers, the IDs of OAuth clients and the addresses of the identity provider, and hides everything else.
 
 ### Choose which workspaces may use it
 
@@ -249,7 +752,7 @@ A file can also have only what is to change:
 
 ## MCP servers
 
-An MCP server is the use of one [MCP integration](#mcp-integrations) in one workspace. Every command needs `--workspace`, with a name, a slug or an ID.
+An MCP server is the use of one [MCP integration](#mcp-integrations) in one workspace.
 
 ```sh
 scm airs gateway mcp-servers list --workspace web
@@ -265,7 +768,6 @@ scm airs gateway mcp-servers delete "Help desk" --workspace web --dry-run
 - **`slug` and the integration cannot change later.** Tags are only in a file.
 - **The settings of the integration are hidden** as a whole. `mcp-integrations get` shows what is open in them.
 - **`test`** lets the gateway contact the server outside. The exit code is 1 unless the service says that it worked. The report is shown then too. `scm` hides the secrets of the integration in it, if your service account may read the integration. If that fails for another reason, such as an error of the service, `scm` does not start the test, and `list-capabilities` and `set-capabilities` fail too.
-- **Before you delete one,** look whether a guardrail names it and who is connected to it. Nobody says what happens to them then.
 
 ### Choose what a workspace may use of a server
 
@@ -316,272 +818,9 @@ scm airs gateway mcp-servers disconnect "Help desk" --workspace web --all-users 
 - **The list may not have everybody.** The vendor's documents say that some credentials get only their own connections, and nothing about the kind that `scm` uses.
 - **A connection with `connected: false`** counts as ended. `disconnect` leaves it alone, so it can stay in the list.
 
-## Secret references
-
-A secret reference has the name of a secret in AWS Secrets Manager, Azure Key Vault or HashiCorp Vault, and what the gateway needs to sign in there. An integration can use it in the place of a key, so that the key never passes through `scm`. References belong to the whole tenant.
-
-```sh
-scm airs gateway secret-references list --manager-type aws_sm
-scm airs gateway secret-references create --file reference.yaml --dry-run
-scm airs gateway secret-references update model-keys --secret-path lab/models-2 --dry-run
-scm airs gateway secret-references delete model-keys --dry-run
-```
-
-A new one needs a file, because the sign-in is a secret:
-
-```yaml
-name: Model keys
-slug: model-keys
-manager_type: aws_sm
-secret_path: lab/models
-secret_key: openai
-auth_config:
-  aws_auth_type: assumedRole
-  aws_role_arn: arn:aws:iam::123456789012:role/gateway
-  aws_region: eu-central-1
-allowed_workspaces: [web]
-```
-
-- **`manager_type`** is `aws_sm`, `azure_kv` or `hashicorp_vault`. It cannot change later, and neither can `slug`. `scm airs gateway secret-references create --help` lists what `auth_config` needs for each way to sign in.
-- **`secret_path`** is the name of the secret in the vault, and **`secret_key`** that of one value in it. They are names, so `scm` shows and exports them.
-- **`auth_config`** is never shown. JSON output has `[redacted]` in its place, `pretty` and `table` leave it out, and so does an export. To import into another tenant, put it into the file, and also the workspaces of that tenant.
-- **`list` leaves out** the description, the path and who can use the reference. `get` shows the first two and whether every workspace can use it. If only some can, it names them only if the service does, and no known answer has them.
-- `scm` does not look whether the secret is there.
-
-### Use one in an integration
-
-Name the reference in the file of an [integration](#integrations) or an [MCP integration](#mcp-integrations):
-
-```yaml
-name: Lab models
-slug: lab-models
-ai_provider_id: 11111111-2222-4333-8444-555555555555
-secret_mappings:
-  - target_field: key
-    secret_reference_id: 22222222-3333-4444-8555-666666666666
-```
-
-`target_field` is the field that gets the value, and `secret_reference_id` is the ID that `list` shows. `secret_key` can be there too, for a secret with several values.
-
-### Change the sign-in or the workspaces
-
-Nobody knows whether the service keeps what a change leaves out. So `scm` sends back all that it can read, and refuses a change that could lose the rest:
-
-- **If the service shows only a mask in `auth_config`,** also a change of the description needs the sign-in again. Use `update --file` with `auth_config`. What the service shows, such as the region, can stay out of the file. For another way to sign in, the file needs all of `auth_config`. A way or a setting that `create` would refuse is refused here too, unless the service itself shows it.
-- **If not every workspace can use the reference,** the service need not show which ones can. Then every change has to name them again.
-
-```sh
-scm airs gateway secret-references update model-keys --allowed-workspace web --allowed-workspace lab --dry-run
-scm airs gateway secret-references update model-keys --allow-all-workspaces true --dry-run
-```
-
-`--allowed-workspace` takes a name, a slug or a UUID. The workspaces that you give take the place of all that could use it before, and `scm` says who that was, also with `--dry-run`.
-
-If every workspace can use a reference, `allowed_workspaces: []` in a file ends that, and then none can. If only some can, `scm` refuses `[]`: the service has no request that takes the reference away from all of them. Name at least one that may use it, or delete the reference.
-
-### Before you delete a secret reference
-
-Look whether integrations, MCP integrations or providers still name it in `secret_mappings`. Nobody says what happens to them then. `scm` cannot tell you which ones do, because their lists leave that out: look with `get`.
-
-## Providers
-
-A provider is what one workspace uses of an [integration](#integrations), with limits and an expiry of its own. Every command needs `--workspace`, with a name, a slug or an ID.
-
-```sh
-scm airs gateway providers list --workspace web
-scm airs gateway providers create --workspace web --name "Search models" --slug search --integration search-models --dry-run
-scm airs gateway providers update search --workspace web --expires-at 2027-03-31T00:00:00Z
-scm airs gateway providers update search --workspace web --file limits.yaml --dry-run
-scm airs gateway providers export --workspace web --to-file providers.yaml
-scm airs gateway providers delete search --workspace web --dry-run
-```
-
-- **The workspace has to be allowed to use the integration.** `integrations list-workspaces` shows that.
-- **`--integration`** takes the name, the slug or the ID. In a file, `integration_id` has the ID. The AI provider and the credentials come from the integration.
-- **`slug` and the integration cannot change later.**
-- **Two providers can have the same slug or name.** Then the commands want the ID, which the error shows.
-- **An empty text removes the note or the expiry:** `--note ""` or `--expires-at ""`. A time needs its offset, such as `Z` for UTC.
-- **`list` also shows providers that are expired or exhausted.** The status says which.
-
-### Limits of a provider
-
-Limits are only in a file, for `create`, `update` and `import`:
-
-```yaml
-rate_limits:
-  type: requests
-  unit: rpm
-  value: 120
-usage_limits:
-  type: cost
-  credit_limit: 250
-  periodic_reset: monthly
-```
-
-- **What the file leaves out stays,** also inside a limit. `rate_limits: null` takes the limit away.
-- **The service takes one limit of each kind.** If a provider has several, `scm` shows them as a list and refuses every change, because the others could get lost. Change such a provider in Strata Cloud Manager.
-- **A limit can have a part that `scm` does not know.** It shows it as `[redacted]`, and refuses every change that keeps the limit, because the part could get lost.
-- **`scm` cannot set the usage back to zero.** It refuses a file with `reset_usage`.
-
-### Credentials in a provider
-
-`scm` hides `key`, `model_config`, `credentials`, `configurations` and every field that it does not know, also inside a limit or an entry of `secret_mappings`. No command can send them, and the vendor does not say whether a change keeps them. Every change tells you so. Afterwards, `scm` compares `masked_api_key`, `secret_mappings` and `tags`, and looks whether the others are still there. If not, the command exits with 1 and names what is different. Then do not change other providers, and look at this one in Strata Cloud Manager.
-
-An export has none of the hidden fields and parts, and no `next_usage_reset_at`. So before you import a limit elsewhere, look with `get` whether it has a part that is `[redacted]`. You can import it into another workspace of the same tenant. For another tenant, put in the `integration_id` of that tenant.
-
-### When the list is not whole
-
-The gateway can say that there are more providers than it sends. `scm` cannot ask for the rest, so `list`, `export`, `import` and a command with a name or a slug fail, and the error has both numbers. A command with the ID of a provider still works. They also fail if the list has a provider of another workspace.
-
-### Before you delete a provider
-
-Look whether a config, an API key or an application still names the provider by its slug. Nobody says what happens to them then, and `scm` cannot look for you.
-
-## Configs
-
-A config says how the gateway handles requests: which providers get them, when it tries again and what it caches. It belongs to a workspace, so every command needs `--workspace`, with a name, a slug or an ID.
-
-```sh
-scm airs gateway configs list --workspace web
-scm airs gateway configs get tideway --workspace web
-scm airs gateway configs create --workspace web --file config.yaml --dry-run
-scm airs gateway configs update tideway --workspace web --name "Night traffic"
-scm airs gateway configs import --workspace web --file config.yaml --dry-run
-scm airs gateway configs list-versions tideway --workspace web
-scm airs gateway configs delete tideway --workspace web --dry-run
-```
-
-The file for `create` and for `import` has the name and the config, always as an object:
-
-```yaml
-name: Tideway
-config:
-  strategy:
-    mode: fallback
-  retry:
-    attempts: 2
-    on_status_codes: [429, 503]
-  targets:
-    - provider: lab-models
-    - provider: spare-models
-```
-
-- **`update` only changes the name.** The config and the `status` are changed with `import`, which finds the config by its name. So the file always needs the name, and also the ID if several configs share it.
-- **What the file leaves out stays, and null takes a setting away:** `retry: null` removes `retry`. A list is the exception: the one in the file takes the place of the whole list, so write down all targets. To take an entry out of a list, leave it out: null in a list is refused. In a new config, a setting with null is left out.
-- **Two configs can have the same name.** Then the commands want the slug or the ID, which the error shows. The service makes the slug.
-- **`status` cannot be set for a new config.** The vendor does not say which values there are. If the file has another than `active`, `create` and `import` refuse to make a new config from it.
-- **`scm` checks only what the vendor describes in a config** before it sends it. The service may refuse more.
-
-### Secrets in a config
-
-A config can have secrets anywhere: an `api_key`, a header, a service account. So `scm` hides every text in it, with every `--output`, except the values of `mode`, `model` and `provider`, and those of `name`, `default` and `then` unless they look like a key. So you can see which target a condition leads to, but not what it compares, nor the guardrails. A `virtual_key` is hidden too, because no document says whether it is a name or the key itself. Numbers and names of settings are shown.
-
-- **A change sends the whole config back,** with the secrets that `scm` read, because the vendor does not say whether the service keeps what is left out.
-- **If the service shows only a mask,** such as `ab****yz`, no change is possible until `import` has a file with the real value.
-- **If a target in your file lacks something hidden** that a target in the config has, `import` refuses the file and names it. Put it in, or null if this target has none.
-- **An export has `[redacted]`** in the place of each hidden text. `import` refuses the file until you put the real values in. The providers that it names have to exist in the workspace that you import it to, and `scm` does not look.
-- If the service sends a config that `scm` cannot read as an object, the command fails and does not show it.
-
-### Versions of a config
-
-`list-versions` shows every version that the service has of one config, in the order in which it sends them. JSON has the config of each. An old version can still have the secrets of that time, and they are hidden in the same way. The vendor does not say what makes a new version. `scm` sends nothing if nothing changes.
-
-### Before you delete a config
-
-An API key can have a config as its default, and a request can name one. Nobody says whether the service then refuses the deletion, or what happens to them. The question also says if this is the default config of the workspace, because nobody says what takes its place. `scm` cannot look for you, and no command can bring a config back.
-
-## Guardrails
-
-A guardrail says what the gateway checks in a request or in its answer, and what it does if a check fails. It belongs to a workspace, so every command of `guardrails` needs `--workspace`, with a name, a slug or an ID. Those of the whole tenant are [`admin-guardrails`](#guardrails-of-the-whole-tenant). `guardrail-checks` shows what there is to check. That catalog belongs to the whole tenant, so it has no `--workspace`, and the service account needs access at the root of the tenant to read it.
-
-```sh
-scm airs gateway guardrail-checks list
-scm airs gateway guardrail-checks get default.contains --output json
-scm airs gateway guardrails list --workspace web
-scm airs gateway guardrails get breakwater --workspace web
-scm airs gateway guardrails create --workspace web --file guardrail.yaml --dry-run
-scm airs gateway guardrails update breakwater --workspace web --name "Outer breakwater"
-scm airs gateway guardrails import --workspace web --file guardrail.yaml --dry-run
-scm airs gateway guardrails delete breakwater --workspace web --dry-run
-```
-
-The file for `create` and for `import` has the name, the checks and the actions. The `id` of a check is the one that `guardrail-checks list` shows, and `get` shows its parameters:
-
-```yaml
-name: Breakwater
-checks:
-  - id: default.contains
-    name: No code names
-    parameters:
-      operator: none
-      words: [albatross, petrel]
-actions:
-  deny: true
-```
-
-- **The target cannot change later.** It is `llm`, for requests to models, unless you say `mcp_tools`, for calls of the tools of MCP servers. One for models needs `checks` and `actions`, so it needs a file. One for MCP tools does not: `create --name Lock --target mcp_tools` is enough.
-- **`update` only changes the name.** Checks and actions are changed with `import`, which finds the guardrail by its name. So the file always needs the name, and also the ID if several guardrails share it.
-- **The list of checks in the file is the whole list.** A check that is not in it is removed. To keep the checks as they are, leave out `checks`. To turn one off, give it `is_enabled: false`. The service takes no empty list, so the last check cannot be removed.
-- **What the file leaves out of `actions` stays.** `on_success: null` or `on_fail: null` takes the feedback away. `deny` and `async` are true or false, never null.
-- **The service reports `sequential` and `soft_deny_200` in the actions,** but the vendor does not say whether a change takes them. If one is on, `scm` sends it back with every change, and fails if it is off afterwards. To turn it off, set it to false or null. One that is off already is not sent.
-- **`scm` refuses a field that it does not know,** in the actions if the guardrail does not have it already, and in a check always, because it cannot send it.
-- **Two guardrails can have the same name.** Then the commands want the slug or the ID, which the error shows. The service makes the slug.
-
-### Secrets in a guardrail
-
-A check can have secrets in its parameters, such as the headers of a webhook or the credentials of another service. `scm` shows the ID and the name of each check, whether it is enabled, all numbers and booleans, and the parameters that the vendor describes as something harmless for this check, such as words, models, categories, profiles and a regular expression. Every other text is `[redacted]`. So is a word, an expression or an address in which something looks like a key: 16 or more letters, digits, `-` or `_` in a row, with at least one letter and one digit. That also hides a word such as `internal-codename-2026`. In the path of an address, 8 such characters with a digit are enough, or 20 without one.
-
-- **A change sends all checks and actions back,** with the secrets that `scm` read, because the vendor does not say whether the service keeps what is left out.
-- **If a check in your file lacks something hidden** that this check has in the guardrail, `import` refuses the file and names it. Put it in, or null if it is to go. In a list, such as `words`, this holds for each hidden entry: put them all in, or null for the whole list. To take out a single one that you do not know, import null first and then the new list. `scm` knows a check by its `id` and its `name`. If you give it another name, it is taken for any check with the same `id` that is no longer there.
-- **An export has `[redacted]`** in the place of each hidden text. `import` refuses the file until you put the real values in or leave `checks` out.
-
-### MCP servers of a guardrail
-
-A guardrail with the target `mcp_tools` checks nothing until it has an MCP server:
-
-```sh
-scm airs gateway guardrails list-mcp-servers lock --workspace web
-scm airs gateway guardrails set-mcp-server lock --workspace web --mcp-server search-tools --run-on input
-scm airs gateway guardrails list-mcp-servers lock --workspace web --output json > servers.json
-scm airs gateway guardrails sync-mcp-servers lock --workspace web --file servers.json --dry-run
-```
-
-- **`set-mcp-server` adds one server or changes how the guardrail looks at it.** The others stay as they are, and so does what no flag names. A new server is checked in both directions, `input` and `output`, and with all of its tools.
-- **`sync-mcp-servers` replaces the whole list.** A server that is not in the file is removed, and `[]` removes all. The service does not say how many there are, so one that it left out of the list would go too, and `scm` says so.
-- **A server** is named by its name, slug or ID, also in the file. `scm` does not look whether an ID exists.
-- **`capability_ids`** are the tools. An empty list means every tool of the server, which is also what `--all-capabilities` sets.
-- **It asks first** if a server is removed, or if the guardrail then looks at fewer tools or only in one direction. What is taken away comes first.
-- Before and after its one request, `scm` reads the list again, as for [the lists of an integration](#what-these-changes-check).
-
-### Guardrails of the whole tenant
-
-`admin-guardrails` manages the guardrails of the whole tenant. Use `guardrails` if you work in one workspace: a grant on that workspace is enough. Use `admin-guardrails` for a guardrail that is not for one workspace alone: the service account then needs a grant at the root of the tenant.
-
-```sh
-scm airs gateway admin-guardrails list
-scm airs gateway admin-guardrails list --in-workspace web
-scm airs gateway admin-guardrails get "Harbour rules" --output json
-scm airs gateway admin-guardrails create --file guardrail.yaml --dry-run
-scm airs gateway admin-guardrails list-mcp-servers "Tool rules"
-```
-
-The file, the checks, the actions and [the rules for secrets](#secrets-in-a-guardrail) are the same. This is different:
-
-- **There is no `--workspace`.** `list --in-workspace` asks the service for the guardrails of one workspace. The vendor does not say whether that leaves out those that are for every workspace, nor whether a guardrail of one kind shows up in the list of the other. On the one tenant where `scm` looked, none did, and the service refused `--in-workspace` with HTTP 403 although `list` alone worked. Then use `guardrails list --workspace`.
-- **A new one is for the whole tenant,** unless the file has the ID of a workspace as `workspace_id`. That cannot change later.
-- **A new one may not check anything yet.** The vendor says that the guardrails in the settings of the tenant, in Strata Cloud Manager, check every request. Look there whether yours is among them.
-- **`list` does not show** the checks, the actions and the MCP servers. `get` and `export` do.
-- **If the list cannot be read,** a command with the ID of a guardrail still works, but `import` does not. So you cannot change checks and actions then.
-- **A file of `guardrails` has a `workspace_id`,** and `admin-guardrails import` creates what is new for that workspace. Set it to null for the whole tenant. Run the import with `--dry-run` first: if it says `would create` for a guardrail that is there already, it would make a second one. The other way round, `guardrails import` takes the workspace from `--workspace`.
-- **An MCP server is named only by its ID,** because it belongs to a workspace and the guardrail does not say which. `sync-mcp-servers` removes every server that is not in the file, whichever workspace it belongs to.
-
-### Before you delete a guardrail
-
-Configs can name a guardrail, and so can the defaults of a workspace or of the tenant. The vendor says that the service refuses the deletion as long as such a default names it. Nobody says what happens to a config, and `scm` cannot look for you. The mappings of the guardrail to MCP servers go with it. One of the whole tenant can be in use in every workspace.
-
 ## Deployments
 
-A deployment is a gateway that you run yourself. It belongs to the whole tenant, so these commands have no `--workspace`.
+A deployment is a gateway that you run yourself.
 
 ```sh
 scm airs gateway deployments list
@@ -619,11 +858,9 @@ scm airs gateway deployments delete harbor --dry-run
 
 `auth_settings.jwt_sub_workspace_mapping` lets in every subject and workspace that it names, whatever the lists say. To take one of them away, set its entry in the mapping to null in the same file.
 
-None of this was tried with a real tenant.
-
 ### What stops a change of a deployment
 
-Nobody says whether the service keeps what a change leaves out. So `scm` sends back all that it can, reads the deployment again, and exits with 1 if something is different that you did not name. If the deployment has a limit that `scm` cannot send back, such as `allowed_ips`, it refuses the change and new credentials too. It does the same if the deployment uses the private link proxy and shows no `private_link_endpoint`: the vendor's documents say that `gateway_base_url` is then not the real address, which the change could overwrite. The same goes for a deployment with an empty `workspaces_allowed` that names some in `workspaces` and does not have `allow_all_workspaces`: it is not clear whom it serves. Use Strata Cloud Manager then.
+`scm` sends back all that it can, reads the deployment again, and exits with 1 if something is different that you did not name. If the deployment has a limit that `scm` cannot send back, such as `allowed_ips`, it refuses the change and new credentials too. It does the same if the deployment uses the private link proxy and shows no `private_link_endpoint`: the vendor's documents say that `gateway_base_url` is then not the real address, which the change could overwrite. The same goes for a deployment with an empty `workspaces_allowed` that names some in `workspaces` and does not have `allow_all_workspaces`: it is not clear whom it serves. Use Strata Cloud Manager then.
 
 Nobody says what becomes of the default deployment when you make another one the default, so look at both afterwards.
 
@@ -675,7 +912,7 @@ scm airs gateway auth-settings update --scim-token-file new-token
 
 ### When a change of the auth settings is refused
 
-Nobody says whether the service keeps what a change leaves out. So `scm` sends everything back, and refuses a change if the service shows only a mask or nothing for `domains`, `auth_settings`, `scim_token` or the client secret. The same holds for a secret deeper in `auth_settings`, such as a password, that comes as a mask or as null. The error names what is missing. Give that value too, or say in a file that there is none:
+`scm` sends everything back, and refuses a change if the service shows only a mask or nothing for `domains`, `auth_settings`, `scim_token` or the client secret. The same holds for a secret deeper in `auth_settings`, such as a password, that comes as a mask or as null. The error names what is missing. Give that value too, or say in a file that there is none:
 
 ```yaml
 domains: [harbour.example, pier.example]
@@ -712,71 +949,6 @@ credentials:
 
 **Nothing can delete or change a plugin afterwards.** So `scm` refuses a second one for the same integration, and also if it cannot tell for which integration a plugin is. If the answer to `create` is lost, look with `list` before you try again. The credentials are never shown.
 
-None of this, nor of the organisation and the auth settings, was tried with a real tenant.
-
-## API keys
-
-A program or a person needs an API key of the gateway to send requests to models. `service-api-keys` has the keys of programs, and `user-api-keys` those of people. Both have the same commands. A key belongs to a workspace, so every command needs `--workspace`.
-
-```sh
-scm airs gateway service-api-keys list --workspace web
-scm airs gateway service-api-keys create --workspace web --name night-jobs --scope completions.write --secret-output night-jobs.key
-scm airs gateway user-api-keys create --workspace web --name ana --user-id <uuid> --scope completions.write --secret-output ana.key
-scm airs gateway service-api-keys update night-jobs --workspace web --expires-at 2027-06-30T00:00:00Z --dry-run
-scm airs gateway service-api-keys rotate night-jobs --workspace web --transition 2h --secret-output night-jobs-2.key
-scm airs gateway service-api-keys reset-usage night-jobs --workspace web --dry-run
-scm airs gateway service-api-keys delete night-jobs --workspace web --dry-run
-```
-
-- **The key is only in the file of `--secret-output`,** which is new and which only you can read. The service shows it once, and `scm` never prints it. If the file cannot be made, nothing is sent.
-- **If the key is lost,** because the answer did not come or the disk is full, the error says so. Look with `list` whether the key is there, and give it another value with `rotate`.
-- **`masked_key`** tells one key from another. It is not the key.
-- **Scopes** say what a key may do. Known ones are `agents.invoke`, `completions.write`, `logs.write`, `mcp.invoke` and `prompts.render`. There may be others, so `scm` passes on what you type. Everybody who has the key gets what you add. `--scope` can be repeated, and takes the place of all scopes that the key has.
-- **Two keys can have the same name.** Then the commands want the ID, which the error shows.
-- **`list` shows `status` and `expires_at`,** because a key that is expired or `exhausted` stays in the list.
-
-### Limits and defaults
-
-These need a file, for `create --file` and for `import`:
-
-```yaml
-name: night-jobs
-scopes: [completions.write]
-usage_limits:
-  type: tokens
-  credit_limit: 200000
-  alert_threshold: 150000
-  periodic_reset: monthly
-rate_limits:
-  - {type: requests, unit: rpm, value: 60}
-alert_emails: [ops@example.com]
-defaults:
-  config_id: <id>
-  metadata: {team: search}
-```
-
-- **`import` changes keys that are there** and creates none, because one file could not take the keys of many. What the file leaves out stays, null takes a setting away, and a list takes the place of the whole list.
-- **Units:** `type: tokens` counts tokens. For `type: cost`, no document says whether `credit_limit` is in cents or dollars, so try it with a small one. A rate limit is for `requests` or `tokens`, and its unit is `rps`, `rpm`, `rph`, `rpd` or `rpw`: per second, minute, hour, day or week.
-- **`next_usage_reset_at` and `next_rotation_at`** say what happens next. The service moves them on by itself. It also lets you set them, but `scm` cannot do that yet: it shows them, and refuses a file with a time that the key does not have. Remove the field then. A time that is over, as in an old export, does no harm if the period is beside it.
-- **`config_id`** has to be that of a config in the same workspace. `scm` does not look.
-- **`metadata`** is shown as it is, so do not put anything private in it. Only a text that looks like a key is hidden.
-- **A key with `allowed_ips`** cannot be changed with `scm`, which cannot send that limit back. Change it in Strata Cloud Manager. `rotate` and `delete` still work.
-- **`rotation_policy` and `defaults.allow_config_override`** may not be shown by the service. Then `scm` cannot tell whether it took them, and exits with 1. If a key has one that you cannot see, look at it in Strata Cloud Manager after a change.
-
-### Give a key a new value
-
-`rotate` asks first, and makes a new value. The old one keeps working for the time of `--transition`, so that you can put the new one everywhere. Give the unit: `30m`, `2h` or `7d`, and at least 30 minutes. A number alone is refused. Without the flag, the service chooses how long. The output says until when the old value works, in UTC, or that the service did not say it.
-
-If the answer is lost, the old value may stop working soon, and nobody has the new one: run `rotate` again. Otherwise, wait with another `rotate` until the time is over. Nobody says what happens to an old value that still works then. Limits, scopes and the expiry stay as they are.
-
-### Count the usage from zero again
-
-`reset-usage` tells the service to do so once. It asks first, because a key whose limit was used up then works again. The service takes it only as a change of the key, so `scm` sends back all that it shows of the key, and looks afterwards whether that is still there. As with every change, a `rotation_policy` or `defaults.allow_config_override` that you cannot see could get lost.
-
-### Before you delete a key
-
-`delete` revokes the key, and whatever uses it stops working. To exchange a key, `rotate` it.
-
 ## Audit logs
 
 `audit-logs list` shows who managed what in the gateway of the whole tenant: each request to its administration, also those that only read something.
@@ -797,88 +969,3 @@ scm airs gateway audit-logs list --start 2026-04-01T08:00:00+02:00 --end 2026-04
 ### When entries are missing
 
 `scm` reads the list page by page, and fails instead of showing a part of it as the whole. If the error says that an item may be missing, the list changed while `scm` read it: try again, or use an `--end` that is over. If it says that an answer was too large, use a shorter window. With `--limit`, a message says that there may be more entries, and `--quiet` hides it.
-
-## Usage limits and rate limits
-
-A usage limit is a budget of a workspace, in tokens or in money. A rate limit says how many requests or tokens it may use in a minute, an hour, a day or a week. Both have conditions, and are for whatever fits them, such as the requests of one team. Every command needs `--workspace`.
-
-An API key, a provider and the access of a workspace to an integration can have `usage_limits` and `rate_limits` of their own. Those belong to that one thing, and you set them there. Nobody says which counts first if several fit.
-
-```sh
-scm airs gateway usage-limits list --workspace web
-scm airs gateway usage-limits create --workspace web --file budget.yaml --dry-run
-scm airs gateway usage-limits update "Ferry budget" --workspace web --credit-limit 300000.5
-scm airs gateway usage-limits delete "Ferry budget" --workspace web --dry-run
-scm airs gateway rate-limits create --workspace web --file pace.yaml
-scm airs gateway rate-limits update "Harbour pace" --workspace web --value 90
-scm airs gateway rate-limits export --workspace web --to-file pace.yaml
-```
-
-A new limit needs a file. This is a budget:
-
-```yaml
-name: Ferry budget
-type: tokens
-credit_limit: 250000
-alert_threshold: 200000
-periodic_reset: monthly
-conditions:
-  - {key: metadata.team, value: ferries}
-group_by:
-  - {key: api_key}
-```
-
-And this is a rate limit:
-
-```yaml
-name: Harbour pace
-type: requests
-unit: rpm
-value: 60
-target: llm
-conditions:
-  - {key: model, value: [model-a, model-b]}
-group_by:
-  - {key: metadata.crew}
-```
-
-- **`conditions`** say what the limit is for. A `value` can be a list, of which one is enough, and `excludes` takes something out. Nobody says whether all conditions have to fit or one is enough. Known keys are `api_key`, `virtual_key`, `provider`, `config`, `prompt`, `model`, `workspace_id` and `metadata.<name>`, and for MCP servers `mcp_server` and `mcp_tool`. For `api_key`, give the ID of a key and never the key itself. `scm` does not look whether what you name is there.
-- **`*` is every value.** If no condition leaves anything out, the limit is for everything in the workspace. `scm` says so, also with `--dry-run`, so look there first. Name the workspace by its UUID in a condition for `workspace_id`: with anything else, `scm` says that it cannot tell which one is meant.
-- **`group_by`** says what is counted by itself. With `api_key`, every key has the whole limit for itself.
-- **Cents or dollars:** for `type: cost`, no document says which of them `credit_limit` is in. The costs in [telemetry](gateway-telemetry.md) are in cents. Try it with a small one.
-- **Numbers** can have decimals, such as `12.5`. A flag takes neither an exponent nor a comma, and at most 15 digits.
-- **The count starts from zero again** each month or week with `periodic_reset`, or after a number of days with `periodic_reset_days`. Without either, it never does by itself. `update --periodic-reset-days` takes the place of `periodic_reset`, and the other way round. A new limit cannot have `periodic_reset_days` or a `description`: set them with `update` afterwards.
-- **`type`, `group_by` and `target` cannot change later.** Make a new limit and delete the old one.
-- **`update --file`** takes what a flag cannot say, and only what should change. The list of `conditions` takes the place of the whole list, and null takes a threshold or a period away.
-- **To use an export in another workspace,** look at its conditions first: they have the IDs of the workspace that it comes from. A limit that is only for another workspace is refused. A new limit takes no `description` and no `periodic_reset_days`, so remove them from the file too. For a usage limit, set them afterwards with `update`. A rate limit takes no description at all.
-- **Two limits can have the same name.** Then the commands want the ID, which the error shows.
-
-None of this was tried with a real tenant.
-
-### See who has used how much
-
-```sh
-scm airs gateway usage-limits list-entities "Ferry budget" --workspace web --status exhausted
-scm airs gateway usage-limits reset-entity "Ferry budget" --workspace web --entity <ID> --dry-run
-```
-
-An entity is whatever the limit counts by itself: one API key, or one person. `list-entities` shows its ID, its value key, which says what it is, what it has used, in the unit of `credit_limit`, and its status. The value key can have a name or an email address in it, so be careful where you paste it.
-
-`reset-entity` starts to count one entity from zero again. It asks first, and names the entity by its ID, with what it has used. Its value key is `[hidden]` there. What was used is then forgotten, and an entity that had used up the limit can most likely go on. Afterwards `scm` looks whether the usage is lower. If the answer is lost, look with `list-entities` before you try again.
-
-### Before you change or delete a limit
-
-- **A lower `credit_limit`** probably stops whoever has used more at once.
-- **A higher one:** nobody says whether whoever has used up the limit can go on at once. Look with `list-entities --status exhausted`.
-- **After `delete`,** whatever the limit was for can be used without it. Nobody says whether the service erases it or archives it. `list --status archived` may show it.
-
-## What a change shows
-
-The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration of either kind, the secret reference, the provider, the config, the deployment, the organisation, the auth settings, the plugin, the guardrail, the key or the limit again, and shows what the gateway has now.
-
-- If that fails, the command exits with 1, and the error starts with what was done, such as `the service created …`. Look at the entry with `get`. Do not repeat the command.
-- If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. That also holds for a new entry: it is there, so do not create it again. An `import` then stops, and its report says which entries were not tried. The status of a provider is no such field, because it follows from the limits and the expiry.
-
-## When the gateway refuses
-
-An error with HTTP 403 and the code `AB03` can mean that the service account lacks a grant. For what belongs to a workspace, that grant is on the workspace. For what belongs to the whole tenant, such as the egress allowlist, it is at the tenant's root. The gateway has other reasons for this code too, and any other HTTP 403 says nothing about grants. [Identity and access](iam.md) shows how to look at the access policies.

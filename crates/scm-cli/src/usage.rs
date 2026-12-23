@@ -66,6 +66,15 @@ pub(crate) fn describe(program: Program, error: &clap::Error) -> Error {
             "\n  accepted values: a number such as 12.5, with up to 15 digits and neither an exponent nor a comma",
         );
     }
+    // `prisma-airs-cli` took both, and the flags won.
+    let others = names(error, ContextKind::PriorArg);
+    let is_file = |arg: &str| arg == "--file <PATH>";
+    let is_flag = |arg: &&str| arg.starts_with("--") && !is_file(arg);
+    let has_file = is_file(&known_argument()) || others.iter().any(|arg| is_file(arg));
+    let has_flag = is_flag(&known_argument().as_str()) || others.iter().any(is_flag);
+    if error.kind() == ErrorKind::ArgumentConflict && has_file && has_flag {
+        message.push_str("\n  put what the other flags say into the file of `--file`");
+    }
     let of_labels = match known_argument().as_str() {
         "--label <KEY=VALUE>" => {
             "<key>=<value>, where the key has up to 128 and the value up to 256"

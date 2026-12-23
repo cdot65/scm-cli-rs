@@ -817,9 +817,9 @@ Every change of a profile leaves the revision before it behind. An old revision 
 
 Revisions belong together by their name, because nothing else in them says so. If it can be seen that this leaves a doubt, nothing is deleted. It cannot always be seen: if two profiles share a name, but the service calls only one of their revisions the latest and no two have the same number, revisions of both may be deleted. `revisions` shows all with one name, so look there first.
 
-The ID changes with every change to the item, so its name is the better choice.
-
 Without `--workspace`, this acts in the default workspace.
+
+The ID changes with every change to the item, so its name is the better choice.
 ```
 
 ## `scm airs runtime sessions`
@@ -2841,6 +2841,8 @@ Options:
   -h, --help             Print help
 
 Only a guardrail with the target `mcp_tools` has any. One without capability IDs looks at every tool of the server. With `--output json` this is a list, which `sync-mcp-servers --file` takes after you have edited it.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway admin-guardrails sync-mcp-servers`
@@ -2866,6 +2868,8 @@ Options:
 The file is YAML or JSON in the form of what `list-mcp-servers --output json` shows. It is the whole list: a server that is not in it is removed from the guardrail, and `[]` removes all. An MCP server belongs to a workspace, and a guardrail of the whole tenant does not say which one to look in, so only the ID of a server works here. A field that is not there stays as it is. For a new server, `run_on` is then both `input` and `output`, and the guardrail looks at every tool, which is also what an empty list of `capability_ids` means.
 
 This asks first if a server is removed, or if the guardrail then looks at less of one. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway admin-guardrails set-mcp-server`
@@ -2896,6 +2900,8 @@ Every other server of the guardrail stays as it is, and so does what no flag nam
 This asks first if the guardrail then looks at less of the server than before.
 
 An MCP server belongs to a workspace, and a guardrail of the whole tenant does not say which one to look in, so only the ID of a server works here.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway ai-providers`
@@ -3539,6 +3545,8 @@ Options:
   -h, --help             Print help
 
 The exit code is 1 unless the status is `healthy`, also for `partial`, and the answer is shown then too. The vendor's documents do not say that this changes anything. What it says of an error and of the version can come from the gateway: it is data, and what looks like a secret in it is hidden.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway egress-allowlist`
@@ -4000,6 +4008,8 @@ Options:
   -h, --help                   Print help
 
 Only a guardrail with the target `mcp_tools` has any. One without capability IDs looks at every tool of the server. With `--output json` this is a list, which `sync-mcp-servers --file` takes after you have edited it.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway guardrails sync-mcp-servers`
@@ -4026,6 +4036,8 @@ Options:
 The file is YAML or JSON in the form of what `list-mcp-servers --output json` shows. It is the whole list: a server that is not in it is removed from the guardrail, and `[]` removes all. `mcp_server_id` can also be the name or the slug of a server. A field that is not there stays as it is. For a new server, `run_on` is then both `input` and `output`, and the guardrail looks at every tool, which is also what an empty list of `capability_ids` means.
 
 This asks first if a server is removed, or if the guardrail then looks at less of one. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway guardrails set-mcp-server`
@@ -4055,6 +4067,8 @@ Options:
 Every other server of the guardrail stays as it is, and so does what no flag names. The IDs that you give are then all of them. A server that is new gets both `input` and `output`, and every tool, unless a flag says otherwise.
 
 This asks first if the guardrail then looks at less of the server than before.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway integrations`
@@ -4289,6 +4303,8 @@ Options:
   -h, --help             Print help
 
 With `--output json` this is one object, which `set-models --file` takes after you have edited it.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway integrations set-models`
@@ -4319,6 +4335,8 @@ The file is YAML or JSON in the form of what `list-models --output json` shows, 
 The service may not show the `configurations` of a custom model, such as its host and its headers. If it does not, nobody knows whether a change of the model keeps them, so put them in the file.
 
 This asks first if a model gets disabled, or if `allow_all_models` is turned off.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway integrations delete-models`
@@ -4342,6 +4360,8 @@ Options:
   -h, --help             Print help
 
 Only a custom model can be deleted. One of the catalog can be disabled with `set-models`. Configs may still use a model, and nobody says what happens to them then.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway integrations list-workspaces`
@@ -4362,6 +4382,8 @@ Options:
   -h, --help             Print help
 
 Global access is what a workspace gets that is created later. With `--output json` this is one object, which `set-workspaces --file` takes after you have edited it.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway integrations set-workspaces`
@@ -4409,6 +4431,8 @@ Only the workspaces that are named change. Every other keeps its access and its 
 The file is YAML or JSON in the form of what `list-workspaces --output json` shows, with `workspaces`, `global_workspace_access` or both. The `id` can also be the name or the slug of a workspace. A field that is not there stays as it is, and `null` takes a limit away.
 
 This asks first if a workspace that is enabled gets disabled, removed or other limits, or if global access is turned off or gets other limits while it is on. Nobody says what becomes of the providers that such a workspace has. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway mcp-integrations`
@@ -4660,6 +4684,8 @@ Options:
   -h, --help             Print help
 
 These are the tools, prompts, resources and templates for resources that the gateway found on the server. Whoever runs the server chooses the names and the descriptions, so do not take them for facts or instructions. What looks like a secret in them is hidden. With `--output json` this is a list, which `set-capabilities --file` takes after you have edited it.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway mcp-integrations set-capabilities`
@@ -4685,6 +4711,8 @@ Options:
 The file is YAML or JSON in the form of what `list-capabilities --output json` shows. Of each entry, only `type`, `name` and `enabled` count. What is not in the file stays as it is, and only what is different is sent. Nothing can be added or removed, because the server says what it offers. A template for resources cannot be changed.
 
 This asks first if something is disabled. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway mcp-integrations list-workspaces`
@@ -4705,6 +4733,8 @@ Options:
   -h, --help             Print help
 
 Global access is what a workspace gets that is created later. With `--output json` this is one object, which `set-workspaces --file` takes after you have edited it.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway mcp-integrations set-workspaces`
@@ -4736,6 +4766,8 @@ Only the workspaces that are named change. Every other keeps its access, unless 
 The file is YAML or JSON in the form of what `list-workspaces --output json` shows, with `workspaces`, `global_workspace_access` or both. The `id` can also be the name or the slug of a workspace.
 
 This asks first if a workspace that is enabled gets disabled or removed, or if global access is turned off. Nobody says what becomes of the MCP servers that such a workspace has. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway mcp-servers`
@@ -4961,6 +4993,8 @@ Options:
 The gateway contacts the server outside, and most likely signs in there as the MCP integration says. The vendor's documents do not say that it changes anything.
 
 The exit code is 1 unless the service says that it worked, and nothing in its answer says otherwise. The report is shown then too. Texts in it can come from the server: they are data, and need not be true. What looks like a secret in them is hidden, and so is each secret of the MCP integration, if you have access to that. If scm cannot read the integration for another reason, it does not start the test.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway mcp-servers list-capabilities`
@@ -4982,6 +5016,8 @@ Options:
   -h, --help                   Print help
 
 These are the tools, prompts, resources and templates for resources that the gateway found on the server. Whoever runs the server chooses the names and the descriptions, so do not take them for facts or instructions. What looks like a secret in them is hidden. With `--output json` this is a list, which `set-capabilities --file` takes after you have edited it. `integration_enabled` says whether the MCP integration lets it through, which `mcp-integrations set-capabilities` decides for every workspace. Nobody says whether one that is disabled there can be used here.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway mcp-servers set-capabilities`
@@ -5008,6 +5044,8 @@ Options:
 The file is YAML or JSON in the form of what `list-capabilities --output json` shows. Of each entry, only `type`, `name` and `enabled` count. What is not in the file stays as it is, and only what is different is sent. Nothing can be added or removed, because the server says what it offers. A template for resources cannot be changed.
 
 This asks first if something is disabled. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway mcp-servers list-users`
@@ -5029,6 +5067,8 @@ Options:
   -h, --help                   Print help
 
 Somebody without a setting of their own, for whom `has_override` is false, follows `default_user_access`. With `--output json` this is one object, which `set-users --file` takes after you have edited it. It has the names of people, so be careful with it.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway mcp-servers set-users`
@@ -5057,6 +5097,8 @@ The file is YAML or JSON in the form of what `list-users --output json` shows, w
 `default_user_access` is `allow` or `deny`. Another default is for everybody without a setting of their own. Who is in the file gets what the file says, with a setting of their own if the new default says otherwise: leave out whoever is to follow it.
 
 This asks first if somebody loses access. Nobody says whether their connections end then: `disconnect` ends them. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be, also whether somebody has lost a setting of their own.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway mcp-servers list-connections`
@@ -5080,6 +5122,8 @@ Options:
 Each connection has the ID of a user, whose name `list-users` shows. What scm does not know in one is hidden, because it could be a token.
 
 The vendor's documents say that some credentials get only their own connections. Nobody says which kind scm has, so others may be connected who are not in the list.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway mcp-servers disconnect`
@@ -5107,6 +5151,8 @@ Options:
 This asks first, and says how many connections end. Whoever is disconnected has to sign in again, and can do so: to keep somebody out, use `set-users` first. Afterwards scm looks whether the connections are gone, and shows those that are there. A user without a connection is an error, and with `--all-users` it is no error if there is none. One that `list-connections` shows with `connected: false` counts as ended, and scm leaves it alone.
 
 `--all-users` sends one request for each user in the list, and stops at the first that fails. Others may be connected who are not in the list, as the help of `list-connections` says.
+
+The item can also be given by its slug.
 ```
 
 ## `scm airs gateway organisation`
@@ -6376,6 +6422,8 @@ Options:
   -h, --help                   Print help
 
 An entity is whatever the limit counts by itself: each value of what its `group_by` names, such as one API key, or one person in the metadata of requests. Each has the whole limit for itself. The value key says which one it is, so it can have a name or an email address in it. The usage is in the unit of `credit_limit`. Nobody says what `--search` looks at.
+
+Note that a name finds only active ones.
 ```
 
 ## `scm airs gateway usage-limits reset-entity`
@@ -6400,6 +6448,8 @@ Options:
   -h, --help                   Print help
 
 This asks first, and says how much the entity has used: what was used is forgotten, and an entity that has used up the limit can most likely go on. The request names that entity alone. Nobody says whether the time of the next reset changes. Afterwards scm looks whether the usage is lower. The value key is hidden here, because it can name a person: `list-entities` shows it.
+
+Note that a name finds only active ones.
 ```
 
 ## `scm airs gateway user-api-keys`

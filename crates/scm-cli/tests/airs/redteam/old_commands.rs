@@ -1,11 +1,7 @@
 //! Every red team command of prisma-airs-cli, with each of its flags: it works as it was typed, or it stops as a
 //! wrong command and says what to type now, or why there is nothing.
 
-use std::path::Path;
-
-use scm_cli_test_harness::{Run, Runner, Sandbox};
-
-use super::super::{SCM, done};
+use super::super::old_commands::{Table, typed};
 
 /// These are right as they are.
 const KEPT: &[&str] = &[
@@ -515,89 +511,35 @@ const CHANGED: &[(&str, &[&str], &str)] = &[
     ),
 ];
 
-/// Runs `redteam <words>` in an empty home, as `scm airs` or under the name `airs`.
-#[track_caller]
-fn typed(words: &str, is_airs: bool) -> Run {
-    let sandbox = done(Sandbox::new());
-    let runner = Runner::new(&sandbox, SCM);
-    let runner = if is_airs {
-        runner.through_airs_link()
-    } else {
-        runner.args(["airs"])
-    };
-    let args = ["redteam"].into_iter().chain(words.split(' '));
-    done(runner.args(args).run())
-}
-
-/// The program took the command, and then missed a tenant or something in a file.
-#[track_caller]
-fn works(words: &str) {
-    for is_airs in [false, true] {
-        let run = typed(words, is_airs);
-        let error = run.stderr_text();
-        assert_eq!(run.code(), Some(1), "{words}: {error}");
+fn table() -> Table<'static> {
+    Table {
+        area: "redteam",
+        kept: KEPT.to_vec(),
+        changed: CHANGED
+            .iter()
+            .map(|(typed, says, now)| (*typed, says.to_vec(), *now))
+            .collect(),
     }
 }
 
 #[test]
 fn every_old_command_is_here() {
-    let list = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/airs/old-commands.txt");
-    let list = std::fs::read_to_string(list).unwrap();
-    let mut count = 0;
-    for line in list.lines() {
-        let Some((command, about)) = line
-            .strip_prefix("redteam ")
-            .and_then(|line| line.split_once(" — "))
-        else {
-            continue;
-        };
-        count += 1;
-        let (before, last) = command.rsplit_once(' ').unwrap_or(("", command));
-        let aliases = about.split_once("[aliases: ").map(|(_, names)| names);
-        let aliases = aliases.map(|names| names.trim_end_matches(']'));
-        for name in [last].into_iter().chain(aliases) {
-            let command = format!("{before} {name}");
-            let words: Vec<&str> = command.split_whitespace().collect();
-            let mut rows = KEPT.iter().chain(CHANGED.iter().map(|(typed, _, _)| typed));
-            assert!(
-                rows.any(|row| row.split(' ').collect::<Vec<_>>().starts_with(&words)),
-                "`{command}` is in no table"
-            );
-        }
-    }
-    assert_eq!(count, 60);
+    table().has_every_old_command(60);
 }
 
 #[test]
 fn an_old_command_that_is_still_right_works() {
-    for words in KEPT {
-        works(words);
-    }
+    table().what_is_kept_works();
 }
 
 #[test]
 fn an_old_command_that_changed_says_what_to_type() {
-    for (words, says, _) in CHANGED {
-        for is_airs in [false, true] {
-            let run = typed(words, is_airs);
-            let error = run.stderr_text();
-            assert_eq!(run.code(), Some(2), "{words}: {error}");
-            assert_eq!(run.stdout(), b"", "{words}");
-            for text in *says {
-                assert!(error.contains(text), "{words}: no {text} in {error}");
-            }
-            assert_eq!(error.contains("scm airs"), !is_airs, "{words}: {error}");
-        }
-    }
+    table().what_changed_says_what_to_type();
 }
 
 #[test]
 fn what_an_old_command_became_works() {
-    for (_, _, words) in CHANGED {
-        if !words.is_empty() {
-            works(words);
-        }
-    }
+    table().what_it_became_works();
 }
 
 /// Every command took it, also before its own words.
@@ -608,13 +550,13 @@ fn the_old_flag_for_a_workspace_says_why_there_is_none() {
     let before = ["--workspace=W targets list".to_owned()].into_iter();
     let after = KEPT.iter().map(|words| format!("{words} --workspace W"));
     for words in before.chain(after) {
-        let run = typed(&words, false);
+        let run = typed("redteam", &words, false);
         let error = run.stderr_text();
         assert_eq!(run.code(), Some(2), "{words}: {error}");
         assert!(error.contains(WHY), "{words}: {error}");
     }
     for (words, says, _) in CHANGED {
-        let run = typed(&format!("{words} --workspace W"), false);
+        let run = typed("redteam", &format!("{words} --workspace W"), false);
         let error = run.stderr_text();
         assert_eq!(run.code(), Some(2), "{words}: {error}");
         // An error about another flag, or about a command that is gone, says only that.

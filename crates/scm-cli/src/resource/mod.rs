@@ -1867,8 +1867,12 @@ impl<C: 'static, K: Key> Node for Resource<C, K> {
                 problems.join("; ")
             );
         }
-        command::build(&self.spec, self.calls.offers())
-            .subcommands(self.hand_written.iter().map(Node::build))
+        command::build(&self.spec, self.calls.offers()).subcommands(self.hand_written.iter().map(
+            |node| {
+                // It finds an item as the others do.
+                command::with_item_note(&self.spec, node.build())
+            },
+        ))
     }
 
     fn start(&self, program: Program, path: &str, matches: &ArgMatches) -> Result<(), Error> {

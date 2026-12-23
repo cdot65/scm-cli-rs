@@ -1,0 +1,352 @@
+# Every AI Gateway command of prisma-airs-cli with its flags, without the word `gateway`. Left out are flags that
+# it had hidden and refused, and those that every command had, such as `--output`. A line alone works as it is. The
+# others have what was typed, what the error has to say, and what works now, if anything does: with `scm` in front if
+# it is not in `gateway`.
+
+admin-guardrails list
+admin-guardrails ls
+admin-guardrails list --workspace bay | admin-guardrails list --in-workspace` | admin-guardrails list --in-workspace bay
+admin-guardrails list --page-size 5 | admin-guardrails list --limit` | admin-guardrails list --limit 5
+admin-guardrails list --current-page 2 | admin-guardrails list --all` | admin-guardrails list --all
+admin-guardrails get reef
+admin-guardrails delete reef --force
+admin-guardrails rm reef
+admin-guardrails create --name reef --target mcp_tools
+admin-guardrails create --file -
+admin-guardrails create --file - --name reef | put what the other flags say into the file of `--file` | admin-guardrails create --file -
+admin-guardrails create --checks [] | admin-guardrails create --file` | admin-guardrails create --file -
+admin-guardrails create --actions {} | admin-guardrails create --file` | admin-guardrails create --file -
+admin-guardrails create --workspace bay | admin-guardrails create --file` | admin-guardrails create --file -
+admin-guardrails create --set name=reef | admin-guardrails create --file` | admin-guardrails create --file -
+admin-guardrails create --set-string name=reef | admin-guardrails create --file` | admin-guardrails create --file -
+admin-guardrails create --name reef --organisation 7 | it is the tenant of the login | admin-guardrails create --name reef --target mcp_tools
+admin-guardrails update reef --name shoal
+admin-guardrails update reef --file - | admin-guardrails import --file` | admin-guardrails import --file -
+admin-guardrails update reef --checks [] | admin-guardrails import --file` | admin-guardrails import --file -
+admin-guardrails update reef --actions {} | admin-guardrails import --file` | admin-guardrails import --file -
+admin-guardrails update reef --set name=shoal | admin-guardrails import --file` | admin-guardrails import --file -
+admin-guardrails update reef --set-string name=shoal | admin-guardrails import --file` | admin-guardrails import --file -
+admin-guardrails update reef --workspace bay | guardrails of the whole tenant ; airs gateway guardrails` | guardrails update reef --workspace bay --name shoal
+admin-guardrails mcp-servers list reef | admin-guardrails list-mcp-servers` | admin-guardrails list-mcp-servers reef
+admin-guardrails mcp-servers ls reef | `gateway admin-guardrails mcp-servers list` from prisma-airs-cli | admin-guardrails list-mcp-servers reef
+admin-guardrails mcp-servers sync reef --file - --force | admin-guardrails sync-mcp-servers` | admin-guardrails sync-mcp-servers reef --file - --force
+admin-guardrails mcp-servers sync reef --set a=1 --set-string b=2 | admin-guardrails sync-mcp-servers` ; `--set` is now `--file` ; `--set-string` is now `--file` | admin-guardrails sync-mcp-servers reef --file -
+admin-guardrails mcp-servers upsert reef 5c1d6f0e-8d0b-4c54-9c1c-0b7a3a1e2f10 --file - --set a=1 --set-string b=2 | admin-guardrails set-mcp-server` ; `--file` is now `--run-on` and `--capability-id` ; `--set` is now ; `--set-string` is now | admin-guardrails set-mcp-server reef --mcp-server 5c1d6f0e-8d0b-4c54-9c1c-0b7a3a1e2f10 --run-on input --capability-id 0d3b7a52-4f0e-4a53-b9d0-6e1f2c8a7b11
+
+api-keys service list --workspace bay | service-api-keys` | service-api-keys list --workspace bay
+api-keys service ls --workspace bay | service-api-keys` | service-api-keys ls --workspace bay
+api-keys service get tug | service-api-keys` | service-api-keys get tug --workspace bay
+api-keys service delete tug --force | service-api-keys` | service-api-keys delete tug --workspace bay --force
+api-keys service rm tug | service-api-keys` | service-api-keys rm tug --workspace bay
+api-keys service create --workspace bay --name tug --description Tow --expires-at 2031-05-06T00:00:00Z --secret-output tug.key --dry-run | service-api-keys` | service-api-keys create --workspace bay --name tug --scope mcp.invoke --description Tow --expires-at 2031-05-06T00:00:00Z --secret-output tug.key --dry-run
+api-keys service create --scopes mcp.invoke --alert-emails tow@bay.example | service-api-keys` ; `--scopes` is now `--scope`, once for each ; `--alert-emails` is now `--alert-email`, once for each | service-api-keys create --workspace bay --name tug --scope mcp.invoke --alert-email tow@bay.example --secret-output tug.key
+api-keys service create --organisation-id 7 --type workspace-service | `--organisation-id` is gone ; `--type` is gone | service-api-keys create --workspace bay --file - --secret-output tug.key
+api-keys service create --file - --set a=1 --set-string b=2 | `--set` is now `--file` ; `--set-string` is now `--file` | service-api-keys create --workspace bay --file - --secret-output tug.key
+api-keys service update tug --name barge --description Tow --expires-at 2031-05-06T00:00:00Z | service-api-keys update` | service-api-keys update tug --workspace bay --name barge --description Tow --expires-at 2031-05-06T00:00:00Z
+api-keys service update tug --scopes mcp.invoke --alert-emails tow@bay.example --force | `--scopes` is now `--scope` ; `--alert-emails` is now `--alert-email` ; `--force` is gone, because `update` does not ask | service-api-keys update tug --workspace bay --scope mcp.invoke --alert-email tow@bay.example
+api-keys service update tug --file - --set a=1 --set-string b=2 | `--file` is now `import --file` ; `--set` is now `import --file` ; `--set-string` is now `import --file` | service-api-keys import --workspace bay --file -
+api-keys service update tug --reset-usage true | is now the command `reset-usage` | service-api-keys reset-usage tug --workspace bay
+api-keys service rotate tug --transition-ms 1800000 --secret-output tug.key --force | service-api-keys` ; `--transition-ms` is now `--transition` | service-api-keys rotate tug --workspace bay --transition 30m --secret-output tug.key --force
+api-keys user list --workspace bay | user-api-keys` | user-api-keys list --workspace bay
+api-keys user ls --workspace bay | user-api-keys` | user-api-keys ls --workspace bay
+api-keys user get mate | user-api-keys` | user-api-keys get mate --workspace bay
+api-keys user delete mate --force | user-api-keys` | user-api-keys delete mate --workspace bay --force
+api-keys user rm mate | user-api-keys` | user-api-keys rm mate --workspace bay
+api-keys user create --workspace bay --name mate --user-id 9b1f4e53-2c0a-4c0f-8a57-6f2f3b7d9e21 --description Deck --expires-at 2031-05-06T00:00:00Z --secret-output mate.key | user-api-keys` | user-api-keys create --workspace bay --name mate --user-id 9b1f4e53-2c0a-4c0f-8a57-6f2f3b7d9e21 --scope mcp.invoke --description Deck --expires-at 2031-05-06T00:00:00Z --secret-output mate.key
+api-keys user create --scopes mcp.invoke --alert-emails deck@bay.example | `--scopes` is now `--scope`, once for each ; `--alert-emails` is now `--alert-email`, once for each | user-api-keys create --workspace bay --file - --secret-output mate.key
+api-keys user create --organisation-id 7 --type workspace-user | `--organisation-id` is gone ; `--type` is gone | user-api-keys create --workspace bay --file - --secret-output mate.key
+api-keys user create --file - --set a=1 --set-string b=2 | `--set` is now `--file` ; `--set-string` is now `--file` | user-api-keys create --workspace bay --file - --secret-output mate.key
+api-keys user update mate --name bosun --description Deck --expires-at 2031-05-06T00:00:00Z | user-api-keys update` | user-api-keys update mate --workspace bay --name bosun --description Deck --expires-at 2031-05-06T00:00:00Z
+api-keys user update mate --scopes mcp.invoke --alert-emails deck@bay.example --force | `--scopes` is now `--scope` ; `--alert-emails` is now `--alert-email` ; `--force` is gone, because `update` does not ask | user-api-keys update mate --workspace bay --scope mcp.invoke --alert-email deck@bay.example
+api-keys user update mate --file - --set a=1 --set-string b=2 | `--file` is now `import --file` ; `--set` is now `import --file` ; `--set-string` is now `import --file` | user-api-keys import --workspace bay --file -
+api-keys user update mate --reset-usage true | is now the command `reset-usage` | user-api-keys reset-usage mate --workspace bay
+api-keys user rotate mate --transition-ms 1800000 --secret-output mate.key --force | user-api-keys` ; `--transition-ms` is now `--transition` | user-api-keys rotate mate --workspace bay --transition 30m --secret-output mate.key --force
+
+audit-logs list --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+audit-logs ls --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+audit-logs list --days 3 | audit-logs list --start` | audit-logs list --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+audit-logs list --reveal-sensitive | are never shown ; airs gateway audit-logs list` | audit-logs list --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+
+configs list --workspace bay
+configs ls --workspace bay
+configs get ebb --workspace bay
+configs delete ebb --workspace bay --force
+configs rm ebb --workspace bay
+configs create --workspace bay --file -
+configs create --workspace bay --name ebb | configs create --file` | configs create --workspace bay --file -
+configs create --workspace bay --set name=ebb | configs create --file` | configs create --workspace bay --file -
+configs create --workspace bay --set-string name=ebb | configs create --file` | configs create --workspace bay --file -
+configs update ebb --workspace bay --name flood
+configs update ebb --status active | configs import --file` | configs import --workspace bay --file -
+configs update ebb --file - | configs import --file` | configs import --workspace bay --file -
+configs update ebb --set name=flood | configs import --file` | configs import --workspace bay --file -
+configs update ebb --set-string name=flood | configs import --file` | configs import --workspace bay --file -
+configs versions ebb --workspace bay | configs list-versions` | configs list-versions ebb --workspace bay
+
+deployments list
+deployments ls
+deployments get pier
+deployments ping pier
+deployments create --name pier --type production --slug pier --is-default true --secret-output pier.json
+deployments create --file - --secret-output pier.json
+deployments create --file - --secret-output pier.json --name pier | put what the other flags say into the file of `--file` | deployments create --file - --secret-output pier.json
+deployments create --auth-settings {} | deployments create --file` | deployments create --file - --secret-output pier.json
+deployments create --deployment-config {} | deployments create --file` | deployments create --file - --secret-output pier.json
+deployments create --set name=pier | deployments create --file` | deployments create --file - --secret-output pier.json
+deployments create --set-string name=pier | deployments create --file` | deployments create --file - --secret-output pier.json
+deployments create --organisation-id 7 | it is the tenant of the login ; airs gateway deployments create` | deployments create --file - --secret-output pier.json
+deployments update pier --name jetty --type production --is-default true --dry-run
+deployments update pier --file -
+deployments update pier --file - --name jetty | put what the other flags say into the file of `--file` | deployments update pier --file -
+deployments update pier --auth-settings {} | deployments update --file` | deployments update pier --file -
+deployments update pier --deployment-config {} | deployments update --file` | deployments update pier --file -
+deployments update pier --set name=jetty | deployments update --file` | deployments update pier --file -
+deployments update pier --set-string name=jetty | deployments update --file` | deployments update pier --file -
+deployments update pier --rotate-auth true | deployments rotate-credentials --secret-output` | deployments rotate-credentials pier --secret-output pier.json
+deployments update pier --secret-output pier.json | deployments rotate-credentials --secret-output` | deployments rotate-credentials pier --secret-output pier.json
+deployments update pier --status archived | airs gateway deployments delete` ; deployments update --file` | deployments delete pier
+deployments update pier --override-existing true | nobody says what it does | deployments update pier --name jetty
+deployments update pier --name jetty --force | `update` does not ask | deployments update pier --name jetty
+deployments archive pier --force --organisation-id 7 | deployments delete` ; `--organisation-id` is gone | deployments delete pier --force
+
+egress-allowlist list --search tide
+egress-allowlist ls
+egress-allowlist list --page-size 5 | egress-allowlist list --limit` | egress-allowlist list --limit 5
+egress-allowlist list --current-page 2 | egress-allowlist list --all` | egress-allowlist list --all
+egress-allowlist get tide.example
+egress-allowlist delete tide.example --force
+egress-allowlist rm tide.example
+egress-allowlist create --file -
+egress-allowlist create --file - --description Low | put what the other flags say into the file of `--file` | egress-allowlist create --file -
+egress-allowlist create --domain tide.example --description Low | egress-allowlist create --name` | egress-allowlist create --name tide.example --description Low
+egress-allowlist create --set domain=tide.example | egress-allowlist create --file` | egress-allowlist create --file -
+egress-allowlist create --set-string domain=tide.example | egress-allowlist create --file` | egress-allowlist create --file -
+egress-allowlist update tide.example --description High
+egress-allowlist update tide.example --domain ebb.example | egress-allowlist update --name` | egress-allowlist update tide.example --name ebb.example
+egress-allowlist update tide.example --clear-description | egress-allowlist update --description ""` | egress-allowlist update tide.example --description=
+egress-allowlist update tide.example --file - | egress-allowlist import --file` | egress-allowlist import --file -
+egress-allowlist update tide.example --set domain=ebb.example | egress-allowlist import --file` | egress-allowlist import --file -
+egress-allowlist update tide.example --set-string domain=ebb.example | egress-allowlist import --file` | egress-allowlist import --file -
+
+guardrails list --workspace bay
+guardrails ls --workspace bay
+guardrails get reef --workspace bay
+guardrails delete reef --workspace bay --force
+guardrails rm reef --workspace bay
+guardrails catalog | guardrail-checks list` | guardrail-checks list
+guardrails create --workspace bay --name reef --target mcp_tools
+guardrails create --workspace bay --file -
+guardrails create --workspace bay --file - --name reef | put what the other flags say into the file of `--file` | guardrails create --workspace bay --file -
+guardrails create --workspace bay --checks [] | guardrails create --file` | guardrails create --workspace bay --file -
+guardrails create --workspace bay --actions {} | guardrails create --file` | guardrails create --workspace bay --file -
+guardrails create --workspace bay --set name=reef | guardrails create --file` | guardrails create --workspace bay --file -
+guardrails create --workspace bay --set-string name=reef | guardrails create --file` | guardrails create --workspace bay --file -
+guardrails update reef --workspace bay --name shoal
+guardrails update reef --file - | guardrails import --file` | guardrails import --workspace bay --file -
+guardrails update reef --checks [] | guardrails import --file` | guardrails import --workspace bay --file -
+guardrails update reef --actions {} | guardrails import --file` | guardrails import --workspace bay --file -
+guardrails update reef --set name=shoal | guardrails import --file` | guardrails import --workspace bay --file -
+guardrails update reef --set-string name=shoal | guardrails import --file` | guardrails import --workspace bay --file -
+
+inference chat Ahoy --model skiff --max-tokens 9 --stream --timeout 9
+inference chat --file -
+inference responses Ahoy --model skiff --max-tokens 9 --stream --timeout 9
+inference responses --file -
+inference messages Ahoy --model skiff --max-tokens 9 --system Brief --timeout 9
+inference messages --file -
+inference count-tokens Ahoy --model skiff --system Brief --timeout 9
+inference count-tokens --file -
+inference embeddings Ahoy --model skiff --dimensions 9 --encoding float --timeout 9
+inference embeddings --file -
+inference decisions --file - --timeout 9
+inference chat Ahoy --endpoint https://gw.bay.example/v1 | `--inference-endpoint` ; tenant update` | scm tenant update bay --inference-endpoint https://gw.bay.example/v1
+inference responses Ahoy --endpoint https://gw.bay.example/v1 | `--inference-endpoint` ; tenant update` | scm tenant update bay --inference-endpoint https://gw.bay.example/v1
+inference messages Ahoy --endpoint https://gw.bay.example/v1 | `--inference-endpoint` ; tenant update` | scm tenant update bay --inference-endpoint https://gw.bay.example/v1
+inference count-tokens Ahoy --endpoint https://gw.bay.example/v1 | `--inference-endpoint` ; tenant update` | scm tenant update bay --inference-endpoint https://gw.bay.example/v1
+inference embeddings Ahoy --endpoint https://gw.bay.example/v1 | `--inference-endpoint` ; tenant update` | scm tenant update bay --inference-endpoint https://gw.bay.example/v1
+inference decisions --file - --endpoint https://gw.bay.example/v1 | `--inference-endpoint` ; tenant update` | scm tenant update bay --inference-endpoint https://gw.bay.example/v1
+inference decisions --model skiff | has the whole request ; airs gateway inference decisions` | inference decisions --file -
+inference decisions --state Docked | has the whole request ; airs gateway inference decisions` | inference decisions --file -
+inference decisions --questions [] | has the whole request ; airs gateway inference decisions` | inference decisions --file -
+
+integrations list --tag dock=7 --type workspace
+integrations ls
+integrations list --workspace bay | integrations list --in-workspace` | integrations list --in-workspace bay
+integrations list --page-size 5 | integrations list --limit` | integrations list --limit 5
+integrations list --current-page 2 | integrations list --all` | integrations list --all
+integrations get buoy
+integrations delete buoy --force
+integrations rm buoy
+integrations delete buoy --organisation-id 7 | it is the tenant of the login ; airs gateway integrations delete` | integrations delete buoy
+integrations create --ai-provider lantern --name buoy --slug buoy --description Lit --key-stdin
+integrations create --ai-provider lantern --name buoy --slug buoy --key-file -
+integrations create --file -
+integrations create --file - --name buoy | put what the other flags say into the file of `--file` | integrations create --file -
+integrations create --ai-provider-id lantern | integrations create --ai-provider` | integrations create --ai-provider lantern --name buoy --slug buoy
+integrations create --key wick | integrations create --key-file` | integrations create --ai-provider lantern --name buoy --slug buoy --key-file -
+integrations create --base-url https://lantern.example | integrations create --file` | integrations create --file -
+integrations create --configurations {} | integrations create --file` | integrations create --file -
+integrations create --header X-Dock=7 | integrations create --file` | integrations create --file -
+integrations create --secret-mappings [] | integrations create --file` | integrations create --file -
+integrations create --tag dock=7 | integrations create --file` | integrations create --file -
+integrations create --set name=buoy | integrations create --file` | integrations create --file -
+integrations create --set-string name=buoy | integrations create --file` | integrations create --file -
+integrations create --organisation-id 7 | it is the tenant of the login ; airs gateway integrations create` | integrations create --file -
+integrations update buoy --name float --description Dim
+integrations update buoy --key-file -
+integrations update buoy --key-stdin
+integrations update buoy --file -
+integrations update buoy --file - --name float | put what the other flags say into the file of `--file` | integrations update buoy --file -
+integrations update buoy --key wick | integrations update --key-file` | integrations update buoy --key-file -
+integrations update buoy --base-url https://lantern.example | integrations update --file` | integrations update buoy --file -
+integrations update buoy --configurations {} | integrations update --file` | integrations update buoy --file -
+integrations update buoy --header X-Dock=7 | integrations update --file` | integrations update buoy --file -
+integrations update buoy --secret-mappings [] | integrations update --file` | integrations update buoy --file -
+integrations update buoy --tag dock=7 | integrations update --file` | integrations update buoy --file -
+integrations update buoy --clear-tags | integrations update --file` | integrations update buoy --file -
+integrations update buoy --set name=float | integrations update --file` | integrations update buoy --file -
+integrations update buoy --set-string name=float | integrations update --file` | integrations update buoy --file -
+integrations update buoy --name float --force | `update` does not ask | integrations update buoy --name float
+integrations providers | ai-providers list` | ai-providers list
+integrations models list buoy | integrations list-models` | integrations list-models buoy
+integrations models ls buoy | `gateway integrations models list` from prisma-airs-cli | integrations list-models buoy
+integrations models set buoy --allow-all-models true --force | integrations set-models` | integrations set-models buoy --allow-all-models true --force
+integrations models set buoy --model beam=true --set a=1 --set-string b=2 | `--model` is now `--file` ; `--set` is now `--file` ; `--set-string` is now `--file` | integrations set-models buoy --file -
+integrations models set buoy --file - | integrations set-models` | integrations set-models buoy --file -
+integrations workspaces list buoy | integrations list-workspaces` | integrations list-workspaces buoy
+integrations workspaces ls buoy | `gateway integrations workspaces list` from prisma-airs-cli | integrations list-workspaces buoy
+integrations workspaces set buoy --global-access true --create-default-provider true --default-provider-slug beam --force | integrations set-workspaces` | integrations set-workspaces buoy --global-access true --create-default-provider true --default-provider-slug beam --force
+integrations workspaces set buoy --workspace-binding bay=true --preserve-existing | `--workspace-binding` is now `--enable` or `--disable` ; `--preserve-existing` is gone | integrations set-workspaces buoy --enable bay --disable cove
+integrations workspaces set buoy --file - --set a=1 --set-string b=2 | `--set` is now `--file` ; `--set-string` is now `--file` | integrations set-workspaces buoy --file -
+
+mcp integrations list --tag dock=7 --type workspace --search winch | mcp-integrations list` | mcp-integrations list --tag dock=7 --type workspace --search winch
+mcp integrations list --workspace bay --page-size 5 --current-page 2 --organisation-id 7 | `--workspace` is now `--in-workspace` ; `--page-size` is now `--limit` ; `--current-page` is now `--limit` or `--all` ; `--organisation-id` is gone | mcp-integrations list --in-workspace bay --limit 5
+mcp integrations ls --workspace bay | mcp-integrations list` ; `--workspace` is now `--in-workspace` | mcp-integrations ls --in-workspace bay
+mcp integrations get winch | mcp-integrations get` | mcp-integrations get winch
+mcp integrations delete winch --force | mcp-integrations delete` | mcp-integrations delete winch --force
+mcp integrations rm winch | `gateway mcp integrations delete` from prisma-airs-cli | mcp-integrations rm winch
+mcp integrations metadata winch | mcp-integrations show-metadata` | mcp-integrations show-metadata winch
+mcp integrations create --name winch --slug winch --url https://winch.example/mcp --auth-type none --transport http --description Reel | mcp-integrations create` | mcp-integrations create --name winch --slug winch --url https://winch.example/mcp --auth-type none --transport http --description Reel
+mcp integrations create --file - | mcp-integrations create` | mcp-integrations create --file -
+mcp integrations create --configurations {} --secret-mappings [] --tag dock=7 --set a=1 --set-string b=2 --organisation-id 7 | `--configurations` is now `--file` ; `--secret-mappings` is now `--file` ; `--tag` is now `--file` ; `--set` is now `--file` ; `--set-string` is now `--file` ; `--organisation-id` is gone | mcp-integrations create --file -
+mcp integrations update winch --name crane --url https://winch.example/mcp --auth-type none --transport http --description Reel | mcp-integrations update` | mcp-integrations update winch --name crane --url https://winch.example/mcp --auth-type none --transport http --description Reel
+mcp integrations update winch --file - | mcp-integrations update` | mcp-integrations update winch --file -
+mcp integrations update winch --configurations {} --secret-mappings [] --tag dock=7 --clear-tags --set a=1 --set-string b=2 --force | `--configurations` is now `--file` ; `--secret-mappings` is now `--file` ; `--tag` is now `--file` ; `--clear-tags` is now `tags: null` in `--file` ; `--set` is now `--file` ; `--set-string` is now `--file` ; `--force` is gone, because `update` does not ask | mcp-integrations update winch --file -
+mcp integrations capabilities list winch | mcp-integrations list-capabilities` | mcp-integrations list-capabilities winch
+mcp integrations capabilities ls winch | `gateway mcp integrations capabilities list` from prisma-airs-cli | mcp-integrations list-capabilities winch
+mcp integrations capabilities set winch --file - --force | mcp-integrations set-capabilities` | mcp-integrations set-capabilities winch --file - --force
+mcp integrations capabilities set winch --capability tool:reel=true --set a=1 --set-string b=2 | `--capability` is now `--file` ; `--set` is now `--file` ; `--set-string` is now `--file` | mcp-integrations set-capabilities winch --file -
+mcp integrations workspaces list winch | mcp-integrations list-workspaces` | mcp-integrations list-workspaces winch
+mcp integrations workspaces ls winch | `gateway mcp integrations workspaces list` from prisma-airs-cli | mcp-integrations list-workspaces winch
+mcp integrations workspaces set winch --global-access true --force | mcp-integrations set-workspaces` | mcp-integrations set-workspaces winch --global-access true --force
+mcp integrations workspaces set winch --workspace-binding bay=true --preserve-existing | `--workspace-binding` is now `--enable` or `--disable` ; `--preserve-existing` is gone | mcp-integrations set-workspaces winch --enable bay
+mcp integrations workspaces set winch --file - --set a=1 --set-string b=2 | `--set` is now `--file` ; `--set-string` is now `--file` | mcp-integrations set-workspaces winch --file -
+
+organisations self get | organisation get` | organisation get
+organisations self update --name Harbour | organisation update` | organisation update --name Harbour
+organisations self update --file - --set a=1 --set-string b=2 --force | `--set` is now `--file` ; `--set-string` is now `--file` ; `--force` is gone, because `update` does not ask | organisation update --file -
+organisations info --tsg-id 7 | was dropped ; airs gateway organisation get` | organisation get
+organisations auth-settings get --tsg-id 7 | auth-settings get` ; `--tsg-id` is gone | auth-settings get
+organisations auth-settings update --domains bay.example --scim-token buoyant --auth-settings {} --force | auth-settings update` ; `--domains` is now `--domain`, once for each ; `--scim-token` is now `--scim-token-file` or `--scim-token-stdin` ; `--auth-settings` is now `--file` | auth-settings update --domain bay.example --scim-token-file - --force
+organisations auth-settings update --file - --set a=1 --set-string b=2 --tsg-id 7 | `--set` is now `--file` ; `--set-string` is now `--file` ; `--tsg-id` is gone | auth-settings update --file - --force
+
+plugins list
+plugins ls
+plugins create --file -
+plugins create --integration-id 7 | plugins create --file` | plugins create --file -
+plugins create --credential dock=7 | plugins create --file` | plugins create --file -
+plugins create --set a=1 | plugins create --file` | plugins create --file -
+plugins create --set-string a=1 | plugins create --file` | plugins create --file -
+plugins create --organisation-id 7 | it is the tenant of the login ; airs gateway plugins create` | plugins create --file -
+
+providers list --workspace bay
+providers ls --workspace bay
+providers get beam --workspace bay
+providers delete beam --workspace bay --force
+providers rm beam --workspace bay
+providers create --workspace bay --file -
+providers create --workspace bay --file - --name beam | put what the other flags say into the file of `--file` | providers create --workspace bay --file -
+providers create --workspace bay --name beam --slug beam --note Lit --expires-at 2031-05-06T00:00:00Z --integration-id 7 | providers create --integration` | providers create --workspace bay --name beam --slug beam --note Lit --expires-at 2031-05-06T00:00:00Z --integration buoy
+providers create --workspace bay --ai-provider-id 7 | `--integration` names ; airs gateway providers create` | providers create --workspace bay --name beam --slug beam --integration buoy
+providers create --workspace bay --rate-limit {} | providers create --file` | providers create --workspace bay --file -
+providers create --workspace bay --usage-limit {} | providers create --file` | providers create --workspace bay --file -
+providers create --workspace bay --set a=1 | providers create --file` | providers create --workspace bay --file -
+providers create --workspace bay --set-string a=1 | providers create --file` | providers create --workspace bay --file -
+providers update beam --workspace bay --name ray --note Dim --expires-at 2031-05-06T00:00:00Z
+providers update beam --workspace bay --file -
+providers update beam --workspace bay --file - --name ray | put what the other flags say into the file of `--file` | providers update beam --workspace bay --file -
+providers update beam --rate-limit {} | providers update --file` | providers update beam --workspace bay --file -
+providers update beam --usage-limit {} | providers update --file` | providers update beam --workspace bay --file -
+providers update beam --set a=1 | providers update --file` | providers update beam --workspace bay --file -
+providers update beam --set-string a=1 | providers update --file` | providers update beam --workspace bay --file -
+providers update beam --reset-usage true | scm has no command for it
+providers update beam --name ray --force | `update` does not ask | providers update beam --workspace bay --name ray
+
+report --workspace bay --days 3 --max-pages 9 --output-file tide.html --strict --title Tide | no HTML report of the whole environment ; airs gateway telemetry` | telemetry requests get --workspace bay --days 3
+dashboard --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | no HTML report of the whole environment ; airs gateway telemetry` | telemetry cost get --workspace bay
+
+scopes list | iam scopes` | scm iam scopes list
+scopes ls | iam scopes` | scm iam scopes ls
+scopes get harbour | iam scopes` | scm iam scopes get harbour
+scopes create --name harbour --description All | iam scopes` | scm iam scopes create --name harbour --description All
+scopes delete harbour --force | iam scopes` | scm iam scopes delete harbour --force
+scopes rm harbour | iam scopes` | scm iam scopes rm harbour
+scopes bind harbour --workspace bay | iam scopes` | scm iam scopes bind harbour --workspace-id 5c1d6f0e-8d0b-4c54-9c1c-0b7a3a1e2f10
+
+telemetry requests --workspace bay --days 3 --trace-id wake | telemetry requests get` | telemetry requests get --workspace bay --days 3 --trace-id wake
+telemetry requests --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry requests get` | telemetry requests get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry requests --workspace bay --ai-org-models dock__skiff --api-key-ids 7,8 --status-codes 429,503 --metadata {} | `--ai-org-models` is now `--model`, once for each ; `--api-key-ids` is now `--api-key-id`, once for each ; `--status-codes` is now `--status-code`, once for each ; `--metadata` is now `--metadata <key>=<value>`, once for each key | telemetry requests get --workspace bay --model dock__skiff --api-key-id 0d3b7a52-4f0e-4a53-b9d0-6e1f2c8a7b11 --status-code 429 --status-code 503 --metadata crew=night
+telemetry requests --workspace bay --cost-min 1 --cost-max 9 --total-units-min 1 --total-units-max 9 | `--cost-min` is now `--min-cost` ; `--cost-max` is now `--max-cost` ; `--total-units-min` is now `--min-tokens` ; `--total-units-max` is now `--max-tokens` | telemetry requests get --workspace bay --min-cost 1 --max-cost 9 --min-tokens 1 --max-tokens 9
+telemetry cost --workspace bay --days 3 --api-key-ids 7 --trace-id wake --ai-org-models dock__skiff --status-codes 429 --metadata {} --cost-min 1 --cost-max 9 --total-units-min 1 --total-units-max 9 | telemetry cost get` ; `--api-key-ids` is now `--api-key-id` ; `--ai-org-models` is now `--model`, once for each ; `--status-codes` is now `--status-code` ; `--metadata` is now `--metadata <key>=<value>` ; `--cost-min` is now `--min-cost` ; `--cost-max` is now `--max-cost` ; `--total-units-min` is now `--min-tokens` ; `--total-units-max` is now `--max-tokens` | telemetry cost get --workspace bay --days 3 --trace-id wake --model dock__skiff --api-key-id 0d3b7a52-4f0e-4a53-b9d0-6e1f2c8a7b11 --status-code 429 --metadata crew=night --min-cost 1 --max-cost 9 --min-tokens 1 --max-tokens 9
+telemetry latency --workspace bay --cost-min 1 --trace-id wake --ai-org-models dock__skiff --api-key-ids 7 --status-codes 429 --metadata {} --cost-max 9 --total-units-min 1 --total-units-max 9 --days 3 --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry latency get` ; `--cost-min` is now `--min-cost` ; `--ai-org-models` is now `--model`, once for each ; `--api-key-ids` is now `--api-key-id` ; `--status-codes` is now `--status-code` ; `--metadata` is now `--metadata <key>=<value>` ; `--cost-max` is now `--max-cost` ; `--total-units-min` is now `--min-tokens` ; `--total-units-max` is now `--max-tokens` | telemetry latency get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --trace-id wake --model dock__skiff --api-key-id 0d3b7a52-4f0e-4a53-b9d0-6e1f2c8a7b11 --status-code 429 --metadata crew=night --min-cost 1 --max-cost 9 --min-tokens 1 --max-tokens 9
+telemetry tokens --workspace bay --status-codes 429 --trace-id wake --ai-org-models dock__skiff --api-key-ids 7 --metadata {} --cost-min 1 --cost-max 9 --total-units-min 1 --total-units-max 9 --days 3 --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry tokens get` ; `--status-codes` is now `--status-code` ; `--ai-org-models` is now `--model`, once for each ; `--api-key-ids` is now `--api-key-id` ; `--metadata` is now `--metadata <key>=<value>` ; `--cost-min` is now `--min-cost` ; `--cost-max` is now `--max-cost` ; `--total-units-min` is now `--min-tokens` ; `--total-units-max` is now `--max-tokens` | telemetry tokens get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --trace-id wake --model dock__skiff --api-key-id 0d3b7a52-4f0e-4a53-b9d0-6e1f2c8a7b11 --status-code 429 --metadata crew=night --min-cost 1 --max-cost 9 --min-tokens 1 --max-tokens 9
+telemetry errors --workspace bay --days 3 | telemetry errors get` | telemetry errors get --workspace bay --days 3
+telemetry errors --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry errors get` | telemetry errors get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry users --workspace bay --days 3 | telemetry users get` | telemetry users get --workspace bay --days 3
+telemetry users --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry users get` | telemetry users get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry user-trends --workspace bay --days 3 | telemetry user-trends get` | telemetry user-trends get --workspace bay --days 3
+telemetry user-trends --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry user-trends get` | telemetry user-trends get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry error-trends --workspace bay --days 3 | telemetry error-trends get` | telemetry error-trends get --workspace bay --days 3
+telemetry error-trends --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry error-trends get` | telemetry error-trends get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry error-category-trends --workspace bay --days 3 | telemetry error-category-trends get` | telemetry error-category-trends get --workspace bay --days 3
+telemetry error-category-trends --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry error-category-trends get` | telemetry error-category-trends get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry grouped-errors --workspace bay --days 3 | telemetry grouped-errors get` | telemetry grouped-errors get --workspace bay --days 3
+telemetry grouped-errors --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry grouped-errors get` | telemetry grouped-errors get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry rescued-retries --workspace bay --days 3 | telemetry rescued-retries get` | telemetry rescued-retries get --workspace bay --days 3
+telemetry rescued-retries --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry rescued-retries get` | telemetry rescued-retries get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry filter-boundaries --workspace bay --days 3 | telemetry filter-boundaries get` | telemetry filter-boundaries get --workspace bay --days 3
+telemetry filter-boundaries --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry filter-boundaries get` | telemetry filter-boundaries get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry cache summary --workspace bay --days 3 | telemetry cache-summary get` | telemetry cache-summary get --workspace bay --days 3
+telemetry cache summary --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry cache-summary get` | telemetry cache-summary get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry cache trend --workspace bay --days 3 | telemetry cache-hit-trend get` | telemetry cache-hit-trend get --workspace bay --days 3
+telemetry cache trend --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry cache-hit-trend get` | telemetry cache-hit-trend get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry feedback distribution --workspace bay --days 3 | telemetry feedback-score-distribution get` | telemetry feedback-score-distribution get --workspace bay --days 3
+telemetry feedback distribution --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry feedback-score-distribution get` | telemetry feedback-score-distribution get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry feedback models --workspace bay --days 3 | telemetry feedback-models get` | telemetry feedback-models get --workspace bay --days 3
+telemetry feedback models --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry feedback-models get` | telemetry feedback-models get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry feedback trend --workspace bay --days 3 | telemetry feedback-trend get` | telemetry feedback-trend get --workspace bay --days 3
+telemetry feedback trend --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry feedback-trend get` | telemetry feedback-trend get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry feedback weighted --workspace bay --days 3 | telemetry feedback-weighted get` | telemetry feedback-weighted get --workspace bay --days 3
+telemetry feedback weighted --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry feedback-weighted get` | telemetry feedback-weighted get --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry group-by model --workspace bay --days 3 --columns cost,avg_latency | telemetry groups list --by` ; `--columns` is now `--column` | telemetry groups list --by model --workspace bay --days 3 --column cost --column avg-latency
+telemetry group-by provider --workspace bay --trace-id wake --ai-org-models dock__skiff --api-key-ids 7 --status-codes 429 --metadata {} --cost-min 1 --cost-max 9 --total-units-min 1 --total-units-max 9 --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z | telemetry groups list --by` ; `--ai-org-models` is now `--model`, once for each ; `--api-key-ids` is now `--api-key-id` ; `--status-codes` is now `--status-code` ; `--metadata` is now `--metadata <key>=<value>` ; `--cost-min` is now `--min-cost` ; `--cost-max` is now `--max-cost` ; `--total-units-min` is now `--min-tokens` ; `--total-units-max` is now `--max-tokens` | telemetry groups list --by provider --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --trace-id wake --model dock__skiff --api-key-id 0d3b7a52-4f0e-4a53-b9d0-6e1f2c8a7b11 --status-code 429 --metadata crew=night --min-cost 1 --max-cost 9 --min-tokens 1 --max-tokens 9
+telemetry group-by ai_service --workspace bay --cost-max 9 | telemetry groups list --by ai-service` ; `--cost-max` is now `--max-cost` | telemetry groups list --by ai-service --workspace bay --max-cost 9
+telemetry group-by api_key --workspace bay --columns cost | telemetry groups list --by api-key` ; `--columns` is now `--column` | telemetry groups list --by api-key --workspace bay --column cost
+telemetry group-by status_code --workspace bay | telemetry groups list --by status-code` | telemetry groups list --by status-code --workspace bay
+telemetry group-by users --workspace bay | telemetry groups list --by user` | telemetry groups list --by user --workspace bay
+telemetry logs list --workspace bay --days 3 --trace-id wake --status-code 429
+telemetry logs list --workspace bay --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z
+telemetry logs ls --workspace bay
+telemetry logs list --workspace bay --page-size 5 | telemetry logs list --limit` | telemetry logs list --workspace bay --limit 5
+telemetry logs list --workspace bay --current-page 2 | telemetry logs list --all` | telemetry logs list --workspace bay --all
+
+workspaces list --status active
+workspaces list --all
+workspaces ls
+workspaces list --plane admin | `--all-in-tenant` looks at the admin plane ; airs gateway workspaces list` | workspaces list --all-in-tenant
+workspaces get bay
+workspaces get bay --plane admin | `--all-in-tenant` looks at the admin plane ; airs gateway workspaces get` | workspaces get bay --all-in-tenant
+workspaces create --name bay --scope-name harbour --description Calm --existing-scope --icon tug --users mate --defaults {} --metadata {} --rate-limits [] --usage-limits [] | was dropped ; airs workspaces create` | scm airs workspaces create --name bay --scope-name harbour
+workspaces update bay --description Calm --name cove --icon tug --defaults {} --metadata {} --rate-limits [] --usage-limits [] --force | was dropped ; airs workspaces update` | scm airs workspaces update bay --description Calm
+workspaces archive bay --force | nothing can delete one
+workspaces delete bay --force | nothing can delete one

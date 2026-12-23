@@ -8,7 +8,7 @@ description: How to send one request to a model through the AI Gateway of Prisma
 `scm airs gateway inference` sends one request to a model through your AI Gateway and shows the answer. Use it to test a gateway from end to end, with the key and the address that your applications use. The [command reference](commands/airs.md) has every flag.
 
 ```sh
-printf 'Name three rivers in Peru.' | scm airs gateway inference chat --model web/small --prompt-file -
+printf 'Name three rivers in Peru.' | scm airs gateway inference chat --model @search/small --prompt-file -
 ```
 
 **Each request can be billed** by the provider of the model. `scm` sends it once and never again by itself.
@@ -36,18 +36,29 @@ scm tenant update lab --inference-api-key-prompt --inference-endpoint https://ga
 | `embeddings` | `/embeddings` | A text, `--dimensions` and `--encoding` |
 | `decisions` | `/decisions` | Only `--file`, with [typed questions](#decisions) |
 
-- **`--model`** has no default. Give the name that your gateway uses.
+- **`--model`** has no default. It takes [the name that your gateway uses](#the-name-of-a-model).
 - **The text** is an argument, or comes from `--prompt-file <path>`, with `-` for standard input. For `embeddings` the flag is `--text-file`. Other users of the machine can see the arguments of a command, so do not put anything private there. That is also true for `--system`.
 - **`responses`** sends `store: false`, so that the service does not keep the answer. Only a file can say otherwise.
 - **`--timeout <seconds>`** is 600 unless given, and at most 3600. The other commands of `scm` give up after a minute, but a model can take longer, and an answer that nobody waited for can be billed all the same.
 - **`--dry-run`** shows the request and its address, and sends nothing. It does not show the key. It does show the prompt.
+
+### The name of a model
+
+It is `@<provider>/<model>`:
+
+- `<provider>` is the slug of a [provider](gateway.md#providers) in the workspace of the API key. `scm airs gateway providers list --workspace web` shows it.
+- `<model>` is the slug of a model of its integration. `scm airs gateway integrations list-models <integration>` shows it.
+
+So `@search/small` is the model `small` of the provider `search`. In a YAML file, the name needs quotes, because it starts with `@`.
+
+This form was not tried with a real gateway. `scm` sends the name as you give it, so if the gateway does not know it, ask whoever set the gateway up.
 
 ### An answer in parts
 
 With `--stream`, `chat` and `responses` show the text while the model writes it:
 
 ```sh
-scm airs gateway inference chat --model web/small --stream --prompt-file question.txt
+scm airs gateway inference chat --model @search/small --stream --prompt-file question.txt
 ```
 
 The end is the same as without it: the same text, the same messages and the same exit code.
@@ -66,7 +77,7 @@ The end is the same as without it: the same text, the same messages and the same
 `--file <path>` takes the whole request of the API, in YAML or JSON. That is how you send several messages, tools, pictures or a temperature. It takes the place of the text, `--model` and every other flag that describes the request.
 
 ```yaml
-model: web/small
+model: "@search/small"
 temperature: 0.2
 messages:
   - role: system
@@ -88,7 +99,7 @@ A file can have credentials for others, such as the token of an MCP server or th
 `decisions` asks a model typed questions about a text, the `state`. The answer has a value for each question, not a text.
 
 ```yaml
-model: web/small
+model: "@search/small"
 state: The parcel arrived two days late, but nothing was broken.
 questions:
   is_late:

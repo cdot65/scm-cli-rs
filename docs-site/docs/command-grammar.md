@@ -5,9 +5,9 @@ description: The one grammar of every scm command.
 
 # Command grammar
 
-:::note[Mostly planned]
+:::note[What works today]
 
-Only [`scm iam`](iam.md), [`scm airs workspaces` and `scm airs gateway workspaces`](workspaces.md), [`admin-guardrails`, `ai-providers`, `audit-logs`, `auth-settings`, `configs`, `deployments`, `egress-allowlist`, `guardrail-checks`, `guardrails`, `integrations`, `mcp-integrations`, `mcp-servers`, `organisation`, `plugins`, `providers`, `rate-limits`, `secret-references`, `service-api-keys`, `usage-limits` and `user-api-keys` of `scm airs gateway`](gateway.md), [`scm airs gateway telemetry`](gateway-telemetry.md), [`scm airs gateway inference`](gateway-inference.md), [`profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, `scan`, `scan-batches`, `scan-results` and `scan-reports` of `scm airs runtime`](runtime.md), [`targets`, `adapters`, `channels`, `prompt-sets`, `prompts`, `properties`, `categories`, `languages`, `scan`, `scans`, `instances`, `devices`, `registry-credentials` and `eula` of `scm airs redteam`](redteam.md), [`groups`, `rule-instances`, `rules`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install` of `scm airs model-security`](model-security.md), [`scm airs supplychain`](supplychain.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) and [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) work yet. The other commands on this page do not.
+[`scm iam`](iam.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md), [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) and every area of `scm airs` work: [`workspaces`](workspaces.md), [`gateway`](gateway.md), [`runtime`](runtime.md), [`redteam`](redteam.md), [`model-security`](model-security.md) and [`supplychain`](supplychain.md). The other domains and workflows on this page are planned. `--help` marks them as not available yet.
 
 :::
 
@@ -55,7 +55,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 
 ## Workspaces
 
-`--workspace` takes the name of a workspace, its UUID or its slug, and `scm` looks up what the service wants. So far only [runtime security](runtime.md#workspaces) and the [telemetry](gateway-telemetry.md) and the [providers](gateway.md#providers) of the AI Gateway have it. Without it, the commands of runtime security act in the default workspace. Those of the AI Gateway need it. If a word fits more than one workspace, the command fails and lists them with their UUIDs. A UUID is always exact.
+`--workspace` takes the name of a workspace, its UUID or its slug, and `scm` looks up what the service wants. [Runtime security](runtime.md#workspaces) has it, and so does [what belongs to a workspace](gateway.md#what-is-the-same-everywhere) in the AI Gateway. Without it, the commands of runtime security act in the default workspace. Those of the AI Gateway need it. If a word fits more than one workspace, the command fails and lists them with their UUIDs. A UUID is always exact.
 
 ## Parent items
 

@@ -652,7 +652,9 @@ fn only_the_connections_of_the_user_end() {
     let dry = run(&world, &[&words[..], &["--dry-run"]].concat());
     assert_eq!(ids(&data(&dry)), [uuid(32)]);
     assert!(
-        dry.stderr_text().contains("2 connections"),
+        dry.stderr_text()
+            .contains("dry run: would end 2 connections")
+            && dry.stderr_text().contains("; nothing changed"),
         "{}",
         dry.stderr_text()
     );

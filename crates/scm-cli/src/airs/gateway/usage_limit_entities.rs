@@ -229,8 +229,7 @@ fn reset(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     };
     let what = format!("the usage of the entity {id} of {whose}, {used}");
     if matches.get_flag("dry-run") {
-        output.status(&format!("dry run: would reset {what}"));
-        output.status("dry run: nothing changed");
+        output.status(&format!("dry run: would reset {what}; nothing changed"));
         return output.item(COLUMNS, &shown_by_id(before));
     }
     confirm(&format!("Reset {what}?"), matches.get_flag("force"))?;

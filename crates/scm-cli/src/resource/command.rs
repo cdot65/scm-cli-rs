@@ -279,9 +279,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             }),
         ];
         for note in notes.into_iter().flatten() {
-            let own = command.get_after_help().map(|help| format!("{help}\n\n"));
-            let help = own.unwrap_or_default() + &note;
-            *command = std::mem::take(command).after_help(help);
+            *command = with_note(std::mem::take(command), &note);
         }
     }
     let command = Command::new(names.name)
@@ -304,6 +302,22 @@ fn item_note(spec: &Spec) -> Option<String> {
     let changes = spec.id_changes().then(|| format!("The {PREFER_THE_NAME}."));
     let notes: Vec<String> = slug.into_iter().chain(limit).chain(changes).collect();
     (!notes.is_empty()).then(|| notes.join(" "))
+}
+
+/// The command with that note at the end of its own help, if it is about an item.
+pub(super) fn with_item_note(spec: &Spec, command: Command) -> Command {
+    let has = |id: &str| command.get_arguments().any(|arg| arg.get_id() == id);
+    // One with a window of its own says itself where it looks for the item.
+    match item_note(spec).filter(|_| has("item") && !has("days")) {
+        Some(note) => with_note(command, &note),
+        None => command,
+    }
+}
+
+fn with_note(command: Command, note: &str) -> Command {
+    let own = command.get_after_help().map(|help| format!("{help}\n\n"));
+    let help = own.unwrap_or_default() + note;
+    command.after_help(help)
 }
 
 /// Which items of another resource the name in `field` finds, if `create` looks one up by it.

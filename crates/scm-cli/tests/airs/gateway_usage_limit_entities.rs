@@ -125,7 +125,8 @@ fn a_reset_names_what_it_resets_and_changes_nothing_in_a_dry_run() {
         "12.5 of 12.5",
         "Ferry budget",
         &uuid(1),
-        "nothing changed",
+        "dry run: would reset the usage",
+        "; nothing changed",
     ] {
         assert!(text.contains(part), "{part}: {text}");
     }

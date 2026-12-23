@@ -7,7 +7,7 @@ description: How to manage security profiles, custom topics, API keys and custom
 
 `scm airs runtime` manages the runtime security of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security profiles, custom topics, API keys, customer apps, applications, sessions, deployment profiles, exception patterns, scans of prompts and responses, and their results and reports work yet. Any other command of `scm airs runtime` is unknown.
+If you come from prisma-airs-cli, the migration page says [what differs](migration.md#runtime-security) and [what `scm` leaves out](migration.md#what-scm-leaves-out).
 
 ## Workspaces
 

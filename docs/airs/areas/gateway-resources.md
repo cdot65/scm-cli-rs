@@ -250,4 +250,4 @@ Each adds its old wordings, grammar entries, docs page and tests. "Live check" n
 15. **`secret-references`.** **Done in #137.** Live check, still open: whether a change keeps the parts of `auth_config` and the workspaces that it leaves out, whether any answer has `allowed_workspaces`, whether the list has a total, and whether `delete` is refused while an integration names the reference.
 16. **`usage-limits` and `rate-limits`.** Decimal field kind. **Done in #138.** `gateway/limits.rs` has what both share. The IDs are taken for UUIDs, as in the SDK's recorded answers. Live check, still open: whether a cost is in cents or dollars, whether a change keeps what it leaves out, what a limit of 0 does, whether whoever has used up a limit goes on after it is raised, whether `delete` archives, whether a new one needs `organisation_id`, and whether a reset takes an entity off the list.
 
-`workflows gateway-provider-onboard` can start after 5. Parity for this area is reached after 14.
+`workflows gateway-provider-onboard` can start after 5. Parity for this area was reached after 14, and #143 checked it.

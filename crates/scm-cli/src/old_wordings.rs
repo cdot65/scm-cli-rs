@@ -74,18 +74,19 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
     (SERVICE_KEYS, "--alert-emails", ONE_EMAIL),
     (SERVICE_KEYS, "--set", IN_FILE),
     (SERVICE_KEYS, "--set-string", IN_FILE),
-    (SERVICE_KEYS, "--organisation-id", FROM_LOGIN),
+    (SERVICE_KEYS, "--organisation-id", ITS_LOGIN),
     (SERVICE_KEYS, "--type", FROM_COMMAND),
     (SERVICE_KEYS, "--transition-ms", WITH_UNIT),
     (USER_KEYS, "--scopes", ONE_SCOPE),
     (USER_KEYS, "--alert-emails", ONE_EMAIL),
     (USER_KEYS, "--set", IN_FILE),
     (USER_KEYS, "--set-string", IN_FILE),
-    (USER_KEYS, "--organisation-id", FROM_LOGIN),
+    (USER_KEYS, "--organisation-id", ITS_LOGIN),
     (USER_KEYS, "--type", FROM_COMMAND),
     (USER_KEYS, "--transition-ms", WITH_UNIT),
     (SERVICE_KEY, "--scopes", ONE_SCOPE),
     (SERVICE_KEY, "--alert-emails", ONE_EMAIL),
+    (SERVICE_KEY, "--force", NO_QUESTION),
     (SERVICE_KEY, "--file", IMPORTED),
     (SERVICE_KEY, "--set", IMPORTED),
     (SERVICE_KEY, "--set-string", IMPORTED),
@@ -96,6 +97,7 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
     ),
     (USER_KEY, "--scopes", ONE_SCOPE),
     (USER_KEY, "--alert-emails", ONE_EMAIL),
+    (USER_KEY, "--force", NO_QUESTION),
     (USER_KEY, "--file", IMPORTED),
     (USER_KEY, "--set", IMPORTED),
     (USER_KEY, "--set-string", IMPORTED),
@@ -129,6 +131,7 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
         "--clear-tags",
         "is now `tags: null` in `--file`",
     ),
+    (MCP_UPDATE, "--force", NO_QUESTION),
     (MCP_SET_CAPABILITIES, "--capability", IN_FILE),
     (MCP_SET_CAPABILITIES, "--set", IN_FILE),
     (MCP_SET_CAPABILITIES, "--set-string", IN_FILE),
@@ -162,6 +165,41 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
     (AUTH_SETTINGS_UPDATE, "--set-string", IN_FILE),
     (ORGANISATION_UPDATE, "--set", IN_FILE),
     (ORGANISATION_UPDATE, "--set-string", IN_FILE),
+    (ORGANISATION_UPDATE, "--force", NO_QUESTION),
+    (
+        STATS,
+        "--time-period",
+        "is gone, because the service has only one window",
+    ),
+];
+
+/// The same for each command of an area.
+const FLAGS_OF_MOVED_EVERYWHERE: &[(&[&str], &str, &str)] = &[
+    (
+        TELEMETRY,
+        "--ai-org-models",
+        "is now `--model`, once for each",
+    ),
+    (
+        TELEMETRY,
+        "--api-key-ids",
+        "is now `--api-key-id`, once for each",
+    ),
+    (
+        TELEMETRY,
+        "--status-codes",
+        "is now `--status-code`, once for each",
+    ),
+    (
+        TELEMETRY,
+        "--metadata",
+        "is now `--metadata <key>=<value>`, once for each key",
+    ),
+    (TELEMETRY, "--cost-min", "is now `--min-cost`"),
+    (TELEMETRY, "--cost-max", "is now `--max-cost`"),
+    (TELEMETRY, "--total-units-min", "is now `--min-tokens`"),
+    (TELEMETRY, "--total-units-max", "is now `--max-tokens`"),
+    (TELEMETRY, "--columns", "is now `--column`, once for each"),
 ];
 
 /// It was the most items with `--all`.
@@ -173,10 +211,10 @@ const FROM_FLAGS: &str = "is now `--run-on` and `--capability-id`";
 const IMPORTED: &str = "is now `import --file`";
 const ONE_SCOPE: &str = "is now `--scope`, once for each";
 const ONE_EMAIL: &str = "is now `--alert-email`, once for each";
-const FROM_LOGIN: &str = "is gone, because scm knows the tenant";
 const FROM_COMMAND: &str = "is gone, because the command says it";
 const WITH_UNIT: &str = "is now `--transition`, which has its unit, such as `30m` or `2h`";
 
+const NO_QUESTION: &str = "is gone, because `update` does not ask";
 const ITS_LOGIN: &str = "is gone, because it is the tenant of the login";
 
 const MCP_LIST: &[&str] = &["gateway", "mcp", "integrations", "list"];
@@ -192,6 +230,8 @@ const DEPLOYMENT_ARCHIVE: &[&str] = &["gateway", "deployments", "archive"];
 const ORGANISATION_UPDATE: &[&str] = &["gateway", "organisations", "self", "update"];
 const AUTH_SETTINGS_GET: &[&str] = &["gateway", "organisations", "auth-settings", "get"];
 const AUTH_SETTINGS_UPDATE: &[&str] = &["gateway", "organisations", "auth-settings", "update"];
+const STATS: &[&str] = &["supplychain", "stats"];
+const TELEMETRY: &[&str] = &["gateway", "telemetry"];
 const PLUGIN_CREATE: &[&str] = &["gateway", "plugins", "create"];
 
 const RED_TEAM_SCANS: &[&str] = &["redteam", "list"];
@@ -774,7 +814,7 @@ const MOVED: &[Moved] = &[
 /// Old commands whose words are now the name of a resource, so they are old only without a verb.
 const MOVED_WITHOUT_VERB: &[Moved] = &[
     Moved {
-        old: &["supplychain", "stats"],
+        old: STATS,
         new: &["airs supplychain stats get"],
     },
     Moved {
@@ -866,6 +906,41 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         new: "airs gateway egress-allowlist update --description \"\"",
     },
     MovedFlag {
+        old: &["gateway", "egress-allowlist", "create"],
+        flag: "--set",
+        new: "airs gateway egress-allowlist create --file",
+    },
+    MovedFlag {
+        old: &["gateway", "egress-allowlist", "create"],
+        flag: "--set-string",
+        new: "airs gateway egress-allowlist create --file",
+    },
+    MovedFlag {
+        old: &["gateway", "egress-allowlist", "update"],
+        flag: "--file",
+        new: "airs gateway egress-allowlist import --file",
+    },
+    MovedFlag {
+        old: &["gateway", "egress-allowlist", "update"],
+        flag: "--set",
+        new: "airs gateway egress-allowlist import --file",
+    },
+    MovedFlag {
+        old: &["gateway", "egress-allowlist", "update"],
+        flag: "--set-string",
+        new: "airs gateway egress-allowlist import --file",
+    },
+    MovedFlag {
+        old: &["gateway", "egress-allowlist", "list"],
+        flag: "--page-size",
+        new: "airs gateway egress-allowlist list --limit",
+    },
+    MovedFlag {
+        old: &["gateway", "egress-allowlist", "list"],
+        flag: "--current-page",
+        new: "airs gateway egress-allowlist list --all",
+    },
+    MovedFlag {
         old: NEW_PROVIDER,
         flag: "--integration-id",
         new: "airs gateway providers create --integration",
@@ -914,6 +989,16 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         old: INTEGRATIONS_LIST,
         flag: "--workspace",
         new: "airs gateway integrations list --in-workspace",
+    },
+    MovedFlag {
+        old: INTEGRATIONS_LIST,
+        flag: "--page-size",
+        new: "airs gateway integrations list --limit",
+    },
+    MovedFlag {
+        old: INTEGRATIONS_LIST,
+        flag: "--current-page",
+        new: "airs gateway integrations list --all",
     },
     MovedFlag {
         old: NEW_INTEGRATION,
@@ -984,6 +1069,31 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         old: INTEGRATION,
         flag: "--clear-tags",
         new: "airs gateway integrations update --file",
+    },
+    MovedFlag {
+        old: NEW_INTEGRATION,
+        flag: "--set",
+        new: "airs gateway integrations create --file",
+    },
+    MovedFlag {
+        old: NEW_INTEGRATION,
+        flag: "--set-string",
+        new: "airs gateway integrations create --file",
+    },
+    MovedFlag {
+        old: INTEGRATION,
+        flag: "--set",
+        new: "airs gateway integrations update --file",
+    },
+    MovedFlag {
+        old: INTEGRATION,
+        flag: "--set-string",
+        new: "airs gateway integrations update --file",
+    },
+    MovedFlag {
+        old: NEW_CONFIG,
+        flag: "--name",
+        new: "airs gateway configs create --file",
     },
     MovedFlag {
         old: NEW_CONFIG,
@@ -1073,7 +1183,7 @@ const MOVED_FLAGS: &[MovedFlag] = &[
     MovedFlag {
         old: ADMIN_GUARDRAILS,
         flag: "--current-page",
-        new: "airs gateway admin-guardrails list --limit",
+        new: "airs gateway admin-guardrails list --all",
     },
     MovedFlag {
         old: NEW_ADMIN_GUARDRAIL,
@@ -1209,6 +1319,16 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         old: TELEMETRY_LOGS,
         flag: "--current-page",
         new: "airs gateway telemetry logs list --all",
+    },
+    MovedFlag {
+        old: &["supplychain", "scans", "list"],
+        flag: "--max",
+        new: "airs supplychain scans list --limit",
+    },
+    MovedFlag {
+        old: &["supplychain", "rules", "list"],
+        flag: "--max",
+        new: "airs supplychain rules list --limit",
     },
     MovedFlag {
         old: &["runtime", "profiles", "list"],
@@ -1563,7 +1683,7 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
     DroppedFlag {
         old: DEPLOYMENT_CREATE,
         flag: "--organisation-id",
-        reason: "it is the tenant of the login",
+        reason: TENANT_OF_LOGIN,
         instead: &["airs gateway deployments create"],
     },
     DroppedFlag {
@@ -1584,13 +1704,55 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
     DroppedFlag {
         old: PLUGIN_CREATE,
         flag: "--organisation-id",
-        reason: "it is the tenant of the login",
+        reason: TENANT_OF_LOGIN,
         instead: &["airs gateway plugins create"],
+    },
+    DroppedFlag {
+        old: NEW_INTEGRATION,
+        flag: "--organisation-id",
+        reason: TENANT_OF_LOGIN,
+        instead: &["airs gateway integrations create"],
+    },
+    DroppedFlag {
+        old: &["gateway", "integrations", "delete"],
+        flag: "--organisation-id",
+        reason: TENANT_OF_LOGIN,
+        instead: &["airs gateway integrations delete"],
+    },
+    DroppedFlag {
+        old: INTEGRATION,
+        flag: "--force",
+        reason: UPDATE_DOES_NOT_ASK,
+        instead: &["airs gateway integrations update"],
+    },
+    DroppedFlag {
+        old: PROVIDER,
+        flag: "--force",
+        reason: UPDATE_DOES_NOT_ASK,
+        instead: &["airs gateway providers update"],
+    },
+    DroppedFlag {
+        old: DEPLOYMENT_UPDATE,
+        flag: "--force",
+        reason: UPDATE_DOES_NOT_ASK,
+        instead: &["airs gateway deployments update"],
+    },
+    DroppedFlag {
+        old: &["gateway", "workspaces", "list"],
+        flag: "--plane",
+        reason: PLANES,
+        instead: &["airs gateway workspaces list"],
+    },
+    DroppedFlag {
+        old: &["gateway", "workspaces", "get"],
+        flag: "--plane",
+        reason: PLANES,
+        instead: &["airs gateway workspaces get"],
     },
     DroppedFlag {
         old: NEW_ADMIN_GUARDRAIL,
         flag: "--organisation",
-        reason: "it is the tenant of the login",
+        reason: TENANT_OF_LOGIN,
         instead: &["airs gateway admin-guardrails create"],
     },
     DroppedFlag {
@@ -1696,6 +1858,11 @@ const DROPPED_EVERYWHERE: &[DroppedFlag] = &[
     },
 ];
 
+const TENANT_OF_LOGIN: &str = "it is the tenant of the login";
+const UPDATE_DOES_NOT_ASK: &str = "`update` does not ask";
+const PLANES: &str =
+    "the data plane is the default, and `--all-in-tenant` looks at the admin plane";
+
 const NO_OFFSET: &str = "`--limit` and `--all` show the rest";
 
 const ERROR_LOGS: &[&str] = &["redteam", "targets", "error-logs"];
@@ -1719,6 +1886,8 @@ const TENANTS: &str = "scm does not manage tenants in the cloud, only registered
 
 const MCP_SERVICE: &str = "scm does not include the commands of the MCP service, and prisma-airs-cli \
                            remains its client";
+
+const NO_REPORT: &str = "scm makes no HTML report of the whole environment";
 
 const NO_DELETE: &str = "the service cannot delete a workspace";
 
@@ -1775,8 +1944,26 @@ const DROPPED: &[Dropped] = &[
         instead: &["airs redteam scans report"],
     },
     Dropped {
+        old: &["runtime", "report"],
+        reason: NO_REPORT,
+        instead: &[
+            "airs runtime applications list",
+            "airs runtime scan-results search",
+        ],
+    },
+    Dropped {
+        old: &["gateway", "report"],
+        reason: NO_REPORT,
+        instead: &["airs gateway telemetry"],
+    },
+    Dropped {
+        old: &["gateway", "dashboard"],
+        reason: NO_REPORT,
+        instead: &["airs gateway telemetry"],
+    },
+    Dropped {
         old: &["supplychain", "report"],
-        reason: "scm makes no HTML report of the whole environment",
+        reason: NO_REPORT,
         instead: &["airs supplychain stats get", "airs supplychain scans list"],
     },
     Dropped {
@@ -1862,8 +2049,12 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         let mut others = ALSO_DROPPED.iter();
         let also = others.find(|(old, _)| *old == moved.old);
         let also = also.map_or(String::new(), |(_, dropped)| format!("; {dropped}"));
-        let flags = FLAGS_OF_MOVED.iter();
-        let flags = flags.filter(|(old, flag, _)| *old == moved.old && has(flag));
+        let everywhere = FLAGS_OF_MOVED_EVERYWHERE.iter();
+        let everywhere = everywhere.filter(|(old, _, _)| moved.old.starts_with(old));
+        let flags = FLAGS_OF_MOVED
+            .iter()
+            .filter(|(old, _, _)| *old == moved.old);
+        let flags = flags.chain(everywhere).filter(|(_, flag, _)| has(flag));
         let flags: String = flags
             .map(|(_, flag, now)| format!("; `{flag}` {now}"))
             .collect();
@@ -1883,9 +2074,6 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
             spell(moved.new),
         ))
     };
-    if let Some(moved) = longest_match(&words) {
-        return Some(now(moved));
-    }
     // Both CLIs have these short names.
     let verbs = words.iter().map(|word| match *word {
         "ls" => "list",
@@ -1893,6 +2081,12 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         word => word,
     });
     let verbs: Vec<&str> = verbs.collect();
+    // Under an old group, the short name is that of an old command: `… models ls`. Elsewhere it can be right as it
+    // is: `tenant rm`.
+    if let Some(typed) = longest_match(&words) {
+        let whole = longest_match(&verbs).filter(|whole| whole.old.len() > typed.old.len());
+        return Some(now(whole.unwrap_or(typed)));
+    }
     let dropped_flag = |flags: &[DroppedFlag]| {
         let mut flags = flags.iter();
         let old = flags.find(|old| is_typed(old.old, &verbs) && has(old.flag))?;
@@ -2004,6 +2198,82 @@ pub(crate) fn command_words<'a>(root: &Command, args: &'a [OsString]) -> Vec<&'a
 mod tests {
     use super::*;
 
+    /// The command that these words of `scm` name, which may end in arguments, with the flags in them. None if there
+    /// is no such command. A placeholder takes any words, so nothing in it can be checked.
+    fn command_and_flags<'a>(
+        root: &'a Command,
+        form: &'a str,
+    ) -> Option<(&'a Command, Vec<&'a str>)> {
+        let mut command = root;
+        let mut words = form.split(' ').peekable();
+        while let Some(word) = words.peek() {
+            let Some(next) = command.find_subcommand(word) else {
+                break;
+            };
+            command = next;
+            words.next();
+        }
+        let is_whole = command.is_allow_external_subcommands_set()
+            || words
+                .peek()
+                .is_none_or(|word| !command.has_subcommands() && word.starts_with(['-', '<']));
+        let flags = words.filter_map(|word| word.strip_prefix("--"));
+        is_whole.then(|| (command, flags.collect()))
+    }
+
+    fn has_flag(command: &Command, flag: &str) -> bool {
+        let name = flag.split(['=', ' ']).next();
+        command.is_allow_external_subcommands_set()
+            || command.get_arguments().any(|arg| arg.get_long() == name)
+    }
+
+    #[test]
+    fn every_new_form_exists_with_its_flags() {
+        let root = crate::command();
+        let moved = MOVED.iter().chain(MOVED_WITHOUT_VERB);
+        let moved = moved.flat_map(|moved| moved.new);
+        let dropped = DROPPED.iter().flat_map(|dropped| dropped.instead);
+        let flags = DROPPED_FLAGS.iter().chain(DROPPED_EVERYWHERE);
+        let flags = flags.flat_map(|dropped| dropped.instead);
+        let forms = moved.chain(dropped).chain(flags);
+        for form in forms.chain(MOVED_FLAGS.iter().map(|moved| &moved.new)) {
+            let (command, flags) =
+                command_and_flags(&root, form).unwrap_or_else(|| panic!("no `{form}`"));
+            for flag in flags {
+                assert!(has_flag(command, flag), "`{form}` has no --{flag}");
+            }
+        }
+    }
+
+    #[test]
+    fn every_new_flag_of_a_moved_command_exists() {
+        let root = crate::command();
+        for (old, old_flag, text) in FLAGS_OF_MOVED.iter().chain(FLAGS_OF_MOVED_EVERYWHERE) {
+            let moved = MOVED.iter().chain(MOVED_WITHOUT_VERB);
+            let commands = moved
+                .filter(|moved| moved.old.starts_with(old))
+                .flat_map(|moved| moved.new)
+                .filter_map(|new| command_and_flags(&root, new));
+            let commands: Vec<&Command> = commands.map(|(command, _)| command).collect();
+            assert!(!commands.is_empty(), "{}", old.join(" "));
+            for new in text.split('`').skip(1).step_by(2) {
+                // Another verb of the same resource has it: "`import --file`".
+                let Some(flag) = new.split("--").nth(1) else {
+                    continue;
+                };
+                let verb = new.split(' ').next().filter(|verb| !verb.starts_with("--"));
+                let is_there = commands.iter().any(|command| {
+                    // A moved resource is its own parent; a moved command has one.
+                    verb.is_some()
+                        || has_flag(&root, flag)
+                        || has_flag(command, flag)
+                        || command.get_subcommands().any(|verb| has_flag(verb, flag))
+                });
+                assert!(is_there, "{} {old_flag} {text}", old.join(" "));
+            }
+        }
+    }
+
     #[test]
     fn every_new_form_starts_with_a_domain() {
         let root = crate::command();
@@ -2021,7 +2291,8 @@ mod tests {
     #[test]
     fn each_flag_belongs_to_a_moved_command() {
         for (old, flag, _) in FLAGS_OF_MOVED {
-            let is_moved = MOVED.iter().any(|moved| moved.old == *old);
+            let mut moved = MOVED.iter().chain(MOVED_WITHOUT_VERB);
+            let is_moved = moved.any(|moved| moved.old == *old);
             assert!(is_moved, "{} {flag}", old.join(" "));
         }
     }

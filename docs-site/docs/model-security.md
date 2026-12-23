@@ -7,7 +7,7 @@ description: How to scan models and skills with Prisma AIRS AI model security, s
 
 `scm airs model-security` is for the part of Prisma AIRS that checks AI models and skills of agents before you use them. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security groups, supply chain groups, the rule instances of both, rules, scans and their labels, models, artifacts, artifact scans, artifact overrides and the address of the package index work yet. The rest is planned: until then, any other command of `scm airs model-security` is unknown.
+It has a new form for every command that prisma-airs-cli has for this. The [migration page](migration.md#ai-model-security) lists what differs.
 
 :::note[Only lists were tried with a real tenant]
 

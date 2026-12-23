@@ -159,6 +159,46 @@ mod tests {
         command().debug_assert();
     }
 
+    /// Commands with code of their own find an item as `get` does.
+    #[test]
+    fn every_command_on_an_item_says_once_how_it_can_be_named() {
+        fn check(resource: &Command, path: &str) -> usize {
+            let help = |command: &Command| {
+                let help = command.get_after_help();
+                help.map(ToString::to_string).unwrap_or_default()
+            };
+            let has = |command: &Command, id: &str| {
+                let mut args = command.get_arguments();
+                args.any(|arg| arg.get_id() == id)
+            };
+            let mut found = 0;
+            for command in resource.get_subcommands() {
+                found += check(command, &format!("{path} {}", command.get_name()));
+            }
+            let Some(get) = resource.find_subcommand("get") else {
+                return found;
+            };
+            let get = help(get);
+            let notes = [
+                "The item can also be given by its slug.",
+                "a name finds only",
+                "ID changes with every change",
+            ];
+            for note in notes.into_iter().filter(|note| get.contains(note)) {
+                // One with a window of its own says itself where it looks for the item.
+                let commands = resource.get_subcommands();
+                for command in commands.filter(|command| !has(command, "days")) {
+                    let times = help(command).matches(note).count();
+                    let expected = usize::from(has(command, "item"));
+                    assert_eq!(times, expected, "{path} {}: {note}", command.get_name());
+                    found += times;
+                }
+            }
+            found
+        }
+        assert!(check(&crate::command(), "scm") > 0);
+    }
+
     #[test]
     fn only_domains_without_a_command_that_works_are_unavailable() {
         for domain in command().get_subcommands() {

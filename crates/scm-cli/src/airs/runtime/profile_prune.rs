@@ -58,7 +58,6 @@ pub(super) fn command() -> Command {
              share a name, but the service calls only one of their revisions the latest and no two have the \
              same number, revisions of both may be deleted. `revisions` shows all with one name, so look \
              there first.\n\n\
-             The ID changes with every change to the item, so its name is the better choice.\n\n\
              {WITHOUT_THE_FLAG}",
         ))
 }

@@ -25,7 +25,7 @@ scm
 
 - **Product domains** (`airs`, `sase`, `firewalls`, `browser`, `dlp`) hold what a customer can buy on its own. **Platform domains** (`iam`, `subscription`, `incidents`) hold services several products share.
 - **Shared configuration** (objects, security, identity, the VPN and QoS parts of network, setup folders/snippets/labels/variables, commit, jobs) is the same command under both `firewalls` and `sase`. The folder a command names decides what it touches, not the domain it was typed under ([ADR 0002](adr/0002-shared-configuration-in-each-product-domain.md)). Help and docs describe each shared command once and show both spellings.
-- **What is still to come** is in the tree and marked in help: a domain or a workflow. Any command in it stops with exit 2 and says that it is not available yet. An area that works in part has only the commands that work, so the rest of `airs gateway`, `airs model-security` and `airs runtime` is an unknown command for now.
+- **What is still to come** is in the tree and marked in help: a domain or a workflow. Any command in it stops with exit 2 and says that it is not available yet. An area that works in part has only the commands that work, and any other is an unknown command.
 - **Workflows** all live in `scm workflows`: `workspace-bootstrap`, `gateway-provider-onboard`, `deploy` (was `strata-deploy`) and `migrate-to-scm-cli`.
 
 ## 3. Command grammar
@@ -106,7 +106,7 @@ A list that belongs to one item can also be a verb of its own, such as the attac
 
 **`create`, `update` and `replace`**
 
-- They print the item. Where a new item does more than its name says, such as an override that lets something pass, the message and the dry run of `create` say what. A dry run also refuses what `scm` would not send, such as a file with a value of the wrong type. Fields have flags, and `create` also takes `--file`, but not both. Every field has a place in a file, also those without a flag.
+- They print the item. Where a new item does more than its name says, such as an override that lets something pass, the message and the dry run of `create` say what. A dry run also refuses what `scm` would not send, such as a file with a value of the wrong type. Fields have flags, and `create` also takes `--file`, but not both. The error then says to put into the file what the flags say, because prisma-airs-cli took both. Every field has a place in a file, also those without a flag.
 - A text that an item needs, and the name of a new one, must not be empty, have spaces around it or have control characters, whether it comes from a flag or a file. An `import` leaves such a text alone where the item has the same already. Any other text may be empty, unless the service or the SDK refuses that. A secret that a new item needs must not be empty. The text of a prompt for red team scans is an exception: it may have line breaks, tabs and spaces around it, but it must not be empty or only spaces, or have other control characters.
 - What an API lets only `create` set, such as the name of a service account, has no flag in `update`. A file with another value for it is an error, and `replace` keeps it if the file leaves it out, also where `create` requires it. A change does not send it, unless it is a secret.
 - `update` reads the item, changes the fields given and keeps the rest, also fields and values that `scm` does not know. If the API takes only changes, only those are sent; if nobody says whether it keeps the rest, what the item has in the other fields goes along. If nothing would change, nothing is sent. It cannot remove a field; `replace` can.
@@ -241,14 +241,22 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs redteam … list --all --max <n>` | `scm airs redteam … list --limit <n>` |
 | `airs redteam … --workspace` | None: nobody knows yet how the service names a workspace, and without the flag it uses the default one |
 | `airs supplychain scans vulnerabilities <id>` | `scm airs supplychain vulnerabilities list --scan-id <id>` |
-| `airs supplychain stats` | `scm airs supplychain stats get` |
+| `airs supplychain stats` | `scm airs supplychain stats get`, without `--time-period`: the service has only one window |
+| `airs supplychain scans list` / `rules list`, with `--max` | The same with `--limit` |
+| `airs runtime report` | None: `scm` makes no HTML report of the whole environment. The error names `scm airs runtime applications list` and `scan-results search` |
+| `airs gateway report` / `dashboard` | None, for the same reason. The error names `scm airs gateway telemetry` |
 | `airs supplychain report` | None: `scm` makes no HTML report of the whole environment. The error names `scm airs supplychain stats get` and `scans list` |
 | `airs gateway egress-allowlist create` / `update`, with `--domain` or `--clear-description` | `scm airs gateway egress-allowlist create` / `update`, with `--name` or `--description ""` |
+| `airs gateway egress-allowlist create`, with `--set` or `--set-string` / `update`, with those or `--file` | `scm airs gateway egress-allowlist create --file` / `import --file` |
+| `airs gateway egress-allowlist list` and `airs gateway integrations list`, with `--page-size` or `--current-page` | The same with `--limit` or `--all` |
+| `airs gateway … update --force`, of all but `auth-settings` | None: `update` does not ask |
+| `airs gateway … --organisation-id` | None: it is the tenant of the login |
+| `airs gateway workspaces list` / `get`, with `--plane` | The same, with `--all-in-tenant` for the admin plane. The data plane is the default |
 | `airs gateway integrations providers` | `scm airs gateway ai-providers list` |
 | `airs gateway integrations list --workspace` | `scm airs gateway integrations list --in-workspace` |
 | `airs gateway integrations create` / `update`, with `--key` | The same with `--key-file` or `--key-stdin` |
 | `airs gateway integrations create --ai-provider-id` | `scm airs gateway integrations create --ai-provider` |
-| `airs gateway integrations create` / `update`, with `--base-url`, `--configurations`, `--header`, `--secret-mappings`, `--tag` or `--clear-tags` | The same with `--file` |
+| `airs gateway integrations create` / `update`, with `--base-url`, `--configurations`, `--header`, `--secret-mappings`, `--tag`, `--clear-tags`, `--set` or `--set-string` | The same with `--file` |
 | `airs gateway integrations models list` / `set` | `scm airs gateway integrations list-models` / `set-models`, with `--file` for `--model` and `--set` |
 | `airs gateway integrations workspaces list` / `set` | `scm airs gateway integrations list-workspaces` / `set-workspaces`, with `--enable` and `--disable` for `--workspace-binding`. The others stay, unless `--remove-others` is given |
 | `airs gateway api-keys service …` / `user …` | `scm airs gateway service-api-keys …` / `user-api-keys …` |
@@ -260,7 +268,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs gateway mcp integrations metadata` | `scm airs gateway mcp-integrations show-metadata` |
 | `airs gateway mcp integrations workspaces list` / `set` | `scm airs gateway mcp-integrations list-workspaces` / `set-workspaces`, with `--enable` and `--disable` for `--workspace-binding`. The others stay, unless `--remove-others` is given |
 | `airs gateway configs versions` | `scm airs gateway configs list-versions` |
-| `airs gateway configs create`, with `--set` or `--set-string` | The same with `--file` |
+| `airs gateway configs create`, with `--name`, `--set` or `--set-string` | The same with `--file` |
 | `airs gateway configs update`, with `--file`, `--set`, `--set-string` or `--status` | `scm airs gateway configs import --file` |
 | `airs gateway deployments archive` | `scm airs gateway deployments delete` |
 | `airs gateway deployments create` / `update`, with `--auth-settings`, `--deployment-config`, `--set` or `--set-string` | The same with `--file` |
@@ -269,7 +277,6 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs gateway organisations info` | None: `scm airs gateway organisation get` has its fields too, but for the settings, which can have secrets |
 | `airs gateway organisations auth-settings get` / `update` | `scm airs gateway auth-settings get` / `update`, with `--domain` for `--domains`, `--scim-token-file` for `--scim-token`, and `--file` for `--auth-settings`, `--set` and `--set-string` |
 | `airs gateway plugins create`, with `--integration-id`, `--credential`, `--set` or `--set-string` | The same with `--file` |
-| `airs gateway plugins create --organisation-id` | None: it is the tenant of the login |
 | `airs gateway guardrails catalog` | `scm airs gateway guardrail-checks list` |
 | `airs gateway guardrails create`, with `--checks`, `--actions`, `--set` or `--set-string` | The same with `--file` |
 | `airs gateway guardrails update`, with `--file`, `--checks`, `--actions`, `--set` or `--set-string` | `scm airs gateway guardrails import --file` |
@@ -293,6 +300,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs gateway workspaces archive` / `delete` | None: nothing can delete a workspace. The error names `scm airs workspaces` |
 | `airs gateway audit-logs list --days` | `scm airs gateway audit-logs list --start` with `--end` |
 | `airs gateway telemetry <metric>`, without a verb | `scm airs gateway telemetry <metric> get` |
+| `airs gateway telemetry …`, with `--ai-org-models`, `--api-key-ids`, `--status-codes`, `--metadata`, `--cost-min`, `--cost-max`, `--total-units-min`, `--total-units-max` or `--columns` | The new form with `--model`, `--api-key-id`, `--status-code` or `--metadata <key>=<value>`, once for each, `--min-cost`, `--max-cost`, `--min-tokens`, `--max-tokens` or `--column` |
 | `airs gateway telemetry cache summary` / `trend` | `scm airs gateway telemetry cache-summary get` / `cache-hit-trend get` |
 | `airs gateway telemetry feedback distribution` / `models` / `trend` / `weighted` | `scm airs gateway telemetry feedback-score-distribution get` / `feedback-models get` / `feedback-trend get` / `feedback-weighted get` |
 | `airs gateway telemetry group-by <dimension>` | `scm airs gateway telemetry groups list --by <dimension>`. `ai_service`, `api_key`, `status_code` and `users` are now `ai-service`, `api-key`, `status-code` and `user` |
@@ -504,7 +512,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### Runtime security
 
-`scm airs runtime` has only `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, the action `scan`, `scan-batches`, `scan-results` and `scan-reports` so far. All but the last four call the management API, `/aisec` on the `apps` endpoint. `topics eval` and `scan-results search` call both services.
+`scm airs runtime` has `profiles`, `topics`, `api-keys`, `applications`, `customer-apps`, `deployment-profiles`, `exception-patterns`, `sessions`, the action `scan`, `scan-batches`, `scan-results` and `scan-reports`. All but the last four call the management API, `/aisec` on the `apps` endpoint. `topics eval` and `scan-results search` call both services.
 
 - **Workspaces:** the service has security profiles, topics, API keys, customer apps and exception patterns in a workspace, and takes its ID in the header `x-workspace-id`. In a live check (one development tenant, read only, on 2026-12-22), profiles, topics, API keys and customer apps took the UUID of a workspace. The default one answered only to the word `workspace_default`, and not to its own UUID or slug. For any other value the service answered with an empty list, HTTP 200 and no error. Exception patterns were not tried, because they can only be created; `scm` sends them the same header.
   - **`--workspace` is optional** on all commands of these resources, `profiles revisions`, `profiles prune` and `topics apply`, `revert` and `eval` included, but not on `customer-apps consumption`, which asks the dashboard of the tenant. Without it, `scm` names `workspace_default`. With it, `scm` [looks the workspace up](#everyday-commands) and sends its UUID, or `workspace_default` if it is the default one. Every request of the command names the same workspace.
@@ -841,7 +849,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### Model Security
 
-`scm airs model-security` has only `rules`, `groups`, `rule-instances`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install` so far. The API has two planes, both on the `apps` endpoint: `/aims/data` and `/aims/mgmt`. Rules, groups of both kinds and rule instances are on the second, scans, artifact scans, models and artifacts on the first, artifact overrides, `pypi-auth` and `install` on the second.
+`scm airs model-security` has `rules`, `groups`, `rule-instances`, `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`, `artifacts`, `artifact-overrides`, `artifact-scans`, `artifact-scan-evaluations`, `artifact-scan-violations`, `scans`, `scan-evaluations`, `scan-violations`, `scan-files`, `scan-label-keys`, `scan-label-values`, `models`, `model-versions`, `model-version-files`, `pypi-auth` and `install`. The API has two planes, both on the `apps` endpoint: `/aims/data` and `/aims/mgmt`. Rules, groups of both kinds and rule instances are on the second, scans, artifact scans, models and artifacts on the first, artifact overrides, `pypi-auth` and `install` on the second.
 
 - **The host is that of `apps`,** as in the SDK. The vendor's documents name that of `sase`. In a live check (one development tenant, read only, on 2026-12-22) `apps` answered every list of these commands that was there then. Nothing that changes or starts something was tried. One line in `airs/model_security/mod.rs` names the endpoint for all of it.
 - **Two supply chains.** Model Security has security groups for a supply chain and the artifacts in it. They are part of `model-security`. `scm airs supplychain` is another product with scans of its own. Both deal with skills, but no document says that they share items or IDs. The help of both says so.
@@ -933,7 +941,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### AI Gateway
 
-`scm airs gateway` has only `admin-guardrails`, `ai-providers`, `audit-logs`, `auth-settings`, `configs`, `deployments`, `egress-allowlist`, `guardrail-checks`, `guardrails`, `inference`, `integrations`, `mcp-integrations`, `mcp-servers`, `organisation`, `plugins`, `providers`, `rate-limits`, `secret-references`, `service-api-keys`, `telemetry`, `usage-limits`, `user-api-keys` and `workspaces` so far. All of it but `inference` is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
+`scm airs gateway` has `admin-guardrails`, `ai-providers`, `audit-logs`, `auth-settings`, `configs`, `deployments`, `egress-allowlist`, `guardrail-checks`, `guardrails`, `inference`, `integrations`, `mcp-integrations`, `mcp-servers`, `organisation`, `plugins`, `providers`, `rate-limits`, `secret-references`, `service-api-keys`, `telemetry`, `usage-limits`, `user-api-keys` and `workspaces`. All of it but `inference` is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. Every command that prisma-airs-cli has there has a new form or an error with the reason, and a test types each of them with its flags. Two things are left out: the HTML report, and `reset_usage` of a provider. None of the changes was tried with a real tenant yet.
 
 - **HTTP 403 with the code `AB03`** can mean that a grant is missing: on the workspace for the data plane, or at the tenant's root for the admin plane. The gateway gives the same code for other reasons, so the error says only what it can mean, names both places and no role. An HTTP 403 with another code, or with none, gets no such advice.
 
@@ -1257,7 +1265,7 @@ The vendor's documents have none of these calls. What `scm` knows of them comes 
 
 - **The credential** is the inference key of the registered tenant, for its inference endpoint alone. The login is never used, so a problem with the `token` endpoint does not matter. A redirect is an error. `scm doctor` does not look at these settings.
 - **The endpoint usually ends in `/v1`,** and the SDK adds the rest. `scm` does not refuse another one, because a gateway behind a proxy may have other paths. After HTTP 404 or 405, the error says that `/v1` is missing or there twice, if it is.
-- **The request:** `--model` has no default. The text is an argument, whose help says that other users can see it, or comes from `--prompt-file` (`--text-file` for `embeddings`), where `-` is standard input. `--file` is a whole request and goes with no flag that describes one. `messages` requires `--max-tokens`, because its API does, and `scm` makes up no number. `chat` sends it as `max_completion_tokens`, because its API has given up `max_tokens`. The SDK checks every request before it is sent, and for `chat`, `responses` and `embeddings` it refuses a field that it does not know. No header beside the key is offered, such as metadata, a trace ID or a routing configuration.
+- **The request:** `--model` has no default, and `scm` sends it as it is given. The docs say that a name is `@<slug of the provider>/<slug of the model>`. That form is from tests of the SDK and from prisma-airs-cli, and is not proven with a real gateway. The text is an argument, whose help says that other users can see it, or comes from `--prompt-file` (`--text-file` for `embeddings`), where `-` is standard input. `--file` is a whole request and goes with no flag that describes one. `messages` requires `--max-tokens`, because its API does, and `scm` makes up no number. `chat` sends it as `max_completion_tokens`, because its API has given up `max_tokens`. The SDK checks every request before it is sent, and for `chat`, `responses` and `embeddings` it refuses a field that it does not know. No header beside the key is offered, such as metadata, a trace ID or a routing configuration.
 - **`responses` sends `store: false`** unless the file has true, so that the service does not keep what was asked.
 - **It is billed, so it is sent once.** The SDK is not told to repeat it. Every error after the request may have been sent says that it may have been billed, a refusal too: a guardrail can refuse what the model has answered already, and no document says when the gateway bills. That includes an answer that could not be written to standard output. An error before it does not say so. Without `--stream`, a signal while the answer is written ends the program at once without a message (section 7), so nothing after a signal says that nothing was sent.
 - **Time:** `--timeout` is 600 seconds unless given, and at most 3600. An answer that was not waited for can be billed too, so the 60 seconds of other commands would cost money. The limit of an hour also catches most values of prisma-airs-cli, which were milliseconds.
