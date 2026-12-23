@@ -1467,20 +1467,21 @@ AI Gateway
 Usage: scm airs gateway [OPTIONS] <COMMAND>
 
 Commands:
-  telemetry         What the AI Gateway counted in a workspace
-  inference         Requests to a model through the AI Gateway
-  admin-guardrails  Guardrails of the whole tenant
-  ai-providers      AI providers
-  configs           Configs of the AI Gateway
-  egress-allowlist  Egress allowlist entries, the domains that the AI Gateway may call
-  guardrail-checks  Checks that a guardrail can have
-  guardrails        Guardrails of the AI Gateway
-  integrations      Integrations
-  mcp-integrations  MCP integrations
-  providers         Providers
-  service-api-keys  API keys of the AI Gateway for programs
-  user-api-keys     API keys of the AI Gateway for people
-  workspaces        Workspaces
+  telemetry          What the AI Gateway counted in a workspace
+  inference          Requests to a model through the AI Gateway
+  admin-guardrails   Guardrails of the whole tenant
+  ai-providers       AI providers
+  configs            Configs of the AI Gateway
+  egress-allowlist   Egress allowlist entries, the domains that the AI Gateway may call
+  guardrail-checks   Checks that a guardrail can have
+  guardrails         Guardrails of the AI Gateway
+  integrations       Integrations
+  mcp-integrations   MCP integrations
+  providers          Providers
+  secret-references  Secret references to vaults of AWS, Azure and HashiCorp
+  service-api-keys   API keys of the AI Gateway for programs
+  user-api-keys      API keys of the AI Gateway for people
+  workspaces         Workspaces
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -4515,6 +4516,210 @@ Options:
 scm sends back the limits, the note and the expiry that a change does not name. It cannot send the credentials, and it is not proven that the service keeps them: scm looks at `masked_api_key`, and at whether the others are still there, before and after, and fails if that is not the same.
 
 An export has no credentials, because those of the integration are used, and no `next_usage_reset_at`, which moves on by itself. It also leaves out what scm does not know, such as a part of a limit that `get` shows as `[redacted]`. `integration_id` is that of the tenant that the file comes from.
+```
+
+## `scm airs gateway secret-references`
+
+```text
+Secret references to vaults of AWS, Azure and HashiCorp
+
+Usage: scm airs gateway secret-references [OPTIONS] <COMMAND>
+
+Commands:
+  list    List secret references to vaults of AWS, Azure and HashiCorp [alias: ls]
+  get     Show one secret reference
+  create  Create one secret reference
+  update  Change the given fields of one secret reference
+  delete  Delete one secret reference [alias: rm]
+  export  Write secret references to vaults of AWS, Azure and HashiCorp to a file; all of them unless one is named
+  import  Create and update secret references to vaults of AWS, Azure and HashiCorp from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A reference has the name of a secret in a vault and what the gateway needs to sign in there, but not what is in that secret. An integration uses it with `secret_reference_id` in its `secret_mappings`.
+```
+
+## `scm airs gateway secret-references list`
+
+```text
+List secret references to vaults of AWS, Azure and HashiCorp
+
+Usage: scm airs gateway secret-references list [OPTIONS]
+
+Options:
+      --tag <KEY=VALUE>      Show only those with this tag; can be repeated, once for each key
+      --manager-type <TYPE>  Show only those for this kind of vault [possible values: aws_sm, azure_kv, hashicorp_vault]
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>          Show only items with exactly this name
+      --quiet                Print only data and errors, not status messages
+      --debug                Write a redacted debug trace to a private file and print its path
+      --search <TEXT>        Show only items that partly match this text
+      --limit <N>            Show at most this many items in total [default: 100]
+      --tenant <NAME>        Use this registered tenant for this command
+      --all                  Show every item, however many there are
+  -h, --help                 Print help
+
+A reference has the name of a secret in a vault and what the gateway needs to sign in there, but not what is in that secret. An integration uses it with `secret_reference_id` in its `secret_mappings`.
+```
+
+## `scm airs gateway secret-references get`
+
+```text
+Show one secret reference
+
+Usage: scm airs gateway secret-references get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway secret-references create`
+
+```text
+Create one secret reference
+
+Usage: scm airs gateway secret-references create [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file needs `name`, `manager_type`, `secret_path` and `auth_config`. `manager_type` is `aws_sm`, `azure_kv` or `hashicorp_vault`. What `auth_config` needs depends on how the gateway signs in:
+
+  aws_auth_type: accessKey     aws_access_key_id, aws_secret_access_key, aws_region
+  aws_auth_type: assumedRole   aws_role_arn, aws_region
+  aws_auth_type: serviceRole   nothing else
+  azure_auth_mode: entra       azure_entra_tenant_id, azure_entra_client_id,
+                               azure_entra_client_secret, azure_vault_url
+  azure_auth_mode: managed     azure_vault_url
+  azure_auth_mode: default     azure_vault_url
+  vault_auth_type: token       vault_addr, vault_token
+  vault_auth_type: approle     vault_addr, vault_role_id, vault_secret_id
+  vault_auth_type: kubernetes  vault_addr, vault_role
+
+Every workspace can use the new reference, unless the file has `allowed_workspaces`, a list of names, UUIDs or slugs. scm does not look whether the secret is there.
+```
+
+## `scm airs gateway secret-references update`
+
+```text
+Change the given fields of one secret reference
+
+Usage: scm airs gateway secret-references update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                         Show what would change without changing anything
+      --name <NAME>                     Give the item this name
+      --output <FORMAT>                 How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>              What it is for; an empty text removes it
+      --quiet                           Print only data and errors, not status messages
+      --debug                           Write a redacted debug trace to a private file and print its path
+      --secret-path <TEXT>              Name of the secret in the vault, or the path to it
+      --secret-key <TEXT>               Name of the value in the secret, if that has several; an empty text removes it
+      --tenant <NAME>                   Use this registered tenant for this command
+      --allow-all-workspaces <BOOLEAN>  Whether every workspace can use it [possible values: true, false]
+      --allowed-workspace <TEXT>        A workspace that can use it, by its name, UUID or slug; these take the place of all that could before; can be repeated
+      --file <PATH>                     Read the input from this file, or from standard input with `-`
+  -h, --help                            Print help
+
+In the file, null takes away one tag, and `tags: null` all tags. What the file leaves out stays. If the service shows only masks in `auth_config`, the file needs those values in every change. If it does not show which workspaces can use the reference, every change has to name them again. `allowed_workspaces: []` in a file ends the use by every workspace. It is refused if only some can use the reference, because the service has no request that takes it away from all of them. Null for `allowed_workspaces` or `allow_all_workspaces` changes nothing.
+
+The item can also be given by its slug.
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all that it can read, and refuses a change that could lose the sign-in or the workspaces.
+```
+
+## `scm airs gateway secret-references delete`
+
+```text
+Delete one secret reference
+
+Usage: scm airs gateway secret-references delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Integrations, MCP integrations and providers name a reference in `secret_mappings`, and scm does not look which ones do. The vendor does not say what happens then: the service may refuse the deletion, or they may stop working.
+
+The item can also be given by its slug.
+```
+
+## `scm airs gateway secret-references export`
+
+```text
+Write secret references to vaults of AWS, Azure and HashiCorp to a file; all of them unless one is named
+
+Usage: scm airs gateway secret-references export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The item can also be given by its slug.
+
+An export never has `auth_config`: `import` needs it for a new reference, and for a change if the service shows only masks. Nor does it have fields that scm does not know. The UUIDs in `allowed_workspaces` are those of the tenant that the file comes from.
+```
+
+## `scm airs gateway secret-references import`
+
+```text
+Create and update secret references to vaults of AWS, Azure and HashiCorp from a file
+
+Usage: scm airs gateway secret-references import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+It is not proven that the service keeps what a change leaves out, so scm sends back all that it can read, and refuses a change that could lose the sign-in or the workspaces.
+
+An export never has `auth_config`: `import` needs it for a new reference, and for a change if the service shows only masks. Nor does it have fields that scm does not know. The UUIDs in `allowed_workspaces` are those of the tenant that the file comes from.
 ```
 
 ## `scm airs gateway service-api-keys`

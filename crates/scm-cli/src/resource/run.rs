@@ -469,6 +469,7 @@ impl<'a> Call<'a> {
             }
         };
         self.settle_container(&mut item)?;
+        self.settle_workspaces(std::slice::from_mut(&mut item))?;
         let mut body = self.new_body(&item);
         self.settle_new(&mut body, &item)?;
         if let Some(pointer) = self.given_id() {
@@ -554,6 +555,60 @@ impl<'a> Call<'a> {
         self.show(&item)
     }
 
+    /// Puts the UUID in the place of each workspace that `items` name in another way. Without such a one, this asks
+    /// for nothing.
+    pub(super) fn settle_workspaces(&self, items: &mut [Value]) -> Result<(), Error> {
+        let Some(at) = self.spec.workspaces_at else {
+            return Ok(());
+        };
+        let of = |item: &Value| -> Vec<String> {
+            let named = item.pointer(at).and_then(Value::as_array);
+            let named = named.into_iter().flatten().filter_map(Value::as_str);
+            named.map(str::to_owned).collect()
+        };
+        let mut names: Vec<String> = items.iter().flat_map(of).collect();
+        names.retain(|name| !IdForm::Uuid.fits(name));
+        names.sort();
+        names.dedup();
+        let mut known = HashMap::new();
+        if !names.is_empty() {
+            known = self.connected(async |connection| {
+                let mut known = HashMap::new();
+                for name in names {
+                    let found = workspace::find(self, connection, &name, WorkspaceForm::Uuid).await;
+                    let found = found.map_err(|error| match error {
+                        Error::Operational(why) => {
+                            Error::Operational(format!("`{}`: `{name}`: {why}", spell(at)))
+                        }
+                        other => other,
+                    })?;
+                    self.output.status(&format!("`{name}` is {}", found.label));
+                    known.insert(name, found.value);
+                }
+                Ok(known)
+            })?;
+        }
+        for item in items {
+            let mut ids: Vec<String> = Vec::new();
+            for name in of(item) {
+                // In the one form that can be compared with what the service shows.
+                let id = known.get(&name).unwrap_or(&name).to_ascii_lowercase();
+                if !ids.contains(&id) {
+                    ids.push(id);
+                }
+            }
+            if item.pointer(at).is_some_and(Value::is_array) {
+                item::set(item, at, ids.into());
+            }
+        }
+        Ok(())
+    }
+
+    /// What the description says of how a change changes `current`.
+    pub(super) fn difference_note(&self, current: &Value, change: &Change) -> Option<String> {
+        self.spec.difference_note?(current, &change.result)
+    }
+
     /// Finds the items of other resources that a new one names.
     pub(super) async fn settle_references(
         &self,
@@ -623,11 +678,12 @@ impl<'a> Call<'a> {
     fn update(&self) -> Result<(), Error> {
         let who = self.who("update")?;
         let path = self.matches.try_get_one::<PathBuf>("file").ok().flatten();
-        let given = match path {
+        let mut given = match path {
             Some(path) => self.changes_in(path)?,
             None => self.typed_changes()?,
         };
         self.check_item()?;
+        self.settle_workspaces(std::slice::from_mut(&mut given))?;
         let (changed, shown) = self.online(async |link| {
             let found = self.find(link).await?;
             let found = self.whole(link, found).await?;
@@ -643,6 +699,9 @@ impl<'a> Call<'a> {
             self.prepare_change(link, &found.item, &mut change)?;
             self.fit_change(&mut change)?;
             self.note_change();
+            if let Some(note) = self.difference_note(&found.item, &change) {
+                self.output.status(&note);
+            }
             if self.dry_run() {
                 return Ok((Outcome::Dry(label), change.result));
             }

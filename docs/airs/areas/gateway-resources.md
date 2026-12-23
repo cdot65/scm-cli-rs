@@ -114,7 +114,7 @@ The SDK's own table is `AI_GATEWAY_SECRET_FIELDS` in `crates/scm-sdk/src/constan
 | Integrations | `/configurations/` + `azure_entra_client_secret`, `aws_secret_access_key`, `oauth_client_secret`, `custom_headers/*`, and the object `vertex_service_account_json` | in, and out in `get` | no | `configurations` merged or replaced: **UNKNOWN** |
 | MCP integrations | `/configurations/` + `client_secret`, `oauth_client_secret`, `custom_headers/*`, and the object `oauth_metadata` (:400, :428) | in, and out in `get` | no | same |
 | Providers | `/key`, objects `/model_config` and `/credentials`, `/configurations/…` as above (:514) | out | no | not part of an update |
-| Secret references | object `/auth_config` (:191-243) | in and out | no | **UNKNOWN** |
+| Secret references | object `/auth_config` (:191-243) | in, and out with masks under `masked_…` names (live) | no | **UNKNOWN** |
 | Auth settings | `/scim_token` (:456, :474), `/auth_settings/client_secret` | in and out | no | **UNKNOWN** |
 | Organisation | object `/settings` in `get_info` (:180) | out | no | never show it |
 | Plugins | `/credentials/*` (:503) | in, and out in `list` | no | no update |
@@ -247,7 +247,7 @@ Each adds its old wordings, grammar entries, docs page and tests. "Live check" n
 12. **Shared: several one-time secrets, then `deployments`** (section 7, point 2). Live check: archive, and removing workspaces.
 13. **`organisation`, `auth-settings`, `plugins`.**
 14. **`audit-logs list`.** Shares its time flags with telemetry.
-15. **`secret-references`.** Independent after 2; do it earlier if users should avoid provider keys from the start.
+15. **`secret-references`.** **Done in #137.** Live check, still open: whether a change keeps the parts of `auth_config` and the workspaces that it leaves out, whether any answer has `allowed_workspaces`, whether the list has a total, and whether `delete` is refused while an integration names the reference.
 16. **`usage-limits` and `rate-limits`.** Decimal field kind.
 
 `workflows gateway-provider-onboard` can start after 5. Parity for this area is reached after 14.

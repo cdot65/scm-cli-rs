@@ -17,6 +17,7 @@ mod gateway_mcp_integration_capabilities;
 mod gateway_mcp_integration_workspaces;
 mod gateway_mcp_integrations;
 mod gateway_providers;
+mod gateway_secret_references;
 mod gateway_workspaces;
 mod model_security;
 mod redteam;

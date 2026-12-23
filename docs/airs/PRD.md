@@ -203,7 +203,7 @@ The issues of the Forgejo milestone, in order. [gateway-resources](areas/gateway
 11. **#134: `deployments`.**
 12. **#135: `organisation`, `auth-settings` and `plugins`.**
 13. **#136: `audit-logs list`.**
-14. **#137: `secret-references`.**
+14. **#137: `secret-references`.** Done. A change is refused if it could lose the sign-in or the workspaces, because it is not known what the service does with what is left out. That needs a live check.
 15. **#138: `usage-limits` and `rate-limits`.**
 16. **#139: `telemetry`** with its charts.
 17. **#140: the logs and groups of telemetry.**

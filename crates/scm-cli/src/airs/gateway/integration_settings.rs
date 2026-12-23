@@ -139,7 +139,7 @@ fn is_blank(value: &Value) -> bool {
 }
 
 /// No tags are null, in whichever way that is said.
-fn settle_tags(tags: &mut Value) {
+pub(super) fn settle_tags(tags: &mut Value) {
     if let Some(all) = tags.as_object_mut() {
         all.retain(|_, value| !value.is_null());
         if all.is_empty() {

@@ -306,6 +306,20 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             ),
         );
     }
+    if let Some(at) = spec.workspaces_at {
+        let mut fields = spec.fields.iter();
+        check(
+            fields.any(|field| field.pointer == at && matches!(field.kind, Kind::Texts))
+                && !offers.replace,
+            format!(
+                "`{at}` has workspaces, so it must be a `Field::texts`, without a `replace` call"
+            ),
+        );
+    }
+    check(
+        spec.difference_note.is_none() || offers.update,
+        "a note on what a change does needs an `update` call".into(),
+    );
     for (secret, shown) in &spec.fingerprints {
         let field = |pointer: &str| spec.fields.iter().find(|field| field.pointer == pointer);
         check(
@@ -1552,6 +1566,23 @@ mod tests {
         assert!(refers(boolean, resource()).contains("a text field"));
         let named = unlisted(Identity::name("/name"));
         assert!(refers(field().only_on_create(), named).contains("must have an ID"));
+    }
+
+    #[test]
+    fn workspaces_are_texts_and_what_a_change_does_needs_one() {
+        let named = |field: Field| found(&resource().fields([field]).workspaces_at("/rooms"));
+        let rooms = Field::texts("room", "A room").at("/rooms");
+        assert_eq!(named(rooms), "");
+        for wrong in [
+            Field::text("room", "A room").at("/rooms"),
+            Field::texts("room", "A room"),
+        ] {
+            assert!(named(wrong).contains("must be a `Field::texts`"));
+        }
+        let noted = |resource: Resource<Client>| found(&resource.difference_note(|_, _| None));
+        assert!(noted(resource()).contains("needs an `update` call"));
+        let changes = resource().update(async |_, _, body: Value| Ok(body));
+        assert_eq!(noted(changes), "");
     }
 
     #[test]

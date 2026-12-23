@@ -200,6 +200,10 @@ struct Spec {
     saved_note: Option<fn(&Value) -> Option<String>>,
     /// What the service runs when it saves an item, unless `--draft` is given.
     draft: Option<Draft>,
+    /// See [`Resource::difference_note`].
+    difference_note: Option<fn(&Value, &Value) -> Option<String>>,
+    /// See [`Resource::workspaces_at`].
+    workspaces_at: Option<&'static str>,
     /// What an action or `create` will do, by its name.
     plans: Vec<(&'static str, Plan)>,
     /// The fields of a new item that can be null in the answer to `create`, although they were sent.
@@ -937,6 +941,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 parent: None,
                 parent_at: None,
                 version: None,
+                difference_note: None,
+                workspaces_at: None,
                 help_note: None,
                 create_note: None,
                 update_note: None,
@@ -1440,6 +1446,23 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn saved_note(mut self, note: fn(&Value) -> Option<String>) -> Self {
         self.spec.saved_note = Some(note);
+        self
+    }
+
+    /// What a change does that the user should know before it is made, from the item before it and after it, such as
+    /// who loses access. It is a message, also of a dry run, and in the report of `import`.
+    #[must_use]
+    pub fn difference_note(mut self, note: fn(&Value, &Value) -> Option<String>) -> Self {
+        self.spec.difference_note = Some(note);
+        self
+    }
+
+    /// The [`Field::texts`] at `pointer` has workspaces. The user can name each by its name, UUID or slug, in a flag
+    /// and in a file, and the API gets UUIDs in lower case, so let `get` return them like
+    /// that. Names are looked up before anything else is asked for or sent.
+    #[must_use]
+    pub fn workspaces_at(mut self, pointer: &'static str) -> Self {
+        self.spec.workspaces_at = Some(pointer);
         self
     }
 

@@ -1,13 +1,13 @@
 ---
 title: AI Gateway
-description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers and MCP servers, the providers of a workspace, its configs and its guardrails, the guardrails of the whole tenant, and what an error of the gateway means.
+description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers and MCP servers, references to secrets in a vault that these use, the providers of a workspace, its configs and its guardrails, the guardrails of the whole tenant, and what an error of the gateway means.
 ---
 
 # AI Gateway
 
 `scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist, the integrations, the [MCP integrations](#mcp-integrations), the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+Only the egress allowlist, the integrations, the [MCP integrations](#mcp-integrations), the [secret references](#secret-references), the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
 
 ## Egress allowlist
 
@@ -56,6 +56,7 @@ tags:
   team: lab
 ```
 
+- **To keep the key in a vault,** name a [secret reference](#secret-references) in `secret_mappings` instead.
 - **`slug`, the AI provider and the workspace** cannot change later.
 - **To remove something with `update --file`,** give null for it. `tags: null` removes all tags. Null for one tag, one header in `custom_headers` or one other setting in `configurations` removes only that. What the file leaves out stays, so `tags: {}` changes nothing. This takes away the tag `team` and keeps the others:
 
@@ -235,6 +236,73 @@ A file can also have only what is to change:
 `show-metadata` shows the name and the version of the server, and when the gateway last asked it. If the gateway has never reached the server, that can fail. `list --output json` may then show more under `metadata`.
 
 **Do not trust these texts.** Whoever runs the server chooses the names, descriptions and instructions. `scm` hides what looks like a secret in them, such as a word with 16 or more letters and digits.
+
+## Secret references
+
+A secret reference has the name of a secret in AWS Secrets Manager, Azure Key Vault or HashiCorp Vault, and what the gateway needs to sign in there. An integration can use it in the place of a key, so that the key never passes through `scm`. References belong to the whole tenant.
+
+```sh
+scm airs gateway secret-references list --manager-type aws_sm
+scm airs gateway secret-references create --file reference.yaml --dry-run
+scm airs gateway secret-references update model-keys --secret-path lab/models-2 --dry-run
+scm airs gateway secret-references delete model-keys --dry-run
+```
+
+A new one needs a file, because the sign-in is a secret:
+
+```yaml
+name: Model keys
+slug: model-keys
+manager_type: aws_sm
+secret_path: lab/models
+secret_key: openai
+auth_config:
+  aws_auth_type: assumedRole
+  aws_role_arn: arn:aws:iam::123456789012:role/gateway
+  aws_region: eu-central-1
+allowed_workspaces: [web]
+```
+
+- **`manager_type`** is `aws_sm`, `azure_kv` or `hashicorp_vault`. It cannot change later, and neither can `slug`. `scm airs gateway secret-references create --help` lists what `auth_config` needs for each way to sign in.
+- **`secret_path`** is the name of the secret in the vault, and **`secret_key`** that of one value in it. They are names, so `scm` shows and exports them.
+- **`auth_config`** is never shown. JSON output has `[redacted]` in its place, `pretty` and `table` leave it out, and so does an export. To import into another tenant, put it into the file, and also the workspaces of that tenant.
+- **`list` leaves out** the description, the path and who can use the reference. `get` shows the first two and whether every workspace can use it. If only some can, it names them only if the service does, and no known answer has them.
+- `scm` does not look whether the secret is there.
+
+### Use one in an integration
+
+Name the reference in the file of an [integration](#integrations) or an [MCP integration](#mcp-integrations):
+
+```yaml
+name: Lab models
+slug: lab-models
+ai_provider_id: 11111111-2222-4333-8444-555555555555
+secret_mappings:
+  - target_field: key
+    secret_reference_id: 22222222-3333-4444-8555-666666666666
+```
+
+`target_field` is the field that gets the value, and `secret_reference_id` is the ID that `list` shows. `secret_key` can be there too, for a secret with several values.
+
+### Change the sign-in or the workspaces
+
+Nobody knows whether the service keeps what a change leaves out. So `scm` sends back all that it can read, and refuses a change that could lose the rest:
+
+- **If the service shows only a mask in `auth_config`,** also a change of the description needs the sign-in again. Use `update --file` with `auth_config`. What the service shows, such as the region, can stay out of the file. For another way to sign in, the file needs all of `auth_config`. A way or a setting that `create` would refuse is refused here too, unless the service itself shows it.
+- **If not every workspace can use the reference,** the service need not show which ones can. Then every change has to name them again.
+
+```sh
+scm airs gateway secret-references update model-keys --allowed-workspace web --allowed-workspace lab --dry-run
+scm airs gateway secret-references update model-keys --allow-all-workspaces true --dry-run
+```
+
+`--allowed-workspace` takes a name, a slug or a UUID. The workspaces that you give take the place of all that could use it before, and `scm` says who that was, also with `--dry-run`.
+
+If every workspace can use a reference, `allowed_workspaces: []` in a file ends that, and then none can. If only some can, `scm` refuses `[]`: the service has no request that takes the reference away from all of them. Name at least one that may use it, or delete the reference.
+
+### Before you delete a secret reference
+
+Look whether integrations, MCP integrations or providers still name it in `secret_mappings`. Nobody says what happens to them then. `scm` cannot tell you which ones do, because their lists leave that out: look with `get`.
 
 ## Providers
 
@@ -497,7 +565,7 @@ If the answer is lost, the old value may stop working soon, and nobody has the n
 
 ## What a change shows
 
-The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration of either kind, the provider, the config, the guardrail or the key again, and shows what the gateway has now.
+The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration of either kind, the secret reference, the provider, the config, the guardrail or the key again, and shows what the gateway has now.
 
 - If that fails, the command exits with 1, and the error starts with what was done, such as `the service created …`. Look at the entry with `get`. Do not repeat the command.
 - If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. That also holds for a new entry: it is there, so do not create it again. An `import` then stops, and its report says which entries were not tried. The status of a provider is no such field, because it follows from the limits and the expiry.

@@ -17,6 +17,7 @@ mod item_lists;
 mod mcp_integration_capabilities;
 mod mcp_integrations;
 mod providers;
+mod secret_references;
 mod telemetry;
 mod telemetry_groups;
 mod telemetry_logs;
@@ -50,6 +51,7 @@ pub(super) fn area() -> Area {
         .resource(integrations::integrations())
         .resource(mcp_integrations::mcp_integrations())
         .resource(providers::providers())
+        .resource(secret_references::secret_references())
         .resource(api_keys::service_api_keys())
         .resource(api_keys::user_api_keys())
         .resource(workspaces())

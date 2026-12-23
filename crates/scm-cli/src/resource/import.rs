@@ -36,7 +36,8 @@ pub(super) fn run(call: &Call<'_>) -> Result<(), Error> {
     if call.spec.identity.is_none() {
         return change_the_one(call, file::read_one(path)?);
     }
-    let items = check_all(call, file::read_all(path)?)?;
+    let mut items = check_all(call, file::read_all(path)?)?;
+    call.settle_workspaces(&mut items)?;
     let report = RefCell::new(Vec::new());
     let result = call.online(async |link| import(call, link, &items, &report).await);
 
@@ -325,14 +326,24 @@ async fn update(
     prepared.map_err(|failure| this_one(failure.into()))?;
     call.fit_change(&mut change).map_err(this_one)?;
     call.note_change();
+    let difference = call.difference_note(&found.item, &change);
     if call.dry_run() {
-        return Ok(("would update", call.saved_note(&change.result)));
+        let notes = [difference, call.saved_note(&change.result)];
+        return Ok(("would update", joined(notes)));
     }
     let answer = call.send(link, found, &change).await?;
     call.after_receipt(link, found, &change).await?;
-    let notes = [call.new_id(&answer), call.saved_note(&change.result)];
+    let notes = [
+        call.new_id(&answer),
+        difference,
+        call.saved_note(&change.result),
+    ];
+    Ok(("updated", joined(notes)))
+}
+
+fn joined(notes: impl IntoIterator<Item = Option<String>>) -> Option<String> {
     let notes: Vec<String> = notes.into_iter().flatten().collect();
-    Ok(("updated", (!notes.is_empty()).then(|| notes.join("; "))))
+    (!notes.is_empty()).then(|| notes.join("; "))
 }
 
 /// What makes two items the same: the name if items have one, or else the ID.
