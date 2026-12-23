@@ -85,12 +85,13 @@ pub(crate) use item::{has_hidden, is_plain, keep_texts, merge};
 pub(crate) use receipt::{is_same, is_same_or_more};
 pub(crate) use run::{
     has_mask, hide_in_addresses, hide_suspects, hide_suspects_in_place, is_mask, masked_suspect,
+    refuse_secret_address,
 };
 pub(crate) use workspace::{WITHOUT_THE_FLAG, Workspace};
 
 use crate::cli::{is_available, not_available, not_available_yet, placeholder};
 use crate::connection::Connection;
-use crate::error::Error;
+use crate::error::{Error, Undone};
 use crate::flags;
 use crate::shortcut::Program;
 use crate::tenant::Service;
@@ -608,6 +609,44 @@ impl<C: 'static> Resource<C> {
     ) -> Result<Value, Error> {
         let (spec, calls) = (&self.spec, &self.calls);
         run::find(program, spec, calls, matches, connection, within, typed).await
+    }
+
+    /// Every item, for a hand-written command as with [`find`](Self::find). Fails if the list is not whole.
+    pub(crate) async fn all(
+        &self,
+        program: Program,
+        matches: &ArgMatches,
+        connection: &Connection,
+        within: Option<&Workspace>,
+    ) -> Result<Vec<Value>, Error> {
+        let (spec, calls) = (&self.spec, &self.calls);
+        run::all(program, spec, calls, matches, connection, within).await
+    }
+
+    /// The body with which a hand-written command makes `item`, completed and checked as for `create`, with the
+    /// items of other resources that it names looked up. `item` has no secret yet that is still to be asked for.
+    pub(crate) async fn settled_new(
+        &self,
+        program: Program,
+        matches: &ArgMatches,
+        connection: &Connection,
+        item: &Value,
+    ) -> Result<Value, Error> {
+        let (spec, calls) = (&self.spec, &self.calls);
+        run::settled_new(program, spec, calls, matches, connection, item).await
+    }
+
+    /// Makes the item with a body from [`settled_new`](Self::settled_new), and returns it as it is then. If
+    /// something went wrong after the service made it, the error comes with its ID.
+    pub(crate) async fn create_settled(
+        &self,
+        program: Program,
+        matches: &ArgMatches,
+        connection: &Connection,
+        body: Value,
+    ) -> Result<Value, (Undone, Option<String>)> {
+        let (spec, calls) = (&self.spec, &self.calls);
+        run::create_settled(program, spec, calls, matches, connection, body).await
     }
 
     /// The body with which a hand-written command puts `changes` into `current`, an item that it found: completed

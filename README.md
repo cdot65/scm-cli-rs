@@ -9,6 +9,7 @@ Early development. These commands work today:
 | `scm tenant`, `scm doctor` | The credentials of your tenants on this machine, and whether they work |
 | `scm workflows migrate-to-scm-cli` | Copy them from prisma-airs-cli |
 | `scm workflows workspace-bootstrap` | Set up an AIRS workspace with its scope and roles |
+| `scm workflows gateway-provider-onboard` | Let workspaces use models of an AI provider through the AI Gateway |
 | `scm iam` | Roles, service accounts, access policies and scopes |
 | `scm airs workspaces` | The workspaces of Prisma AIRS |
 | `scm airs gateway` | The AI Gateway: how it reaches models and MCP servers, what it checks, who may use it, what it counted, and a request to a model through it |

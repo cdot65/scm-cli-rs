@@ -13,7 +13,7 @@ Usage: scm workflows [OPTIONS] <COMMAND>
 
 Commands:
   workspace-bootstrap       Set up a new AIRS workspace with its scope and the roles on it
-  gateway-provider-onboard  Connect a model provider to AI Gateway (not available yet)
+  gateway-provider-onboard  Let workspaces use models of an AI provider through the AI Gateway
   deploy                    Deploy configuration from files (not available yet)
   migrate-to-scm-cli        Copy the registered tenants of prisma-airs-cli
 
@@ -59,7 +59,63 @@ The report has a row for each step. If not all are done, the error says what is 
 
 ## `scm workflows gateway-provider-onboard`
 
-Not available yet.
+```text
+Let workspaces use models of an AI provider through the AI Gateway
+
+Usage: scm workflows gateway-provider-onboard [OPTIONS] --bind-workspace <WORKSPACE>
+
+Options:
+      --bind-workspace <WORKSPACE>
+          Let this workspace use the models: its name, UUID or slug; repeat it for more
+      --ai-provider <AI_PROVIDER>
+          Name, ID or slug of the AI provider, as `airs gateway ai-providers list` shows it
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --integration-name <NAME>
+          The name of the new integration
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --slug <SLUG>
+          A short word for the new integration and its providers, which cannot change later
+      --description <TEXT>
+          What the new integration is for
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --base-url <URL>
+          The address of the models, if they are not at the AI provider itself; its host goes on the egress allowlist
+      --key-file <PATH>
+          Read the key of the account at the AI provider from this file
+      --key-stdin
+          Read the key of the account at the AI provider from standard input
+      --existing-integration <INTEGRATION>
+          Use this integration, which is there already: its name, ID or slug
+      --skip-egress-allowlist
+          Do not look at the egress allowlist, and add nothing to it
+      --model <SLUG>
+          Enable this model of the integration; repeat it for more
+      --keep-catalog-models
+          Leave the other models of the integration as they are, and those that the AI provider adds later
+      --global-access <BOOLEAN>
+          Whether every workspace that is created later may use the integration [default: false for a new integration, and as it is for an existing one] [possible values: true, false]
+      --force
+          Do not ask for confirmation
+      --dry-run
+          Show what would change without changing anything
+  -h, --help
+          Print help
+
+It allows the host of `--base-url`, makes the integration, chooses its models, lets the workspaces use it, and looks whether each has a provider for it. Before the first change it looks up all that can be looked up. Then it asks for the key, unless `--key-file` or `--key-stdin` gives it. With `--dry-run` it only looks, and needs no key.
+
+By default, every other model of the catalog of the AI provider is switched off, and so are those that the AI provider adds later. Custom models stay as they are. An existing integration may be in use elsewhere: this asks first if a model or global access is switched off. Its other workspaces stay. A model that the integration does not have is never added, because the word could be wrong; the error has the command for that.
+
+The egress allowlist gets the name of the host, without the port and the path. An entry with a wildcard does not count, because the vendor does not say what one means. For an IP address, see to the allowlist yourself and give `--skip-egress-allowlist`.
+
+The report has a row for each step. If not all are done, the error says what is there, with the commands that finish it. What was made stays: nothing is deleted. If an error names `global_workspace_access`, set the global access of the integration in Strata Cloud Manager, and go on with the command in the error.
+
+No request goes to a model. The command for that comes at the end; it needs an API key of the workspace, and each request can be billed.
+```
 
 ## `scm workflows deploy`
 

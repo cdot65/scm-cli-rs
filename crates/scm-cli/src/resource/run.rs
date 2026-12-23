@@ -21,9 +21,10 @@ use super::page::{self, Key, Listed, Want};
 use super::secrets::{Rule, shows_mask};
 use super::workspace::{self, Workspace};
 use super::{ItemList, PREFER_THE_NAME, Spec, command, file, guess, import, item};
+use crate::airs::is_refused;
 use crate::cli::Globals;
 use crate::connection::Connection;
-use crate::error::Error;
+use crate::error::{Error, Undone};
 use crate::flags;
 use crate::output::{self, Column, Output};
 use crate::prompt::confirm;
@@ -222,6 +223,96 @@ pub(super) fn check_given(
         Needs::Nothing
     };
     Call::new(program, spec, api, matches).check_file(item, needs)
+}
+
+/// See [`Resource::all`](super::Resource::all).
+pub(super) async fn all(
+    program: Program,
+    spec: &Spec,
+    api: &dyn Api,
+    matches: &ArgMatches,
+    connection: &Connection,
+    within: Option<&Workspace>,
+) -> Result<Vec<Value>, Error> {
+    let mut call = Call::new(program, spec, api, matches);
+    if let Some(within) = within {
+        call.workspace = OnceCell::from(within.clone());
+    }
+    let link = call.own_link(connection).await?;
+    Ok(call.read(&link, Want::all(None)).await?.items)
+}
+
+/// See [`Resource::settled_new`](super::Resource::settled_new).
+pub(super) async fn settled_new(
+    program: Program,
+    spec: &Spec,
+    api: &dyn Api,
+    matches: &ArgMatches,
+    connection: &Connection,
+    item: &Value,
+) -> Result<Value, Error> {
+    let call = Call::new(program, spec, api, matches);
+    let link = call.own_link(connection).await?;
+    call.settled_new(&link, item).await
+}
+
+/// See [`Resource::create_settled`](super::Resource::create_settled).
+pub(super) async fn create_settled(
+    program: Program,
+    spec: &Spec,
+    api: &dyn Api,
+    matches: &ArgMatches,
+    connection: &Connection,
+    body: Value,
+) -> Result<Value, (Undone, Option<String>)> {
+    let call = Call::new(program, spec, api, matches);
+    let link = call.own_link(connection).await;
+    let link = link.map_err(|error| (Undone::surely(error), None))?;
+    let created = call.api.create(&link, body.clone()).await;
+    let created = created.map_err(|failure| {
+        let may_have_acted = match &failure {
+            Failure::Sdk(error) => !is_refused(error),
+            Failure::Body | Failure::Missing => false,
+            Failure::Own(_) => true,
+        };
+        let error = failure.into();
+        (
+            Undone {
+                error,
+                may_have_acted,
+            },
+            None,
+        )
+    })?;
+    call.learn(&created);
+    let made = call.after_create(&link, &body, &created).await;
+    made.map_err(|failed| {
+        // What came in the place of an ID may be a secret.
+        let form = call.spec.identity.and_then(|identity| identity.form);
+        let id = call.id_of(&created);
+        let id = id.filter(|id| form.is_none_or(|form| form.fits(id)));
+        (Undone::perhaps(failed.into()), id)
+    })
+}
+
+/// Fails if the address after a flag has a secret in it, or is one as `is_secret` says. `advice` is where to put it.
+pub(crate) fn refuse_secret_address(
+    flag: &str,
+    address: &str,
+    is_secret: impl FnOnce() -> bool,
+    advice: &str,
+) -> Result<(), Error> {
+    let what = if redact::address(address) != address {
+        "a user name, a password, a query or a fragment"
+    } else if is_secret() {
+        "what looks like a key in its path"
+    } else {
+        return Ok(());
+    };
+    Err(Error::Usage(format!(
+        "`--{flag}` takes no address with {what}, because that can be a secret and other users can see a command \
+         line; {advice}"
+    )))
 }
 
 /// One run of a command.
@@ -659,12 +750,20 @@ impl<'a> Call<'a> {
         self.spec.difference_note?(current, &change.result)
     }
 
+    /// The body that creates `item`, completed and checked.
+    pub(super) async fn settled_new(&self, link: &Link, item: &Value) -> Result<Value, Error> {
+        self.check(item, Needs::Everything)?;
+        let mut body = self.new_body(item);
+        self.settle_new(&mut body, item)?;
+        self.prepare(&mut body, None)?;
+        self.settle_references(link, &mut body).await?;
+        self.api.prepare(link, &mut body, None)?;
+        self.fit(Shape::Create, &mut body, &Value::Null)?;
+        Ok(body)
+    }
+
     /// Finds the items of other resources that a new one names.
-    pub(super) async fn settle_references(
-        &self,
-        link: &Link,
-        body: &mut Value,
-    ) -> Result<(), Error> {
+    async fn settle_references(&self, link: &Link, body: &mut Value) -> Result<(), Error> {
         for reference in &self.spec.references {
             reference.settle(self, link, body).await?;
         }
@@ -1292,7 +1391,7 @@ impl<'a> Call<'a> {
     }
 
     pub(super) fn path(&self) -> Option<&PathBuf> {
-        self.matches.get_one::<PathBuf>("file")
+        self.matches.try_get_one("file").ok().flatten()
     }
 
     pub(super) fn dry_run(&self) -> bool {
@@ -1429,25 +1528,19 @@ impl<'a> Call<'a> {
         if !self.spec.addresses.contains(&pointer) {
             return Ok(());
         }
-        let has_secret = |address: &str| redact::address(address) != address;
         let is_secret = || {
             let mut item = Value::Object(Map::new());
             item::set(&mut item, pointer, value.clone());
             let mut rules = self.secrets().filter(|rule| rule.pointer == pointer);
             rules.any(|rule| !rule.find(&item).is_empty())
         };
-        let what = if value.as_str().is_some_and(has_secret) {
-            "a user name, a password, a query or a fragment"
-        } else if is_secret() {
-            "what looks like a key in its path"
-        } else {
-            return Ok(());
-        };
-        Err(Error::Usage(format!(
-            "`--{}` takes no address with {what}, because that can be a secret and other users can see a command \
-             line; give it in a file or on standard input, with `--file`",
-            field.flag
-        )))
+        let advice = "give it in a file or on standard input, with `--file`";
+        refuse_secret_address(
+            field.flag,
+            value.as_str().unwrap_or_default(),
+            is_secret,
+            advice,
+        )
     }
 
     fn is_on(&self, flag: &str) -> bool {

@@ -23,6 +23,30 @@ pub enum Error {
     Interrupted(Signal, Option<Box<Error>>),
 }
 
+/// Why a step of a longer task is not known to be done.
+pub(crate) struct Undone {
+    pub(crate) error: Error,
+    /// Whether the service may have made the change, or surely has.
+    pub(crate) may_have_acted: bool,
+}
+
+impl Undone {
+    /// Nothing was sent, or the service refused it.
+    pub(crate) fn surely(error: Error) -> Self {
+        Self {
+            error,
+            may_have_acted: false,
+        }
+    }
+
+    pub(crate) fn perhaps(error: Error) -> Self {
+        Self {
+            error,
+            may_have_acted: true,
+        }
+    }
+}
+
 /// A signal that asks the program to stop.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Signal {

@@ -237,7 +237,7 @@ fn is_true(matches: &ArgMatches, name: &str) -> Option<bool> {
     value.map(|value| value == "true")
 }
 
-struct Workspaces<K>(PhantomData<K>);
+pub(super) struct Workspaces<K>(PhantomData<K>);
 
 impl<K: Access> List for Workspaces<K> {
     const HOLDER: Holder = K::HOLDER;
@@ -418,7 +418,7 @@ fn row<K: Access>(item: &Value) -> Value {
     row
 }
 
-struct Wanted<K> {
+pub(super) struct Wanted<K> {
     /// What was typed for each workspace, or is its ID in the file, and what it is to be.
     workspaces: Vec<(String, Value)>,
     global: Value,
@@ -426,10 +426,27 @@ struct Wanted<K> {
     removes_others: bool,
     creates_provider: bool,
     provider_slug: Option<String>,
+    /// Whether the caller looks at the providers itself, so that there is nothing to say about them.
+    knows_providers: bool,
     kind: PhantomData<K>,
 }
 
 impl<K: Access> Wanted<K> {
+    /// Lets the workspace with this UUID use the integration, for a workflow. With a slug, the service is asked for
+    /// a default provider there.
+    pub(super) fn one(id: &str, global: Option<bool>, provider_slug: Option<&str>) -> Self {
+        Self {
+            workspaces: vec![(id.into(), json!({"enabled": true}))],
+            global: global.map_or_else(|| json!({}), |enabled| json!({"enabled": enabled})),
+            is_file: false,
+            removes_others: false,
+            creates_provider: provider_slug.is_some(),
+            provider_slug: provider_slug.map(str::to_owned),
+            knows_providers: true,
+            kind: PhantomData,
+        }
+    }
+
     fn read(matches: &ArgMatches) -> Result<Self, Error> {
         let mut wanted = Self {
             workspaces: Vec::new(),
@@ -442,6 +459,7 @@ impl<K: Access> Wanted<K> {
                 .ok()
                 .flatten()
                 .cloned(),
+            knows_providers: false,
             kind: PhantomData,
         };
         if let Some(path) = matches.get_one::<PathBuf>("file") {
@@ -688,11 +706,14 @@ impl<K: Access> Change for Wanted<K> {
             }
             let ask = format!("ask for a default provider for {}", on.join(", "));
             changes.extend(steps(vec![ask], false));
-            notes.push(
-                "the request is for access with a default provider; the service does not show whether it makes one"
-                    .into(),
-            );
-        } else if gives && K::MAKES_PROVIDER {
+            if !self.knows_providers {
+                notes.push(
+                    "the request is for access with a default provider; the service does not show whether it makes \
+                     one"
+                        .into(),
+                );
+            }
+        } else if gives && K::MAKES_PROVIDER && !self.knows_providers {
             notes.push(
                 "access is given without a default provider, through which a workspace uses the integration; \
                  `--create-default-provider true` asks for one"

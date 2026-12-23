@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli` and `scm workflows workspace-bootstrap` work. The new commands in `scm firewalls`, `scm sase`, `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy` and `gateway-provider-onboard`, are planned.
+`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap` and `scm workflows gateway-provider-onboard` work. The new commands in `scm firewalls`, `scm sase`, `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
 
 :::
 
@@ -151,6 +151,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs tenant set`, `airs tenant unset` | `scm tenant update` |
 | `airs tenant switch` | `scm tenant use` |
 | `airs workflows workspace-bootstrap` | The same, with [other flags](#set-up-a-workspace) |
+| `airs workflows gateway-provider-onboard`, `gateway-model-onboard` | `scm workflows gateway-provider-onboard`, with [other flags](#onboard-an-ai-provider) |
 | `airs workflows strata-deploy` | `scm workflows deploy` |
 
 AIRS commands that name an item, update something or use files change to the [common grammar](command-grammar.md).
@@ -194,6 +195,16 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `--no-assign-self` | None: nobody gets a role unless you give `--assign` or `--assign-self` |
 | `--workspace <id>` | None: finish a workspace that is there with `scm iam scopes bind` and `scm iam scopes assign` |
 | `--skip-bind` | None: a new workspace is always bound. For roles alone, use `scm iam scopes assign` |
+
+### Onboard an AI provider
+
+[`scm workflows gateway-provider-onboard`](gateway.md#onboard-an-ai-provider-in-one-go) keeps the global access of an existing integration unless you give `--global-access`. The name `gateway-model-onboard` is gone.
+
+| prisma-airs-cli | scm |
+|---|---|
+| `--name <name>` | `--integration-name <name>` |
+| `--workspace <workspace>` | `--bind-workspace <workspace>` |
+| `--ai-provider-id <id>` | `--ai-provider <ai-provider>`, which takes a name, an ID or a slug |
 
 ### Workspaces of the AI Gateway
 

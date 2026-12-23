@@ -28,6 +28,9 @@ const ALSO_DROPPED: &[(&[&str], &str)] = &[(
 /// What became of a flag of a command in [`MOVED`], if the new command does not have it like that. The error says
 /// it for each one that was typed, after the command as it is there.
 const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
+    (ONBOARD_MODEL, "--name", "is now `--integration-name`"),
+    (ONBOARD_MODEL, "--workspace", "is now `--bind-workspace`"),
+    (ONBOARD_MODEL, "--ai-provider-id", "is now `--ai-provider`"),
     (RED_TEAM_SCANS, "--target", "is now `--target-id`"),
     (RED_TEAM_SCANS, "--max", MOST),
     (RED_TEAM_SCANS_SHORT, "--target", "is now `--target-id`"),
@@ -809,6 +812,10 @@ const MOVED: &[Moved] = &[
         old: &["workflows", "strata-deploy"],
         new: &["workflows deploy"],
     },
+    Moved {
+        old: ONBOARD_MODEL,
+        new: &["workflows gateway-provider-onboard"],
+    },
 ];
 
 /// Old commands whose words are now the name of a resource, so they are old only without a verb.
@@ -890,8 +897,25 @@ struct MovedFlag {
 const REVISIONS: &str = "airs runtime profiles revisions";
 
 const BOOTSTRAP: &[&str] = &["workflows", "workspace-bootstrap"];
+const ONBOARD: &[&str] = &["workflows", "gateway-provider-onboard"];
+const ONBOARD_MODEL: &[&str] = &["workflows", "gateway-model-onboard"];
 
 const MOVED_FLAGS: &[MovedFlag] = &[
+    MovedFlag {
+        old: ONBOARD,
+        flag: "--name",
+        new: "workflows gateway-provider-onboard --integration-name",
+    },
+    MovedFlag {
+        old: ONBOARD,
+        flag: "--workspace",
+        new: "workflows gateway-provider-onboard --bind-workspace",
+    },
+    MovedFlag {
+        old: ONBOARD,
+        flag: "--ai-provider-id",
+        new: "workflows gateway-provider-onboard --ai-provider",
+    },
     MovedFlag {
         old: BOOTSTRAP,
         flag: "--name",

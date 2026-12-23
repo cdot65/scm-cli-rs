@@ -23,6 +23,7 @@ mod mcp_integrations;
 mod mcp_server_connections;
 mod mcp_server_users;
 mod mcp_servers;
+mod onboarding;
 mod organisation;
 mod plugins;
 mod providers;
@@ -50,6 +51,7 @@ use crate::error::Error;
 use crate::resource::{Area, Failure, More};
 use crate::tenant::Service;
 
+pub(crate) use onboarding::{Chosen, Onboarding, Settled, Use, check_new, question};
 pub(crate) use workspaces::workspaces;
 
 /// The host of both planes.

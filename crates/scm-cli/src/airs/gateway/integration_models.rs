@@ -143,7 +143,7 @@ fn described() -> Resource<Client> {
     })
 }
 
-struct Models;
+pub(super) struct Models;
 
 impl List for Models {
     const HOLDER: Holder = INTEGRATION;
@@ -243,6 +243,73 @@ impl Wanted {
             models,
             allow_all: file.get(ALLOW_ALL).cloned(),
         })
+    }
+}
+
+/// The models to enable, and what becomes of the others. For a workflow, which has looked with [`missing`](Self::missing).
+pub(crate) struct Chosen<'a> {
+    pub(crate) slugs: &'a [String],
+    /// Whether the others of the catalog stay as they are, and those that the AI provider adds later too.
+    pub(crate) keeps_others: bool,
+}
+
+impl Chosen<'_> {
+    /// What the integration does not have.
+    pub(super) fn missing(&self, before: &State) -> Vec<String> {
+        let missing = self.slugs.iter();
+        let missing = missing.filter(|slug| before.entry(slug).is_none());
+        missing.cloned().collect()
+    }
+}
+
+impl Change for Chosen<'_> {
+    type List = Models;
+    const VERB: &'static str = Wanted::VERB;
+    const DONE: &'static str = Wanted::DONE;
+
+    async fn settle(&self, site: &Site<'_>, before: &State) -> Result<Plan, Error> {
+        let set = |slug: &String, enabled: bool| json!({"slug": slug, "enabled": enabled});
+        let mut models: Vec<Value> = self.slugs.iter().map(|slug| set(slug, true)).collect();
+        let mut custom = Vec::new();
+        if !self.keeps_others {
+            let others = before.entries.iter();
+            let others = others.filter(|entry| entry.item["enabled"] == true);
+            for other in others.filter(|entry| !self.slugs.contains(&entry.key)) {
+                // Somebody added it on purpose, and a request could lose settings of it that the service hides.
+                if is_custom(&other.item) {
+                    custom.push(&*other.key);
+                } else {
+                    models.push(set(&other.key, false));
+                }
+            }
+        }
+        let wanted = Wanted {
+            models,
+            allow_all: (!self.keeps_others).then(|| false.into()),
+        };
+        let mut plan = wanted.settle(site, before).await?;
+        // There is no file here that could have them.
+        let mut rows = plan.body["models"].as_array().into_iter().flatten();
+        if let Some(row) = rows.find(|row| is_custom(row) && row[SETTINGS].is_null()) {
+            let set = site.program.spell("airs gateway integrations set-models");
+            return Err(Error::Operational(format!(
+                "this has to send the custom model {} again, and the service does not show whether that has \
+                 `{SETTINGS}`, such as a host and headers, which could be lost then. Set the models yourself with a \
+                 `--file` that has all of it: `{set} --help` says how. Then try again",
+                row["slug"].as_str().unwrap_or_default()
+            )));
+        }
+        if !custom.is_empty() {
+            plan.notes.push(format!(
+                "these custom models of the integration stay enabled: {}",
+                custom.join(", ")
+            ));
+        }
+        Ok(plan)
+    }
+
+    async fn send(gateway: &Gateway, id: &str, body: Value) -> SdkResult<()> {
+        Wanted::send(gateway, id, body).await
     }
 }
 

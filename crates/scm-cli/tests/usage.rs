@@ -110,20 +110,19 @@ fn help_marks_no_area_of_airs_as_not_available() {
 
 #[test]
 fn a_workflow_that_has_not_landed_says_so() {
-    for workflow in ["gateway-provider-onboard", "deploy"] {
-        for more in [
-            &[][..],
-            &["s3cret", "--dry-run"],
-            &["--dir", "s3cret"],
-            &["--name=s3cret", "--dry-run", "--output", "json"],
-            &["--quiet", "-x", "s3cret"],
-        ] {
-            let args = [&["workflows", workflow], more].concat();
-            assert_eq!(
-                usage_error(&args),
-                format!("error: `scm workflows {workflow}` is not available yet\n")
-            );
-        }
+    let workflow = "deploy";
+    for more in [
+        &[][..],
+        &["s3cret", "--dry-run"],
+        &["--dir", "s3cret"],
+        &["--name=s3cret", "--dry-run", "--output", "json"],
+        &["--quiet", "-x", "s3cret"],
+    ] {
+        let args = [&["workflows", workflow], more].concat();
+        assert_eq!(
+            usage_error(&args),
+            format!("error: `scm workflows {workflow}` is not available yet\n")
+        );
     }
     assert!(usage_error(&["workflows"]).contains("migrate-to-scm-cli"));
     assert!(usage_error(&["workflows", "deploy", "--output", "yaml"]).contains("accepted values"));
@@ -1261,6 +1260,42 @@ fn an_old_wording_names_its_new_form() {
         (
             &["workflows", "workspace-bootstrap", "--self-role=x"],
             &["`scm workflows workspace-bootstrap --assign-self`"],
+        ),
+        (
+            &["workflows", "gateway-provider-onboard", "--name", "x"],
+            &["`scm workflows gateway-provider-onboard --integration-name`"],
+        ),
+        (
+            &["workflows", "gateway-provider-onboard", "--workspace=x"],
+            &["`scm workflows gateway-provider-onboard --bind-workspace`"],
+        ),
+        (
+            &[
+                "workflows",
+                "gateway-provider-onboard",
+                "--ai-provider-id=x",
+            ],
+            &["`scm workflows gateway-provider-onboard --ai-provider`"],
+        ),
+        (
+            &["workflows", "gateway-model-onboard"],
+            &["`scm workflows gateway-provider-onboard`"],
+        ),
+        (
+            &[
+                "workflows",
+                "gateway-model-onboard",
+                "--name=x",
+                "--workspace",
+                "x",
+                "--ai-provider-id=x",
+            ],
+            &[
+                "`scm workflows gateway-provider-onboard`",
+                "`--name` is now `--integration-name`",
+                "`--workspace` is now `--bind-workspace`",
+                "`--ai-provider-id` is now `--ai-provider`",
+            ],
         ),
         // Flags around the words do not hide them.
         (

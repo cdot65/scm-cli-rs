@@ -265,7 +265,7 @@ No gap for `airs workspaces` itself beyond points 5 and 6: it can ship first.
 6. **Inference credentials.** Tenant settings, `Connection` for a runtime key, migration. *Shared with the runtime area.*
 7. **Inference: `chat`, `responses`, `messages`, `count-tokens`, `embeddings`, `decisions`.** Text output of several lines, `--timeout`. *Needs 6.* Done in #141: `airs/gateway/inference/`.
 8. **Inference: `--stream`.** Output in parts, with a known secret hidden even if it is divided over two events. *Needs 7.* Done in #142: `airs/gateway/inference/stream.rs`.
-9. **`gateway-provider-onboard`.** *Needs 2, and the egress allowlist, integrations and providers of the gateway configuration area.*
+9. **`gateway-provider-onboard`.** *Needs 2, and the egress allowlist, integrations and providers of the gateway configuration area.* Done in #179: `workflows/gateway_provider_onboard.rs`, with its requests in `airs/gateway/onboarding.rs`. Custom models stay enabled, and are named.
 
 Issues 1 to 5 need no decision about credentials and can start at once.
 

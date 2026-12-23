@@ -13,6 +13,7 @@ use scm_sdk::shared::iam::{IamClient, generate_workspace_scope_name, validate_sc
 use scm_sdk::{ErrorKind, RequestOptions, Session};
 use serde_json::Value;
 
+use super::commands::{Commands, list, text};
 use super::steps::{self, Outcome, Step};
 use crate::airs::LIMITS;
 use crate::cli::Globals;
@@ -23,7 +24,7 @@ use crate::resource::{IdForm, More, is_plain, read_while};
 use crate::shell::{flag, quoted};
 use crate::shortcut::Program;
 use crate::tenant::{Service, Tenant};
-use crate::{flags, iam, runtime, terminal};
+use crate::{flags, iam, runtime};
 
 pub(super) const NAME: &str = "workspace-bootstrap";
 
@@ -80,21 +81,6 @@ pub(super) fn command() -> Command {
              start again when the cause is gone. A new workspace can be `pending` for a while, and the AI Gateway \
              may list it only later. The command does not wait for that.",
         )
-}
-
-/// A flag whose value is on one line, with nothing in it that cannot be seen. So the commands in messages can
-/// repeat it.
-fn text(name: &'static str, value: &'static str, help: &'static str) -> Arg {
-    let parse = |text: &str| {
-        let is_visible = is_plain(text) && terminal::escape(text) == text;
-        // Clap's text is never shown.
-        is_visible.then(|| text.to_owned()).ok_or("not a value")
-    };
-    Arg::new(name)
-        .long(name)
-        .value_name(value)
-        .value_parser(parse)
-        .help(help)
 }
 
 /// What was typed.
@@ -324,10 +310,7 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     let plan = Plan::read(matches)?;
     let tenant = Tenant::for_command(program, &globals)?;
     let plan = plan.with_own(tenant.client_id())?;
-    let commands = Commands {
-        program,
-        tenant: tenant.name().to_string(),
-    };
+    let commands = Commands::new(program, &tenant);
     let is_dry = matches.get_flag("dry-run");
     let mut unchecked = Vec::new();
     let mut report = None;
@@ -615,20 +598,7 @@ fn conclude(
     Ok(())
 }
 
-/// Writes commands that a user can type as they are.
-struct Commands {
-    program: Program,
-    tenant: String,
-}
-
 impl Commands {
-    /// `more` is quoted already.
-    fn line(&self, command: &str, more: &[String]) -> String {
-        let more = more.join(" ");
-        let tenant = flag("--tenant", &self.tenant);
-        format!("{} {more} {tenant}", self.program.spell(command))
-    }
-
     fn bind(&self, scope: &str, id: &str) -> String {
         let id = flag("--workspace-id", id);
         self.line("iam scopes bind", &[quoted(scope), id])
@@ -648,7 +618,7 @@ impl Commands {
     }
 
     fn assign_help(&self) -> String {
-        format!("{} --help", self.program.spell("iam scopes assign"))
+        self.help("iam scopes assign")
     }
 
     /// The same workflow again, with this scope or as it was typed.
@@ -784,9 +754,4 @@ impl Commands {
             _ => "The scope comes first, so nothing was made".into(),
         }
     }
-}
-
-/// Commands in the order in which to type them.
-fn list(commands: &[String]) -> String {
-    format!("`{}`", commands.join("`, then `"))
 }

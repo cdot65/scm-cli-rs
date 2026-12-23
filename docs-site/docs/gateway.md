@@ -29,6 +29,8 @@ With `scm`, only some reads and dry runs were tried there. The vendor's document
 
 In this example, the applications of the workspace `web` are to use a model of an AI provider. Try each command that changes something with `--dry-run` first.
 
+The short way for steps 1 to 3 is one command, [`scm workflows gateway-provider-onboard`](#onboard-an-ai-provider-in-one-go).
+
 1. **Make an integration,** an account at an AI provider, with the key that the provider gave you in a file:
 
     ```sh
@@ -78,6 +80,38 @@ In this example, the applications of the workspace `web` are to use a model of a
     ```
 
 For tools in the place of models, make an [MCP integration](#mcp-integrations), let the workspace use it, and make an [MCP server](#mcp-servers).
+
+## Onboard an AI provider in one go
+
+`scm workflows gateway-provider-onboard` allows the host, makes an integration, chooses its models, lets workspaces use it, and looks whether each workspace has a provider for it:
+
+```sh
+scm workflows gateway-provider-onboard --ai-provider openai --integration-name "Lab models" --slug lab-models \
+  --base-url https://models.example/v1 --bind-workspace web --model small --key-file key.txt --dry-run
+```
+
+Without `--dry-run` it makes the changes. It looks up everything that it can before the first one, and asks for the key only then, if neither `--key-file` nor `--key-stdin` gives it.
+
+- **`--base-url`** is for models that are not at the AI provider itself. It becomes `custom_host` of the integration, and its host goes on the [egress allowlist](#egress-allowlist), in lower case and without the port. Without `--base-url` there is no host to allow.
+    - An entry with a wildcard does not count, because nobody says what one means. The report of a dry run names it.
+    - For an IP address, see to the allowlist yourself and add `--skip-egress-allowlist`.
+    - An address with a password, a query or a key in it is refused. Put its host on the [egress allowlist](#egress-allowlist) first, make the integration [from a file](#integrations), and go on with `--existing-integration`, which does not look at the allowlist.
+- **`--model`** enables a model. All others of the catalog are switched off, and so are those that the AI provider adds later. `--keep-catalog-models` leaves them as they are. Custom models that you do not name stay as they are. If you name one that is disabled, and the service does not show its `configurations`, the workflow stops before it changes anything: enable that model yourself with [`set-models --file`](#choose-its-models). A model that the integration does not have is never added by itself: the error has the command for that.
+- **`--bind-workspace`** takes a name, a slug or a UUID. Repeat it for more workspaces. If one fails, the others still get their access.
+- **`--global-access true`** lets every workspace that is created later use the integration. A new integration does not have that unless you ask for it.
+- **The provider in each workspace** is what requests name. The workflow asks the service for one with the slug of the integration, and nobody knows yet whether the service always makes it. If there is none afterwards, that step is `failed`, and the error has the command that makes one.
+
+**For an integration that is there,** name it with `--existing-integration`, in the place of the flags that describe a new one:
+
+```sh
+scm workflows gateway-provider-onboard --existing-integration lab-models --bind-workspace lab --model small --dry-run
+```
+
+Its other workspaces and its global access stay. If the change switches off models that are in use now, it names them and asks first. `--force` skips that question.
+
+The report has a row for each step. Unless each is `done` or `there already`, the command exits with 1, and the error says what is there, with the commands that finish it. What was made stays, and a second run with `--existing-integration` does only the rest. If the error names `global_workspace_access`, [set it once](#choose-who-may-use-it) in Strata Cloud Manager.
+
+The workflow sends nothing to a model. At the end it prints a command that does. That command needs an [API key](#api-keys) of the workspace, and each request can be billed.
 
 ## What is the same everywhere
 

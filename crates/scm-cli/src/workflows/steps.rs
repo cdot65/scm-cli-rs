@@ -4,7 +4,7 @@ use scm_sdk::{Error as SdkError, ErrorKind, RemoteOutcome};
 use serde_json::{Value, json};
 
 use crate::airs::is_refused;
-use crate::error::Error;
+use crate::error::{Error, Undone};
 use crate::output::{Column, Output};
 
 const COLUMNS: &[Column] = &[
@@ -80,6 +80,18 @@ impl Step {
         // There is nothing to say about what was never sent.
         if self.outcome != Outcome::NotTried {
             self.detail = Some(Error::from(error).to_string());
+        }
+    }
+
+    /// The same for a step that is more than one request. `is_stopped` says that the user ended the run.
+    pub(super) fn undone(&mut self, undone: &Undone, is_stopped: bool) {
+        self.outcome = match undone.may_have_acted {
+            true => Outcome::NotKnown,
+            false if is_stopped => Outcome::NotTried,
+            false => Outcome::Failed,
+        };
+        if self.outcome != Outcome::NotTried {
+            self.detail = Some(undone.error.to_string());
         }
     }
 }

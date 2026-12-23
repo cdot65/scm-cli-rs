@@ -18,7 +18,7 @@ use super::{Gateway, HOST, paged};
 use crate::airs::{is_refused, show_with_rows};
 use crate::cli::Globals;
 use crate::connection::Connection;
-use crate::error::{Error, explain};
+use crate::error::{Error, Undone, explain};
 use crate::output::{Column, Output};
 use crate::prompt::confirm;
 use crate::resource::{
@@ -119,6 +119,7 @@ pub(super) trait List {
 }
 
 /// One thing that a change does.
+#[derive(Clone)]
 pub(super) struct Step {
     /// Goes on after "would".
     pub(super) text: String,
@@ -548,7 +549,8 @@ pub(super) fn change<C: Change>(
     runtime::block_on(|session| async {
         let connection = Connection::new(&tenant, session)?;
         let site = at(program, matches, &connection, id, workspace, item)?;
-        now = Some(make::<C>(&site, &before, plan.body, &plan.after).await?);
+        let made = make::<C>(&site, &before, plan.body, &plan.after).await;
+        now = Some(made.map_err(|undone| undone.error)?);
         Ok(())
     })?;
     let now = now.ok_or_else(unfinished)?;
@@ -562,55 +564,56 @@ pub(super) fn change<C: Change>(
     now.show::<C::List>(program, matches)
 }
 
-async fn settle<C: Change>(wanted: &C, site: &Site<'_>) -> Result<(State, Plan), Error> {
+pub(super) async fn settle<C: Change>(wanted: &C, site: &Site<'_>) -> Result<(State, Plan), Error> {
     let before = C::List::read(site).await?;
     let plan = wanted.settle(site, &before).await?;
     Ok((before, plan))
 }
 
 /// Sends the change if all is still as it was, and returns what is there then.
-async fn make<C: Change>(
+pub(super) async fn make<C: Change>(
     site: &Site<'_>,
     before: &State,
     body: Value,
     after: &State,
-) -> Result<State, Error> {
+) -> Result<State, Undone> {
     let holder = C::List::HOLDER;
     let command = format!("airs gateway {} {}", holder.name, C::List::COMMAND);
     let look = format!("look at it with `{}`", site.program.spell(&command));
-    let now = C::List::read(site).await.map_err(unchanged)?;
+    let now = C::List::read(site).await;
+    let now = now.map_err(|error| Undone::surely(unchanged(error)))?;
     let others = before.differences::<C::List>(&now, before);
     if !others.is_empty() {
-        return Err(Error::Operational(format!(
+        return Err(Undone::surely(Error::Operational(format!(
             "somebody else changed the {} in the meantime: {}; {look}; nothing changed",
             holder.one,
             named(&others)
-        )));
+        ))));
     }
     if let Err(error) = C::send(&site.gateway, &site.id, body).await {
         return Err(if is_refused(&error) {
-            Error::from(error)
+            Undone::surely(error.into())
         } else {
-            Error::may_have_acted(&explain(&error))
-                .with_advice(&format!("{look} before you try again"))
+            let lost = Error::may_have_acted(&explain(&error));
+            Undone::perhaps(lost.with_advice(&format!("{look} before you try again")))
         });
     }
     let took = "the service took the change, but";
     let now = C::List::read(site).await.map_err(|error| {
         let error = match error {
             Error::Operational(why) => why,
-            other => return other,
+            other => return Undone::perhaps(other),
         };
-        Error::Operational(format!(
+        Undone::perhaps(Error::Operational(format!(
             "{took} what is there now could not be read: {error}; {look}"
-        ))
+        )))
     })?;
     let wrong = after.differences::<C::List>(&now, before);
     if !wrong.is_empty() {
-        return Err(Error::Operational(format!(
+        return Err(Undone::perhaps(Error::Operational(format!(
             "{took} not all is as it should be: {}; {look}",
             named(&wrong)
-        )));
+        ))));
     }
     Ok(now)
 }
@@ -622,12 +625,12 @@ pub(super) fn unchanged(error: Error) -> Error {
     }
 }
 
-fn texts(steps: &[Step]) -> Vec<String> {
+pub(super) fn texts(steps: &[Step]) -> Vec<String> {
     steps.iter().map(|step| step.text.clone()).collect()
 }
 
 /// The changes for a question. What is taken away comes first in `steps`, and if some of that has no room, it says so.
-fn asked(steps: &[Step]) -> String {
+pub(super) fn asked(steps: &[Step]) -> String {
     let named = named(&texts(steps));
     let hidden = steps.iter().skip(MOST_NAMED);
     match hidden.clone().filter(|step| step.takes_away).count() {
