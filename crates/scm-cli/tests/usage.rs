@@ -744,6 +744,37 @@ fn an_old_wording_names_its_new_form() {
             &["gateway", "integrations", "update", "x", "--clear-tags"],
             &["`scm airs gateway integrations update --file`"],
         ),
+        (
+            &["airs", "gateway", "telemetry", "group-by", "ai_service"],
+            &["`scm airs gateway telemetry groups list --by ai-service`"],
+        ),
+        (
+            &["gateway", "telemetry", "group-by", "api_key"],
+            &["`scm airs gateway telemetry groups list --by api-key`"],
+        ),
+        (
+            &["gateway", "telemetry", "group-by", "status_code"],
+            &["`scm airs gateway telemetry groups list --by status-code`"],
+        ),
+        (
+            &["gateway", "telemetry", "group-by", "users"],
+            &["`scm airs gateway telemetry groups list --by user`"],
+        ),
+        (
+            &["gateway", "telemetry", "logs", "list", "--page-size", "20"],
+            &["`scm airs gateway telemetry logs list --limit`"],
+        ),
+        (
+            &[
+                "airs",
+                "gateway",
+                "telemetry",
+                "logs",
+                "ls",
+                "--current-page=2",
+            ],
+            &["`scm airs gateway telemetry logs list --all`"],
+        ),
         (&["airs", "gateway", "scopes"], &["`scm iam scopes`"]),
         (&["airs", "iam", "roles", "list"], &["now `scm iam`"]),
         (&["airs", "runtime", "dlp"], &["`scm dlp`"]),

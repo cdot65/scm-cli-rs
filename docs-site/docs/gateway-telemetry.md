@@ -16,7 +16,7 @@ scm airs gateway telemetry latency get --workspace web --days 30 --output table
 
 Whether a service account needs a permission of its own for telemetry is not known. After HTTP 403, check first that it may use this workspace in the AI Gateway: `scm airs gateway workspaces list` has to show it.
 
-The commands for single log records and for groups, such as costs by model, are still to come.
+[`groups list`](#groups) shows numbers for each model, user or status code, and [`logs list`](#log-records) the single requests.
 
 ## Metrics
 
@@ -83,7 +83,7 @@ scm airs gateway telemetry tokens get --workspace web --metadata berth=7 --min-c
 - `--min-cost` and `--max-cost` are in cents and can have decimals. `--min-tokens` and `--max-tokens` are whole numbers.
 - Repeat `--model`, `--status-code`, `--api-key-id` and `--metadata` for more than one. A metadata key can be there only once.
 
-No other metric takes a filter, so there these flags are an error.
+No other metric takes a filter, so there these flags are an error. [Groups](#groups) take all of them.
 
 ## Values for the filters
 
@@ -94,3 +94,42 @@ scm airs gateway telemetry filter-boundaries get --workspace web
 ```
 
 Its answer also has lists of API keys and virtual keys. No document says whether they contain IDs or the keys themselves, so `scm` hides them with every `--output` and says so. The same goes for any field that it does not know.
+
+## Groups
+
+`groups list` counts the requests of a window for each value of one dimension.
+
+```sh
+scm airs gateway telemetry groups list --workspace web --by model --column cost --column total-tokens
+scm airs gateway telemetry groups list --workspace web --by user --show-user --days 30
+```
+
+- **`--by`** is `ai-service`, `model`, `api-key`, `provider`, `status-code` or `user`.
+- **`--column`** asks for `cost`, `avg-latency`, `avg-tokens`, `total-tokens`, `success-rate` or `last-seen`. Repeat it for more. Without it, the service chooses. `--by user` always has only the number of requests and the cost, so `--column` is an error there.
+- All [filters](#filters) work with every dimension, and [the window](#the-window) is the same as for a metric.
+- Costs are in cents and latencies in milliseconds. The unit of the success rate is not documented, but a real tenant sent values from 0 to 100, as percent would.
+- **Some groups may be missing.** The service sends all groups in one answer, with a total. `scm` takes that for the number of groups, although the vendor does not document it. If it sent fewer, a message on standard error has both numbers, and the exit code is still 0. No command can show the others, so there is no `--limit` either. Do not use `--quiet` in a script that needs all groups. A shorter window or a filter may help.
+- **`--by user` hides the user** unless you add `--show-user`, because it may be private.
+- **`--by api-key` shows only IDs.** Anything there that is no UUID may be the key itself and is hidden.
+
+The vendor does not document which field has the name of a group, except for users. `scm` knows the names that a real tenant sent. If it does not find one, a message says so. `--output json` then has all fields, but for API keys and users those that `scm` does not know are hidden. In the other groups, `scm` hides a user and what may be a key, and says so.
+
+## Log records
+
+`logs list` shows a record of each request.
+
+```sh
+scm airs gateway telemetry logs list --workspace web --days 1 --status-code 446
+scm airs gateway telemetry logs list --workspace web --trace-id tide-41 --output json
+```
+
+- `--trace-id` and `--status-code` are its only filters, and each takes one value.
+- `--limit` is the number of records in all, 100 unless given. `--all` shows every record in the window.
+- There is no `get` for one record.
+- **The list can change while `scm` reads it.** All pages have the same window, but a request that was still running can get its record late. If the numbers do not add up, the command fails and shows nothing. Try again, or use an `--end` a few minutes ago.
+- **Private data is hidden.** `--show-user` shows who sent a request. Metadata values, the address of the request and feedback are always hidden, and so is any text in a field that `scm` does not know. A message says what was hidden.
+- An exceeded quota can mean that records are missing. It is a message on standard error, which `--quiet` leaves out.
+
+`pretty` and `table` show the time, the provider, the model, the status code, the tokens, the cost in cents and the trace ID. `--output json` has all fields.
+
+As for metrics, `scm` refuses a window that starts more than 365 days ago. For groups and log records, nobody has looked yet whether the service really has nothing older.

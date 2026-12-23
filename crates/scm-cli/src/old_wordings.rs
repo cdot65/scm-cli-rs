@@ -386,6 +386,23 @@ const MOVED: &[Moved] = &[
         old: &["gateway", "telemetry", "group-by"],
         new: &["airs gateway telemetry groups list --by"],
     },
+    // The dimensions with another name. The others are the same.
+    Moved {
+        old: &["gateway", "telemetry", "group-by", "ai_service"],
+        new: &["airs gateway telemetry groups list --by ai-service"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "group-by", "api_key"],
+        new: &["airs gateway telemetry groups list --by api-key"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "group-by", "status_code"],
+        new: &["airs gateway telemetry groups list --by status-code"],
+    },
+    Moved {
+        old: &["gateway", "telemetry", "group-by", "users"],
+        new: &["airs gateway telemetry groups list --by user"],
+    },
     Moved {
         old: &["gateway", "scopes"],
         new: &["iam scopes"],
@@ -597,6 +614,16 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         old: INTEGRATION,
         flag: "--clear-tags",
         new: "airs gateway integrations update --file",
+    },
+    MovedFlag {
+        old: TELEMETRY_LOGS,
+        flag: "--page-size",
+        new: "airs gateway telemetry logs list --limit",
+    },
+    MovedFlag {
+        old: TELEMETRY_LOGS,
+        flag: "--current-page",
+        new: "airs gateway telemetry logs list --all",
     },
     MovedFlag {
         old: &["runtime", "profiles", "list"],
@@ -851,6 +878,7 @@ const INTEGRATIONS_LIST: &[&str] = &["gateway", "integrations", "list"];
 /// A new integration, and the change of one.
 const NEW_INTEGRATION: &[&str] = &["gateway", "integrations", "create"];
 const INTEGRATION: &[&str] = &["gateway", "integrations", "update"];
+const TELEMETRY_LOGS: &[&str] = &["gateway", "telemetry", "logs"];
 
 const NEW_INSTANCE: &[&str] = &["redteam", "instances", "create"];
 

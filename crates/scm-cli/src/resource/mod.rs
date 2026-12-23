@@ -303,6 +303,33 @@ pub(crate) async fn read_while<C: Clone + 'static, T: Serialize, M: Into<More>>(
     Ok(listed.cut_off)
 }
 
+/// Reads a list whose pages are numbered from zero, for a [`hand_written`](Resource::hand_written) `list` that
+/// has something to find out before the first request, such as the end of a window. The rules are those of
+/// [`Resource::list_by_page`]. `key` is where the ID of each item is, and `limit` how many to read, or nothing
+/// for all. Also returns whether the limit ended the list, so that there may be more.
+pub(crate) async fn read_by_page<C: Clone + 'static, T: Serialize, E: Into<Failure> + 'static>(
+    client: C,
+    most: u32,
+    key: &'static str,
+    limit: Option<u64>,
+    call: impl AsyncFn(C, u32, u64) -> Result<(Vec<T>, More), E> + 'static,
+) -> Result<(Vec<Value>, bool), Error> {
+    let call = api::item_list_call(async move |client, (), query: Query, page| {
+        call(client, query.size, page).await
+    });
+    let call = |query, position| call(client.clone(), (), query, position);
+    let paging = Paging::Number {
+        first: FirstPage::Zero,
+        size: most,
+    };
+    let want = page::Want {
+        limit,
+        ..page::Want::all(None)
+    };
+    let listed = page::read(paging, &call, Some(page::Key::Id(key, &[])), want).await?;
+    Ok((listed.items, listed.cut_off))
+}
+
 /// The description of one resource. `C` is its SDK client, and `K` what the client's calls take to
 /// say which item they mean.
 pub struct Resource<C, K: Key = String> {

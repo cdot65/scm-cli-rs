@@ -9,14 +9,14 @@ use time::{Duration, OffsetDateTime};
 
 use crate::{World, data, done, failure, traced};
 
-const UUID: &str = "00000000-0000-4000-8000-000000000021";
-const SLUG: &str = "ws-pier-7f";
-const KEY: &str = "00000000-0000-4000-8000-0000000000a1";
-const OTHER_KEY: &str = "00000000-0000-4000-8000-0000000000a2";
+pub(super) const UUID: &str = "00000000-0000-4000-8000-000000000021";
+pub(super) const SLUG: &str = "ws-pier-7f";
+pub(super) const KEY: &str = "00000000-0000-4000-8000-0000000000a1";
+pub(super) const OTHER_KEY: &str = "00000000-0000-4000-8000-0000000000a2";
 
 /// Far ahead, because a window that starts more than 365 days ago is refused.
-const START: &str = "2126-03-01T01:30:00+01:30";
-const END: &str = "2126-03-04T12:00:00Z";
+pub(super) const START: &str = "2126-03-01T01:30:00+01:30";
+pub(super) const END: &str = "2126-03-04T12:00:00Z";
 
 /// The four that take filters.
 const FILTERED: [&str; 4] = ["cost", "requests", "latency", "tokens"];
@@ -160,7 +160,7 @@ fn path(metric: &str) -> String {
     format!("/ai_gw/v2/logs/charts/{metric}")
 }
 
-fn listed() -> Value {
+pub(super) fn listed() -> Value {
     json!({"object": "list", "total": 1, "has_more": false, "data": [{
         "id": UUID, "slug": SLUG, "name": "pier", "icon": null, "description": null,
         "created_at": "2126-02-01T10:00:00Z", "last_updated_at": "2126-02-01T10:00:00Z",
@@ -182,7 +182,7 @@ fn chart(world: &World, metric: &str, start: &str, end: &str) -> Expect {
 }
 
 /// Only `apps`: a UUID needs no other service, and a request to one would leave this machine.
-fn world(sign_ins: usize) -> World {
+pub(super) fn world(sign_ins: usize) -> World {
     done(World::new(&["apps"], sign_ins))
 }
 
@@ -240,7 +240,7 @@ fn each_metric_has_its_own_path_and_json_is_the_whole_answer() {
 }
 
 /// Each block of the output as lines of `heading: value`, whether it is a table or not.
-fn blocks(format: &str, text: &str) -> Vec<Vec<String>> {
+pub(super) fn blocks(format: &str, text: &str) -> Vec<Vec<String>> {
     let cells = |line: &str| -> Vec<String> {
         let cells = line.split("  ").map(str::trim);
         let cells = cells.filter(|cell| !cell.is_empty());
@@ -572,7 +572,7 @@ fn without_an_end_the_window_ends_when_the_command_runs() {
     }
 }
 
-fn days_ago(days: i64) -> String {
+pub(super) fn days_ago(days: i64) -> String {
     let time = OffsetDateTime::now_utc() - Duration::days(days);
     let whole = time.replace_nanosecond(0).unwrap_or(time);
     whole.format(&Rfc3339).unwrap_or_default()

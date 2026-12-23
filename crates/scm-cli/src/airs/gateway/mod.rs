@@ -4,6 +4,8 @@ mod ai_providers;
 mod egress_allowlist;
 mod integrations;
 mod telemetry;
+mod telemetry_groups;
+mod telemetry_logs;
 mod telemetry_query;
 mod workspaces;
 

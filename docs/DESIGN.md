@@ -98,7 +98,7 @@ A list that belongs to one item can also be a verb of its own, such as the attac
 
 - It asks for no more than the limit needs. Filters are applied by `scm`, so `--name` and `--search` may read many pages. `--search` ignores case and looks at the fields that `table` shows, never at a secret. `--offset` counts the items that pass the filter. An API's own filters, such as the service of a permission or the role of an access policy, are flags of that `list` only, with names that are not those of common flags. The service applies them, and an empty value is an error. Where the service takes several values, the flag can be repeated, once for each, and its help says so. It never takes a list with commas. The service also applies `--days`, on every page, and the other flags count and filter what is in that window. No other command uses these filters, so a filter never makes a name look unique or missing.
 - If the limit ended the list, a status message says so, with the next `--cursor` if there is one.
-- A service that sends the same page or cursor twice, or fewer items than it announced on any page, is an error. So is a list whose total becomes smaller while it is read, because an item may then be missing. An item that comes twice counts once. Without an ID, only an item that is exactly like one of an earlier page came twice: others that share a name may be different items, and `list` shows each. One whose name was on an earlier page may also be the same item, changed in the meantime, so it does not count towards the number that the service announced: the list then fails rather than hide that an item may be missing. A part of a list is never shown as the whole.
+- A service that sends the same page or cursor twice, or fewer items than it announced on any page, is an error. So is a list whose total becomes smaller while it is read, because an item may then be missing. An item that comes twice counts once. Without an ID, only an item that is exactly like one of an earlier page came twice: others that share a name may be different items, and `list` shows each. One whose name was on an earlier page may also be the same item, changed in the meantime, so it does not count towards the number that the service announced: the list then fails rather than hide that an item may be missing. A part of a list is never shown as the whole. The groups of [telemetry](#ai-gateway) are an exception: they are shown with a message and exit 0, because nothing can ask for the others.
 - If the service says at which offset the next page starts, `scm` goes on there. An offset of 0, or none, ends the list, and one that does not advance is an error.
 - A service may stop counting at some number and say so. That number is then never taken for the total: `scm` reads on until a page is empty, also if the number is missing, or a later page has the same number and does not say it again. A list that ends before that number is an error.
 - If a list comes in one answer that says that there are more items, nothing can ask for them, so that is an error too, whatever `--limit` is.
@@ -253,7 +253,8 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs gateway telemetry <metric>`, without a verb | `scm airs gateway telemetry <metric> get` |
 | `airs gateway telemetry cache summary` / `trend` | `scm airs gateway telemetry cache-summary get` / `cache-hit-trend get` |
 | `airs gateway telemetry feedback distribution` / `models` / `trend` / `weighted` | `scm airs gateway telemetry feedback-score-distribution get` / `feedback-models get` / `feedback-trend get` / `feedback-weighted get` |
-| `airs gateway telemetry group-by <dimension>` | `scm airs gateway telemetry groups list --by <dimension>` |
+| `airs gateway telemetry group-by <dimension>` | `scm airs gateway telemetry groups list --by <dimension>`. `ai_service`, `api_key`, `status_code` and `users` are now `ai-service`, `api-key`, `status-code` and `user` |
+| `airs gateway telemetry logs list --page-size` / `--current-page` | `scm airs gateway telemetry logs list --limit` / `--all` |
 | `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None: `scm` does not manage tenants in the cloud. The error names `scm tenant`, for registered tenants |
 | `airs mcp …`, and `airs runtime history …`, `jobs …`, `schedules …`, `receipts …` and `sync …` | None: `scm` does not include the commands of the MCP service. The error names prisma-airs-cli, which remains its client |
 | `airs tenant create` / `delete` | `scm tenant add` / `remove` |
@@ -869,7 +870,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### AI Gateway
 
-`scm airs gateway` has only `ai-providers`, `egress-allowlist`, `integrations`, the metrics of `telemetry` and `workspaces` so far. All of it is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
+`scm airs gateway` has only `ai-providers`, `egress-allowlist`, `integrations`, `telemetry` and `workspaces` so far. All of it is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
 
 - **HTTP 403 with the code `AB03`** can mean that a grant is missing: on the workspace for the data plane, or at the tenant's root for the admin plane. The gateway gives the same code for other reasons, so the error says only what it can mean, names both places and no role. An HTTP 403 with another code, or with none, gets no such advice.
 
@@ -913,6 +914,25 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **An answer that says `success: false`** is an error, whatever its HTTP status, and nothing of it is shown.
 - **`filter-boundaries` always hides the API keys and virtual keys,** because no document says whether they are IDs or the keys themselves. Any field there that `scm` does not know is hidden too. What looks like a key is then hidden everywhere in the output; an ordinary word is not, because it may be the name of an environment as well.
 - **HTTP 403** says that the service account may have no access to this workspace, or with the code `AB03` what is said of it above. Whether telemetry needs a permission of its own is not known.
+
+**Log records and groups of telemetry**
+
+`telemetry logs list` and `telemetry groups list --by <dimension>` have the workspace, the window, the message about a quota and the errors of the metrics. As lists they print an array as JSON, so an exceeded quota is only a status message there. Both were read once on a real tenant, in December 2026. There, the log records and the groups added up to the number of requests that the metrics show.
+
+- **A window that starts more than 365 days ago is a usage error here too.** Only the metrics were seen to cut it. Nobody has looked at these two, and the error and the help say so.
+- **Log records have pages from zero,** of 50 records, because the largest page is not documented. All pages have the same two times. That does not freeze the list: the service promises no snapshot, and a request that is still running can get a record with an earlier time. The rules for a [`list`](#everyday-commands) see to that. A record that comes twice is shown once, and a list that becomes shorter, or ends with fewer or more records than its total, is an error and shows nothing. What `capturedTotal` counts is not documented, so `scm` does not use it.
+- **`logs list` takes only `--trace-id` and one `--status-code`.** Its call has no other filter, so the others of the metrics are unknown flags. There is no `get`, because the telemetry client of the SDK has no call for one record.
+- **What a record shows:** `pretty` and `table` have the time, the provider, the model, the status code, the tokens, the cost in cents and the trace ID. JSON has all fields. The SDK knows no field with a prompt, an answer, a header or an IP address, but it lets unknown ones through.
+  - The user is `[hidden]` ([section 7](#private-data)) unless `--show-user` asks for it.
+  - Metadata values, the address of the request and feedback are always `[hidden]`. A user can be in the metadata too, an address can have anything in its path, and people write feedback. The names of the metadata are shown.
+  - An API key ID or licence ID that is no UUID is `[redacted]`, because it may be the key.
+  - A text, a list or an object in a field that `scm` does not know is `[redacted]`. It may be a prompt or a key. Numbers and what is true or false are shown. `cost_unit` is not in the SDK, but the service sends it, and a unit is nothing private, so it is shown.
+  - A status message says what was hidden.
+- **Groups come in one answer with a total, but without pages.** What the total counts is not documented; `scm` takes it for the number of groups. If there are fewer groups than the total, `scm` shows them, says both numbers in a status message and exits 0. This is an exception to the rule that a cut list is an error, because an error would make the command useless. `--quiet` leaves the message out, and the array does not say it, which the help says. For the same reason there is no `--limit`: the service takes none, and a second number of groups that are not shown would only confuse. More groups than the total are an error.
+- **Six dimensions:** `ai-service`, `model`, `api-key`, `provider`, `status-code` and `user`. All take the filters of the metrics. `--column` chooses what the service counts, and a repeated one counts once; without it, the service does, and `pretty` and `table` have a column for each that came. `--by user` has only the number of requests and the cost, so `--column` is a usage error there.
+- **Which field names a group is documented only for users.** On a real tenant these were `ai_service`, `model`, `api_key`, `provider` and `status_code`, and `scm` knows a few likely ones beside them. If a group has none of them, a message says so, and JSON has all fields. A user in a field `_user` is still `[hidden]` there, and what may be an API key or a virtual key is `[redacted]`. A message says so. Nobody has seen the service send either in such a group.
+- **`--by api-key` shows only what is a UUID,** as the filter `--api-key-id` takes it and as a real tenant had it. Anything else may be a key and is `[redacted]`, and what looks like one is then hidden everywhere. **`--by user` shows `[hidden]`** without `--show-user`. In both, a field that `scm` does not know is treated as in a log record.
+- **The unit of the success rate is not documented,** so the heading has none. On a real tenant the values went from 0 to 100, as percent would.
 
 ## 7. Requirements carried over
 
@@ -982,9 +1002,9 @@ Only `scm airs model-security install` does this, with `uv`.
 
 ### Private data
 
-What people wrote and who they are is not a secret, so `scm` cannot hide it everywhere as it hides those. But it must be treated with care: the prompts and responses of scans, the user ID and IP address in them, what a target answered to a red team scan, and what the script of an adapter wrote.
+What people wrote and who they are is not a secret, so `scm` cannot hide it everywhere as it hides those. But it must be treated with care: the prompts and responses of scans, the user ID and IP address in them, what a target answered to a red team scan, what the script of an adapter wrote, and in the telemetry of the AI Gateway the user, the metadata, the address and the feedback of a request.
 
-- It is shown only if a flag of that command asks for it. Otherwise the command says that there is some, also in JSON. `scan`, `scan-batches`, `scan-results` and `scan-reports` have no such flag.
+- It is shown only if a flag of that command asks for it. Otherwise the command says that there is some, also in JSON. `scan`, `scan-batches`, `scan-results` and `scan-reports` have no such flag, and in `airs gateway telemetry` only the user has one.
 - It is never in an error, a status message or a debug trace.
 - A file for it is new and has mode `0600`. It has the texts as they are, with everything in them that a terminal must not get, and also a secret that `scm` would hide in output.
 

@@ -114,7 +114,8 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs gateway telemetry cost`, `requests`, `latency`, `tokens`, `errors`, `users`, `user-trends`, `error-trends`, `error-category-trends`, `grouped-errors`, `rescued-retries`, `filter-boundaries` | [`scm airs gateway telemetry <metric> get`](gateway-telemetry.md), with the same name and [other flags](#ai-gateway-telemetry). `cost` is in cents |
 | `airs gateway telemetry cache summary`, `cache trend` | `scm airs gateway telemetry cache-summary get`, `cache-hit-trend get` |
 | `airs gateway telemetry feedback distribution`, `models`, `trend`, `weighted` | `scm airs gateway telemetry feedback-score-distribution get`, `feedback-models get`, `feedback-trend get`, `feedback-weighted get` |
-| `airs gateway telemetry group-by`, `logs` | Still to come: `scm airs gateway telemetry groups list --by`, `logs list` |
+| `airs gateway telemetry group-by <dimension>` | [`scm airs gateway telemetry groups list --by <dimension>`](gateway-telemetry.md#groups), with [other flags](#ai-gateway-telemetry) |
+| `airs gateway telemetry logs list` | [The same](gateway-telemetry.md#log-records), with [other flags](#ai-gateway-telemetry) |
 | `airs tenancy …`, `airs tsg …`, `airs tsgs …` | None, see [below](#what-scm-leaves-out) |
 | `airs mcp …`, and `airs runtime` with `history`, `jobs`, `schedules`, `receipts` or `sync` | None, see [below](#what-scm-leaves-out) |
 | `airs tenant create`, `airs tenant delete` | `scm tenant add`, `scm tenant remove` |
@@ -177,7 +178,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 
 ### AI Gateway telemetry
 
-`cost`, `requests`, `latency` and `tokens` still take filters, but most flags have a new name. A flag that took a list with commas now takes one value: repeat it for more. `--trace-id` and the flags for the window are the same.
+`cost`, `requests`, `latency`, `tokens` and the groups still take filters, but most flags have a new name. A flag that took a list with commas now takes one value: repeat it for more. `--trace-id` and the flags for the window are the same.
 
 | prisma-airs-cli | [scm](gateway-telemetry.md) |
 |---|---|
@@ -189,6 +190,11 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `--total-units-min <n>`, `--total-units-max <n>` | `--min-tokens <n>`, `--max-tokens <n>` |
 | `cost`, which showed dollars unless `--output` was `json` or `table` | `cost get`, which shows **cents** with every `--output`: divide by 100 for dollars |
 | `cost --output json`, with fields such as `totalCents` and `totalUsd` | `cost get --output json`, the answer of the service: `total` and `avg` under `data`, in cents |
+| `group-by ai_service`, `api_key`, `status_code`, `users` | `groups list --by ai-service`, `api-key`, `status-code`, `user`. `model` and `provider` are the same |
+| `group-by --columns <name>,<name>` | `groups list --column <name>`, once for each, with `-` in the place of `_` |
+| `logs list --page-size <n>`, `--current-page <n>` | `logs list --limit <n>`, the number of records in all, or `logs list --all` |
+| `group-by` and `logs list` with `--output json`, the whole answer | An array with only the groups or the records. Totals and an exceeded quota are messages on standard error |
+| `group-by users` and `logs list`, which showed the user | Hidden without `--show-user`. Metadata values, request addresses and feedback of a record are always hidden |
 
 ### Integrations of the AI Gateway
 

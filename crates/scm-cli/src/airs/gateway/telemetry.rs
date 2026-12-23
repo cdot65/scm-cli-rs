@@ -1,6 +1,7 @@
 //! `scm airs gateway telemetry <metric> get`: what the AI Gateway counted in one workspace and one window.
 //!
 //! Each metric is one answer, a singleton. One table has them all, and one function asks for any of them.
+//! `telemetry_logs.rs` and `telemetry_groups.rs` have the two lists, and take what they share from here.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -11,8 +12,9 @@ use scm_sdk::{Client, Error as SdkError, ErrorKind, RequestOptions, Result as Sd
 use serde_json::Value;
 
 use super::telemetry_query::{
-    ABOUT_WINDOW, Window, filter_flags, filters, note_quota, window_flags,
+    ABOUT_WINDOW, TOO_LOW, Window, filter_flags, filters, note_quota, window_flags,
 };
+use super::{telemetry_groups, telemetry_logs};
 use crate::airs::show_with_rows;
 use crate::cli::Globals;
 use crate::connection::{Connection, under, without_response_defaults};
@@ -20,7 +22,7 @@ use crate::error::{Error, explain};
 use crate::flags;
 use crate::output::{Column, Output};
 use crate::redact;
-use crate::resource::{Area, Names, Need, Resource, WorkspaceForm, hide_suspects};
+use crate::resource::{Area, IdForm, Names, Need, Resource, WorkspaceForm, hide_suspects};
 use crate::runtime;
 use crate::shortcut::Program;
 use crate::tenant::{Service, Tenant};
@@ -426,6 +428,7 @@ pub(super) fn area() -> Area {
         let get = move |program, matches: &ArgMatches| get(metric, program, matches);
         Area::new(metric.name, metric.about).hand_written(command(metric), get)
     }))
+    .areas([telemetry_logs::area(), telemetry_groups::area()])
 }
 
 /// Only for the lookup of the workspace. The commands have code of their own, because they take a window.
@@ -466,46 +469,63 @@ fn get(metric: &'static Metric, program: Program, matches: &ArgMatches) -> Resul
     window.refuse_cut()?;
     let filters = metric.ask.takes_filters.then(|| filters(matches));
     let filters = filters.transpose()?;
-    let globals = Globals::from_matches(matches);
-    let tenant = Tenant::for_command(program, &globals)?;
-    let mut answer = Value::Null;
-    runtime::block_on(|session| async {
-        let connection = Connection::new(&tenant, session)?;
-        let workspace = telemetry()
-            .find_workspace(program, matches, &connection)
-            .await?;
-        let mut chart = AIGatewayChartOptions::new(window.of(&workspace.value))?;
+    let mut answer = ask(program, matches, async |client, workspace| {
+        let mut chart = AIGatewayChartOptions::new(window.of(workspace))?;
         if let Some(filters) = filters {
             chart.filters = filters;
         }
-        let client = connect(connection.client(Service::Apps)?)?;
         let options = without_response_defaults()?;
-        answer = (metric.ask.call)(&client, &chart, &options)
-            .await
-            .map_err(refused)?;
-        Ok(())
+        let answer = (metric.ask.call)(&client, &chart, &options).await;
+        answer.map_err(refused)
     })?;
     if answer["success"] != true {
-        return Err(Error::Operational(
-            "the service says that the request failed, although its HTTP status is that of a success".into(),
-        ));
+        return Err(failed());
     }
-    let output = Output::new(&globals);
+    let output = Output::new(&Globals::from_matches(matches));
     if metric.name == BOUNDARIES && hide_keys(&mut answer) {
         output.status(
             "API keys, virtual keys and fields that scm does not know are hidden, because nobody \
              knows what they contain",
         );
     }
-    note_quota(&output, answer["data"]["isQuotaExceeded"] == true);
+    // The data says it too, for `--quiet`.
+    note_quota(&output, answer["data"]["isQuotaExceeded"] == true, TOO_LOW);
     let mut summary = metric.summary.to_vec();
     summary.push(Column::new("Quota exceeded", "/data/isQuotaExceeded"));
     let (points, columns) = metric.points.unwrap_or_default();
     show_with_rows(matches, &hide_suspects(&answer), &summary, points, columns)
 }
 
+/// Runs `work` with the client and the slug of the workspace that was typed.
+pub(super) fn ask<T>(
+    program: Program,
+    matches: &ArgMatches,
+    work: impl AsyncFnOnce(AIGatewayTelemetryClient, &str) -> Result<T, Error>,
+) -> Result<T, Error> {
+    let tenant = Tenant::for_command(program, &Globals::from_matches(matches))?;
+    let mut result = None;
+    runtime::block_on(|session| async {
+        let connection = Connection::new(&tenant, session)?;
+        let workspace = telemetry()
+            .find_workspace(program, matches, &connection)
+            .await?;
+        let client = connect(connection.client(Service::Apps)?)?;
+        result = Some(work(client, &workspace.value).await?);
+        Ok(())
+    })?;
+    result.ok_or_else(|| Error::Operational("the command did not finish".into()))
+}
+
+/// For an answer that says so itself. Nothing of it is shown.
+pub(super) fn failed() -> Error {
+    Error::Operational(
+        "the service says that the request failed, although its HTTP status is that of a success"
+            .into(),
+    )
+}
+
 /// The gateway has an access of its own for each workspace, beside the roles in IAM.
-fn refused(error: SdkError) -> Error {
+pub(super) fn refused(error: SdkError) -> Error {
     // That code has an explanation of its own.
     if error.status() != Some(403) || error.service_code() == Some("AB03") {
         return error.into();
@@ -514,6 +534,43 @@ fn refused(error: SdkError) -> Error {
         "{}; the service account may have no access to this workspace in the AI Gateway",
         explain(&error)
     ))
+}
+
+/// Hides a value that is there, each one of a list by itself, and says whether there was any. An empty text and an
+/// empty list have nothing to hide.
+pub(super) fn hide(value: &mut Value, mark: &str) -> bool {
+    match value {
+        Value::Null => false,
+        Value::String(text) if text.is_empty() => false,
+        Value::Array(list) => {
+            let mut any = false;
+            for value in list {
+                any |= hide(value, mark);
+            }
+            any
+        }
+        value => {
+            *value = mark.into();
+            true
+        }
+    }
+}
+
+/// The same for what may be a key and should be its ID. A key is then hidden wherever else it is.
+pub(super) fn hide_unless_id(value: &mut Value) -> bool {
+    let text = value.as_str();
+    if text.is_some_and(|text| IdForm::Uuid.fits(text)) {
+        return false;
+    }
+    if let Some(text) = text.filter(|text| redact::looks_random(text)) {
+        let _ = redact::learn(text);
+    }
+    hide(value, redact::HIDDEN)
+}
+
+/// The same for a field that scm does not know. A number is no text of a user and no key.
+pub(super) fn hide_unknown(value: &mut Value) -> bool {
+    !value.is_number() && !value.is_boolean() && hide(value, redact::HIDDEN)
 }
 
 /// Hides every field of the filter boundaries that is not known to be harmless, and says whether there was any.

@@ -1507,6 +1507,8 @@ Commands:
   feedback-score-distribution  Feedback by score
   feedback-models              Feedback by model
   filter-boundaries            Values that occur, for the filters of other metrics
+  logs                         Log records, one for each request
+  groups                       Requests in groups, such as those to each model
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -2252,6 +2254,101 @@ Options:
   -h, --help                   Print help
 
 Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last 365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0. Costs are in cents, not in dollars. The API keys and virtual keys are always hidden, because nobody knows what they contain. So is any field that scm does not know.
+```
+
+## `scm airs gateway telemetry logs`
+
+```text
+Log records, one for each request
+
+Usage: scm airs gateway telemetry logs [OPTIONS] <COMMAND>
+
+Commands:
+  list  List the log records of requests [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry logs list`
+
+```text
+List the log records of requests
+
+Usage: scm airs gateway telemetry logs list [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --days <N>               Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --start <TIME>           Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --end <TIME>             Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>          Use this registered tenant for this command
+      --trace-id <ID>          Show only the records with this trace ID
+      --status-code <CODE>     Show only the records with this HTTP status
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+      --show-user              Show who sent the requests, which may be private
+  -h, --help                   Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The metrics have only the last 365 days, and nobody knows whether that is so here. So a window that starts before that is refused. Costs are in cents, not in dollars. What people wrote or who they are may be private. So the user is hidden without `--show-user`, and metadata values, request addresses and feedback always. Texts in fields that scm does not know are hidden too. The records come in the order of the service. If the list changes while scm reads it, the command fails: try again, or with an `--end` a few minutes ago.
+```
+
+## `scm airs gateway telemetry groups`
+
+```text
+Requests in groups, such as those to each model
+
+Usage: scm airs gateway telemetry groups [OPTIONS] <COMMAND>
+
+Commands:
+  list  List the requests in groups, such as those to each model [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway telemetry groups list`
+
+```text
+List the requests in groups, such as those to each model
+
+Usage: scm airs gateway telemetry groups list [OPTIONS] --workspace <WORKSPACE> --by <DIMENSION>
+
+Options:
+      --workspace <WORKSPACE>    Act in the workspace with this name, UUID or slug
+      --by <DIMENSION>           What to group the requests by [possible values: ai-service, model, api-key, provider, status-code, user]
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --column <COLUMN>          Ask the service for this column; repeat the flag for more. Without it, the service chooses. Not for `--by user` [possible values: cost, avg-latency, avg-tokens, total-tokens, success-rate, last-seen]
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --show-user                Show who sent the requests, which may be private
+      --days <N>                 Look back this many days, any whole number from 1 [default: 7]
+      --tenant <NAME>            Use this registered tenant for this command
+      --start <TIME>             Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>               Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --trace-id <ID>            Count only the requests with this trace ID
+      --metadata <KEY=VALUE>     Count only requests with this metadata; repeat the flag for another key
+      --status-code <CODE>       Count only requests with this HTTP status; repeat the flag for more
+      --api-key-id <ID>          Count only requests with the API key that has this ID, never the key itself; repeat the flag for more
+      --model <PROVIDER__MODEL>  Count only requests to this model, with its provider and two underscores before it; repeat the flag for more
+      --min-tokens <N>           Count only requests with at least this many tokens
+      --max-tokens <N>           Count only requests with at most this many tokens
+      --min-cost <CENTS>         Count only requests that cost at least this many cents, such as 0.25
+      --max-cost <CENTS>         Count only requests that cost at most this many cents, such as 0.25
+  -h, --help                     Print help
+
+Without `--start`, `--days` counts back from `--end`, or from now. The metrics have only the last 365 days, and nobody knows whether that is so here. So a window that starts before that is refused. Costs are in cents, not in dollars, and latencies in milliseconds. The vendor does not document the unit of the success rate. The service sends all groups in one answer, so there is no `--limit`. If it has more than it sent, a message says so, which `--quiet` leaves out. No command can show the others, but a shorter window or a filter may help. Who sent the requests may be private, so `--by user` hides it without `--show-user`.
 ```
 
 ## `scm airs gateway ai-providers`

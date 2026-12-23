@@ -74,6 +74,14 @@ _Avoid_: Analytics, statistics, usage
 One kind of telemetry, such as the cost or the latency. Each is a **singleton**.
 _Avoid_: Chart, graph, report
 
+**Log record**:
+What the AI Gateway keeps about one request, such as its model, its status and its cost.
+_Avoid_: Log, transaction, trace (which is what `--debug` writes)
+
+**Dimension**:
+What the requests in telemetry are grouped by, such as the model or the user.
+_Avoid_: Group (which is one value of a dimension, with its numbers)
+
 **Customer app**:
 An application that is registered in Prisma AIRS, with the API keys that it uses.
 _Avoid_: Application (which is what was scanned)

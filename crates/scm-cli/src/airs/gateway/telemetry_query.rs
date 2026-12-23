@@ -23,6 +23,10 @@ const OLDEST: Duration = Duration::days(365);
 pub(super) const ABOUT_WINDOW: &str = "Without `--start`, `--days` counts back from `--end`, or from now. The service has only the last \
      365 days, so a window that starts before that is refused. No data is null in JSON and `-` elsewhere, never 0.";
 
+/// The same for what is no metric.
+pub(super) const ABOUT_WINDOW_OF_A_LIST: &str = "Without `--start`, `--days` counts back from `--end`, or from now. The metrics have only the last 365 days, \
+     and nobody knows whether that is so here. So a window that starts before that is refused.";
+
 pub(super) fn window_flags() -> [Arg; 3] {
     [
         flags::any_days("7").conflicts_with("start"),
@@ -55,6 +59,20 @@ impl Window {
             start: date(start)?,
             end: date(end)?,
         })
+    }
+
+    /// What was typed for records or groups. Nobody has looked whether the service cuts their window as it does
+    /// that of the metrics, so one that starts as early is refused too. Call it before anything is sent.
+    pub(super) fn typed_for_a_list(matches: &ArgMatches) -> Result<Self, Error> {
+        let window = Self::typed(matches)?;
+        window.refuse_cut().map_err(|_| {
+            Error::Usage(
+                "the metrics have only the last 365 days, and nobody knows whether the service would leave out \
+                 what is older here too; use a window that starts later"
+                    .into(),
+            )
+        })?;
+        Ok(window)
     }
 
     /// Fails if the window starts before what the metrics have.
@@ -247,12 +265,14 @@ fn cents(text: &str) -> Result<f64, &'static str> {
         .ok_or("not an amount")
 }
 
-/// Says that the numbers in an answer may be too low, if the service says that a quota was exceeded. The data
-/// itself says it too, for `--quiet`.
-pub(super) fn note_quota(output: &Output, is_exceeded: bool) {
+pub(super) const TOO_LOW: &str = "these numbers may be too low";
+
+/// Says what an exceeded quota means for an answer, if the service says that one was exceeded.
+pub(super) fn note_quota(output: &Output, is_exceeded: bool, so: &str) {
     if is_exceeded {
-        output
-            .status("the service says that a quota was exceeded, so these numbers may be too low");
+        output.status(&format!(
+            "the service says that a quota was exceeded, so {so}"
+        ));
     }
 }
 

@@ -76,7 +76,8 @@ A chart has no items and no ID. It is one answer for a workspace and a window, s
 
 `scm airs gateway telemetry groups list --by ai-service|model|api-key|provider|status-code|user [--column …] …` calls `group_by` (:498), `by_status_code` (:540) and `by_user` (:547).
 - It is hand-written because the rows have no ID, and the row type and columns depend on `--by`.
-- `by_user` takes no columns, so `--column` with `--by user` is a usage error.
+- `by_user` takes no columns, so `--column` with `--by user` is a usage error. Its path is `/logs/groups/users`.
+- The SDK's row has no field for the dimension itself, so only `_user` is documented. On a real tenant the others were `ai_service`, `model`, `api_key` (a UUID), `provider` and `status_code`. Done in #140.
 - Columns: `cost`, `avg-latency`, `avg-tokens`, `total-tokens`, `success-rate`, `last-seen` (:89-107).
 
 **Window flags** (all telemetry): `--days` (default 7), `--start`, `--end`, the same in every area. The default differs by command, so it is not part of the shared definition. Times must have `Z` or an offset. `--days` with `--start` is a usage error, because the SDK would silently ignore `days` (:42-44). Always send UTC (`offset_minutes` 0). `--start` after `--end` is refused by the SDK (:53) without saying which; check it first.
@@ -218,7 +219,7 @@ Checked against `crates/scm-cli/src/resource/{describe,mod,api,run}.rs`.
 
 1. **Resolving `--workspace`.** `.workspace(need, select)` takes a closure that is not async and gets the text as typed (`mod.rs`, `scope`). A name can not become a UUID or slug, because that needs a request. **This concerns every AIRS area**: some want a UUID, telemetry a slug, and red team and runtime send a workspace header. Done in #39: `.workspace` also takes a `WorkspaceForm`.
 2. **A list without `get`.** A list call always gives `list` **and** `get`. For logs, `get <id>` would silently search only the default window. Done in #40: `.without_get`.
-3. **State that lasts for a run.** A list call gets a `Query` for each page and has nowhere to keep the window. It needs a value computed once per run.
+3. **State that lasts for a run.** A list call gets a `Query` for each page and has nowhere to keep the window. It needs a value computed once per run. The logs do without since #140: they are a hand-written `list` on `resource::read_by_page`.
 4. **Flags for `get`.** `.filters` is for `list` only, so a singleton's `get` cannot take a window. Section 3.1 is hand-written because of this. If other areas have the same need, extend `Resource` instead.
 5. **`.prepare` cannot tell `create` from `replace`.** Both pass no current item. Workspaces need different bodies for the two. There, only the body of a new one has a `scope_name`.
 6. **`only_on_create` stayed in a `replace` body.** Done in #38.
@@ -259,7 +260,7 @@ No gap for `airs workspaces` itself beyond points 5 and 6: it can ship first.
 1. **`scm airs workspaces`.** Turns on the `gateway` feature and makes the `airs` domain, unless another area did. Everyday commands, limits, null descriptions, old wordings. Fix section 7 point 6 here, with a test in `resource-probe`.
 2. **Shared workspace resolver and `scm airs gateway workspaces`.** UUID, slug or name to the form a call needs, an ambiguous name an error. Read-only resource. *Needs 1. Other AIRS areas depend on it, so do it early.*
 3. **Time window and `telemetry <metric> get`.** Window flags in `flags.rs`, the chart table, chart filters, quota warning. Split off the filters if it grows too large. *Needs 2.* Done in #139: `telemetry_query.rs` has the window, the filters and the quota message, for issue 4 as well.
-4. **`telemetry logs list` and `telemetry groups list`.** With points 2 and 3 of section 7. *Needs 3.*
+4. **`telemetry logs list` and `telemetry groups list`.** With points 2 and 3 of section 7. *Needs 3.* Done in #140: hand-written, because the window has to be checked before the first request. `resource::read_by_page` reads the pages.
 5. **`workspace-bootstrap`.** On `provision`, with a report of each step, commands to finish, and decision 15. *Needs 1.*
 6. **Inference credentials.** Tenant settings, `Connection` for a runtime key, migration. *Shared with the runtime area.*
 7. **Inference: `chat`, `responses`, `messages`, `count-tokens`, `embeddings`, `decisions`.** Text output of several lines, `--timeout`. *Needs 6.*
@@ -272,8 +273,9 @@ Issues 1 to 5 need no decision about credentials and can start at once.
 
 - Whether gateway lists include workspaces that are still `pending` in the Workspace Service, and how long a new one takes to get a slug.
 - Whether the slug can be derived from `scope_name`. Do not assume it.
-- Largest `pageSize` of logs; meaning of `capturedTotal`; meaning of `total` in groups.
+- Largest `pageSize` of logs (50 works); meaning of `capturedTotal`; meaning of `total` in groups (on a real tenant it was the number of groups each time).
 - What conflicts when the Workspace Service answers 409, and what it does with extra fields in a PUT.
 - What `unique_api_keys` and `unique_virtual_keys` contain.
+- Whether logs and groups cut a window at 365 days, as the metrics do.
 - Whether any supported tenant accepts workspace writes on the gateway's admin plane.
 - Inference, realtime and the four-step workflow under load: the SDK's live record covers the four steps once, and has no successful realtime call.
