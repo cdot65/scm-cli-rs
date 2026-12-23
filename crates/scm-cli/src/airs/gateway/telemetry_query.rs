@@ -1,5 +1,5 @@
 //! What a question about telemetry has beside the workspace: the window, the filters, and the message about an
-//! exceeded quota. All commands of `scm airs gateway telemetry` share it.
+//! exceeded quota. All commands of `scm airs gateway telemetry` share it, and the audit logs its window.
 
 use clap::{Arg, ArgAction, ArgMatches, value_parser};
 use scm_sdk::airs::gateway::AIGatewayWindowOptions;
@@ -46,8 +46,9 @@ impl Window {
     /// Fails if what was typed makes no window. Call it before anything is sent.
     pub(super) fn typed(matches: &ArgMatches) -> Result<Self, Error> {
         let time = |flag| matches.get_one(flag).copied();
-        // Clap always has a number of days.
-        let days: u32 = matches.get_one("days").copied().unwrap_or_default();
+        // Clap always has a number of days, except for the audit logs, which need both times.
+        let days = matches.try_get_one::<u32>("days").ok().flatten();
+        let days = days.copied().unwrap_or_default();
         let now = OffsetDateTime::now_utc();
         let [start, end] = between(days, time("start"), time("end"), now)?;
         let date = |time: OffsetDateTime| {
@@ -88,6 +89,32 @@ impl Window {
             ));
         }
         Ok(())
+    }
+
+    /// Whether `time` is in the window, as exactly as the service was told.
+    pub(super) fn has(&self, time: OffsetDateTime) -> bool {
+        let millis = time.unix_timestamp_nanos().div_euclid(1_000_000);
+        (self.start.epoch_millis().into()..=self.end.epoch_millis().into()).contains(&millis)
+    }
+
+    /// Both times as the SDK writes them for a call that takes dates: in UTC, with milliseconds.
+    pub(super) fn in_milliseconds(&self) -> Result<[String; 2], Error> {
+        let text = |date: NativeDate| {
+            let nanos = i128::from(date.epoch_millis()) * 1_000_000;
+            let time = OffsetDateTime::from_unix_timestamp_nanos(nanos);
+            let time = time.map_err(|_| out_of_range())?;
+            Ok::<_, Error>(format!(
+                "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}.{:03}Z",
+                time.year(),
+                u8::from(time.month()),
+                time.day(),
+                time.hour(),
+                time.minute(),
+                time.second(),
+                time.millisecond()
+            ))
+        };
+        Ok([text(self.start)?, text(self.end)?])
     }
 
     /// The same window for the workspace with this slug, in UTC.

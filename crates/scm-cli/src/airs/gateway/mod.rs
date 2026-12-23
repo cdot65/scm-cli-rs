@@ -3,6 +3,7 @@
 mod admin_guardrails;
 mod ai_providers;
 mod api_keys;
+mod audit_logs;
 mod configs;
 mod deployments;
 mod egress_allowlist;
@@ -47,6 +48,7 @@ const HOST: Service = Service::Apps;
 pub(super) fn area() -> Area {
     Area::new("gateway", "AI Gateway")
         .areas([telemetry::area(), inference::area()])
+        .areas([audit_logs::area()])
         .resource(admin_guardrails::admin_guardrails())
         .resource(ai_providers::ai_providers())
         .resource(configs::configs())

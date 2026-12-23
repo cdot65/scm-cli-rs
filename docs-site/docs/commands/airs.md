@@ -1469,6 +1469,7 @@ Usage: scm airs gateway [OPTIONS] <COMMAND>
 Commands:
   telemetry          What the AI Gateway counted in a workspace
   inference          Requests to a model through the AI Gateway
+  audit-logs         Who managed what in the AI Gateway
   admin-guardrails   Guardrails of the whole tenant
   ai-providers       AI providers
   configs            Configs of the AI Gateway
@@ -2574,6 +2575,54 @@ Each run is one request, which the provider of the model can bill. `scm` does no
 The request goes to the inference endpoint of the tenant with its inference API key, and never with the login. `tenant update` saves both. The endpoint usually ends in `/v1`.
 
 If the answer is not whole, for example because it was cut at the maximum number of tokens, it is shown and the exit code is 1. The same holds if a guardrail of the gateway failed.
+```
+
+## `scm airs gateway audit-logs`
+
+```text
+Who managed what in the AI Gateway
+
+Usage: scm airs gateway audit-logs [OPTIONS] <COMMAND>
+
+Commands:
+  list  List who managed what between two times [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway audit-logs list`
+
+```text
+List who managed what between two times
+
+Usage: scm airs gateway audit-logs list [OPTIONS] --start <TIME> --end <TIME>
+
+Options:
+      --start <TIME>     Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>       Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --user-id <ID>     Show only what the user or the API key with this ID did
+      --debug            Write a redacted debug trace to a private file and print its path
+      --method <METHOD>  Show only requests with this HTTP method, such as DELETE
+      --action <ACTION>  Show only this action
+      --tenant <NAME>    Use this registered tenant for this command
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+  -h, --help             Print help
+
+The audit logs are those of the whole tenant. They have requests that only read something too: `--method` tells them apart. The output has the user IDs, the network addresses and the countries of people, and email addresses if the service uses them as user IDs, so take care who gets it.
+
+The bodies, headers and query parameters of the requests can have secrets in them: `[redacted]` says that there was one, and no flag shows them. The same mark hides what looks like a key in an address, which can also be a long name or slug, and every field that scm does not know. `--output json` also has the IDs of the request, the workspace and the tenant.
+
+How far back the entries go is not known. If `--end` is not over yet, entries can be added while scm reads the list. The command may then fail: try again, or use an earlier end.
+
+The entries are in the order of the service, which need not be the newest first. `--user-id`, `--method` and `--action` are applied by scm, which reads every entry of the window for that, and `--limit` after them. The service leaves the action of most entries empty, so `--action` finds few.
 ```
 
 ## `scm airs gateway admin-guardrails`

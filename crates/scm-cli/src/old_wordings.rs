@@ -1118,6 +1118,11 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         new: "airs gateway deployments update --file",
     },
     MovedFlag {
+        old: AUDIT_LOGS,
+        flag: "--days",
+        new: "airs gateway audit-logs list --start",
+    },
+    MovedFlag {
         old: TELEMETRY_LOGS,
         flag: "--page-size",
         new: "airs gateway telemetry logs list --limit",
@@ -1395,6 +1400,7 @@ const GUARDRAIL: &[&str] = &["gateway", "guardrails", "update"];
 const ADMIN_GUARDRAILS: &[&str] = &["gateway", "admin-guardrails", "list"];
 const NEW_ADMIN_GUARDRAIL: &[&str] = &["gateway", "admin-guardrails", "create"];
 const ADMIN_GUARDRAIL: &[&str] = &["gateway", "admin-guardrails", "update"];
+const AUDIT_LOGS: &[&str] = &["gateway", "audit-logs"];
 const TELEMETRY_LOGS: &[&str] = &["gateway", "telemetry", "logs"];
 
 const NEW_INSTANCE: &[&str] = &["redteam", "instances", "create"];
@@ -1428,6 +1434,12 @@ struct DroppedFlag {
 }
 
 const DROPPED_FLAGS: &[DroppedFlag] = &[
+    DroppedFlag {
+        old: AUDIT_LOGS,
+        flag: "--reveal-sensitive",
+        reason: "the bodies, headers and query parameters of requests are never shown",
+        instead: &["airs gateway audit-logs list"],
+    },
     DroppedFlag {
         old: APPLY,
         flag: "--ai-profile-index",

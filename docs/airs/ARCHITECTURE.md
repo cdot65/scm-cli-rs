@@ -94,7 +94,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | An action that is only requested | red team | Done in #113: `.only_requested`, as `.deleted_softly` for a delete |
 | An order that the service takes only in a change | gateway API keys, and later providers | Done in #131: `.sends_item` gives such an action the checks and the `.change_note` of a change. `.action_note` is a message from the answer, after a secret is saved |
 | A total that is a cap | model security: scans, artifact scans, artifacts | Done in #86: `More::AtLeast` |
-| A window between two times | model security, gateway usage | Done in #86: `flags::start` and `flags::end`, `.start_and_end` and `Query::start_and_end`. Since #139 `gateway/telemetry_query.rs` has the window of telemetry, with `--days` |
+| A window between two times | model security, gateway usage | Done in #86: `flags::start` and `flags::end`, `.start_and_end` and `Query::start_and_end`. Since #139 `gateway/telemetry_query.rs` has the window of telemetry, with `--days`, and since #136 also that of the audit logs, without it |
 | A `create` that must not be done twice | model security, red team | Done in #86: `.if_lost` also without a secret |
 | Parts of an item that may be incomplete | model security, red team | Done in #86: `.parent_note` of the parent. Since #113 also for the lists of one item |
 | `--secret-output` for a command without an item | model security | Done in #91: `resource::SecretFile` with `flags::secret_output`, which `.shown_once` uses too |

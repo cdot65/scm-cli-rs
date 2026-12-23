@@ -281,6 +281,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs workspaces archive` / `delete` | None: the service cannot delete a workspace |
 | `airs gateway workspaces create` / `update` | None: Strata Cloud Manager manages the workspaces, and the gateway refuses to change them. The error names `scm airs workspaces create` / `update` |
 | `airs gateway workspaces archive` / `delete` | None: nothing can delete a workspace. The error names `scm airs workspaces` |
+| `airs gateway audit-logs list --days` | `scm airs gateway audit-logs list --start` with `--end` |
 | `airs gateway telemetry <metric>`, without a verb | `scm airs gateway telemetry <metric> get` |
 | `airs gateway telemetry cache summary` / `trend` | `scm airs gateway telemetry cache-summary get` / `cache-hit-trend get` |
 | `airs gateway telemetry feedback distribution` / `models` / `trend` / `weighted` | `scm airs gateway telemetry feedback-score-distribution get` / `feedback-models get` / `feedback-trend get` / `feedback-weighted get` |
@@ -904,7 +905,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### AI Gateway
 
-`scm airs gateway` has only `admin-guardrails`, `ai-providers`, `configs`, `deployments`, `egress-allowlist`, `guardrail-checks`, `guardrails`, `inference`, `integrations`, `mcp-integrations`, `mcp-servers`, `providers`, `secret-references`, `service-api-keys`, `telemetry`, `user-api-keys` and `workspaces` so far. All of it but `inference` is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
+`scm airs gateway` has only `admin-guardrails`, `ai-providers`, `audit-logs`, `configs`, `deployments`, `egress-allowlist`, `guardrail-checks`, `guardrails`, `inference`, `integrations`, `mcp-integrations`, `mcp-servers`, `providers`, `secret-references`, `service-api-keys`, `telemetry`, `user-api-keys` and `workspaces` so far. All of it but `inference` is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
 
 - **HTTP 403 with the code `AB03`** can mean that a grant is missing: on the workspace for the data plane, or at the tenant's root for the admin plane. The gateway gives the same code for other reasons, so the error says only what it can mean, names both places and no role. An HTTP 403 with another code, or with none, gets no such advice.
 
@@ -1141,6 +1142,20 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **`defaults.metadata` can have names of customers.** It is shown, because nobody could read the key otherwise, but only by the commands that show or export the key. A text in it that looks like a key is `[redacted]`.
 - **`delete` revokes the key.** The question says that whatever uses it stops working.
 
+**Audit logs**
+
+`audit-logs list` shows who managed what in the gateway of the whole tenant, on the admin plane. Requests that only read something are in it too. It is written by hand, because it needs a window and nothing can `get` one entry. It was read from one real tenant, on 2026-12-23.
+
+- **`--start` and `--end` are both required** and take what they take elsewhere. `scm` sends them in UTC with milliseconds. A window that starts long ago is not refused, because nobody knows how far back the entries go. If entries come from outside the window, they are shown, and a message says how many.
+- **What was sent with a request is never shown:** `request_body`, `request_headers` and `query_params` are `[redacted]` in every format, and no flag changes that. The service does not redact them. If there was none, there is no mark: the field is missing, null or empty, or an empty JSON object or list, also as a text. The real tenant had the text `{}`.
+- **Only known fields are shown.** Any other is `[redacted]` as a whole, also a number, and so is a list or an object in the place of a text: it could be another body. In an address, the query is hidden, and so is each part of the path that looks like a key or has anything but letters, digits, `-`, `_` and `.` in it. Without its dots, a part looks like a key if it has 16 or more characters with a letter and a digit among them, or 16 or more letters or digits in a row. So a shorter key is not recognised, and neither is one that `-` or `_` splits into shorter words without a digit. A UUID stays, and so does a slug in the form that the service makes, such as `ws-harbou-4f2a9c`: two letters, up to 10 characters and six hexadecimal digits. Another long name or slug with a digit is hidden, although it is no key. In a full address, the scheme stays, and so does the host, unless it has 16 or more characters with a letter and a digit between two dots or anything unusual, such as a user name. A status message says which of these was hidden.
+- **The service sends the list in pages,** numbered from zero, with 50 entries unless the request says how many. `scm` asks for 100, the most by the vendor's documents, and reads every page. The rules are those of every list with pages: a page that comes twice, a total that shrinks and a list with fewer entries than its total are errors. On the real tenant, the total was that of the window, and not of the page as the documents say. So a full page whose total is only its own length is not taken for the end, nor is one with `has_more`: `scm` asks for the next page. A service that counts only the page and also sends fewer entries than asked for, without `has_more`, would not be noticed. Without a total, only an empty page is the end. If two entries have the same `request_id`, a message says so, because one may have taken the place of another.
+- **A shorter window** is what the error asks for if a page is too large or takes too long, but not after a slow sign-in or a refusal with a long body, which it does not help.
+- **A window that is not over yet** can get new entries while `scm` reads. They come first, so others move to a page that was not read yet, and the command may fail and ask to try again. The help says so.
+- **`--limit`** ends the reading, and a message says that there may be more. With a filter, `scm` reads everything and says how many match. The entries stay in the order of the service. On the real tenant that was the newest first, which no document promises.
+- **`--user-id`, `--method` and `--action`** compare the whole text without regard to case. `scm` applies them itself to every entry of the window, and says how many there were. They come before the limit. The service has filters too, but nobody has tried them, and one that it ignores would look as if it had worked. On the real tenant, 423 of 429 entries had an empty action, and the help says that `--action` finds few. The resource type was only `v2` or `admin`, so there is no filter for it.
+- **`scm` does not use the SDK's own call,** only its client. That call cannot ask for a page, so it gets the first 50 entries, and it insists on 16 texts in every entry. An answer without a list is an error, never an empty list.
+
 **Workspaces**
 
 - **`workspaces` only shows them,** with `list` and `get`. Strata Cloud Manager manages them, and then the gateway refuses every change. It is the only place with the slug and with the gateway's settings for a workspace. `get` finds one by its name, UUID or slug.
@@ -1277,6 +1292,7 @@ What people wrote and who they are is not a secret, so `scm` cannot hide it ever
 
 - It is shown only if a flag of that command asks for it. Otherwise the command says that there is some, also in JSON. `scan`, `scan-batches`, `scan-results` and `scan-reports` have no such flag, and in `airs gateway telemetry` only the user has one. `airs gateway inference` shows the answer of the model, because that is what was asked for.
 - `airs gateway mcp-servers list-users` shows the names of people, because that is what was asked for.
+- `airs gateway audit-logs list` shows who made a change and from which network address, without a flag, because audit logs are for that. The help says so.
 - It is never in an error, a status message or a debug trace.
 - A file for it is new and has mode `0600`. It has the texts as they are, with everything in them that a terminal must not get, and also a secret that `scm` would hide in output.
 

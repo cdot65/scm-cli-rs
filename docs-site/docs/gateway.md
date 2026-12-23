@@ -7,7 +7,7 @@ description: How to manage the domains that the AI Gateway of Prisma AIRS may ca
 
 `scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist, the integrations, the [MCP integrations](#mcp-integrations), the [MCP servers](#mcp-servers) of a workspace, the [secret references](#secret-references), the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), the [deployments](#deployments), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+Only the egress allowlist, the integrations, the [MCP integrations](#mcp-integrations), the [MCP servers](#mcp-servers) of a workspace, the [secret references](#secret-references), the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails) of a workspace and [of the whole tenant](#guardrails-of-the-whole-tenant), the [API keys](#api-keys), the [deployments](#deployments), the [audit logs](#audit-logs), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
 
 ## Egress allowlist
 
@@ -686,6 +686,27 @@ If the answer is lost, the old value may stop working soon, and nobody has the n
 ### Before you delete a key
 
 `delete` revokes the key, and whatever uses it stops working. To exchange a key, `rotate` it.
+
+## Audit logs
+
+`audit-logs list` shows who managed what in the gateway of the whole tenant: each request to its administration, also those that only read something.
+
+```sh
+scm airs gateway audit-logs list --start 2026-04-01T00:00:00Z --end 2026-04-02T00:00:00Z
+scm airs gateway audit-logs list --start 2026-04-01T08:00:00+02:00 --end 2026-04-01T18:00:00+02:00 --method DELETE --output json
+```
+
+- **`--start` and `--end`** are both required. A time needs an offset from UTC. Nobody knows how far back the entries go.
+- **The output has data about people:** user IDs, which can be email addresses, network addresses and countries. Take care who gets it.
+- **The bodies, headers and query parameters of requests are never shown,** because they can have secrets in them. `[redacted]` in `request_body`, `request_headers` or `query_params` says that there was something, and no flag shows it. A field that `scm` does not know is hidden in the same way, and so are the query of an address and what looks like a key in it. That can also be a long name or slug with a digit; the slugs that the service makes, such as `ws-harbou-4f2a9c`, stay.
+- **`--user-id`, `--method` and `--action`** choose entries. A request with the method `GET` only read something. `scm` reads every entry of the window for that, and says how many there were. The service leaves the action of most entries empty, so `--action` finds few.
+- **`--limit`** is the number of entries to show, 100 unless given, and `--all` shows every one. They come in the order of the service, which need not be the newest first.
+
+`pretty` and `table` show the most important fields. `--output json` also has the IDs of the request, the workspace and the tenant.
+
+### When entries are missing
+
+`scm` reads the list page by page, and fails instead of showing a part of it as the whole. If the error says that an item may be missing, the list changed while `scm` read it: try again, or use an `--end` that is over. If it says that an answer was too large, use a shorter window. With `--limit`, a message says that there may be more entries, and `--quiet` hides it.
 
 ## What a change shows
 

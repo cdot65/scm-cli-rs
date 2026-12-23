@@ -118,6 +118,10 @@ _Avoid_: Chart, graph, report
 What the AI Gateway keeps about one request, such as its model, its status and its cost.
 _Avoid_: Log, transaction, trace (which is what `--debug` writes)
 
+**Audit log entry**:
+What the AI Gateway keeps about one request that manages it: who sent it, when, from where and to what. Some only read something.
+_Avoid_: Audit record, log record (which is about a request to a model), event
+
 **Dimension**:
 What the requests in telemetry are grouped by, such as the model or the user.
 _Avoid_: Group (which is one value of a dimension, with its numbers)

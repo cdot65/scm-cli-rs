@@ -685,6 +685,10 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs gateway telemetry cost get`"],
         ),
         (
+            &["gateway", "audit-logs", "list", "--days", "3"],
+            &["`scm airs gateway audit-logs list --start`"],
+        ),
+        (
             &["airs", "gateway", "telemetry", "filter-boundaries"],
             &["`scm airs gateway telemetry filter-boundaries get`"],
         ),
@@ -1372,6 +1376,20 @@ fn a_dropped_flag_of_a_topic_in_a_profile_says_why() {
         assert!(stderr.starts_with(&start), "{stderr}");
         assert!(stderr.contains(reason), "{stderr}");
         assert!(!stderr.contains("s3cret"), "{stderr}");
+    }
+}
+
+#[test]
+fn nothing_shows_the_bodies_in_the_audit_logs() {
+    for verb in ["list", "ls"] {
+        let stderr = usage_error(&["gateway", "audit-logs", verb, "--reveal-sensitive"]);
+        let start =
+            "error: `gateway audit-logs --reveal-sensitive` was dropped, because the bodies, ";
+        assert!(stderr.starts_with(start), "{stderr}");
+        assert!(
+            stderr.contains("`scm airs gateway audit-logs list`"),
+            "{stderr}"
+        );
     }
 }
 
