@@ -1,6 +1,7 @@
 //! `scm airs runtime profiles`: security profiles. Every change makes a new revision with an ID of its own,
 //! and the older ones stay.
 
+use clap::ArgMatches;
 use scm_sdk::airs::management::models::SecurityProfile;
 use scm_sdk::airs::management::{PaginationOptions, ProfilesClient};
 use scm_sdk::data::Optional;
@@ -9,9 +10,10 @@ use serde_json::Value;
 
 use super::{WORKSPACE, connect, profile_prune, profile_revisions};
 use crate::airs::refuse_wrong;
-use crate::connection::without_response_defaults;
+use crate::connection::{Connection, without_response_defaults};
 use crate::error::Error;
-use crate::resource::{Field, Found, IdForm, Identity, More, Names, Need, Resource};
+use crate::resource::{Field, Found, IdForm, Identity, More, Names, Need, Resource, Workspace};
+use crate::shortcut::Program;
 use crate::tenant::Service;
 
 /// What the SDK checks a profile with before it sends one.
@@ -87,6 +89,23 @@ pub(super) fn profiles() -> Resource<ProfilesClient> {
         async |client, found, _| profile_revisions::revisions(client, found).await,
     )
     .hand_written(profile_prune::command(), profile_prune::run)
+}
+
+/// The profile that `--profile` of a hand-written command names.
+pub(super) async fn named_by_flag(
+    program: Program,
+    matches: &ArgMatches,
+    connection: &Connection,
+    workspace: &Workspace,
+) -> Result<Value, Error> {
+    let typed = matches.get_one::<String>("profile");
+    let typed = typed.map(String::as_str).unwrap_or_default();
+    let profiles = profiles();
+    let found = profiles.find(program, matches, connection, Some(workspace), typed);
+    found.await.map_err(|error| match error {
+        Error::Operational(why) => Error::Operational(format!("`--profile`: {why}")),
+        other => other,
+    })
 }
 
 /// A page of the profiles, and where the next one starts. Without `latest`, every revision is one of them.

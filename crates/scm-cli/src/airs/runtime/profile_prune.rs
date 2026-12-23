@@ -145,7 +145,10 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
 }
 
 /// The client that acts in `workspace`.
-fn client(connection: &Connection, workspace: &Workspace) -> Result<ProfilesClient, Error> {
+pub(super) fn client(
+    connection: &Connection,
+    workspace: &Workspace,
+) -> Result<ProfilesClient, Error> {
     let client = connect(connection.client(Service::Apps)?)?.profiles();
     Ok(client.with_workspace(&workspace.value)?)
 }
@@ -360,7 +363,8 @@ const UNKNOWN: &str = "not known";
 /// What a failed deletion means, and whether the next one should not be tried.
 fn judge(error: &SdkError) -> (&'static str, bool) {
     match (error.remote_outcome(), error.status()) {
-        (RemoteOutcome::Unknown, _) => (UNKNOWN, true),
+        // HTTP 408 does not say how far the request came.
+        (RemoteOutcome::Unknown, _) | (_, Some(408)) => (UNKNOWN, true),
         // Not signed in, or too many requests.
         (RemoteOutcome::Rejected, Some(401 | 429)) => (FAILED, true),
         (RemoteOutcome::Rejected, _) => (FAILED, false),
@@ -420,7 +424,7 @@ fn old_revisions(count: usize) -> String {
 }
 
 /// The first ones, and how many more there are.
-fn some(texts: &[String], between: &str) -> String {
+pub(super) fn some(texts: &[String], between: &str) -> String {
     let shown = texts[..texts.len().min(MOST_LISTED)].join(between);
     match texts.len().saturating_sub(MOST_LISTED) {
         0 => shown,

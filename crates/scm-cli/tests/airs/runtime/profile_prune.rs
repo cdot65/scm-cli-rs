@@ -512,6 +512,8 @@ fn a_refusal_that_is_not_about_one_revision_ends_it() {
 fn a_lost_answer_is_neither_a_success_nor_a_failure() {
     for reply in [
         Reply::json(500, json!({})),
+        // It does not say how far the request came.
+        Reply::json(408, json!({})),
         Reply::json(200, json!({})).body("not JSON"),
     ] {
         let world = world(2);

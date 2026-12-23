@@ -362,6 +362,22 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs runtime topics eval --file`"],
         ),
         (
+            &[
+                "runtime",
+                "topics",
+                "apply",
+                "--profile",
+                "x",
+                "--name",
+                "y",
+            ],
+            &["`scm airs runtime topics apply`"],
+        ),
+        (
+            &["runtime", "topics", "revert", "--name=y", "--force"],
+            &["`scm airs runtime topics revert`"],
+        ),
+        (
             &["runtime", "topics", "eval", "--topic=x"],
             &["`scm airs runtime topics eval`"],
         ),
@@ -655,6 +671,25 @@ fn the_page_about_the_whole_red_team_environment_is_gone() {
         "{stderr}"
     );
     assert!(!stderr.contains("s3cret"), "{stderr}");
+}
+
+#[test]
+fn a_dropped_flag_of_a_topic_in_a_profile_says_why() {
+    for (verb, flag, reason) in [
+        (
+            "apply",
+            "--ai-profile-index",
+            "a policy with more than one entry",
+        ),
+        ("revert", "--ai-profile-index", "every part of the policy"),
+        ("revert", "--direction", "every part of the policy"),
+    ] {
+        let stderr = usage_error(&["runtime", "topics", verb, "--name", "s3cret", flag, "1"]);
+        let start = format!("error: `runtime topics {verb} {flag}` was dropped, because ");
+        assert!(stderr.starts_with(&start), "{stderr}");
+        assert!(stderr.contains(reason), "{stderr}");
+        assert!(!stderr.contains("s3cret"), "{stderr}");
+    }
 }
 
 /// prisma-airs-cli had these, and so did earlier builds of `scm`.

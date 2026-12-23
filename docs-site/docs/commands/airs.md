@@ -963,6 +963,8 @@ Commands:
   delete  Delete one custom topic [alias: rm]
   export  Write custom topics to a file; all of them unless one is named
   import  Create and update custom topics from a file
+  apply   Put the latest revision of one custom topic in a security profile
+  revert  Take one custom topic out of a security profile and then delete the topic
   eval    Scan the prompts of a file and count how often one custom topic is right
 
 Options:
@@ -1063,7 +1065,7 @@ Options:
       --active <BOOLEAN>       Whether the topic is in use [possible values: true, false]
   -h, --help                   Print help
 
-A profile stays on the revision of the topic that it has, so a change here does not reach it.
+A profile stays on the revision of the topic that it has, so a change here does not reach it until `topics apply` puts the latest one in.
 
 Without `--workspace`, this acts in the default workspace.
 ```
@@ -1136,6 +1138,69 @@ Options:
   -h, --help                   Print help
 
 Without `--workspace`, this acts in the default workspace.
+```
+
+## `scm airs runtime topics apply`
+
+```text
+Put the latest revision of one custom topic in a security profile
+
+Usage: scm airs runtime topics apply [OPTIONS] --profile <PROFILE> --intent <INTENT> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --profile <PROFILE>      Name or ID of the security profile to change
+      --intent <INTENT>        Which list of the profile the topic goes in [possible values: block, allow]
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --direction <DIRECTION>  What the topic is for, if the profile has protections for each direction [possible values: prompt, response, tool-call, tool-response]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --dry-run                Show what would change without changing anything
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+This changes the profile, which gets a new revision with a new ID. The topic is then in the list once: an earlier revision of it makes room for the latest, and it leaves the other list. If it is there already, nothing is sent.
+
+A policy has protections for each direction, and then `--direction` is required, or one set for all of them, and then the flag is an error. `scm` never turns one into the other.
+
+The lists have an action for all other texts too, as far as is known: those that are about none of the topics. If the profile has no other topic there, that action becomes the opposite of the intent. So a topic to allow, alone, means that everything else is blocked, and a topic to block, alone, that everything else is allowed. A message says so if the action changes. If the profile has others, the action stays, and a message says if it does not fit.
+
+`scm` reads the profile and sends all of it back with this one difference. If somebody else changes it in the same moment, the last change wins, and a message says that this may have happened.
+
+Without `--workspace`, this acts in the default workspace. The topic and the profile are looked for there.
+```
+
+## `scm airs runtime topics revert`
+
+```text
+Take one custom topic out of a security profile and then delete the topic
+
+Usage: scm airs runtime topics revert [OPTIONS] --profile <PROFILE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --profile <PROFILE>      Name or ID of the security profile to take the topic out of
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --dry-run                Show what would change without changing anything
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+These are two steps, and the second one usually fails. The first changes the profile, which gets a new revision with a new ID, and the topic leaves every direction and every list in it. The revision before that stays, and still has the topic. While any revision of a profile has it, the service may refuse to delete it, with HTTP 409. The profile is changed all the same: the error says so, and the exit code is 1. If nobody needs the old revisions, delete them with `profiles prune`, and then the topic with `topics delete`.
+
+If the topic was the last one in its place, the action for all other texts there becomes `allow`, because without a topic `block` could stop everything. If only topics to block are left, it stays, and a message says if every text may then be blocked.
+
+`scm` reads the profile and sends all of it back with this one difference. If somebody else changes it in the same moment, the last change wins, and a message says that this may have happened.
+
+Without `--workspace`, this acts in the default workspace. The topic and the profile are looked for there.
 ```
 
 ## `scm airs runtime topics eval`

@@ -14,6 +14,8 @@ mod scan_batches;
 mod scan_lookup;
 mod scan_search;
 mod sessions;
+mod topic_apply;
 mod topic_eval;
+mod topic_revert;
 mod topics;
 mod workspace;

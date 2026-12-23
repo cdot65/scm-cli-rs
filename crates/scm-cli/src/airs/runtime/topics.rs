@@ -7,7 +7,7 @@ use scm_sdk::airs::management::{TopicListOptions, TopicsClient};
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::{Map, Value};
 
-use super::{WORKSPACE, connect, topic_eval};
+use super::{WORKSPACE, connect, topic_apply, topic_eval};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::resource::{Field, IdForm, Identity, Names, Need, Resource};
@@ -56,7 +56,8 @@ pub(super) fn topics() -> Resource<TopicsClient> {
         Field::read_only("last-modified-ts").heading("Last modified at"),
     ])
     .update_note(
-        "A profile stays on the revision of the topic that it has, so a change here does not reach it.",
+        "A profile stays on the revision of the topic that it has, so a change here does not reach it until \
+         `topics apply` puts the latest one in.",
     )
     .prepare(prepare)
     .list(async |client, _| latest(&client).await)
@@ -70,6 +71,8 @@ pub(super) fn topics() -> Resource<TopicsClient> {
         client.update(&found.id, &body, Some(&without_response_defaults()?)).await
     })
     .delete(async |client, found| client.delete(&found.id, None).await)
+    .hand_written(topic_apply::apply_command(), topic_apply::apply)
+    .hand_written(topic_apply::revert_command(), topic_apply::revert)
     .hand_written(topic_eval::command(), topic_eval::run)
 }
 

@@ -370,6 +370,16 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         new: REVISIONS,
     },
     MovedFlag {
+        old: APPLY,
+        flag: "--name",
+        new: "airs runtime topics apply",
+    },
+    MovedFlag {
+        old: REVERT,
+        flag: "--name",
+        new: "airs runtime topics revert",
+    },
+    MovedFlag {
         old: EVAL,
         flag: "--prompts",
         new: "airs runtime topics eval --file",
@@ -467,6 +477,10 @@ const ARTIFACT_SCANS: &[&str] = &["model-security", "artifact-scans", "list"];
 const LOOKUP: &[&str] = &["model-security", "artifact-scans", "lookup"];
 
 const EVAL: &[&str] = &["runtime", "topics", "eval"];
+const APPLY: &[&str] = &["runtime", "topics", "apply"];
+const REVERT: &[&str] = &["runtime", "topics", "revert"];
+
+const EVERY_PART: &str = "`revert` takes the topic out of every part of the policy";
 
 /// A flag that has no new form, of a command that is still there.
 struct DroppedFlag {
@@ -479,6 +493,24 @@ struct DroppedFlag {
 }
 
 const DROPPED_FLAGS: &[DroppedFlag] = &[
+    DroppedFlag {
+        old: APPLY,
+        flag: "--ai-profile-index",
+        reason: "scm refuses to put a topic in a policy with more than one entry",
+        instead: &["airs runtime profiles import"],
+    },
+    DroppedFlag {
+        old: REVERT,
+        flag: "--ai-profile-index",
+        reason: EVERY_PART,
+        instead: &[],
+    },
+    DroppedFlag {
+        old: REVERT,
+        flag: "--direction",
+        reason: EVERY_PART,
+        instead: &[],
+    },
     DroppedFlag {
         old: SCAN,
         flag: "--scanner",

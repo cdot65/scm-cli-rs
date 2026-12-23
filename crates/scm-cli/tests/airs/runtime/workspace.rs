@@ -188,6 +188,28 @@ fn cases(world: &World) -> Vec<Case> {
         )
     };
     let topics = || list("topics", "custom_topics", topic());
+    let with_topic = |id, revision, topics: Value| {
+        let mut profile = profile(id, revision);
+        profile["policy"] = json!({"ai-security-profiles": [{"model-configuration": {
+            "model-protection": [{"name": "topic-guardrails", "action": "allow", "topic-list": [
+                {"action": "block", "topic": topics},
+            ]}],
+        }}]});
+        profile
+    };
+    let grafting = || json!([{"topic_id": TOPIC, "topic_name": "Grafting", "revision": 2}]);
+    // The profile without the topic, or with it.
+    let till = |topics: Value| {
+        let page = list_of(world, "profiles", "0").query("latest", "true");
+        (
+            page,
+            json!({"ai_profiles": [with_topic(PROFILE, 4, topics)]}),
+        )
+    };
+    let becomes = |topics: Value| {
+        let put = Expect::put(format!("{MGMT}/profile/uuid/{PROFILE}")).any_body();
+        (put, with_topic(OLD, 5, topics))
+    };
     let keys = || list("apikeys", "api_keys", key());
     let apps = || list("customerapp", "customer_apps", app());
     let with = |mut requests: Vec<(Expect, Value)>, more: Vec<(Expect, Value)>| {
@@ -276,6 +298,26 @@ fn cases(world: &World) -> Vec<Case> {
             "topics delete Grafting --force",
             2,
             with(topics(), vec![(delete(format!("topic/{TOPIC}")), ok())]),
+        ),
+        (
+            "topics apply Grafting --profile till --intent block",
+            1,
+            with(topics(), vec![till(json!(null)), becomes(grafting())]),
+        ),
+        (
+            "topics revert Grafting --profile till --force",
+            2,
+            with(
+                topics(),
+                vec![
+                    till(grafting()),
+                    till(grafting()),
+                    all(),
+                    till(grafting()),
+                    becomes(json!(null)),
+                    (delete(format!("topic/{TOPIC}")), ok()),
+                ],
+            ),
         ),
         ("api-keys list --all", 1, keys()),
         (
@@ -678,7 +720,9 @@ fn help_says_what_happens_without_it_and_what_belongs_to_the_tenant_has_no_flag(
         "profiles list",
         "profiles prune",
         "profiles revisions",
+        "topics apply",
         "topics eval",
+        "topics revert",
         "topics create",
         "api-keys regenerate",
         "customer-apps update",

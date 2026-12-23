@@ -30,6 +30,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs runtime profiles cleanup` | `scm airs runtime profiles prune` |
 | `airs runtime profiles list --all-versions`, `get --all-versions` or `--revision` | `scm airs runtime profiles revisions` |
 | `airs runtime topics list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#runtime-security). `create` no longer changes a topic that exists |
+| `airs runtime topics apply`, `revert` | The same, with [other flags](#runtime-security) |
 | `airs runtime topics eval` | The same, with [other flags](#runtime-security) and another file |
 | `airs runtime topics sample` | None: the [example is here](runtime.md#measure-a-topic) |
 | `airs runtime api-keys list`, `create`, `regenerate`, `delete` | The same, and `get`, with [other flags](#runtime-security) |
@@ -164,6 +165,11 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 | `topics delete --updated-by` | None |
 | `topics list --all-versions`, `topics get --all-versions` or `--revision` | None: only the latest revision is shown |
 | `topics` with `--output json` | The names of the API, such as `topic_name` for `topicName` |
+| `topics apply --name <name>`, `topics revert --name <name>` | `topics apply <name or ID>`, `topics revert <name or ID>`. `--intent` is now required |
+| `topics apply` or `revert` with `--ai-profile-index <n>` | None. `apply` refuses a policy with more than one entry, and `revert` takes the topic out of all of them |
+| `topics revert --direction <direction>` | None. `revert` takes the topic out of every direction |
+| `topics revert`, which succeeded if the service kept the topic | [The exit code is 1](runtime.md#take-a-topic-out-again), and the error says that the profile was changed |
+| `topics apply` and `revert` with `--output json` | [Other fields](runtime.md#take-a-topic-out-again), such as `topic_id` for `topicId`. In place of `deleted` and `kept` there is `topic_result` |
 | `topics eval --prompts <path> --topic <name>` | `topics eval <name or ID> --file <path>` |
 | The columns `expected` (`true` or `false`) and `intent` of that file | `expected` alone, with `block` or `allow`: what the topic should do. There is no `intent`, because the profile says what it does with the topic. With the intent `block`, `true` becomes `block` and `false` becomes `allow`. With the intent `allow` it is the other way round: `true` becomes `allow` and `false` becomes `block` |
 | `topics eval`, which stopped without numbers if a scan failed | The others go on. The report says how many failed, and the exit code is 1 |

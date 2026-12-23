@@ -137,7 +137,7 @@ The issues of the Forgejo milestone, in order. Each names those that it needs.
 4. **#52: `topics`.**
 5. **#53: `profiles`,** with an ID that changes with every update.
 6. **#54: `profiles revisions` and `prune`.**
-7. **#55: `topics apply` and `revert`.**
+7. **#55: `topics apply` and `revert`,** which put a topic in a profile and take it out.
 8. **#56: `applications`,** `customer-apps consumption` and the flag `--days`.
 9. **#57: `sessions`.**
 10. **#58: `--workspace`** for those that belong to a workspace, after a live check under D5. Done: the check was on 2026-12-22, and [runtime](areas/runtime.md) has what it showed.

@@ -128,6 +128,33 @@ pub(super) async fn find_workspace(
     found.ok_or_else(|| Error::Operational("it is not known which workspace to act in".into()))
 }
 
+/// See [`Resource::changed`](super::Resource::changed).
+pub(super) fn changed(
+    program: Program,
+    spec: &Spec,
+    api: &dyn Api,
+    matches: &ArgMatches,
+    current: &Value,
+    changes: &Value,
+) -> Result<Option<Value>, Error> {
+    let call = Call::new(program, spec, api, matches);
+    let Some(mut change) = call.change(current, changes)? else {
+        return Ok(None);
+    };
+    // `change` takes a mask in the changes for something that the user typed. These come from the service.
+    let is_masked = |pointer: &String| {
+        let texts = change.body.pointer(pointer).map(item::texts);
+        texts.unwrap_or_default().iter().any(|text| has_mask(text))
+    };
+    let mut secrets = call.all_secrets(&change.body).into_iter();
+    if let Some(pointer) = secrets.find(is_masked) {
+        return Err(call.needs_secret(&item::pattern(&change.body, &pointer)));
+    }
+    call.fit_change(&mut change)?;
+    call.note_change();
+    Ok(Some(change.body))
+}
+
 /// See [`Resource::show`](super::Resource::show).
 pub(super) fn show(
     program: Program,

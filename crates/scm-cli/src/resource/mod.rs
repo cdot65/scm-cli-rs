@@ -455,6 +455,19 @@ impl<C: 'static> Resource<C> {
         run::find_workspace(program, &self.spec, &self.calls, matches, connection).await
     }
 
+    /// The body with which a hand-written command puts `changes` into `current`, an item that it found: completed
+    /// and checked as for `update`, so that it loses no field and no secret. Nothing if the item is like that
+    /// already. If there is something to know before a change, this says it.
+    pub(crate) fn changed(
+        &self,
+        program: Program,
+        matches: &ArgMatches,
+        current: &Value,
+        changes: &Value,
+    ) -> Result<Option<Value>, Error> {
+        run::changed(program, &self.spec, &self.calls, matches, current, changes)
+    }
+
     /// Shows one item that a hand-written command got, as `get` does and without its secrets.
     pub(crate) fn show(
         &self,

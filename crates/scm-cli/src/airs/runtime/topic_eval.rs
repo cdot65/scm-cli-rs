@@ -120,7 +120,7 @@ pub(super) fn command() -> Command {
 pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     // Clap requires both.
     let item = text(matches, "item")?.unwrap_or_default();
-    let profile = text(matches, "profile")?.unwrap_or_default();
+    text(matches, "profile")?;
     let number = |name| matches.get_one::<u32>(name).copied().unwrap_or(1);
     let (rate, concurrency) = (number("rate"), number("concurrency"));
     let path = matches.get_one::<std::path::PathBuf>("file");
@@ -137,16 +137,9 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         let connection = Connection::new(&tenant, session)?;
         let topic = topics::topics();
         let workspace = topic.find_workspace(program, matches, &connection).await?;
-        let within = Some(&workspace);
-        let topic = topic.find(program, matches, &connection, within, item);
+        let topic = topic.find(program, matches, &connection, Some(&workspace), item);
         let topic = topic.await?;
-        let found = profiles::profiles();
-        let found = found.find(program, matches, &connection, within, profile);
-        let found = found.await;
-        let found = found.map_err(|error| match error {
-            Error::Operational(why) => Error::Operational(format!("`--profile`: {why}")),
-            other => other,
-        })?;
+        let found = profiles::named_by_flag(program, matches, &connection, &workspace).await?;
         target = Some((Target::new(&topic, &found)?, workspace.label));
         Ok(())
     })?;

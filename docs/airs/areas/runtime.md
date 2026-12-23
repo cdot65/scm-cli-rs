@@ -109,8 +109,8 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 | `profiles revisions <item>` | `--workspace` | Lists old revisions of one profile, which `list` hides. Not an `.item_list_by_offset`: the API lists the revisions of all profiles, so `--offset` would count those of others. Done in #54 as an `.action` that reads every page |
 | `profiles prune [<item>]` | `--workspace --dry-run --force` | Deletes many old revisions, one call each; needs a report per revision and must go on after a 409. Done in #54 |
 | `api-keys regenerate <item>` | `--rotation-interval --rotation-unit --updated-by --secret-output --force --dry-run` | Replaces a live credential; the old key stops at once. Fits `.action` with `.shown_once` |
-| `topics apply <item>` | `--profile --intent block\|allow --direction --dry-run` | Changes a *profile*: read it, edit its topic list, PUT it. Adding a topic must keep all others |
-| `topics revert <item>` | `--profile --direction --dry-run --force` | Removes the topic from the profile, then deletes it. Two calls; the second often fails with 409 (section 5) |
+| `topics apply <item>` | `--profile --intent block\|allow --direction --workspace --dry-run` | Changes a *profile*: read it, edit its topic list, PUT it. Adding a topic must keep all others. Done in #55 |
+| `topics revert <item>` | `--profile --workspace --dry-run --force` | Removes the topic from the profile, then deletes it. Two calls; the second often fails with 409 (section 5). No `--direction`: a topic that stays in one direction cannot be deleted. Done in #55 |
 | `topics eval <item>` | `--profile --file --rate --concurrency` | Sends one scan per row and computes metrics. Needs the scanner. Done in #72 |
 | `customer-apps consumption [<item>]` | `--days 7\|30\|60` | Joins three dashboard calls: 1 + 2 per app |
 | `applications get <item>` / `violations <item>` | `--days` | The API needs both ID and name, and a time window. The item is either one; look up the other in the overview list. An ambiguous name is an error |
@@ -155,6 +155,15 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 7. There are two policy layouts: an older one with `model-configuration`, and one per content type. The newer needs all four of `prompt`, `response`, `tool-call` and `tool-response` (they may be empty objects, but not all of them), and refuses some protections in some directions (seen live). The service adds defaults, so what is read back differs from what was sent. Never convert one layout to the other silently.
 8. A topic in a profile is pinned to a topic **revision**. Updating the topic does not change the profile until `apply` runs again.
 9. The API's force delete skips safety checks (`spec:ForceDeleteAIProfile`). scm's `--force` only means "do not ask". Never connect the two.
+
+**Topics in a profile** (old CLI, seen live, but for the first and the last)
+
+- In both layouts, a set of protections has `model-protection`, a list of `{name, action, topic-list, …}` (`generated/management.rs:8852`). An entry of `topic-list` is `{action, topic}`, and `topic` has `{topic_name, topic_id, revision}`, sometimes with a `severity`.
+- The entry has the name `topic-guardrails`. The vendor's file and the SDK do not name it. The service took a new one with `options: []` in each of the four directions.
+- A list without topics comes back as null.
+- After a topic to block was put in, the entry has the action `allow`. The old CLI sets the opposite of the intent. That this action is for texts about none of the topics is a guess.
+- Taking a topic out worked in each direction, and deleting it then gave 409 each time.
+- The 409 has a list of the profiles and revisions that use the topic (`spec:DeleteCustomTopic`), but the SDK does not pass it on. `scm` looks in the lists of the profiles instead.
 
 **Lists**
 
@@ -287,6 +296,10 @@ Each is one pull request and includes tests against the local fixture server, gr
 15. **`scan-results search`.** Needs 9 and 12.
 
 ## UNKNOWN
+
+- What the action of `topic-guardrails` itself means, and what the scanner does with a topic to allow if that action is `allow`. `topics apply` takes it for the action for texts that are about none of the topics.
+- Whether the service takes `topic: null` in a change. It sends that itself, so `scm` sends it back, and `topics revert` writes it for a list that lost its last topic. Taking out the whole entry was seen to work.
+- Whether the revision of a profile always goes up by one. It did in the old CLI's live run. `topics apply` and `revert` take any other step for a change by somebody else.
 
 - Whether the scanner blocks a prompt that is about none of the topics that a profile allows, and what its answer then says. `topics eval` takes it that the verdict is `block` with `topic_violation`.
 - Whether `topic_violation` is always there, and whether the answer names the blocked topics as the profile spells them. Where it does not, `topics eval` counts the row as unclear and never guesses.

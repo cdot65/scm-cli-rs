@@ -7,7 +7,7 @@ description: How to manage security profiles, custom topics, API keys and custom
 
 `scm airs runtime` manages the runtime security of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security profiles, custom topics, API keys, customer apps, applications, sessions, deployment profiles, exception patterns, scans of prompts and responses, and their results and reports work yet. A command that puts a topic in a profile is planned: until then, any other command of `scm airs runtime` is unknown.
+Only security profiles, custom topics, API keys, customer apps, applications, sessions, deployment profiles, exception patterns, scans of prompts and responses, and their results and reports work yet. Any other command of `scm airs runtime` is unknown.
 
 ## Workspaces
 
@@ -24,7 +24,7 @@ scm airs runtime profiles prune --workspace orchard --dry-run
 - If the status of the workspace is not `active`, a message says so. An empty list may then not mean that nothing is there.
 - The service calls its default workspace `workspace_default`. `--workspace` does not take that word: leave the flag out, or give the name of the workspace.
 - An exported file does not say which workspace it comes from. To copy a profile to another workspace, export it from one and import it into the other. The policy may name topics by the ID that they have in the first one, so check those before you import.
-- `topics eval` takes the topic and the profile from the same workspace.
+- `topics apply`, `revert` and `eval` take the topic and the profile from the same workspace.
 - Applications, sessions and deployment profiles belong to the tenant, and scans name only a profile. They have no `--workspace`.
 
 ## Security profiles
@@ -115,7 +115,7 @@ scm airs runtime topics delete Beekeeping
 
 :::note[A change does not reach the profiles]
 
-Each change makes a new revision of the topic. A profile stays on the revision that it has.
+Each change makes a new revision of the topic. A profile stays on the revision that it has, until you [apply the topic](#put-a-topic-in-a-profile) again.
 
 :::
 
@@ -136,6 +136,54 @@ Each change makes a new revision of the topic. A profile stays on the revision t
 | All of these together | 1000 bytes |
 
 An example must not be blank. If a topic is over a limit already, `scm` leaves that alone as long as you change only something else, such as `--active`. A new name, description or examples must bring all of them together to 1000 bytes or less.
+
+### Put a topic in a profile
+
+`topics apply` puts the latest revision of a topic in a security profile. Run it again after a change of the topic.
+
+```sh
+scm airs runtime topics apply Beekeeping --profile <name> --intent block --dry-run
+scm airs runtime topics apply Beekeeping --profile <name> --intent block --direction prompt
+```
+
+- **`--intent`** says which list of the profile gets the topic, `block` or `allow`. The topic leaves the other list. All other topics and settings stay, except for one action if it is the only topic there: see the warning below.
+- **`--direction`** is `prompt`, `response`, `tool-call` or `tool-response`. A profile with protections for each direction needs it. One with a single set of protections refuses it. The error says which one you have. `scm` never turns one into the other.
+- If the topic is there already with its latest revision, nothing is sent, and the profile keeps its ID. Otherwise the profile gets a new revision and a new ID, which the command shows.
+- If somebody else changes the profile at the same moment, the last change wins. A message says so if the number of the new revision shows that it may have happened.
+
+:::warning[The first topic decides about all other texts]
+
+A profile also has an action for texts that are about none of its topics, as far as is known. If the topic is the only one in its place, `scm` sets that action to the opposite of the intent. With `--intent allow`, texts about anything else are then blocked. With `--intent block`, they are then allowed, even if they were blocked before. A message says so if the action changes. If there are other topics, the action stays, and a message says if it does not fit. Read the messages of `--dry-run` first, and [measure the topic](#measure-a-topic) afterwards.
+
+:::
+
+### Take a topic out again
+
+`topics revert` takes the topic out of the profile, in every direction and every list, and then deletes the topic. If it was the last topic in its place, the action for all other texts there becomes `allow`. If only topics to block are left and that action is `block`, it stays, and every text may then be blocked. In both cases, a message says so before the change.
+
+```sh
+scm airs runtime topics revert Beekeeping --profile <name> --dry-run
+scm airs runtime topics revert Beekeeping --profile <name>
+```
+
+**The second step usually fails.** The old revision of the profile stays and still has the topic, so the service refuses to delete it, with HTTP 409. The profile is changed all the same, and the exit code is 1. The question and `--dry-run` name the other profiles that have the topic, and count the older revisions of all profiles that have it. If only this profile ever had it and nobody needs its old revisions, delete them, and then the topic:
+
+```sh
+scm airs runtime profiles prune <name>
+scm airs runtime topics delete Beekeeping
+```
+
+The topic also has to leave every other profile that has it, which you do by [changing its policy](#change-the-policy). Then delete the old revisions of those profiles with `profiles prune` too. `profiles revisions <name>` shows the revisions of one profile.
+
+With `--output json`, the report says what became of each step, also after an error or Ctrl-C:
+
+| Field | Values |
+|---|---|
+| `profile_result` | `changed`, or `not known` if the answer was lost. `scm` then does not go on, so look with `profiles revisions`. `would change` with `--dry-run` |
+| `topic_result` | `deleted`, `failed`, `not known` or `not tried`. `would delete` with `--dry-run` |
+| `profile_revision`, `profile_id` | Those that the profile has now. `previous_profile_revision` is the one before |
+
+If nothing was changed, there is no report, and the error says so. If the profile does not have the topic, nothing happens: `topics delete` deletes a topic that no profile has. To take a topic out and keep it, [change the policy](#change-the-policy) with a file.
 
 ### Measure a topic
 

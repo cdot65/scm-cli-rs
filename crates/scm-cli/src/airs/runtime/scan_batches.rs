@@ -13,9 +13,10 @@ use clap::{Arg, ArgMatches, Command, value_parser};
 use scm_sdk::airs::scan::models::{AsyncScanObject, ScanRequest};
 use scm_sdk::airs::scan::{Content, Scanner};
 use scm_sdk::data::Optional;
-use scm_sdk::{Error as SdkError, ErrorKind, RemoteOutcome, Session};
+use scm_sdk::{Error as SdkError, ErrorKind, Session};
 use serde_json::{Value, json};
 
+use super::is_refused;
 use super::scan::{LONGEST, explain_scanner, profile_to_ask};
 use super::scan_batch_state::{Batch, MOST_IN_REQUEST, State, VERSION, batch_ids, digest};
 use super::scan_lookup::{conceal, results_from};
@@ -591,14 +592,6 @@ fn refuse_too_large(state: &State, input: &Input) -> Result<(), Error> {
         }
     }
     Ok(())
-}
-
-/// Whether the scanner surely has not taken the request, so that it can be sent later. HTTP 408 does not say how
-/// far it came.
-fn is_refused(error: &SdkError) -> bool {
-    let outcome = error.remote_outcome();
-    matches!(outcome, RemoteOutcome::NotSent | RemoteOutcome::Rejected)
-        && error.status() != Some(408)
 }
 
 /// Whether asking again later may help. The SDK cannot read an answer with an empty result, which a scan that is
