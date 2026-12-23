@@ -13,6 +13,7 @@ mod lookup;
 mod once;
 mod own_errors;
 mod parents;
+mod receipts;
 mod secrets;
 mod soft_delete;
 mod times;

@@ -106,7 +106,7 @@ Each milestone leaves `main` releasable. Create Forgejo issues for one milestone
 | **C. Scanning** | See below | B |
 | **D. Red team** | See below, then `redteam.md` issues 2 to 13. Settle the host after issue 1 (section 9) | A |
 | **E. Model security and supply chain** | See below, and `model-security-and-supplychain.md` issues 1 to 13. Of 1 and 2, build only what milestone A did not: filters with several values, a delete that is only requested, and `--secret-output` for a command without an item | A; supply chain scans need an SDK fix |
-| **F. Gateway** | `gateway-resources.md` issues 1 to 15, telemetry, then inference | A; inference needs C |
+| **F. Gateway** | See below; `gateway-resources.md` issues 1 to 15, telemetry, then inference | A; inference needs C |
 | **G. Workflows** | `workspace-bootstrap` (can come right after A), `gateway-provider-onboard` | F |
 | **H. Parity** | A last check against `old-commands.txt`, whether named scanners are needed after all (D3), live checks | all |
 
@@ -183,6 +183,31 @@ The issues of the Forgejo milestone, in order. [model-security-and-supplychain](
 9. **#92: `pypi-auth`.**
 10. **#93: `install`.**
 11. **#94: `supplychain`:** scans, vulnerabilities, rules and stats.
+
+### Milestone F
+
+The issues of the Forgejo milestone, in order. [gateway-resources](areas/gateway-resources.md) has the details, and [gateway-usage-and-workspaces](areas/gateway-usage-and-workspaces.md) those of telemetry and inference.
+
+1. **#124: start `airs gateway`** with its client for both planes, `egress-allowlist`, writes that answer with a receipt, and bodies that need the ID of the tenant.
+2. **#125: `ai-providers` and `integrations`.**
+3. **#126: the models and workspaces of `integrations`.**
+4. **#127: `providers`.**
+5. **#128: `configs`.**
+6. **#129: `guardrail-checks` and `guardrails`.**
+7. **#130: `admin-guardrails`.**
+8. **#131: `service-api-keys` and `user-api-keys`.**
+9. **#132: `mcp-integrations`.**
+10. **#133: `mcp-servers`.**
+11. **#134: `deployments`.**
+12. **#135: `organisation`, `auth-settings` and `plugins`.**
+13. **#136: `audit-logs list`.**
+14. **#137: `secret-references`.**
+15. **#138: `usage-limits` and `rate-limits`.**
+16. **#139: `telemetry`** with its charts.
+17. **#140: the logs and groups of telemetry.**
+18. **#141: `inference`.**
+19. **#142: `--stream` for `inference`.**
+20. **#143: check the area for parity.**
 
 ## 9. Risks
 

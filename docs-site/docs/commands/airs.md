@@ -1467,9 +1467,197 @@ AI Gateway
 Usage: scm airs gateway [OPTIONS] <COMMAND>
 
 Commands:
-  workspaces  Workspaces
+  egress-allowlist  Egress allowlist entries, the domains that the AI Gateway may call
+  workspaces        Workspaces
 
 Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway egress-allowlist`
+
+```text
+Egress allowlist entries, the domains that the AI Gateway may call
+
+Usage: scm airs gateway egress-allowlist [OPTIONS] <COMMAND>
+
+Commands:
+  list     List egress allowlist entries, the domains that the AI Gateway may call [alias: ls]
+  get      Show one egress allowlist entry
+  create   Create one egress allowlist entry
+  update   Change the given fields of one egress allowlist entry
+  replace  Replace one egress allowlist entry with a whole new definition
+  delete   Delete one egress allowlist entry [alias: rm]
+  export   Write egress allowlist entries, the domains that the AI Gateway may call to a file; all of them unless one is named
+  import   Create and update egress allowlist entries, the domains that the AI Gateway may call from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway egress-allowlist list`
+
+```text
+List egress allowlist entries, the domains that the AI Gateway may call
+
+Usage: scm airs gateway egress-allowlist list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway egress-allowlist get`
+
+```text
+Show one egress allowlist entry
+
+Usage: scm airs gateway egress-allowlist get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway egress-allowlist create`
+
+```text
+Create one egress allowlist entry
+
+Usage: scm airs gateway egress-allowlist create [OPTIONS]
+
+Options:
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>         Give the item this name
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --description <TEXT>  What the domain is for; an empty text removes it
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+The name of an entry is its domain, such as `models.example`, without a scheme, a port or a path. The vendor does not say what a wildcard means there.
+```
+
+## `scm airs gateway egress-allowlist update`
+
+```text
+Change the given fields of one egress allowlist entry
+
+Usage: scm airs gateway egress-allowlist update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>  What the domain is for; an empty text removes it
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+The name of an entry is its domain, such as `models.example`, without a scheme, a port or a path. The vendor does not say what a wildcard means there.
+```
+
+## `scm airs gateway egress-allowlist replace`
+
+```text
+Replace one egress allowlist entry with a whole new definition
+
+Usage: scm airs gateway egress-allowlist replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway egress-allowlist delete`
+
+```text
+Delete one egress allowlist entry
+
+Usage: scm airs gateway egress-allowlist delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+An integration may still use the domain. The vendor does not say whether the service then refuses the deletion, or what happens to the integration.
+```
+
+## `scm airs gateway egress-allowlist export`
+
+```text
+Write egress allowlist entries, the domains that the AI Gateway may call to a file; all of them unless one is named
+
+Usage: scm airs gateway egress-allowlist export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm airs gateway egress-allowlist import`
+
+```text
+Create and update egress allowlist entries, the domains that the AI Gateway may call from a file
+
+Usage: scm airs gateway egress-allowlist import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path

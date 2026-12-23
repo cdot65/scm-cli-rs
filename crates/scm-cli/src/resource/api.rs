@@ -276,6 +276,14 @@ pub(super) trait Api {
     fn get(&self, link: &Link, id: &str) -> Answer<Value>;
     fn create(&self, link: &Link, body: Value) -> Answer<Value>;
     fn checks_new(&self) -> bool;
+    fn prepares(&self) -> bool;
+    /// What the description does with a body that needs the client.
+    fn prepare(
+        &self,
+        link: &Link,
+        body: &mut Value,
+        current: Option<&Value>,
+    ) -> Result<(), Failure>;
     /// Fails if `create` would refuse `body` after a look at the service.
     fn check_new(&self, link: &Link, body: Value) -> Answer<Value>;
     fn update(&self, link: &Link, found: &Found, changes: Value) -> Answer<Value>;
@@ -350,6 +358,7 @@ pub(super) type ListCall<C> = Box<dyn Fn(C, Query, Position) -> Answer<Page>>;
 type ItemCall<C, K> = Box<dyn Fn(C, K) -> Answer<Value>>;
 type WriteCall<C, K> = Box<dyn Fn(C, K, Value) -> Answer<Value>>;
 pub(super) type ItemListCall<C, F> = Box<dyn Fn(C, F, Query, Position) -> Answer<Page>>;
+type Prepare<C> = Box<dyn Fn(&C, &mut Value, Option<&Value>) -> Result<(), Error>>;
 type ActionCall<C, F> = Box<dyn Fn(C, F, ArgMatches) -> Answer<Value>>;
 
 pub(super) struct Calls<C, K: Key> {
@@ -361,6 +370,7 @@ pub(super) struct Calls<C, K: Key> {
     pub(super) create: Option<WriteCall<C, ()>>,
     /// Looks whether a new item can be created. A dry run asks it, and `create` itself does the same.
     pub(super) check_new: Option<ItemCall<C, Value>>,
+    pub(super) prepare: Option<Prepare<C>>,
     pub(super) update: Option<WriteCall<C, K::Found>>,
     pub(super) replace: Option<WriteCall<C, K::Found>>,
     pub(super) delete: Option<ItemCall<C, K::Found>>,
@@ -381,6 +391,7 @@ impl<C, K: Key> Calls<C, K> {
             get: None,
             create: None,
             check_new: None,
+            prepare: None,
             update: None,
             replace: None,
             delete: None,
@@ -459,6 +470,22 @@ impl<C, K: Key> Api for Calls<C, K> {
         self.make(link, self.check_new.as_ref(), |call, client| {
             call(client, body)
         })
+    }
+
+    fn prepares(&self) -> bool {
+        self.prepare.is_some()
+    }
+
+    fn prepare(
+        &self,
+        link: &Link,
+        body: &mut Value,
+        current: Option<&Value>,
+    ) -> Result<(), Failure> {
+        match &self.prepare {
+            Some(prepare) => Ok(prepare(&self.connect(link)?, body, current)?),
+            None => Ok(()),
+        }
     }
 
     fn update(&self, link: &Link, found: &Found, changes: Value) -> Answer<Value> {

@@ -10,6 +10,7 @@ export default {
     'doctor',
     'iam',
     'workspaces',
+    'gateway',
     'runtime',
     'redteam',
     'model-security',

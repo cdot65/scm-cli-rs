@@ -193,9 +193,9 @@ Every changed wording needs an entry in `old_wordings.rs`. Any old flag that tak
 
 Checked against `crates/scm-cli/src/resource/{describe,mod,api,run,import}.rs`.
 
-1. **Receipts.** `create` and `update` show the answer if it is an object that is not empty (`answer_or`, `run.rs:1630`). Needed: a way to say "the answer is a receipt", then read the item again by its ID. If only that read fails, say the change was made. Affects most resources here.
+1. **Receipts.** `create` and `update` show the answer if it is an object that is not empty (`answer_or`, `run.rs:1630`). Needed: a way to say "the answer is a receipt", then read the item again by its ID. If only that read fails, say the change was made. Affects most resources here. **Done in #124:** `.answers_with_receipt`, which also fails if a change lost a field that it did not name.
 2. **Two one-time secrets in one answer.** `shown_once` allows one pointer per command (`check.rs:138` refuses two) and `save_secret` writes one text. Deployments need two.
-3. **The tenant ID and the workspace in a body.** `.prepare` is a plain function without the client (`mod.rs:442`). create bodies need `organisation_id` or `workspace_id`, and the typed body is checked before the call closure could add them. Needed: `prepare` also gets the client value.
+3. **The tenant ID and the workspace in a body.** `.prepare` is a plain function without the client (`mod.rs:442`). create bodies need `organisation_id` or `workspace_id`, and the typed body is checked before the call closure could add them. Needed: `prepare` also gets the client value. **Done in #124:** `.prepare_with`.
 4. **`--workspace` by name or slug.** The closure is not async and gets the text as typed. These calls need a UUID. The other gateway document asks for the same shared resolver.
 5. **Different shapes for reading and writing** (quirks 1 to 3). Can be done today inside the list and get calls by answering `JsonValue`. The cost is that the debug check of field pointers against SDK types no longer helps, so test these by hand.
 6. **Repeated filters.** A filter takes one value or is a switch (`check.rs:67`). `--tag a=b --tag c=d` is refused. One `--tag` works today. **Done in #84:** a flag with `ArgAction::Append` can be repeated.
@@ -232,8 +232,8 @@ Not gaps: hiding an object, `list` leaving fields out, a singleton, delete warni
 
 Each adds its old wordings, grammar entries, docs page and tests. "Live check" needs the user's permission and a test tenant.
 
-1. **Gateway connection and `egress-allowlist`.** Feature `gateway`, facade on the apps host, TSG ID in the client value. *Skip the first two if the workspaces issue did them.*
-2. **Shared: receipts and `prepare` with the client** (section 7, points 1 and 3). Tested with the resource probe.
+1. **Gateway connection and `egress-allowlist`.** Feature `gateway`, facade on the apps host, TSG ID in the client value. **Done in #124.** The `gateway` feature was on already.
+2. **Shared: receipts and `prepare` with the client** (section 7, points 1 and 3). Tested with the resource probe. **Done in #124.**
 3. **`ai-providers` and `integrations`** with all secrets. Errors for `AB01` and `AB03`. Live check: what happens to `key` and `configurations` when left out.
 4. **Actions of `integrations`:** models and workspaces. Section 7, points 9 and 10.
 5. **`providers`.** Needs the shared workspace resolver from the workspaces issues.

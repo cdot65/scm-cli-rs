@@ -368,6 +368,21 @@ const REVISIONS: &str = "airs runtime profiles revisions";
 
 const MOVED_FLAGS: &[MovedFlag] = &[
     MovedFlag {
+        old: &["gateway", "egress-allowlist", "create"],
+        flag: "--domain",
+        new: "airs gateway egress-allowlist create --name",
+    },
+    MovedFlag {
+        old: &["gateway", "egress-allowlist", "update"],
+        flag: "--domain",
+        new: "airs gateway egress-allowlist update --name",
+    },
+    MovedFlag {
+        old: &["gateway", "egress-allowlist", "update"],
+        flag: "--clear-description",
+        new: "airs gateway egress-allowlist update --description \"\"",
+    },
+    MovedFlag {
         old: &["runtime", "profiles", "list"],
         flag: "--all-versions",
         new: REVISIONS,

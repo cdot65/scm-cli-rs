@@ -80,7 +80,8 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | A field whose value is a file, and one that is needed for each change and never returned | red team | Done in #112: `Field::from_file` and `.never_returned` |
 | Hand-written commands inside an `Area` | all | Done in #36: `.hand_written` of an `Area` or a `Resource`, and `Area::placeholder` |
 | An ID that changes with every update | runtime profiles | Done in #53: `Identity::id_changes`. A file is matched by name alone. `.change_note` and `.delete_note` came with it |
-| A write that answers with a receipt instead of the item | gateway | Read the item again |
+| A write that answers with a receipt instead of the item | gateway | Done in #124: `.answers_with_receipt` reads the item again with `get`, shows that, and fails if a change lost a field (`resource/receipt.rs`). A one-time secret in the receipt is saved first |
+| A body that needs the ID of the tenant or of the workspace | gateway | Done in #124: `.prepare_with` gets the client value too, also for a dry run and an `import`. The client value of the gateway is `Gateway` in `airs/gateway/mod.rs` |
 | Several one-time secrets in one answer | gateway deployments, model security | Done in #91: one JSON file through `--secret-output`, whose text the command makes |
 | A secret only if its sibling says so | red team adapters | Done in #109: `.secret_unless`, which gets the object that has the value. `is_plain_variable` in `airs/redteam/mod.rs` is for adapters and targets |
 | Items that the API lists apart, such as archived ones | red team | Done in #107: `Query::wants_all` tells `.list_parts_by_offset` to read every list when `scm` looks for an item, exports or imports |

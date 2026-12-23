@@ -655,6 +655,31 @@ fn an_old_wording_names_its_new_form() {
             &["`scm iam access-policies`"],
         ),
         (&["gateway", "scopes", "list"], &["`scm iam scopes`"]),
+        (
+            &["gateway", "egress-allowlist", "create", "--domain", "x"],
+            &["`scm airs gateway egress-allowlist create --name`"],
+        ),
+        (
+            &[
+                "airs",
+                "gateway",
+                "egress-allowlist",
+                "update",
+                "x",
+                "--domain=y",
+            ],
+            &["`scm airs gateway egress-allowlist update --name`"],
+        ),
+        (
+            &[
+                "gateway",
+                "egress-allowlist",
+                "update",
+                "x",
+                "--clear-description",
+            ],
+            &["`scm airs gateway egress-allowlist update --description \"\"`"],
+        ),
         (&["airs", "gateway", "scopes"], &["`scm iam scopes`"]),
         (&["airs", "iam", "roles", "list"], &["now `scm iam`"]),
         (&["airs", "runtime", "dlp"], &["`scm dlp`"]),

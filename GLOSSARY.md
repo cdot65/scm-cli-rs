@@ -54,6 +54,10 @@ _Avoid_: Project, environment
 The short word that the AI Gateway gives a workspace. No other service knows it.
 _Avoid_: Handle, short name (which is another spelling of a command)
 
+**Egress allowlist**:
+The domains that the AI Gateway of a tenant may call. Each entry is named after its domain.
+_Avoid_: Firewall rule, whitelist
+
 **Customer app**:
 An application that is registered in Prisma AIRS, with the API keys that it uses.
 _Avoid_: Application (which is what was scanned)

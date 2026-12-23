@@ -410,6 +410,20 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             format!("`{pointer}` has the ID of the parent, so it must be a `Field::read_only`"),
         );
     }
+    let identity = spec.identity;
+    let is_found_again = offers.get && !spec.id_changes();
+    let new_is_found = identity.is_some_and(|identity| identity.form.is_some());
+    let mut fields = spec.fields.iter();
+    check(
+        !spec.has_receipts
+            || ((offers.create || offers.update || offers.replace)
+                && is_found_again
+                && (!offers.create || new_is_found)
+                && !fields.any(|field| matches!(field.kind, Kind::InFile) && field.or.is_some())),
+        "an item whose write answers with a receipt needs a `get` call, an ID that stays the same, and no field \
+         that the service returns in another place than it takes"
+            .into(),
+    );
     if let Some(parent) = parent {
         found.extend(parent_problems(spec, offers, parent));
     }
@@ -1488,5 +1502,30 @@ mod tests {
         let stop = async |_, _, _| Ok(());
         let requested = requested.action(clap::Command::new("stop"), Shows::Item, stop);
         assert_eq!(found(&requested), "");
+    }
+
+    #[test]
+    fn a_receipt_needs_a_get_call_that_finds_the_item_again() {
+        let get = async |_: Client, _: String| Ok(Value::Null);
+        let all = || all_calls(resource());
+        assert_eq!(found(&all().answers_with_receipt()), "");
+        let without_get = resource().create(async |_, body: Value| Ok(body));
+        let nothing_written = resource().get(get);
+        let mut without_id = all();
+        without_id.spec.identity = Some(Identity::name("/name"));
+        let mut other_id = all();
+        other_id.spec.identity = other_id.spec.identity.map(Identity::id_changes);
+        let elsewhere = Field::only_in_file("rules").or_at("/old_rules");
+        let elsewhere = all().fields([elsewhere]);
+        for wrong in [
+            without_get,
+            nothing_written,
+            without_id,
+            other_id,
+            elsewhere,
+        ] {
+            let problems = found(&wrong.answers_with_receipt());
+            assert!(problems.contains("answers with a receipt"), "{problems}");
+        }
     }
 }

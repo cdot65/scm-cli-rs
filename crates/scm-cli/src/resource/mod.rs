@@ -50,6 +50,7 @@ mod item;
 mod lookup;
 mod page;
 mod parent;
+mod receipt;
 mod run;
 mod secrets;
 mod workspace;
@@ -176,6 +177,8 @@ struct Spec {
     plans: Vec<(&'static str, Plan)>,
     /// The fields of a new item that can be null in the answer to `create`, although they were sent.
     known_later: &'static [&'static str],
+    /// What the calls that write answer with is not the item.
+    has_receipts: bool,
 }
 
 /// See [`Resource::validate`].
@@ -860,6 +863,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 prepare: None,
                 plans: Vec::new(),
                 known_later: &[],
+                has_receipts: false,
             },
             calls: Calls::new(connect),
             hand_written: Vec::new(),
@@ -922,7 +926,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
     }
 
     /// The same as [`address_at`](Self::address_at) for a text that can also be a name such as `cutter@2`, which
-    /// has nothing to hide. Use it only where the service can put either, and for a text that no flag sets.
+    /// has nothing to hide. Use it only where the service or a file can have either, and for a text that no flag
+    /// sets, or whose flag takes no address because [`prepare`](Self::prepare) refuses one.
     #[must_use]
     pub fn address_or_name_at(mut self, pointer: &'static str) -> Self {
         self.spec.addresses_or_names.push(pointer);
@@ -1238,6 +1243,39 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn prepare(mut self, prepare: fn(&mut Value, Option<&Value>) -> Result<(), Error>) -> Self {
         self.spec.prepare = Some(prepare);
+        self
+    }
+
+    /// The same as [`prepare`](Self::prepare) with the client of the calls, for a body that needs what only that
+    /// knows, such as the ID of the tenant or of the workspace that the command acts in. It runs last, right
+    /// before the body is checked against the SDK's type, for a dry run and an `import` too. It makes no
+    /// request, so that a dry run costs no more than it does without it. What it sets is a
+    /// [`Field::read_only`], if the item shows it at all: what a file says there is never sent.
+    ///
+    /// Not for a resource that a hand-written command gives to `changed`, which has no client.
+    #[must_use]
+    pub fn prepare_with(
+        mut self,
+        prepare: impl Fn(&C, &mut Value, Option<&Value>) -> Result<(), Error> + 'static,
+    ) -> Self {
+        self.calls.prepare = Some(Box::new(prepare));
+        self
+    }
+
+    /// The calls of `create`, `update` and `replace` answer with a receipt, such as an ID and a version, or with
+    /// nothing of use, and not with the item. `scm` then reads the item again with [`get`](Self::get), and that
+    /// is what it shows. After `create` it takes the ID from the receipt, at the place that the
+    /// [`Identity`] names, and after a change it takes the one that the item had.
+    ///
+    /// It also compares the item with what was asked for, and after a change with what it was. If a field is not
+    /// what was asked for, or not what it was, although the change did not name it, the command fails and names
+    /// the field. So everything that the service sets itself, such as a time, has to be a [`Field::read_only`].
+    /// Of a secret that the item had before a change it compares only whether there still is one, and no other
+    /// secret. If the calls take a field in another form than they return it, let `get` return the form that they
+    /// take. A field that the service never returns makes a command that names it fail.
+    #[must_use]
+    pub fn answers_with_receipt(mut self) -> Self {
+        self.spec.has_receipts = true;
         self
     }
 

@@ -446,9 +446,10 @@ impl<'a> Call<'a> {
         if let Some(lookup) = &self.spec.lookup {
             lookup.fill(self, &mut body)?;
         }
-        // The type may insist on the ID of the parent, which is not known before it is found.
-        let needs_parent = self.spec.parent_at.is_some();
-        if !needs_parent {
+        // The type may insist on the ID of the parent, which is not known before it is found, or on what the
+        // client knows.
+        let needs_link = self.spec.parent_at.is_some() || self.api.prepares();
+        if !needs_link {
             self.fit(Shape::Create, &mut body, &Value::Null)?;
         }
         // Not from the file, which may have the ID of the item that it was copied from.
@@ -457,10 +458,12 @@ impl<'a> Call<'a> {
             // A command that would fail for want of a tenant should say so now.
             self.tenant()?;
             let checks = self.api.checks_new();
-            if checks || self.text("workspace").is_some() || self.spec.parent.is_some() {
+            let has_scope = self.text("workspace").is_some() || self.spec.parent.is_some();
+            if checks || needs_link || has_scope {
                 // The same for a workspace or a parent that is not there.
                 self.online(async |link| {
-                    if needs_parent {
+                    if needs_link {
+                        self.api.prepare(link, &mut body, None)?;
                         self.fit(Shape::Create, &mut body, &Value::Null)?;
                     }
                     if checks {
@@ -479,8 +482,9 @@ impl<'a> Call<'a> {
             return self.show(&body);
         }
         let once = self.secret_file("create")?;
-        let created = self.online(async |link| {
-            if needs_parent {
+        let (created, item) = self.online(async |link| {
+            if needs_link {
+                self.api.prepare(link, &mut body, None)?;
                 self.fit(Shape::Create, &mut body, &Value::Null)?;
             }
             self.tell_test();
@@ -502,7 +506,8 @@ impl<'a> Call<'a> {
                 );
                 self.save_secret(once, &created, &done)?;
             }
-            Ok(created)
+            let item = self.after_create(link, &body, &created).await?;
+            Ok((created, item))
         })?;
         self.check_can_be_found(&created)?;
         self.check_is_as_planned(&body, &created)?;
@@ -510,7 +515,7 @@ impl<'a> Call<'a> {
             .status(&format!("created {what}{}", self.place("in")));
         self.tell_saved(&body);
         self.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
-        self.show(answer_or(&created, &body))
+        self.show(&item)
     }
 
     /// Where a new item has the ID that the user gives it.
@@ -587,13 +592,15 @@ impl<'a> Call<'a> {
             };
             self.sign("update", &who, &mut change.body);
             self.sign("update", &who, &mut change.result);
+            self.prepare_change(link, &found.item, &mut change)?;
             self.fit_change(&mut change)?;
             self.note_change();
             if self.dry_run() {
                 return Ok((Outcome::Dry(label), change.result));
             }
             let answer = self.send(link, &found, &change).await?;
-            let (shown, new_id) = self.after_change(&answer, change);
+            let now = self.after_receipt(link, &found, &change).await?;
+            let (shown, new_id) = self.after_change(now.as_ref().unwrap_or(&answer), change);
             Ok((Outcome::Done(label, new_id), shown))
         })?;
         let place = self.place("in");
@@ -651,13 +658,15 @@ impl<'a> Call<'a> {
             let found = self.whole(link, found).await?;
             let label = self.label(&found.item) + &self.place("in");
             let mut change = self.replacement(&found.item, &definition)?;
+            self.api.prepare(link, &mut change.body, None)?;
             self.fit(Shape::Replace, &mut change.body, &change.result)?;
             self.note_change();
             if self.dry_run() {
                 return Ok((label, change.result));
             }
             let answer = self.send_whole(link, &found, &change).await?;
-            let (shown, new_id) = self.after_change(&answer, change);
+            let now = self.after_receipt(link, &found, &change).await?;
+            let (shown, new_id) = self.after_change(now.as_ref().unwrap_or(&answer), change);
             Ok((label + &new_id, shown))
         })?;
         self.output.status(&if self.dry_run() {
@@ -1811,6 +1820,17 @@ impl<'a> Call<'a> {
         )
     }
 
+    /// What the client adds to what [`send`](Self::send) sends.
+    pub(super) fn prepare_change(
+        &self,
+        link: &Link,
+        current: &Value,
+        change: &mut Change,
+    ) -> Result<(), Failure> {
+        let current = self.api.offers().update.then_some(current);
+        self.api.prepare(link, &mut change.body, current)
+    }
+
     /// The same as [`fit`](Self::fit) for what [`send`](Self::send) sends.
     pub(super) fn fit_change(&self, change: &mut Change) -> Result<(), Error> {
         let shape = if self.api.offers().update {
@@ -1976,7 +1996,7 @@ impl<'a> Call<'a> {
     }
 
     /// The pointer of every secret in `item`.
-    fn all_secrets(&self, item: &Value) -> Vec<String> {
+    pub(super) fn all_secrets(&self, item: &Value) -> Vec<String> {
         let declared = self.secrets();
         let mut found: Vec<String> = declared.flat_map(|rule| rule.find(item)).collect();
         found.extend(self.undeclared(item));
@@ -2693,7 +2713,7 @@ pub(crate) fn has_mask(text: &str) -> bool {
 }
 
 /// The item in the answer to a change. Some APIs answer with nothing, and then it is what was sent.
-fn answer_or<'a>(answer: &'a Value, sent: &'a Value) -> &'a Value {
+pub(super) fn answer_or<'a>(answer: &'a Value, sent: &'a Value) -> &'a Value {
     match answer {
         Value::Object(fields) if !fields.is_empty() => answer,
         _ => sent,

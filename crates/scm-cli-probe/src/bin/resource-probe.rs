@@ -65,6 +65,8 @@ fn domains() -> [Area; 5] {
             .resource(badges())
             .resource(visits())
             .resource(tours())
+            .resource(lockers())
+            .resource(safes())
             .hand_written(echo("scan"), say)
             .areas([Area::new("runtime", "Runtime")
                 .placeholder("sessions", "Sessions")
@@ -1113,6 +1115,105 @@ fn settings() -> Resource<Client, ()> {
 struct Listed {
     data: Vec<Value>,
     total: Option<u64>,
+}
+
+/// Its writes answer with a receipt, and a change with nothing. The body needs the tenant's ID. Its pages are
+/// numbered from zero, and the total can be missing.
+fn lockers() -> Resource<Client> {
+    #[derive(Serialize, Deserialize)]
+    struct Locker {
+        name: String,
+        tsg_id: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        note: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        size: Option<i64>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        hinges: Option<Value>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        code: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        changed_at: Option<String>,
+        #[serde(flatten)]
+        rest: Map<String, Value>,
+    }
+
+    Resource::new(
+        Names {
+            name: "lockers",
+            one: "locker",
+            about: "Lockers",
+        },
+        Identity::id(IdForm::Uuid, "/id").named("/name"),
+        Service::Apps,
+        Ok::<Client, _>,
+    )
+    .fields([
+        Field::text("note", "A note").in_list(),
+        Field::integer("size", "How many shelves"),
+        Field::only_in_file("hinges"),
+        Field::secret("code", WhenUnchanged::SendBack, "the code"),
+        Field::read_only("changed-at"),
+        Field::read_only("tsg-id"),
+    ])
+    .prepare_with(|client, body, _| {
+        body["tsg_id"] = client.oauth_context().map(|login| login.tsg_id()).into();
+        Ok(())
+    })
+    .answers_with_receipt()
+    .list_by_page(FirstPage::Zero, 2, async |client, query, page| {
+        let request = RawRequest::read("/lockers")
+            .query(pair("page", page))
+            .query(pair("size", query.size));
+        let page: Listed = client.send_json(request, None).await?;
+        Ok((page.data, page.total))
+    })
+    .get(async |client, id| {
+        let request = RawRequest::read("/lockers").segment(&id)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+    .create(async |client, body: Locker| {
+        let request = with_body(Method::POST, "/lockers", &body)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+    .replace(async |client, found, body: Locker| {
+        let request = with_body(Method::PUT, "/lockers", &body)?.segment(&found.id)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+}
+
+/// Has a secret in its receipt that is shown only once, and a workspace in the body.
+fn safes() -> Resource<InWorkspace> {
+    Resource::new(
+        Names {
+            name: "safes",
+            one: "safe",
+            about: "Safes",
+        },
+        Identity::id(IdForm::Uuid, "/id").named("/name"),
+        Service::Apps,
+        |client| Ok(InWorkspace::new(client, "/safes")),
+    )
+    .workspace(Need::Required, WorkspaceForm::Uuid, InWorkspace::choose)
+    .fields([Field::read_only("workspace-id")])
+    .prepare_with(|safes, body, _| {
+        body["workspace_id"] = safes.workspace.as_deref().into();
+        Ok(())
+    })
+    .answers_with_receipt()
+    .shown_once("create", "/pin")
+    .list(async |safes, _| {
+        let request = RawRequest::read("/safes");
+        safes.client.send_json::<Vec<Value>>(request, None).await
+    })
+    .get(async |safes, id| {
+        let request = RawRequest::read("/safes").segment(&id)?;
+        safes.client.send_json::<JsonValue>(request, None).await
+    })
+    .create(async |safes, body: Value| {
+        let request = with_body(Method::POST, "/safes", &body)?;
+        safes.client.send_json::<JsonValue>(request, None).await
+    })
 }
 
 /// Has an address that can have a secret in it, a list between two times whose total can be a cap, and a

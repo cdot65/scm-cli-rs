@@ -245,6 +245,8 @@ async fn import_one(
         let mut body = call.new_body(item);
         call.settle_new(&mut body, item).map_err(this_one)?;
         call.prepare(&mut body, None).map_err(this_one)?;
+        let prepared = call.api.prepare(link, &mut body, None);
+        prepared.map_err(|failure| this_one(failure.into()))?;
         call.fit(Shape::Create, &mut body, &Value::Null)
             .map_err(this_one)?;
         call.tell_run();
@@ -257,6 +259,7 @@ async fn import_one(
             Ok(created) => {
                 call.learn(&created);
                 call.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
+                call.after_create(link, &body, &created).await?;
                 Ok(("created", call.saved_note(&body)))
             }
             Err(failure) => Err(SendError {
@@ -317,12 +320,15 @@ async fn update(
         call.refuse_draft(&found.item).map_err(this_one)?;
         return Ok(("unchanged", None));
     };
+    let prepared = call.prepare_change(link, &found.item, &mut change);
+    prepared.map_err(|failure| this_one(failure.into()))?;
     call.fit_change(&mut change).map_err(this_one)?;
     call.note_change();
     if call.dry_run() {
         return Ok(("would update", call.saved_note(&change.result)));
     }
     let answer = call.send(link, found, &change).await?;
+    call.after_receipt(link, found, &change).await?;
     let notes = [call.new_id(&answer), call.saved_note(&change.result)];
     let notes: Vec<String> = notes.into_iter().flatten().collect();
     Ok(("updated", (!notes.is_empty()).then(|| notes.join("; "))))

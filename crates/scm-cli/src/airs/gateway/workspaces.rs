@@ -8,7 +8,7 @@ use scm_sdk::airs::gateway::{
 };
 use scm_sdk::{Client, ErrorKind, Result as SdkResult};
 
-use crate::connection::under;
+use super::Gateway;
 use crate::resource::{Field, IdForm, Identity, More, Names, Resource};
 use crate::tenant::Service;
 
@@ -20,10 +20,8 @@ pub(crate) struct Workspaces {
 
 impl Workspaces {
     fn new(client: Client) -> SdkResult<Self> {
-        let admin = under(&client, "/ai_gw/admin/v2")?.endpoint().clone();
-        let client = under(&client, "/ai_gw/v2")?;
         Ok(Self {
-            client: AIGatewayWorkspacesClient::new(client, admin)?,
+            client: Gateway::connect(client)?.client.workspaces(),
             plane: AIGatewayPlane::Data,
         })
     }

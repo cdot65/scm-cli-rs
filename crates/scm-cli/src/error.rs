@@ -165,6 +165,19 @@ impl From<scm_sdk::Error> for Error {
     }
 }
 
+/// The AI Gateway's code for a refusal with several causes, of which this is the most common one. An error
+/// does not say on which plane it came, so this names the place for both.
+const UNGRANTED: &str = "; its code AB03 can mean that the service account lacks a grant: on the workspace, for \
+                         what belongs to one, or at the tenant's root, for what belongs to the whole tenant";
+
+/// Whether the AI Gateway gave that code. In another service it could mean anything.
+fn is_ungranted(error: &scm_sdk::Error) -> bool {
+    let is_gateway = error
+        .operation()
+        .is_some_and(|name| name.starts_with("airs.gateway."));
+    is_gateway && error.status() == Some(403) && error.service_code() == Some("AB03")
+}
+
 /// What went wrong with a request. Keeps only what is safe to show: the kind of failure and the HTTP
 /// status.
 ///
@@ -202,6 +215,9 @@ pub(crate) fn explain(error: &scm_sdk::Error) -> String {
     });
     if let Some(status) = error.status() {
         message.push_str(&format!(" (HTTP {status})"));
+    }
+    if is_ungranted(error) {
+        message.push_str(UNGRANTED);
     }
     message
 }

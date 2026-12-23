@@ -116,6 +116,11 @@ A list that belongs to one item can also be a verb of its own, such as the attac
 - An API may return a secret in a list of servers. A file that leaves it out is refused, unless there is a server exactly like that already.
 - Where the SDK would leave out a field that a file or an existing item has, the command refuses the change, also with `--dry-run`, instead of losing the field.
 - A change is sent once. If the answer is lost, the error says that the service may have acted on it.
+- **Some services answer with a receipt,** such as an ID and a version, and not with the item. `scm` then reads the item again and shows that. After `create` it goes by the ID in the receipt, and after a change by the one that the item had.
+  - If the item cannot be read, is not there or is another one, or if the receipt of `create` has no ID, the command exits 1. The error says first that the item was created or changed. Nothing goes to standard output. A secret that is shown once is in its file by then.
+  - `scm` then compares the item with what was asked for, and after a change also with what it was. If a field is not what was asked for, or not what it was, although nobody named it, the command exits 1 and names the field. What only the service sets, such as a time, does not count, nor does what it adds to a new item, and of a secret that the item had before only whether there still is one. Of a new secret nothing is said, because the service may never return it. Null, an empty text and a field that is not there count as the same.
+  - `import` does all this too. Such an item is `failed` in the report, and the detail says that it was created or changed. If a field was not right, it stops, because the next item could have the same problem.
+  - A dry run sends nothing, so it reads nothing again. If a body needs the ID of the tenant or of the workspace, a dry run has it too. What a file says there is never sent.
 
 **Who makes a change**
 
@@ -229,6 +234,7 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs redteam registry-credentials`, without a verb | `scm airs redteam registry-credentials create --secret-output` |
 | `airs redteam adapter …` | `scm airs redteam adapters …`; the adapter of `validate` is its item |
 | `airs redteam targets backup` / `restore` | `scm airs redteam targets export` / `import` |
+| `airs gateway egress-allowlist create` / `update`, with `--domain` or `--clear-description` | `scm airs gateway egress-allowlist create` / `update`, with `--name` or `--description ""` |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …` |
 | `airs scopes access-policies …` | `scm iam access-policies …` |
 | `scm airs iam …` (`airs iam …` still works) | `scm iam …` |
@@ -849,7 +855,22 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### AI Gateway
 
-`scm airs gateway` has only `workspaces` so far. It calls `/ai_gw/v2` on the `apps` endpoint, and `/ai_gw/admin/v2` with `--all-in-tenant`.
+`scm airs gateway` has only `egress-allowlist` and `workspaces` so far. All of it is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
+
+- **HTTP 403 with the code `AB03`** can mean that a grant is missing: on the workspace for the data plane, or at the tenant's root for the admin plane. The gateway gives the same code for other reasons, so the error says only what it can mean, names both places and no role. An HTTP 403 with another code, or with none, gets no such advice.
+
+**Egress allowlist**
+
+`egress-allowlist` has the domains that the gateway may call, for the whole tenant. It has every everyday verb.
+
+- **The name of an entry is its domain,** so the flag is `--name`, and the field in a file is `domain`. The vendor promises no more than a text of 1 to 255 characters. `scm` also refuses one with a scheme, a port, a path, a user name, a space or a comma, because the service might take it and never match it. An entry that has such a domain already can still be changed with `update` and `import`, but `replace` refuses the domain, because it takes a whole new definition. If such a domain has a password in it, it is shown like an address (section 7). Whether the service would take a port is not known.
+- **Not known, so sent as typed:** what a wildcard means, and whether capitals matter.
+- **Nobody says that a domain is unique.** If two entries have the same one, the name is ambiguous and the ID is needed.
+- **Every change sends both fields,** the domain and the description, because nobody knows whether the service keeps what is left out. Null removes a description, so `--description ""` and a `replace` without one send that. An entry without one stays as it is if a file or a flag has an empty one. The answer to a change is not described, so the rules for a receipt hold.
+- **The list has pages from zero,** and its total is optional. Without one, `scm` reads until a page is empty. That also works if the service sends fewer entries on each page than it was asked for. The API can search, but nobody says how, so `scm` does not use that.
+- **`delete`** says in its question, its dry run and its help that an integration may still use the domain. What the service then does is not known.
+
+**Workspaces**
 
 - **`workspaces` only shows them,** with `list` and `get`. Strata Cloud Manager manages them, and then the gateway refuses every change. It is the only place with the slug and with the gateway's settings for a workspace. `get` finds one by its name, UUID or slug.
 - **`--status active|archived`** is a filter of the service. Without it, the service lists only active ones, and the help says so. `get` finds a workspace by its name or slug only among the active ones, and its help and the error for an unknown workspace say that too.

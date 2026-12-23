@@ -1,6 +1,7 @@
 //! `scm airs` against the fixture: what is particular to each area. What the shared resource commands do
 //! is tested in `crates/scm-cli-probe/tests/resource`.
 
+mod gateway_egress_allowlist;
 mod gateway_workspaces;
 mod model_security;
 mod redteam;
