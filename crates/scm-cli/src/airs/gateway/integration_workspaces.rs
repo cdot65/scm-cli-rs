@@ -17,11 +17,10 @@ use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::{Value, json};
 
 use super::Gateway;
-use super::integration_access::{
-    self as access, Change, Entry, List, Plan, Site, State, Step, about, check_file, settable,
-    unread,
+use super::integrations::{INTEGRATION, integrations};
+use super::item_lists::{
+    self, Change, Entry, Holder, List, Plan, Site, State, Step, about, check_file, settable, unread,
 };
-use super::integrations::integrations;
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -122,10 +121,10 @@ pub(super) fn with_workspaces(resource: Resource<Gateway>) -> Resource<Gateway> 
              afterwards whether all is as it should be.",
         );
     resource
-        .hand_written(list, access::list::<Workspaces>)
+        .hand_written(list, item_lists::list::<Workspaces>)
         .hand_written(set, |program, matches| {
             check_flags(matches)?;
-            access::change(program, matches, || Wanted::read(matches))
+            item_lists::change(program, matches, || Wanted::read(matches))
         })
 }
 
@@ -157,9 +156,10 @@ fn is_true(matches: &ArgMatches, name: &str) -> Option<bool> {
 struct Workspaces;
 
 impl List for Workspaces {
+    const HOLDER: Holder = INTEGRATION;
     const COMMAND: &'static str = "list-workspaces";
     const ENTRIES: &'static str = "workspaces";
-    const SETTING: &'static str = GLOBAL;
+    const SETTING: Option<&'static str> = Some(GLOBAL);
     const FIELDS: &'static [&'static str] = FIELDS;
     const COLUMNS: &'static [Column] = &[
         Column::new("Global access", "/global_workspace_access/enabled"),

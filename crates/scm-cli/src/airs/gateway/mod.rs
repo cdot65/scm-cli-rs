@@ -3,11 +3,14 @@
 mod ai_providers;
 mod configs;
 mod egress_allowlist;
+mod guardrail_checks;
+mod guardrail_mcp_servers;
+mod guardrails;
 mod inference;
-mod integration_access;
 mod integration_models;
 mod integration_workspaces;
 mod integrations;
+mod item_lists;
 mod providers;
 mod telemetry;
 mod telemetry_groups;
@@ -19,7 +22,8 @@ use scm_sdk::airs::gateway::AIGatewayClient;
 use scm_sdk::{Client, ErrorKind, Result as SdkResult};
 
 use crate::connection::under;
-use crate::resource::Area;
+use crate::error::Error;
+use crate::resource::{Area, More};
 use crate::tenant::Service;
 
 pub(crate) use workspaces::workspaces;
@@ -33,12 +37,15 @@ pub(super) fn area() -> Area {
         .resource(ai_providers::ai_providers())
         .resource(configs::configs())
         .resource(egress_allowlist::egress_allowlist())
+        .resource(guardrail_checks::guardrail_checks())
+        .resource(guardrails::guardrails())
         .resource(integrations::integrations())
         .resource(providers::providers())
         .resource(workspaces())
 }
 
 /// What the calls of the AI Gateway share. Its own clients cannot act in a workspace, so take each from here.
+#[derive(Clone)]
 struct Gateway {
     client: AIGatewayClient,
     /// Many bodies need it as `organisation_id`: set it in `.prepare_with`. The login fixes it, so it is that of
@@ -74,6 +81,29 @@ impl Gateway {
             client: self.client.with_workspace(id)?,
             ..self
         })
+    }
+
+    /// Fails if what was read by its ID is not in the workspace that this acts in. `one` is what it is called.
+    fn refuse_other_workspace(&self, one: &str, workspace_id: &str) -> Result<(), Error> {
+        let chosen = self.client.workspace_id().unwrap_or_default();
+        if workspace_id.eq_ignore_ascii_case(chosen) {
+            return Ok(());
+        }
+        Err(Error::Operational(format!(
+            "the {one} with that ID belongs to another workspace than the one given"
+        )))
+    }
+}
+
+/// How much more a list has that comes in one answer without pages, by what the service says of it.
+fn counted(total: u64, received: usize, has_more: Option<bool>) -> More {
+    let received = received as u64;
+    if total < received {
+        More::Passed
+    } else if has_more == Some(true) && total == received {
+        More::Yes
+    } else {
+        More::Total(total)
     }
 }
 

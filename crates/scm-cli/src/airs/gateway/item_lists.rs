@@ -1,4 +1,5 @@
-//! What the actions of `scm airs gateway integrations` share that change its workspaces or its models.
+//! What the actions of `scm airs gateway` share that change a list which belongs to one item: the workspaces and the
+//! models of an integration, and the MCP servers of a guardrail.
 //!
 //! The service answers to a change with a receipt, and it can drop or overwrite what a request does not have. So a
 //! change first reads all that is there, says what would be different, and reads it again right before it sends its
@@ -8,7 +9,6 @@ use clap::ArgMatches;
 use scm_sdk::Result as SdkResult;
 use serde_json::{Map, Value};
 
-use super::integrations::integrations;
 use super::{Gateway, HOST};
 use crate::airs::{is_refused, show_with_rows};
 use crate::cli::Globals;
@@ -16,7 +16,7 @@ use crate::connection::Connection;
 use crate::error::{Error, explain};
 use crate::output::{Column, Output};
 use crate::prompt::confirm;
-use crate::resource::{is_same, is_same_or_more};
+use crate::resource::{Resource, Workspace, is_same, is_same_or_more};
 use crate::runtime;
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
@@ -24,16 +24,30 @@ use crate::tenant::Tenant;
 /// How many changes a question or an error names. A dry run names all.
 const MOST_NAMED: usize = 20;
 
-/// The integration that a command is about, and the way to it.
+/// What has such a list.
+pub(super) struct Holder {
+    /// What one is called, and what a command calls all.
+    pub(super) one: &'static str,
+    pub(super) name: &'static str,
+    pub(super) resource: fn() -> Resource<Gateway>,
+    /// Whether it belongs to a workspace, so that the commands have `--workspace`.
+    pub(super) is_in_workspace: bool,
+}
+
+/// The item that a command is about, and the way to it.
 pub(super) struct Site<'a> {
     pub(super) program: Program,
     pub(super) matches: &'a ArgMatches,
     pub(super) connection: &'a Connection,
     pub(super) gateway: Gateway,
     pub(super) id: String,
+    /// The one that `gateway` acts in, if the item belongs to one.
+    pub(super) workspace: Option<Workspace>,
+    /// The item as it was found, or null when it is not looked for again.
+    pub(super) item: Value,
 }
 
-/// One workspace or one model.
+/// One workspace, one model or one MCP server.
 #[derive(Clone)]
 pub(super) struct Entry {
     /// What tells it from the others.
@@ -47,7 +61,7 @@ pub(super) struct Entry {
     pub(super) unseen: Option<&'static str>,
 }
 
-/// A list of an integration with all of its entries.
+/// A list with all of its entries.
 #[derive(Clone)]
 pub(super) struct State {
     /// The fields beside the entries.
@@ -55,13 +69,15 @@ pub(super) struct State {
     pub(super) entries: Vec<Entry>,
 }
 
-/// One of the lists that an integration has.
+/// One of the lists that an item has.
 pub(super) trait List {
+    const HOLDER: Holder;
     /// The command that shows it.
     const COMMAND: &'static str;
-    /// The field with the entries, and the one beside them that a change sets too.
+    /// The field with the entries, and the one beside them that a change sets too. Without that one, the list is all
+    /// there is to show.
     const ENTRIES: &'static str;
-    const SETTING: &'static str;
+    const SETTING: Option<&'static str>;
     /// The fields of an entry that a change sets.
     const FIELDS: &'static [&'static str];
     const COLUMNS: &'static [Column];
@@ -101,7 +117,7 @@ pub(super) struct Plan {
 
 pub(super) trait Change {
     type List: List;
-    /// What it does, and what it has done. The name of the integration goes on after it.
+    /// What it does, and what it has done. The name of the item goes on after it.
     const VERB: &'static str;
     const DONE: &'static str;
 
@@ -187,12 +203,15 @@ impl State {
         let others = now.entries.iter();
         let others = others.filter(|other| self.entry(&other.key).is_none());
         found.extend(others.map(|other| format!("{} is there too", other.label)));
+        let Some(name) = L::SETTING else {
+            return found;
+        };
         let setting = |state: &Self| {
-            let of = |state: &Self| state.answer[L::SETTING].clone();
-            L::comparable_to(L::SETTING, &of(old), &of(self), &of(state))
+            let of = |state: &Self| state.answer[name].clone();
+            L::comparable_to(name, &of(old), &of(self), &of(state))
         };
         if !is_same(Some(&setting(self)), Some(&setting(now))) {
-            found.push(format!("`{}` is different", L::SETTING));
+            found.push(format!("`{name}` is different"));
         }
         found
     }
@@ -212,6 +231,14 @@ impl State {
 
     fn show<L: List>(&self, program: Program, matches: &ArgMatches) -> Result<(), Error> {
         let answer = L::hide(program, matches, self.whole::<L>());
+        if L::SETTING.is_none() {
+            let entries = answer[L::ENTRIES].as_array();
+            let output = Output::new(&Globals::from_matches(matches));
+            return output.list(
+                L::ENTRY_COLUMNS,
+                entries.map(Vec::as_slice).unwrap_or_default(),
+            );
+        }
         let entries = format!("/{}", L::ENTRIES);
         show_with_rows(matches, &answer, L::COLUMNS, &entries, L::ENTRY_COLUMNS)
     }
@@ -224,7 +251,7 @@ pub(super) fn check_file<L: List>(file: &Value, key: &str) -> Result<(), Error> 
         "it has the form of what `{} --output json` shows",
         L::COMMAND
     );
-    let (entries, setting) = (L::ENTRIES, L::SETTING);
+    let (entries, setting) = (L::ENTRIES, L::SETTING.unwrap_or_default());
     let empty = Map::new();
     let fields = file.as_object().unwrap_or(&empty);
     let reported = ["total", "object", "has_more", entries, setting];
@@ -291,25 +318,27 @@ pub(super) fn unread(error: &scm_sdk::Error) -> Error {
     Error::Operational(explain(error))
 }
 
-async fn find<'a>(
+async fn find<'a, L: List>(
     program: Program,
     matches: &'a ArgMatches,
     connection: &'a Connection,
 ) -> Result<(Site<'a>, String), Error> {
     let typed = matches.get_one::<String>("item").map(String::as_str);
-    let integrations = integrations();
-    let found = integrations.find(
-        program,
-        matches,
-        connection,
-        None,
-        typed.unwrap_or_default(),
-    );
-    let found = found.await?;
-    let text = |field: &str| found[field].as_str().unwrap_or_default().to_owned();
-    let site = at(program, matches, connection, text("id"))?;
-    let label = format!("the integration {} (ID {})", text("name"), text("id"));
-    Ok((site, label))
+    let typed = typed.unwrap_or_default();
+    let resource = (L::HOLDER.resource)();
+    let workspace = if L::HOLDER.is_in_workspace {
+        let found = resource.find_workspace(program, matches, connection);
+        Some(found.await?)
+    } else {
+        None
+    };
+    let item = resource.find(program, matches, connection, workspace.as_ref(), typed);
+    let item = item.await?;
+    let text = |field: &str| item[field].as_str().unwrap_or_default().to_owned();
+    let (name, id) = (text("name"), text("id"));
+    let label = format!("the {} {name} (ID {id})", L::HOLDER.one);
+    let site = at(program, matches, connection, id, workspace)?;
+    Ok((Site { item, ..site }, label))
 }
 
 fn at<'a>(
@@ -317,13 +346,21 @@ fn at<'a>(
     matches: &'a ArgMatches,
     connection: &'a Connection,
     id: String,
+    workspace: Option<Workspace>,
 ) -> Result<Site<'a>, Error> {
+    let gateway = Gateway::connect(connection.client(HOST)?)?;
+    let gateway = match &workspace {
+        Some(workspace) => gateway.in_workspace(&workspace.value)?,
+        None => gateway,
+    };
     Ok(Site {
         program,
         matches,
         connection,
-        gateway: Gateway::connect(connection.client(HOST)?)?,
+        gateway,
         id,
+        workspace,
+        item: Value::Null,
     })
 }
 
@@ -347,7 +384,7 @@ pub(super) fn list<L: List>(program: Program, matches: &ArgMatches) -> Result<()
     let mut state = None;
     runtime::block_on(|session| async {
         let connection = Connection::new(&tenant, session)?;
-        let (site, _) = find(program, matches, &connection).await?;
+        let (site, _) = find::<L>(program, matches, &connection).await?;
         state = Some(L::read(&site).await?);
         Ok(())
     })?;
@@ -370,14 +407,14 @@ pub(super) fn change<C: Change>(
     let mut settled = None;
     runtime::block_on(|session| async {
         let connection = Connection::new(&tenant, session)?;
-        let (site, label) = find(program, matches, &connection).await?;
+        let (site, label) = find::<C::List>(program, matches, &connection).await?;
         let (before, mut plan) = settle(&wanted, &site).await.map_err(unchanged)?;
         // The question may not name all, so what somebody could miss comes first.
         plan.changes.sort_by_key(|step| !step.takes_away);
-        settled = Some((site.id, label, before, plan));
+        settled = Some((site.id, site.workspace, label, before, plan));
         Ok(())
     })?;
-    let (id, label, before, plan) = settled.ok_or_else(unfinished)?;
+    let (id, workspace, label, before, plan) = settled.ok_or_else(unfinished)?;
     let is_dry = matches.get_flag("dry-run");
     if plan.changes.is_empty() {
         output.status(&format!("{label} is like that already; nothing changed"));
@@ -404,7 +441,7 @@ pub(super) fn change<C: Change>(
     let mut now = None;
     runtime::block_on(|session| async {
         let connection = Connection::new(&tenant, session)?;
-        let site = at(program, matches, &connection, id)?;
+        let site = at(program, matches, &connection, id, workspace)?;
         now = Some(make::<C>(&site, &before, plan.body, &plan.after).await?);
         Ok(())
     })?;
@@ -432,13 +469,15 @@ async fn make<C: Change>(
     body: Value,
     after: &State,
 ) -> Result<State, Error> {
-    let command = format!("airs gateway integrations {}", C::List::COMMAND);
+    let holder = C::List::HOLDER;
+    let command = format!("airs gateway {} {}", holder.name, C::List::COMMAND);
     let look = format!("look at it with `{}`", site.program.spell(&command));
     let now = C::List::read(site).await.map_err(unchanged)?;
     let others = before.differences::<C::List>(&now, before);
     if !others.is_empty() {
         return Err(Error::Operational(format!(
-            "somebody else changed the integration in the meantime: {}; {look}; nothing changed",
+            "somebody else changed the {} in the meantime: {}; {look}; nothing changed",
+            holder.one,
             named(&others)
         )));
     }

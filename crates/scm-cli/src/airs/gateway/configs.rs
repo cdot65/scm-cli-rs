@@ -12,15 +12,15 @@ use scm_sdk::{Error as SdkError, ErrorKind};
 use serde::Serialize;
 use serde_json::Value;
 
-use super::{Gateway, HOST};
+use super::{Gateway, HOST, counted};
 use crate::airs::{refuse_wrong, whole};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
 use crate::output::Column;
 use crate::redact::looks_random;
 use crate::resource::{
-    Failure, Field, IdForm, Identity, More, Names, Need, Resource, Shows, WhenUnchanged,
-    WorkspaceForm, object_in,
+    Failure, Field, IdForm, Identity, Names, Need, Resource, Shows, WhenUnchanged, WorkspaceForm,
+    object_in,
 };
 
 const ONE: &str = "config";
@@ -118,18 +118,13 @@ pub(super) fn configs() -> Resource<Gateway> {
         let answer = configs
             .list(&options, Some(&without_response_defaults()?))
             .await?;
-        let total = whole(answer.total)?;
-        let received = answer.data.len() as u64;
-        let has_more = answer.has_more.into_option() == Some(true);
+        let more = counted(
+            whole(answer.total)?,
+            answer.data.len(),
+            answer.has_more.into_option(),
+        );
         let items: Result<Vec<Value>, Error> = answer.data.iter().map(read).collect();
         let items = items.map_err(|_| SdkError::new(ErrorKind::Decode))?;
-        let more = if total < received {
-            More::Passed
-        } else if has_more && total == received {
-            More::Yes
-        } else {
-            More::Total(total)
-        };
         Ok((items, more))
     })
     .get_checked(async |gateway, id| -> Result<Value, Failure> {
@@ -138,13 +133,8 @@ pub(super) fn configs() -> Resource<Gateway> {
             .get(&id, Some(&without_response_defaults()?))
             .await?;
         let config = read(&config)?;
-        let chosen = gateway.client.workspace_id().unwrap_or_default();
         let own = config["workspace_id"].as_str().unwrap_or_default();
-        if !own.eq_ignore_ascii_case(chosen) {
-            return Err(Failure::Own(Error::Operational(
-                "the config with that ID belongs to another workspace than the one given".into(),
-            )));
-        }
+        gateway.refuse_other_workspace(ONE, own)?;
         Ok(config)
     })
     .create(async |gateway, body: GatewayConfigCreateRequest| {

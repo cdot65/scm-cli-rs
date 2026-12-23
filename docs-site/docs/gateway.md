@@ -1,13 +1,13 @@
 ---
 title: AI Gateway
-description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers, the providers of a workspace and its configs, and what an error of the gateway means.
+description: How to manage the domains that the AI Gateway of Prisma AIRS may call, its integrations with AI providers, the providers of a workspace, its configs and its guardrails, and what an error of the gateway means.
 ---
 
 # AI Gateway
 
 `scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist, the integrations, the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+Only the egress allowlist, the integrations, the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
 
 ## Egress allowlist
 
@@ -259,9 +259,76 @@ A config can have secrets anywhere: an `api_key`, a header, a service account. S
 
 An API key can have a config as its default, and a request can name one. Nobody says whether the service then refuses the deletion, or what happens to them. The question also says if this is the default config of the workspace, because nobody says what takes its place. `scm` cannot look for you, and no command can bring a config back.
 
+## Guardrails
+
+A guardrail says what the gateway checks in a request or in its answer, and what it does if a check fails. It belongs to a workspace, so every command of `guardrails` needs `--workspace`, with a name, a slug or an ID. `guardrail-checks` shows what there is to check. That catalog belongs to the whole tenant, so it has no `--workspace`, and the service account needs access at the root of the tenant to read it.
+
+```sh
+scm airs gateway guardrail-checks list
+scm airs gateway guardrail-checks get default.contains --output json
+scm airs gateway guardrails list --workspace web
+scm airs gateway guardrails get breakwater --workspace web
+scm airs gateway guardrails create --workspace web --file guardrail.yaml --dry-run
+scm airs gateway guardrails update breakwater --workspace web --name "Outer breakwater"
+scm airs gateway guardrails import --workspace web --file guardrail.yaml --dry-run
+scm airs gateway guardrails delete breakwater --workspace web --dry-run
+```
+
+The file for `create` and for `import` has the name, the checks and the actions. The `id` of a check is the one that `guardrail-checks list` shows, and `get` shows its parameters:
+
+```yaml
+name: Breakwater
+checks:
+  - id: default.contains
+    name: No code names
+    parameters:
+      operator: none
+      words: [albatross, petrel]
+actions:
+  deny: true
+```
+
+- **The target cannot change later.** It is `llm`, for requests to models, unless you say `mcp_tools`, for calls of the tools of MCP servers. One for models needs `checks` and `actions`, so it needs a file. One for MCP tools does not: `create --name Lock --target mcp_tools` is enough.
+- **`update` only changes the name.** Checks and actions are changed with `import`, which finds the guardrail by its ID or its name.
+- **The list of checks in the file is the whole list.** A check that is not in it is removed. To keep the checks as they are, leave out `checks`. To turn one off, give it `is_enabled: false`. The service takes no empty list, so the last check cannot be removed.
+- **What the file leaves out of `actions` stays.** `on_success: null` or `on_fail: null` takes the feedback away. `deny` and `async` are true or false, never null.
+- **The service reports `sequential` and `soft_deny_200` in the actions,** but the vendor does not say whether a change takes them. If one is on, `scm` sends it back with every change, and fails if it is off afterwards.
+- **`scm` refuses a field that it does not know,** in the actions if the guardrail does not have it already, and in a check always, because it cannot send it.
+- **Two guardrails can have the same name.** Then the commands want the slug or the ID, which the error shows. The service makes the slug.
+
+### Secrets in a guardrail
+
+A check can have secrets in its parameters, such as the headers of a webhook or the credentials of another service. `scm` shows the ID and the name of each check, whether it is enabled, all numbers and booleans, and the parameters that the vendor describes as something harmless for this check, such as words, models, categories, profiles and a regular expression. Every other text is `[redacted]`. So is a word, an expression or an address in which something looks like a key: 16 or more letters, digits, `-` or `_` in a row, with at least one letter and one digit. That also hides a word such as `internal-codename-2026`. In the path of an address, 8 such characters with a digit are enough, or 20 without one.
+
+- **A change sends all checks and actions back,** with the secrets that `scm` read, because the vendor does not say whether the service keeps what is left out.
+- **If a check in your file lacks something hidden** that this check has in the guardrail, `import` refuses the file and names it. Put it in, or null if it is to go. In a list, such as `words`, this holds for each hidden entry: put them all in, or null for the whole list. To take out a single one that you do not know, import null first and then the new list. `scm` knows a check by its `id` and its `name`. If you give it another name, it is taken for any check with the same `id` that is no longer there.
+- **An export has `[redacted]`** in the place of each hidden text. `import` refuses the file until you put the real values in or leave `checks` out.
+
+### MCP servers of a guardrail
+
+A guardrail with the target `mcp_tools` checks nothing until it has an MCP server:
+
+```sh
+scm airs gateway guardrails list-mcp-servers lock --workspace web
+scm airs gateway guardrails set-mcp-server lock --workspace web --mcp-server search-tools --run-on input
+scm airs gateway guardrails list-mcp-servers lock --workspace web --output json > servers.json
+scm airs gateway guardrails sync-mcp-servers lock --workspace web --file servers.json --dry-run
+```
+
+- **`set-mcp-server` adds one server or changes how the guardrail looks at it.** The others stay as they are, and so does what no flag names. A new server is checked in both directions, `input` and `output`, and with all of its tools.
+- **`sync-mcp-servers` replaces the whole list.** A server that is not in the file is removed, and `[]` removes all. The service does not say how many there are, so one that it left out of the list would go too, and `scm` says so.
+- **A server** is named by its name, slug or ID, also in the file. `scm` does not look whether an ID exists.
+- **`capability_ids`** are the tools. An empty list means every tool of the server, which is also what `--all-capabilities` sets.
+- **It asks first** if a server is removed, or if the guardrail then looks at fewer tools or only in one direction. What is taken away comes first.
+- Before and after its one request, `scm` reads the list again, as for [the lists of an integration](#what-these-changes-check).
+
+### Before you delete a guardrail
+
+Configs can name a guardrail, and so can the defaults of a workspace or of the tenant. The vendor says that the service refuses the deletion as long as such a default names it. Nobody says what happens to a config, and `scm` cannot look for you. The mappings of the guardrail to MCP servers go with it.
+
 ## What a change shows
 
-The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration, the provider or the config again, and shows what the gateway has now.
+The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration, the provider, the config or the guardrail again, and shows what the gateway has now.
 
 - If that fails, the command exits with 1, and the error starts with what was done, such as `the service created …`. Look at the entry with `get`. Do not repeat the command.
 - If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. That also holds for a new entry: it is there, so do not create it again. An `import` then stops, and its report says which entries were not tried. The status of a provider is no such field, because it follows from the limits and the expiry.

@@ -2740,6 +2740,14 @@ fn lost_secret(
     rule: Rule<'_>,
     is_whole: bool,
 ) -> Option<String> {
+    if rule.leaves_losses_to_description() {
+        let mut sent = rule.find(body).into_iter();
+        let masked = sent.find(|pointer| {
+            let text = item::text(body, pointer);
+            given.pointer(pointer).is_none() && text.is_some_and(|text| shows_mask(&text))
+        });
+        return masked.map(|pointer| item::pattern(body, &pointer));
+    }
     let is_lost = |pointer: &str| loses_secret(current, body, given, rule.at(pointer), is_whole);
     if !rule.pointer.ends_with("/**") {
         return is_lost(rule.pointer).then(|| rule.pointer.to_owned());

@@ -1260,6 +1260,8 @@ fn embeddings_with_too_many_numbers_are_refused_before_they_are_billed() {
 fn a_large_answer_is_shown_whole_up_to_the_limit() {
     let hosts = Hosts::new();
     let args = ["embeddings", "--file", "r.json", "--output", "json"];
+    // So many numbers take a build for tests many seconds, and far more on a busy machine.
+    let infer = || hosts.infer(&args).timeout(Duration::from_secs(180));
     let encoded = "A".repeat(3072 * 4 / 3 * 4);
     // The first is just below the limit. As text there is room for far more.
     for (texts, more, embedding) in [
@@ -1287,7 +1289,7 @@ fn a_large_answer_is_shown_whole_up_to_the_limit() {
             request("embeddings").json(sent),
             Reply::json(200, whole.clone()),
         );
-        let run = hosts.run(hosts.infer(&args));
+        let run = hosts.run(infer());
         assert!(data(&run) == whole, "{texts} texts came out changed");
     }
 
@@ -1304,7 +1306,7 @@ fn a_large_answer_is_shown_whole_up_to_the_limit() {
             request("embeddings").json(sent.clone()),
             Reply::json(200, answer),
         );
-        let stderr = failure(&hosts.run(hosts.infer(&args)), 1);
+        let stderr = failure(&hosts.run(infer()), 1);
         for part in ["HTTP 200", "`encoding_format: base64`", BILLED] {
             assert!(stderr.contains(part), "{stderr}");
         }

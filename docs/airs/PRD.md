@@ -195,7 +195,7 @@ The issues of the Forgejo milestone, in order. [gateway-resources](areas/gateway
 3. **#126: the models and workspaces of `integrations`.** Done. The SDK cannot read the workspaces of an integration whose global access nobody has set yet.
 4. **#127: `providers`.** Done. Whether a change keeps the credentials still needs a live check, and long lists need pages in the SDK.
 5. **#128: `configs`.** Done. What a change does with what it leaves out, and what makes a version, still needs a live check.
-6. **#129: `guardrail-checks` and `guardrails`.**
+6. **#129: `guardrail-checks` and `guardrails`.** Done. What a change does with what it leaves out still needs a live check. It is not known whether the service takes `sequential` of the actions back. The SDK cannot read a list without a total.
 7. **#130: `admin-guardrails`.**
 8. **#131: `service-api-keys` and `user-api-keys`.**
 9. **#132: `mcp-integrations`.**

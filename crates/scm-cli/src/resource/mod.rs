@@ -995,6 +995,22 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// The same for texts whose whole place says what they are, such as those of a list in which each entry has
+    /// settings of its own. `is_public` gets the entry of the outermost list that has the text, or else the
+    /// item, the place, as `/checks/*/name` with a `*` for each position in a list, and the text. In such a list, only the description knows which entry is which, so `scm` itself looks
+    /// only for a mask that would go back: refuse a change that loses a secret in [`settle`](Self::settle).
+    #[must_use]
+    pub fn secret_text_unless(
+        mut self,
+        pointer: &'static str,
+        when_unchanged: WhenUnchanged,
+        is_public: fn(&Value, &str, &str) -> bool,
+    ) -> Self {
+        let rule = Rule::always(pointer, when_unchanged).unless_text(is_public);
+        self.spec.secrets.push(rule);
+        self
+    }
+
     /// An address that can have a secret in it, such as `/model_uri`: a user name, a password or a signed query.
     /// `pointer` may have `*` in it. Whatever is shown has a mark in the place of the user information and of
     /// each value in the query and the fragment. What was there is hidden everywhere else too, if it is not an

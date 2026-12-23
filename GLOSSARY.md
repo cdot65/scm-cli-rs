@@ -74,6 +74,14 @@ _Avoid_: Virtual key, AI provider
 What the AI Gateway does with the requests that use it, such as which providers get them. It belongs to a workspace and has versions.
 _Avoid_: Configuration (which is any setting), route
 
+**Guardrail**:
+What the AI Gateway checks in a request or an answer, and what it does if a check fails. It belongs to a workspace, and is either for models or for MCP tools. The guardrail inside a security profile of runtime security is another thing.
+_Avoid_: Policy, filter
+
+**Guardrail check**:
+One of the checks that a guardrail can have, such as a search for words. The catalog of them is the same for the whole tenant.
+_Avoid_: Evaluator, plugin
+
 **Telemetry**:
 What the AI Gateway counted and measured in a workspace, for a window of time.
 _Avoid_: Analytics, statistics, usage

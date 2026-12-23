@@ -395,6 +395,10 @@ const MOVED: &[Moved] = &[
         new: &["airs gateway configs list-versions"],
     },
     Moved {
+        old: &["gateway", "guardrails", "catalog"],
+        new: &["airs gateway guardrail-checks list"],
+    },
+    Moved {
         old: &["gateway", "telemetry", "cache"],
         new: &[
             "airs gateway telemetry cache-summary get",
@@ -743,6 +747,51 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         new: "airs gateway configs import --file",
     },
     MovedFlag {
+        old: NEW_GUARDRAIL,
+        flag: "--checks",
+        new: "airs gateway guardrails create --file",
+    },
+    MovedFlag {
+        old: NEW_GUARDRAIL,
+        flag: "--actions",
+        new: "airs gateway guardrails create --file",
+    },
+    MovedFlag {
+        old: NEW_GUARDRAIL,
+        flag: "--set",
+        new: "airs gateway guardrails create --file",
+    },
+    MovedFlag {
+        old: NEW_GUARDRAIL,
+        flag: "--set-string",
+        new: "airs gateway guardrails create --file",
+    },
+    MovedFlag {
+        old: GUARDRAIL,
+        flag: "--file",
+        new: "airs gateway guardrails import --file",
+    },
+    MovedFlag {
+        old: GUARDRAIL,
+        flag: "--checks",
+        new: "airs gateway guardrails import --file",
+    },
+    MovedFlag {
+        old: GUARDRAIL,
+        flag: "--actions",
+        new: "airs gateway guardrails import --file",
+    },
+    MovedFlag {
+        old: GUARDRAIL,
+        flag: "--set",
+        new: "airs gateway guardrails import --file",
+    },
+    MovedFlag {
+        old: GUARDRAIL,
+        flag: "--set-string",
+        new: "airs gateway guardrails import --file",
+    },
+    MovedFlag {
         old: TELEMETRY_LOGS,
         flag: "--page-size",
         new: "airs gateway telemetry logs list --limit",
@@ -1014,6 +1063,9 @@ const INTEGRATION: &[&str] = &["gateway", "integrations", "update"];
 /// A new config, and the change of one, which only `import` makes from a file.
 const NEW_CONFIG: &[&str] = &["gateway", "configs", "create"];
 const CONFIG: &[&str] = &["gateway", "configs", "update"];
+
+const NEW_GUARDRAIL: &[&str] = &["gateway", "guardrails", "create"];
+const GUARDRAIL: &[&str] = &["gateway", "guardrails", "update"];
 const TELEMETRY_LOGS: &[&str] = &["gateway", "telemetry", "logs"];
 
 const NEW_INSTANCE: &[&str] = &["redteam", "instances", "create"];

@@ -160,6 +160,11 @@ pub const REGISTERED: Registry = Registry {
         ("delete-models", Item::Required),
         ("list-workspaces", Item::Required),
         ("set-workspaces", Item::Required),
+        // Of a guardrail of the AI Gateway: the MCP servers that it looks at. `sync` replaces the whole list, and
+        // `set` adds or changes one. They mean the same for a guardrail of the whole tenant.
+        ("list-mcp-servers", Item::Required),
+        ("sync-mcp-servers", Item::Required),
+        ("set-mcp-server", Item::Required),
         // Of an agreement: shows its text, asks, and accepts it for the tenant.
         ("accept", Item::No),
         // Of red team channels: one summary of all. Not `stats`, which is a resource of the supply chain.

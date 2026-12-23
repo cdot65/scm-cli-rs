@@ -15,6 +15,7 @@ use serde_json::Value;
 use super::ai_providers::ai_providers;
 use super::integration_models::with_models;
 use super::integration_workspaces::with_workspaces;
+use super::item_lists::Holder;
 use super::{Gateway, HOST};
 use crate::airs::{goes_on, refuse_wrong};
 use crate::connection::without_response_defaults;
@@ -74,6 +75,14 @@ const KEY_NOT_PROVEN: &str = "The service never shows `key`, so a change that do
                               not proven that the service then keeps the key: scm looks at `masked_key` before and \
                               after, and fails if that is not the same. An integration without a \
                               `masked_key` gives no sign of it.";
+
+/// For the lists that an integration has.
+pub(super) const INTEGRATION: Holder = Holder {
+    one: ONE,
+    name: "integrations",
+    resource: integrations,
+    is_in_workspace: false,
+};
 
 pub(super) fn integrations() -> Resource<Gateway> {
     let resource = Resource::new(

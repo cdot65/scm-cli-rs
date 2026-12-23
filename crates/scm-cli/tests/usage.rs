@@ -784,6 +784,22 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs gateway providers update --file`"],
         ),
         (
+            &["gateway", "guardrails", "catalog"],
+            &["`scm airs gateway guardrail-checks list`"],
+        ),
+        (
+            &["gateway", "guardrails", "create", "--checks", "[]"],
+            &["`scm airs gateway guardrails create --file`"],
+        ),
+        (
+            &["gateway", "guardrails", "update", "x", "--actions={}"],
+            &["`scm airs gateway guardrails import --file`"],
+        ),
+        (
+            &["gateway", "guardrails", "update", "x", "--file", "y"],
+            &["`scm airs gateway guardrails import --file`"],
+        ),
+        (
             &["airs", "gateway", "telemetry", "group-by", "ai_service"],
             &["`scm airs gateway telemetry groups list --by ai-service`"],
         ),

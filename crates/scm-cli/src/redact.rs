@@ -103,6 +103,31 @@ pub(crate) fn looks_random(text: &str) -> bool {
     has_other && (length >= LONG && has_digit || length >= LONG_WORD)
 }
 
+/// Whether a part of `text` looks like a key: 16 or more letters, digits, `-` and `_` in a row, with a letter and a
+/// digit among them. This is for what people write themselves, such as a list of words or an expression, where
+/// [`looks_random`] would take ordinary parts for a key.
+pub(crate) fn has_key(text: &str) -> bool {
+    words_in(text).any(|word| {
+        word.len() >= 16
+            && word.bytes().any(|byte| byte.is_ascii_digit())
+            && word.bytes().any(|byte| byte.is_ascii_alphabetic())
+    })
+}
+
+/// Whether the path of `address` can have a key in it, as that of a webhook often has.
+pub(crate) fn has_key_in_path(address: &str) -> bool {
+    let end = address.find(['?', '#']).unwrap_or(address.len());
+    let address = &address[..end];
+    let rest = address.split_once("://").map_or(address, |(_, rest)| rest);
+    let path = rest.split_once('/').map_or("", |(_, path)| path);
+    words_in(path).any(looks_random)
+}
+
+/// The parts of `text` that a key could be: ASCII letters, digits, `-` and `_` in a row.
+fn words_in(text: &str) -> impl Iterator<Item = &str> {
+    text.split(|c: char| !(c.is_ascii_alphanumeric() || "-_".contains(c)))
+}
+
 /// `address` with a mark in the place of everything that may be a secret in it. Unlike [`text`], this also
 /// hides what is too short to be hidden everywhere.
 pub(crate) fn address(address: &str) -> String {
@@ -1375,6 +1400,30 @@ mod tests {
             ),
         ] {
             assert_eq!(super::address(address), shown, "{address}");
+        }
+    }
+
+    #[test]
+    fn a_key_is_found_in_a_text_and_in_the_path_of_an_address() {
+        for text in ["internal-codename-2026", "^(albatross-harbour-1|x)$"] {
+            assert!(has_key(text), "{text}");
+        }
+        for text in [
+            "albatrossalbatrossalbatross",
+            "1234567890123456789",
+            "^[A-Z]{2}-[0-9]{4,12}$",
+        ] {
+            assert!(!has_key(text), "{text}");
+        }
+        for path in ["services/AbCdEfGhIjKlMnOpQrSt", "a1b2c3d4e5f6#x"] {
+            let address = format!("https://hooks.example/{path}");
+            assert!(has_key_in_path(&address), "{address}");
+        }
+        for address in [
+            "https://hooks-2026.example",
+            "https://hooks.example/v2/check?sig=a1b2c3d4e5f6",
+        ] {
+            assert!(!has_key_in_path(address), "{address}");
         }
     }
 

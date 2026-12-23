@@ -11,9 +11,9 @@ use scm_sdk::airs::gateway::models::{
 use scm_sdk::{Client, Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::{Value, json};
 
-use super::integration_access::{
-    self as access, Change, Entry, List, Plan, Site, State, Step, about, check_file, settable,
-    unread,
+use super::integrations::INTEGRATION;
+use super::item_lists::{
+    self, Change, Entry, Holder, List, Plan, Site, State, Step, about, check_file, settable, unread,
 };
 use super::{Gateway, HOST};
 use crate::airs::refuse_wrong;
@@ -89,14 +89,14 @@ pub(super) fn with_models(resource: Resource<Gateway>) -> Resource<Gateway> {
              still use a model, and nobody says what happens to them then.",
         );
     resource
-        .hand_written(list, access::list::<Models>)
+        .hand_written(list, item_lists::list::<Models>)
         .hand_written(set, |program, matches| {
             if !matches.contains_id("file") && !matches.contains_id("allow-all-models") {
                 return Err(Error::Usage(
                     "there is nothing to set; give `--file` or `--allow-all-models`".into(),
                 ));
             }
-            access::change(program, matches, || Wanted::read(program, matches))
+            item_lists::change(program, matches, || Wanted::read(program, matches))
         })
         .hand_written(delete, |program, matches| {
             let slugs = matches.get_many::<String>("model").into_iter().flatten();
@@ -107,7 +107,7 @@ pub(super) fn with_models(resource: Resource<Gateway>) -> Resource<Gateway> {
                     "the model {twice} is named more than once"
                 )));
             }
-            access::change(program, matches, || Ok(Unwanted { slugs }))
+            item_lists::change(program, matches, || Ok(Unwanted { slugs }))
         })
 }
 
@@ -146,9 +146,10 @@ fn described() -> Resource<Client> {
 struct Models;
 
 impl List for Models {
+    const HOLDER: Holder = INTEGRATION;
     const COMMAND: &'static str = "list-models";
     const ENTRIES: &'static str = "models";
-    const SETTING: &'static str = ALLOW_ALL;
+    const SETTING: Option<&'static str> = Some(ALLOW_ALL);
     const FIELDS: &'static [&'static str] = FIELDS;
     const COLUMNS: &'static [Column] = &[
         Column::new("Allow all models", "/allow_all_models"),

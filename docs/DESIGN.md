@@ -249,6 +249,9 @@ Nothing old keeps working silently. An old wording stops with exit 2 and an erro
 | `airs gateway configs versions` | `scm airs gateway configs list-versions` |
 | `airs gateway configs create`, with `--set` or `--set-string` | The same with `--file` |
 | `airs gateway configs update`, with `--file`, `--set`, `--set-string` or `--status` | `scm airs gateway configs import --file` |
+| `airs gateway guardrails catalog` | `scm airs gateway guardrail-checks list` |
+| `airs gateway guardrails create`, with `--checks`, `--actions`, `--set` or `--set-string` | The same with `--file` |
+| `airs gateway guardrails update`, with `--file`, `--checks`, `--actions`, `--set` or `--set-string` | `scm airs gateway guardrails import --file` |
 | `airs gateway configs update --workspace` | None: the flag now says where the config is, and a config stays in its workspace. No error can tell, because the flag itself is valid, but a config that is not in that workspace is not found |
 | `airs gateway providers create` / `update`, with `--rate-limit`, `--usage-limit`, `--set` or `--set-string` | The same with `--file` |
 | `airs gateway providers create --integration-id` | `scm airs gateway providers create --integration` |
@@ -883,7 +886,7 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 
 ### AI Gateway
 
-`scm airs gateway` has only `ai-providers`, `configs`, `egress-allowlist`, `inference`, `integrations`, `providers`, `telemetry` and `workspaces` so far. All of it but `inference` is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
+`scm airs gateway` has only `ai-providers`, `configs`, `egress-allowlist`, `guardrail-checks`, `guardrails`, `inference`, `integrations`, `providers`, `telemetry` and `workspaces` so far. All of it but `inference` is on the `apps` endpoint, so the access token goes to no other host. There are two planes: `/ai_gw/v2`, the data plane, has what belongs to a workspace, and `/ai_gw/admin/v2`, the admin plane, what belongs to the whole tenant. Where a request needs the ID of the tenant, it is the one of the login, and no flag asks for it. None of the changes was tried with a real tenant yet.
 
 - **HTTP 403 with the code `AB03`** can mean that a grant is missing: on the workspace for the data plane, or at the tenant's root for the admin plane. The gateway gives the same code for other reasons, so the error says only what it can mean, names both places and no role. An HTTP 403 with another code, or with none, gets no such advice.
 
@@ -959,6 +962,29 @@ The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiTok
 - **The list** comes in one answer. If it has more or fewer than its total, or says that there are more, that is an error. The vendor does not say whether it leaves out any status. The gateway is asked for the configs of the workspace, and one that `get` finds in another workspace is refused.
 - **`list-versions`** shows the versions in the order of the service, which is not documented. The same rules hold for the total, and a version that comes twice counts once. The answer to a change has the ID of a version, so a change seems to make one, but no document says so, or what a change that changes nothing would do.
 - **`delete`** says that API keys and requests may still use the config, because an API key can have a default config. It also says if the config is the default one of the workspace. Nothing in the API makes a config the default one. Whether the service refuses such a deletion, deletes for good or only archives, and what takes the place of the default config, is not known.
+
+**Guardrails**
+
+`guardrail-checks` is the catalog of what a guardrail can check, and only has `list` and `get`. It is on the admin plane, so it has no `--workspace` and needs access at the tenant's root, which the error for a missing grant says. The ID of a check there is what `checks[].id` of a guardrail takes. The catalog says which parameters a check has, and never a value of a guardrail, so nothing in it is hidden but what looks like a secret by its name.
+
+`guardrails` has what the gateway checks, in one workspace. It has every everyday verb but `replace`, and three actions for its MCP servers. `--workspace` is required.
+
+- **`target`** is `llm` or `mcp_tools`, and only `create` takes it. One for models needs `checks` and `actions`, so without a file `create` fails before it sends anything, and says so.
+- **What is shown:** of a check its ID, its name, whether it is enabled, every number and boolean, and the texts that the vendor's documents or the catalog of a real tenant describe as a name or a choice for a check with that ID, such as models, categories, operators and profiles. The same name in any other check can be something else, so it is hidden there. Words, regular expressions, addresses and feedback are shown unless a part of them looks like a key, which is 16 or more letters, digits, `-` and `_` in a row with a letter and a digit among them. The stricter rule for configs, 8 characters with a digit or 20 without one, would hide ordinary words and most expressions, and an export would have marks in their place. It holds only for each part of the path of an address, because the path of a webhook is often its key. Addresses lose user names, passwords and queries. Of a JSON schema only the keywords that describe a value are shown, and no default or example. All other texts are `[redacted]`: headers, `credentials`, and each parameter that nobody knows.
+- **A change sends `name`, `checks` and `actions`,** because nobody knows whether a PUT keeps what is left out. `update` changes only the name, and `import` the rest. `actions` is merged, and null for all of it, `deny` or `async` is refused, because a guardrail always has them. The list of `checks` in a file is the whole list, as with configs. The service adds `is_enabled: true` and empty `parameters` to a check, so a file can leave them out.
+- **A check that would lose a hidden text is refused.** A check has no ID of its own, only that of its kind. So a check in the file that is not in the guardrail exactly like that is compared with the one of the same kind and name, or else with all of that kind that are not in the file by name. Null for a parameter says that it is to go, and is not sent. A value of another type does not say that. In a parameter that is a list, unlike in a config, a hidden entry cannot be left out either: the file needs all of them, or null for the whole list, and a later import can then set a new one. A check can move, and can be removed.
+- **What nobody documents goes back too.** The service reports `sequential` and `soft_deny_200` in the actions, and no document has them in a request. Each guardrail of a real tenant had both, the second one always off. If they are off, `scm` leaves them out, because the service could refuse a request with them. If one is on, `scm` sends it, and so it does with any other field in the actions that the guardrail has: without it, the change could turn it off. If it is another one after the change, that is an error. A field of a check that `scm` does not know stops every change, because the SDK cannot send it. An unknown field that only the file has is refused, because it can be a typing error.
+- **The list** comes in one answer without pages. More or fewer guardrails than its total are an error with both numbers. The SDK reads no answer without a total. A real tenant had one in each of its ten workspaces, although it left totals out elsewhere. Then every command that looks for a guardrail fails before it changes anything.
+- **`delete`** says that configs may still use the guardrail, and that mappings to MCP servers go with it. The vendor says that the service refuses it while the defaults of a workspace or of the tenant name the guardrail.
+
+**MCP servers of a guardrail**
+
+- **`list-mcp-servers`, `sync-mcp-servers` and `set-mcp-server`** work as the lists of an integration do: one request, with a look right before it and after it. Only a guardrail with the target `mcp_tools` has any. For another one, they fail before they ask for them.
+- **A mapping** has the ID of the server, `run_on` with `input`, `output` or both, and `capability_ids`, the tools. No tools means all of them. A request has another name for the tools, so `scm` translates. It always sends both fields, because a default would take the place of what is left out. Neither list has an order.
+- **`sync-mcp-servers` replaces the list,** and `--file` has the form of what `list-mcp-servers --output json` shows. A field that is not there stays as it is, and a new server gets both directions and all tools. `[]` removes all servers. The service has no total here, so `scm` says that a server that it did not show would go too.
+- **`set-mcp-server` adds or changes one server.** What no flag names stays. `--capability-id` is the whole list of tools, and `--all-capabilities` empties it.
+- **They ask first** if a server is removed, or if the guardrail looks at fewer tools or only in one direction. What goes is named first.
+- **A server** is named by its name, slug or ID. An ID is not looked up, because the service knows whether there is such a server. The names of servers that go are looked up, and if that fails, the ID stands for the name.
 
 **Workspaces**
 
