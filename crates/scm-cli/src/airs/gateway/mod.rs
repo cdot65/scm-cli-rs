@@ -1,6 +1,7 @@
 //! `scm airs gateway`: the AI Gateway (DESIGN section 6). Its other resources come later.
 
 mod ai_providers;
+mod api_keys;
 mod configs;
 mod egress_allowlist;
 mod guardrail_checks;
@@ -41,6 +42,8 @@ pub(super) fn area() -> Area {
         .resource(guardrails::guardrails())
         .resource(integrations::integrations())
         .resource(providers::providers())
+        .resource(api_keys::service_api_keys())
+        .resource(api_keys::user_api_keys())
         .resource(workspaces())
 }
 

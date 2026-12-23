@@ -156,6 +156,10 @@ struct Spec {
     actions: Vec<(Command, Shows)>,
     /// The actions whose answer does not say that anything has happened, and how to find out.
     only_requested: Vec<(&'static str, &'static str)>,
+    /// The actions that send the whole item again, as a change does.
+    sends_item: Vec<&'static str>,
+    /// What to say after an action, from its answer.
+    action_notes: Vec<(&'static str, Note)>,
     /// The actions that list what belongs to one item.
     item_lists: Vec<ItemList>,
     /// The flags of `list` that the API filters by.
@@ -255,6 +259,8 @@ type SettleAfter = fn(&mut Value, &mut Value, &mut Value);
 type Prepare = fn(&mut Value, Option<&Value>) -> Result<(), Error>;
 /// Corrects the item before and after a change, from what the user gave, or refuses the change.
 type Settle = fn(&mut Value, &mut Value, &Value) -> Result<(), Error>;
+/// What to say of an answer.
+type Note = fn(&Value) -> Option<String>;
 type Plan = Box<dyn Fn(&Value, &ArgMatches) -> Result<String, Error>>;
 
 impl Spec {
@@ -924,6 +930,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 finds_only: None,
                 actions: Vec::new(),
                 only_requested: Vec::new(),
+                sends_item: Vec::new(),
+                action_notes: Vec::new(),
                 item_lists: Vec::new(),
                 filters: Vec::new(),
                 days: None,
@@ -1536,6 +1544,26 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn only_requested(mut self, action: &'static str, how_to_tell: &'static str) -> Self {
         self.spec.only_requested.push((action, how_to_tell));
+        self
+    }
+
+    /// This [`action`](Self::action) is an order that the service takes only in a change, so its call sends the
+    /// whole item again. `scm` then reads the item with [`get`](Self::get), and refuses what it would refuse in a
+    /// change that names no field, such as the mask of a secret, also for a dry run. It says the
+    /// [`change_note`](Self::change_note) as well. After the question it reads and checks the item once more, and
+    /// the call gets that one: it has to send what [`prepare`](Self::prepare) makes of it, and nothing older.
+    #[must_use]
+    pub fn sends_item(mut self, action: &'static str) -> Self {
+        self.spec.sends_item.push(action);
+        self
+    }
+
+    /// What the answer to this [`action`](Self::action) says that the user should know, as a message. It comes after
+    /// a secret of [`shown_once`](Self::shown_once) is in its file. The call itself never writes a message, because
+    /// nobody may read it, and the secret would then wait for that and could be lost.
+    #[must_use]
+    pub fn action_note(mut self, action: &'static str, note: fn(&Value) -> Option<String>) -> Self {
+        self.spec.action_notes.push((action, note));
         self
     }
 

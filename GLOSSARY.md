@@ -249,6 +249,10 @@ _Avoid_: Result, decision
 Sending a request to a model through the AI Gateway. It needs an API key of its own.
 _Avoid_: Completion, model call
 
+**Service API key / User API key**:
+A key of one workspace with which a program, or a person, uses the AI Gateway. It has a value that the service shows once. Not an API key of runtime security, which belongs to a customer app.
+_Avoid_: Workspace key, virtual key
+
 ### Verbs
 
 **Create / Delete**:

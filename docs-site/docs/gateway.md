@@ -7,7 +7,7 @@ description: How to manage the domains that the AI Gateway of Prisma AIRS may ca
 
 `scm airs gateway` works on the AI Gateway of Prisma AIRS. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only the egress allowlist, the integrations, the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
+Only the egress allowlist, the integrations, the catalog of AI providers, the [providers](#providers) and [configs](#configs) of a workspace, the [guardrails](#guardrails), the [API keys](#api-keys), [telemetry](gateway-telemetry.md), [inference](gateway-inference.md) and the [workspaces as the gateway has them](workspaces.md#as-the-ai-gateway-has-them) work yet. Any other command of `scm airs gateway` is unknown.
 
 ## Egress allowlist
 
@@ -326,9 +326,72 @@ scm airs gateway guardrails sync-mcp-servers lock --workspace web --file servers
 
 Configs can name a guardrail, and so can the defaults of a workspace or of the tenant. The vendor says that the service refuses the deletion as long as such a default names it. Nobody says what happens to a config, and `scm` cannot look for you. The mappings of the guardrail to MCP servers go with it.
 
+## API keys
+
+A program or a person needs an API key of the gateway to send requests to models. `service-api-keys` has the keys of programs, and `user-api-keys` those of people. Both have the same commands. A key belongs to a workspace, so every command needs `--workspace`.
+
+```sh
+scm airs gateway service-api-keys list --workspace web
+scm airs gateway service-api-keys create --workspace web --name night-jobs --scope completions.write --secret-output night-jobs.key
+scm airs gateway user-api-keys create --workspace web --name ana --user-id <uuid> --scope completions.write --secret-output ana.key
+scm airs gateway service-api-keys update night-jobs --workspace web --expires-at 2027-06-30T00:00:00Z --dry-run
+scm airs gateway service-api-keys rotate night-jobs --workspace web --transition 2h --secret-output night-jobs-2.key
+scm airs gateway service-api-keys reset-usage night-jobs --workspace web --dry-run
+scm airs gateway service-api-keys delete night-jobs --workspace web --dry-run
+```
+
+- **The key is only in the file of `--secret-output`,** which is new and which only you can read. The service shows it once, and `scm` never prints it. If the file cannot be made, nothing is sent.
+- **If the key is lost,** because the answer did not come or the disk is full, the error says so. Look with `list` whether the key is there, and give it another value with `rotate`.
+- **`masked_key`** tells one key from another. It is not the key.
+- **Scopes** say what a key may do. Known ones are `agents.invoke`, `completions.write`, `logs.write`, `mcp.invoke` and `prompts.render`. There may be others, so `scm` passes on what you type. Everybody who has the key gets what you add. `--scope` can be repeated, and takes the place of all scopes that the key has.
+- **Two keys can have the same name.** Then the commands want the ID, which the error shows.
+- **`list` shows `status` and `expires_at`,** because a key that is expired or `exhausted` stays in the list.
+
+### Limits and defaults
+
+These need a file, for `create --file` and for `import`:
+
+```yaml
+name: night-jobs
+scopes: [completions.write]
+usage_limits:
+  type: tokens
+  credit_limit: 200000
+  alert_threshold: 150000
+  periodic_reset: monthly
+rate_limits:
+  - {type: requests, unit: rpm, value: 60}
+alert_emails: [ops@example.com]
+defaults:
+  config_id: <id>
+  metadata: {team: search}
+```
+
+- **`import` changes keys that are there** and creates none, because one file could not take the keys of many. What the file leaves out stays, null takes a setting away, and a list takes the place of the whole list.
+- **Units:** `type: tokens` counts tokens. For `type: cost`, no document says whether `credit_limit` is in cents or dollars, so try it with a small one. A rate limit is for `requests` or `tokens`, and its unit is `rps`, `rpm`, `rph`, `rpd` or `rpw`: per second, minute, hour, day or week.
+- **`next_usage_reset_at` and `next_rotation_at`** say what happens next. The service moves them on by itself. It also lets you set them, but `scm` cannot do that yet: it shows them, and refuses a file with a time that the key does not have. Remove the field then. A time that is over, as in an old export, does no harm if the period is beside it.
+- **`config_id`** has to be that of a config in the same workspace. `scm` does not look.
+- **`metadata`** is shown as it is, so do not put anything private in it. Only a text that looks like a key is hidden.
+- **A key with `allowed_ips`** cannot be changed with `scm`, which cannot send that limit back. Change it in Strata Cloud Manager. `rotate` and `delete` still work.
+- **`rotation_policy` and `defaults.allow_config_override`** may not be shown by the service. Then `scm` cannot tell whether it took them, and exits with 1. If a key has one that you cannot see, look at it in Strata Cloud Manager after a change.
+
+### Give a key a new value
+
+`rotate` asks first, and makes a new value. The old one keeps working for the time of `--transition`, so that you can put the new one everywhere. Give the unit: `30m`, `2h` or `7d`, and at least 30 minutes. A number alone is refused. Without the flag, the service chooses how long. The output says until when the old value works, in UTC, or that the service did not say it.
+
+If the answer is lost, the old value may stop working soon, and nobody has the new one: run `rotate` again. Otherwise, wait with another `rotate` until the time is over. Nobody says what happens to an old value that still works then. Limits, scopes and the expiry stay as they are.
+
+### Count the usage from zero again
+
+`reset-usage` tells the service to do so once. It asks first, because a key whose limit was used up then works again. The service takes it only as a change of the key, so `scm` sends back all that it shows of the key, and looks afterwards whether that is still there. As with every change, a `rotation_policy` or `defaults.allow_config_override` that you cannot see could get lost.
+
+### Before you delete a key
+
+`delete` revokes the key, and whatever uses it stops working. To exchange a key, `rotate` it.
+
 ## What a change shows
 
-The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration, the provider, the config or the guardrail again, and shows what the gateway has now.
+The gateway answers a change with little more than an ID. So `scm` reads the entry, the integration, the provider, the config, the guardrail or the key again, and shows what the gateway has now.
 
 - If that fails, the command exits with 1, and the error starts with what was done, such as `the service created …`. Look at the entry with `get`. Do not repeat the command.
 - If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. That also holds for a new entry: it is there, so do not create it again. An `import` then stops, and its report says which entries were not tried. The status of a provider is no such field, because it follows from the limits and the expiry.

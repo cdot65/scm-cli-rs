@@ -92,6 +92,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | A delete that is only requested | model security | Done in #84: `.deleted_softly` with the place of the mark |
 | Secrets inside an address | model security: scans, artifact scans, `pypi-auth` | Done in #86: `.address_at`, and `redact::address` and `redact::learn_address` for a hand-written command. #92 adds `redact::learn_encoded` for one part |
 | An action that is only requested | red team | Done in #113: `.only_requested`, as `.deleted_softly` for a delete |
+| An order that the service takes only in a change | gateway API keys, and later providers | Done in #131: `.sends_item` gives such an action the checks and the `.change_note` of a change. `.action_note` is a message from the answer, after a secret is saved |
 | A total that is a cap | model security: scans, artifact scans, artifacts | Done in #86: `More::AtLeast` |
 | A window between two times | model security, gateway usage | Done in #86: `flags::start` and `flags::end`, `.start_and_end` and `Query::start_and_end`. Since #139 `gateway/telemetry_query.rs` has the window of telemetry, with `--days` |
 | A `create` that must not be done twice | model security, red team | Done in #86: `.if_lost` also without a secret |

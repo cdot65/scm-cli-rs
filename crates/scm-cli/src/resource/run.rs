@@ -161,14 +161,7 @@ pub(super) fn changed(
         return Ok(None);
     };
     // `change` takes a mask in the changes for something that the user typed. These come from the service.
-    let is_masked = |pointer: &String| {
-        let texts = change.body.pointer(pointer).map(item::texts);
-        texts.unwrap_or_default().iter().any(|text| has_mask(text))
-    };
-    let mut secrets = call.all_secrets(&change.body).into_iter();
-    if let Some(pointer) = secrets.find(is_masked) {
-        return Err(call.needs_secret(&item::pattern(&change.body, &pointer)));
-    }
+    call.refuse_masks(&change.body)?;
     call.fit_change(&mut change)?;
     call.note_change();
     Ok(Some(change.body))
@@ -818,7 +811,18 @@ impl<'a> Call<'a> {
         }
     }
 
+    /// The whole item for an action that sends it again, if a change that names no field could be sent.
+    async fn sendable(&self, link: &Link, found: Found) -> Result<Found, Error> {
+        let found = self.whole(link, found).await?;
+        let mut body = Value::Object(Map::new());
+        self.prepare(&mut body, Some(&found.item))?;
+        self.refuse_masks(&body)?;
+        self.api.prepare(link, &mut body, Some(&found.item))?;
+        Ok(found)
+    }
+
     fn act(&self, action: &str) -> Result<(), Error> {
+        let sends_item = self.spec.sends_item.contains(&action);
         let who = self.who(action)?;
         self.check_item()?;
         let is_on = |flag| {
@@ -826,10 +830,16 @@ impl<'a> Call<'a> {
             given.ok().flatten().copied()
         };
         let act = async |link: &Link, found: &Found, once: Option<Once>| {
-            let found = &Found {
+            let mut found = Found {
                 updated_by: who.clone().unwrap_or_default(),
                 ..found.clone()
             };
+            if sends_item {
+                // Somebody may have changed it during the question.
+                found.is_whole = false;
+                found = self.sendable(link, found).await?;
+            }
+            let found = &found;
             let answer = self.api.act(link, action, found, self.matches).await;
             let answer = answer.map_err(|failure| lost_with(&once, failure))?;
             for item in each(&answer) {
@@ -839,14 +849,32 @@ impl<'a> Call<'a> {
                 let done = self.done(action, &found.item);
                 self.save_secret(once, &answer, &done)?;
             }
+            let mut notes = self.spec.action_notes.iter();
+            let note = notes.find(|(name, _)| *name == action);
+            if let Some(note) = note.and_then(|(_, note)| note(&answer)) {
+                self.output.status(&note);
+            }
             Ok(answer)
         };
+        let find = async |link: &Link| {
+            let found = self.find(link).await?;
+            if sends_item {
+                return self.sendable(link, found).await;
+            }
+            Ok(found)
+        };
         let words = action.replace('-', " ");
-        let plan = |item: &Value| self.planned(action, item);
+        let plan = |item: &Value| {
+            let planned = self.planned(action, item)?;
+            if sends_item {
+                self.note_change();
+            }
+            Ok::<_, Error>(planned)
+        };
         let is_dry = is_on("dry-run") == Some(true);
         let force = is_on("force");
         let (found, answer) = if is_dry || force.is_some() {
-            let found = self.online(async |link| self.find(link).await)?;
+            let found = self.online(async |link| find(link).await)?;
             let planned = plan(&found.item)? + &self.place_apart() + &in_name_of(&who);
             if is_dry {
                 self.output.status(&format!(
@@ -863,7 +891,7 @@ impl<'a> Call<'a> {
         } else {
             let once = self.secret_file(action)?;
             self.online(async |link| {
-                let found = self.find(link).await?;
+                let found = find(link).await?;
                 plan(&found.item)?;
                 let answer = act(link, &found, once).await?;
                 Ok((found, answer))
@@ -2150,6 +2178,18 @@ impl<'a> Call<'a> {
         addresses
             .chain(either.filter(|pointer| !is_name(pointer)))
             .collect()
+    }
+
+    /// Fails if a secret in `body`, in which everything comes from the service, is only a mask.
+    fn refuse_masks(&self, body: &Value) -> Result<(), Error> {
+        let is_masked = |pointer: &String| {
+            let texts = body.pointer(pointer).map(item::texts);
+            texts.unwrap_or_default().iter().any(|text| has_mask(text))
+        };
+        let mut secrets = self.all_secrets(body).into_iter();
+        secrets.find(is_masked).map_or(Ok(()), |pointer| {
+            Err(self.needs_secret(&item::pattern(body, &pointer)))
+        })
     }
 
     fn needs_secret(&self, pattern: &str) -> Error {

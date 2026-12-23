@@ -116,6 +116,22 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             format!("`{name}` is only requested, but it is no action"),
         );
     }
+    for name in &spec.sends_item {
+        let mut actions = spec.actions.iter();
+        check(
+            actions.any(|(action, _)| action.get_name() == *name) && offers.get && offers.update,
+            format!(
+                "`{name}` sends the item again, so it has to be an action, with calls of `get` and `update`"
+            ),
+        );
+    }
+    for (name, _) in &spec.action_notes {
+        let mut actions = spec.actions.iter();
+        check(
+            actions.any(|(action, _)| action.get_name() == *name),
+            format!("there is a note on `{name}`, but it is no action"),
+        );
+    }
     check(
         !spec.no_get || (offers.list.is_some() && !offers.get),
         "to switch off `get`, leave out its call, and have a `list` call".into(),
@@ -1586,6 +1602,34 @@ mod tests {
         let stop = async |_, _, _| Ok(());
         let requested = requested.action(clap::Command::new("stop"), Shows::Item, stop);
         assert_eq!(found(&requested), "");
+    }
+
+    #[test]
+    fn only_an_action_can_have_a_note() {
+        let noted = resource().action_note("stop", |_| None);
+        assert!(found(&noted).contains("there is a note on `stop`, but it is no action"));
+        let noted = noted.action(clap::Command::new("stop"), Shows::Item, async |_, _, _| {
+            Ok(())
+        });
+        assert_eq!(found(&noted), "");
+    }
+
+    #[test]
+    fn an_action_that_sends_the_item_needs_the_calls_of_a_change() {
+        let sends = || {
+            let stop = async |_, _, _| Ok(());
+            resource()
+                .action(clap::Command::new("stop"), Shows::Item, stop)
+                .sends_item("stop")
+        };
+        let with_calls = |of: Resource<Client>| {
+            of.get(async |_, _| Ok(Value::Null))
+                .update(async |_, _, body: Value| Ok(body))
+        };
+        assert_eq!(found(&with_calls(sends())), "");
+        for wrong in [sends(), with_calls(resource().sends_item("stop"))] {
+            assert!(found(&wrong).contains("`stop` sends the item again"));
+        }
     }
 
     #[test]

@@ -3,6 +3,7 @@
 
 mod gateway;
 mod gateway_ai_providers;
+mod gateway_api_keys;
 mod gateway_configs;
 mod gateway_egress_allowlist;
 mod gateway_guardrail_checks;

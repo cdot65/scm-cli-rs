@@ -270,9 +270,8 @@ async fn import_one(
             }),
         };
     };
-    let changes = call.new_body(item);
     let version_given = call.spec.version.filter(|at| item::is_set(item, at));
-    if !call.spec.change_needs_whole && call.change(found, &changes).map_err(this_one)?.is_none() {
+    if !call.spec.change_needs_whole && call.change(found, item).map_err(this_one)?.is_none() {
         call.refuse_draft(found).map_err(this_one)?;
         return Ok(("unchanged", None));
     }
@@ -296,7 +295,7 @@ async fn import_one(
     };
     if let Some(at) = version_given
         && item.pointer(at) != current.pointer(at)
-        && call.change(&current, &changes).map_err(this_one)?.is_some()
+        && call.change(&current, item).map_err(this_one)?.is_some()
     {
         return Err(refuse(
             "somebody else changed it after the file was written; export it again first",
@@ -308,7 +307,7 @@ async fn import_one(
         updated_by: String::new(),
         is_whole: true,
     };
-    update(call, link, &found, &changes).await
+    update(call, link, &found, item).await
 }
 
 async fn update(

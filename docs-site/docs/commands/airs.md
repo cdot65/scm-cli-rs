@@ -1476,6 +1476,8 @@ Commands:
   guardrails        Guardrails of the AI Gateway
   integrations      Integrations
   providers         Providers
+  service-api-keys  API keys of the AI Gateway for programs
+  user-api-keys     API keys of the AI Gateway for people
   workspaces        Workspaces
 
 Options:
@@ -3912,6 +3914,491 @@ Options:
 scm sends back the limits, the note and the expiry that a change does not name. It cannot send the credentials, and it is not proven that the service keeps them: scm looks at `masked_api_key`, and at whether the others are still there, before and after, and fails if that is not the same.
 
 An export has no credentials, because those of the integration are used, and no `next_usage_reset_at`, which moves on by itself. It also leaves out what scm does not know, such as a part of a limit that `get` shows as `[redacted]`. `integration_id` is that of the tenant that the file comes from.
+```
+
+## `scm airs gateway service-api-keys`
+
+```text
+API keys of the AI Gateway for programs
+
+Usage: scm airs gateway service-api-keys [OPTIONS] <COMMAND>
+
+Commands:
+  list         List API keys of the AI Gateway for programs [alias: ls]
+  get          Show one service API key
+  create       Create one service API key
+  update       Change the given fields of one service API key
+  delete       Delete one service API key [alias: rm]
+  rotate       Give one API key a new value; the old one keeps working for a time
+  reset-usage  Start to count the usage of one API key from zero again
+  export       Write API keys of the AI Gateway for programs to a file; all of them unless one is named
+  import       Update API keys of the AI Gateway for programs from a file; new ones need `create`
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway service-api-keys list`
+
+```text
+List API keys of the AI Gateway for programs
+
+Usage: scm airs gateway service-api-keys list [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --name <NAME>            Show only items with exactly this name
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --search <TEXT>          Show only items that partly match this text
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+```
+
+## `scm airs gateway service-api-keys get`
+
+```text
+Show one service API key
+
+Usage: scm airs gateway service-api-keys get [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+```
+
+## `scm airs gateway service-api-keys create`
+
+```text
+Create one service API key
+
+Usage: scm airs gateway service-api-keys create [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --name <NAME>            Give the item this name
+      --description <TEXT>     What it is for; an empty text removes it
+      --tenant <NAME>          Use this registered tenant for this command
+      --scope <TEXT>           What the key may do, such as completions.write; can be repeated
+      --expires-at <TEXT>      When it stops working, such as 2027-01-31T00:00:00Z; an empty text removes it
+      --alert-email <TEXT>     Who hears of a limit that is almost used up, once for each; can be repeated
+      --secret-output <PATH>   Write the secret, which is shown only once, to this new file that only you can read
+  -h, --help                   Print help
+
+`usage_limits`, `rate_limits`, `defaults` and `rotation_policy` need `--file`. The known scopes are `agents.invoke`, `completions.write`, `logs.write`, `mcp.invoke` and `prompts.render`. There may be others, so scm sends what you give. scm cannot set `next_usage_reset_at` or `next_rotation_at`, and refuses a file that wants to. The vendor's documents do not say whether a `credit_limit` of the type `cost` is in cents or in dollars. In `defaults`, `config_id` is that of a config in the same workspace, and scm does not look for it.
+```
+
+## `scm airs gateway service-api-keys update`
+
+```text
+Change the given fields of one service API key
+
+Usage: scm airs gateway service-api-keys update [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>            Give the item this name
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --description <TEXT>     What it is for; an empty text removes it
+      --scope <TEXT>           What the key may do, such as completions.write; can be repeated
+      --tenant <NAME>          Use this registered tenant for this command
+      --expires-at <TEXT>      When it stops working, such as 2027-01-31T00:00:00Z; an empty text removes it
+      --alert-email <TEXT>     Who hears of a limit that is almost used up, once for each; can be repeated
+  -h, --help                   Print help
+
+What is given for `--scope` or `--alert-email` takes the place of the whole list. With another scope, everybody who has the key can do more. For the limits, `defaults` and `rotation_policy`, use `import` with a file that has the name or the ID, and what should change. `reset-usage` starts to count the usage from zero again.
+
+It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy` or `allow_config_override` in `defaults`: if the key has one of them and `get` does not show it, look at it afterwards in Strata Cloud Manager.
+```
+
+## `scm airs gateway service-api-keys delete`
+
+```text
+Delete one service API key
+
+Usage: scm airs gateway service-api-keys delete [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+This revokes the key: whatever uses it stops working.
+```
+
+## `scm airs gateway service-api-keys rotate`
+
+```text
+Give one API key a new value; the old one keeps working for a time
+
+Usage: scm airs gateway service-api-keys rotate [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --transition <DURATION>  How long the old value keeps working, with its unit: `30m`, `2h` or `7d`, and at least `30m`; without the flag, the service chooses
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --secret-output <PATH>   Write the secret, which is shown only once, to this new file that only you can read
+      --tenant <NAME>          Use this registered tenant for this command
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+  -h, --help                   Print help
+
+Limits, scopes and the expiry stay as they are, and no flag changes them here. Nobody says what becomes of the values before when a key is rotated again while an old one still works, so wait until the time is over.
+```
+
+## `scm airs gateway service-api-keys reset-usage`
+
+```text
+Start to count the usage of one API key from zero again
+
+Usage: scm airs gateway service-api-keys reset-usage [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force                  Do not ask for confirmation
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+The service takes this order only in a change, so scm sends back all that it shows of the key, and looks afterwards whether that is still there.
+
+It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy` or `allow_config_override` in `defaults`: if the key has one of them and `get` does not show it, look at it afterwards in Strata Cloud Manager.
+```
+
+## `scm airs gateway service-api-keys export`
+
+```text
+Write API keys of the AI Gateway for programs to a file; all of them unless one is named
+
+Usage: scm airs gateway service-api-keys export [OPTIONS] --workspace <WORKSPACE> [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>         Write to this file, which only you can read, instead of standard output
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The file does not say which workspace it comes from, and `import` takes it for any.
+
+An export has no key, so `import` changes API keys and creates none. scm cannot set `next_usage_reset_at` or `next_rotation_at`. It refuses a time there that is not the one of the key, unless that time is over and the file also says how often. What the file leaves out stays, null takes a setting away, and a list takes the place of the whole list.
+```
+
+## `scm airs gateway service-api-keys import`
+
+```text
+Update API keys of the AI Gateway for programs from a file; new ones need `create`
+
+Usage: scm airs gateway service-api-keys import [OPTIONS] --workspace <WORKSPACE> --file <PATH>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy` or `allow_config_override` in `defaults`: if the key has one of them and `get` does not show it, look at it afterwards in Strata Cloud Manager.
+
+An export has no key, so `import` changes API keys and creates none. scm cannot set `next_usage_reset_at` or `next_rotation_at`. It refuses a time there that is not the one of the key, unless that time is over and the file also says how often. What the file leaves out stays, null takes a setting away, and a list takes the place of the whole list.
+```
+
+## `scm airs gateway user-api-keys`
+
+```text
+API keys of the AI Gateway for people
+
+Usage: scm airs gateway user-api-keys [OPTIONS] <COMMAND>
+
+Commands:
+  list         List API keys of the AI Gateway for people [alias: ls]
+  get          Show one user API key
+  create       Create one user API key
+  update       Change the given fields of one user API key
+  delete       Delete one user API key [alias: rm]
+  rotate       Give one API key a new value; the old one keeps working for a time
+  reset-usage  Start to count the usage of one API key from zero again
+  export       Write API keys of the AI Gateway for people to a file; all of them unless one is named
+  import       Update API keys of the AI Gateway for people from a file; new ones need `create`
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs gateway user-api-keys list`
+
+```text
+List API keys of the AI Gateway for people
+
+Usage: scm airs gateway user-api-keys list [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --name <NAME>            Show only items with exactly this name
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --search <TEXT>          Show only items that partly match this text
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --limit <N>              Show at most this many items in total [default: 100]
+      --all                    Show every item, however many there are
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+```
+
+## `scm airs gateway user-api-keys get`
+
+```text
+Show one user API key
+
+Usage: scm airs gateway user-api-keys get [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+```
+
+## `scm airs gateway user-api-keys create`
+
+```text
+Create one user API key
+
+Usage: scm airs gateway user-api-keys create [OPTIONS] --workspace <WORKSPACE>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --name <NAME>            Give the item this name
+      --tenant <NAME>          Use this registered tenant for this command
+      --user-id <TEXT>         UUID of the person who gets the key
+      --description <TEXT>     What it is for; an empty text removes it
+      --scope <TEXT>           What the key may do, such as completions.write; can be repeated
+      --expires-at <TEXT>      When it stops working, such as 2027-01-31T00:00:00Z; an empty text removes it
+      --alert-email <TEXT>     Who hears of a limit that is almost used up, once for each; can be repeated
+      --secret-output <PATH>   Write the secret, which is shown only once, to this new file that only you can read
+  -h, --help                   Print help
+
+`usage_limits`, `rate_limits`, `defaults` and `rotation_policy` need `--file`. The known scopes are `agents.invoke`, `completions.write`, `logs.write`, `mcp.invoke` and `prompts.render`. There may be others, so scm sends what you give. scm cannot set `next_usage_reset_at` or `next_rotation_at`, and refuses a file that wants to. The vendor's documents do not say whether a `credit_limit` of the type `cost` is in cents or in dollars. In `defaults`, `config_id` is that of a config in the same workspace, and scm does not look for it.
+```
+
+## `scm airs gateway user-api-keys update`
+
+```text
+Change the given fields of one user API key
+
+Usage: scm airs gateway user-api-keys update [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>            Give the item this name
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --description <TEXT>     What it is for; an empty text removes it
+      --scope <TEXT>           What the key may do, such as completions.write; can be repeated
+      --tenant <NAME>          Use this registered tenant for this command
+      --expires-at <TEXT>      When it stops working, such as 2027-01-31T00:00:00Z; an empty text removes it
+      --alert-email <TEXT>     Who hears of a limit that is almost used up, once for each; can be repeated
+  -h, --help                   Print help
+
+What is given for `--scope` or `--alert-email` takes the place of the whole list. With another scope, everybody who has the key can do more. For the limits, `defaults` and `rotation_policy`, use `import` with a file that has the name or the ID, and what should change. `reset-usage` starts to count the usage from zero again.
+
+It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy` or `allow_config_override` in `defaults`: if the key has one of them and `get` does not show it, look at it afterwards in Strata Cloud Manager.
+```
+
+## `scm airs gateway user-api-keys delete`
+
+```text
+Delete one user API key
+
+Usage: scm airs gateway user-api-keys delete [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+This revokes the key: whatever uses it stops working.
+```
+
+## `scm airs gateway user-api-keys rotate`
+
+```text
+Give one API key a new value; the old one keeps working for a time
+
+Usage: scm airs gateway user-api-keys rotate [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --transition <DURATION>  How long the old value keeps working, with its unit: `30m`, `2h` or `7d`, and at least `30m`; without the flag, the service chooses
+      --force                  Do not ask for confirmation
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --secret-output <PATH>   Write the secret, which is shown only once, to this new file that only you can read
+      --tenant <NAME>          Use this registered tenant for this command
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+  -h, --help                   Print help
+
+Limits, scopes and the expiry stay as they are, and no flag changes them here. Nobody says what becomes of the values before when a key is rotated again while an old one still works, so wait until the time is over.
+```
+
+## `scm airs gateway user-api-keys reset-usage`
+
+```text
+Start to count the usage of one API key from zero again
+
+Usage: scm airs gateway user-api-keys reset-usage [OPTIONS] --workspace <WORKSPACE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force                  Do not ask for confirmation
+      --dry-run                Show what would change without changing anything
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                  Print only data and errors, not status messages
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+The service takes this order only in a change, so scm sends back all that it shows of the key, and looks afterwards whether that is still there.
+
+It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy` or `allow_config_override` in `defaults`: if the key has one of them and `get` does not show it, look at it afterwards in Strata Cloud Manager.
+```
+
+## `scm airs gateway user-api-keys export`
+
+```text
+Write API keys of the AI Gateway for people to a file; all of them unless one is named
+
+Usage: scm airs gateway user-api-keys export [OPTIONS] --workspace <WORKSPACE> [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>         Write to this file, which only you can read, instead of standard output
+      --force                  Do not ask for confirmation
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The file does not say which workspace it comes from, and `import` takes it for any.
+
+An export has no key, so `import` changes API keys and creates none. scm cannot set `next_usage_reset_at` or `next_rotation_at`. It refuses a time there that is not the one of the key, unless that time is over and the file also says how often. What the file leaves out stays, null takes a setting away, and a list takes the place of the whole list.
+```
+
+## `scm airs gateway user-api-keys import`
+
+```text
+Update API keys of the AI Gateway for people from a file; new ones need `create`
+
+Usage: scm airs gateway user-api-keys import [OPTIONS] --workspace <WORKSPACE> --file <PATH>
+
+Options:
+      --workspace <WORKSPACE>  Act in the workspace with this name, UUID or slug
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                Show what would change without changing anything
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
+
+It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy` or `allow_config_override` in `defaults`: if the key has one of them and `get` does not show it, look at it afterwards in Strata Cloud Manager.
+
+An export has no key, so `import` changes API keys and creates none. scm cannot set `next_usage_reset_at` or `next_rotation_at`. It refuses a time there that is not the one of the key, unless that time is over and the file also says how often. What the file leaves out stays, null takes a setting away, and a list takes the place of the whole list.
 ```
 
 ## `scm airs gateway workspaces`

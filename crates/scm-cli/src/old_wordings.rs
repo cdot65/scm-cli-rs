@@ -70,12 +70,53 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
     ),
     (SET_WORKSPACES, "--set", IN_FILE),
     (SET_WORKSPACES, "--set-string", IN_FILE),
+    (SERVICE_KEYS, "--scopes", ONE_SCOPE),
+    (SERVICE_KEYS, "--alert-emails", ONE_EMAIL),
+    (SERVICE_KEYS, "--set", IN_FILE),
+    (SERVICE_KEYS, "--set-string", IN_FILE),
+    (SERVICE_KEYS, "--organisation-id", FROM_LOGIN),
+    (SERVICE_KEYS, "--type", FROM_COMMAND),
+    (SERVICE_KEYS, "--transition-ms", WITH_UNIT),
+    (USER_KEYS, "--scopes", ONE_SCOPE),
+    (USER_KEYS, "--alert-emails", ONE_EMAIL),
+    (USER_KEYS, "--set", IN_FILE),
+    (USER_KEYS, "--set-string", IN_FILE),
+    (USER_KEYS, "--organisation-id", FROM_LOGIN),
+    (USER_KEYS, "--type", FROM_COMMAND),
+    (USER_KEYS, "--transition-ms", WITH_UNIT),
+    (SERVICE_KEY, "--scopes", ONE_SCOPE),
+    (SERVICE_KEY, "--alert-emails", ONE_EMAIL),
+    (SERVICE_KEY, "--file", IMPORTED),
+    (SERVICE_KEY, "--set", IMPORTED),
+    (SERVICE_KEY, "--set-string", IMPORTED),
+    (
+        SERVICE_KEY,
+        "--reset-usage",
+        "is now the command `reset-usage`",
+    ),
+    (USER_KEY, "--scopes", ONE_SCOPE),
+    (USER_KEY, "--alert-emails", ONE_EMAIL),
+    (USER_KEY, "--file", IMPORTED),
+    (USER_KEY, "--set", IMPORTED),
+    (USER_KEY, "--set-string", IMPORTED),
+    (
+        USER_KEY,
+        "--reset-usage",
+        "is now the command `reset-usage`",
+    ),
 ];
 
 /// It was the most items with `--all`.
 const MOST: &str = "is now `--limit`";
 const AN_ITEM: &str = "is now the item, the first argument";
 const IN_FILE: &str = "is now `--file`";
+
+const IMPORTED: &str = "is now `import --file`";
+const ONE_SCOPE: &str = "is now `--scope`, once for each";
+const ONE_EMAIL: &str = "is now `--alert-email`, once for each";
+const FROM_LOGIN: &str = "is gone, because scm knows the tenant";
+const FROM_COMMAND: &str = "is gone, because the command says it";
+const WITH_UNIT: &str = "is now `--transition`, which has its unit, such as `30m` or `2h`";
 
 const RED_TEAM_SCANS: &[&str] = &["redteam", "list"];
 const RED_TEAM_SCANS_SHORT: &[&str] = &["redteam", "ls"];
@@ -88,6 +129,11 @@ const RESTORE: &[&str] = &["redteam", "targets", "restore"];
 const ADAPTER: &[&str] = &["redteam", "adapter"];
 const SET_MODELS: &[&str] = &["gateway", "integrations", "models", "set"];
 const SET_WORKSPACES: &[&str] = &["gateway", "integrations", "workspaces", "set"];
+/// The API keys of the gateway of each kind, and the change of one.
+const SERVICE_KEYS: &[&str] = &["gateway", "api-keys", "service"];
+const SERVICE_KEY: &[&str] = &["gateway", "api-keys", "service", "update"];
+const USER_KEYS: &[&str] = &["gateway", "api-keys", "user"];
+const USER_KEY: &[&str] = &["gateway", "api-keys", "user", "update"];
 
 /// Each domain adds its own entries here when it lands.
 const MOVED: &[Moved] = &[
@@ -397,6 +443,29 @@ const MOVED: &[Moved] = &[
     Moved {
         old: &["gateway", "guardrails", "catalog"],
         new: &["airs gateway guardrail-checks list"],
+    },
+    Moved {
+        old: &["gateway", "api-keys"],
+        new: &[
+            "airs gateway service-api-keys",
+            "airs gateway user-api-keys",
+        ],
+    },
+    Moved {
+        old: SERVICE_KEYS,
+        new: &["airs gateway service-api-keys"],
+    },
+    Moved {
+        old: SERVICE_KEY,
+        new: &["airs gateway service-api-keys update"],
+    },
+    Moved {
+        old: USER_KEYS,
+        new: &["airs gateway user-api-keys"],
+    },
+    Moved {
+        old: USER_KEY,
+        new: &["airs gateway user-api-keys update"],
     },
     Moved {
         old: &["gateway", "telemetry", "cache"],

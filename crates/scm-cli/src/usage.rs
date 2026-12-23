@@ -55,6 +55,12 @@ pub(crate) fn describe(program: Program, error: &clap::Error) -> Error {
     if error.kind() == ErrorKind::ValueValidation && known_argument() == "--timeout <SECONDS>" {
         message.push_str("\n  accepted values: whole numbers from 1 to 3600");
     }
+    if error.kind() == ErrorKind::ValueValidation && known_argument() == "--transition <DURATION>" {
+        message.push_str(
+            "\n  accepted values: a whole number up to 9999 with its unit, `m` for minutes, `h` for hours or `d` \
+             for days, such as 30m, 2h or 7d, and at least 30m",
+        );
+    }
     let of_labels = match known_argument().as_str() {
         "--label <KEY=VALUE>" => {
             "<key>=<value>, where the key has up to 128 and the value up to 256"

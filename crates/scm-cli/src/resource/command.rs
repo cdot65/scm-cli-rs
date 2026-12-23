@@ -226,6 +226,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         if draft.is_some() {
             *command = std::mem::take(command).arg(flags::draft());
         }
+        let sends_item = is_change || spec.sends_item.contains(&command.get_name());
         let is_import = command.get_name() == "import";
         let is_file = ["export", "import"].contains(&command.get_name());
         let is_delete = command.get_name() == "delete";
@@ -241,7 +242,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
                 )
             }),
             item_note(spec).filter(|_| on_item),
-            spec.change_note.filter(|_| is_change).map(str::to_owned),
+            spec.change_note.filter(|_| sends_item).map(str::to_owned),
             spec.workspace.filter(|_| is_export).map(|_| {
                 "The file does not say which workspace it comes from, and `import` takes it for any.".into()
             }),

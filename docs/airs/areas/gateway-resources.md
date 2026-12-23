@@ -78,7 +78,8 @@ An action name is registered for the **whole** command tree and may not equal th
 
 | Command | Flags | SDK call | Why not an everyday command |
 |---|---|---|---|
-| `service-api-keys rotate`, `user-api-keys rotate` | `--secret-output` (required), `--transition <ms>` (at least 1,800,000), `--force`, `--dry-run` | `gw/api_keys.rs:94`, `:194` | Makes a new secret, shown once. The old key keeps working until `key_transition_expires_at`: print that |
+| `service-api-keys rotate`, `user-api-keys rotate` | `--secret-output` (required), `--transition <duration>` with its unit (at least `30m`), `--force`, `--dry-run` | `gw/api_keys.rs:94`, `:194` | Makes a new secret, shown once. The old key keeps working until `key_transition_expires_at`: print that |
+| `service-api-keys reset-usage`, `user-api-keys reset-usage` | `--force`, `--dry-run` | `update` :75, :175 with `reset_usage: true` | An order, not a setting (quirk 17). `providers` have the same order and could use the same name |
 | `configs list-versions` | none | `gw/configs.rs:50` | Versions cannot be changed and have no `get` |
 | `integrations list-models` | none | `gw/integrations.rs:149` | Belongs to one integration |
 | `integrations set-models` | `--file`, `--allow-all-models <bool>`, `--dry-run`, `--force` | `:166` | Several models in one call. Changes **only the models named** (live). The list has no total and no `has_more` on a real tenant, and neither has that of the workspaces, whose IDs are UUIDs there |
@@ -240,7 +241,7 @@ Each adds its old wordings, grammar entries, docs page and tests. "Live check" n
 6. **`configs`** and `list-versions`. Decoding and round-trip test. **Done in #128.** Live check, still open: whether a change keeps what it leaves out, what makes a version, which statuses there are, what `delete` does, and whether `virtual_key` is a secret.
 7. **`guardrail-checks`, `guardrails`** and their MCP mappings. **Done in #129.** The mappings share `item_lists.rs` with the lists of an integration. Live check, still open: whether a change keeps what it leaves out, whether the service adds defaults to the parameters of a check, whether the ID in the catalog is always the one that a check takes, and whether the list has a total.
 8. **`admin-guardrails`** and mappings, reusing 7.
-9. **`service-api-keys` and `user-api-keys`** with `rotate`.
+9. **`service-api-keys` and `user-api-keys`** with `rotate` and `reset-usage`. **Done in #131.** Live check, still open: whether the calls work without a workspace, whether the list has a total and a key its `workspace_id`, whether a change keeps what it leaves out, whether `rotation_policy` and `allow_config_override` can be read, how long a transition is without a time, and what a second rotation does.
 10. **`mcp-integrations`** and its actions.
 11. **`mcp-servers`** and its actions. Needs 10 to be useful.
 12. **Shared: several one-time secrets, then `deployments`** (section 7, point 2). Live check: archive, and removing workspaces.

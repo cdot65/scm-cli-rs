@@ -119,6 +119,10 @@ pub const REGISTERED: Registry = Registry {
         ("reset", Item::Required),
         // Gives an API key a new value.
         ("regenerate", Item::Required),
+        // Of API keys of the AI Gateway: gives one a new value while the old one still works for a time, and starts
+        // to count its usage from zero again.
+        ("rotate", Item::Required),
+        ("reset-usage", Item::Required),
         // Asks about an email address, which need not have an account.
         ("verify", Item::No),
         // What the dashboard of runtime security says about one application, and about all of them.
