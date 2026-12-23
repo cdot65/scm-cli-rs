@@ -1,6 +1,9 @@
 //! `scm airs model-security`: AI model security (DESIGN section 6). Each resource has a file of its own.
 
 mod artifact_overrides;
+mod artifact_scan_evaluations;
+mod artifact_scan_violations;
+mod artifact_scans;
 mod artifacts;
 mod groups;
 mod model_version_files;
@@ -16,6 +19,7 @@ mod settings;
 mod supply_chain_group_members;
 mod supply_chain_groups;
 mod supply_chain_rule_instances;
+mod upload_url;
 
 use scm_sdk::airs::model_security::ModelSecurityClient;
 use scm_sdk::data::{FiniteNumber, Patch};
@@ -40,6 +44,9 @@ const SOURCES: [&str; 8] = [
     "ALL",
 ];
 
+/// How a scan can be started. The service takes it as a label.
+const CHANNELS: [&str; 4] = ["UI", "SDK", "CI_CD", "API"];
+
 /// How many items to ask for at once.
 const PAGE: u32 = 100;
 
@@ -56,6 +63,9 @@ pub(super) fn area() -> Area {
     .resource(supply_chain_rule_instances::rule_instances())
     .resource(artifacts::artifacts())
     .resource(artifact_overrides::artifact_overrides())
+    .resource(artifact_scans::artifact_scans())
+    .resource(artifact_scan_evaluations::artifact_scan_evaluations())
+    .resource(artifact_scan_violations::artifact_scan_violations())
     .resource(scans::scans())
     .resource(scan_evaluations::scan_evaluations())
     .resource(scan_violations::scan_violations())

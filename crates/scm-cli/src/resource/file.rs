@@ -6,6 +6,7 @@ use std::fs::{self, File};
 use std::io::{self, IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 
+use clap::ArgMatches;
 use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
 use serde_json::{Map, Value};
 use serde_saphyr::{budget, options};
@@ -260,8 +261,8 @@ pub(crate) struct NewFile {
 }
 
 impl NewFile {
-    /// For a secret.
-    pub(super) fn for_secret(path: &Path) -> Result<Self, Error> {
+    /// For a secret. See [`SecretFile`].
+    fn for_secret(path: &Path) -> Result<Self, Error> {
         let why = "a secret is never written to standard output";
         Self::create(SECRET_OUTPUT, path, why)
     }
@@ -328,6 +329,42 @@ impl Drop for NewFile {
             // Why there is nothing in it is the error to report.
             let _ = self.folder.remove(name);
         }
+    }
+}
+
+/// The file that `--secret-output` names, for what a service shows only once (DESIGN section 3). Make it before
+/// the request. The program has no other way to write such a secret.
+pub(crate) struct SecretFile {
+    file: NewFile,
+    /// What is there without the secret, and what to do then. It ends each error about a lost one.
+    left: Option<&'static str>,
+}
+
+impl SecretFile {
+    /// `matches` are those of a command with [`flags::secret_output`](crate::flags::secret_output).
+    pub(crate) fn new(matches: &ArgMatches, left: Option<&'static str>) -> Result<Self, Error> {
+        // Clap requires the flag.
+        let path = matches.get_one::<PathBuf>("secret-output");
+        let file = NewFile::for_secret(path.map_or("-".as_ref(), PathBuf::as_path))?;
+        Ok(Self { file, left })
+    }
+
+    /// The error for a failed request that would have given the secret.
+    pub(crate) fn lost(&self, error: Error) -> Error {
+        error.with_lost_secret(self.left)
+    }
+
+    /// Writes the secret, or says that it is lost and why. This comes right after the answer, because nothing
+    /// that happens later may lose it. `done` says what the service did, which stays done if this fails.
+    pub(crate) fn save(self, secret: Result<String, Error>, done: &str) -> Result<PathBuf, Error> {
+        let saved = secret.and_then(|secret| self.file.save(&secret));
+        saved.map_err(|error| {
+            let left = self.left.map(|left| format!("; {left}"));
+            Error::Operational(format!(
+                "{done}, but its secret is lost, because the service shows it only once: {error}{}",
+                left.unwrap_or_default()
+            ))
+        })
     }
 }
 

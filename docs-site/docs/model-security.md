@@ -1,13 +1,13 @@
 ---
 title: AI model security
-description: How to scan models with Prisma AIRS AI model security, see which models were scanned, manage its security groups and supply chain groups with their rules, list the rules for models and skills, and let a skill pass that was found bad.
+description: How to scan models and skills with Prisma AIRS AI model security, see which were scanned, manage its security groups and supply chain groups with their rules, list the rules for models and skills, and let a skill pass that was found bad.
 ---
 
 # AI model security
 
 `scm airs model-security` is for the part of Prisma AIRS that checks AI models and skills of agents before you use them. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
-Only security groups, supply chain groups, the rule instances of both, rules, scans, models, artifacts and artifact overrides work yet. Labels and the rest are planned: until then, any other command of `scm airs model-security` is unknown.
+Only security groups, supply chain groups, the rule instances of both, rules, scans, models, artifacts, artifact scans and artifact overrides work yet. Labels and the rest are planned: until then, any other command of `scm airs model-security` is unknown.
 
 :::note[Not tried with a real tenant yet]
 
@@ -309,6 +309,71 @@ scm airs model-security artifacts get <name>
 - `ALLOWED` need not mean that nothing was found: an override can be the reason.
 - For a long list, the service may stop counting. `scm` then goes on until nothing more comes, so `--all` still shows everything.
 - If you get HTTP 404, or `scm` says that there is no artifact with an ID that is right, scanning of skills may not be enabled for your tenant.
+
+## Scan a skill
+
+A skill is scanned from a zip archive that you upload. `scm` asks for the place and starts the scan. The upload between the two is up to you, for example with `curl` and `jq`.
+
+1. Ask for a place to upload to:
+
+   ```sh
+   scm airs model-security artifact-scans upload-url --secret-output ./upload.json
+   ```
+
+   This shows the upload ID and until when you can upload, which is 15 minutes. The signed URL and its headers are secret: with them, anybody can upload in your place. They are only in the new file, which only you can read.
+
+2. Upload the archive, of up to 100 MB. The URL takes one upload with HTTP PUT, and needs every header as it is in the file. This passes them to `curl` without showing them on the command line, where other users could see them:
+
+   ```sh
+   jq --raw-output '"url = \(.upload_url | @json)", (.upload_headers | to_entries[] | "header = \("\(.key): \(.value)" | @json)")' upload.json |
+     curl --fail --globoff --config - --upload-file tide-table.zip
+   rm upload.json
+   ```
+
+3. Start the scan:
+
+   ```sh
+   scm airs model-security artifact-scans create --scan-name tide-table --supply-chain-group-id <group-id> \
+     --upload-id <upload-id> --checksum <crc32c>
+   ```
+
+   `--checksum` is the CRC32C of the archive: its 4 bytes, the highest first, in base64, which makes 6 characters and `==`. If it is not that of what you uploaded, the service refuses the scan.
+
+:::warning[What a scan costs]
+
+Each `create` counts toward a daily limit of your tenant and may be billed. `--dry-run` starts none.
+
+:::
+
+`create` with the same upload ID starts no second scan and shows the one that is there. So if you lose the answer, run the same command again. `scm` cannot tell whether a scan was there already, and its message says so. If the scan has another name, group or channel than you gave, `create` fails and names it.
+
+- `--source-uri` notes where the archive came from. The service does not read it. As with a [model URI](#a-model-uri-with-a-password), one with a password or a signed query belongs in a file. The file for `--file` has `name`, `scsg_uuid` for the group, and `upload` with `scan_uuid`, `checksum_crc32c` and `uri`.
+- `--channel` is a label for how the scan was started, such as `CI_CD`.
+
+### Scan a skill again without its archive
+
+If the service has scanned a skill before, its fingerprint is enough:
+
+```sh
+scm airs model-security artifact-scans lookup --fingerprint <sha256> --supply-chain-group-id <group-id> --dry-run
+```
+
+Without `--dry-run`, this starts a new scan each time, although it is called a lookup. The vendor says that it does not count toward the daily limit, but not whether it is billed. If the answer is lost, look for the scan with `artifact-scans list --fingerprint <sha256>` before you repeat it.
+
+If the service does not know the skill, the command starts nothing and fails with HTTP 404 and exit code 1: upload the archive as above. HTTP 404 can also mean that scans of skills are not enabled for your tenant.
+
+### See what was found in a skill
+
+```sh
+scm airs model-security artifact-scans list --status COMPLETED --start 2026-04-01T00:00:00Z
+scm airs model-security artifact-scans get <scan-id>
+scm airs model-security artifact-scan-evaluations list --artifact-scan-id <scan-id> --result FAILED
+scm airs model-security artifact-scan-violations list --artifact-scan-id <scan-id>
+```
+
+- The status says how far the scan is, and the outcome what came of it. With `PARTIALLY_COMPLETED` the outcome is final, but one of the scanners has not reported.
+- If a scan has not finished or has failed, a message says that its evaluations and violations may not be everything. An empty list then does not mean that the skill is fine.
+- **A batch is not in the list,** only the scans in it are. `get` with the ID of the batch shows how many of them are done, blocked and allowed, and `list --parent-id <batch-id>` shows them. The column `Batch ID` of a scan has that ID.
 
 ## Let a skill pass
 

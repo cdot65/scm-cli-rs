@@ -69,9 +69,9 @@ pub use describe::{
     WorkspaceForm,
 };
 
-pub(crate) use file::{NewFile, read as read_input};
+pub(crate) use file::{NewFile, SecretFile, read as read_input};
 pub(crate) use item::{is_plain, keep_texts};
-pub(crate) use run::hide_suspects;
+pub(crate) use run::{has_mask, hide_suspects};
 
 use crate::cli::{is_available, not_available, not_available_yet, placeholder};
 use crate::connection::Connection;
@@ -155,6 +155,8 @@ struct Spec {
     prepare: Option<Prepare>,
     /// What an action or `create` will do, by its name.
     plans: Vec<(&'static str, Plan)>,
+    /// The fields of a new item that can be null in the answer to `create`, although they were sent.
+    known_later: &'static [&'static str],
 }
 
 struct ItemList {
@@ -426,6 +428,16 @@ impl<C: 'static> Resource<C> {
         typed: &str,
     ) -> Result<Value, Error> {
         run::find(program, &self.spec, &self.calls, matches, connection, typed).await
+    }
+
+    /// Shows one item that a hand-written command got, as `get` does and without its secrets.
+    pub(crate) fn show(
+        &self,
+        program: Program,
+        matches: &ArgMatches,
+        item: &Value,
+    ) -> Result<(), Error> {
+        run::show(program, &self.spec, &self.calls, matches, item)
     }
 
     /// The type of `B` is the SDK's own type for the request.
@@ -740,6 +752,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 parent_note: None,
                 prepare: None,
                 plans: Vec::new(),
+                known_later: &[],
             },
             calls: Calls::new(connect),
             hand_written: Vec::new(),
@@ -1060,6 +1073,15 @@ impl<C: 'static, K: Key> Resource<C, K> {
         plan: impl Fn(&Value, &ArgMatches) -> Result<String, Error> + 'static,
     ) -> Self {
         self.spec.plans.push((action, Box::new(plan)));
+        self
+    }
+
+    /// Fields at the top of an item that the service finds out for itself after `create`, so that its answer
+    /// can have null for what was sent. With a [`plan`](Self::plan) for `create`, any other difference between
+    /// the two is an error.
+    #[must_use]
+    pub fn known_later(mut self, fields: &'static [&'static str]) -> Self {
+        self.spec.known_later = fields;
         self
     }
 

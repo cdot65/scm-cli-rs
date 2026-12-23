@@ -136,8 +136,11 @@ pub const REGISTERED: Registry = Registry {
         ("transaction", Item::Required),
         ("content", Item::No),
         ("chart", Item::No),
-        // Takes the IDs of several things, each with a flag, and shows what the service has for them.
+        // Takes an ID or a fingerprint with a flag and shows what the service has for it. For a skill, the
+        // service starts a scan with that.
         ("lookup", Item::No),
+        // Of scans of skills: asks for a signed URL, to which an archive can be uploaded once.
+        ("upload-url", Item::No),
         // Looks for scans in all sessions and joins them with what the scanner has. No API lists scan results.
         ("search", Item::No),
         // Of batches of scans: begins one, whose state is kept on this machine, and goes on with one.

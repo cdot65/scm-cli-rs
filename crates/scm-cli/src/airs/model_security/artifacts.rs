@@ -5,7 +5,7 @@ use clap::{Arg, ArgAction};
 use scm_sdk::airs::model_security::{ArtifactListOptions, ModelSecurityArtifactsClient};
 use scm_sdk::data::Optional;
 
-use super::{HOST, PAGE, SOURCES, connect, known};
+use super::{CHANNELS, HOST, PAGE, SOURCES, connect, known};
 use crate::airs::{goes_on, whole};
 use crate::connection::without_response_defaults;
 use crate::resource::{Field, IdForm, Identity, More, Names, Resource};
@@ -58,7 +58,7 @@ pub(super) fn artifacts() -> Resource<ModelSecurityArtifactsClient> {
             .value_parser(SOURCES)
             .help("Show only artifacts whose latest version is from this source; can be repeated"),
         several("channel", "CHANNEL")
-            .value_parser(["UI", "SDK", "CI_CD", "API"])
+            .value_parser(CHANNELS)
             .help("Show only artifacts whose latest version was scanned this way; can be repeated"),
     ])
     .list_by_offset(PAGE, async |client, query, offset| {

@@ -1658,6 +1658,9 @@ Commands:
   supply-chain-rule-instances  Supply chain rule instances, each with the settings of one rule for a member of the group
   artifacts                    Skills that were scanned, each with the outcome for its latest version
   artifact-overrides           Artifact overrides, each of which allows one version of a skill whatever its scans find
+  artifact-scans               Scans of skills, which can be billed
+  artifact-scan-evaluations    What each rule said in a scan of a skill
+  artifact-scan-violations     What a scan found in a skill that breaks a rule
   scans                        Scans of models, which can be billed
   scan-evaluations             What each rule said in a scan of a model
   scan-violations              What a scan found in a model that breaks a rule
@@ -2467,6 +2470,220 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm airs model-security artifact-scans`
+
+```text
+Scans of skills, which can be billed
+
+Usage: scm airs model-security artifact-scans [OPTIONS] <COMMAND>
+
+Commands:
+  list        List scans of skills, which can be billed [alias: ls]
+  get         Show one artifact scan
+  create      Create one artifact scan
+  lookup      Start a scan of a skill that was scanned before, without its archive
+  upload-url  Ask for a signed URL to upload the archive of a skill to
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security artifact-scans list`
+
+```text
+List scans of skills, which can be billed
+
+Usage: scm airs model-security artifact-scans list [OPTIONS]
+
+Options:
+      --parent-id <ID>        Show only the scans in the batch with this ID; the batch itself is in no list, and `get` with its ID shows it
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --status <STATUS>       Show only scans with this status; can be repeated [possible values: CLASSIFYING, ANALYZING, PARTIALLY_COMPLETED, COMPLETED, FAILED]
+      --fingerprint <SHA256>  Show only scans of the skill with this fingerprint
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --start <TIME>          Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>            Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>         Use this registered tenant for this command
+      --search <TEXT>         Show only items that partly match this text
+      --limit <N>             Show at most this many items in total [default: 100]
+      --all                   Show every item, however many there are
+      --offset <N>            Skip this many items first
+  -h, --help                  Print help
+```
+
+## `scm airs model-security artifact-scans get`
+
+```text
+Show one artifact scan
+
+Usage: scm airs model-security artifact-scans get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security artifact-scans create`
+
+```text
+Create one artifact scan
+
+Usage: scm airs model-security artifact-scans create [OPTIONS]
+
+Options:
+      --file <PATH>                   Read the input from this file, or from standard input with `-`
+      --dry-run                       Show what would change without changing anything
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                         Print only data and errors, not status messages
+      --scan-name <TEXT>              What to call the scan
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --supply-chain-group-id <TEXT>  ID of the supply chain group whose rules apply
+      --tenant <NAME>                 Use this registered tenant for this command
+      --upload-id <TEXT>              The upload ID that `upload-url` showed
+      --checksum <TEXT>               The CRC32C of the uploaded archive, as its 4 bytes in base64
+      --source-uri <TEXT>             Where the archive came from, which is only noted, without a user name, a password or a query, for which `--file` is
+      --channel <VALUE>               How the scan was started, which is only a label [possible values: UI, SDK, CI_CD, API]
+  -h, --help                          Print help
+
+This scans the archive of a skill that you uploaded with what `upload-url` gave you. Each scan counts toward the daily limit of the tenant for scans of skills and may be billed. `--dry-run` starts none.
+
+The service starts only one scan for each upload. The same upload ID again shows the scan that is there, and it is an error if that has another name, group or channel.
+
+The service scans in the background: `get` shows the status, and an outcome when there is one. A source URI with a user name, a password or a signed query belongs in a file with `name`, `scsg_uuid` and `upload`, which `--file` reads. Those parts are never shown again.
+```
+
+## `scm airs model-security artifact-scans lookup`
+
+```text
+Start a scan of a skill that was scanned before, without its archive
+
+Usage: scm airs model-security artifact-scans lookup [OPTIONS] --fingerprint <SHA256> --supply-chain-group-id <ID>
+
+Options:
+      --fingerprint <SHA256>        The SHA-256 fingerprint of the skill
+      --output <FORMAT>             How to print data [default: pretty] [possible values: pretty, table, json]
+      --supply-chain-group-id <ID>  ID of the supply chain group whose rules apply
+      --channel <VALUE>             How the scan was started, which is only a label [possible values: UI, SDK, CI_CD, API]
+      --quiet                       Print only data and errors, not status messages
+      --debug                       Write a redacted debug trace to a private file and print its path
+      --dry-run                     Show what would change without changing anything
+      --tenant <NAME>               Use this registered tenant for this command
+  -h, --help                        Print help
+
+This does more than look: if the service knows the skill, it starts a scan each time, from what it found before and with the rules of this group. The vendor says that such a scan does not count toward the daily limit, but it may be billed. `--dry-run` starts none. To only look, use `artifact-scans list --fingerprint`.
+
+If the service does not know the skill, the command fails and starts nothing. Then upload the archive with `upload-url` and scan it with `create`.
+```
+
+## `scm airs model-security artifact-scans upload-url`
+
+```text
+Ask for a signed URL to upload the archive of a skill to
+
+Usage: scm airs model-security artifact-scans upload-url [OPTIONS] --secret-output <PATH>
+
+Options:
+      --secret-output <PATH>  Write the secret, which is shown only once, to this new file that only you can read
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>         Use this registered tenant for this command
+  -h, --help                  Print help
+
+The URL takes one upload with HTTP PUT, of a zip archive of up to 100 MB, for 15 minutes. This starts no scan: after the upload, give the upload ID to `artifact-scans create`.
+
+The file is JSON with `upload_url` and `upload_headers`, which the upload has to send exactly as they are, and with `scan_uuid`, the upload ID, and `upload_expires_at`. Whoever has the file can upload in your place, so keep the URL and the headers off a command line, and delete the file afterwards.
+```
+
+## `scm airs model-security artifact-scan-evaluations`
+
+```text
+What each rule said in a scan of a skill
+
+Usage: scm airs model-security artifact-scan-evaluations [OPTIONS] <COMMAND>
+
+Commands:
+  list  List what each rule said in a scan of a skill [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security artifact-scan-evaluations list`
+
+```text
+List what each rule said in a scan of a skill
+
+Usage: scm airs model-security artifact-scan-evaluations list [OPTIONS] --artifact-scan-id <ID>
+
+Options:
+      --artifact-scan-id <ID>  ID of the artifact scan
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --result <RESULT>        Show only rules with this result [possible values: PASSED, FAILED, ERROR, SKIPPED]
+      --quiet                  Print only data and errors, not status messages
+      --rule-instance-id <ID>  Show only the rule instance with this ID
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --search <TEXT>          Show only items that partly match this text
+      --limit <N>              Show at most this many items in total [default: 100]
+      --tenant <NAME>          Use this registered tenant for this command
+      --all                    Show every item, however many there are
+      --offset <N>             Skip this many items first
+  -h, --help                   Print help
+```
+
+## `scm airs model-security artifact-scan-violations`
+
+```text
+What a scan found in a skill that breaks a rule
+
+Usage: scm airs model-security artifact-scan-violations [OPTIONS] <COMMAND>
+
+Commands:
+  list  List what a scan found in a skill that breaks a rule [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm airs model-security artifact-scan-violations list`
+
+```text
+List what a scan found in a skill that breaks a rule
+
+Usage: scm airs model-security artifact-scan-violations list [OPTIONS] --artifact-scan-id <ID>
+
+Options:
+      --artifact-scan-id <ID>  ID of the artifact scan
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>          Show only items that partly match this text
+      --limit <N>              Show at most this many items in total [default: 100]
+      --quiet                  Print only data and errors, not status messages
+      --all                    Show every item, however many there are
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --offset <N>             Skip this many items first
+      --tenant <NAME>          Use this registered tenant for this command
+  -h, --help                   Print help
 ```
 
 ## `scm airs model-security scans`

@@ -108,6 +108,19 @@ pub(super) async fn find<C: 'static>(
     Ok(call.find_item(&link, typed).await?.item)
 }
 
+/// See [`Resource::show`](super::Resource::show).
+pub(super) fn show(
+    program: Program,
+    spec: &Spec,
+    api: &dyn Api,
+    matches: &ArgMatches,
+    item: &Value,
+) -> Result<(), Error> {
+    let call = Call::new(program, spec, api, matches);
+    call.learn(item);
+    call.show(item)
+}
+
 /// One run of a command.
 pub(super) struct Call<'a> {
     pub(super) spec: &'a Spec,
@@ -408,14 +421,22 @@ impl<'a> Call<'a> {
         let mut fields = sent.as_object().into_iter().flatten();
         let other = fields.find(|(name, sent)| {
             let got = created.get(name.as_str());
-            got.is_some_and(|got| !is_same(sent, got))
+            let is_late = self.spec.known_later.contains(&name.as_str());
+            got.is_some_and(|got| !is_same(sent, got) && !(is_late && got.is_null()))
         });
-        other.map_or(Ok(()), |(name, _)| {
-            Err(Error::may_have_acted(&format!(
-                "the service answered with {}, whose `{name}` is not what was sent",
-                self.label(created)
-            )))
-        })
+        let Some((name, _)) = other else {
+            return Ok(());
+        };
+        // What came in the place of an ID may be a secret.
+        let form = self.spec.identity.and_then(|identity| identity.form);
+        let has_id = form.is_none_or(|form| self.id_of(created).is_some_and(|id| form.fits(&id)));
+        Err(Error::may_have_acted(&if has_id {
+            let label = self.label(created);
+            format!("the service answered with {label}, whose `{name}` is not what was sent")
+        } else {
+            let one = self.spec.names.one;
+            format!("the service sent no ID for the {one}, and its `{name}` is not what was sent")
+        }))
     }
 
     fn update(&self) -> Result<(), Error> {
@@ -797,36 +818,18 @@ impl<'a> Call<'a> {
         let Some(pointer) = self.spec.shown_once(command) else {
             return Ok(None);
         };
-        // Clap requires the flag.
-        let path = self.matches.get_one::<PathBuf>("secret-output");
-        let file = file::NewFile::for_secret(path.map_or("-".as_ref(), PathBuf::as_path))?;
-        let left = self.spec.if_lost(command);
-        Ok(Some(Once {
-            file,
-            pointer,
-            left,
-        }))
+        let file = file::SecretFile::new(self.matches, self.spec.if_lost(command))?;
+        Ok(Some(Once { file, pointer }))
     }
 
-    /// Writes the secret in `answer` to its file. This comes right after the answer, because nothing
-    /// that happens later may lose it. `done` says what the service did, which stays done if this
-    /// fails.
+    /// Writes the secret in `answer` to its file. `done` says what the service did.
     fn save_secret(&self, once: Once, answer: &Value, done: &str) -> Result<(), Error> {
         let name = spell(once.pointer);
         let secret = item::text(answer, once.pointer);
-        let saved = match secret.filter(|secret| !secret.is_empty() && !is_mask(secret)) {
-            Some(secret) => once.file.save(&secret),
-            None => Err(Error::Operational(format!(
-                "the service did not send `{name}`"
-            ))),
-        };
-        let path = saved.map_err(|error| {
-            let left = once.left.map(|left| format!("; {left}"));
-            Error::Operational(format!(
-                "{done}, but its secret is lost, because the service shows it only once: {error}{}",
-                left.unwrap_or_default()
-            ))
-        })?;
+        let secret = secret.filter(|secret| !secret.is_empty() && !is_mask(secret));
+        let secret = secret.map(|secret| secret.to_string());
+        let missing = || Error::Operational(format!("the service did not send `{name}`"));
+        let path = once.file.save(secret.ok_or_else(missing), done)?;
         self.output.status(&format!(
             "the secret `{name}`, which the service shows only once, is in {}",
             path.display()
@@ -2099,19 +2102,17 @@ pub(super) fn several(by: &str, labels: impl ExactSizeIterator<Item = String>) -
 
 const CHANGED: &str = "somebody else changed the item in the meantime; look at it again first";
 
-/// A secret that the service shows only once: the file for it, where it is in the answer, and what is left
-/// without it.
+/// A secret that the service shows only once: the file for it, and where it is in the answer.
 struct Once {
-    file: file::NewFile,
+    file: file::SecretFile,
     pointer: &'static str,
-    left: Option<&'static str>,
 }
 
 /// The error for a failed request that would have given a secret.
 fn lost_with(once: &Option<Once>, failure: Failure) -> Error {
     let error = Error::from(failure);
     match once {
-        Some(once) => error.with_lost_secret(once.left),
+        Some(once) => once.file.lost(error),
         None => error,
     }
 }
@@ -2255,7 +2256,7 @@ pub(super) fn is_mask(text: &str) -> bool {
 }
 
 /// Whether a part of `text` is masked, as in `sk-****1234`. Such a text is never sent back.
-pub(super) fn has_mask(text: &str) -> bool {
+pub(crate) fn has_mask(text: &str) -> bool {
     is_mask(text) || text.contains("***") || text.contains("•••")
 }
 

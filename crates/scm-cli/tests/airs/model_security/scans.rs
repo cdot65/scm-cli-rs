@@ -62,7 +62,7 @@ fn hides(text: &str) {
 }
 
 /// The debug traces of all runs.
-fn traced(world: &World) -> String {
+pub(super) fn traced(world: &World) -> String {
     let folder = world.sandbox.home().join(".local/state/scm-cli/traces");
     let files = fs::read_dir(folder).unwrap_or_else(|error| panic!("{error}"));
     let texts = files.map(|file| {

@@ -52,7 +52,7 @@ Unless noted: items are identified by a UUID at `/uuid`, and lists page by `skip
 | `supply-chain-group-members` | list create delete | list: the arrays in the parent's `get`; create and delete: `operations` in the same PATCH (`mgmt:7774`) | none; ID is `/artifact_sg_uuid` (`mgmt:505-509`) | supply chain group | none offered (see below) | At least one member on create, at most one SKILL member |
 | `supply-chain-rule-instances` | list get update | `ms/supply_chain_groups.rs:225,291,318` | none | supply chain group, every call | **PATCH, partial**: `spec` says an omitted `state` is unchanged; it says nothing on `field_values` | The call takes a map of up to 100 instances and applies all or none; send a map of one |
 | `artifacts` | list get | `artifacts()`: `ms/artifacts.rs:87,152` | `/name` | none | none | `artifact_type` is required and only `SKILL` exists: scm sends it, no flag |
-| `artifact-scans` | list get create | `artifact_scans()`: `ms/artifact_scans.rs:105,170,227` | `/name`, not unique | none | none, and no delete | Create needs an upload first (section 3) |
+| `artifact-scans` | list get create | `artifact_scans()`: `ms/artifact_scans.rs:105,170,227` | none (`/name` is not unique) | none | none, and no delete | Create needs an upload first (section 3) |
 | `artifact-scan-evaluations` | list | `ms/artifact_scans.rs:247` | none | artifact scan | none | Whether the by-ID call for scan evaluations accepts these is UNKNOWN |
 | `artifact-scan-violations` | list | `ms/artifact_scans.rs:270` | none | artifact scan | none | Same |
 | `artifact-overrides` | list get create delete | `artifact_overrides()`: `ms/artifact_overrides.rs:56,123,146,166` | none (`/artifact_name` is not a unique name) | none | none: immutable (`spec`) | Create takes `SKILL` and `ALLOW` only (`mgmt:49`) |
@@ -95,7 +95,7 @@ Useful filters (one value each, optional). SDK option types are in `ms/query.rs`
 | `scans replace-labels <scan>` | `--label` (repeat), `--force`, `--dry-run` | PUT: drops every label not given (`ms/scans.rs:268`; `spec`) |
 | `scans unlabel <scan>` | `--key` (repeat), `--force`, `--dry-run` | Deletes by key (`ms/scans.rs:288`). A key that is absent succeeds silently (old CLI), so compare with the scan first and say what was not there |
 | `artifact-scans upload-url` | `--secret-output <file>` | No item. Returns a signed URL and headers (`ms/artifact_scans.rs:207`). 100 MB zip, valid 15 minutes, starts no scan (`spec`) |
-| `artifact-scans lookup` | `--fingerprint`, `--supply-chain-group`, `--channel` | Looks like a read but **creates a scan** each time it finds one (`ms/artifact_scans.rs:186`; `spec`). Uses no quota. 404 means "upload it instead" |
+| `artifact-scans lookup` | `--fingerprint`, `--supply-chain-group-id`, `--channel`, `--dry-run` | Looks like a read but **creates a scan** each time it finds one (`ms/artifact_scans.rs:186`; `spec`). Uses no quota. 404 means "upload it instead" |
 | `artifact-scans upload-archive <archive>` (new, optional) | `--scan-name`, `--supply-chain-group`, `--source-uri` | Task of three steps: upload URL, PUT, create. The SDK has no upload call. See decision 5. Not `upload`, which takes an item in red team, and not `--name`, which outside `create` and `update` is the list filter |
 | `pypi-auth` | `--secret-output <file>` | Mints a time-limited credential (`ms/client.rs:100`); no item |
 | `install` | `--extras`, `--dir`, `--dry-run` | Starts `uv` with the credential from `pypi-auth`; no SDK call of its own |
@@ -105,7 +105,8 @@ Useful filters (one value each, optional). SDK option types are in `ms/query.rs`
 Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull request as each command:
 
 - `set` is banned, and `add`/`remove` mean "on this machine", so the old label verbs cannot stay.
-- Register new actions: `label`, `replace-labels`, `unlabel`, `upload-url`, `lookup`, `archive`, `unarchive`. A name has one meaning for the item in the whole tree: runtime uses `lookup` and red team `archive` and `unarchive` in the same way. `bind` and `unbind` exist already.
+- Done in #91: `upload-url`, and the meaning of `lookup`.
+- Register new actions: `label`, `replace-labels`, `unlabel`, `archive`, `unarchive`. A name has one meaning for the item in the whole tree: runtime uses `lookup` and red team `archive` and `unarchive` in the same way. `bind` and `unbind` exist already.
 - Register tasks: `airs model-security pypi-auth`, `airs model-security install`. Register singleton: `airs supplychain stats`.
 
 ## 4. Secrets
@@ -147,7 +148,7 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 15. **AgentGuard rules have no total**: the number is the page's own count (`airs/agentguard/client.rs:126`). Use `More::Unknown`.
 16. **AgentGuard findings can be large.** The old CLI raised the response limit to 32 MiB for them; scm's default is 8 MiB (`config.rs:290`).
 17. A rule instance of a custom rule has `custom_rule` in place of `rule` (old CLI; `gen:4837`), so a name column must look at both. **Done in #85:** `.or_at` of a field.
-18. **Repeat safety.** The SDK does not repeat a change. Repeating `artifact-scans create` with the same upload ID returns the existing scan (`spec`). Repeating `scans create` makes, and bills, a second one.
+18. **Repeat safety.** The SDK does not repeat a change. Repeating `artifact-scans create` with the same upload ID returns the existing scan (`spec`), with HTTP 200 and not 201, which the SDK does not show. Repeating `scans create` makes, and bills, a second one.
 19. Version histories (rules, groups, custom rules) use a cursor in which an **empty text is a valid token** (`docs/MODEL_SECURITY.md`, "Paging and saved positions").
 
 ## 6. Old to new commands
@@ -203,7 +204,7 @@ Checked against `crates/scm-cli/src/resource/{mod,describe,command,check,run}.rs
 4. **List without get.** `command.rs` adds `get` to anything with a list. For `scan-files`, label values and AgentGuard resources that is noise, or a whole list read for one item. Needed: a way to switch it off. **Done in #40:** `.without_get`.
 5. **Create and update without export and import.** `can_import` (`command.rs:174`) adds both by itself. Groups and supply chain groups must not have them until rule states travel along (section 5, item 1). **Done in #40:** `.without_export`.
 6. **Soft and unconfirmed deletes.** `delete` always reports "deleted" (`run.rs`). Needed: "requested" as an outcome, or a confirming read, and a mark for tombstones. **Done in #84:** `.deleted_softly`.
-7. **Secrets from a command without an item.** `shown_once` (`mod.rs:326`) covers create and actions on an item, and one pointer. `pypi-auth` and `upload-url` have no item, and the second has several secret values. The writer behind `--secret-output` must be callable from hand-written commands.
+7. **Secrets from a command without an item.** `shown_once` (`mod.rs:326`) covers create and actions on an item, and one pointer. `pypi-auth` and `upload-url` have no item, and the second has several secret values. The writer behind `--secret-output` must be callable from hand-written commands. **Done in #91:** `resource::SecretFile`.
 8. **Lists of plain texts.** Label keys and values have no fields, so a description must wrap each as `{"key": …}` itself. Workable in the closure; no change needed.
 9. **`rule-instances` update body.** The SDK's type needs `security_group_uuid`, so the check that `update` takes an empty change (`check.rs`, `needs_whole_item`) would reject it. `.parent_id_at` tells the check about it and adds the group, so the SDK's type fits as it is (#85).
 10. **Per-request options and response limit.** A closure can pass `RequestOptions` itself for quirk 10. The larger limit for findings needs support in `connection.rs`.
@@ -237,7 +238,7 @@ Each includes its registry entries, `old_wordings` rows, docs page, skill text a
 7. **Done in #88: `models`, `model-versions`, `model-version-files`.** Needs 1.
 8. **Done in #89: `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`.** Needs 1 and 2.
 9. **Done in #90: `artifacts` and `artifact-overrides`.** Needs 1.
-10. **`artifact-scans`** with evaluations, violations, `lookup` and `upload-url`. Needs 1 and 2.
+10. **Done in #91: `artifact-scans`** with evaluations, violations, `lookup` and `upload-url`. Needs 1 and 2.
 11. **`pypi-auth`.** Needs 2.
 12. **`install`.** Needs 11.
 13. **`supplychain`**: scans, vulnerabilities, rules, stats. Needs 1, decision 6 and the larger response limit.
@@ -250,6 +251,8 @@ Before a release, check against a real tenant, with the user's agreement: what P
 - Whether PUT on groups, rule instances and custom rules keeps omitted fields, and whether `field_values` merges.
 - Whether the service ever leaves out `field_values` of a rule instance. The spec does not require it, and `scm` then refuses a change (#85).
 - Whether `GET /v1/evaluations/{id}` and `/v1/violations/{id}` accept those of artifact scans.
+- Whether scans of skills, or those that `lookup` makes, are billed. The spec speaks only of a daily limit, which `lookup` does not use (#91).
+- Whether the ID of a scan is the `scan_uuid` of its upload. The spec calls it "a new scan ID", but `scm` does not count on it (#91).
 - The page maximum for `rules`, `rule-instances` and `supply-chain-rule-instances`. The spec states none; 100 is a choice.
 - When a deleted group gets `is_tombstone`, and how long its ID finds it.
 - Whether the service ever leaves out `editable_fields`, `constant_values` or `default_values` of a rule. The SDK shows them as empty then, also with `without_response_defaults`.

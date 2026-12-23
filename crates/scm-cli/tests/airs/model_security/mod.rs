@@ -1,6 +1,8 @@
 //! `scm airs model-security`: one module for each resource.
 
 mod artifact_overrides;
+mod artifact_scan_parts;
+mod artifact_scans;
 mod artifacts;
 mod groups;
 mod model_versions;
@@ -64,7 +66,7 @@ fn listed(name: &str, items: &[Value], total: impl Into<Value>) -> Value {
 #[test]
 fn what_is_still_to_come_is_an_unknown_command() {
     let world = world(0);
-    for words in ["artifact-scans list", "custom-rules list"] {
+    for words in ["pypi-auth", "custom-rules list"] {
         let error = failure(&run(&world, words), 2);
         assert!(error.contains("unknown command"), "{error}");
     }

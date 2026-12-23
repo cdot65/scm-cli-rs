@@ -178,6 +178,14 @@ const MOVED: &[Moved] = &[
         new: &["airs model-security supply-chain-rule-instances update"],
     },
     Moved {
+        old: &["model-security", "artifact-scans", "evaluations"],
+        new: &["airs model-security artifact-scan-evaluations list"],
+    },
+    Moved {
+        old: &["model-security", "artifact-scans", "violations"],
+        new: &["airs model-security artifact-scan-violations list"],
+    },
+    Moved {
         old: &["model-security", "models", "versions"],
         new: &["airs model-security model-versions list"],
     },
@@ -339,11 +347,35 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         flag: "--original-scan-uuid",
         new: "airs model-security artifact-overrides create --original-scan-id",
     },
+    MovedFlag {
+        old: ARTIFACT_SCANS,
+        flag: "--parent-uuid",
+        new: "airs model-security artifact-scans list --parent-id",
+    },
+    MovedFlag {
+        old: &["model-security", "artifact-scans", "create"],
+        flag: "--config",
+        new: "airs model-security artifact-scans create --file",
+    },
+    MovedFlag {
+        old: LOOKUP,
+        flag: "--config",
+        new: "airs model-security artifact-scans lookup --fingerprint",
+    },
+    MovedFlag {
+        old: LOOKUP,
+        flag: "--scsg-uuid",
+        new: "airs model-security artifact-scans lookup --supply-chain-group-id",
+    },
 ];
 
 const SCAN: &[&str] = &["runtime", "scan"];
 
 const NEW_OVERRIDE: &[&str] = &["model-security", "artifact-overrides", "create"];
+
+const ARTIFACT_SCANS: &[&str] = &["model-security", "artifact-scans", "list"];
+
+const LOOKUP: &[&str] = &["model-security", "artifact-scans", "lookup"];
 
 const EVAL: &[&str] = &["runtime", "topics", "eval"];
 
@@ -378,6 +410,12 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
     },
     DroppedFlag {
         old: &["model-security", "artifact-overrides", "list"],
+        flag: "--artifact-type",
+        reason: ONLY_SKILLS,
+        instead: &[],
+    },
+    DroppedFlag {
+        old: ARTIFACT_SCANS,
         flag: "--artifact-type",
         reason: ONLY_SKILLS,
         instead: &[],

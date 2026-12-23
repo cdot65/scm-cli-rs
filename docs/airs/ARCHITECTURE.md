@@ -80,7 +80,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | Hand-written commands inside an `Area` | all | Done in #36: `.hand_written` of an `Area` or a `Resource`, and `Area::placeholder` |
 | An ID that changes with every update | runtime profiles | Done in #53: `Identity::id_changes`. A file is matched by name alone. `.change_note` and `.delete_note` came with it |
 | A write that answers with a receipt instead of the item | gateway | Read the item again |
-| Several one-time secrets in one answer | gateway deployments, model security | One JSON file through `--secret-output` |
+| Several one-time secrets in one answer | gateway deployments, model security | Done in #91: one JSON file through `--secret-output`, whose text the command makes |
 | A secret only if its sibling says so | red team adapters | Decide from the item, not from a pointer alone |
 | A filter with several values | model security, red team | Done in #84: a flag of `.filters` with `ArgAction::Append` can be repeated, and `Query::filter_values` reads it |
 | A delete that is only requested | model security | Done in #84: `.deleted_softly` with the place of the mark |
@@ -89,7 +89,7 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | A window between two times | model security, gateway usage | Done in #86: `flags::start` and `flags::end`, `.start_and_end` and `Query::start_and_end` |
 | A `create` that must not be done twice | model security, red team | Done in #86: `.if_lost` also without a secret |
 | Parts of an item that may be incomplete | model security, red team | Done in #86: `.parent_note` of the parent |
-| `--secret-output` for a command without an item | model security | Call the writer of `.shown_once` from a hand-written command |
+| `--secret-output` for a command without an item | model security | Done in #91: `resource::SecretFile` with `flags::secret_output`, which `.shown_once` uses too |
 | A change from a file where `replace` is not offered | gateway, runtime, red team, model security | Done in #85: `.update_from_file` gives `update` the flag `--file`, with only the changes. Where there is an `import`, that can stand in |
 | A column for what is in one of two places | model security, for the instances of a rule in groups and in supply chain groups | Done in #85: `.or_at` of a `Field::read_only` |
 | A change that has to be compared with what was there | model security, for the members of supply chain groups | Done in #89: `.create_checked`, `.update_checked` and `.delete_checked`, with `.check_new` and `.delete_warning_checked` for a dry run |

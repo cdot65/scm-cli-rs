@@ -84,7 +84,7 @@ _Avoid_: Threat report, scan log
 
 **Channel**:
 A connection of the network broker, through which AI Red Teaming reaches an application that is not open to the internet. A client in the customer's network keeps it open.
-_Avoid_: Network channel. Only the flag `--channel` of `artifacts` means another thing, how a scan was started, because the service calls it so.
+_Avoid_: Network channel. Only the flag `--channel` of `artifacts` and `artifact-scans` means another thing, how a scan was started, because the service calls it so.
 
 **Model security rule**:
 A check of AI Model Security for models or for skills. The vendor makes it, and a security group says what happens if it fails.
@@ -117,6 +117,10 @@ _Avoid_: Registered model, catalog
 **Artifact**:
 A skill of an agent that AI Model Security has scanned. The service has room for other types, but knows none. It has a fingerprint for each version.
 _Avoid_: Package, model (which has scans of its own)
+
+**Artifact scan**:
+A check of one artifact by AI Model Security, with the rules of a supply chain group. A batch is an artifact scan that stands for several others. Its status says how far it is, and its outcome what came of it.
+_Avoid_: Skill scan, supply chain scan (which is one of another product)
 
 **Artifact override**:
 What lets one version of an artifact pass, whatever its scans find. A person decides it, and it is for exactly one fingerprint.
