@@ -40,7 +40,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 
 `crates/scm-cli` is a library with a thin `main.rs`:
 
-- `cli.rs` holds the command tree, which `scm_cli::command()` returns. A domain that lands replaces its placeholder there. `workflows.rs` does the same for each workflow, and `airs/mod.rs` for each area of `airs`. `firewalls.rs` and `sase.rs` mount the areas of `shared/`, where each area has a folder with a file for each resource. A workflow that changes a service shows its steps with `workflows/steps.rs`, and writes the commands that go on with `workflows/commands.rs`.
+- `cli.rs` holds the command tree, which `scm_cli::command()` returns. A domain that lands replaces its placeholder there. `workflows.rs` does the same for each workflow, and `airs/mod.rs` for each area of `airs`. `firewalls.rs` and `sase.rs` mount the areas of `shared/`, where each area has a folder with a file for each resource. `shared/spellings.rs` adds both spellings to the help of whatever both domains have, so no description says them. A workflow that changes a service shows its steps with `workflows/steps.rs`, and writes the commands that go on with `workflows/commands.rs`.
 - `flags.rs` defines the item argument and the common flags. Take them from there; never write another copy.
 - Commands write through `output.rs`, never with `println!`, and do network work inside `runtime::block_on` with the `Session` it gives them.
 - `resource/` makes the everyday commands of a resource from its description. See [Describing a resource](#describing-a-resource).
@@ -61,7 +61,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - `shortcut.rs` makes the root of `airs` from the `scm` tree and turns what was typed into the `scm` command it stands for, so a domain never handles the shortcut itself. An error of ours that names a command spells it with `Program::spell`.
 - `crates/scm-cli-probe` is a test-only program for behaviour no shipped command has yet; its tests are in the same crate. `shortcut-probe`, next to it, stands in for `scm` with a `tenant` and an `airs` domain that have test commands, `resource-probe` is `scm` with made-up resources, and `whole-scm` is `scm` as it is, for tests of its prompts. Never add a hidden test command to `scm`.
 - `tests/debug_formatting.rs` reads the source of every shipped crate and fails on debug formatting. Outside tests, implement `Display` or name the safe fields. A new crate that is not shipped goes in its list.
-- `crates/scm-cli-reference` is a development tool, not shipped, that writes the command reference. It asks `scm_cli::is_available` which commands work.
+- `crates/scm-cli-reference` is a development tool, not shipped, that writes the command reference. It asks `scm_cli::is_available` which commands work. What `firewalls` and `sase` share gets one page for each area, such as `shared-objects.md`. It takes that from the tree, and stops at an area that also has parts of one product: the change that brings the first one teaches it how to split the area.
 
 ### Describing a resource
 
@@ -144,7 +144,7 @@ Every list, get, create, update, replace, delete, export and import comes from a
 - A resource with exactly one item goes in `singletons` by its path, once for each domain that has it. Its commands take no item, actions included, and it has no `list`, `create` or `delete`.
 - A resource of which one item is selected on this machine goes in `selected` by its path. Its `get` may leave the item out.
 - A short name goes in `short_names` with the command it stands for, and a flag letter in `short_flags`. Hidden aliases count. Agree on a new one in DESIGN section 3 first.
-- A part of only `firewalls` or only `sase` goes in `FIREWALLS_ONLY` or `SASE_ONLY`. Everything else in those two domains is shared configuration: build it with one function and add it to both.
+- A part of only `firewalls` or only `sase` goes in `FIREWALLS_ONLY` or `SASE_ONLY`. Everything else in those two domains is shared configuration: build it with one function and add it to both. The help of a shared command has to end with both spellings, and that of a part of one product must not name the other.
 
 An area of `airs` never has the name or short name of a domain, because the AIRS shortcut takes both in the same place. Rename the area; there is nothing to register.
 

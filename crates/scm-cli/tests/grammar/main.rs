@@ -56,6 +56,14 @@ fn with(path: &str, change: impl FnOnce(Command) -> Command) -> Command {
     descend(sample::tree(), &path, Box::new(change))
 }
 
+/// `root` with the command at `path` changed.
+fn change(root: Command, path: &[&str], how: &dyn Fn(Command) -> Command) -> Command {
+    match path {
+        [] => how(root),
+        [name, rest @ ..] => root.mut_subcommand(name, |c| change(c, rest, how)),
+    }
+}
+
 /// Checks that `root` breaks exactly these rules at these commands, in any order.
 #[track_caller]
 fn assert_breaks(root: &Command, expected: &[(&str, Rule)]) {
@@ -481,12 +489,15 @@ fn the_shared_resource_commands_follow_the_common_grammar() {
             .replace(async |_, (), body: Value| Ok(body));
     let deployment = Area::new("deployment", "Deployment").resource(infrastructure);
 
-    let mut root = with("sase deployment", |_| deployment.command());
+    let mut root = sample::without_spellings().mut_subcommand("sase", |sase| {
+        sase.mut_subcommand("deployment", |_| deployment.command())
+    });
     for domain in ["sase", "firewalls"] {
         root = root.mut_subcommand(domain, |domain| {
             domain.mut_subcommand("security", |_| shared().command())
         });
     }
+    root = scm_cli::name_both_spellings(root);
     let sets = || {
         resource("sets", Identity::id(IdForm::Uuid, "/id").named("/name"))
             .list_by_offset(9, async |_, _, _| Ok((Vec::<Value>::new(), None)))
@@ -880,6 +891,57 @@ fn a_part_of_one_product_is_not_shared() {
         ])
     });
     assert_breaks(&root, &[("scm sase operations", Rule::SharedConfiguration)]);
+}
+
+#[test]
+fn a_shared_command_names_both_spellings() {
+    // A command, a group, and a command and a group beside parts of only one product.
+    for path in [
+        "objects addresses list",
+        "objects addresses",
+        "commit",
+        "setup folders ancestors",
+        "network ike-gateways",
+    ] {
+        for help in ["", "`scm firewalls` only.", "Also `scm sase commit`."] {
+            let words: Vec<&str> = path.split(' ').collect();
+            let mut root = sample::tree();
+            for domain in ["firewalls", "sase"] {
+                let path = [&[domain], &words[..]].concat();
+                root = change(root, &path, &|c| c.after_help(help));
+            }
+            let expected = ["firewalls", "sase"].map(|domain| format!("scm {domain} {path}"));
+            let expected = expected
+                .each_ref()
+                .map(|p| (p.as_str(), Rule::BothSpellings));
+            assert_breaks(&root, &expected);
+        }
+    }
+    // The help of such a group may differ, so each side is looked at.
+    let root = with("sase network", |c| c.after_help("Other"));
+    assert_breaks(&root, &[("scm sase network", Rule::BothSpellings)]);
+    // `--help` prints the long form if there is one.
+    let root = with("firewalls network", |c| c.after_long_help("Other"));
+    assert_breaks(&root, &[("scm firewalls network", Rule::BothSpellings)]);
+}
+
+#[test]
+fn a_command_of_one_product_does_not_name_the_other() {
+    for path in [
+        "firewalls network zones",
+        "firewalls setup devices list",
+        "sase deployment infrastructure get",
+    ] {
+        let (_, words) = path.split_once(' ').unwrap();
+        let both = format!("`scm firewalls {words}`, `scm sase {words}`.");
+        let root = with(path, |c| c.after_help(both));
+        assert_breaks(&root, &[(&format!("scm {path}"), Rule::BothSpellings)]);
+    }
+    // It may name a shared command, or say where else to look.
+    let root = with("firewalls network zones", |c| {
+        c.after_help("See `scm sase objects addresses`.")
+    });
+    assert_breaks(&root, &[]);
 }
 
 #[test]

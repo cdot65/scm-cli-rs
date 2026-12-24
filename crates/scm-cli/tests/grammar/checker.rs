@@ -22,6 +22,7 @@ pub enum Rule {
     ShortName,
     Help,
     SharedConfiguration,
+    BothSpellings,
     Registration,
     AirsShortcut,
 }
@@ -418,6 +419,7 @@ impl Checker<'_> {
             for command in here.get_subcommands() {
                 let path = join(path, command.get_name());
                 if own.contains(&path.as_str()) {
+                    self.own_command(domain, other, command, &path);
                     continue;
                 }
                 let counterpart = child(there, command.get_name())
@@ -456,11 +458,52 @@ impl Checker<'_> {
                 Rule::SharedConfiguration,
                 format!("it differs from `firewalls {path}`"),
             );
+        } else {
+            for (domain, command) in [("firewalls", firewalls), ("sase", sase)] {
+                self.both_spellings(domain, command, path);
+            }
         }
         if firewalls.has_subcommands() && sase.has_subcommands() {
             self.shared_children(firewalls, sase, path);
         }
     }
+
+    /// Help of a shared command or group ends with how to type it in each domain.
+    fn both_spellings(&mut self, domain: &str, command: &Command, path: &str) {
+        let end = format!(
+            "`scm firewalls {path}`, `scm sase {path}`.\n\
+             The folder decides what it touches, not the domain."
+        );
+        if !end_of_help(command).ends_with(&end) {
+            self.report(
+                &join(domain, path),
+                Rule::BothSpellings,
+                "it is shared, and its help does not end with both spellings",
+            );
+        }
+    }
+
+    /// Nothing under a part of only `domain` says that `other` has it too.
+    fn own_command(&mut self, domain: &str, other: &str, command: &Command, path: &str) {
+        let elsewhere = format!("`scm {other} {path}`");
+        if end_of_help(command).contains(&elsewhere) {
+            self.report(
+                &join(domain, path),
+                Rule::BothSpellings,
+                format!("only `{domain}` has it, but its help names {elsewhere}"),
+            );
+        }
+        for command in command.get_subcommands() {
+            let path = join(path, command.get_name());
+            self.own_command(domain, other, command, &path);
+        }
+    }
+}
+
+/// What `--help` prints after the flags.
+fn end_of_help(command: &Command) -> String {
+    let help = command.get_after_long_help().or(command.get_after_help());
+    help.map(ToString::to_string).unwrap_or_default()
 }
 
 fn join(path: &str, name: &str) -> String {

@@ -19,6 +19,11 @@ pub const REGISTRY: Registry = Registry {
 };
 
 pub fn tree() -> Command {
+    scm_cli::name_both_spellings(without_spellings())
+}
+
+/// The same before the help of shared configuration names both spellings.
+pub fn without_spellings() -> Command {
     Command::new("scm")
         .about("Everything")
         .subcommand_required(true)

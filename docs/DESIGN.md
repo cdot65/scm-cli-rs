@@ -25,7 +25,7 @@ scm
 ```
 
 - **Product domains** (`airs`, `sase`, `firewalls`, `browser`, `dlp`) hold what a customer can buy on its own. **Platform domains** (`iam`, `subscription`, `incidents`) hold services several products share.
-- **Shared configuration** (objects, security, identity, the VPN, QoS and zones of network, setup folders/snippets/labels/variables, commit, jobs) is the same command under both `firewalls` and `sase`. The folder a command names decides what it touches, not the domain it was typed under ([ADR 0002](adr/0002-shared-configuration-in-each-product-domain.md)). Help and docs describe each shared command once and show both spellings.
+- **Shared configuration** (objects, security, identity, the VPN, QoS and zones of network, setup folders/snippets/labels/variables, commit, jobs) is the same command under both `firewalls` and `sase`. The folder a command names decides what it touches, not the domain it was typed under ([ADR 0002](adr/0002-shared-configuration-in-each-product-domain.md)). The help of each shared command and group ends with both spellings, in the same words in both domains. An error names only the domain that was typed. The command reference describes each shared area once, on a page to which those of the two domains link.
 - **What is still to come** is in the tree and marked in help: a domain or a workflow. Any command in it stops with exit 2 and says that it is not available yet. A domain or an area that works in part has only the commands that work, and any other is an unknown command.
 - **Workflows** all live in `scm workflows`: `workspace-bootstrap`, `gateway-provider-onboard`, `deploy` (was `strata-deploy`) and `migrate-to-scm-cli`.
 
@@ -54,7 +54,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
 - **Output:** `json` is the data itself, with every field and sorted keys: an array for a list, an object for one item. `table` prints a row per item. `pretty`, the default, prints a block per item. These two leave out what is too much to read there, and cut a text after 2000 characters, with a note of how many more there are.
 - **Short names** stay where they help (`ls`, `rm`, `obj`, `sec`, `net`, `seb`, `edl`). `rm` stands for `delete` and for `remove`, `edl` for `external-dynamic-lists`, and `firewalls` also answers to `ngfw`.
 - **Everyday commands** come from one shared implementation driven by a description of each resource; only what actions and workflows do is hand-written ([ADR 0005](adr/0005-one-implementation-for-everyday-commands.md), [ADR 0006](adr/0006-a-resource-is-described-by-its-sdk-calls.md)).
-- **A test walks the whole command tree** and fails on any command that breaks these rules. Actions, singletons and short names are lists in that test, so adding one is a visible change.
+- **A test walks the whole command tree** and fails on any command that breaks these rules, also if a shared command does not name both spellings, or if a command of one product does. Actions, singletons and short names are lists in that test, so adding one is a visible change.
 
 ### Everyday commands
 

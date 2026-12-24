@@ -9,8 +9,8 @@ Path shorthand: `scm:` = `crates/scm-cli/src/`, `tests:` = `crates/scm-cli/tests
 ## 1. Summary
 
 - **Most of it is there.** Containers, `--rulebase`, finding by name, export without inherited items and import by container are in the shared implementation. Sketches with the real SDK clients prove addresses and security rules (`crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs:49-166`).
-- **One tree in two domains needs no new idea.** A function returns the areas, and both domains call it. The grammar test already compares the two. Help and the reference do not show both spellings yet (section 2).
-- **Six things are missing:** help with both spellings, a page for shared commands in the reference, `move` with a second rule, an import into another container, a rulebase that is checked like a container, and a guard for list answers that hide something.
+- **One tree in two domains needs no new idea.** A function returns the areas, and both domains call it. The grammar test already compares the two. Help and the reference show both spellings since issue A4 (section 2).
+- **Four things are missing:** `move` with a second rule, an import into another container, a rulebase that is checked like a container, and a guard for list answers that hide something.
 - **100 more resources make the program about 32 MB bigger,** from 57 to 89 MB without symbols. Other build settings bring that to 53 to 67 MB (section 6). About 60 % of the growth is code that reads the SDK's types, so shorter descriptions do not help.
 - **The old CLI has 715 commands under `strata`,** almost twice as many as the 401 in `docs/airs/old-commands.txt`. Most follow one rule, so the table for them should be made from a rule and not written by hand (section 7).
 - **What the service does with inherited items is an assumption.** DESIGN and the code count on it. No specification says it, and only the help of the old CLI speaks of it. One live read has to come before the first pull request that exports (section 10).
@@ -41,7 +41,7 @@ An area that is not finished has only the commands that work (DESIGN section 2),
 
 ### Help with both spellings
 
-DESIGN asks for it (`docs/DESIGN.md:27`), and nothing does it.
+DESIGN section 2 asks for it. Done with issue A4, in `shared/spellings.rs`. No area is marked: whatever both domains have under the same name is shared, and the grammar test makes sure that it is the same. The proposal was:
 
 - Each shared command and group ends its help with the same text in both domains:
 
@@ -57,9 +57,9 @@ DESIGN asks for it (`docs/DESIGN.md:27`), and nothing does it.
 
 ### The reference
 
-- `crates/scm-cli-reference/src/main.rs:36-65` writes one page for each domain, with the `--help` of every command. The 64 resources of the test program give 585 help texts and 602 kB for one domain. All of `airs` is 522 kB today. Writing them twice would break ADR 0002, "describe each shared command once".
-- **Proposal:** `firewalls.md` and `sase.md` have their own commands and a link for each shared area. The shared commands are in `shared-objects.md`, `shared-security.md`, `shared-identity.md`, `shared-network.md`, `shared-setup.md` and `shared-commit.md`. A heading has both spellings. The help text is that of `scm firewalls …`, and its last lines name the other.
-- The generator must not get a list of its own. It can compare the two domains like the grammar test, or read the mark.
+- Before issue A4, the generator (`crates/scm-cli-reference/src/main.rs`) wrote one page for each domain, with the `--help` of every command. The 64 resources of the test program give 585 help texts and 602 kB for one domain. All of `airs` was 522 kB then. Writing them twice would have broken ADR 0002, "describe each shared command once".
+- Done with issue A4: `firewalls.md` and `sase.md` have their own commands and a link for each shared area. The commands of a shared area are in a page of their own, such as `shared-objects.md`. The others, such as `shared-security.md`, come with their areas. A heading has both spellings. The help text is that of `scm firewalls …`, and its last lines name the other.
+- The generator has no list of its own. It compares the two domains. An area that also has parts of one product is an error there, until the first one lands: its help then belongs on the page of each domain, and the shared page begins with the resources.
 - The sidebar is made from the folder (`docs-site/sidebars.js:24`), so it needs no change.
 - The hand-written guides follow the same rule: one page for shared configuration, and one each for `firewalls` and `sase` with a link to it.
 
@@ -345,7 +345,7 @@ Also unknown: how long the CI jobs take now and how much more they would take, a
 
 - **ADR 0002** says that `strata` is replaced by `firewalls` or `sase` and "the rest of the command stays the same" (line 14). DESIGN itself changes more: `strata operations commit` is `firewalls commit`, `strata incidents` is a domain (`docs/DESIGN.md:220-224`), `backup` is `export`, and `--position` is `--rulebase`. Correct the ADR: the names of the areas and resources stay. *Done with A1.*
 - **GLOSSARY** says that an item lives in exactly one container (line 46). DESIGN says that one with two names lives in both (`docs/DESIGN.md:66`), and the code does so. The glossary needs the exception. *Done with A1.*
-- **DESIGN section 2** says that help shows both spellings. Nothing does yet, so this is work and no conflict.
+- **DESIGN section 2** says that help shows both spellings. It does since issue A4.
 - **The SDK and the vendor** differ on `position` for a change and a deletion of a security rule (section 4). The SDK's documents say that somebody moved and deleted a rule on a real tenant, so the service at least takes it.
 
 ## 12. What to ask of the SDK

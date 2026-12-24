@@ -6,7 +6,7 @@ use crate::error::Error;
 use crate::flags::{self, DEBUG, OUTPUT, QUIET, TENANT};
 use crate::output::Format;
 use crate::shortcut::Program;
-use crate::{airs, doctor, firewalls, iam, sase, tenant, workflows};
+use crate::{airs, doctor, firewalls, iam, sase, shared, tenant, workflows};
 
 pub(crate) const VERSION: &str = "version";
 
@@ -41,34 +41,34 @@ const NOT_AVAILABLE_YET: &[Domain] = &[
 /// The whole `scm` command tree.
 #[must_use]
 pub fn command() -> Command {
-    Command::new("scm")
-        // Usage says `scm` whatever the file is called; only `airs` has a root of its own (ADR 0001).
-        .bin_name("scm")
-        .about("One command line for everything managed through Strata Cloud Manager")
-        .disable_help_subcommand(true)
-        .subcommand_required(true)
-        .arg(
-            Arg::new(VERSION)
-                .long("version")
-                .short('V')
-                .action(ArgAction::SetTrue)
-                .help("Print the version; takes no other arguments"),
-        )
-        .args(flags::global())
-        .subcommands([
-            iam::area().command(),
-            tenant::command(),
-            doctor::command(),
-            workflows::command(),
-            airs::area().command(),
-            sase::area().command(),
-            firewalls::area().command(),
-        ])
-        .subcommands(
-            NOT_AVAILABLE_YET
-                .iter()
-                .map(|domain| placeholder(domain.name, domain.about).visible_aliases(domain.short)),
-        )
+    let root =
+        Command::new("scm")
+            // Usage says `scm` whatever the file is called; only `airs` has a root of its own (ADR 0001).
+            .bin_name("scm")
+            .about("One command line for everything managed through Strata Cloud Manager")
+            .disable_help_subcommand(true)
+            .subcommand_required(true)
+            .arg(
+                Arg::new(VERSION)
+                    .long("version")
+                    .short('V')
+                    .action(ArgAction::SetTrue)
+                    .help("Print the version; takes no other arguments"),
+            )
+            .args(flags::global())
+            .subcommands([
+                iam::area().command(),
+                tenant::command(),
+                doctor::command(),
+                workflows::command(),
+                airs::area().command(),
+                sase::area().command(),
+                firewalls::area().command(),
+            ])
+            .subcommands(NOT_AVAILABLE_YET.iter().map(|domain| {
+                placeholder(domain.name, domain.about).visible_aliases(domain.short)
+            }));
+    shared::name_both_spellings(root)
 }
 
 /// A domain, or a command in one, that is still to come. It accepts any words after the name, so that

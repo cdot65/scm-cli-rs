@@ -314,7 +314,8 @@ pub(super) fn with_item_note(spec: &Spec, command: Command) -> Command {
     }
 }
 
-fn with_note(command: Command, note: &str) -> Command {
+/// Adds a paragraph to the end of the help.
+pub(crate) fn with_note(command: Command, note: &str) -> Command {
     let own = command.get_after_help().map(|help| format!("{help}\n\n"));
     let help = own.unwrap_or_default() + note;
     command.after_help(help)

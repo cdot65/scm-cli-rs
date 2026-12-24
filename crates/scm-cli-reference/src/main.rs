@@ -32,7 +32,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// An overview, and a page for each command directly under `scm` that is available.
+/// An overview, a page for each command directly under `scm` that is available, and one for each area of shared
+/// configuration.
 fn pages(root: &Command) -> Result<Pages, Box<dyn Error>> {
     // Clap fills in the tree it parses with, so parse with one copy and read the other.
     let mut parser = root.clone();
@@ -44,6 +45,7 @@ fn pages(root: &Command) -> Result<Pages, Box<dyn Error>> {
          available yet answers `--help` only; anything else stops with exit code 2.\n\n\
          | Command | Status |\n|---|---|\n",
     );
+    let shared = shared(root);
     for command in visible(root) {
         let name = command.get_name();
         if !scm_cli::is_available(command) {
@@ -51,56 +53,153 @@ fn pages(root: &Command) -> Result<Pages, Box<dyn Error>> {
             continue;
         }
         index.push_str(&format!("| [`scm {name}`]({name}.md) | Available |\n"));
-        let mut page = front_matter(
-            &format!("scm {name}"),
-            &format!("Every command under scm {name}."),
-        );
-        page.push_str(&format!("# `scm {name}`\n"));
-        add_command(&mut page, &mut parser, command, &mut vec![name])?;
-        pages.insert(format!("{name}.md"), page);
+        let mut page = Page {
+            text: front_matter(
+                &format!("scm {name}"),
+                &format!("Every command under scm {name}."),
+            ),
+            domains: vec![name],
+            shared: Vec::new(),
+        };
+        if SHARING.contains(&name) {
+            page.shared = shared.iter().map(|area| area.get_name()).collect();
+        }
+        page.text.push_str(&format!("# `scm {name}`\n"));
+        page.add_command(&mut parser, command, &mut Vec::new())?;
+        pages.insert(format!("{name}.md"), page.text);
     }
-    index.push_str(&format!("\n## `scm`\n\n{}", help_block(&mut parser, &[])?));
+    for command in shared {
+        let name = command.get_name();
+        let mut page = Page {
+            text: front_matter(
+                &format!("Shared {name}"),
+                &format!("{name} in scm firewalls and scm sase, which are the same commands."),
+            ),
+            domains: SHARING.to_vec(),
+            shared: Vec::new(),
+        };
+        let mut path = vec![name];
+        page.text.push_str(&format!(
+            "# {}\n\n\
+             Both domains have the same commands. The help here is that of `scm firewalls`.\n",
+            page.spellings(&path)
+        ));
+        page.add_command(&mut parser, command, &mut path)?;
+        pages.insert(shared_page(name), page.text);
+    }
+    index.push_str(&format!(
+        "\n## `scm`\n\n{}",
+        block(&help(&mut parser, &[])?)
+    ));
     pages.insert("index.md".into(), index);
     Ok(pages)
 }
 
-/// Adds `command` and every command under it. `path` is its words after `scm`.
-fn add_command<'a>(
-    page: &mut String,
-    parser: &mut Command,
-    command: &'a Command,
-    path: &mut Vec<&'a str>,
-) -> Result<(), Box<dyn Error>> {
-    // The page's title already names the first command.
-    if path.len() > 1 {
-        page.push_str(&format!("\n## `scm {}`\n", path.join(" ")));
+/// The domains that have shared configuration (ADR 0002).
+const SHARING: [&str; 2] = ["firewalls", "sase"];
+
+/// What is directly under both of them: areas, and commands without an area. The grammar test makes sure that
+/// both have the same there, but for the parts that it has registered for one product.
+fn shared(root: &Command) -> Vec<&Command> {
+    let [Some(firewalls), Some(sase)] = SHARING.map(|name| root.find_subcommand(name)) else {
+        return Vec::new();
+    };
+    let is_shared = |here: &&Command| visible(sase).any(|c| c.get_name() == here.get_name());
+    visible(firewalls).filter(is_shared).collect()
+}
+
+fn shared_page(name: &str) -> String {
+    format!("shared-{name}.md")
+}
+
+struct Page<'a> {
+    text: String,
+    /// The domains that have the commands on this page.
+    domains: Vec<&'a str>,
+    /// What is directly under the domain and has a page for both domains.
+    shared: Vec<&'a str>,
+}
+
+impl<'a> Page<'a> {
+    /// Adds `command` and every command under it. `path` is its words after the domain. The heading of `command` is
+    /// there already.
+    fn add_command(
+        &mut self,
+        parser: &mut Command,
+        command: &'a Command,
+        path: &mut Vec<&'a str>,
+    ) -> Result<(), Box<dyn Error>> {
+        if !scm_cli::is_available(command) {
+            self.text.push_str("\nNot available yet.\n");
+            return Ok(());
+        }
+        let help = self.help(parser, path)?;
+        self.text.push_str(&format!("\n{}", block(&help)));
+        for subcommand in visible(command) {
+            let name = subcommand.get_name();
+            path.push(name);
+            let heading = self.spellings(path);
+            self.text.push_str(&format!("\n## {heading}\n"));
+            if path.len() == 1 && self.shared.contains(&name) {
+                self.text.push_str(&format!(
+                    "\nThe same in `scm firewalls` and `scm sase`: [Shared {name}]({}).\n",
+                    shared_page(name)
+                ));
+            } else {
+                self.add_command(parser, subcommand, path)?;
+            }
+            path.pop();
+        }
+        Ok(())
     }
-    if !scm_cli::is_available(command) {
-        page.push_str("\nNot available yet.\n");
-        return Ok(());
+
+    fn spellings(&self, path: &[&str]) -> String {
+        let path = path.join(" ");
+        let domains = self.domains.iter();
+        let spellings =
+            domains.map(|domain| format!("`{}`", format!("scm {domain} {path}").trim()));
+        spellings.collect::<Vec<_>>().join(", ")
     }
-    page.push_str(&format!("\n{}", help_block(parser, path)?));
-    for subcommand in visible(command) {
-        path.push(subcommand.get_name());
-        add_command(page, parser, subcommand, path)?;
-        path.pop();
+
+    /// The help in the first domain, which has to say the same in the others.
+    ///
+    /// It does not in an area that also has parts of one product, such as `network` will, because the area lists its
+    /// commands. The help of such an area then belongs on the page of each domain, with that domain's own parts, and
+    /// the shared page begins with the resources.
+    fn help(&self, parser: &mut Command, path: &[&str]) -> Result<String, Box<dyn Error>> {
+        let mut helps = Vec::new();
+        for domain in &self.domains {
+            helps.push(help(parser, &[&[*domain], path].concat())?);
+        }
+        let first = helps.swap_remove(0);
+        let plain = |help: &str| help.replace("scm sase ", "scm firewalls ");
+        if helps.iter().any(|help| plain(help) != plain(&first)) {
+            let spellings = self.spellings(path);
+            return Err(format!(
+                "the help of {spellings} differs, and a shared page has only one of them"
+            )
+            .into());
+        }
+        Ok(first)
     }
-    Ok(())
 }
 
 fn visible(command: &Command) -> impl Iterator<Item = &Command> {
     command.get_subcommands().filter(|c| !c.is_hide_set())
 }
 
-/// What `scm <path> --help` prints, in a code block so that the site shows it unchanged.
-fn help_block(parser: &mut Command, path: &[&str]) -> Result<String, Box<dyn Error>> {
+/// What `scm <path> --help` prints.
+fn help(parser: &mut Command, path: &[&str]) -> Result<String, Box<dyn Error>> {
     let args = ["scm"].iter().chain(path).chain(&["--help"]);
     match parser.try_get_matches_from_mut(args) {
-        Err(error) if error.kind() == ErrorKind::DisplayHelp => {
-            Ok(format!("```text\n{error}```\n"))
-        }
+        Err(error) if error.kind() == ErrorKind::DisplayHelp => Ok(error.to_string()),
         _ => Err(format!("`scm {} --help` does not print help", path.join(" ")).into()),
     }
+}
+
+/// Help in a code block, so that the site shows it unchanged.
+fn block(help: &str) -> String {
+    format!("```text\n{help}```\n")
 }
 
 fn front_matter(title: &str, description: &str) -> String {
@@ -190,6 +289,80 @@ mod tests {
     fn hidden_commands_are_left_out() {
         for page in pages(&with_a_domain()).unwrap().values() {
             assert!(!page.contains("concealed"));
+        }
+    }
+
+    /// `scm` with a command added to the group at `path`.
+    fn with_command(path: &[&str], command: Command) -> Command {
+        fn add(group: Command, path: &[&str], command: Command) -> Command {
+            match path {
+                [] => group.subcommand(command),
+                [name, rest @ ..] => group.mut_subcommand(name, |c| add(c, rest, command)),
+            }
+        }
+        add(scm_cli::command(), path, command)
+    }
+
+    #[test]
+    fn no_help_text_is_there_twice() {
+        let pages = pages(&scm_cli::command()).unwrap();
+        let mut seen = BTreeMap::new();
+        for (name, page) in &pages {
+            for block in page.split("```text\n").skip(1) {
+                let (help, _) = block.split_once("```").unwrap();
+                // The domain that was typed makes no other text.
+                let help = help.replace("scm sase", "scm firewalls");
+                if let Some(other) = seen.insert(help.clone(), name) {
+                    panic!("{other} and {name} both have:\n{help}");
+                }
+            }
+        }
+        assert!(!seen.is_empty());
+    }
+
+    #[test]
+    fn a_shared_area_has_one_page_and_both_domains_link_to_it() {
+        let mut root = scm_cli::command();
+        let pages = pages(&root).unwrap();
+        let help = root
+            .try_get_matches_from_mut(["scm", "firewalls", "objects", "tags", "list", "--help"])
+            .unwrap_err();
+
+        let shared = &pages["shared-objects.md"];
+        assert!(shared.contains("\ntitle: Shared objects\n"));
+        assert!(shared.contains("\n# `scm firewalls objects`, `scm sase objects`\n"));
+        assert!(shared.contains(&format!(
+            "## `scm firewalls objects tags list`, `scm sase objects tags list`\n\n\
+             ```text\n{help}```\n"
+        )));
+        for domain in ["firewalls", "sase"] {
+            let page = &pages[&format!("{domain}.md")];
+            // The heading stays, so that links to it still work.
+            let link = format!(
+                "## `scm {domain} objects`\n\nThe same in `scm firewalls` and `scm sase`: [Shared objects](shared-objects.md).\n"
+            );
+            assert!(page.contains(&link), "{page}");
+            assert!(!page.contains("objects tags"), "{page}");
+        }
+    }
+
+    #[test]
+    fn a_part_of_one_product_stays_on_the_page_of_its_domain() {
+        let operations = Command::new("operations").subcommand(Command::new("list"));
+        let pages = pages(&with_command(&["firewalls"], operations)).unwrap();
+
+        assert!(pages["firewalls.md"].contains("Usage: scm firewalls operations list"));
+        assert!(!pages.contains_key("shared-operations.md"));
+        assert!(!pages["sase.md"].contains("operations"));
+    }
+
+    /// Such an area needs more than one page. Until there is one, nothing may be left out without a word.
+    #[test]
+    fn a_shared_area_with_a_part_of_one_product_is_an_error() {
+        for domain in ["firewalls", "sase"] {
+            let own = Command::new("own").about("Only here");
+            let error = pages(&with_command(&[domain, "objects"], own)).unwrap_err();
+            assert!(error.to_string().contains("`scm sase objects`"), "{error}");
         }
     }
 

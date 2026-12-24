@@ -3,5 +3,7 @@
 
 mod calls;
 mod objects;
+mod spellings;
 
 pub(crate) use objects::area as objects;
+pub use spellings::name_both_spellings;

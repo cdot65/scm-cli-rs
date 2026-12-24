@@ -52,6 +52,7 @@ use clap::{ArgMatches, Command};
 pub use cli::{Globals, command, is_available};
 pub use error::{Error, Signal};
 pub use prompt::confirm;
+pub use shared::name_both_spellings;
 pub use shortcut::Program;
 
 /// Runs `scm` with the program's arguments, the program name first, and returns its exit code.

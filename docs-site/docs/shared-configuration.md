@@ -5,7 +5,7 @@ description: How to look at the configuration that firewalls and Prisma Access s
 
 # Shared configuration
 
-Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and the folder that you name decides what it touches, not the domain. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The command reference has every flag, for [`scm firewalls`](commands/firewalls.md) and for [`scm sase`](commands/sase.md).
+Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and the folder that you name decides what it touches, not the domain. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), once for both.
 
 :::note[What works today]
 

@@ -1,6 +1,7 @@
 //! Shared configuration against the fixture, under `firewalls`; for each area one test shows that `sase` does the
 //! same. What the shared resource commands do is tested in `crates/scm-cli-probe/tests/resource`.
 
+mod spellings;
 mod tags;
 
 use scm_cli_test_harness::{
