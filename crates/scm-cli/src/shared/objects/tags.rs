@@ -56,7 +56,7 @@ pub(super) fn tags() -> Resource<TagClient> {
         Names {
             name: "tags",
             one: "tag",
-            about: "Tags, which mark other objects and rules",
+            about: "Tags for other objects and rules",
         },
         Identity::id(IdForm::Uuid, "/id").named("/name"),
         Service::Strata,

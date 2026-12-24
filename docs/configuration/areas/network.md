@@ -240,14 +240,14 @@ The SDK keeps a field that it does not know and sends it again, so an `update` d
 
 ### 5.7 Inherited and predefined items
 
-- An item says in which container it is. That a list of a folder also has what the folder inherits is what DESIGN section 3 assumes. For this area no spec says it.
+- An item says in which container it is. A list of a folder also has what the folder inherits: seen for objects of a real tenant ([foundation-changes](foundation-changes.md), section 10). For this area nobody has looked, and no spec says it.
 - The old `backup` wrote inherited items too, and its `load` then made copies of them in the folder. `export` leaves them out. Only the old CLI's code shows this (oldsrc:src/strata/bulk.rs).
 - Which predefined items there are, such as crypto profiles called `default`, in which container they show, and whether they can be changed is UNKNOWN.
 
 ### 5.8 Paging that can end early
 
 - **A bare list is taken for everything.** If the service answers with a plain list, or with one item instead of a list, the SDK reports its length as `total` (cfg:772ff). `scm` cannot tell a cut answer from a whole one.
-- `total` is optional in the SDK. Without it, `list_by_offset` reads on until a page is empty. That is not safe here: the SDK reads an answer without `data` as an empty page too (cfg:388). So all of shared configuration has one rule: an answer without a `total` is an error ([ARCHITECTURE](../ARCHITECTURE.md), section 4). Whether the service always sends one is for a live check.
+- `total` is optional in the SDK. Without it, `list_by_offset` reads on until a page is empty. That is not safe here: the SDK reads an answer without `data` as an empty page too (cfg:388). So all of shared configuration has one rule: an answer without a `total` is an error ([ARCHITECTURE](../ARCHITECTURE.md), section 4). Every list of objects of a real tenant had one. For this area nobody has looked.
 - **One item that the SDK cannot read breaks the whole list,** because the page is decoded at once. Fields required in answers, besides the secrets of section 4: `authentication`, `protocol` and `peer_address` of a gateway, `lifetime` of an IPsec profile, `vlan_tag` of a layer 2 subinterface, `default.primary` of a DNS proxy, `relay.ip.server` of DHCP, and the name of a route map entry.
 
 ### 5.9 Nothing is live until a commit

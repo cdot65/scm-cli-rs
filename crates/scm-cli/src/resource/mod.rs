@@ -954,7 +954,8 @@ impl<C: 'static> Resource<C> {
     }
 
     /// Items live in a folder, snippet or device. A command that has no ID to go by needs one of these
-    /// flags. The item itself names its container in the field of the same name. One that names none is taken for
+    /// flags. The item itself names its container in the field of the same name. One that names a snippet and a
+    /// folder lives in the snippet alone. One that names none, or has no ID although items have one, is taken for
     /// one that the service made itself: `list` and `get` show it, and nothing else touches it.
     #[must_use]
     pub fn containers(mut self, kinds: &'static [ContainerKind]) -> Self {

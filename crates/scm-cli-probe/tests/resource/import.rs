@@ -238,8 +238,7 @@ fn an_item_that_cannot_be_matched_fails_by_itself() {
         "- {{name: twice, fqdn: a.example}}\n\
          - {{name: renamed, id: {}, fqdn: a.example}}\n\
          - {{name: old, revision: 0, fqdn: a.example}}\n\
-         - {{name: incomplete}}\n\
-         - {{name: both, fqdn: a.example, folder: Texas, snippet: web}}\n",
+         - {{name: incomplete}}\n",
         uuid(1)
     );
     get(&world, 1, "old");
@@ -250,7 +249,6 @@ fn an_item_that_cannot_be_matched_fails_by_itself() {
         (1, "belongs to an item of another name"),
         (2, "somebody else changed it"),
         (3, "exactly one of"),
-        (4, "more than one container"),
     ] {
         assert_eq!(report[row]["result"], "failed");
         let found = report[row]["detail"].as_str().unwrap();
@@ -284,10 +282,7 @@ fn an_import_changes_no_item_that_shares_its_only_name() {
 #[test]
 fn an_export_can_be_imported_as_it_is() {
     let world = World::new(3);
-    // Two of the same name, and one that the service says is in two containers.
-    let mut both = address(3, "both");
-    both["snippet"] = "default".into();
-    let items = [address(1, "twice"), address(2, "twice"), both];
+    let items = [address(1, "twice"), address(2, "twice"), address(3, "once")];
     world.expect(page_of_texas(0, 3).times(3), 200, page(items, 3));
     let mut words = args("firewalls objects addresses export", &TEXAS);
     let exported = world.run(&words).stdout_text().into_owned();
@@ -296,7 +291,7 @@ fn an_export_can_be_imported_as_it_is() {
     let unchanged = [
         ("twice", "unchanged"),
         ("twice", "unchanged"),
-        ("both", "unchanged"),
+        ("once", "unchanged"),
     ];
     assert_eq!(results(&data(&run)), unchanged);
 

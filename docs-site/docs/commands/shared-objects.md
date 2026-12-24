@@ -14,8 +14,8 @@ Objects that rules and other configuration use
 Usage: scm firewalls objects [OPTIONS] <COMMAND>
 
 Commands:
-  addresses  Addresses, which rules and address groups use
-  tags       Tags, which mark other objects and rules
+  addresses  Addresses for rules and address groups
+  tags       Tags for other objects and rules
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -31,17 +31,19 @@ The folder decides what it touches, not the domain.
 ## `scm firewalls objects addresses`, `scm sase objects addresses`
 
 ```text
-Addresses, which rules and address groups use
+Addresses for rules and address groups
 
 Usage: scm firewalls objects addresses [OPTIONS] <COMMAND>
 
 Commands:
-  list     List addresses, which rules and address groups use [alias: ls]
+  list     List addresses for rules and address groups [alias: ls]
   get      Show one address
   create   Create one address
   update   Change the given fields of one address
   replace  Replace one address with a whole new definition
   delete   Delete one address [alias: rm]
+  export   Write addresses for rules and address groups to a file; all of them unless one is named
+  import   Create and update addresses for rules and address groups from a file
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -57,7 +59,7 @@ The folder decides what it touches, not the domain.
 ## `scm firewalls objects addresses list`, `scm sase objects addresses list`
 
 ```text
-List addresses, which rules and address groups use
+List addresses for rules and address groups
 
 Usage: scm firewalls objects addresses list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
 
@@ -218,20 +220,73 @@ The same command: `scm firewalls objects addresses delete`, `scm sase objects ad
 The folder decides what it touches, not the domain.
 ```
 
+## `scm firewalls objects addresses export`, `scm sase objects addresses export`
+
+```text
+Write addresses for rules and address groups to a file; all of them unless one is named
+
+Usage: scm firewalls objects addresses export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects addresses export`, `scm sase objects addresses export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects addresses import`, `scm sase objects addresses import`
+
+```text
+Create and update addresses for rules and address groups from a file
+
+Usage: scm firewalls objects addresses import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects addresses import`, `scm sase objects addresses import`.
+The folder decides what it touches, not the domain.
+```
+
 ## `scm firewalls objects tags`, `scm sase objects tags`
 
 ```text
-Tags, which mark other objects and rules
+Tags for other objects and rules
 
 Usage: scm firewalls objects tags [OPTIONS] <COMMAND>
 
 Commands:
-  list     List tags, which mark other objects and rules [alias: ls]
+  list     List tags for other objects and rules [alias: ls]
   get      Show one tag
   create   Create one tag
   update   Change the given fields of one tag
   replace  Replace one tag with a whole new definition
   delete   Delete one tag [alias: rm]
+  export   Write tags for other objects and rules to a file; all of them unless one is named
+  import   Create and update tags for other objects and rules from a file
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -247,7 +302,7 @@ The folder decides what it touches, not the domain.
 ## `scm firewalls objects tags list`, `scm sase objects tags list`
 
 ```text
-List tags, which mark other objects and rules
+List tags for other objects and rules
 
 Usage: scm firewalls objects tags list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
 
@@ -397,5 +452,56 @@ Options:
   -h, --help               Print help
 
 The same command: `scm firewalls objects tags delete`, `scm sase objects tags delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects tags export`, `scm sase objects tags export`
+
+```text
+Write tags for other objects and rules to a file; all of them unless one is named
+
+Usage: scm firewalls objects tags export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects tags export`, `scm sase objects tags export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects tags import`, `scm sase objects tags import`
+
+```text
+Create and update tags for other objects and rules from a file
+
+Usage: scm firewalls objects tags import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects tags import`, `scm sase objects tags import`.
 The folder decides what it touches, not the domain.
 ```

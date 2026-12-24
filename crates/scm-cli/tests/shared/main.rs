@@ -2,6 +2,7 @@
 //! same. What the shared resource commands do is tested in `crates/scm-cli-probe/tests/resource`.
 
 mod addresses;
+mod files;
 mod spellings;
 mod tags;
 
@@ -54,9 +55,13 @@ impl World {
 
     /// Expects one more request.
     fn expect(&self, expect: Expect, answer: Value) {
+        self.expect_status(expect, 200, answer);
+    }
+
+    fn expect_status(&self, expect: Expect, status: u16, answer: Value) {
         self.fixture.expect(
             expect.bearer(&self.tenant.access_token),
-            Reply::json(200, answer),
+            Reply::json(status, answer),
         );
     }
 

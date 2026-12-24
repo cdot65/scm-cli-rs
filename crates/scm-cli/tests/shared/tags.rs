@@ -256,16 +256,41 @@ fn what_scm_does_not_know_is_shown_as_it_is() {
     world.done();
 }
 
-/// `get` reads an item by its ID, so it cannot show this one.
+/// As the vendor's own items come. `get` cannot read it by its ID, so it shows what the list has.
 #[test]
-fn a_tag_without_an_id_is_only_in_the_list() {
+fn a_tag_without_an_id_is_shown_and_not_changed() {
+    let world = done(World::new(2));
+    let own = json!({"name": "web", "folder": "All", "snippet": "predefined-snippet"});
+    let request = Expect::get(PATH)
+        .query("snippet", "predefined-snippet")
+        .query("limit", "200")
+        .query("offset", "0")
+        .query("name", "web");
+    world.expect(request.times(2), own.clone());
+    let words = "web --snippet predefined-snippet";
+    let get = format!("firewalls objects tags get {words} --output json");
+    assert_eq!(data(&world.run(&get)), own);
+    let delete = format!("firewalls objects tags delete {words} --force");
+    let error = failure(&world.run(&delete), 1);
+    assert!(error.contains("has no ID"), "{error}");
+    world.done();
+}
+
+/// A list has it with the folder that the snippet is attached to.
+#[test]
+fn a_change_of_a_tag_of_a_snippet_does_not_send_the_folder() {
     let world = done(World::new(1));
-    world.expect(named(PATH, "web"), page(0, &[json!({"name": "web"})], 1));
-    let error = failure(
-        &world.run("firewalls objects tags get web --folder Texas"),
-        1,
-    );
-    assert!(error.contains("without its ID"), "{error}");
+    let mut there = tag(1, "web");
+    there["snippet"] = "default".into();
+    world.expect(one(), there.clone());
+    let sent = json!({"name": "web", "snippet": "default", "color": "Blue"});
+    let put = Expect::put(format!("{PATH}/{}", id(1)));
+    world.expect(put.json(sent), there);
+    let words = format!("firewalls objects tags update {} --color Blue", id(1));
+    let run = world.run(&words);
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    let said = run.stderr_text();
+    assert!(said.contains(") in the snippet default\n"), "{said}");
     world.done();
 }
 
@@ -377,12 +402,7 @@ fn comments_that_are_no_text_are_never_sent_back() {
 fn only_what_works_is_there() {
     let world = done(World::new(0));
     for domain in DOMAINS {
-        for words in [
-            "security",
-            "objects services list",
-            "objects tags export",
-            "objects addresses import",
-        ] {
+        for words in ["security", "objects services list", "objects tags move"] {
             let error = failure(&world.run(&format!("{domain} {words}")), 2);
             assert!(
                 error.contains("unknown command"),

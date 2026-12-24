@@ -10,7 +10,7 @@ pub(super) fn addresses() -> Resource<AddressClient> {
         Names {
             name: "addresses",
             one: "address",
-            about: "Addresses, which rules and address groups use",
+            about: "Addresses for rules and address groups",
         },
         Identity::id(IdForm::Uuid, "/id").named("/name"),
         Service::Strata,

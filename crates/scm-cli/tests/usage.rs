@@ -273,7 +273,7 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
         (
             "strata obj address backup --file s3cret --format json",
             "strata objects addresses backup` from prisma-airs-cli is now `scm firewalls objects addresses export` or \
-             `scm sase objects addresses export`, which is still to come; `--file` is now `--to-file`; `--format` is \
+             `scm sase objects addresses export`; `--file` is now `--to-file`; `--format` is \
              now `--output json`, or nothing for YAML",
         ),
         (

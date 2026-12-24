@@ -2,7 +2,7 @@
 
 Release step 3 in [DESIGN section 9](../DESIGN.md). Written 2026-12-24. The maintainer decided C1 to C12 in section 7 on the same day. Everything else is a default that holds unless the maintainer objects.
 
-Read with [ARCHITECTURE.md](ARCHITECTURE.md) (what changes in the code) and [areas/](areas/) (the facts for each area, with their sources). The area files came from reading only: nothing was tried against a service.
+Read with [ARCHITECTURE.md](ARCHITECTURE.md) (what changes in the code) and [areas/](areas/) (the facts for each area, with their sources). The area files came from reading only. Since then, issue A6 has read lists and items of a real tenant: [foundation-changes](areas/foundation-changes.md), section 10. No change was tried.
 
 ## 1. Problem
 
@@ -66,7 +66,7 @@ It is done when:
 
 DESIGN sections 3, 6 and 7 apply to every command. On top of them:
 
-1. **Stay in the container.** A change by name acts only on what lives in the container that was named. An error about an item that lives elsewhere names that container. Where a resource has containers, an item that names none is taken for one that the service itself made: it is shown, and never changed, deleted or exported.
+1. **Stay in the container.** A change by name acts only on what lives in the container that was named. An error about an item that lives elsewhere names that container. An item that names a snippet lives there alone, also if a folder comes with it. Where a resource has containers, an item that names none, or has no ID, is taken for one that the service itself made: it is shown, and never changed, deleted or exported.
 2. **Never assume a folder or a rulebase.** That holds for `commit` too, where a folder says what is pushed.
 3. **Say that nothing is live yet.** Every change of the candidate configuration ends with the same sentence, which names `commit` as soon as that is there. Whether a change of ZTNA needs a push is not known, so its commands do not say it.
 4. **A push says what it may reach.** The question and the dry run of `commit` name the tenant, the folders, whose changes go, and the firewalls below. They say "may reach", and that `scm` cannot show the changes themselves.
@@ -133,7 +133,7 @@ C1 to C12 always mean the first table of this section. An area file numbers its 
 - **A QoS rule cannot be created in `post`** until the SDK can send it. That is an error, never a rule in `pre`.
 - **Fields:** a flag for a single value or a list of texts. An object with fields of its own, or one of several such objects, only in a file. The one exception is the port of a service.
 - **A comma in a repeated flag** is an error for zones, addresses, applications, services and tags, because the old CLI split there.
-- **Items that the service made** are recognised in one way for all resources. Which one follows from live check A6.
+- **Items that the service made** are recognised in one way for all resources: they name no container, or have no ID.
 - **The PUT of a change** is described with `.replace`, because `scm` sends the whole item either way. Help does not promise that `replace` removes a field before a live check has shown it.
 - **The text of a job,** which has the reason of a failed push, is data of `jobs get`. The error of `commit` has only the words of status and result, and names that command. So DESIGN section 6 holds.
 - **Devices** have no `export` and no `import`, because nothing can create one, and such a file could move every firewall.
@@ -190,6 +190,7 @@ A debug build checks every description each time that it makes the command tree.
 **A6. Look at what a real tenant sends.** *Live check, needs A3 and C12. No code.*
 Everything about inherited and predefined items rests on an assumption: no specification says how they are marked. Ask the maintainer with the exact commands, which only read. Find out: does the list of a folder have what it inherits, and does each item say its own container? Which items name no container, or have no ID? Is there always a `total`? What does the service answer for a name that is missing, inherited, or only a part of a name? Is `--device` a name or a serial number? Where `scm` cannot show it, such as whether an answer was a bare list, use a small program outside the repository that prints only the shape of the answer.
 *Done when* foundation-changes section 10 has the answers to its reads 1 to 5, without any name, address or ID of the tenant, and DESIGN section 3 says what holds. Read 6 needs a rule and comes with milestone D.
+*Done* on 2026-12-24, with 8 folders of the dev tenant.
 
 **A7. Tags and addresses with every command.** *Needs A6 for `export` and `import`.*
 Add `create`, `update`, `replace`, `delete`, `export` and `import` to the macro and to `tags`, and the resource `addresses`, of which an item has exactly one of four values. An item that the service made, as A6 showed, or that names no container, is shown, but `update`, `replace`, `delete`, `export` and `import` do not touch it, and say why. The error for an item that lives elsewhere names that container. After each change, one sentence says that nothing is live before a push. Until milestone B has `commit`, it points to the web interface. Remove the sketch of addresses. If A6 has not been done yet, ship without `export` and `import`.
@@ -250,7 +251,7 @@ A1 (#199) wrote what is decided and hangs on no live check. The rest goes with t
 | DESIGN 3, common flags | `--folder` and `--device` say where a command acts, and take one value | In `commit` a folder is what is pushed, and in the questions to firewalls a device is whom to ask. Both can be repeated there | Done, as to come |
 | DESIGN 3, `commit` | Nothing about whose changes go | C2 | Done, as to come |
 | DESIGN 3, short names | No `edl` | Add it | Done |
-| DESIGN 3, finding an item | An item without a container is not mentioned, and the code counts it as living where one looks | It is the service's own (requirement 1) | With A7, after A6 has shown how the service marks such an item |
+| DESIGN 3, finding an item | An item without a container is not mentioned, and the code counts it as living where one looks | It is the service's own (requirement 1) | Done with A7: an item without a container, or without an ID |
 | DESIGN 3, "A name needs one of those flags" | Holds for every item with a container | Not where the service has one fixed folder, as for service connections and the mobile agent | With F |
 | DESIGN 3, `--start` and `--end` | Sent in UTC as RFC 3339 | ADEM and alerts take whole seconds. What the user types stays the same | With G |
 | DESIGN 3, export and import | Nothing about order, rulebase or another container | C4, C5 and the rulebase in an export | Done, as to come |
@@ -259,6 +260,6 @@ A1 (#199) wrote what is decided and hangs on no live check. The rest goes with t
 | DESIGN 5, what 1.0 leaves out | Nothing of `strata` | Section 5 above, and the files of C6 | Done: what 9.x has, also the two backups that get no `export`. The rest of section 5 was never in it |
 | DESIGN 6 | No region. A command acts on exactly one tenant | C9 and C11. GLOSSARY says the same of a tenant | Done, as to come |
 | DESIGN 7 | A list of the commands that print a report and then fail | Those of this step that do, such as `jobs wait` for a job that failed | With B |
-| GLOSSARY, container | An item lives in exactly one | The exception of DESIGN 3: one that names two lives in both | Done |
+| GLOSSARY, container | An item lives in exactly one | One that names a snippet and a folder lives in the snippet alone, as A6 showed | Done with A7. A1 had written that it lives in both |
 | GLOSSARY | No words for this domain. "Deployment" is a gateway of a customer, "Location" a word to avoid for a container | The words of A1. With their areas: remote network, service connection, bandwidth allocation, compute region, termination node, location, connector, connector group, local configuration. `sase deployment` is only the name of an area | Done: the words of A1. The others with their areas |
 | `tests/grammar/registry.rs` | `network zones` only in `firewalls` | C1 | With the area `network`, in D or E. The old wording of zones names both domains since A9 |

@@ -11,10 +11,10 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 
 | Resource | What it is | Commands |
 |---|---|---|
-| `objects addresses` | Addresses, which rules and address groups use | `list`, `get`, `create`, `update`, `replace`, `delete` |
-| `objects tags` | Tags, which mark other objects and rules | the same |
+| `objects addresses` | Addresses for rules and address groups | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
+| `objects tags` | Tags for other objects and rules | the same |
 
-Everything else in these two domains is planned, also `export` and `import` for these two. Nothing here was tried with a real tenant.
+Everything else in these two domains is planned. Reading was tried with a real tenant. No change was, so look at the result.
 
 :::
 
@@ -34,8 +34,8 @@ scm firewalls objects tags get 00000000-0000-4000-8000-000000000001
 ```
 
 - **Say where to look,** with `--folder`, `--snippet` or `--device`. `scm` never assumes a folder. A command on one item needs none if you give its ID.
-- `list` shows what the service sends for that folder, snippet or device, and where each item says that it lives.
-- A name is found only where the item lives. If the service also sends one of that name that lives somewhere else, the error says where. Otherwise it says that there is none, although another folder may have one. If two items there have the same name, the error lists both with their IDs.
+- `list` shows everything that the folder has, also what it inherits, and where each item is from. If an item names a snippet and a folder, it lives in the snippet, and the folder uses that snippet.
+- A name is found only where the item lives. If the service also sends one of that name that lives somewhere else, the error says where. Otherwise it says that there is none, although another folder may have one. Check the name of the folder too: the service may give the same answer for a folder that does not exist. If two items there have the same name, the error lists both with their IDs.
 - An item is shown as the service sends it. `--output json` has every field, also those that `scm` does not know.
 
 ## Change them
@@ -56,7 +56,23 @@ scm firewalls objects addresses delete www --folder Texas
 - **`--color` takes the names that `--help` lists.** In a file you can write another one.
 - `--dry-run` shows what would change, and `delete` asks first unless you give `--force`.
 
-**What `scm` does not change:** an item that names no folder, snippet or device. It is taken for one that the service made itself. `list` and `get` show it, and every change is refused with that reason.
+**What `scm` does not change:** an item that has no ID, or names no folder, snippet or device. It is taken for one that the service made itself, such as those of the snippet `predefined-snippet`. `list` and `get` show it, and every change is refused with that reason.
+
+To change an item of a snippet, name the snippet with `--snippet`. That changes it in every folder that uses the snippet, so `--folder` refuses it and says which snippet it is.
+
+## Save them in a file
+
+```sh
+scm firewalls objects addresses export --folder Texas --to-file addresses.yaml
+scm firewalls objects addresses import --file addresses.yaml --dry-run
+scm firewalls objects addresses import --file addresses.yaml
+```
+
+- **`export` writes only what lives in the folder,** snippet or device that you name. It leaves out what the folder inherits, also from a snippet, and the vendor's own items. A message says how many. So the file is not everything that applies in that folder. Another message says if `import` would refuse the file as it is, such as for a tag whose `comments` are not text, and names the first such item. Correct it in the file, or nothing is imported.
+- **`import` puts each item where the file says.** `--folder`, `--snippet` or `--device` is for items that say nothing. If an item names another place than the command, nothing is imported. The same goes for an item that names a snippet and a folder, as `list` shows some: give `--snippet` if you mean the snippet, or remove one of the two. `create --file` does the same.
+- **It creates what is missing and updates what differs,** by name, and deletes nothing. An inherited item of the same name does not count, and is not changed. Whether the service then takes a second item of that name is not known.
+- Import tags before the addresses that use them. Whether the service refuses an address with an unknown tag is not known.
+- Backup files of prisma-airs-cli do not work. Make a new export.
 
 ## If a list fails
 

@@ -269,6 +269,7 @@ async fn import_one(
         call.refuse_draft(found).map_err(this_one)?;
         return Ok(("unchanged", None));
     }
+    call.refuse_made_by_service(found).map_err(this_one)?;
     let Some(id) = call.id_of(found) else {
         return Err(refuse("the service sent this item without its ID"));
     };

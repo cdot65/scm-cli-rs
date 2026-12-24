@@ -13,8 +13,8 @@ use time::OffsetDateTime;
 use super::api::{Answer, Api, Calls, Failure, Found, Link, Page, Paging, Shape};
 use super::ask::Asked;
 use super::describe::{
-    Container, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, WorkspaceForm, settle_number,
-    spell, spell_all,
+    Container, ContainerKind, Field, IdForm, Identity, Kind, Shows, WhenUnchanged, WorkspaceForm,
+    settle_number, spell, spell_all,
 };
 use super::item::{PLAIN, is_plain};
 use super::page::{self, Key, Listed, Want};
@@ -1189,7 +1189,7 @@ impl<'a> Call<'a> {
             let container = self.container();
             let mut own = self.read(link, Want::all(container.clone())).await?.items;
             let count = own.len();
-            own.retain(|item| !self.is_made_by_service(item));
+            own.retain(|item| self.made_by_service(item).is_none());
             let of_service = count - own.len();
             own.retain(|item| self.lives_in(item, container.as_ref()));
             let others = count - of_service - own.len();
@@ -1214,14 +1214,20 @@ impl<'a> Call<'a> {
         if let Some(check) = self.spec.check_export {
             items.iter().try_for_each(check)?;
         }
+        // What `import` would say about the file, apart from the secrets, which have a message of their own.
+        let mut problems = Vec::new();
         // A secret of one item can be a text in another, so what the file will have is what counts.
         let hidden = items.iter().map(|item| {
             let mut item = item.clone();
+            self.leave_out_folder(&mut item);
             for pointer in self.unknown(&item) {
                 item::remove(&mut item, &pointer);
             }
             if let Some(settle) = self.spec.settle_export {
                 settle(&mut item);
+            }
+            if let Err(why) = self.check(&item, Needs::Nothing) {
+                problems.push(format!("{}: {why}", self.label(&item)));
             }
             output::hidden(&self.hide(&item))
         });
@@ -1247,9 +1253,18 @@ impl<'a> Call<'a> {
         }
         if of_service > 0 {
             self.output.status(&format!(
-                "left out {} that {} {NO_CONTAINER}",
+                "left out {} that {}, so scm takes {}",
                 self.count(of_service),
-                if of_service == 1 { "names" } else { "name" }
+                if of_service == 1 {
+                    "has no ID or names no folder, snippet or device"
+                } else {
+                    "have no ID or name no folder, snippet or device"
+                },
+                if of_service == 1 {
+                    "it for one that the service made itself"
+                } else {
+                    "them for ones that the service made itself"
+                }
             ));
         }
         if secrets > 0 {
@@ -1257,6 +1272,15 @@ impl<'a> Call<'a> {
                 "{} had a secret, which is `{HIDDEN}` in the export; `import` takes the file only after you put \
                  in the secret or remove the field",
                 self.count(secrets)
+            ));
+        }
+        if let Some(first) = problems.first() {
+            let more = match problems.len() - 1 {
+                0 => String::new(),
+                more => format!("; and {more} more"),
+            };
+            self.output.status(&format!(
+                "`import` does not take this file as it is, because of {first}{more}"
             ));
         }
         if let Some(note) = self.spec.export_note {
@@ -1300,18 +1324,30 @@ impl<'a> Call<'a> {
         })
     }
 
-    /// Whether `item` should name the container that it lives in and names none.
-    fn is_made_by_service(&self, item: &Value) -> bool {
-        !self.spec.containers.is_empty() && self.homes(item).is_empty()
+    /// Why `item` is taken for one that the service made itself, if it is. Only items in containers are.
+    fn made_by_service(&self, item: &Value) -> Option<&'static str> {
+        if self.spec.containers.is_empty() {
+            None
+        } else if self.homes(item).is_empty() {
+            Some("names no folder, snippet or device")
+        } else {
+            self.lacks_id(item).then_some("has no ID")
+        }
+    }
+
+    /// Whether `item` should have an ID and has none, or a blank one.
+    fn lacks_id(&self, item: &Value) -> bool {
+        let has_ids = self.spec.identity.is_some_and(|id| id.form.is_some());
+        has_ids && self.id_of(item).is_none_or(|id| id.trim().is_empty())
     }
 
     /// Nobody can say what a change to such an item would reach.
-    fn refuse_made_by_service(&self, item: &Value) -> Result<(), Error> {
-        if !self.is_made_by_service(item) {
+    pub(super) fn refuse_made_by_service(&self, item: &Value) -> Result<(), Error> {
+        let Some(why) = self.made_by_service(item) else {
             return Ok(());
-        }
+        };
         Err(Error::Operational(format!(
-            "{} names {NO_CONTAINER}, and scm only shows such an item",
+            "{} {why}, so scm takes it for one that the service made itself, and only shows it",
             self.label(item)
         )))
     }
@@ -1805,7 +1841,7 @@ impl<'a> Call<'a> {
         let container = self.container();
         let mut items = Vec::new();
         let mut is_whole = false;
-        let mut elsewhere: Vec<Container> = Vec::new();
+        let mut elsewhere: Vec<Value> = Vec::new();
 
         let is_key = identity.name.is_none();
         let form = identity.form.unwrap_or(IdForm::Any);
@@ -1821,7 +1857,7 @@ impl<'a> Call<'a> {
                 items.push(item);
                 is_whole = true;
             } else {
-                elsewhere = self.homes(&item);
+                elsewhere.push(item);
             }
         }
         let has_it = is_whole && self.spec.id_is_enough;
@@ -1840,26 +1876,51 @@ impl<'a> Call<'a> {
             };
             for item in self.read(link, want).await?.items {
                 if !self.lives_in(&item, container.as_ref()) {
-                    for home in self.homes(&item) {
-                        if !elsewhere.contains(&home) {
-                            elsewhere.push(home);
-                        }
+                    elsewhere.push(item);
+                } else {
+                    // Two without an ID are not the same item.
+                    let key = key_of(identity).of(&item);
+                    let is_same =
+                        |known: &Value| key.is_some() && key_of(identity).of(known) == key;
+                    if !items.iter().any(is_same) {
+                        items.push(item);
                     }
-                } else if identity.form.is_none()
-                    || items
-                        .iter()
-                        .all(|known| key_of(identity).of(known) != key_of(identity).of(&item))
-                {
-                    items.push(item);
                 }
             }
         }
         match items.len() {
-            0 => Err(self.missing(&elsewhere)),
+            0 => {
+                // To name the container of one that the service made itself would not help.
+                let can_help =
+                    |item: &&Value| self.only_reads || self.made_by_service(item).is_none();
+                let mut homes: Vec<Container> = Vec::new();
+                for home in elsewhere
+                    .iter()
+                    .filter(can_help)
+                    .flat_map(|item| self.homes(item))
+                {
+                    if !homes.contains(&home) {
+                        homes.push(home);
+                    }
+                }
+                if let (true, Some(item)) = (homes.is_empty(), elsewhere.first()) {
+                    self.refuse_made_by_service(item)?;
+                }
+                Err(self.missing(&homes))
+            }
             1 => {
                 let item = items.remove(0);
-                if !self.only_reads && item::text(&item, identity.key).is_none() {
-                    self.refuse_made_by_service(&item)?;
+                if self.lacks_id(&item) && !self.spec.containers.is_empty() {
+                    if !self.only_reads {
+                        self.refuse_made_by_service(&item)?;
+                    }
+                    // Nothing can read it again, so what the list has is all there is.
+                    return Ok(Found {
+                        id: String::new(),
+                        item,
+                        updated_by: String::new(),
+                        is_whole: true,
+                    });
                 }
                 let id = item::text(&item, identity.key).ok_or_else(|| {
                     Error::Operational(
@@ -1875,10 +1936,12 @@ impl<'a> Call<'a> {
                 })
             }
             // Their labels would all be the same.
-            count if identity.form.is_none() => Err(Error::Operational(format!(
-                "{} have that name, and they have no ID to tell them apart; `list --name` shows them",
-                self.count(count)
-            ))),
+            count if items.iter().all(|item| key_of(identity).of(item).is_none()) => {
+                Err(Error::Operational(format!(
+                    "{} have that name, and they have no ID to tell them apart; `list --name` shows them",
+                    self.count(count)
+                )))
+            }
             // Their labels would all be the same here too.
             count if identity.name.is_none() && !identity.told_apart_by.is_empty() => {
                 let labels = items.iter().take(MOST_MATCHES).map(|item| {
@@ -1932,7 +1995,13 @@ impl<'a> Call<'a> {
             let limit = self.spec.finding_limit();
             let changes = self.spec.id_changes();
             let changes = changes.then(|| format!("the {PREFER_THE_NAME}"));
-            let more = limit.into_iter().chain(changes);
+            let container = self.container().map(|container| {
+                format!(
+                    "check `--{}` too, because the service may say the same if there is no such {0}",
+                    container.kind.key()
+                )
+            });
+            let more = limit.into_iter().chain(changes).chain(container);
             let more: String = more.map(|more| format!("; {more}")).collect();
             format!("there is no {one} with that {by}{more}")
         })
@@ -2154,6 +2223,7 @@ impl<'a> Call<'a> {
         for container in self.containers_of(current) {
             item::set(&mut result, container.kind.pointer(), container.name.into());
         }
+        self.leave_out_folder(&mut result);
         let key = self.spec.identity.map(|identity| identity.key);
         for pointer in key.into_iter().chain(self.spec.version) {
             if let Some(now) = current.pointer(pointer).filter(|now| !now.is_null())
@@ -2405,6 +2475,7 @@ impl<'a> Call<'a> {
 
     /// Removes what a call takes in another way or not at all.
     fn strip(&self, body: &mut Value) {
+        self.leave_out_folder(body);
         if let Some(Identity {
             key, form: Some(_), ..
         }) = self.spec.identity
@@ -2828,9 +2899,17 @@ impl<'a> Call<'a> {
         }
         let set: Vec<Container> = self.containers_of(item);
         let wrong = |what: String| Err(Error::Operational(what));
+        if self.container().is_none() && self.has_folder_of_snippet(item) {
+            // The service lists an item of a snippet like that, but a user may have meant the folder.
+            return wrong(
+                "it names a snippet and a folder; give `--snippet` to put it in the snippet, which reaches every \
+                 folder that uses it, or remove one of the two"
+                    .into(),
+            );
+        }
         match (set.as_slice(), self.container()) {
             ([own], None) if !own.name.is_empty() => Ok(()),
-            // A service may name two of them, and then its list of each has the item.
+            // The service may name two of them, and then its list of each has the item.
             (own, Some(given)) if own.contains(&given) => Ok(()),
             ([], Some(given)) => {
                 item::set(item, given.kind.pointer(), given.name.into());
@@ -2851,9 +2930,29 @@ impl<'a> Call<'a> {
         }
     }
 
+    /// Whether `item` names a snippet and the folder that the snippet is attached to, as the service does in a
+    /// list. The item lives in the snippet alone: a change reaches every folder that uses the snippet.
+    fn has_folder_of_snippet(&self, item: &Value) -> bool {
+        let names = |kind: ContainerKind| {
+            let name = item::text(item, kind.pointer());
+            self.spec.containers.contains(&kind) && name.is_some_and(|name| !name.trim().is_empty())
+        };
+        names(ContainerKind::Snippet) && names(ContainerKind::Folder)
+    }
+
+    /// Takes that folder out.
+    fn leave_out_folder(&self, item: &mut Value) {
+        if self.has_folder_of_snippet(item) {
+            item::remove(item, ContainerKind::Folder.pointer());
+        }
+    }
+
+    /// The containers that an item names, without the folder that only came with a snippet.
     pub(super) fn containers_of(&self, item: &Value) -> Vec<Container> {
+        let has_folder_of_snippet = self.has_folder_of_snippet(item);
         let kinds = self.spec.containers.iter();
         kinds
+            .filter(|kind| !(has_folder_of_snippet && **kind == ContainerKind::Folder))
             .filter_map(|kind| {
                 Some(Container {
                     kind: *kind,
@@ -2863,7 +2962,7 @@ impl<'a> Call<'a> {
             .collect()
     }
 
-    /// The containers that an item names. A blank one is none.
+    /// The containers that an item lives in. A blank one is none.
     fn homes(&self, item: &Value) -> Vec<Container> {
         let mut homes = self.containers_of(item);
         homes.retain(|home| !home.name.trim().is_empty());
@@ -3045,7 +3144,7 @@ impl<'a> Call<'a> {
         }
         if let Some(identity) = self.spec.identity
             && identity.form.is_some()
-            && let Some(id) = self.id_of(item)
+            && let Some(id) = self.id_of(item).filter(|id| !id.trim().is_empty())
         {
             label.push_str(&if identity.name.is_some() {
                 format!(" (ID {id})")
@@ -3092,10 +3191,6 @@ pub(super) fn several(by: &str, labels: impl ExactSizeIterator<Item = String>) -
         labels.join("; ")
     ))
 }
-
-/// The rest of a sentence about an item that names no container.
-const NO_CONTAINER: &str =
-    "no folder, snippet or device, so scm takes it for one that the service made itself";
 
 pub(super) const CHANGED: &str =
     "somebody else changed the item in the meantime; look at it again first";

@@ -43,7 +43,7 @@ Configuration that both firewalls and Prisma Access use, such as objects, securi
 _Avoid_: Common config, global config, Strata config
 
 **Container**:
-The folder, snippet or device that an item of shared configuration lives in. An item lives in exactly one, and folders below it inherit it. Only if the service names two for it, such as a folder and a snippet, does it live in both. One that names none is taken for an item that the service made itself.
+The folder, snippet or device that an item of shared configuration lives in. An item lives in exactly one, and folders below it inherit it. If the service names a snippet and a folder for it, it lives in the snippet alone, and the folder only uses that snippet. One that names none, or has no ID, is taken for an item that the service made itself.
 _Avoid_: Location, parent item (which belongs to another resource), scope (which also covers workspaces and regions)
 
 **Snippet**:

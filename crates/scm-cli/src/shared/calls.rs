@@ -27,11 +27,9 @@ macro_rules! reading_calls {
 }
 pub(super) use reading_calls;
 
-/// Adds the calls that write. The clients take the container in the body, as the item has it, and a change is a PUT
-/// of the whole item. Rules need a form of their own, because their calls also take the rulebase.
-///
-/// Without `export` and `import` until somebody has seen how the service marks what a folder inherits (issue A6 of
-/// docs/configuration/PRD.md).
+/// Adds the calls that write, and with them `export` and `import`. The clients take the container in the body, as
+/// the item has it, and a change is a PUT of the whole item. Rules need a form of their own, because their calls
+/// also take the rulebase.
 macro_rules! changing_calls {
     ($resource:expr) => {
         $resource
@@ -39,7 +37,6 @@ macro_rules! changing_calls {
             .replace(async |client, found, body| client.update(&found.id, &body, None).await)
             .delete(async |client, found| client.delete(&found.id, None).await)
             .done_note($crate::shared::calls::NOT_LIVE)
-            .without_export()
     };
 }
 pub(super) use changing_calls;
@@ -52,14 +49,22 @@ pub(super) const NOT_LIVE: &str = "a change is not live before it is pushed; scm
 /// missing in an answer: one without `data` is an empty list there. So an answer without a total is an error, or a
 /// part of a list, or nothing at all, could look like the whole. So is a total lower than what came already.
 ///
-/// This does not notice an answer that is a bare list, or a single item instead of a list: the SDK then gives the
-/// number of items that came as the total. Nor does it notice that `data` is missing beside a total of 0.
+/// Asked for a name, the service answers with the item alone, of which the SDK makes a page of one, or with HTTP 404
+/// if nothing has the name. Without a name, HTTP 404 stays an error.
+///
+/// This does not notice an answer that is a bare list: the SDK then gives the number of items that came as the
+/// total. Nor does it notice that `data` is missing beside a total of 0.
 pub(super) async fn page<T>(
     query: &Query,
     offset: u64,
     list: impl AsyncFnOnce(ListOptions) -> SdkResult<ListPage<T>>,
 ) -> Result<(Vec<T>, More), Failure> {
-    let page = list(options(query, offset)?).await?;
+    let page = match list(options(query, offset)?).await {
+        Err(error) if query.name.is_some() && error.status() == Some(404) => {
+            return Ok((Vec::new(), More::Total(0)));
+        }
+        page => page?,
+    };
     let Some(total) = page.total else {
         return Err(Error::Operational(
             "the service did not say how many items the list has, so some could be missing".into(),

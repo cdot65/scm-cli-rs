@@ -2,7 +2,7 @@
 
 Reference for release step 3: shared configuration with the domains `firewalls` and `sase`. This is the work that belongs to no area: one tree in two domains, containers, rules, imports, size, old wordings and `workflows deploy`. The other files in this folder say what each area needs.
 
-Read at: scm-cli-rs `4d6da41`, scm-sdk-rs `2ac17b4` (0.12.0), prisma-airs-cli `0173ae1`. The code was read, and the numbers in section 6 were measured with a test program. Nothing was tried against a service.
+Read at: scm-cli-rs `4d6da41`, scm-sdk-rs `2ac17b4` (0.12.0), prisma-airs-cli `0173ae1`. The code was read, and the numbers in section 6 were measured with a test program. Nothing was tried against a service then. Section 10 has what a real tenant answered on 2026-12-24.
 
 Path shorthand: `scm:` = `crates/scm-cli/src/`, `tests:` = `crates/scm-cli/tests/`, `cfg:` = `scm-sdk-rs/crates/scm-sdk/src/scm_config.rs`, `sdk:` = `scm-sdk-rs/crates/scm-sdk/src/`, `spec:` = `scm-sdk-rs/contracts/vendor/pan-dev/fdd6556/openapi-specs/scm/config/sase/`, `old:` = `prisma-airs-cli/`. "Old CLI only" marks what no other source says. Clean room: read `old:` for facts, never copy from it.
 
@@ -13,7 +13,7 @@ Path shorthand: `scm:` = `crates/scm-cli/src/`, `tests:` = `crates/scm-cli/tests
 - **Four things are missing:** `move` with a second rule, an import into another container, a rulebase that is checked like a container, and a guard for list answers that hide something.
 - **100 more resources make the program about 32 MB bigger,** from 57 to 89 MB without symbols. Other build settings bring that to 53 to 67 MB (section 6). About 60 % of the growth is code that reads the SDK's types, so shorter descriptions do not help.
 - **The old CLI has 715 commands under `strata`,** almost twice as many as the 401 in `docs/airs/old-commands.txt`. Most follow one rule, so the table for them should be made from a rule and not written by hand (section 7).
-- **What the service does with inherited items is an assumption.** DESIGN and the code count on it. No specification says it, and only the help of the old CLI speaks of it. One live read has to come before the first pull request that exports (section 10).
+- **What the service does with inherited items** was an assumption, which no specification backs. A live read has shown it (section 10): it is as DESIGN and the code count on, but an item of a snippet names the folder too and does not live there.
 
 ## 2. One tree in two domains
 
@@ -65,9 +65,9 @@ DESIGN section 2 asks for it. Done with issue A4, in `shared/spellings.rs`. No a
 
 ## 3. Containers
 
-### What each command does today
+### What each command did before issue A7
 
-By reading the code. "Lives in" compares the `folder`, `snippet` and `device` of the item with the flag (`scm:resource/run.rs:2788-2808`).
+By reading the code of then. "Lives in" compares the `folder`, `snippet` and `device` of the item with the flag (`scm:resource/run.rs:2788-2808`).
 
 | Command | Container flag | An item that is only in a parent folder |
 |---|---|---|
@@ -84,7 +84,7 @@ This is what DESIGN section 3 asks for (`docs/DESIGN.md:66`, `:173`). `scm:resou
 ### What to change
 
 1. **The error names the container.** "There is one in another container" does not help if a tenant has forty folders. The item from the list has the name of its folder, so the error can say "it lives in the folder `Texas`". It repeats nothing that was typed, and the text goes through the usual redaction.
-2. **An item that names no container.** Today it counts as living where one looked (`run.rs:2806-2807`). If the service lists predefined items like that, `export` writes them and `import` tries to change them. [objects-and-identity.md](objects-and-identity.md) and [security-and-rules.md](security-and-rules.md) found the same. Build one option of a resource for it, after the live check.
+2. **An item that names no container.** It counted as living where one looked, so `export` would have written it and `import` would have tried to change it. [objects-and-identity.md](objects-and-identity.md) and [security-and-rules.md](security-and-rules.md) found the same. Done with A7, without an option: it is taken for the service's own, and so is an item without an ID, which is how the vendor's own really came (section 10).
 3. **A list without its data.** The SDK reads an answer without `data` as an empty list (`cfg:388-389`), and an answer that is a bare array as a whole one (`cfg:788-796`). An empty list means "nothing is there" to `import`, which would then create everything again. The closure sees only the finished page, so it cannot tell a last, empty page from one without `data`. An answer without a `total` therefore has to be an error. That goes into the shared macro, once (section 6).
 4. **Items of a parent, and references by ID, do not work in a container** (`scm:resource/check.rs:586-589`, `:305-318`). No resource of shared configuration needs it so far, because items name each other by name. Leave it.
 
@@ -324,12 +324,24 @@ A few reads and one round of changes answer most of these. Ask the maintainer ea
 
 **Reads**
 
-1. Does the list of a folder have the items that it inherits? Does each say its own `folder` or `snippet`? The specifications only call the parameter "The folder in which the resource is defined". The help of the old CLI says that there are inherited ones (`old:src/strata/list_query.rs:27`).
-2. What do predefined items name as their container, if anything?
-3. What does `?name=` answer for a name that is missing, that is inherited, or that is part of another name? Whole items, one object, or HTTP 404? The SDK takes a single object as a page of one (`cfg:772-815`).
-4. Is there a `total` in every list answer?
-5. Is a device a name or a serial number in `--device`?
+Reads 1 to 5 were made on 2026-12-24 (issue A6), with about 150 `GET` requests to one development tenant: 7 kinds of objects in 8 folders, `All` and `Prisma Access` among them, and the lists of setup. Read 6 is still open.
+
+1. Does the list of a folder have the items that it inherits? Does each say its own `folder` or `snippet`? **Yes to both,** and no item was without a container. An item that comes from a snippet names two in a list: the snippet, and the folder that the snippet is attached to. `get` by ID of the same item names only the snippet, in 7 of 7 cases. So it lives in the snippet, and a change by name with `--folder` would have changed the snippet for every folder that uses it.
+   - Some items below `Prisma Access` name the folder `Shared`, which is not in the list of folders. Each of them came with a snippet. Whether an item that is made in `Prisma Access` comes back with `Shared` is UNKNOWN.
+2. What do predefined items name as their container, if anything? **The snippet `predefined-snippet`, with the folder `All`, or the snippet `predefined`, without a folder. They have no `id`,** and nothing else came without one. Seen for services, applications, regions and external dynamic lists. There is also a snippet `default`, whose items have an ID. Whether they can be changed is UNKNOWN. The vendor's specification of snippets has a `type` of `predefined`, `custom` or `readonly`.
+3. What does `?name=` answer for a name that is missing, that is inherited, or that is part of another name? **One object and no list if the name fits,** for an inherited item too. It wants the whole name in the same capitals. **A name that is not there is HTTP 404.** The SDK takes a single object as a page of one (`cfg:772-815`). Whether a container that does not exist answers in the same way is UNKNOWN.
+4. Is there a `total` in every list answer? **Yes,** and `limit`, `offset` and `data` too. `total` is that of the whole list, whatever the limit. An offset past the end gives an empty `data` and the same total. A `limit` of 200 is taken, and a list of 5630 applications said that it goes on after the first 200, which are all that was read of it.
+5. Is a device a name or a serial number in `--device`? **Still UNKNOWN,** because the tenant has no device.
 6. Does a rule say its rulebase?
+
+Also seen: `/config/setup/v1/variables` without a container is HTTP 400, `firewalls` and `sase` gave equal answers for `objects tags`, and no list had a name twice.
+
+**The SDK cannot read every item without an `id`.** In 0.13.0 these types of an answer need one, so a single item without it makes the whole list fail:
+
+- objects: addresses, address groups, application groups, dynamic user groups, HIP objects, HIP profiles, HTTP server profiles, schedules, service groups, syslog server profiles
+- everything in security, identity and network, and in setup folders, snippets, labels, variables and devices
+
+It is optional for applications, application filters, automatic tag actions, external dynamic lists, log forwarding profiles, regions, services and tags. The four kinds that came without an `id` are among these. Nobody has looked whether security profiles or rules of the vendor come like that too. `scm` does not work around it.
 
 **Changes, on names that begin with `scm-cli-test`, never committed, and removed again**
 
@@ -344,7 +356,7 @@ Also unknown: how long the CI jobs take now and how much more they would take, a
 ## 11. Contradictions
 
 - **ADR 0002** says that `strata` is replaced by `firewalls` or `sase` and "the rest of the command stays the same" (line 14). DESIGN itself changes more: `strata operations commit` is `firewalls commit`, `strata incidents` is a domain (`docs/DESIGN.md:220-224`), `backup` is `export`, and `--position` is `--rulebase`. Correct the ADR: the names of the areas and resources stay. *Done with A1.*
-- **GLOSSARY** says that an item lives in exactly one container (line 46). DESIGN says that one with two names lives in both (`docs/DESIGN.md:66`), and the code does so. The glossary needs the exception. *Done with A1.*
+- **GLOSSARY** says that an item lives in exactly one container (line 46). DESIGN said that one with two names lives in both, and the code did so. *A6 showed that the glossary was right for a folder and a snippet: it lives in the snippet. Corrected with A7.*
 - **DESIGN section 2** says that help shows both spellings. It does since issue A4.
 - **The SDK and the vendor** differ on `position` for a change and a deletion of a security rule (section 4). The SDK's documents say that somebody moved and deleted a rule on a real tenant, so the service at least takes it.
 
@@ -359,7 +371,8 @@ One issue for each in scm-sdk-rs (D10 in `docs/airs/PRD.md`). Nothing here waits
 5. `QosRuleClient::create` cannot send the rulebase, which the vendor requires (`spec:network/network-services.yaml:1835`).
 6. `list_jobs` with a parent ID filters one page and writes the rest as `total` (`sdk:strata/operations.rs:121-124`).
 7. A move without a rulebase is sent, although the service requires it (`cfg:136-279`).
-8. Code size: 0.2 to 0.3 MB for each resource, most of it to read the types. Sharing the parts that the create, update and answer types have in common could help.
+8. An item without an `id` makes a list fail for most resources (section 10). It should be optional in every type of an answer.
+9. Code size: 0.2 to 0.3 MB for each resource, most of it to read the types. Sharing the parts that the create, update and answer types have in common could help.
 
 ## 13. Suggested issues, in order
 
