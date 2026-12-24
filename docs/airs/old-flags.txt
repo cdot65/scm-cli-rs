@@ -1,6 +1,7 @@
-# The flags of each command in old-commands.txt, as the source of prisma-airs-cli 9.8.1 declares them. Flags that every
+# The flags of each command in old-commands.txt, as the source of prisma-airs-cli 9.9.0 declares them. Flags that every
 # command has, and those that its help hides, are left out. `redteam --workspace` belongs to every command there.
 # `runtime --workspace` was taken before every command there, but refused by those that act on the whole tenant or scan.
+# `supplychain --workspace` was taken before and after every command of its `groups`, `overrides` and `skills`.
 # `mcp`, and `dlp`, `history`, `jobs`, `receipts`, `schedules` and `sync` of `runtime`, are left out too, because their
 # answer does not depend on the flags. No command had a short flag of its own.
 gateway admin-guardrails create: --actions --checks --file --name --organisation --set --set-string --target --workspace
@@ -229,10 +230,25 @@ scopes bind: --workspace
 scopes create: --description --name
 scopes delete: --force
 scopes unbind: --workspace
+supplychain groups create: --config --description --name
+supplychain groups delete: --force
+supplychain groups list: --all --limit --max --offset --search --sort-dir --sort-field --source-type
+supplychain groups rule-instances list: --all --artifact-type --is-custom --limit --max --offset --security-rule-uuid --state
+supplychain groups rule-instances update: --config
+supplychain groups update: --config --description --name
+supplychain overrides create: --artifact-name --artifact-type --config --decision --fingerprint --original-scan-uuid --reason --trusted-by
+supplychain overrides delete: --force
+supplychain overrides list: --all --artifact-name --artifact-type --fingerprint --limit --max --offset --query --sort-dir --sort-field --trusted-by
 supplychain report: --max-pages --output-file --strict --title
 supplychain rules list: --all --limit --max --offset
 supplychain scans list: --all --end --limit --max --offset --start
 supplychain scans vulnerabilities: --include-content
+supplychain skills evaluations: --all --limit --max --offset --result --rule-instance-uuid --sort-field --sort-order
+supplychain skills inventory list: --all --artifact-type --channel --end --fingerprint --limit --max --offset --outcome --search --sort-field --sort-order --source-type --start
+supplychain skills list: --all --artifact-type --end --fingerprint --limit --max --offset --parent-uuid --search --sort-field --sort-order --start --status
+supplychain skills lookup: --channel --config --fingerprint --scsg-uuid
+supplychain skills scan: --dry-run --fail-on-block --group --name --no-wait --timeout
+supplychain skills violations: --all --limit --max --offset
 supplychain stats: --time-period
 workflows gateway-provider-onboard: --ai-provider --ai-provider-id --base-url --description --dry-run --existing-integration --force --global-access --keep-catalog-models --key-file --key-stdin --model --name --skip-egress-allowlist --slug --workspace
 workflows strata-deploy: --admin --commit --commit-folder --description --device --dir --dry-run --file --folder --on-conflict --poll-interval --position --snippet --timeout --wait

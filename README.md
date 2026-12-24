@@ -15,8 +15,8 @@ Early development. These commands work today:
 | `scm airs gateway` | The AI Gateway: how it reaches models and MCP servers, what it checks, who may use it, what it counted, and a request to a model through it |
 | `scm airs runtime` | Runtime security: profiles, topics, API keys, customer apps, and scans of prompts and responses |
 | `scm airs redteam` | AI Red Teaming: targets, prompt sets, scans and their reports |
-| `scm airs model-security` | AI model security: groups with their rules, and scans of models and skills |
-| `scm airs supplychain` | Scans of AI skills by AgentGuard, only to read |
+| `scm airs model-security` | AI model security: groups with their rules, and scans of models |
+| `scm airs supplychain` | Security of AI skills: scans, groups with the rules, and what may pass |
 
 The other domains and workflows are planned: they stop with exit code 2 and say "not available yet". Much was never tried with a real tenant.
 

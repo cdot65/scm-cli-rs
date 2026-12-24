@@ -1,16 +1,16 @@
-//! `scm airs model-security supply-chain-rule-instances`: the settings of each rule for the members of a supply
+//! `scm airs supplychain rule-instances`: the settings of each rule for the members of a supply
 //! chain group. The service takes a map of them, and `scm` sends one.
 
-use super::rules::rule;
-use super::supply_chain_groups::{GROUP, convoy, expect_listed, file, one};
+use super::groups::{GROUP, convoy, expect_listed, file, one};
 use super::*;
+use crate::model_security::rules::rule;
 
 fn path() -> String {
     format!("{}/rule-instances", one(GROUP))
 }
 
 /// `anchor` is a field that neither `scm` nor the SDK knows.
-fn instance(number: usize, kind: &str) -> Value {
+pub(super) fn instance(number: usize, kind: &str) -> Value {
     json!({
         "uuid": uuid(number), "tsg_id": "1029384756", "security_group_uuid": uuid(12),
         "artifact_type": kind, "state": "BLOCKING", "security_rule_uuid": uuid(70),
@@ -41,7 +41,7 @@ fn answer(instances: &[Value]) -> Value {
 
 fn update(more: &str) -> String {
     format!(
-        "supply-chain-rule-instances update {} --supply-chain-group convoy --output json {more}",
+        "rule-instances update {} --group convoy --output json {more}",
         uuid(5)
     )
 }
@@ -55,13 +55,13 @@ fn every_page_is_read() {
     expect_listed(&world, &convoy());
     world.expect(page(&path(), 0), 200, page_of(&all[..100]));
     world.expect(page(&path(), 100), 200, page_of(&all[100..]));
-    let words = "supply-chain-rule-instances list --supply-chain-group convoy --all --output json";
+    let words = "rule-instances list --group convoy --all --output json";
     assert_eq!(data(&run(&world, words)), json!(all));
 
     expect_listed(&world, &convoy());
     let one = listed("rule_instances", &all[..1], 1);
     world.expect(page(&path(), 0), 200, one);
-    let words = "supply-chain-rule-instances list --supply-chain-group convoy --output table";
+    let words = "rule-instances list --group convoy --output table";
     let table = run(&world, words);
     let table = table.stdout_text();
     // Two rows for one rule differ in whose they are.
@@ -89,9 +89,7 @@ fn the_service_applies_the_filters() {
         expect_listed(&world, &convoy());
         let request = page(&path(), 0).query(query.0, query.1);
         world.expect(request, 200, listed("rule_instances", &[], 0));
-        let words = format!(
-            "supply-chain-rule-instances list --supply-chain-group convoy --output json {flags}"
-        );
+        let words = format!("rule-instances list --group convoy --output json {flags}");
         assert_eq!(data(&run(&world, &words)), json!([]));
     }
     world.done();
@@ -265,11 +263,11 @@ fn what_scm_does_not_know_is_neither_sent_nor_lost() {
 fn the_service_makes_and_deletes_them_with_the_members() {
     let world = world(0);
     for verb in ["create", "delete", "replace", "export", "import"] {
-        let words = format!("supply-chain-rule-instances {verb}");
+        let words = format!("rule-instances {verb}");
         let error = failure(&run(&world, &words), 2);
         assert!(error.contains("unknown command"), "{error}");
     }
-    let error = failure(&run(&world, "supply-chain-rule-instances list"), 2);
-    assert!(error.contains("--supply-chain-group"), "{error}");
+    let error = failure(&run(&world, "rule-instances list"), 2);
+    assert!(error.contains("--group"), "{error}");
     world.done();
 }

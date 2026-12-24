@@ -1,4 +1,4 @@
-//! `scm airs supplychain`: scans of AI skills by AgentGuard (DESIGN section 6). The API is not published, and
+//! `scans`, `vulnerabilities`, `rules` and `stats` of `scm airs supplychain`: scans of AI skills by AgentGuard. The API is not published, and
 //! nobody has seen a real answer through `scm`, so what is not known is never shown as good or as complete.
 
 use std::collections::HashSet;
@@ -12,7 +12,7 @@ use scm_sdk::data::{FiniteNumber, Nullable, Optional};
 use scm_sdk::{Client, Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::Value;
 
-use super::{id_of_filter, whole};
+use crate::airs::{id_of_filter, whole};
 use crate::cli::Globals;
 use crate::connection::{Connection, under, without_response_defaults};
 use crate::error::{Error, explain};
@@ -44,16 +44,13 @@ const NO_CONTENT: [&str; 8] = [
     "attack_chain_uuids",
 ];
 
-pub(super) fn area() -> Area {
-    let vulnerabilities = Area::new("vulnerabilities", "What a scan found in a skill");
-    Area::new(
-        "supplychain",
-        "Scans of AI skills; another product than the supply chain groups of `model-security`",
-    )
-    .resource(scans())
-    .areas([vulnerabilities.hand_written(list_command(), list)])
-    .resource(rules())
-    .resource(stats())
+/// Adds the commands to the area, which has those of AI model security too.
+pub(super) fn add_to(area: Area) -> Area {
+    let vulnerabilities = Area::new("vulnerabilities", "What AgentGuard found in a skill");
+    area.resource(scans())
+        .areas([vulnerabilities.hand_written(list_command(), list)])
+        .resource(rules())
+        .resource(stats())
 }
 
 /// The client of both planes.
@@ -68,7 +65,7 @@ fn scans() -> Resource<AgentGuardClient> {
         Names {
             name: "scans",
             one: "scan",
-            about: "Scans of AI skills",
+            about: "Scans of AI skills by AgentGuard",
         },
         Identity::id(IdForm::Uuid, "/uuid"),
         Service::Apps,
@@ -135,7 +132,7 @@ fn scans() -> Resource<AgentGuardClient> {
          `device_metadata` can say whose device it was, so it is always shown as `[redacted]`. So are \
          `batch_summary`, `unknown_findings` and every field that scm does not know, and a user name or a token in \
          `git_url` or in another address in `name` or `error_message`.\n\n\
-         Scans of skills by AI model security are in `model-security artifact-scans`.",
+         Scans of skills by AI model security are in `skill-scans`.",
     )
     .start_and_end()
     .without_get()
@@ -169,7 +166,7 @@ fn rules() -> Resource<AgentGuardClient> {
         Names {
             name: "rules",
             one: "rule",
-            about: "The catalog of rules for skills",
+            about: "The catalog of rules of AgentGuard",
         },
         Identity::id(IdForm::Uuid, "/uuid"),
         Service::Apps,
@@ -205,7 +202,7 @@ fn stats() -> Resource<AgentGuardClient, ()> {
         Names {
             name: "stats",
             one: "statistics",
-            about: "Numbers of the last 30 days",
+            about: "Numbers of AgentGuard of the last 30 days",
         },
         Service::Apps,
         connect,

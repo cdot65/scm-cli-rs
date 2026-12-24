@@ -1,4 +1,4 @@
-//! `scm airs model-security artifact-overrides`: each lets one version of a skill pass that a scan may have
+//! `scm airs supplychain overrides`: each lets one version of a skill pass that a scan may have
 //! found bad. So nothing here fills in or corrects what the user has to say, and every message says what passes.
 
 use clap::Arg;
@@ -8,14 +8,14 @@ use scm_sdk::airs::model_security::{
 };
 use serde_json::Value;
 
-use super::artifacts::{SKILL, fingerprint, is_fingerprint};
-use super::{HOST, PAGE, connect, known, settings};
+use super::skills::{SKILL, fingerprint, is_fingerprint};
+use super::{HOST, PAGE, WORKSPACE, connect, known, settings};
 use crate::airs::{goes_on, refuse_wrong};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
-use crate::resource::{Field, IdForm, Identity, Names, Resource};
+use crate::resource::{Field, IdForm, Identity, Names, Need, Resource};
 
-const ONE: &str = "artifact override";
+const ONE: &str = "skill override";
 
 /// What the service takes only one value of. `scm` sends it, and the SDK refuses a file with another one.
 const FIXED: [(&str, &str); 2] = [("artifact_type", SKILL), ("decision", "ALLOW")];
@@ -31,25 +31,26 @@ const TAKEN: [&str; 7] = [
     FIXED[1].0,
 ];
 
-pub(super) fn artifact_overrides() -> Resource<ModelSecurityArtifactOverridesClient> {
+pub(super) fn overrides() -> Resource<ModelSecurityArtifactOverridesClient> {
     Resource::new(
         Names {
-            name: "artifact-overrides",
+            name: "overrides",
             one: ONE,
-            about: "Artifact overrides, each of which allows one version of a skill whatever its scans find",
+            about: "Skill overrides, each of which allows one version of a skill whatever its scans find",
         },
         // The name is that of the skill, so several can share it.
         Identity::id(IdForm::Uuid, "/uuid"),
         HOST,
         |client| Ok(connect(client)?.artifact_overrides()),
     )
+    .workspace(Need::Optional, WORKSPACE, |client, _| Ok(client))
     .fields([
         Field::text("artifact-name", "The name of the skill")
             .required()
             .in_list(),
         Field::text(
             "fingerprint",
-            "The SHA-256 fingerprint of the version to allow, which `artifacts get` shows",
+            "The SHA-256 fingerprint of the version to allow, which `skills get` shows",
         )
         .required()
         .in_list(),
@@ -74,7 +75,7 @@ pub(super) fn artifact_overrides() -> Resource<ModelSecurityArtifactOverridesCli
         "An override allows the skill with this fingerprint, whatever its scans find. It is for only this \
          version, because each has a fingerprint of its own. It cannot be limited to a group or a time, so take \
          it to count in every supply chain group until you delete the override. scm does not check that the \
-         fingerprint is that of the named skill: `artifacts list --fingerprint` shows whose it is.\n\nAn \
+         fingerprint is that of the named skill: `skills list --fingerprint` shows whose it is.\n\nAn \
          override cannot be changed.",
     )
     .filters([
@@ -95,8 +96,7 @@ pub(super) fn artifact_overrides() -> Resource<ModelSecurityArtifactOverridesCli
     .prepare(prepare)
     .plan("create", |body, _| {
         Ok(format!(
-            "an {ONE} that {}, whatever its scans find, in every supply chain group and until the override is \
-             deleted",
+            "a {ONE}, until it is deleted, that {}, whatever its scans find, in every supply chain group",
             allows(body)
         ))
     })

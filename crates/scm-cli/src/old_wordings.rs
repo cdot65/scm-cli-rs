@@ -125,35 +125,44 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
     (EVALUATIONS, "--max", MOST),
     (VIOLATIONS, "--max", MOST),
     (FILES, "--max", MOST),
-    (ARTIFACT_EVALUATIONS, "--max", MOST),
-    (ARTIFACT_VIOLATIONS, "--max", MOST),
     (VERSIONS, "--max", MOST),
     (VERSION_FILES, "--max", MOST),
-    (GROUP_RULES_LIST, "--max", MOST),
     (
         FILES,
         "--result",
         "is gone, because `--output json` has it for each file",
     ),
-    (
-        ARTIFACT_EVALUATIONS,
-        "--rule-instance-uuid",
-        "is now `--rule-instance-id`",
-    ),
-    (ARTIFACT_EVALUATIONS, "--sort-field", NO_SORT),
-    (ARTIFACT_EVALUATIONS, "--sort-order", NO_SORT),
     (VERSIONS, "--sort-order", NO_SORT),
+    (OLD_GROUP_RULES_LIST, "--is-custom", "is now `--custom`"),
+    (
+        OLD_GROUP_RULES_LIST,
+        "--security-rule-uuid",
+        "is now `--rule-id`",
+    ),
     (GROUP_RULES_LIST, "--is-custom", "is now `--custom`"),
     (
         GROUP_RULES_LIST,
         "--security-rule-uuid",
         "is now `--rule-id`",
     ),
-    (
-        GROUP_RULES_UPDATE,
-        "--config",
-        "is now `--file`, for one rule instance at a time",
-    ),
+    (OLD_GROUP_RULES_UPDATE, "--config", ONE_RULE),
+    (GROUP_RULES_UPDATE, "--config", ONE_RULE),
+    (NEW_OLD_GROUP, "--config", IN_FILE),
+    (NEW_OLD_GROUP, "--name", IN_FILE),
+    (NEW_OLD_GROUP, "--description", IN_FILE),
+    (OLD_GROUP, "--config", MEMBERS),
+    (ARTIFACT_OVERRIDES, "--config", IN_FILE),
+    (ARTIFACT_OVERRIDES, "--query", "is now `--search`"),
+    (ARTIFACT_OVERRIDES, "--original-scan-uuid", ORIGINAL_SCAN),
+    (ARTIFACT_OVERRIDES, "--decision", ONLY_ALLOWS),
+    (ARTIFACT_SCANS, "--config", IN_FILE),
+    (ARTIFACT_SCANS, "--parent-uuid", "is now `--parent-id`"),
+    (ARTIFACT_LOOKUP, "--config", BY_FINGERPRINT),
+    (ARTIFACT_LOOKUP, "--scsg-uuid", "is now `--group-id`"),
+    (SKILL_LOOKUP, "--config", BY_FINGERPRINT),
+    (SKILL_LOOKUP, "--scsg-uuid", "is now `--group-id`"),
+    (SKILL_SCAN, "--name", "is now `--scan-name`"),
+    (SKILL_SCAN, "--timeout", "is now `--wait-timeout`"),
     (ONBOARD_MODEL, "--name", "is now `--integration-name`"),
     (ONBOARD_MODEL, "--workspace", "is now `--bind-workspace`"),
     (ONBOARD_MODEL, "--ai-provider-id", "is now `--ai-provider`"),
@@ -304,6 +313,36 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
 
 /// The same for each command of an area.
 const FLAGS_OF_MOVED_EVERYWHERE: &[(&[&str], &str, &str)] = &[
+    (ARTIFACTS, "--max", MOST),
+    (ARTIFACTS, "--sort-field", NO_SORT),
+    (ARTIFACTS, "--sort-order", NO_SORT),
+    (ARTIFACTS, "--artifact-type", ONLY_SKILLS),
+    (ARTIFACT_SCANS, "--max", MOST),
+    (ARTIFACT_SCANS, "--sort-field", NO_SORT),
+    (ARTIFACT_SCANS, "--sort-order", NO_SORT),
+    (ARTIFACT_SCANS, "--artifact-type", ONLY_SKILLS),
+    (
+        ARTIFACT_SCANS,
+        "--rule-instance-uuid",
+        "is now `--rule-instance-id`",
+    ),
+    (ARTIFACT_OVERRIDES, "--max", MOST),
+    (ARTIFACT_OVERRIDES, "--sort-field", NO_SORT),
+    (ARTIFACT_OVERRIDES, "--sort-dir", NO_SORT),
+    (ARTIFACT_OVERRIDES, "--artifact-type", ONLY_SKILLS),
+    (SUPPLY_CHAIN_GROUPS, "--max", MOST),
+    (SUPPLY_CHAIN_GROUPS, "--sort-field", NO_SORT),
+    (SUPPLY_CHAIN_GROUPS, "--sort-dir", NO_SORT),
+    (SKILLS, "--max", MOST),
+    (SKILLS, "--sort-field", NO_SORT),
+    (SKILLS, "--sort-order", NO_SORT),
+    (SKILLS, "--artifact-type", ONLY_SKILLS),
+    (
+        SKILLS,
+        "--rule-instance-uuid",
+        "is now `--rule-instance-id`",
+    ),
+    (GROUPS, "--max", MOST),
     (DASHBOARD, "--interval", DAYS),
     (SCAN_LOGS, "--interval", DAYS),
     (DASHBOARD, "--unit", WHOLE_DAYS),
@@ -576,12 +615,24 @@ const MOVED: &[Moved] = &[
         new: &["airs model-security scan-files list --scan-id"],
     },
     Moved {
-        old: &["model-security", "supply-chain-groups", "rule-instances"],
-        new: &["airs model-security supply-chain-rule-instances"],
+        old: SUPPLY_CHAIN_GROUPS,
+        new: &["airs supplychain groups"],
     },
     Moved {
-        old: GROUP_RULES_LIST,
-        new: &["airs model-security supply-chain-rule-instances list --supply-chain-group"],
+        old: NEW_OLD_GROUP,
+        new: &["airs supplychain groups create"],
+    },
+    Moved {
+        old: OLD_GROUP,
+        new: &["airs supplychain groups update"],
+    },
+    Moved {
+        old: &["model-security", "supply-chain-groups", "rule-instances"],
+        new: &["airs supplychain rule-instances"],
+    },
+    Moved {
+        old: OLD_GROUP_RULES_LIST,
+        new: &["airs supplychain rule-instances list --group"],
     },
     Moved {
         old: &[
@@ -590,11 +641,71 @@ const MOVED: &[Moved] = &[
             "rule-instances",
             "get",
         ],
-        new: &["airs model-security supply-chain-rule-instances get --supply-chain-group"],
+        new: &["airs supplychain rule-instances get --group"],
+    },
+    Moved {
+        old: OLD_GROUP_RULES_UPDATE,
+        new: &["airs supplychain rule-instances update --group"],
+    },
+    Moved {
+        old: &["supplychain", "groups", "rule-instances"],
+        new: &["airs supplychain rule-instances"],
+    },
+    Moved {
+        old: GROUP_RULES_LIST,
+        new: &["airs supplychain rule-instances list --group"],
+    },
+    Moved {
+        old: &["supplychain", "groups", "rule-instances", "get"],
+        new: &["airs supplychain rule-instances get --group"],
     },
     Moved {
         old: GROUP_RULES_UPDATE,
-        new: &["airs model-security supply-chain-rule-instances update --supply-chain-group"],
+        new: &["airs supplychain rule-instances update --group"],
+    },
+    Moved {
+        old: ARTIFACT_OVERRIDES,
+        new: &["airs supplychain overrides"],
+    },
+    Moved {
+        old: ARTIFACTS,
+        new: &["airs supplychain skills"],
+    },
+    Moved {
+        old: &["supplychain", "skills", "inventory"],
+        new: &["airs supplychain skills"],
+    },
+    Moved {
+        old: ARTIFACT_SCANS,
+        new: &["airs supplychain skill-scans"],
+    },
+    Moved {
+        old: SKILL_SCAN,
+        new: &["airs supplychain scan"],
+    },
+    Moved {
+        old: &["model-security", "artifact-scans", "evaluations"],
+        new: &["airs supplychain skill-scan-evaluations list --skill-scan-id"],
+    },
+    Moved {
+        old: &["model-security", "artifact-scans", "violations"],
+        new: &["airs supplychain skill-scan-violations list --skill-scan-id"],
+    },
+    Moved {
+        old: &["supplychain", "skills", "evaluations"],
+        new: &["airs supplychain skill-scan-evaluations list --skill-scan-id"],
+    },
+    Moved {
+        old: &["supplychain", "skills", "violations"],
+        new: &["airs supplychain skill-scan-violations list --skill-scan-id"],
+    },
+    Moved {
+        old: ARTIFACT_LOOKUP,
+        new: &["airs supplychain skill-scans lookup --fingerprint"],
+    },
+    Moved {
+        old: SKILL_LOOKUP,
+        new: &["airs supplychain skill-scans lookup --fingerprint"],
     },
     Moved {
         old: LABELS_ADD,
@@ -619,14 +730,6 @@ const MOVED: &[Moved] = &[
     Moved {
         old: LABELS_VALUES,
         new: &["airs model-security scan-label-values list --label-key"],
-    },
-    Moved {
-        old: ARTIFACT_EVALUATIONS,
-        new: &["airs model-security artifact-scan-evaluations list --artifact-scan-id"],
-    },
-    Moved {
-        old: ARTIFACT_VIOLATIONS,
-        new: &["airs model-security artifact-scan-violations list --artifact-scan-id"],
     },
     Moved {
         old: VERSIONS,
@@ -664,10 +767,6 @@ const MOVED: &[Moved] = &[
     Moved {
         old: &["workflow"],
         new: &["workflows"],
-    },
-    Moved {
-        old: &["model-security", "scsg"],
-        new: &["airs model-security supply-chain-groups"],
     },
     Moved {
         old: &["gateway", "workspace"],
@@ -1739,51 +1838,16 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         flag: "--config",
         new: "airs model-security rule-instances update --file",
     },
+    // `skills` had the scans.
     MovedFlag {
-        old: &["model-security", "supply-chain-groups", "create"],
-        flag: "--config",
-        new: "airs model-security supply-chain-groups create --file",
-    },
-    // Its file could have the name and the description too, which have flags.
-    MovedFlag {
-        old: &["model-security", "supply-chain-groups", "update"],
-        flag: "--config",
-        new: "airs model-security supply-chain-group-members",
+        old: &["supplychain", "skills", "list"],
+        flag: "--status",
+        new: "airs supplychain skill-scans list --status",
     },
     MovedFlag {
-        old: &["model-security", "artifact-overrides", "list"],
-        flag: "--query",
-        new: "airs model-security artifact-overrides list --search",
-    },
-    MovedFlag {
-        old: NEW_OVERRIDE,
-        flag: "--config",
-        new: "airs model-security artifact-overrides create --file",
-    },
-    MovedFlag {
-        old: NEW_OVERRIDE,
-        flag: "--original-scan-uuid",
-        new: "airs model-security artifact-overrides create --original-scan-id",
-    },
-    MovedFlag {
-        old: ARTIFACT_SCANS,
+        old: &["supplychain", "skills", "list"],
         flag: "--parent-uuid",
-        new: "airs model-security artifact-scans list --parent-id",
-    },
-    MovedFlag {
-        old: &["model-security", "artifact-scans", "create"],
-        flag: "--config",
-        new: "airs model-security artifact-scans create --file",
-    },
-    MovedFlag {
-        old: LOOKUP,
-        flag: "--config",
-        new: "airs model-security artifact-scans lookup --fingerprint",
-    },
-    MovedFlag {
-        old: LOOKUP,
-        flag: "--scsg-uuid",
-        new: "airs model-security artifact-scans lookup --supply-chain-group-id",
+        new: "airs supplychain skill-scans list --parent-id",
     },
     MovedFlag {
         old: &["model-security", "pypi-auth"],
@@ -1821,27 +1885,25 @@ const CHANGED_FLAGS: &[ChangedFlags] = &[
             "runtime profiles list",
             "runtime sessions list",
             "runtime topics list",
-            "model-security artifact-overrides list",
-            "model-security artifact-scans list",
-            "model-security artifacts list",
             "model-security groups list",
             "model-security models list",
             "model-security rule-instances list",
             "model-security rules list",
             "model-security scans list",
-            "model-security supply-chain-groups list",
+            "supplychain groups list",
+            "supplychain overrides list",
+            "supplychain skills list",
         ],
         &["--max"],
         MOST,
     ),
     changed(
         &[
-            "model-security artifact-overrides list",
-            "model-security artifact-scans list",
-            "model-security artifacts list",
             "model-security groups list",
             "model-security models list",
-            "model-security supply-chain-groups list",
+            "supplychain groups list",
+            "supplychain overrides list",
+            "supplychain skills list",
         ],
         &["--sort-field", "--sort-order", "--sort-dir"],
         NO_SORT,
@@ -2001,9 +2063,35 @@ const CHANGED_FLAGS: &[ChangedFlags] = &[
         "is gone, because `--output json` has it for each scan",
     ),
     changed(
-        &["model-security supply-chain-groups create"],
-        &["--name", "--description"],
+        &["supplychain groups create"],
+        &["--config", "--name", "--description"],
         IN_FILE,
+    ),
+    changed(&["supplychain groups update"], &["--config"], MEMBERS),
+    changed(&["supplychain overrides create"], &["--config"], IN_FILE),
+    changed(
+        &["supplychain overrides create"],
+        &["--original-scan-uuid"],
+        ORIGINAL_SCAN,
+    ),
+    changed(
+        &["supplychain overrides create"],
+        &["--decision"],
+        ONLY_ALLOWS,
+    ),
+    changed(
+        &["supplychain overrides list"],
+        &["--query"],
+        "is now `--search`",
+    ),
+    changed(
+        &[
+            "supplychain overrides create",
+            "supplychain overrides list",
+            "supplychain skills list",
+        ],
+        &["--artifact-type"],
+        ONLY_SKILLS,
     ),
     changed(
         &["workspaces create", "workspaces update"],
@@ -2086,14 +2174,30 @@ const OTHER_MEANING: &[(&str, &str, &str)] = &[
     ),
 ];
 
-/// The groups that took `--workspace` before the command.
-const WORKSPACE_FIRST: &[&str] = &[
-    "runtime",
-    "runtime api-keys",
-    "runtime customer-apps",
-    "runtime exception-patterns",
-    "runtime profiles",
-    "runtime topics",
+/// The groups that took `--workspace` before the command, and what else there is to know.
+const WORKSPACE_FIRST: &[(&[&str], &str)] = &[
+    (
+        &[
+            "runtime",
+            "runtime api-keys",
+            "runtime customer-apps",
+            "runtime exception-patterns",
+            "runtime profiles",
+            "runtime topics",
+        ],
+        "Only commands of `api-keys`, `customer-apps` (without `consumption`), `exception-patterns`, `profiles` and \
+         `topics` have it",
+    ),
+    (
+        &[
+            "supplychain",
+            "supplychain groups",
+            "supplychain overrides",
+            "supplychain skills",
+        ],
+        "It takes the name, the slug or the UUID of the workspace, and not its scope name. `scans`, `vulnerabilities`, \
+         `rules` and `stats` do not have it",
+    ),
 ];
 
 const TO_FILE: &str = "is now `--to-file`";
@@ -2103,6 +2207,12 @@ const NO_BOUND: &str = "is gone, because scm chooses it";
 const NOT_ASKED: &str = "is gone, because scm does not ask for it";
 const LOOKED_UP: &str = "is gone, because scm looks it up";
 const NO_SORT: &str = "is gone, because scm does not sort";
+const ONLY_SKILLS: &str = "is gone, because the service knows no artifacts but skills";
+const ONLY_ALLOWS: &str = "is gone, because an override can only allow";
+const ORIGINAL_SCAN: &str = "is now `--original-scan-id`";
+const ONE_RULE: &str = "is now `--file`, for one rule instance at a time";
+const BY_FINGERPRINT: &str = "is gone, because `--fingerprint` and `--group-id` say it";
+const MEMBERS: &str = "is gone, because the name and the description have flags, and `group-members` changes the members";
 const DAYS: &str = "is now `--days`, which counts whole days";
 const WHOLE_DAYS: &str = "is gone, and so are windows in hours";
 const ONE_LABEL: &str = "is now `--label <key>=<value>`, once for each";
@@ -2127,22 +2237,33 @@ const LABELS_VALUES: &[&str] = &["model-security", "labels", "values"];
 const EVALUATIONS: &[&str] = &["model-security", "scans", "evaluations"];
 const VIOLATIONS: &[&str] = &["model-security", "scans", "violations"];
 const FILES: &[&str] = &["model-security", "scans", "files"];
-const ARTIFACT_EVALUATIONS: &[&str] = &["model-security", "artifact-scans", "evaluations"];
-const ARTIFACT_VIOLATIONS: &[&str] = &["model-security", "artifact-scans", "violations"];
 const VERSIONS: &[&str] = &["model-security", "models", "versions"];
 const VERSION_FILES: &[&str] = &["model-security", "models", "files"];
-const GROUP_RULES_LIST: &[&str] = &[
+const ARTIFACTS: &[&str] = &["model-security", "artifacts"];
+const ARTIFACT_OVERRIDES: &[&str] = &["model-security", "artifact-overrides"];
+const ARTIFACT_SCANS: &[&str] = &["model-security", "artifact-scans"];
+const ARTIFACT_LOOKUP: &[&str] = &["model-security", "artifact-scans", "lookup"];
+const SUPPLY_CHAIN_GROUPS: &[&str] = &["model-security", "supply-chain-groups"];
+const NEW_OLD_GROUP: &[&str] = &["model-security", "supply-chain-groups", "create"];
+const OLD_GROUP: &[&str] = &["model-security", "supply-chain-groups", "update"];
+const OLD_GROUP_RULES_LIST: &[&str] = &[
     "model-security",
     "supply-chain-groups",
     "rule-instances",
     "list",
 ];
-const GROUP_RULES_UPDATE: &[&str] = &[
+const OLD_GROUP_RULES_UPDATE: &[&str] = &[
     "model-security",
     "supply-chain-groups",
     "rule-instances",
     "update",
 ];
+const SKILLS: &[&str] = &["supplychain", "skills"];
+const SKILL_SCAN: &[&str] = &["supplychain", "skills", "scan"];
+const SKILL_LOOKUP: &[&str] = &["supplychain", "skills", "lookup"];
+const GROUPS: &[&str] = &["supplychain", "groups"];
+const GROUP_RULES_LIST: &[&str] = &["supplychain", "groups", "rule-instances", "list"];
+const GROUP_RULES_UPDATE: &[&str] = &["supplychain", "groups", "rule-instances", "update"];
 const SCOPES: &[&str] = &["scopes"];
 const GATEWAY_SCOPES: &[&str] = &["gateway", "scopes"];
 const POLICIES: &[&str] = &["scopes", "access-policies"];
@@ -2182,12 +2303,6 @@ const INSTANCE: &[&str] = &["redteam", "instances", "update"];
 const CHECK: &[&str] = &["redteam", "targets", "validate-auth"];
 
 const SCAN: &[&str] = &["runtime", "scan"];
-
-const NEW_OVERRIDE: &[&str] = &["model-security", "artifact-overrides", "create"];
-
-const ARTIFACT_SCANS: &[&str] = &["model-security", "artifact-scans", "list"];
-
-const LOOKUP: &[&str] = &["model-security", "artifact-scans", "lookup"];
 
 const EVAL: &[&str] = &["runtime", "topics", "eval"];
 const APPLY: &[&str] = &["runtime", "topics", "apply"];
@@ -2414,36 +2529,6 @@ const DROPPED_FLAGS: &[DroppedFlag] = &[
         instead: &["airs redteam targets error-logs"],
     },
     DroppedFlag {
-        old: &["model-security", "artifacts", "list"],
-        flag: "--artifact-type",
-        reason: ONLY_SKILLS,
-        instead: &[],
-    },
-    DroppedFlag {
-        old: &["model-security", "artifact-overrides", "list"],
-        flag: "--artifact-type",
-        reason: ONLY_SKILLS,
-        instead: &[],
-    },
-    DroppedFlag {
-        old: ARTIFACT_SCANS,
-        flag: "--artifact-type",
-        reason: ONLY_SKILLS,
-        instead: &[],
-    },
-    DroppedFlag {
-        old: NEW_OVERRIDE,
-        flag: "--artifact-type",
-        reason: ONLY_SKILLS,
-        instead: &[],
-    },
-    DroppedFlag {
-        old: NEW_OVERRIDE,
-        flag: "--decision",
-        reason: "an override can only allow",
-        instead: &[],
-    },
-    DroppedFlag {
         old: &["model-security", "install"],
         flag: "--fetch-uv",
         reason: "scm does not download other programs, so install uv yourself",
@@ -2479,8 +2564,6 @@ const NO_OFFSET: &str = "`--limit` and `--all` show the rest";
 const ERROR_LOGS: &[&str] = &["redteam", "targets", "error-logs"];
 const ONLY_LIMIT: &str =
     "the service shows the latest errors, at most 100, and takes only `--limit`";
-
-const ONLY_SKILLS: &str = "the service knows no artifacts but skills, so scm asks for those";
 
 /// An old command that has no new form.
 struct Dropped {
@@ -2755,14 +2838,13 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         flags.extend(gone(DROPPED_EVERYWHERE));
         return about_flags(flags);
     }
+    let group = inside_airs(&words).join(" ");
     let mut groups = WORKSPACE_FIRST.iter();
-    if let Some(group) = groups.find(|group| inside_airs(&words).join(" ") == **group)
+    if let Some((_, note)) = groups.find(|(groups, _)| groups.contains(&group.as_str()))
         && has("--workspace")
     {
         return Some(Error::Usage(format!(
-            "`{group} --workspace` from prisma-airs-cli now goes after the whole command. Only commands of \
-             `api-keys`, `customer-apps` (without `consumption`), `exception-patterns`, `profiles` and `topics` \
-             have it\n\
+            "`{group} --workspace` from prisma-airs-cli now goes after the whole command. {note}\n\
              Migration guide: {MIGRATION_GUIDE}"
         )));
     }
@@ -3011,7 +3093,7 @@ mod tests {
     #[test]
     fn a_group_that_took_a_workspace_is_there() {
         let root = crate::command();
-        for group in WORKSPACE_FIRST {
+        for group in WORKSPACE_FIRST.iter().flat_map(|(groups, _)| *groups) {
             let whole = format!("airs {group}");
             let command = command_of(&root, &whole);
             assert!(command.is_some_and(Command::has_subcommands), "{group}");

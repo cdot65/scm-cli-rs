@@ -1,4 +1,4 @@
-//! `scm airs model-security artifact-overrides`: what passes although its scan may say otherwise. Each test of
+//! `scm airs supplychain overrides`: what passes although its scan may say otherwise. Each test of
 //! `create` is about what it could let through.
 
 use std::fs;
@@ -32,7 +32,7 @@ fn answer(overrides: &[Value], total: impl Into<Value>) -> Value {
 /// What `create` needs, as flags.
 fn needed() -> String {
     format!(
-        "artifact-overrides create --artifact-name tide-table --fingerprint {} --trusted-by \
+        "overrides create --artifact-name tide-table --fingerprint {} --trusted-by \
          pilot@harbour.example",
         print(7)
     )
@@ -74,8 +74,8 @@ fn expect_deleted(world: &World, gone: &Value, status: u16, left: Value) {
 fn create_says_what_it_allows() {
     let world = world(2);
     let allowed = format!(
-        "an artifact override that allows the skill tide-table with the fingerprint {}, whatever its \
-         scans find, in every supply chain group and until the override is deleted",
+        "a skill override, until it is deleted, that allows the skill tide-table with the fingerprint {}, \
+         whatever its scans find, in every supply chain group in the default workspace",
         print(7)
     );
     let dry = run(&world, &format!("{} --dry-run --output json", needed()));
@@ -136,7 +136,7 @@ fn create_takes_a_file() {
             trust(2, "tide-table", 7),
         );
         let words = format!(
-            "artifact-overrides create --file {} --output json",
+            "overrides create --file {} --output json",
             file(&world, &content)
         );
         assert_eq!(data(&run(&world, &words)), trust(2, "tide-table", 7));
@@ -192,13 +192,13 @@ fn what_would_not_be_the_override_that_was_meant_is_refused() {
         // It would look as if the override had such a limit.
         (
             with("expires_at", "s3cret".into()),
-            "`expires_at` in the artifact override",
+            "`expires_at` in the skill override",
         ),
         (with("scsg_uuid", uuid(3).into()), "`scsg_uuid`"),
     ] {
         let content = file(&world, &definition);
         for more in ["", " --dry-run"] {
-            let words = format!("artifact-overrides create --file {content}{more}");
+            let words = format!("overrides create --file {content}{more}");
             let error = failure(&run(&world, &words), 1);
             assert!(error.contains(named), "{named}: {error}");
             assert!(!error.contains("s3cret"), "{error}");
@@ -207,7 +207,7 @@ fn what_would_not_be_the_override_that_was_meant_is_refused() {
     let error = failure(
         &run(
             &world,
-            "artifact-overrides create --artifact-name tide-table --trusted-by pilot",
+            "overrides create --artifact-name tide-table --trusted-by pilot",
         ),
         2,
     );
@@ -253,7 +253,7 @@ fn an_answer_with_another_override_is_not_reported_as_created() {
         asked["reason"] = "Read line by line".into();
         let path = file(&world, &asked);
         world.expect(Expect::post(PATH).json(asked), 200, with(field, value));
-        let words = format!("artifact-overrides create --file {path} --output json");
+        let words = format!("overrides create --file {path} --output json");
         let error = failure(&run(&world, &words), 1);
         assert!(!error.contains("created"), "{field}: {error}");
         assert!(error.contains("may already have acted"), "{field}: {error}");
@@ -273,21 +273,21 @@ fn a_name_that_two_overrides_share_finds_neither() {
     let both = [trust(1, "tide-table", 7), trust(2, "tide-table", 8)];
     let request = page(PATH, 0).query("artifact_name", "tide-table");
     world.expect(request, 200, answer(&both, 2));
-    let words = "artifact-overrides list --artifact-name tide-table --output json";
+    let words = "overrides list --artifact-name tide-table --output json";
     assert_eq!(data(&run(&world, words)), json!(both));
     for words in ["get tide-table", "delete tide-table --force"] {
-        let error = failure(&run(&world, &format!("artifact-overrides {words}")), 1);
-        let expected = "there is no artifact override with that ID";
+        let error = failure(&run(&world, &format!("overrides {words}")), 1);
+        let expected = "there is no skill override with that ID";
         assert!(error.contains(expected), "{error}");
     }
     world.expect(Expect::get(one(2)), 200, both[1].clone());
-    let shown = run(&world, &format!("artifact-overrides get {}", uuid(2)));
+    let shown = run(&world, &format!("overrides get {}", uuid(2)));
     let shown = shown.stdout_text();
     for text in ["tide-table", &print(8), "ALLOW", "pilot@harbour.example"] {
         assert!(shown.contains(text), "{shown}");
     }
     world.expect(page(PATH, 0), 200, answer(&both, 2));
-    let table = run(&world, "artifact-overrides list --output table");
+    let table = run(&world, "overrides list --output table");
     let table = table.stdout_text();
     for text in [&uuid(1), &uuid(2), &print(7), &print(8)] {
         assert!(table.contains(text.as_str()), "{table}");
@@ -300,7 +300,7 @@ fn delete_says_what_no_longer_passes_and_what_still_does() {
     let world = world(9);
     let gone = trust(1, "tide-table", 7);
     let get = || Expect::get(one(1));
-    let delete = format!("artifact-overrides delete {}", uuid(1));
+    let delete = format!("overrides delete {}", uuid(1));
     world.expect(get(), 200, gone.clone());
     let dry = run(&world, &format!("{delete} --dry-run"));
     let status = dry.stderr_text();
@@ -317,7 +317,7 @@ fn delete_says_what_no_longer_passes_and_what_still_does() {
             200,
             answer(&[gone.clone(), trust(2, "ebb-table", 7)], 2),
             Some(format!(
-                "the artifact override {} still allows the same version",
+                "the skill override {} still allows the same version",
                 uuid(2)
             )),
         ),
@@ -330,7 +330,7 @@ fn delete_says_what_no_longer_passes_and_what_still_does() {
         let deleted = run(&world, &format!("{delete} --force"));
         let status = deleted.stderr_text();
         assert_eq!(deleted.code(), Some(0), "{status}");
-        assert!(status.contains("deleted the artifact override"), "{status}");
+        assert!(status.contains("deleted the skill override"), "{status}");
         match said {
             Some(said) => assert!(status.contains(&said), "{status}"),
             None => assert!(!status.contains("still"), "{status}"),
@@ -348,14 +348,11 @@ fn the_filters_go_to_the_service() {
         .query("artifact_name", "tide");
     world.expect(request, 200, answer(&[], 0));
     let words = format!(
-        "artifact-overrides list --output json --fingerprint {} --trusted-by pilot --artifact-name tide",
+        "overrides list --output json --fingerprint {} --trusted-by pilot --artifact-name tide",
         print(7)
     );
     assert_eq!(data(&run(&world, &words)), json!([]));
-    let error = failure(
-        &run(&world, "artifact-overrides list --fingerprint s3cret"),
-        2,
-    );
+    let error = failure(&run(&world, "overrides list --fingerprint s3cret"), 2);
     assert!(
         error.contains("invalid or missing value for `--fingerprint"),
         "{error}"
@@ -366,7 +363,7 @@ fn the_filters_go_to_the_service() {
 #[test]
 fn help_says_what_an_override_allows() {
     let world = world(0);
-    let create = help(&world, "artifact-overrides create");
+    let create = help(&world, "overrides create");
     for text in [
         "whatever its scans find",
         "only this version",
@@ -377,38 +374,8 @@ fn help_says_what_an_override_allows() {
         assert!(create.contains(text), "{text}: {create}");
     }
     for verb in ["update", "replace", "export", "import"] {
-        let error = failure(&run(&world, &format!("artifact-overrides {verb}")), 2);
+        let error = failure(&run(&world, &format!("overrides {verb}")), 2);
         assert!(error.contains("unknown command"), "{error}");
-    }
-    world.done();
-}
-
-#[test]
-fn the_old_flags_name_the_new_ones() {
-    let world = world(0);
-    for (words, said) in [
-        (
-            "list --artifact-type s3cret",
-            "--artifact-type` was dropped",
-        ),
-        ("list --query s3cret", "artifact-overrides list --search`"),
-        (
-            "create --artifact-type s3cret",
-            "--artifact-type` was dropped",
-        ),
-        ("create --decision s3cret", "--decision` was dropped"),
-        (
-            "create --config s3cret",
-            "artifact-overrides create --file`",
-        ),
-        (
-            "create --original-scan-uuid s3cret",
-            "artifact-overrides create --original-scan-id`",
-        ),
-    ] {
-        let error = failure(&run(&world, &format!("artifact-overrides {words}")), 2);
-        assert!(error.contains(said), "{error}");
-        assert!(!error.contains("s3cret"), "{error}");
     }
     world.done();
 }

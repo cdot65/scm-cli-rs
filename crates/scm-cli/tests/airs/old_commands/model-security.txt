@@ -1,46 +1,46 @@
 # Every model security command of prisma-airs-cli with its flags, without the word `model-security`. The form is that of
 # gateway.txt.
 
-artifact-overrides list --artifact-name buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --trusted-by mate --limit 5 --offset 5
-artifact-overrides list --all
-artifact-overrides ls
-artifact-overrides list --all --max 5 | airs model-security artifact-overrides list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | artifact-overrides list --limit 5
-artifact-overrides list --sort-field name --sort-dir asc | airs model-security artifact-overrides list` has other flags than in prisma-airs-cli ; `--sort-field` is gone, because scm does not sort ; `--sort-dir` is gone, because scm does not sort | artifact-overrides list
-artifact-overrides list --query buoy | airs model-security artifact-overrides list --search` | artifact-overrides list --search buoy
-artifact-overrides list --artifact-type SKILL | the service knows no artifacts but skills | artifact-overrides list
-artifact-overrides get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-artifact-overrides create --artifact-name buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --trusted-by mate --reason Known
-artifact-overrides create --config F | airs model-security artifact-overrides create --file` | artifact-overrides create --file -
-artifact-overrides create --artifact-name buoy --original-scan-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security artifact-overrides create --original-scan-id` | artifact-overrides create --artifact-name buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --trusted-by mate --reason Known --original-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-artifact-overrides create --artifact-name buoy --artifact-type SKILL | the service knows no artifacts but skills
-artifact-overrides create --artifact-name buoy --decision ALLOW | an override can only allow
-artifact-overrides delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force
-artifact-overrides rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+artifact-overrides list --artifact-name buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --trusted-by mate --limit 5 --offset 5 | airs supplychain overrides` | scm airs supplychain overrides list --artifact-name buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --trusted-by mate --limit 5 --offset 5
+artifact-overrides list --all | airs supplychain overrides` | scm airs supplychain overrides list --all
+artifact-overrides ls | airs supplychain overrides` | scm airs supplychain overrides ls
+artifact-overrides list --all --max 5 | airs supplychain overrides` ; `--max` is now `--limit` | scm airs supplychain overrides list --limit 5
+artifact-overrides list --sort-field name --sort-dir asc | airs supplychain overrides` ; `--sort-field` is gone, because scm does not sort ; `--sort-dir` is gone, because scm does not sort | scm airs supplychain overrides list
+artifact-overrides list --query buoy | airs supplychain overrides` ; `--query` is now `--search` | scm airs supplychain overrides list --search buoy
+artifact-overrides list --artifact-type SKILL | airs supplychain overrides` ; `--artifact-type` is gone ; the service knows no artifacts but skills | scm airs supplychain overrides list
+artifact-overrides get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain overrides` | scm airs supplychain overrides get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+artifact-overrides create --artifact-name buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --trusted-by mate --reason Known | airs supplychain overrides` | scm airs supplychain overrides create --artifact-name buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --trusted-by mate --reason Known
+artifact-overrides create --config F | airs supplychain overrides` ; `--config` is now `--file` | scm airs supplychain overrides create --file -
+artifact-overrides create --artifact-name buoy --original-scan-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain overrides` ; `--original-scan-uuid` is now `--original-scan-id` | scm airs supplychain overrides create --artifact-name buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --trusted-by mate --reason Known --original-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+artifact-overrides create --artifact-name buoy --artifact-type SKILL | airs supplychain overrides` ; `--artifact-type` is gone ; the service knows no artifacts but skills
+artifact-overrides create --artifact-name buoy --decision ALLOW | airs supplychain overrides` ; `--decision` is gone ; an override can only allow
+artifact-overrides delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force | airs supplychain overrides` | scm airs supplychain overrides delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force
+artifact-overrides rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain overrides` | scm airs supplychain overrides rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301
 
-artifact-scans list --search buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --status COMPLETED --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5
-artifact-scans list --all
-artifact-scans ls
-artifact-scans list --all --max 5 | airs model-security artifact-scans list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | artifact-scans list --limit 5
-artifact-scans list --sort-field name --sort-order asc | airs model-security artifact-scans list` has other flags than in prisma-airs-cli ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort | artifact-scans list
-artifact-scans list --parent-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security artifact-scans list --parent-id` | artifact-scans list --parent-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-artifact-scans list --artifact-type SKILL | the service knows no artifacts but skills | artifact-scans list
-artifact-scans get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-artifact-scans create --config F | airs model-security artifact-scans create --file` | artifact-scans create --file -
-artifact-scans lookup --config F | airs model-security artifact-scans lookup --fingerprint` | artifact-scans lookup --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --supply-chain-group-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-artifact-scans lookup --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --scsg-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --channel UI | airs model-security artifact-scans lookup --supply-chain-group-id` | artifact-scans lookup --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --supply-chain-group-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --channel UI
-artifact-scans upload-url | `--secret-output <PATH>` is required | artifact-scans upload-url --secret-output upload.json
-artifact-scans evaluations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --result FAILED --limit 5 --offset 5 | airs model-security artifact-scan-evaluations list --artifact-scan-id` | artifact-scan-evaluations list --artifact-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --result FAILED --limit 5 --offset 5
-artifact-scans evaluations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --rule-instance-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --sort-field name --sort-order asc --all --max 5 | airs model-security artifact-scan-evaluations list --artifact-scan-id` ; `--rule-instance-uuid` is now `--rule-instance-id` ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort ; `--max` is now `--limit` | artifact-scan-evaluations list --artifact-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --rule-instance-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
-artifact-scans violations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 | airs model-security artifact-scan-violations list --artifact-scan-id` | artifact-scan-violations list --artifact-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
-artifact-scans violations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs model-security artifact-scan-violations list --artifact-scan-id` ; `--max` is now `--limit` | artifact-scan-violations list --artifact-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+artifact-scans list --search buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --status COMPLETED --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5 | airs supplychain skill-scans` | scm airs supplychain skill-scans list --search buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --status COMPLETED --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5
+artifact-scans list --all | airs supplychain skill-scans` | scm airs supplychain skill-scans list --all
+artifact-scans ls | airs supplychain skill-scans` | scm airs supplychain skill-scans ls
+artifact-scans list --all --max 5 | airs supplychain skill-scans` ; `--max` is now `--limit` | scm airs supplychain skill-scans list --limit 5
+artifact-scans list --sort-field name --sort-order asc | airs supplychain skill-scans` ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort | scm airs supplychain skill-scans list
+artifact-scans list --parent-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain skill-scans` ; `--parent-uuid` is now `--parent-id` | scm airs supplychain skill-scans list --parent-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+artifact-scans list --artifact-type SKILL | airs supplychain skill-scans` ; `--artifact-type` is gone ; the service knows no artifacts but skills | scm airs supplychain skill-scans list
+artifact-scans get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain skill-scans` | scm airs supplychain skill-scans get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+artifact-scans create --config F | airs supplychain skill-scans` ; `--config` is now `--file` | scm airs supplychain skill-scans create --file -
+artifact-scans lookup --config F | airs supplychain skill-scans lookup --fingerprint` ; `--config` is gone | scm airs supplychain skill-scans lookup --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --group-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+artifact-scans lookup --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --scsg-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --channel UI | airs supplychain skill-scans lookup --fingerprint` ; `--scsg-uuid` is now `--group-id` | scm airs supplychain skill-scans lookup --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --group-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --channel UI
+artifact-scans upload-url | airs supplychain skill-scans` | scm airs supplychain skill-scans upload-url --secret-output upload.json
+artifact-scans evaluations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --result FAILED --limit 5 --offset 5 | airs supplychain skill-scan-evaluations list --skill-scan-id` | scm airs supplychain skill-scan-evaluations list --skill-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --result FAILED --limit 5 --offset 5
+artifact-scans evaluations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --rule-instance-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --sort-field name --sort-order asc --all --max 5 | airs supplychain skill-scan-evaluations list --skill-scan-id` ; `--rule-instance-uuid` is now `--rule-instance-id` ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort ; `--max` is now `--limit` | scm airs supplychain skill-scan-evaluations list --skill-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --rule-instance-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+artifact-scans violations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 | airs supplychain skill-scan-violations list --skill-scan-id` | scm airs supplychain skill-scan-violations list --skill-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
+artifact-scans violations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs supplychain skill-scan-violations list --skill-scan-id` ; `--max` is now `--limit` | scm airs supplychain skill-scan-violations list --skill-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
 
-artifacts list --artifact-type SKILL | the service knows no artifacts but skills | artifacts list
-artifacts list --channel UI --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --outcome ALLOWED --search buoy --source-type LOCAL --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5
-artifacts list --all
-artifacts ls
-artifacts list --all --max 5 | airs model-security artifacts list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | artifacts list --limit 5
-artifacts list --sort-field name --sort-order asc | airs model-security artifacts list` has other flags than in prisma-airs-cli ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort | artifacts list
-artifacts get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+artifacts list --artifact-type SKILL | airs supplychain skills` ; `--artifact-type` is gone ; the service knows no artifacts but skills | scm airs supplychain skills list
+artifacts list --channel UI --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --outcome ALLOWED --search buoy --source-type LOCAL --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5 | airs supplychain skills` | scm airs supplychain skills list --channel UI --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --outcome ALLOWED --search buoy --source-type LOCAL --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5
+artifacts list --all | airs supplychain skills` | scm airs supplychain skills list --all
+artifacts ls | airs supplychain skills` | scm airs supplychain skills ls
+artifacts list --all --max 5 | airs supplychain skills` ; `--max` is now `--limit` | scm airs supplychain skills list --limit 5
+artifacts list --sort-field name --sort-order asc | airs supplychain skills` ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort | scm airs supplychain skills list
+artifacts get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain skills` | scm airs supplychain skills get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
 
 groups list --search wharf --limit 5 --offset 5
 groups list --all
@@ -112,24 +112,24 @@ scans violation 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security scan-
 scans files 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --type FILE --limit 5 --offset 5 | airs model-security scan-files list --scan-id` | scan-files list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --type FILE --limit 5 --offset 5
 scans files 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --result FAILED --all --max 5 | airs model-security scan-files list --scan-id` ; `--result` is gone, because `--output json` has it for each file ; `--max` is now `--limit` | scan-files list --scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
 
-scsg rule-instances list net --is-custom true --max 5 | airs model-security supply-chain-rule-instances list ; `--max` is now `--limit`
-scsg create --name net | airs model-security supply-chain-groups create` has other flags than in prisma-airs-cli ; `--name` is now `--file`
+scsg rule-instances list net --is-custom true --max 5 | airs supplychain rule-instances list --group` ; `--is-custom` is now `--custom` ; `--max` is now `--limit`
+scsg create --name net | airs supplychain groups create` ; `--name` is now `--file`
 rule-instances list net --max 5 --security-rule-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security rule-instances list --rule-id` ; `--max` is now `--limit`
-scsg list | airs model-security supply-chain-groups` | supply-chain-groups list
-supply-chain-groups list --search wharf --source-type LOCAL --limit 5 --offset 5
-supply-chain-groups list --all
-supply-chain-groups ls
-supply-chain-groups list --all --max 5 | airs model-security supply-chain-groups list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | supply-chain-groups list --limit 5
-supply-chain-groups list --sort-field name --sort-dir asc | airs model-security supply-chain-groups list` has other flags than in prisma-airs-cli ; `--sort-field` is gone, because scm does not sort ; `--sort-dir` is gone, because scm does not sort | supply-chain-groups list
-supply-chain-groups get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-supply-chain-groups create --config F | airs model-security supply-chain-groups create --file` | supply-chain-groups create --file -
-supply-chain-groups create --name wharf --description Long | airs model-security supply-chain-groups create` has other flags than in prisma-airs-cli ; `--name` is now `--file` ; `--description` is now `--file` | supply-chain-groups create --file -
-supply-chain-groups update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --name quay --description Long
-supply-chain-groups update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --config F | airs model-security supply-chain-group-members` | supply-chain-group-members create --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --file -
-supply-chain-groups delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force
-supply-chain-groups rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-supply-chain-groups rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --artifact-type SKILL --state BLOCKING --limit 5 --offset 5 | airs model-security supply-chain-rule-instances list --supply-chain-group` | supply-chain-rule-instances list --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --artifact-type SKILL --state BLOCKING --limit 5 --offset 5
-supply-chain-groups rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --is-custom true --security-rule-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs model-security supply-chain-rule-instances list --supply-chain-group` ; `--is-custom` is now `--custom` ; `--security-rule-uuid` is now `--rule-id` ; `--max` is now `--limit` | supply-chain-rule-instances list --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --custom true --rule-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
-supply-chain-groups rule-instances ls 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security supply-chain-rule-instances list --supply-chain-group` | supply-chain-rule-instances ls --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-supply-chain-groups rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs model-security supply-chain-rule-instances get --supply-chain-group` | supply-chain-rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301
-supply-chain-groups rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --config F | airs model-security supply-chain-rule-instances update --supply-chain-group` ; `--config` is now `--file`, for one rule instance at a time | supply-chain-rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --supply-chain-group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --file -
+scsg list | airs supplychain groups` | scm airs supplychain groups list
+supply-chain-groups list --search wharf --source-type LOCAL --limit 5 --offset 5 | airs supplychain groups` | scm airs supplychain groups list --search wharf --source-type LOCAL --limit 5 --offset 5
+supply-chain-groups list --all | airs supplychain groups` | scm airs supplychain groups list --all
+supply-chain-groups ls | airs supplychain groups` | scm airs supplychain groups ls
+supply-chain-groups list --all --max 5 | airs supplychain groups` ; `--max` is now `--limit` | scm airs supplychain groups list --limit 5
+supply-chain-groups list --sort-field name --sort-dir asc | airs supplychain groups` ; `--sort-field` is gone, because scm does not sort ; `--sort-dir` is gone, because scm does not sort | scm airs supplychain groups list
+supply-chain-groups get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain groups` | scm airs supplychain groups get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+supply-chain-groups create --config F | airs supplychain groups create` ; `--config` is now `--file` | scm airs supplychain groups create --file -
+supply-chain-groups create --name wharf --description Long | airs supplychain groups create` ; `--name` is now `--file` ; `--description` is now `--file` | scm airs supplychain groups create --file -
+supply-chain-groups update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --name quay --description Long | airs supplychain groups update` | scm airs supplychain groups update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --name quay --description Long
+supply-chain-groups update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --config F | airs supplychain groups update` ; `--config` is gone ; `group-members` | scm airs supplychain group-members create --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --file -
+supply-chain-groups delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force | airs supplychain groups` | scm airs supplychain groups delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force
+supply-chain-groups rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain groups` | scm airs supplychain groups rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+supply-chain-groups rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --artifact-type SKILL --state BLOCKING --limit 5 --offset 5 | airs supplychain rule-instances list --group` | scm airs supplychain rule-instances list --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --artifact-type SKILL --state BLOCKING --limit 5 --offset 5
+supply-chain-groups rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --is-custom true --security-rule-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs supplychain rule-instances list --group` ; `--is-custom` is now `--custom` ; `--security-rule-uuid` is now `--rule-id` ; `--max` is now `--limit` | scm airs supplychain rule-instances list --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --custom true --rule-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+supply-chain-groups rule-instances ls 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain rule-instances list --group` | scm airs supplychain rule-instances ls --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+supply-chain-groups rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain rule-instances get --group` | scm airs supplychain rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+supply-chain-groups rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --config F | airs supplychain rule-instances update --group` ; `--config` is now `--file`, for one rule instance at a time | scm airs supplychain rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --file -

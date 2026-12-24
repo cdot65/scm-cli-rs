@@ -1,27 +1,28 @@
-//! `scm airs model-security artifact-scan-violations`: what a scan found in a skill that breaks a rule.
+//! `scm airs supplychain skill-scan-violations`: what a scan found in a skill that breaks a rule.
 
 use scm_sdk::airs::model_security::{
     ArtifactScanViolationListOptions, ModelSecurityArtifactScansClient,
 };
 
-use super::artifact_scans::artifact_scans;
-use super::{HOST, PAGE, connect, known};
+use super::skill_scans::skill_scans;
+use super::{HOST, PAGE, WORKSPACE, connect, known};
 use crate::airs::goes_on;
 use crate::connection::without_response_defaults;
-use crate::resource::{Field, IdForm, Identity, Names, Resource};
+use crate::resource::{Field, IdForm, Identity, Names, Need, Resource};
 
-pub(super) fn artifact_scan_violations() -> Resource<(ModelSecurityArtifactScansClient, String)> {
+pub(super) fn skill_scan_violations() -> Resource<(ModelSecurityArtifactScansClient, String)> {
     Resource::new(
         Names {
-            name: "artifact-scan-violations",
-            one: "artifact scan violation",
+            name: "skill-scan-violations",
+            one: "skill scan violation",
             about: "What a scan found in a skill that breaks a rule",
         },
         Identity::id(IdForm::Uuid, "/uuid"),
         HOST,
         |client| Ok((connect(client)?.artifact_scans(), String::new())),
     )
-    .parent("artifact-scan-id", artifact_scans(), |(client, _), scan| {
+    .workspace(Need::Optional, WORKSPACE, |client, _| Ok(client))
+    .parent("skill-scan-id", skill_scans(), |(client, _), scan| {
         Ok((client, scan))
     })
     // No document says that the call for one violation knows those of a skill.

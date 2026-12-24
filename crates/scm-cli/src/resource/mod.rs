@@ -970,8 +970,8 @@ impl<C: 'static> Resource<C, ()> {
 
 impl<C: 'static, K: Key> Resource<C, K> {
     /// The workspace that a hand-written command with a connection of its own acts in: the one that was typed,
-    /// or else the default one if the API has a word for it ([`WorkspaceForm::UuidUnlessDefault`]). Look it up
-    /// once, first, and give it to every client of the command.
+    /// or else the default one if the API acts there without the flag. Look it up once, first, and give it to every
+    /// client of the command.
     pub(crate) async fn find_workspace(
         &self,
         program: Program,
@@ -1936,6 +1936,7 @@ pub struct Area {
     name: &'static str,
     about: &'static str,
     short: Option<&'static str>,
+    note: Option<&'static str>,
     nodes: Vec<Box<dyn Node>>,
 }
 
@@ -1946,6 +1947,7 @@ impl Area {
             name,
             about,
             short: None,
+            note: None,
             nodes: Vec::new(),
         }
     }
@@ -1954,6 +1956,13 @@ impl Area {
     #[must_use]
     pub fn short(mut self, short: &'static str) -> Self {
         self.short = Some(short);
+        self
+    }
+
+    /// What the help ends with, such as which of the commands belong together.
+    #[must_use]
+    pub fn help_note(mut self, note: &'static str) -> Self {
+        self.note = Some(note);
         self
     }
 
@@ -1998,6 +2007,10 @@ impl Area {
             .visible_aliases(self.short)
             .subcommand_required(true)
             .subcommands(self.nodes.iter().map(|node| node.build()));
+        let command = match self.note {
+            Some(note) => command.after_help(note),
+            None => command,
+        };
         if is_available(&command) {
             return command;
         }

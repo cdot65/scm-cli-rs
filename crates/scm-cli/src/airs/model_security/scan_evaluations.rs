@@ -9,7 +9,7 @@ use crate::airs::goes_on;
 use crate::connection::without_response_defaults;
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
 
-pub(super) const RESULTS: [&str; 4] = ["PASSED", "FAILED", "ERROR", "SKIPPED"];
+pub(in crate::airs) const RESULTS: [&str; 4] = ["PASSED", "FAILED", "ERROR", "SKIPPED"];
 
 pub(super) fn scan_evaluations() -> Resource<(ModelSecurityScansClient, String)> {
     Resource::new(

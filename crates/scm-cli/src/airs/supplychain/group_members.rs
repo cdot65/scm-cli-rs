@@ -1,4 +1,4 @@
-//! `scm airs model-security supply-chain-group-members`: what a supply chain group has for the models from one
+//! `scm airs supplychain group-members`: what a supply chain group has for the models from one
 //! source, or for skills. The service has no call for one member: it is created and deleted by a change of the
 //! group, and read with it.
 
@@ -11,16 +11,16 @@ use scm_sdk::{Error as SdkError, ErrorKind};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::artifacts::SKILL;
-use super::settings::{self, RULES};
-use super::supply_chain_groups::{
+use super::groups::{
     OF_SKILLS, as_json, check_others, check_texts, groups, is_member, is_skill, members_after,
     members_of, prepare_member,
 };
-use super::{HOST, SOURCES, connect};
+use super::skills::SKILL;
+use super::{HOST, SOURCES, WORKSPACE, connect};
+use crate::airs::model_security::settings::{self, RULES};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
-use crate::resource::{Failure, Field, Found, IdForm, Identity, Names, Resource};
+use crate::resource::{Failure, Field, Found, IdForm, Identity, Names, Need, Resource};
 
 const ONE: &str = "supply chain group member";
 
@@ -46,7 +46,7 @@ struct NewMember {
 pub(super) fn members() -> Resource<InGroup> {
     Resource::new(
         Names {
-            name: "supply-chain-group-members",
+            name: "group-members",
             one: ONE,
             about: "Members of a supply chain group, each with the rules for models from one source or for skills",
         },
@@ -54,7 +54,8 @@ pub(super) fn members() -> Resource<InGroup> {
         HOST,
         |client| Ok((connect(client)?.supply_chain_security_groups(), String::new())),
     )
-    .parent("supply-chain-group", groups(), |(client, _), group| {
+    .workspace(Need::Optional, WORKSPACE, |client, _| Ok(client))
+    .parent("group", groups(), |(client, _), group| {
         Ok((client, group))
     })
     .fields([
@@ -76,7 +77,7 @@ pub(super) fn members() -> Resource<InGroup> {
         "A group can have only one member for skills. A file can also have the settings of its rules, as \
          `rule_configurations`: the ID of each rule with its `state` (`DISABLED`, `ALLOWING` or `BLOCKING`) and \
          its `field_values`. Any other rule gets its default state, which need not block. \
-         `supply-chain-rule-instances` shows and changes these settings later.",
+         `rule-instances` shows and changes these settings later.",
     )
     .prepare(prepare)
     .plan("create", |body, _| Ok(plan(body)))
@@ -189,7 +190,7 @@ fn refuse_second_for_skills(body: &Value, group: &Value) -> Result<(), Error> {
     there.map_or(Ok(()), |there| {
         Err(Error::Operational(format!(
             "nothing changed: the supply chain group already has a member for skills, {}, and can have only one; \
-             `supply-chain-rule-instances` changes the settings of its rules",
+             `rule-instances` changes the settings of its rules",
             there["artifact_sg_uuid"].as_str().unwrap_or_default()
         )))
     })
@@ -238,7 +239,7 @@ fn others(group: &Value, found: &Found) -> Result<Vec<Value>, Error> {
         "the supply chain group no longer has this member"
     } else if others.is_empty() {
         "it is the last member of the supply chain group, which needs at least one; to delete them both, use \
-         `supply-chain-groups delete`"
+         `groups delete`"
     } else if !TYPES
         .iter()
         .any(|kind| found.item["artifact_type"] == *kind)

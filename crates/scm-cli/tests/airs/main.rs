@@ -38,9 +38,10 @@ mod supplychain;
 mod workspaces;
 
 use std::fs;
+use std::time::Duration;
 
 use scm_cli_test_harness::{
-    Expect, Fixture, HarnessError, Reply, Run, Runner, Sandbox, TestTenant,
+    Expect, Fixture, HarnessError, Reply, Run, Runner, Sandbox, Signal, TestTenant,
 };
 use serde_json::Value;
 
@@ -129,4 +130,35 @@ fn traced(world: &World) -> String {
         fs::read_to_string(path).unwrap_or_else(|error| panic!("{error}"))
     });
     texts.collect()
+}
+
+fn path(world: &World, name: &str) -> String {
+    world
+        .sandbox
+        .home()
+        .join(name)
+        .to_string_lossy()
+        .into_owned()
+}
+
+#[track_caller]
+fn hides(text: &str, secrets: &[&str]) {
+    let text = text.to_lowercase();
+    for secret in secrets {
+        assert!(!text.contains(&secret.to_lowercase()), "{secret}: {text}");
+    }
+}
+
+/// Interrupts the program after it has sent `request`, which is never answered, and returns its error.
+#[track_caller]
+fn interrupted(world: &World, request: Expect, words: &str) -> String {
+    let request = request.bearer(&world.tenant.access_token);
+    world.fixture.expect(request, Reply::stall());
+    let words = format!("airs {words}");
+    let words: Vec<&str> = words.split(' ').collect();
+    let running = done(world.runner(&words).start());
+    // The first one was for the token.
+    done(world.fixture.wait_for_requests(2, Duration::from_secs(20)));
+    done(running.signal(Signal::Interrupt));
+    failure(&done(running.finish()), 130)
 }

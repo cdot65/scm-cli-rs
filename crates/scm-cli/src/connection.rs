@@ -19,7 +19,7 @@ use crate::error::Error;
 use crate::secret::Secret;
 use crate::shortcut::Program;
 use crate::tenant::{Service, Tenant, parse_endpoint};
-use crate::transport::{guarded, noting_status};
+use crate::transport::{InWorkspace, guarded, noting_status};
 
 /// How long one operation may take, with the sign-in and any retries. The SDK also gives up after 10
 /// seconds without a connection, and after 30 without an access token.
@@ -92,12 +92,35 @@ impl Connection {
         self.client_with(service, limits)
     }
 
+    /// A client that says with each request in which workspace it acts, by the name of its scope. The sign-in does
+    /// not say it, and no other client does. With an empty `scope` it is as [`client`](Self::client).
+    pub(crate) fn client_in_workspace(
+        &self,
+        service: Service,
+        scope: &str,
+    ) -> Result<Client, Error> {
+        if scope.is_empty() {
+            return self.client(service);
+        }
+        let transport = guarded(Arc::new(InWorkspace::new(scope)?));
+        self.client_through(transport, service, Limits::default())
+    }
+
     fn client_with(&self, service: Service, limits: Limits) -> Result<Client, Error> {
+        self.client_through(Arc::clone(&self.transport), service, limits)
+    }
+
+    fn client_through(
+        &self,
+        transport: Arc<dyn Transport>,
+        service: Service,
+        limits: Limits,
+    ) -> Result<Client, Error> {
         build(
             self.tenant.endpoint(service)?,
             // The SDK's client of a product adds the tenant's ID as a header if the product needs it.
             Authentication::oauth(self.sign_in.clone(), false),
-            Arc::clone(&self.transport),
+            transport,
             self.session.clone(),
             limits,
         )
@@ -186,15 +209,17 @@ fn inference_limits() -> Limits {
     limits
 }
 
+pub(crate) fn no_https() -> Error {
+    Error::Operational(
+        "HTTPS cannot be set up; check that this machine has root certificates, and SSL_CERT_FILE and SSL_CERT_DIR \
+         if they are set"
+            .into(),
+    )
+}
+
 fn transport() -> Result<Arc<dyn Transport>, Error> {
     // It takes no settings from us, so only what it reads from the system can be wrong.
-    let https = ReqwestTransport::new().map_err(|_| {
-        Error::Operational(
-            "HTTPS cannot be set up; check that this machine has root certificates, and SSL_CERT_FILE and \
-             SSL_CERT_DIR if they are set"
-                .into(),
-        )
-    })?;
+    let https = ReqwestTransport::new().map_err(|_| no_https())?;
     Ok(guarded(Arc::new(https)))
 }
 

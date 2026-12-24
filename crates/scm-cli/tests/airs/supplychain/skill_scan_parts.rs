@@ -1,4 +1,4 @@
-//! `artifact-scan-evaluations` and `artifact-scan-violations` of `scm airs model-security`, which belong to the
+//! `skill-scan-evaluations` and `skill-scan-violations` of `scm airs supplychain`, which belong to the
 //! scan of a skill.
 
 use super::*;
@@ -42,13 +42,13 @@ fn parts() -> [(&'static str, &'static str, String, Value); 2] {
     let path = |part: &str| format!("{SCANS}/{}/{part}", uuid(1));
     [
         (
-            "artifact-scan-evaluations",
+            "skill-scan-evaluations",
             "evaluations",
             path("evaluations"),
             evaluation(),
         ),
         (
-            "artifact-scan-violations",
+            "skill-scan-violations",
             "violations",
             path("rule-violations"),
             violation(),
@@ -60,7 +60,7 @@ fn parts() -> [(&'static str, &'static str, String, Value); 2] {
 fn what_belongs_to_a_scan_is_listed_with_its_id() {
     for (resource, name, path, one) in parts() {
         let world = world(2);
-        let words = format!("{resource} list --artifact-scan-id {}", uuid(1));
+        let words = format!("{resource} list --skill-scan-id {}", uuid(1));
         for format in ["json", "table"] {
             expect_scan(&world, scan("COMPLETED"));
             let answer = listed(name, std::slice::from_ref(&one), 1);
@@ -74,7 +74,7 @@ fn what_belongs_to_a_scan_is_listed_with_its_id() {
             assert_eq!(run.stderr_text(), "");
         }
         let error = failure(&run(&world, &format!("{resource} list")), 2);
-        assert!(error.contains("--artifact-scan-id"), "{error}");
+        assert!(error.contains("--skill-scan-id"), "{error}");
         // Nobody knows whether the service finds one by its ID.
         failure(&run(&world, &format!("{resource} get {}", uuid(11))), 2);
         world.done();
@@ -89,7 +89,7 @@ fn a_part_is_never_shown_as_the_whole() {
         expect_scan(&world, scan("COMPLETED"));
         world.expect(page(&path, 0), 200, listed(name, &[one], 2));
         world.expect(page(&path, 1), 200, listed(name, &[], 2));
-        let words = format!("{resource} list --all --artifact-scan-id {}", uuid(1));
+        let words = format!("{resource} list --all --skill-scan-id {}", uuid(1));
         failure(&run(&world, &words), 1);
         world.done();
     }
@@ -105,7 +105,7 @@ fn the_service_applies_the_filters_of_evaluations() {
         .query("rule_instance_uuid", uuid(700));
     world.expect(request, 200, listed(name, std::slice::from_ref(one), 1));
     let words = format!(
-        "artifact-scan-evaluations list --output json --artifact-scan-id {} --result FAILED \
+        "skill-scan-evaluations list --output json --skill-scan-id {} --result FAILED \
          --rule-instance-id {}",
         uuid(1),
         uuid(700)
@@ -127,7 +127,7 @@ fn an_empty_list_is_no_good_news_before_the_scan_is_done() {
         ),
         ("FAILED", Value::Null, "failed"),
         ("ADRIFT", Value::Null, "no status that scm knows"),
-        ("COMPLETED", batch, "`artifact-scans list --parent-id`"),
+        ("COMPLETED", batch, "`skill-scans list --parent-id`"),
     ] {
         for (resource, name, path, _) in parts() {
             let world = world(1);
@@ -135,10 +135,7 @@ fn an_empty_list_is_no_good_news_before_the_scan_is_done() {
             scan["batch_summary"] = summary.clone();
             expect_scan(&world, scan);
             world.expect(page(&path, 0), 200, listed(name, &[], 0));
-            let words = format!(
-                "{resource} list --output json --artifact-scan-id {}",
-                uuid(1)
-            );
+            let words = format!("{resource} list --output json --skill-scan-id {}", uuid(1));
             let run = run(&world, &words);
             assert_eq!(data(&run), json!([]));
             assert!(

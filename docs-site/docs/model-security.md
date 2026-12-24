@@ -1,11 +1,11 @@
 ---
 title: AI model security
-description: How to scan models and skills with Prisma AIRS AI model security, see which were scanned, manage its security groups and supply chain groups with their rules, list the rules for models and skills, and let a skill pass that was found bad.
+description: How to scan models with Prisma AIRS AI model security, see which were scanned, manage its security groups with their rules, and list the rules for models and skills.
 ---
 
 # AI model security
 
-`scm airs model-security` is for the part of Prisma AIRS that checks AI models and skills of agents before you use them. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
+`scm airs model-security` is for the part of Prisma AIRS that checks AI models before you use them. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. The [command reference](commands/airs.md) has every flag.
 
 It has a new form for every command that prisma-airs-cli has for this. The [migration page](migration.md#ai-model-security) lists what differs.
 
@@ -15,7 +15,7 @@ These commands use the `apps` endpoint of the tenant, although the published API
 
 :::
 
-AI model security has [supply chain groups](#supply-chain-groups) of its own. They have nothing to do with [`scm airs supplychain`](supplychain.md), which is another product with scans of its own. Both products deal with skills, but what you see here are only the scans of AI model security.
+This page is about models. AI model security also scans skills, and has supply chain groups with the rules for both. Those commands are in [`scm airs supplychain`](supplychain.md).
 
 ## Rules
 
@@ -116,70 +116,6 @@ scm airs model-security rule-instances update <id> --group lighthouse --file val
 ### Delete a group
 
 `delete` asks first, and then requests the deletion. The group leaves the list, but `get` with its ID can still show it, and says so once the service has marked it as deleted. A group with that mark cannot be changed or deleted again, and neither can its rule instances be changed.
-
-## Supply chain groups
-
-A supply chain group has the rules for models from several sources, and for skills. It has a member for each: any number for models, each from one source, and at most one for skills.
-
-```sh
-scm airs model-security supply-chain-groups list
-scm airs model-security supply-chain-groups list --source-type S3 --source-type GCS
-scm airs model-security supply-chain-groups get <name>
-scm airs model-security supply-chain-groups update breakwater --description "All that comes in"
-scm airs model-security supply-chain-groups delete breakwater
-```
-
-The list has only the number of members. `get` shows them. `delete` also deletes the members, and says how many there are.
-
-A new group needs a file with at least one member:
-
-```yaml
-name: breakwater
-description: All that comes in
-model_security_groups:
-  - source_type: GCS
-skill_security_groups:
-  - rule_configurations:
-      7c0d0000-0000-4000-8000-000000000003:
-        state: BLOCKING
-```
-
-```sh
-scm airs model-security supply-chain-groups create --file breakwater.yaml --dry-run
-scm airs model-security supply-chain-groups create --file breakwater.yaml
-```
-
-`rule_configurations` is the same as in a [security group](#set-the-rules-of-a-group). A rule that is not in it gets its default state, and that need not block anything. The service does not show these settings with the group, so look at them with `supply-chain-rule-instances list`. That is also why there is no `export` and no `import`.
-
-### Change the members
-
-```sh
-scm airs model-security supply-chain-group-members list --supply-chain-group breakwater
-scm airs model-security supply-chain-group-members create --supply-chain-group breakwater \
-  --artifact-type MODEL --source-type AZURE --dry-run
-scm airs model-security supply-chain-group-members create --supply-chain-group breakwater --file member.yaml
-scm airs model-security supply-chain-group-members delete <id> --supply-chain-group breakwater --dry-run
-```
-
-- A member for skills is `--artifact-type SKILL`, without a source.
-- The file has `artifact_type`, `source_type` for models, and `rule_configurations` if you want other settings than the default ones.
-- Without its member for skills, a group has no rules for skills. The dry run and the question of `delete` say so.
-- The last member cannot be deleted. Delete the group instead.
-- A member has no name, so `delete` takes its ID.
-
-The service changes members through the group. `scm` compares its answer with what was there before. If another member is gone or has another number of rules switched on, or the change is not in the answer, the command fails and says that the service may have acted. Look at the group with `get` then, before you try again. Somebody else may have changed it at the same moment.
-
-### Change the rules of a member
-
-```sh
-scm airs model-security supply-chain-rule-instances list --supply-chain-group breakwater --artifact-type SKILL
-scm airs model-security supply-chain-rule-instances list --supply-chain-group breakwater --state DISABLED
-scm airs model-security supply-chain-rule-instances get <id> --supply-chain-group breakwater
-scm airs model-security supply-chain-rule-instances update <id> --supply-chain-group breakwater \
-  --state BLOCKING --dry-run
-```
-
-This works as for a [security group](#change-the-rules-of-a-group), also with `--file` for the values, with one difference: `scm` always sends all values, but the state only if it changes. The list has the instances of all members, each with the ID of its member.
 
 ## Scan a model
 
@@ -326,125 +262,6 @@ scm airs model-security model-version-files list --model-version-id <version-id>
 - A version shows its revision, its latest outcome and how many rules failed. As with scans, a number that is `-`, or missing in JSON, was not sent by the service.
 - The result of a file is that of its latest scan, whose ID is in the same row. `scan-violations list --scan-id <scan-id>` shows what that scan found.
 - If the latest scan of the version has not finished or has failed, a message says that the list of files may not have everything. An empty list then does not mean that the version is fine.
-
-## Artifacts
-
-An artifact is a skill of an agent that AI model security has scanned.
-
-```sh
-scm airs model-security artifacts list
-scm airs model-security artifacts list --outcome BLOCKED --outcome ERROR
-scm airs model-security artifacts list --fingerprint <sha256>
-scm airs model-security artifacts get <name>
-```
-
-- What you see is about the latest version: its outcome, when it was scanned, where it came from, and its fingerprint. Each version has a fingerprint of its own: if anything in the skill changes, it is another one.
-- `--fingerprint` also finds an artifact by an older version. `--outcome`, `--source-type` and `--channel` can be repeated.
-- `--start` and `--end` are a window of time, as in [scans](#find-scans). The service does not say which time of an artifact it compares.
-- `ALLOWED` need not mean that nothing was found: an override can be the reason.
-- For a long list, the service may stop counting. `scm` then goes on until nothing more comes, so `--all` still shows everything.
-- If you get HTTP 404, or `scm` says that there is no artifact with an ID that is right, scanning of skills may not be enabled for your tenant.
-
-## Scan a skill
-
-A skill is scanned from a zip archive that you upload. `scm` asks for the place and starts the scan. The upload between the two is up to you, for example with `curl` and `jq`.
-
-1. Ask for a place to upload to:
-
-   ```sh
-   scm airs model-security artifact-scans upload-url --secret-output ./upload.json
-   ```
-
-   This shows the upload ID and until when you can upload, which is 15 minutes. The signed URL and its headers are secret: with them, anybody can upload in your place. They are only in the new file, which only you can read.
-
-2. Upload the archive, of up to 100 MB. The URL takes one upload with HTTP PUT, and needs every header as it is in the file. This passes them to `curl` without showing them on the command line, where other users could see them:
-
-   ```sh
-   jq --raw-output '"url = \(.upload_url | @json)", (.upload_headers | to_entries[] | "header = \("\(.key): \(.value)" | @json)")' upload.json |
-     curl --fail --globoff --config - --upload-file tide-table.zip
-   rm upload.json
-   ```
-
-3. Start the scan:
-
-   ```sh
-   scm airs model-security artifact-scans create --scan-name tide-table --supply-chain-group-id <group-id> \
-     --upload-id <upload-id> --checksum <crc32c>
-   ```
-
-   `--checksum` is the CRC32C of the archive: its 4 bytes, the highest first, in base64, which makes 6 characters and `==`. If it is not that of what you uploaded, the service refuses the scan.
-
-:::warning[What a scan costs]
-
-Each `create` counts toward a daily limit of your tenant and may be billed. `--dry-run` starts none.
-
-:::
-
-`create` with the same upload ID starts no second scan and shows the one that is there. So if you lose the answer, run the same command again. `scm` cannot tell whether a scan was there already, and its message says so. If the scan has another name, group or channel than you gave, `create` fails and names it.
-
-- `--source-uri` notes where the archive came from. The service does not read it. As with a [model URI](#a-model-uri-with-a-password), one with a password or a signed query belongs in a file. The file for `--file` has `name`, `scsg_uuid` for the group, and `upload` with `scan_uuid`, `checksum_crc32c` and `uri`.
-- `--channel` is a label for how the scan was started, such as `CI_CD`.
-
-### Scan a skill again without its archive
-
-If the service has scanned a skill before, its fingerprint is enough:
-
-```sh
-scm airs model-security artifact-scans lookup --fingerprint <sha256> --supply-chain-group-id <group-id> --dry-run
-```
-
-Without `--dry-run`, this starts a new scan each time, although it is called a lookup. The vendor says that it does not count toward the daily limit, but not whether it is billed. If the answer is lost, look for the scan with `artifact-scans list --fingerprint <sha256>` before you repeat it.
-
-If the service does not know the skill, the command starts nothing and fails with HTTP 404 and exit code 1: upload the archive as above. HTTP 404 can also mean that scans of skills are not enabled for your tenant.
-
-### See what was found in a skill
-
-```sh
-scm airs model-security artifact-scans list --status COMPLETED --start 2026-04-01T00:00:00Z
-scm airs model-security artifact-scans get <scan-id>
-scm airs model-security artifact-scan-evaluations list --artifact-scan-id <scan-id> --result FAILED
-scm airs model-security artifact-scan-violations list --artifact-scan-id <scan-id>
-```
-
-- The status says how far the scan is, and the outcome what came of it. With `PARTIALLY_COMPLETED` the outcome is final, but one of the scanners has not reported.
-- If a scan has not finished or has failed, a message says that its evaluations and violations may not be everything. An empty list then does not mean that the skill is fine.
-- **A batch is not in the list,** only the scans in it are. `get` with the ID of the batch shows how many of them are done, blocked and allowed, and `list --parent-id <batch-id>` shows them. The column `Batch ID` of a scan has that ID.
-
-## Let a skill pass
-
-An artifact override lets one version of a skill pass, whatever its scans find. Create one only after somebody has looked at the skill:
-
-```sh
-scm airs model-security artifacts get tide-table
-scm airs model-security artifact-overrides create --artifact-name tide-table --fingerprint <sha256> \
-  --trusted-by pilot@harbour.example --reason "Read line by line" --dry-run
-```
-
-:::warning[What an override allows]
-
-- It allows the version with this fingerprint, and no other version of the skill.
-- It cannot be limited to one supply chain group. Take it to count in all of them.
-- It has no end. It counts until you delete it.
-- `scm` does not check that the fingerprint is that of the skill you name. `artifacts list --fingerprint <sha256>` shows whose it is.
-
-:::
-
-The dry run and the command itself repeat this with the name and the fingerprint. `create` does not ask, so use `--dry-run` first. If the service answers with an override that is not as you asked, such as one that was there already, `create` fails and names it.
-
-- `--fingerprint` takes the 64 characters as `artifacts get` shows them, in lower case. There is no way to allow every version.
-- `--trusted-by` is who decided, such as an email address.
-- `--original-scan-id` names the scan that led to the decision. Do not count on it to limit the override.
-- `--file` takes the same as fields: `artifact_name`, `fingerprint`, `trusted_by`, `reason` and `original_scan_uuid`. A field that the service does not know, such as an end, is refused.
-
-```sh
-scm airs model-security artifact-overrides list
-scm airs model-security artifact-overrides list --artifact-name tide
-scm airs model-security artifact-overrides list --trusted-by pilot@harbour.example
-scm airs model-security artifact-overrides get <id>
-scm airs model-security artifact-overrides delete <id>
-```
-
-An override cannot be changed: delete it and create another one. `get` and `delete` take only its ID, because the name is that of the skill, and each version can have an override. If the same version has another override, `delete` names it afterwards: the version passes until that one is deleted too.
 
 ## Install the vendor's package
 

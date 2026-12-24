@@ -1,4 +1,4 @@
-//! `scm airs model-security supply-chain-groups`: which rules models and skills have to pass. Each member of a
+//! `scm airs supplychain groups`: which rules models and skills have to pass. Each member of a
 //! group has its own, for the models from one source or for skills. The service changes members with a call for
 //! the whole group, so every answer is compared with what was there before.
 
@@ -13,13 +13,13 @@ use scm_sdk::airs::model_security::{
 use serde::Serialize;
 use serde_json::Value;
 
-use super::artifacts::SKILL;
-use super::settings::{self, RULES};
-use super::{HOST, PAGE, SOURCES, connect, known};
+use super::skills::SKILL;
+use super::{HOST, PAGE, SOURCES, WORKSPACE, connect, known};
+use crate::airs::model_security::settings::{self, RULES};
 use crate::airs::{goes_on, refuse_wrong};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
-use crate::resource::{Field, IdForm, Identity, Names, Resource};
+use crate::resource::{Field, IdForm, Identity, Names, Need, Resource};
 
 const ONE: &str = "supply chain group";
 
@@ -37,7 +37,7 @@ pub(super) const OF_SKILLS: &str = "LOCAL";
 pub(super) fn groups() -> Resource<ModelSecuritySupplyChainGroupsClient> {
     Resource::new(
         Names {
-            name: "supply-chain-groups",
+            name: "groups",
             one: ONE,
             about: "Supply chain groups, each with the rules for models from several sources and for skills",
         },
@@ -45,6 +45,7 @@ pub(super) fn groups() -> Resource<ModelSecuritySupplyChainGroupsClient> {
         HOST,
         |client| Ok(connect(client)?.supply_chain_security_groups()),
     )
+    .workspace(Need::Optional, WORKSPACE, |client, _| Ok(client))
     .fields([
         Field::text("description", "What it is for").in_list(),
         // Only a list has the counts, and only `get` the members.
@@ -74,12 +75,12 @@ pub(super) fn groups() -> Resource<ModelSecuritySupplyChainGroupsClient> {
          `skill_security_groups`. A member can have the settings of its rules, as `rule_configurations`: the ID \
          of each rule with its `state` (`DISABLED`, `ALLOWING` or `BLOCKING`) and its `field_values`. Any other \
          rule gets its default state, which need not block.\n\nThe service does not show these settings with \
-         the group, so there is no `export` and no `import`. `supply-chain-rule-instances` shows and changes \
+         the group, so there is no `export` and no `import`. `rule-instances` shows and changes \
          them.",
     )
     .update_note(
-        "The members stay as they are: `supply-chain-group-members` changes them, and \
-         `supply-chain-rule-instances` the settings of their rules.",
+        "The members stay as they are: `group-members` changes them, and \
+         `rule-instances` the settings of their rules.",
     )
     .without_export()
     .list_leaves_out_fields()

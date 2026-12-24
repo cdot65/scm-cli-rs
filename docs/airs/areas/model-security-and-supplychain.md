@@ -11,22 +11,24 @@ How to read this file. SDK facts are cited as `path:line` under `scm-sdk-rs/crat
 
 "Old CLI" marks a fact learned from prisma-airs-cli's docs or source. UNKNOWN means it could not be established from these sources. Nothing here was tried against a tenant for this document.
 
+**Since #188, everything about skills is in `scm airs supplychain`,** and this file has the names from after it. The issues before it, #89, #90 and #91, have the old ones. DESIGN section 6 has what holds now.
+
 ## 1. Summary
 
-| | Model Security | Supply Chain |
+| | Model Security, also for skills | AgentGuard |
 |---|---|---|
 | SDK feature | `model-security` | `agentguard` |
 | Client | `ModelSecurityClient::new(client, data, management)` (`ms/client.rs`) | `AgentGuardClient::new(client, data, management)` (`airs/agentguard/client.rs:30`) |
 | Host | `apps` | `apps` |
 | Paths | `/aims/data`, `/aims/mgmt` (`constants.rs:630-631`) | `/aiag/data`, `/aiag/mgmt` (`constants.rs:144-145`) |
 | Authentication | OAuth; the SDK turns the `x-tsg-id` header **off** (`ms/mod.rs:84-87`) | OAuth; the SDK turns `x-tsg-id` **on** (`airs/agentguard/client.rs:30-32`) |
-| Maturity | Published API. The supply-chain groups, artifacts, artifact scans and overrides were never exercised live (`docs/MODEL_SECURITY.md:77`) | Experimental, read-only, derived from browser traffic, no published contract (`docs/AGENTGUARD.md:24`) |
+| Maturity | Published API. The supply chain groups, skills, skill scans and overrides were never exercised live (`docs/MODEL_SECURITY.md:77`) | Experimental, read-only, derived from browser traffic, no published contract (`docs/AGENTGUARD.md:24`) |
 
 - Each SDK client sets the tenant header itself, so scm must not add its own.
 - Turn on each feature only in the change that first calls it. scm-cli-rs pins the SDK with default features off.
 - The vendor spec names `api.sase.paloaltonetworks.com` as the host; the SDK defaults to `api.apps`. Keep `apps`, as DESIGN's endpoint table does. In a live check (one development tenant, read only, on 2026-12-22) `apps` answered every list of Model Security that `scm` had then. Nothing that changes something was tried, and nothing of AgentGuard. On 2026-12-23 `apps` answered the scans, the rules and the statistics of AgentGuard with HTTP 403 for that tenant. Whether `sase` serves the API too is UNKNOWN.
-- **Two different "supply chains".** *Supply chain security groups* and *artifacts* belong to Model Security. `supplychain` is AgentGuard, which scans AI skills. They share no IDs that the SDK documents. Help text must say so.
-- No resource takes `--workspace`, `--folder` or another common scope flag. Some need a parent item (section 7, gap 1).
+- **Two products scan AI skills,** and `supplychain` has both. `skills`, `skill-scans` and what belongs to them, `groups`, `group-members`, `rule-instances` and `overrides` are of Model Security, which calls a skill an artifact. `scans`, `vulnerabilities`, `rules` and `stats` are of AgentGuard. The two share no IDs that the SDK documents. Help text must say so.
+- What `supplychain` has of Model Security takes `--workspace` (#188). No other resource here takes that, `--folder` or another common scope flag. Some need a parent item (section 7, gap 1).
 
 ## 2. Resources
 
@@ -48,37 +50,42 @@ Unless noted: items are identified by a UUID at `/uuid`, and lists page by `skip
 | `models` | list get | `models()`: `ms/inventory.rs:22,82` | `/name` | none | none | Appear through scans |
 | `model-versions` | list get | `ms/inventory.rs:94` (list), `:165` (get) | none | model, list only | none | |
 | `model-version-files` | list | `ms/inventory.rs:181` | path | model version | none | |
-| `supply-chain-groups` | list get create update delete | `supply_chain_security_groups()`: `ms/supply_chain_groups.rs:77,144,167,186,213` | `/name` | none | **PATCH, partial**, stated by the SDK (`:186`) | List items carry counts, not the member groups (`mgmt:7521` against `mgmt:7879`), so use `list_leaves_out_fields` |
-| `supply-chain-group-members` | list create delete | list: the arrays in the parent's `get`; create and delete: `operations` in the same PATCH (`mgmt:7774`) | none; ID is `/artifact_sg_uuid` (`mgmt:505-509`) | supply chain group | none offered (see below) | At least one member on create, at most one SKILL member |
-| `supply-chain-rule-instances` | list get update | `ms/supply_chain_groups.rs:225,291,318` | none | supply chain group, every call | **PATCH, partial**: `spec` says an omitted `state` is unchanged; it says nothing on `field_values` | The call takes a map of up to 100 instances and applies all or none; send a map of one |
-| `artifacts` | list get | `artifacts()`: `ms/artifacts.rs:87,152` | `/name` | none | none | `artifact_type` is required and only `SKILL` exists: scm sends it, no flag |
-| `artifact-scans` | list get create | `artifact_scans()`: `ms/artifact_scans.rs:105,170,227` | none (`/name` is not unique) | none | none, and no delete | Create needs an upload first (section 3) |
-| `artifact-scan-evaluations` | list | `ms/artifact_scans.rs:247` | none | artifact scan | none | Whether the by-ID call for scan evaluations accepts these is UNKNOWN |
-| `artifact-scan-violations` | list | `ms/artifact_scans.rs:270` | none | artifact scan | none | Same |
-| `artifact-overrides` | list get create delete | `artifact_overrides()`: `ms/artifact_overrides.rs:56,123,146,166` | none (`/artifact_name` is not a unique name) | none | none: immutable (`spec`) | Create takes `SKILL` and `ALLOW` only (`mgmt:49`) |
 | `custom-rules` (new, optional) | list get create update | `custom_rules()`: `ms/custom_rules.rs:22,82,98,114` | `/name` | none | **PUT**, all fields nullable (`gen:1727`). Omitted fields UNKNOWN | No delete, only archive. `compatible_sources` and `artifact_type` only on create |
-
-The operation `UPDATE` on a member group exists, but the spec forbids a payload with it, so what it does is UNKNOWN. Do not offer it. Change a member through `supply-chain-rule-instances`.
 
 Useful filters (one value each, optional). SDK option types are in `ms/query.rs`, `ms/supply_chain_groups.rs`, `ms/artifact_overrides.rs`, `ms/artifact_scans.rs`, `ms/artifacts.rs`.
 
 | Resource | Filters |
 |---|---|
 | `scans` | `--outcome`*, `--source-type`*, `--group-id`, `--supply-chain-group-id`, `--model-id`, `--model-version-id`, `--start`, `--end`, `--labels-query` |
-| `scan-evaluations`, `artifact-scan-evaluations` | `--result`, `--rule-instance-id` |
+| `scan-evaluations`, `supplychain skill-scan-evaluations` | `--result`, `--rule-instance-id` |
 | `scan-files` | `--path`, `--recursive`, `--type`. Not `--result`: only the SDK has it, `spec` does not |
 | `models` | `--outcome`*, `--format`*, `--source-type`*, `--scanned-before`, `--start`, `--end` |
 | `groups` | `--source-type`*, `--enabled-rule`* |
-| `rule-instances`, `supply-chain-rule-instances` | `--rule-id`, `--state`, `--custom`; the second also `--artifact-type` |
+| `rule-instances`, `supplychain rule-instances` | `--rule-id`, `--state`, `--custom`; the second also `--artifact-type` |
 | `rules` | `--source-type`, `--artifact-type` |
-| `supply-chain-groups` | `--source-type`* |
-| `artifacts` | `--fingerprint`, `--outcome`*, `--source-type`*, `--channel`*, `--start`, `--end` |
-| `artifact-scans` | `--parent-id`, `--status`*, `--fingerprint`, `--start`, `--end` |
-| `artifact-overrides` | `--fingerprint`, `--trusted-by`, `--artifact-name` |
+| `supplychain groups` | `--source-type`* |
+| `supplychain skills` | `--fingerprint`, `--outcome`*, `--source-type`*, `--channel`*, `--start`, `--end` |
+| `supplychain skill-scans` | `--parent-id`, `--status`*, `--fingerprint`, `--start`, `--end` |
+| `supplychain overrides` | `--fingerprint`, `--trusted-by`, `--artifact-name` |
 
-\* The API takes several values (gap 3). `--group`, `--supply-chain-group` and `--model` take a name or an ID where they name the parent. A filter cannot look a name up, so those of `scans` (#86) take only an ID, and end in `-id`. Common `--search` stays client-side, as everywhere in scm. The server's own search is not exposed; for groups, rules and overrides it also refuses fewer than 3 characters (`spec`).
+\* The API takes several values (gap 3). `--group` and `--model` take a name or an ID where they name the parent. A filter cannot look a name up, so those of `scans` (#86) take only an ID, and end in `-id`. Common `--search` stays client-side, as everywhere in scm. The server's own search is not exposed; for groups, rules and overrides it also refuses fewer than 3 characters (`spec`).
 
-### `scm airs supplychain …`
+### `scm airs supplychain …`, of Model Security
+
+| Resource | Verbs | SDK client and calls | Name field | Parent | Change call | Notes |
+|---|---|---|---|---|---|---|
+| `groups` | list get create update delete | `supply_chain_security_groups()`: `ms/supply_chain_groups.rs:77,144,167,186,213` | `/name` | none | **PATCH, partial**, stated by the SDK (`:186`) | List items carry counts, not the member groups (`mgmt:7521` against `mgmt:7879`), so use `list_leaves_out_fields` |
+| `group-members` | list create delete | list: the arrays in the parent's `get`; create and delete: `operations` in the same PATCH (`mgmt:7774`) | none; ID is `/artifact_sg_uuid` (`mgmt:505-509`) | supply chain group | none offered (see below) | At least one member on create, at most one SKILL member |
+| `rule-instances` | list get update | `ms/supply_chain_groups.rs:225,291,318` | none | supply chain group, every call | **PATCH, partial**: `spec` says an omitted `state` is unchanged; it says nothing on `field_values` | The call takes a map of up to 100 instances and applies all or none; send a map of one |
+| `skills` | list get | `artifacts()`: `ms/artifacts.rs:87,152` | `/name` | none | none | `artifact_type` is required and only `SKILL` exists: scm sends it, no flag |
+| `skill-scans` | list get create | `artifact_scans()`: `ms/artifact_scans.rs:105,170,227` | none (`/name` is not unique) | none | none, and no delete | Create needs an upload first (section 3) |
+| `skill-scan-evaluations` | list | `ms/artifact_scans.rs:247` | none | skill scan | none | Whether the by-ID call for scan evaluations accepts these is UNKNOWN |
+| `skill-scan-violations` | list | `ms/artifact_scans.rs:270` | none | skill scan | none | Same |
+| `overrides` | list get create delete | `artifact_overrides()`: `ms/artifact_overrides.rs:56,123,146,166` | none (`/artifact_name` is not a unique name) | none | none: immutable (`spec`) | Create takes `SKILL` and `ALLOW` only (`mgmt:49`) |
+
+The operation `UPDATE` on a member group exists, but the spec forbids a payload with it, so what it does is UNKNOWN. Do not offer it. Change a member through `supplychain rule-instances`.
+
+### `scm airs supplychain …`, of AgentGuard
 
 | Resource | Verbs | SDK calls (`airs/agentguard/client.rs`) | Identity | Paging | Notes |
 |---|---|---|---|---|---|
@@ -94,9 +101,9 @@ Useful filters (one value each, optional). SDK option types are in `ms/query.rs`
 | `scans label <scan>` | `--label key=value` (repeat), `--dry-run` | Merges by key and overwrites the value of a key that exists (`ms/scans.rs:248`; `spec`). Labels are not an item of their own |
 | `scans replace-labels <scan>` | `--label` (repeat), `--force`, `--dry-run` | PUT: drops every label not given (`ms/scans.rs:268`; `spec`) |
 | `scans unlabel <scan>` | `--key` (repeat), `--force`, `--dry-run` | Deletes by key (`ms/scans.rs:288`). A key that is absent succeeds silently (old CLI), so compare with the scan first and say what was not there |
-| `artifact-scans upload-url` | `--secret-output <file>` | No item. Returns a signed URL and headers (`ms/artifact_scans.rs:207`). 100 MB zip, valid 15 minutes, starts no scan (`spec`) |
-| `artifact-scans lookup` | `--fingerprint`, `--supply-chain-group-id`, `--channel`, `--dry-run` | Looks like a read but **creates a scan** each time it finds one (`ms/artifact_scans.rs:186`; `spec`). Uses no quota. 404 means "upload it instead" |
-| `artifact-scans upload-archive <archive>` (new, optional) | `--scan-name`, `--supply-chain-group`, `--source-uri` | Task of three steps: upload URL, PUT, create. The SDK has no upload call. See decision 5. Not `upload`, which takes an item in red team, and not `--name`, which outside `create` and `update` is the list filter |
+| `supplychain skill-scans upload-url` | `--secret-output <file>` | No item. Returns a signed URL and headers (`ms/artifact_scans.rs:207`). A zip of up to 100 MB (`spec`; `scm` takes 100 MiB, the limit in the signed headers according to DESIGN section 6), valid 15 minutes, starts no scan (`spec`) |
+| `supplychain skill-scans lookup` | `--fingerprint`, `--group-id`, `--channel`, `--dry-run` | Looks like a read but **creates a scan** each time it finds one (`ms/artifact_scans.rs:186`; `spec`). Uses no quota. 404 means "upload it instead" |
+| `supplychain scan <zip>` | `--group`, `--scan-name`, `--no-wait`, `--wait-timeout`, `--fail-on-block`, `--dry-run` | Task of several steps: upload URL, PUT, create, wait. The SDK has no upload call. Not `--name`, which outside `create` and `update` is the list filter. **Done in #188** |
 | `pypi-auth` | `--secret-output <file>` | Mints a time-limited credential (`ms/client.rs:100`); no item. **Done in #92** |
 | `install` | `--extras`, `--dir`, `--dry-run` | Starts `uv` with the credential from `pypi_auth.rs`, whose `package_index` gives the address without a file; no SDK call of its own. **Done in #93** |
 | `custom-rules archive` / `unarchive <rule>` (new) | `--force`, `--dry-run` on archive | The API has no delete (`ms/custom_rules.rs:133,145`) |
@@ -117,10 +124,10 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 | Where | JSON pointer | Direction | One-time | If left out of a change |
 |---|---|---|---|---|
 | `pypi-auth` | `/url` (`gen:6016`). User name and access token are inside the URL | out | Time-limited (`/expires_at`); a new call gives a new one | Not a stored field |
-| `artifact-scans upload-url` | `/upload_url` and `/upload_headers/*` (`dp:1313`) | out | Expires at `/upload_expires_at` | Not a stored field |
+| `supplychain skill-scans upload-url` | `/upload_url` and `/upload_headers/*` (`dp:1313`) | out | Expires at `/upload_expires_at` | Not a stored field |
 | `scans` | `/model_uri` can carry a user name, password or signed query (old CLI) | in and out | no | Scans cannot be changed |
 | `models`, `model-versions` | `/name`, `/latest_version_revision`, `/revision`: inferred, because a scan need not name its model or version, and the service may take them from the URI. **Done in #88:** `.address_or_name_at`, because `cutter@2` is a name | out | no | Cannot be changed |
-| `artifact-scans` | `/upload/uri` in (`dp:498`), `/uri` out (`dp:660`): same risk, inferred | in and out | no | Cannot be changed |
+| `supplychain skill-scans` | `/upload/uri` in (`dp:498`), `/uri` out (`dp:660`): same risk, inferred | in and out | no | Cannot be changed |
 
 - No resource here has a secret field that an update could lose.
 - The URI of `scans` is done in #86 with `.address_at`, which the other addresses here can use too. `resource/guess.rs` works on field names. It catches none of `url`, `upload_url`, `model_uri` and `uri`. It catches an upload header only if the header's name looks secret. Mark these explicitly.
@@ -142,16 +149,16 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 **Would mislead**
 
 8. **Deletes are soft.** After a 204, a group can still be read by UUID, for a time even as `ACTIVE` (old CLI), with `is_tombstone: true` later (`gen:4366`). `delete` must say "deletion requested" or confirm by 404 or tombstone. `get <uuid>` must point out a tombstone.
-9. **Totals can be caps.** `count_capped: true` means that `total_items` is a ceiling: scans (`ms/scans.rs:160-168`), artifact scans (`ms/artifact_scans.rs:142`), artifacts (`ms/artifacts.rs:124`). Done in #86 for scans and in #90 for artifacts: return `More::AtLeast` then, which also notices a list that ends before the cap. When the total is null, return `More::AtLeast(None)`, so that a total of a later page is not taken for the real one.
+9. **Totals can be caps.** `count_capped: true` means that `total_items` is a ceiling: scans (`ms/scans.rs:160-168`), skill scans (`ms/artifact_scans.rs:142`), skills (`ms/artifacts.rs:124`). Done in #86 for scans and in #90 for skills: return `More::AtLeast` then, which also notices a list that ends before the cap. When the total is null, return `More::AtLeast(None)`, so that a total of a later page is not taken for the real one.
 10. **Invented zeros.** The SDK fills missing evaluation counts with 0 (`gen:2038`), so "0 rules failed" can be made up. Pass `RequestOptions::without_response_defaults()` (`config.rs:406`) in every scan and model version call. `connection::without_response_defaults` does.
 11. **SKILL rules are hidden by default.** `rules` and `custom-rules` read `MODEL` only unless `artifact_type` is given (`spec`). Read both types, or say so in the help. Custom rules also hide archived ones by default.
-12. **Batches.** Model Security artifact scans leave a batch's parent out of the list (`spec`). AgentGuard lists parents **and** children, so a sum counts twice (old CLI). The two are opposites. The help says so since #94.
-13. **`PARTIALLY_COMPLETED`** on an artifact scan already has its final verdict (`spec`), so a wait must stop there.
+12. **Batches.** Model Security's skill scans leave a batch's parent out of the list (`spec`). AgentGuard lists parents **and** children, so a sum counts twice (old CLI). The two are opposites. The help says so since #94.
+13. **`PARTIALLY_COMPLETED`** on a skill scan already has its final outcome (`spec`), so a wait must stop there.
 14. **AgentGuard scans can have nulls.** The service sends `"fingerprint": null` (old CLI, seen live 2026-10-20). Since 0.11.0 the SDK takes null there and in `artifact_type`. Before, one such scan failed the whole list. A null in another required field still does, and the error names it (#94).
 15. **AgentGuard rules have no total**: the number is the page's own count (`airs/agentguard/client.rs:126`). **Done in #94:** `More::Unknown`, unless the number is larger than what came. The same for scans, because nobody has seen their total.
 16. **AgentGuard findings can be large.** The old CLI raised the response limit to 32 MiB for them; scm's default is 8 MiB (`config.rs:290`). **Done in #94:** 32 MiB, only for this call.
 17. A rule instance of a custom rule has `custom_rule` in place of `rule` (old CLI; `gen:4837`), so a name column must look at both. **Done in #85:** `.or_at` of a field.
-18. **Repeat safety.** The SDK does not repeat a change. Repeating `artifact-scans create` with the same upload ID returns the existing scan (`spec`), with HTTP 200 and not 201, which the SDK does not show. Repeating `scans create` makes, and bills, a second one.
+18. **Repeat safety.** The SDK does not repeat a change. Repeating `skill-scans create` with the same upload ID returns the existing scan (`spec`), with HTTP 200 and not 201, which the SDK does not show. Repeating `scans create` makes, and bills, a second one.
 19. Version histories (rules, groups, custom rules) use a cursor in which an **empty text is a valid token** (`docs/MODEL_SECURITY.md`, "Paging and saved positions").
 
 ## 6. Old to new commands
@@ -178,15 +185,15 @@ All 56 old commands: 51 in `model-security`, 5 in `supplychain`. New paths leave
 | `model-security models versions` (1) | `ms model-versions list --model` |
 | `model-security models version` (1) | `ms model-versions get` |
 | `model-security models files` (1) | `ms model-version-files list --model-version-id` |
-| `model-security supply-chain-groups list / get / create / update / delete` (5) | `ms supply-chain-groups …`; member changes from the old update file move to `ms supply-chain-group-members create / delete` |
-| `model-security supply-chain-groups rule-instances list / get / update` (3) | `ms supply-chain-rule-instances …`; update takes one instance, not a file of many |
-| `model-security artifacts list / get` (2) | `ms artifacts …` |
-| `model-security artifact-scans list / get / create` (3) | `ms artifact-scans …` |
-| `model-security artifact-scans evaluations` (1) | `ms artifact-scan-evaluations list --artifact-scan-id` |
-| `model-security artifact-scans violations` (1) | `ms artifact-scan-violations list --artifact-scan-id` |
-| `model-security artifact-scans lookup` (1) | `ms artifact-scans lookup` |
-| `model-security artifact-scans upload-url` (1) | `ms artifact-scans upload-url --secret-output` |
-| `model-security artifact-overrides list / get / create / delete` (4) | `ms artifact-overrides …` |
+| `model-security supply-chain-groups list / get / create / update / delete` (5) | `supplychain groups …`; member changes from the old update file move to `supplychain group-members create / delete` |
+| `model-security supply-chain-groups rule-instances list / get / update` (3) | `supplychain rule-instances …`; update takes one instance, not a file of many |
+| `model-security artifacts list / get` (2) | `supplychain skills …` |
+| `model-security artifact-scans list / get / create` (3) | `supplychain skill-scans …` |
+| `model-security artifact-scans evaluations` (1) | `supplychain skill-scan-evaluations list --skill-scan-id` |
+| `model-security artifact-scans violations` (1) | `supplychain skill-scan-violations list --skill-scan-id` |
+| `model-security artifact-scans lookup` (1) | `supplychain skill-scans lookup` |
+| `model-security artifact-scans upload-url` (1) | `supplychain skill-scans upload-url --secret-output` |
+| `model-security artifact-overrides list / get / create / delete` (4) | `supplychain overrides …` |
 | `model-security pypi-auth` (1) | `ms pypi-auth --secret-output` (was `--url-file`) |
 | `model-security install` (1) | `ms install`, without `--fetch-uv` (decision 3) |
 | `supplychain scans list` (1) | `supplychain scans list` |
@@ -195,7 +202,7 @@ All 56 old commands: 51 in `model-security`, 5 in `supplychain`. New paths leave
 | `supplychain stats` (1) | `supplychain stats get` |
 | `supplychain report` (1) | **Dropped** (D4 in the PRD): it is a presentation of data that the other commands return as JSON |
 
-None moves to another domain. Each issue adds its rows to `crates/scm-cli/src/old_wordings.rs`. The old short name `scsg` is not registered (decision 8).
+None moves to another domain, but what is about skills moves from `model-security` to `supplychain`. Each issue adds its rows to `crates/scm-cli/src/old_wordings.rs`. The old short name `scsg` is not registered (decision 8).
 
 ## 7. What the shared resource implementation cannot express today
 
@@ -215,14 +222,14 @@ Checked against `crates/scm-cli/src/resource/{mod,describe,command,check,run}.rs
 
 ## 8. Product decisions needed
 
-1. **How to name a parent item?** Recommended: a required flag called after the parent, which takes a name or an ID: `--group`, `--supply-chain-group`, `--model`, `--label-key`. A parent without a usable name has a flag that ends in `-id` and takes only an ID: `--scan-id`, `--artifact-scan-id`, `--model-version-id`. Never a second argument.
+1. **How to name a parent item?** Recommended: a required flag called after the parent, which takes a name or an ID: `--group`, `--model`, `--label-key`. A parent without a usable name has a flag that ends in `-id` and takes only an ID: `--scan-id`, `--skill-scan-id`, `--model-version-id`. Never a second argument.
 2. **Labels.** Recommended: `scans label`, `scans unlabel`, `scans replace-labels`.
 3. **Keep `install`?** Recommended: yes, last, and without `--fetch-uv`. Downloading a tool is not scm's work; name the missing `uv` in the error instead.
 4. **Keep the HTML report?** Decided: no (D4 in the PRD).
-5. **Upload skill archives?** Today a user needs three steps and `curl` with a signed URL. Recommended: keep parity first (`upload-url`, then `create`), and file `artifact-scans upload-archive` as a later issue. It needs an HTTP PUT outside the SDK, so settle that with the SDK first.
+5. **Upload skill archives?** Done in #188, as `supplychain scan`. It needs an HTTP PUT outside the SDK, which `upload.rs` makes.
 6. **AgentGuard's null fingerprint.** Settled: fixed in scm-sdk 0.11.0 (its issue #12), which `scm` has since #164.
 7. **Sensitive AgentGuard fields.** Recommended: leave them out of tables and JSON unless `--include-content` is given, and say on standard error that they were left out. This is safer than redacting, which looks like a missing value. **Done in #94.**
-8. **Short name for `supply-chain-groups`.** Recommended: none.
+8. **Short name for `supplychain groups`.** Recommended: none.
 9. **Confirm before a billed scan?** Recommended: no question, since `create` never asks. State the cost in the help and support `--dry-run`.
 10. **Credentials inside model URIs.** Recommended: redact user info and query values in all output, keep the rest, and never send the redacted form back.
 11. **Custom rules and version histories**, which the old CLI lacks. Recommended: custom rules as the last issue; no version histories until somebody asks.
@@ -239,13 +246,14 @@ Each includes its registry entries, `old_wordings` rows, docs page, skill text a
 5. **Done in #86: `scans`, `scan-evaluations`, `scan-violations`, `scan-files`.** Capped totals, no invented zeros, URI redaction. Needs 1.
 6. **Done in #87: scan labels.** Three actions and two lists. Needs 5.
 7. **Done in #88: `models`, `model-versions`, `model-version-files`.** Needs 1.
-8. **Done in #89: `supply-chain-groups`, `supply-chain-group-members`, `supply-chain-rule-instances`.** Needs 1 and 2.
-9. **Done in #90: `artifacts` and `artifact-overrides`.** Needs 1.
-10. **Done in #91: `artifact-scans`** with evaluations, violations, `lookup` and `upload-url`. Needs 1 and 2.
+8. **Done in #89: `groups`, `group-members` and `rule-instances` of `supplychain`.** Needs 1 and 2.
+9. **Done in #90: `skills` and `overrides`.** Needs 1.
+10. **Done in #91: `skill-scans`** with evaluations, violations, `lookup` and `upload-url`. Needs 1 and 2.
 11. **Done in #92: `pypi-auth`.** Needs 2.
 12. **Done in #93: `install`.** Needs 11.
-13. **Done in #94: `supplychain`.** Scans, vulnerabilities, rules, stats. Needs 1 and the larger response limit.
+13. **Done in #94: AgentGuard in `supplychain`.** Scans, vulnerabilities, rules, stats. Needs 1 and the larger response limit.
 14. **`custom-rules`** (optional, new). Needs 3.
+15. **Done in #188: all of skills in `supplychain`,** with `scan` and `--workspace`.
 
 Before a release, check against a real tenant, with the user's agreement: what PUT does with omitted fields (groups, rule instances), how long a deleted group stays readable, and all supply-chain calls. Scan creation costs money.
 
@@ -253,17 +261,17 @@ Before a release, check against a real tenant, with the user's agreement: what P
 
 - Whether PUT on groups, rule instances and custom rules keeps omitted fields, and whether `field_values` merges.
 - Whether the service ever leaves out `field_values` of a rule instance. The spec does not require it, and `scm` then refuses a change (#85).
-- Whether `GET /v1/evaluations/{id}` and `/v1/violations/{id}` accept those of artifact scans.
+- Whether `GET /v1/evaluations/{id}` and `/v1/violations/{id}` accept those of skill scans.
 - Whether scans of skills, or those that `lookup` makes, are billed. The spec speaks only of a daily limit, which `lookup` does not use (#91).
-- Whether the ID of a scan is the `scan_uuid` of its upload. The spec calls it "a new scan ID", but `scm` does not count on it (#91).
-- The page maximum for `rules`, `rule-instances` and `supply-chain-rule-instances`. The spec states none; 100 is a choice.
+- Whether the ID of a scan is the `scan_uuid` of its upload. The spec calls it "a new scan ID", and prisma-airs-cli counts on it. `scm` names that ID only if the answer to `create` is lost, and else uses the one in the answer (#188).
+- The page maximum for `rules` and both `rule-instances`. The spec states none; 100 is a choice.
 - When a deleted group gets `is_tombstone`, and how long its ID finds it.
 - Whether the service ever leaves out `editable_fields`, `constant_values` or `default_values` of a rule. The SDK shows them as empty then, also with `without_response_defaults`. In the live check, `scm` knew every name in the `default_values` of the 26 rules.
 - What a member-group `UPDATE` operation does.
-- Whether the supply-chain calls of Model Security that change or start something behave live as specified. The lists did in the live check: artifact scans had the status `ANALYZING`, `COMPLETED` or `FAILED` and null in many fields, all of which `scm` read.
+- Whether the supply-chain calls of Model Security that change or start something behave live as specified. The lists did in the live check: skill scans had the status `ANALYZING`, `COMPLETED` or `FAILED` and null in many fields, all of which `scm` read.
 - Of a supply chain group: whether it can have two members for the same source and which one counts, whether the service refuses to delete the last member, whether it ever leaves out an empty list of members, and whether a change of one member counts in the version of the others (#89).
 - Whether the PATCH of supply chain rule instances keeps `field_values` that are left out (#89 sends them whole).
-- Of an artifact override: whether it counts in every supply chain group, whether the name has to match beside the fingerprint, what `original_scan_uuid` does, and whether a second one for the same version is refused, or answered with the first (#90). The spec says nothing on these.
+- Of a skill override: whether it counts in every supply chain group, whether the name has to match beside the fingerprint, what `original_scan_uuid` does, and whether a second one for the same version is refused, or answered with the first (#90). The spec says nothing on these.
 - Of `pypi-auth`: how long the address works, whether its index also has the packages that the vendor's own ones need, and whether a new address ends an older one (#92). The spec says only that it is a URL of the Google Artifact Registry with a token in it.
 - Of `install`: whether the vendor's index has every package of the vendor that `model-security-client` needs, such as `airs-schemas` and `modelscan-pai`. If one is missing there, it comes from PyPI (#93). The name of the package, its extras and Python 3.11 or 3.12 are from the vendor's page "Install AI Model Security", read on 2026-12-22. PyPI has a placeholder with the name of the package.
 - Whether AgentGuard sends other null fields that the SDK requires.

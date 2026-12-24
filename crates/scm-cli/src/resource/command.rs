@@ -240,7 +240,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             None => command.get_name() == "get",
         };
         let is_export = command.get_name() == "export";
-        let has_default = matches!(spec.workspace, Some(WorkspaceForm::UuidUnlessDefault(_)));
+        let has_default = spec.workspace.is_some_and(WorkspaceForm::has_default);
         let on_item = command.get_positionals().next().is_some();
         let notes = [
             spec.help_note.filter(|_| shows_all).map(str::to_owned),

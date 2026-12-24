@@ -25,7 +25,7 @@ These commands work:
 | [`scm airs runtime`](runtime.md) | Runtime security |
 | [`scm airs redteam`](redteam.md) | AI Red Teaming |
 | [`scm airs model-security`](model-security.md) | AI model security |
-| [`scm airs supplychain`](supplychain.md) | Scans of AI skills by AgentGuard |
+| [`scm airs supplychain`](supplychain.md) | Security of AI skills: scans, groups with the rules, overrides, and the scans by AgentGuard |
 
 Nothing else works yet, and no packages are available. Much was never tried with a real tenant. If you type an old wording, `scm` names the new form, or says why there is none.
 
@@ -64,8 +64,8 @@ target/release/scm --version
 - [AI Gateway inference](gateway-inference.md): one request to a model through it.
 - [Runtime security](runtime.md): security profiles, custom topics, API keys, customer apps, applications that were scanned, sessions, scans of a prompt, a response or a file of prompts, results of earlier scans, deployment profiles and exception patterns.
 - [AI Red Teaming](redteam.md): scans with their attacks and reports, channels of the network broker, prompt sets with their prompts and properties, targets, adapters, attack categories, languages, instances with their devices, and the agreement.
-- [AI model security](model-security.md): security groups and supply chain groups, their rules and the settings of each, scans of models, scans of skills, models and skills that were scanned, overrides that let one pass, and the vendor's package index.
-- [Supply chain](supplychain.md): the scans of AI skills by AgentGuard, what they found, the rules of the catalog and the numbers of the last 30 days.
+- [AI model security](model-security.md): security groups, their rules and the settings of each, scans of models, models that were scanned, and the vendor's package index.
+- [Supply chain](supplychain.md): scans of AI skills, what they found, the supply chain groups with the rules, overrides that let a skill pass, and what AgentGuard has.
 - [Command reference](commands/index.md): every command there is, and which ones work.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
 - [Contributing](contributing.md): where to start in the repository.

@@ -1631,8 +1631,11 @@ impl<'a> Call<'a> {
         if self.spec.draft.is_some() && self.is_draft() {
             scopes.insert("draft".into(), String::new());
         }
+        let is_told = self.spec.workspace == Some(WorkspaceForm::ScopeName);
+        let scope = self.workspace.get().filter(|_| is_told);
+        let scope = scope.map_or("", |scope| scope.value.as_str());
         Ok(Link {
-            client: connection.client(self.spec.service)?,
+            client: connection.client_in_workspace(self.spec.service, scope)?,
             scopes,
         })
     }

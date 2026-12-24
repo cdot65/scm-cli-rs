@@ -88,21 +88,29 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs model-security labels add`, `set`, `delete` | `scm airs model-security scans label`, `replace-labels`, `unlabel`, with [other flags](#ai-model-security) |
 | `airs model-security labels keys` | `scm airs model-security scan-label-keys list`, with [other flags](#ai-model-security) |
 | `airs model-security labels values <key>` | `scm airs model-security scan-label-values list --label-key <key>`, with [other flags](#ai-model-security) |
-| `airs model-security supply-chain-groups list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#ai-model-security) |
-| `airs model-security supply-chain-groups rule-instances list`, `get`, `update` | `scm airs model-security supply-chain-rule-instances` with `--supply-chain-group <group>`, with [other flags](#ai-model-security) |
+| `airs model-security supply-chain-groups list`, `get`, `create`, `update`, `delete` | `scm airs supplychain groups` with the same verb, with [other flags](#skills-and-supply-chain-groups) |
+| `airs model-security supply-chain-groups rule-instances list`, `get`, `update` | `scm airs supplychain rule-instances` with `--group <group>`, with [other flags](#skills-and-supply-chain-groups) |
 | `airs model-security models list`, `get` | The same, with [other flags](#ai-model-security) |
 | `airs model-security models versions`, `version` | `scm airs model-security model-versions list --model <name-or-ID>`, `model-versions get <ID>`, with [other flags](#ai-model-security) |
 | `airs model-security models files` | `scm airs model-security model-version-files list --model-version-id <ID>`, with [other flags](#ai-model-security) |
-| `airs model-security artifacts list`, `get` | The same, with [other flags](#ai-model-security) |
-| `airs model-security artifact-overrides list`, `get`, `create`, `delete` | The same, with [other flags](#ai-model-security) |
-| `airs model-security artifact-scans list`, `get`, `create`, `lookup`, `upload-url` | The same, with [other flags](#ai-model-security) |
-| `airs model-security artifact-scans evaluations`, `violations` | `scm airs model-security artifact-scan-evaluations`, `artifact-scan-violations` with `list --artifact-scan-id <ID>`, with [other flags](#ai-model-security) |
+| `airs model-security artifacts list`, `get` | `scm airs supplychain skills list`, `get`, with [other flags](#skills-and-supply-chain-groups) |
+| `airs model-security artifact-overrides list`, `get`, `create`, `delete` | `scm airs supplychain overrides` with the same verb, with [other flags](#skills-and-supply-chain-groups) |
+| `airs model-security artifact-scans list`, `get`, `create`, `lookup`, `upload-url` | `scm airs supplychain skill-scans` with the same verb, with [other flags](#skills-and-supply-chain-groups) |
+| `airs model-security artifact-scans evaluations`, `violations` | `scm airs supplychain skill-scan-evaluations`, `skill-scan-violations` with `list --skill-scan-id <ID>`, with [other flags](#skills-and-supply-chain-groups) |
 | `airs model-security pypi-auth` | The same, with [another flag](#ai-model-security) |
 | `airs model-security install` | The same, [without `--fetch-uv`](#ai-model-security) |
 | `airs supplychain scans list`, `rules list` | The same commands with other flags: `--limit <n>` was the size of a page, 10 by default, and is now the number of items in all, 100 by default. `--all` has [no limit](supplychain.md#see-the-scans), and `--limit <n>` replaces `--max <n>` |
 | `airs supplychain scans vulnerabilities <ID>` | `scm airs supplychain vulnerabilities list --scan-id <ID>`, also with `--include-content` |
 | `airs supplychain stats` | `scm airs supplychain stats get`, without `--time-period`: the service has only one window |
 | `airs supplychain report` | Dropped: `scm` makes no HTML report of the whole environment. `scm airs supplychain stats get` and `scans list` have the data |
+| `airs supplychain skills scan <zip>` | `scm airs supplychain scan <zip>`, with [other flags](#skills-and-supply-chain-groups) |
+| `airs supplychain skills list`, `get`, about the scans | The same commands are now about the skills. The scans are in `scm airs supplychain skill-scans list`, `get`, with [other flags](#skills-and-supply-chain-groups) |
+| `airs supplychain skills evaluations`, `violations` | `scm airs supplychain skill-scan-evaluations`, `skill-scan-violations` with `list --skill-scan-id <ID>`, with [other flags](#skills-and-supply-chain-groups) |
+| `airs supplychain skills lookup` | `scm airs supplychain skill-scans lookup`, with [other flags](#skills-and-supply-chain-groups) |
+| `airs supplychain skills inventory list`, `get` | `scm airs supplychain skills list`, `get`, with [other flags](#skills-and-supply-chain-groups) |
+| `airs supplychain groups list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#skills-and-supply-chain-groups) |
+| `airs supplychain groups rule-instances list`, `get`, `update` | `scm airs supplychain rule-instances` with `--group <group>`, with [other flags](#skills-and-supply-chain-groups) |
+| `airs supplychain overrides list`, `get`, `create`, `delete` | The same, with [other flags](#skills-and-supply-chain-groups) |
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …`, with [other flags](#scopes-and-access-policies) |
 | `airs scopes access-policies …` | `scm iam access-policies …`, with [other flags](#scopes-and-access-policies) |
 | `scm airs iam …`, `scm airs workflows …`, `scm airs tenant …` | The same without `airs`. Started as `airs`, the program still has all three |
@@ -178,6 +186,7 @@ Look for these in your scripts. They are not always an error:
 | `airs runtime topics create --name <name>`, which also changed a topic that was there | [Always asks for a new topic](#runtime-security) |
 | `airs runtime profiles delete --force`, which also took the profile out of the policies that used it | Only leaves out the question |
 | `airs model-security rules list`, only the rules for models | Also those for skills |
+| `airs supplychain skills list` and `get`, which were about scans of skills | About the skills themselves. `skill-scans` has the scans |
 
 ### What scm leaves out
 
@@ -577,24 +586,6 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 | `rule-instances list --security-rule-uuid <id>` | `rule-instances list --rule-id <id>` |
 | `rule-instances update <group> <id> --config <path>` | `rule-instances update <id> --group <group> --file <path>`. Lists that the file does not name stay as they are |
 | `rules list`, which showed the rules for models | `rules list` also shows those for skills. `--artifact-type MODEL` leaves them out |
-| `supply-chain-groups` with an ID | The same, also by name. The short name `scsg` is gone |
-| `supply-chain-groups create` with `--config <path>`, or with `--name` and `--description` | `supply-chain-groups create --file <path>`. The members are always in the file |
-| `supply-chain-groups update <id> --config <path>` | `update --name` and `--description` for the group, and `supply-chain-group-members create` and `delete` for each member |
-| `supply-chain-groups rule-instances list <group> --security-rule-uuid <id>` | `supply-chain-rule-instances list --supply-chain-group <group> --rule-id <id>` |
-| `supply-chain-groups rule-instances list <group> --is-custom <boolean>` | `supply-chain-rule-instances list --supply-chain-group <group> --custom <boolean>` |
-| `supply-chain-groups rule-instances update <group> --config <path>` | `supply-chain-rule-instances update <id> --supply-chain-group <group> --file <path>`, once for each instance |
-| `artifacts` with an ID | The same, also by name |
-| `artifacts`, `artifact-overrides` and `artifact-scans` with `--artifact-type` | None: the service knows only skills |
-| `artifact-overrides create --decision ALLOW` | None: an override can only allow |
-| `artifact-overrides create --config <path>` | `artifact-overrides create --file <path>` |
-| `artifact-overrides create --original-scan-uuid <id>` | `artifact-overrides create --original-scan-id <id>` |
-| `artifact-overrides list --query <text>` | `artifact-overrides list --search <text>`, or `--artifact-name` or `--trusted-by` |
-| `artifact-scans list --parent-uuid <id>` | `artifact-scans list --parent-id <id>` |
-| `artifact-scans create --config <path>` | `artifact-scans create --file <path>`, or a flag for each field |
-| `artifact-scans lookup --config <path>` | `artifact-scans lookup` with `--fingerprint`, `--supply-chain-group-id` and `--channel` |
-| `artifact-scans lookup --scsg-uuid <id>` | `artifact-scans lookup --supply-chain-group-id <id>` |
-| `artifact-scans evaluations <id> --rule-instance-uuid <id>` | `artifact-scan-evaluations list --artifact-scan-id <id> --rule-instance-id <id>` |
-| `artifact-scans upload-url`, which showed the URL | `artifact-scans upload-url --secret-output <path>`. The URL and its headers are only in that file |
 | `pypi-auth`, with or without `--url-file <path>` | `pypi-auth --secret-output <path>`. The address is only in that file |
 | `install --fetch-uv` | None. `scm` does not download `uv`, so install it yourself |
 | `list` of any kind with `--all --max <n>` | `list --limit <n>` |
@@ -611,6 +602,34 @@ In prisma-airs-cli, `--file` could be combined with flags for single fields, whi
 | `models` with an ID | The same, also by name |
 | `models list --search-query <text>` | `models get <name>`, or `--search <text>` for a part of a name |
 | `scans` with a user name, a password or a signed query in the model URI | Hidden in all output. `create` takes such a URI only in a file |
+
+### Skills and supply chain groups
+
+prisma-airs-cli had these commands in `model-security`, and from 9.9.0 on in `supplychain` too. Now they are only in `supplychain`.
+
+| prisma-airs-cli | [scm](supplychain.md) |
+|---|---|
+| `supplychain --workspace <scope name> <command>` | `supplychain <command> --workspace <workspace>`, with the name, the slug or the UUID of the workspace, and not its scope name |
+| `supplychain skills scan <zip>` with `--name <name>` or `--timeout <seconds>` | `supplychain scan <zip>` with `--scan-name <name>` or `--wait-timeout <seconds>` |
+| Groups and skills with an ID | The same, also by name. The short name `scsg` is gone |
+| `create` of a group with `--config <path>`, or with `--name` and `--description` | `groups create --file <path>`. The members are always in the file |
+| `update` of a group with `--config <path>` | `groups update --name` and `--description` for the group, and `group-members create` and `delete` for each member |
+| `rule-instances list <group> --security-rule-uuid <id>` | `rule-instances list --group <group> --rule-id <id>` |
+| `rule-instances list <group> --is-custom <boolean>` | `rule-instances list --group <group> --custom <boolean>` |
+| `rule-instances update <group> --config <path>` | `rule-instances update <id> --group <group> --file <path>`, once for each instance |
+| `--artifact-type`, except for rule instances | None: the service knows no artifacts but skills |
+| `create` of an override with `--decision ALLOW` | None: an override can only allow |
+| `create` of an override or a scan with `--config <path>` | `--file <path>`, or a flag for each field |
+| `create` of an override with `--original-scan-uuid <id>` | `overrides create --original-scan-id <id>` |
+| `list` of overrides with `--query <text>` | `overrides list --search <text>`, or `--artifact-name` or `--trusted-by` |
+| `list` of scans with `--status` or `--parent-uuid <id>` | `skill-scans list` with `--status` or `--parent-id <id>` |
+| `lookup` with `--config <path>` or `--scsg-uuid <id>` | `skill-scans lookup` with `--fingerprint`, `--group-id <id>` and `--channel` |
+| `evaluations <id> --rule-instance-uuid <id>` | `skill-scan-evaluations list --skill-scan-id <id> --rule-instance-id <id>` |
+| `upload-url`, which showed the URL | `skill-scans upload-url --secret-output <path>`. The URL and its headers are only in that file |
+| `list` of any kind with `--all --max <n>` | `list --limit <n>` |
+| `list --limit <n>`, the size of a page | `list --limit <n>`, the number of items in all |
+| `--search <text>`, which the service applied | `--search <text>`, which `scm` applies to the columns of the table |
+| `--sort-field`, `--sort-dir`, `--sort-order` | None |
 
 ### Registered tenants
 

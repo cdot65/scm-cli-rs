@@ -97,8 +97,8 @@ fn help_marks_no_area_of_airs_as_not_available() {
         "  runtime         Runtime security\n",
         "  gateway         AI Gateway\n",
         "  redteam         AI Red Teaming\n",
-        "  model-security  AI model security; its supply chain groups are no part of `supplychain`\n",
-        "  supplychain     Scans of AI skills; another product than the supply chain groups of `model-security`\n",
+        "  model-security  AI model security for models; for skills it is in `supplychain`\n",
+        "  supplychain     Security of AI skills: their scans, the groups with the rules, and what may pass\n",
         "  workspaces      Workspaces\n",
     ] {
         assert!(stdout.contains(line), "{stdout}");
@@ -606,11 +606,11 @@ fn an_old_wording_names_its_new_form() {
         ),
         (
             &["model-security", "artifact-scans", "evaluations", "x"],
-            &["`scm airs model-security artifact-scan-evaluations list --artifact-scan-id`"],
+            &["`scm airs supplychain skill-scan-evaluations list --skill-scan-id`"],
         ),
         (
             &["model-security", "artifact-scans", "violations", "x"],
-            &["`scm airs model-security artifact-scan-violations list --artifact-scan-id`"],
+            &["`scm airs supplychain skill-scan-violations list --skill-scan-id`"],
         ),
         (
             &["model-security", "models", "versions", "x"],

@@ -22,24 +22,26 @@ const ONLY_ACTIVE: &str = "it lists only active workspaces that the service acco
 /// The way to the default workspace, for somebody who typed the word that the API has for it.
 const DEFAULT_HINT: &str = "; without `--workspace`, this acts in the default workspace";
 
-/// What the help of a command says if the API has a word for the default workspace.
+/// What the help of a command says if the API acts in the default workspace without the flag.
 pub(crate) const WITHOUT_THE_FLAG: &str =
     "Without `--workspace`, this acts in the default workspace.";
 
 /// The workspace that a command acts in.
 #[derive(Clone)]
 pub(crate) struct Workspace {
-    /// What the calls take.
+    /// What the calls take. Nothing in it means that they are not told: [`WorkspaceForm::ScopeName`].
     pub(crate) value: String,
     /// What to call it in a sentence, such as `the workspace web (ID 7)`.
     pub(crate) label: String,
 }
 
 impl Workspace {
-    /// The one that a command without `--workspace` acts in, if the API has a word for it.
+    /// The one that a command without `--workspace` acts in, if that is the default one.
     pub(super) fn without_the_flag(form: WorkspaceForm) -> Option<Self> {
-        let WorkspaceForm::UuidUnlessDefault(word) = form else {
-            return None;
+        let word = match form {
+            WorkspaceForm::UuidUnlessDefault(word) => word,
+            WorkspaceForm::ScopeName => "",
+            WorkspaceForm::Uuid | WorkspaceForm::Slug => return None,
         };
         Some(Self {
             value: word.into(),
@@ -77,12 +79,12 @@ pub(super) async fn look_up(
     let service = call.of(&service.spec, &service.calls);
     let gateway = airs::gateway::workspaces();
     let gateway = call.of(&gateway.spec, &gateway.calls);
-    if is_uuid && let WorkspaceForm::UuidUnlessDefault(word) = form {
+    if is_uuid && form.has_default() {
         let item = read(&service, connection, typed).await?;
         let item = item.ok_or_else(|| {
             Error::Operational(format!("there is no workspace with that ID{DEFAULT_HINT}"))
         })?;
-        return unless_default(&service, &item, word).map(Ok);
+        return in_form(&service, &item, form).map(Ok);
     }
 
     let mut found = Vec::new();
@@ -121,10 +123,7 @@ pub(super) async fn look_up(
             Error::Operational(format!(
                 "there is no workspace with that name, ID or slug; the slugs come from the AI Gateway, \
                  and {ONLY_ACTIVE}{}",
-                match form {
-                    WorkspaceForm::UuidUnlessDefault(_) => DEFAULT_HINT,
-                    WorkspaceForm::Uuid | WorkspaceForm::Slug => "",
-                }
+                if form.has_default() { DEFAULT_HINT } else { "" }
             ))
         }));
     };
@@ -142,18 +141,18 @@ pub(super) async fn look_up(
             };
             slug
         }
-        WorkspaceForm::UuidUnlessDefault(word) if is_from_service => {
-            return unless_default(&service, workspace, word).map(Ok);
+        WorkspaceForm::UuidUnlessDefault(_) | WorkspaceForm::ScopeName if is_from_service => {
+            return in_form(&service, workspace, form).map(Ok);
         }
-        WorkspaceForm::UuidUnlessDefault(word) => {
+        WorkspaceForm::UuidUnlessDefault(_) | WorkspaceForm::ScopeName => {
             let item = read(&service, connection, &id).await?;
             let item = item.ok_or_else(|| {
                 Error::Operational(format!(
-                    "the Workspace Service does not have {label}, which the AI Gateway lists, so nothing \
-                     says whether it is the default one"
+                    "the Workspace Service does not have {label}, which the AI Gateway lists, so it is not known \
+                     how the service calls it"
                 ))
             })?;
-            return unless_default(&service, &item, word).map(Ok);
+            return in_form(&service, &item, form).map(Ok);
         }
     };
     Ok(Ok(Workspace { value, label }))
@@ -174,28 +173,39 @@ pub(super) async fn slugs(
     Ok(listed.iter().filter_map(pair).collect())
 }
 
-/// The UUID of `item`, or `word` if it is the default workspace. Only what the Workspace Service sent says
-/// that: the wrong one of the two would make the API answer with nothing.
-fn unless_default(service: &Call<'_>, item: &Value, word: &str) -> Result<Workspace, Error> {
+/// What the API calls `item`, for a form that only the Workspace Service knows. The wrong one would make the API
+/// answer with nothing.
+fn in_form(service: &Call<'_>, item: &Value, form: WorkspaceForm) -> Result<Workspace, Error> {
     let label = service.label(item);
-    let value = match (item["is_default"].as_bool(), item["status"].as_str()) {
-        (Some(true), _) => word.to_owned(),
-        (Some(false), status) => {
-            // Not refused: the runtime service showed the items of one that was `broken`.
-            if status != Some("active") {
-                service.output.status(&format!(
-                    "{label} has the status `{}`, so what the service answers for it may not be complete",
-                    status.unwrap_or("unknown")
-                ));
+    let is_default = item["is_default"].as_bool();
+    let value = match form {
+        WorkspaceForm::ScopeName => {
+            let name = item::text(item, "/scope_name").unwrap_or_default();
+            // It goes into a header.
+            if name.is_empty() || name.len() > 256 || !name.bytes().all(|b| b.is_ascii_graphic()) {
+                return Err(Error::Operational(format!(
+                    "the Workspace Service gives no usable `scope_name` for {label}, by which the service would know \
+                     it"
+                )));
             }
-            item::text(item, "/id").unwrap_or_default()
+            name
         }
-        (None, _) => {
+        WorkspaceForm::UuidUnlessDefault(word) if is_default == Some(true) => word.to_owned(),
+        _ if is_default.is_none() => {
             return Err(Error::Operational(format!(
                 "the Workspace Service does not say whether {label} is the default one"
             )));
         }
+        _ => item::text(item, "/id").unwrap_or_default(),
     };
+    let status = item["status"].as_str();
+    // Not refused: the runtime service showed the items of one that was `broken`.
+    if is_default != Some(true) && status != Some("active") {
+        service.output.status(&format!(
+            "{label} has the status `{}`, so what the service answers for it may not be complete",
+            status.unwrap_or("unknown")
+        ));
+    }
     Ok(Workspace { value, label })
 }
 

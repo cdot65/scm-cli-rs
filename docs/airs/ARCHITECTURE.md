@@ -13,7 +13,7 @@ scm (cli.rs)
     ├── runtime              src/airs/runtime/
     ├── redteam              src/airs/redteam/
     ├── model-security       src/airs/model_security/
-    ├── supplychain          src/airs/supplychain.rs
+    ├── supplychain          src/airs/supplychain/
     └── gateway              src/airs/gateway/
 ```
 
@@ -28,8 +28,8 @@ An everyday command is a `Resource`. Anything else is an action of a resource, o
 | Runtime management | `apps` | `/aisec` | OAuth |
 | Gateway | `apps` | `/ai_gw/v2`, `/ai_gw/admin/v2` | OAuth |
 | Red team | `apps` | `/ai-red-teaming/data-plane`, `/mgmt-plane`, `/data-plane/network-broker` | OAuth |
-| Model security | `apps` | `/aims/data`, `/aims/mgmt` | OAuth |
-| Supply chain (`agentguard` in the SDK) | `apps` | `/aiag/data`, `/aiag/mgmt` | OAuth |
+| Model security, also for skills in `supplychain` | `apps` | `/aims/data`, `/aims/mgmt` | OAuth |
+| AgentGuard, in `supplychain` | `apps` | `/aiag/data`, `/aiag/mgmt` | OAuth |
 | Workspace Service | `sase` | `/airs/workspace/v1` | OAuth |
 | Scanner | **new** `scanner` | none | AIRS API key, token, or both |
 | Inference | **new** `inference`, no default | none | gateway API key |
@@ -103,6 +103,8 @@ Several areas found the same gaps. Build each once, in the order the milestones 
 | A change that has to be compared with what was there | model security, for the members of supply chain groups | Done in #89: `.create_checked`, `.update_checked` and `.delete_checked`, with `.check_new` and `.delete_warning_checked` for a dry run |
 | Workspaces in a field of an item | gateway secret references and deployments | Done in #137: `.workspaces_at` takes names and slugs, and `.difference_note` says who loses access |
 | Limits and time for each resource | supply chain, inference, waiting | Larger answers, longer waits. Done in #141 for inference: `connection::inference` and `flags::timeout`. Done in #94 for one call of the supply chain: `Connection::client_for_answers_of` |
+| A workspace that an SDK client cannot name | supply chain | Done in #188: `WorkspaceForm::ScopeName` with `Connection::client_in_workspace` |
+| An upload to a signed address | supply chain | Done in #188: `upload.rs`, outside the SDK and without credentials |
 | Decimal numbers | gateway usage and rate limits | Done in #138: `Field::number`. Its flag refuses a number that would change on its way, and 5.0 is no change of 5 |
 | Text output, and text that arrives in parts | inference | Must hide a secret that is split over two parts. Done: `terminal::escape_lines` for a whole answer (#141), and `redact::Parts` with `output::write_part` for one in parts (#142) |
 
@@ -119,7 +121,7 @@ Every area of `airs` has landed, so `tests/usage.rs` has no list of planned ones
 ## 6. Testing
 
 - Every test talks to a `Fixture` on `127.0.0.1` through the harness.
-- The tests of an area are a module of `crates/scm-cli/tests/airs`, as `workspaces.rs` is. Those of `runtime`, `redteam` and `model-security` have a folder there, with a file for each resource.
+- The tests of an area are a module of `crates/scm-cli/tests/airs`, as `workspaces.rs` is. Those of `runtime`, `redteam`, `model-security` and `supplychain` have a folder there, with a file for each resource.
 - For each resource: one `list`, one change, each secret, each version, each filter. The shared implementation has its own tests.
 - For each new credential: a test that no other host receives it.
 - For scans and inference: a lost answer, an interruption, and an unclear verdict.

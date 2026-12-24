@@ -17,8 +17,10 @@ path = "src/main.rs"
 [dependencies]
 base64.workspace = true
 clap.workspace = true
+futures-util.workspace = true
 hyper-util.workspace = true
 memchr.workspace = true
+reqwest.workspace = true
 rustix.workspace = true
 # A domain adds the feature of each SDK client it calls. `reqwest-transport` is HTTPS with rustls and
 # the certificates of the system.

@@ -10,7 +10,6 @@ use std::time::Duration;
 use scm_cli_test_harness::{Reply, Running, Signal};
 
 use super::super::traced;
-use super::artifact_scans::hides;
 use super::*;
 
 const PATH: &str = "/aims/mgmt/v1/pypi/authenticate";

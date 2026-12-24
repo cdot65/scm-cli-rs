@@ -353,10 +353,30 @@ model-security supply-chain-groups rule-instances list — List rule instances i
 model-security supply-chain-groups rule-instances update — Bulk update rule instances in a supply chain security group from a JSON file
 model-security supply-chain-groups update — Update a supply chain security group
 ## supplychain
+supplychain groups create — Make a supply chain group from a file
+supplychain groups delete — Remove a supply chain group [aliases: rm]
+supplychain groups get — One supply chain group
+supplychain groups list — The supply chain groups [aliases: ls]
+supplychain groups rule-instances get — One rule instance of a supply chain group
+supplychain groups rule-instances list — The rule instances of a supply chain group [aliases: ls]
+supplychain groups rule-instances update — Change rule instances of a supply chain group from a file
+supplychain groups update — Change a supply chain group
+supplychain overrides create — Let a version of a skill pass
+supplychain overrides delete — Remove an override [aliases: rm]
+supplychain overrides get — One override
+supplychain overrides list — The overrides [aliases: ls]
 supplychain report — Generate an aggregate-only 30-day HTML report
 supplychain rules list — List rule catalog defaults [aliases: ls]
 supplychain scans list — List one page of scans; sensitive metadata is excluded [aliases: ls]
 supplychain scans vulnerabilities — List finding metadata; --include-content explicitly reveals sensitive details
+supplychain skills evaluations — What each rule said in a scan of a skill
+supplychain skills get — One scan of a skill
+supplychain skills inventory get — One skill that was scanned
+supplychain skills inventory list — The skills that were scanned [aliases: ls]
+supplychain skills list — The scans of skills [aliases: ls]
+supplychain skills lookup — A new scan of a skill that is known, by its fingerprint
+supplychain skills scan — Upload the archive of a skill and scan it
+supplychain skills violations — What a scan of a skill found
 supplychain stats — Read server rolling 30-day skill statistics
 ## mcp
 mcp connections list — List the selected tenant's connections

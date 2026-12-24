@@ -19,8 +19,12 @@ clap = { version = "4.6", default-features = false, features = ["std", "help", "
 scm-sdk = { version = "=0.11.0", default-features = false }
 # Only to ask whether a proxy applies to a URL, as the SDK's transport does with the same code.
 hyper-util = { version = "0.1.22", default-features = false, features = ["client-proxy", "client-proxy-system"] }
+futures-util = { version = "0.3.34", default-features = false }
 memchr = "2.8"
 proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
+# The HTTPS of the SDK, with the same features. Only for what the SDK cannot do: a header with the workspace for AI Model
+# Security, and the upload of a skill.
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2", "stream", "gzip", "system-proxy"] }
 rustix = { version = "1.1", features = ["fs", "process", "termios"] }
 scm-cli-test-harness = { path = "crates/scm-cli-test-harness" }
 serde = { version = "1.0", features = ["derive"] }

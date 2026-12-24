@@ -1,18 +1,16 @@
-//! `scm airs model-security supply-chain-group-members`: the members are changed with a call for the whole
+//! `scm airs supplychain group-members`: the members are changed with a call for the whole
 //! group, so each test looks at what happens to the others.
 
-use super::supply_chain_groups::{
-    GROUP, convoy, expect_got, expect_listed, file, group, member, one,
-};
+use super::groups::{GROUP, convoy, expect_got, expect_listed, file, group, member, one};
 use super::*;
 
-const LIST: &str = "supply-chain-group-members list --supply-chain-group convoy --output json";
-const CREATE: &str = "supply-chain-group-members create --supply-chain-group convoy --output json";
+const LIST: &str = "group-members list --group convoy --output json";
+const CREATE: &str = "group-members create --group convoy --output json";
 
 /// The words that delete the member with this number.
 fn delete(number: usize, more: &str) -> String {
     format!(
-        "supply-chain-group-members delete {} --supply-chain-group convoy {more}",
+        "group-members delete {} --group convoy {more}",
         uuid(number)
     )
 }
@@ -41,7 +39,7 @@ fn both_kinds_are_listed() {
     let both = json!([member(11, "MODEL", "S3"), member(12, "SKILL", "LOCAL")]);
     assert_eq!(data(&run(&world, LIST)), both);
     expect_members(&world, &convoy(), 1);
-    let words = "supply-chain-group-members list --supply-chain-group convoy --output table";
+    let words = "group-members list --group convoy --output table";
     let table = run(&world, words);
     let table = table.stdout_text();
     for text in [&uuid(11), &uuid(12), "MODEL", "SKILL", "S3", "ACTIVE", "4"] {
@@ -298,7 +296,7 @@ fn the_last_member_is_not_deleted() {
         let error = failure(&run(&world, &delete(12, more)), 1);
         assert!(error.contains("the last member"), "{error}");
         assert!(error.contains("nothing changed"), "{error}");
-        assert!(error.contains("supply-chain-groups delete"), "{error}");
+        assert!(error.contains("groups delete"), "{error}");
     }
     world.done();
 }
@@ -357,15 +355,15 @@ fn nothing_is_changed_in_a_group_that_is_marked_as_deleted() {
     let id = uuid(GROUP);
     let member = uuid(12);
     for words in [
-        format!("create --supply-chain-group {id} --artifact-type MODEL --source-type S3"),
-        format!("delete {member} --supply-chain-group {id} --force"),
+        format!("create --group {id} --artifact-type MODEL --source-type S3"),
+        format!("delete {member} --group {id} --force"),
     ] {
         expect_got(&world, &gone);
         let nothing = listed("supply_chain_security_groups", &[], 0);
-        world.expect(page(super::supply_chain_groups::PATH, 0), 200, nothing);
-        let words = format!("supply-chain-group-members {words}");
+        world.expect(page(super::groups::PATH, 0), 200, nothing);
+        let words = format!("group-members {words}");
         let error = failure(&run(&world, &words), 1);
-        let expected = "`--supply-chain-group`: nothing changed";
+        let expected = "`--group`: nothing changed";
         assert!(error.contains(expected), "{error}");
     }
     world.done();
@@ -375,16 +373,12 @@ fn nothing_is_changed_in_a_group_that_is_marked_as_deleted() {
 fn a_member_is_changed_through_its_rule_instances() {
     let world = world(0);
     for verb in ["get", "update", "replace", "export", "import"] {
-        let words = format!("supply-chain-group-members {verb}");
+        let words = format!("group-members {verb}");
         let error = failure(&run(&world, &words), 2);
         assert!(error.contains("unknown command"), "{error}");
     }
-    let help = help(&world, "supply-chain-group-members create");
-    for text in [
-        "`rule_configurations`",
-        "`supply-chain-rule-instances`",
-        "default",
-    ] {
+    let help = help(&world, "group-members create");
+    for text in ["`rule_configurations`", "`rule-instances`", "default"] {
         assert!(help.contains(text), "{help}");
     }
     world.done();

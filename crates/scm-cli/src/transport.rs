@@ -4,12 +4,17 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU16, Ordering};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
+use futures_util::StreamExt;
+use reqwest::header::{HeaderMap, HeaderValue};
+use reqwest::redirect::Policy;
 use scm_sdk::ErrorKind;
 use scm_sdk::transport::{Transport, TransportRequest, TransportResponse};
 use serde_json::json;
 
+use crate::connection::no_https;
+use crate::error::Error;
 use crate::{redact, trace};
 
 /// The headers in which the SDK sends credentials.
@@ -44,6 +49,62 @@ impl Transport for Noting {
             Ok(response)
         })
     }
+}
+
+/// The header in which an API takes the workspace.
+const WORKSPACE: &str = "x-workspace-id";
+
+/// Says with every request in which workspace it acts, by the name of its scope. The SDK has no way to do that for AI
+/// Model Security, and no way to change a request, so this sends them itself.
+pub(crate) struct InWorkspace(reqwest::Client);
+
+impl InWorkspace {
+    pub(crate) fn new(scope: &str) -> Result<Self, Error> {
+        let scope = HeaderValue::from_str(scope).map_err(|_| {
+            Error::Operational(
+                "the scope of the workspace has a name that no header can have".into(),
+            )
+        })?;
+        let https = https().default_headers(HeaderMap::from_iter([(
+            reqwest::header::HeaderName::from_static(WORKSPACE),
+            scope,
+        )]));
+        Ok(Self(https.build().map_err(|_| no_https())?))
+    }
+}
+
+impl Transport for InWorkspace {
+    fn send<'a>(
+        &'a self,
+        request: TransportRequest,
+    ) -> Pin<Box<dyn Future<Output = scm_sdk::Result<TransportResponse>> + Send + 'a>> {
+        Box::pin(async move {
+            // An error of this kind has no text from outside.
+            let failed = |_| scm_sdk::Error::new(ErrorKind::Transport);
+            let sent = self
+                .0
+                .request(request.method().clone(), request.url().clone());
+            let sent = sent.headers(request.headers().clone());
+            let answer = sent.body(request.body().clone()).send().await;
+            let answer = answer.map_err(failed)?;
+            let (status, headers) = (answer.status(), answer.headers().clone());
+            let body = answer.bytes_stream().map(move |part| part.map_err(failed));
+            Ok(TransportResponse::new(status, headers, Box::pin(body)))
+        })
+    }
+}
+
+/// HTTPS with the bounds that the SDK's own transport has: no redirect, nothing sent twice, the proxies and the root
+/// certificates of the system.
+pub(crate) fn https() -> reqwest::ClientBuilder {
+    reqwest::Client::builder()
+        .redirect(Policy::none())
+        .retry(reqwest::retry::never())
+        .connect_timeout(Duration::from_secs(10))
+        .http1_max_headers(128)
+        .http2_max_header_list_size(16 * 1024)
+        .referer(false)
+        .user_agent(concat!("scm-cli/", env!("CARGO_PKG_VERSION")))
 }
 
 struct Guarded(Arc<dyn Transport>);

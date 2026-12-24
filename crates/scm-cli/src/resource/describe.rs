@@ -286,6 +286,11 @@ pub enum WorkspaceForm {
     /// command without `--workspace` then acts in the default one, and sends the word too. As the API
     /// answers a wrong one with nothing, `scm` looks up a UUID as well.
     UuidUnlessDefault(&'static str),
+    /// The name of its scope in IAM, in the header `x-workspace-id`. The SDK's client of such an API cannot send
+    /// that, so [`Connection::client_in_workspace`](crate::connection::Connection::client_in_workspace) does, and
+    /// the `select` of the resource has nothing to do. Without `--workspace` no header is sent, and the API then
+    /// acts in the default workspace. A wrong name gets an empty answer, so `scm` looks up a UUID as well.
+    ScopeName,
 }
 
 /// What `update` does with a secret that it was not given, when the API takes a whole item. It
@@ -298,6 +303,13 @@ pub enum WhenUnchanged {
     LeaveOut,
     /// The API would lose the secret, so `update` insists on being given it.
     Refuse,
+}
+
+impl WorkspaceForm {
+    /// Whether a command without `--workspace` acts in the default workspace.
+    pub(super) fn has_default(self) -> bool {
+        matches!(self, Self::UuidUnlessDefault(_) | Self::ScopeName)
+    }
 }
 
 pub(super) enum Kind {

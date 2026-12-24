@@ -168,7 +168,7 @@ _Avoid_: Threat report, scan log
 
 **Channel**:
 A connection of the network broker, through which AI Red Teaming reaches an application that is not open to the internet. A client in the customer's network keeps it open.
-_Avoid_: Network channel. Only the flag `--channel` of `artifacts` and `artifact-scans` means another thing, how a scan was started, because the service calls it so.
+_Avoid_: Network channel. Only the flag `--channel` of `airs supplychain` means another thing, how a scan was started, because the service calls it so.
 
 **Prompt set**:
 Prompts that a customer writes for red team scans, kept together under one name. It cannot be deleted, only archived, which takes it out of the everyday list.
@@ -220,7 +220,7 @@ What one security group, or one member of a supply chain group, has for one mode
 _Avoid_: Rule configuration (which is what `create` takes for a new group), rule setting
 
 **Supply chain group**:
-The settings of the model security rules for models from several sources and for skills. It belongs to AI Model Security and has nothing to do with `airs supplychain`.
+The settings of the model security rules for models from several sources and for skills. It belongs to AI Model Security, in `airs supplychain groups`, and has nothing to do with AgentGuard.
 _Avoid_: Supply chain security group, SCSG
 
 **Supply chain group member**:
@@ -239,25 +239,25 @@ _Avoid_: Tag, annotation, label (alone, where one of the setup of Prisma Access 
 A model that AI Model Security knows because it was scanned. Each of its model versions has an outcome of its own, which is only the latest one: another model scan can have ended in another way.
 _Avoid_: Registered model, catalog
 
-**Artifact**:
-A skill of an agent that AI Model Security has scanned. The service has room for other types, but knows none. It has a fingerprint for each version.
-_Avoid_: Package, model (which has scans of its own)
-
-**Artifact scan**:
-A check of one artifact by AI Model Security, with the rules of a supply chain group. A batch is an artifact scan that stands for several others. Its status says how far it is, and its outcome what came of it.
-_Avoid_: Skill scan (which is one of another product), supply chain scan
+**Skill**:
+A set of instructions and files that an AI agent can use, as AI Model Security knows it because it was scanned. It has a fingerprint for each version. The service calls it an artifact, and knows no other type of that.
+_Avoid_: Artifact (outside a field that the service calls so), package, model (which has scans of its own)
 
 **Skill scan**:
-A check of one skill by AgentGuard, which `airs supplychain` shows. A batch is listed together with the skill scans that are its parts. It has nothing to do with an artifact scan of AI Model Security, although both check skills.
-_Avoid_: Artifact scan, supply chain scan, agent scan
+A check of one skill by AI Model Security, with the rules of a supply chain group. A batch is a skill scan that stands for several others. Its status says how far it is, and its outcome what came of it.
+_Avoid_: Artifact scan, supply chain scan, AgentGuard scan (which is one of another product)
+
+**AgentGuard scan**:
+A check of one skill by AgentGuard, which `airs supplychain scans` shows. A batch is listed together with the scans that are its parts. It has nothing to do with a skill scan of AI Model Security, although both check skills.
+_Avoid_: Skill scan, supply chain scan, agent scan
 
 **Vulnerability**:
-One thing that a skill scan found in a skill. It has a type, and the service gives it no severity.
+One thing that an AgentGuard scan found in a skill. It has a type, and the service gives it no severity.
 _Avoid_: Violation (which is what AI Model Security finds), finding, issue
 
-**Artifact override**:
-What lets one version of an artifact pass, whatever its scans find. A person decides it, and it is for exactly one fingerprint.
-_Avoid_: Exception, exemption, allow list, trusted artifact
+**Skill override**:
+What lets one version of a skill pass, whatever its scans find. A person decides it, and it is for exactly one fingerprint.
+_Avoid_: Artifact override, exception, exemption, allow list
 
 **Package index**:
 Where uv and pip find the Python packages that the vendor of AI Model Security offers. Its address has a token in it and works only for a time.

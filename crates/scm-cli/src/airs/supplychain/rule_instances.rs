@@ -1,4 +1,4 @@
-//! `scm airs model-security supply-chain-rule-instances`: the settings of each rule for the members of a supply
+//! `scm airs supplychain rule-instances`: the settings of each rule for the members of a supply
 //! chain group. The service makes and deletes them with the members.
 
 use std::collections::BTreeMap;
@@ -13,14 +13,14 @@ use scm_sdk::airs::model_security::{
 use scm_sdk::validation::Mode;
 use serde_json::{Value, json};
 
-use super::settings::{self, STATES, rule_id};
-use super::supply_chain_group_members::TYPES;
-use super::supply_chain_groups::{as_json, groups};
-use super::{HOST, PAGE, connect, known};
+use super::group_members::TYPES;
+use super::groups::{as_json, groups};
+use super::{HOST, PAGE, WORKSPACE, connect, known};
 use crate::airs::goes_on;
+use crate::airs::model_security::settings::{self, STATES, rule_id};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
-use crate::resource::{Failure, Field, Found, IdForm, Identity, Names, Resource};
+use crate::resource::{Failure, Field, Found, IdForm, Identity, Names, Need, Resource};
 
 /// The client, and the ID of the group.
 type InGroup = (ModelSecuritySupplyChainGroupsClient, String);
@@ -28,7 +28,7 @@ type InGroup = (ModelSecuritySupplyChainGroupsClient, String);
 pub(super) fn rule_instances() -> Resource<InGroup> {
     Resource::new(
         Names {
-            name: "supply-chain-rule-instances",
+            name: "rule-instances",
             one: "supply chain rule instance",
             about: "Supply chain rule instances, each with the settings of one rule for a member of the group",
         },
@@ -36,7 +36,8 @@ pub(super) fn rule_instances() -> Resource<InGroup> {
         HOST,
         |client| Ok((connect(client)?.supply_chain_security_groups(), String::new())),
     )
-    .parent("supply-chain-group", groups(), |(client, _), group| {
+    .workspace(Need::Optional, WORKSPACE, |client, _| Ok(client))
+    .parent("group", groups(), |(client, _), group| {
         Ok((client, group))
     })
     .fields([

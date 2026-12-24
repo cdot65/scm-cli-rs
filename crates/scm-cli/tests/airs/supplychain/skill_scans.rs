@@ -1,17 +1,16 @@
-//! `scm airs model-security artifact-scans`: scans that are started once, a lookup that starts one too, and the
+//! `scm airs supplychain skill-scans`: scans that are started once, a lookup that starts one too, and the
 //! signed URL for an upload, of which nothing may show.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::time::Duration;
 
-use scm_cli_test_harness::{Reply, Runner, Signal};
+use scm_cli_test_harness::{Reply, Runner};
 
 use super::super::traced;
 use super::*;
 
 const PATH: &str = "/aims/data/v1/artifact-scans";
-const LIST: &str = "artifact-scans list --output json";
+const LIST: &str = "skill-scans list --output json";
 
 /// An address with a user name, a password and a signed query.
 const URI: &str = "https://cormorant-4:rigging%2F61@chandler.example/knots.git?sig=halyard-733";
@@ -92,7 +91,7 @@ fn new_scan() -> Value {
 
 fn flags() -> String {
     format!(
-        "--scan-name knots --supply-chain-group-id {} --upload-id {} --checksum 7Kq0Zg==",
+        "--scan-name knots --group-id {} --upload-id {} --checksum 7Kq0Zg==",
         uuid(901),
         uuid(1)
     )
@@ -100,7 +99,7 @@ fn flags() -> String {
 
 fn lookup() -> String {
     format!(
-        "artifact-scans lookup --output json --fingerprint {} --supply-chain-group-id {}",
+        "skill-scans lookup --output json --fingerprint {} --group-id {}",
         print(7),
         uuid(901)
     )
@@ -120,41 +119,10 @@ fn upload() -> Value {
     })
 }
 
-pub(super) fn path(world: &World, name: &str) -> String {
-    world
-        .sandbox
-        .home()
-        .join(name)
-        .to_string_lossy()
-        .into_owned()
-}
-
 fn file(world: &World, body: &Value) -> String {
     let path = path(world, "scan.json");
     fs::write(&path, body.to_string()).unwrap_or_else(|error| panic!("{error}"));
     path
-}
-
-#[track_caller]
-pub(super) fn hides(text: &str, secrets: &[&str]) {
-    let text = text.to_lowercase();
-    for secret in secrets {
-        assert!(!text.contains(&secret.to_lowercase()), "{secret}: {text}");
-    }
-}
-
-/// Interrupts the program after it has sent `request`, which is never answered, and returns its error.
-#[track_caller]
-pub(super) fn interrupted(world: &World, request: Expect, words: &str) -> String {
-    let request = request.bearer(&world.tenant.access_token);
-    world.fixture.expect(request, Reply::stall());
-    let words = format!("airs model-security {words}");
-    let words: Vec<&str> = words.split(' ').collect();
-    let running = done(world.runner(&words).start());
-    // The first one was for the token.
-    done(world.fixture.wait_for_requests(2, Duration::from_secs(20)));
-    done(running.signal(Signal::Interrupt));
-    failure(&done(running.finish()), 130)
 }
 
 /// Answers from which nobody can tell what the service did.
@@ -174,10 +142,10 @@ fn unclear() -> [Reply; 4] {
 // Lists.
 
 #[test]
-fn a_scan_of_a_skill_is_shown_with_its_verdict() {
+fn a_scan_of_a_skill_is_shown_with_its_outcome() {
     let world = world(4);
     let one = scan(1, "COMPLETED");
-    let get = format!("artifact-scans get {}", uuid(1));
+    let get = format!("skill-scans get {}", uuid(1));
     world.expect(Expect::get(format!("{PATH}/{}", uuid(1))), 200, one.clone());
     assert_eq!(data(&run(&world, &format!("{get} --output json"))), one);
     // Nothing is invented for what the service does not know yet.
@@ -195,7 +163,7 @@ fn a_scan_of_a_skill_is_shown_with_its_verdict() {
     for format in ["json", "table"] {
         let answer = answer(std::slice::from_ref(&one), 1, false);
         world.expect(page(PATH, 0), 200, answer);
-        let list = run(&world, &format!("artifact-scans list --output {format}"));
+        let list = run(&world, &format!("skill-scans list --output {format}"));
         let list = list.stdout_text();
         for text in ["knots", "COMPLETED", "BLOCKED", "harbour watch"] {
             assert!(list.contains(text), "{list}");
@@ -252,7 +220,7 @@ fn the_service_applies_the_filters() {
 #[test]
 fn the_list_says_that_it_leaves_out_a_batch() {
     let world = world(1);
-    let list = help(&world, "artifact-scans list");
+    let list = help(&world, "skill-scans list");
     for text in ["the batch itself is in no list", "`get` with its ID"] {
         assert!(list.contains(text), "{list}");
     }
@@ -265,7 +233,7 @@ fn the_list_says_that_it_leaves_out_a_batch() {
         }),
     );
     world.expect(Expect::get(format!("{PATH}/{}", uuid(9))), 200, batch);
-    let shown = run(&world, &format!("artifact-scans get {}", uuid(9)));
+    let shown = run(&world, &format!("skill-scans get {}", uuid(9)));
     let shown = shown.stdout_text();
     for (heading, count) in [("Scans in the batch", '6'), ("Blocked in the batch", '2')] {
         let mut lines = shown.lines();
@@ -294,7 +262,7 @@ fn no_output_and_no_trace_has_the_secrets_of_a_uri() {
         for words in [format!("get {}", uuid(1)), "list".into()] {
             let run = run(
                 &world,
-                &format!("artifact-scans {words} --debug --output {format}"),
+                &format!("skill-scans {words} --debug --output {format}"),
             );
             assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
             hides(&run.stdout_text(), &URI_SECRETS);
@@ -322,7 +290,7 @@ fn a_scan_of_an_upload_is_started_once() {
         with(started(), "/channel", "CI_CD"),
     );
     let words = format!(
-        "artifact-scans create --output json {} --channel CI_CD \
+        "skill-scans create --output json {} --channel CI_CD \
          --source-uri https://chandler.example/knots.git",
         flags()
     );
@@ -339,7 +307,7 @@ fn a_scan_of_an_upload_is_started_once() {
 fn a_null_for_the_type_is_like_no_type() {
     let world = world(1);
     let file = file(&world, &with(new_scan(), "/artifact_type", Value::Null));
-    let create = format!("artifact-scans create --output json --file {file}");
+    let create = format!("skill-scans create --output json --file {file}");
     let dry = run(&world, &format!("{create} --dry-run"));
     assert_eq!(data(&dry), new_scan());
     let there = scan(1, "COMPLETED");
@@ -356,7 +324,7 @@ fn the_same_upload_again_shows_its_scan_and_does_not_claim_a_new_one() {
         world.expect(Expect::post(PATH).json(new_scan()), status, answer.clone());
         let run = run(
             &world,
-            &format!("artifact-scans create --output json {}", flags()),
+            &format!("skill-scans create --output json {}", flags()),
         );
         assert_eq!(data(&run), answer);
         let status = run.stderr_text();
@@ -380,7 +348,7 @@ fn the_same_upload_with_something_else_is_an_error() {
         let there = with(there, pointer, value);
         let body = with(new_scan(), "/channel", "CI_CD");
         world.expect(Expect::post(PATH).json(body), 200, there);
-        let words = format!("artifact-scans create {} --channel CI_CD", flags());
+        let words = format!("skill-scans create {} --channel CI_CD", flags());
         let error = failure(&run(&world, &words), 1);
         assert!(error.contains(&uuid(1)) && error.contains(field), "{error}");
         assert!(error.contains("not what was sent"), "{error}");
@@ -397,7 +365,7 @@ fn another_scan_without_an_id_is_an_error_that_does_not_show_what_came() {
         let there = with(scan(1, "COMPLETED"), "/uuid", id);
         let there = with(there, "/name", "bends");
         world.expect(Expect::post(PATH).json(new_scan()), 200, there);
-        let words = format!("artifact-scans create {}", flags());
+        let words = format!("skill-scans create {}", flags());
         let error = failure(&run(&world, &words), 1);
         for text in ["no ID", "`name`", "may already have acted on it"] {
             assert!(error.contains(text), "{error}");
@@ -409,7 +377,7 @@ fn another_scan_without_an_id_is_an_error_that_does_not_show_what_came() {
 
 #[test]
 fn a_scan_that_may_have_started_is_not_tried_again() {
-    let create = format!("artifact-scans create {}", flags());
+    let create = format!("skill-scans create {}", flags());
     let request = || Expect::post(PATH).json(new_scan());
     let mut errors = Vec::new();
     for reply in unclear() {
@@ -421,7 +389,11 @@ fn a_scan_that_may_have_started_is_not_tried_again() {
         world.done();
     }
     let world = world(1);
-    errors.push(interrupted(&world, request(), &create));
+    errors.push(interrupted(
+        &world,
+        request(),
+        &format!("supplychain {create}"),
+    ));
     world.done();
     for error in errors {
         for text in [
@@ -439,7 +411,7 @@ fn a_uri_with_secrets_belongs_in_a_file() {
     let world = world(2);
     let body = with(new_scan(), "/upload/uri", URI);
     let file = file(&world, &body);
-    let create = format!("artifact-scans create --debug --output json --file {file}");
+    let create = format!("skill-scans create --debug --output json --file {file}");
     let dry = run(&world, &format!("{create} --dry-run"));
     assert_eq!(data(&dry)["upload"]["uri"], SHOWN);
     hides(&dry.stdout_text(), &URI_SECRETS);
@@ -459,13 +431,13 @@ fn a_uri_with_secrets_belongs_in_a_file() {
     hides(&error, &URI_SECRETS);
     hides(&traced(&world), &URI_SECRETS);
 
-    let words = format!("artifact-scans create {} --source-uri {URI}", flags());
+    let words = format!("skill-scans create {} --source-uri {URI}", flags());
     let error = failure(&run(&world, &words), 2);
     assert!(error.contains("`--source-uri`"), "{error}");
     hides(&error, &URI_SECRETS);
     let hidden = self::file(&world, &with(new_scan(), "/upload/uri", SHOWN));
     let error = failure(
-        &run(&world, &format!("artifact-scans create --file {hidden}")),
+        &run(&world, &format!("skill-scans create --file {hidden}")),
         1,
     );
     assert!(error.contains("`upload.uri`"), "{error}");
@@ -497,22 +469,17 @@ fn what_the_service_would_not_take_is_refused_before_it_is_sent() {
     ] {
         let file = file(&world, &with(new_scan(), pointer, value));
         for more in ["", " --dry-run"] {
-            let words = format!("artifact-scans create --file {file}{more}");
+            let words = format!("skill-scans create --file {file}{more}");
             let error = failure(&run(&world, &words), 1);
             assert!(error.contains(says), "{pointer}: {error}");
         }
     }
-    for flag in [
-        "--scan-name",
-        "--supply-chain-group-id",
-        "--upload-id",
-        "--checksum",
-    ] {
+    for flag in ["--scan-name", "--group-id", "--upload-id", "--checksum"] {
         let flags = flags();
         let mut words: Vec<&str> = flags.split(' ').collect();
         let place = words.iter().position(|word| *word == flag).unwrap();
         words.drain(place..place + 2);
-        let words = format!("artifact-scans create {}", words.join(" "));
+        let words = format!("skill-scans create {}", words.join(" "));
         let error = failure(&run(&world, &words), 2);
         assert!(error.contains(flag), "{error}");
     }
@@ -522,7 +489,7 @@ fn what_the_service_would_not_take_is_refused_before_it_is_sent() {
 #[test]
 fn help_says_what_a_scan_costs() {
     let world = world(0);
-    let create = help(&world, "artifact-scans create");
+    let create = help(&world, "skill-scans create");
     for text in [
         "may be billed",
         "daily limit",
@@ -533,7 +500,7 @@ fn help_says_what_a_scan_costs() {
     ] {
         assert!(create.contains(text), "{create}");
     }
-    let lookup = help(&world, "artifact-scans lookup");
+    let lookup = help(&world, "skill-scans lookup");
     for text in [
         "starts a scan each time",
         "may be billed",
@@ -541,8 +508,8 @@ fn help_says_what_a_scan_costs() {
     ] {
         assert!(lookup.contains(text), "{lookup}");
     }
-    let upload = help(&world, "artifact-scans upload-url");
-    for text in ["15 minutes", "100 MB", "starts no scan"] {
+    let upload = help(&world, "skill-scans upload-url");
+    for text in ["15 minutes", "100 MiB", "starts no scan"] {
         assert!(upload.contains(text), "{upload}");
     }
     world.done();
@@ -588,8 +555,7 @@ fn a_lookup_without_a_match_says_what_to_do() {
     for text in [
         "HTTP 404",
         "no scan was started",
-        "`artifact-scans upload-url`",
-        "`artifact-scans create`",
+        "`scan` uploads its archive",
     ] {
         assert!(error.contains(text), "{error}");
     }
@@ -613,13 +579,17 @@ fn a_lookup_that_may_have_started_a_scan_is_not_tried_again() {
         world.done();
     }
     let world = world(1);
-    errors.push(interrupted(&world, request(), &lookup()));
+    errors.push(interrupted(
+        &world,
+        request(),
+        &format!("supplychain {}", lookup()),
+    ));
     world.done();
     for error in errors {
         for text in [
             "may already have acted on it",
             "may be billed",
-            "`artifact-scans list --fingerprint`",
+            "`skill-scans list --fingerprint`",
         ] {
             assert!(error.contains(text), "{error}");
         }
@@ -650,7 +620,7 @@ fn a_lookup_without_an_id_is_an_error() {
     for text in [
         "no ID",
         "may already have acted on it",
-        "`artifact-scans list --fingerprint`",
+        "`skill-scans list --fingerprint`",
     ] {
         assert!(error.contains(text), "{error}");
     }
@@ -664,13 +634,10 @@ fn a_lookup_needs_a_fingerprint_and_a_group() {
     let upper = print(7).replace('0', "A");
     for (words, says) in [
         (lookup().replace(&print(7), &upper), "--fingerprint"),
+        (lookup().replace(&uuid(901), "harbour"), "--group-id"),
         (
-            lookup().replace(&uuid(901), "harbour"),
-            "--supply-chain-group-id",
-        ),
-        (
-            format!("artifact-scans lookup --fingerprint {}", print(7)),
-            "--supply-chain-group-id",
+            format!("skill-scans lookup --fingerprint {}", print(7)),
+            "--group-id",
         ),
         (format!("{} --channel BOAT", lookup()), "--channel"),
     ] {
@@ -697,7 +664,7 @@ fn an_upload_url_and_its_headers_go_to_their_file_and_nowhere_else() {
         );
         let run = run(
             &world,
-            &format!("artifact-scans upload-url --secret-output {path} --debug --output {format}"),
+            &format!("skill-scans upload-url --secret-output {path} --debug --output {format}"),
         );
         assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
         for text in [run.stdout_text(), run.stderr_text()] {
@@ -734,7 +701,7 @@ fn an_upload_url_does_not_hide_the_id_of_the_upload() {
     let answer = with(answer, "/upload_headers/x-berth-id", uuid(1));
     world.expect(Expect::post(format!("{PATH}/upload-url")), 200, answer);
     let path = path(&world, "upload.json");
-    let words = format!("artifact-scans upload-url --output json --secret-output {path}");
+    let words = format!("skill-scans upload-url --output json --secret-output {path}");
     let expected = json!({"scan_uuid": uuid(1), "upload_expires_at": EXPIRES});
     assert_eq!(data(&run(&world, &words)), expected);
     world.done();
@@ -755,10 +722,7 @@ fn nothing_is_asked_for_if_the_file_cannot_be_written() {
             "folder does not exist",
         ),
     ] {
-        let error = failure(
-            &run(&world, &format!("artifact-scans upload-url{more}")),
-            code,
-        );
+        let error = failure(&run(&world, &format!("skill-scans upload-url{more}")), code);
         assert!(error.contains(says), "{error}");
     }
     assert_eq!(fs::read_to_string(&taken).unwrap(), "mine");
@@ -775,8 +739,8 @@ fn an_upload_url_that_cannot_be_saved_is_reported_as_lost() {
     let runner = Runner::new(&world.sandbox, "/bin/sh").args(["-c", script, super::super::SCM]);
     let words = [
         "airs",
-        "model-security",
-        "artifact-scans",
+        "supplychain",
+        "skill-scans",
         "upload-url",
         "--secret-output",
         &path,
@@ -786,7 +750,7 @@ fn an_upload_url_that_cannot_be_saved_is_reported_as_lost() {
         "is lost",
         "`--secret-output`",
         "no scan was started",
-        "`artifact-scans upload-url`",
+        "`skill-scans upload-url`",
     ] {
         assert!(error.contains(text), "{error}");
     }
@@ -826,7 +790,7 @@ fn an_upload_url_that_is_not_one_is_not_saved_and_not_shown() {
         let path = path(&world, "upload.json");
         let answer = with(upload(), pointer, value);
         world.expect(Expect::post(format!("{PATH}/upload-url")), 200, answer);
-        let words = format!("artifact-scans upload-url --debug --secret-output {path}");
+        let words = format!("skill-scans upload-url --debug --secret-output {path}");
         let error = failure(&run(&world, &words), 1);
         assert!(
             error.contains(says) && error.contains("is lost"),
@@ -850,15 +814,19 @@ fn an_upload_url_that_does_not_come_leaves_no_file() {
         world
             .fixture
             .expect(request().bearer(&world.tenant.access_token), reply);
-        let words = format!("artifact-scans upload-url --secret-output {path}");
+        let words = format!("skill-scans upload-url --secret-output {path}");
         errors.push(failure(&run(&world, &words), 1));
         assert!(!fs::exists(&path).unwrap());
         world.done();
     }
     let interrupt = world(1);
     let file = path(&interrupt, "upload.json");
-    let words = format!("artifact-scans upload-url --secret-output {file}");
-    errors.push(interrupted(&interrupt, request(), &words));
+    let words = format!("skill-scans upload-url --secret-output {file}");
+    errors.push(interrupted(
+        &interrupt,
+        request(),
+        &format!("supplychain {words}"),
+    ));
     assert!(!fs::exists(&file).unwrap());
     interrupt.done();
     for error in errors {
@@ -874,39 +842,10 @@ fn an_upload_url_that_does_not_come_leaves_no_file() {
     let world = world(1);
     let file = path(&world, "upload.json");
     world.expect(request(), 403, upload());
-    let words = format!("artifact-scans upload-url --secret-output {file}");
+    let words = format!("skill-scans upload-url --secret-output {file}");
     let error = failure(&run(&world, &words), 1);
     assert!(!error.contains("lost"), "{error}");
     hides(&error, &URL_SECRETS);
     assert!(!fs::exists(&file).unwrap());
-    world.done();
-}
-
-#[test]
-fn the_old_flags_name_the_new_ones() {
-    let world = world(0);
-    for (words, says) in [
-        (
-            "list --artifact-type s3cret",
-            "--artifact-type` was dropped",
-        ),
-        (
-            "list --parent-uuid s3cret",
-            "artifact-scans list --parent-id`",
-        ),
-        ("create --config s3cret", "artifact-scans create --file`"),
-        (
-            "lookup --config s3cret",
-            "artifact-scans lookup --fingerprint`",
-        ),
-        (
-            "lookup --scsg-uuid s3cret",
-            "artifact-scans lookup --supply-chain-group-id`",
-        ),
-    ] {
-        let error = failure(&run(&world, &format!("artifact-scans {words}")), 2);
-        assert!(error.contains(says), "{error}");
-        assert!(!error.contains("s3cret"), "{error}");
-    }
     world.done();
 }

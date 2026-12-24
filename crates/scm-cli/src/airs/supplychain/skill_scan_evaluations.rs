@@ -1,29 +1,30 @@
-//! `scm airs model-security artifact-scan-evaluations`: what each rule said about a scanned skill.
+//! `scm airs supplychain skill-scan-evaluations`: what each rule said about a scanned skill.
 
 use clap::Arg;
 use scm_sdk::airs::model_security::{
     ArtifactScanEvaluationListOptions, ModelSecurityArtifactScansClient,
 };
 
-use super::artifact_scans::artifact_scans;
-use super::scan_evaluations::RESULTS;
-use super::{HOST, PAGE, connect, id_of_filter, known};
+use super::skill_scans::skill_scans;
+use super::{HOST, PAGE, WORKSPACE, connect, id_of_filter, known};
 use crate::airs::goes_on;
+use crate::airs::model_security::scan_evaluations::RESULTS;
 use crate::connection::without_response_defaults;
-use crate::resource::{Field, IdForm, Identity, Names, Resource};
+use crate::resource::{Field, IdForm, Identity, Names, Need, Resource};
 
-pub(super) fn artifact_scan_evaluations() -> Resource<(ModelSecurityArtifactScansClient, String)> {
+pub(super) fn skill_scan_evaluations() -> Resource<(ModelSecurityArtifactScansClient, String)> {
     Resource::new(
         Names {
-            name: "artifact-scan-evaluations",
-            one: "artifact scan evaluation",
+            name: "skill-scan-evaluations",
+            one: "skill scan evaluation",
             about: "What each rule said in a scan of a skill",
         },
         Identity::id(IdForm::Uuid, "/uuid"),
         HOST,
         |client| Ok((connect(client)?.artifact_scans(), String::new())),
     )
-    .parent("artifact-scan-id", artifact_scans(), |(client, _), scan| {
+    .workspace(Need::Optional, WORKSPACE, |client, _| Ok(client))
+    .parent("skill-scan-id", skill_scans(), |(client, _), scan| {
         Ok((client, scan))
     })
     // No document says that the call for one evaluation knows those of a skill.

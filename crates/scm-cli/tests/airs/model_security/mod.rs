@@ -1,27 +1,20 @@
 //! `scm airs model-security`: one module for each resource.
 
-mod artifact_overrides;
-mod artifact_scan_parts;
-mod artifact_scans;
-mod artifacts;
 mod groups;
 mod install;
 mod model_versions;
 mod models;
 mod pypi_auth;
 mod rule_instances;
-mod rules;
+pub(crate) mod rules;
 mod scan_labels;
 mod scan_parts;
 mod scans;
-mod supply_chain_group_members;
-mod supply_chain_groups;
-mod supply_chain_rule_instances;
 
 use scm_cli_test_harness::{Expect, Run};
 use serde_json::{Value, json};
 
-use super::{World, data, done, failure};
+use super::{World, data, done, failure, hides, interrupted, path};
 
 /// Only `apps`: a request to another endpoint would leave this machine.
 fn world(sign_ins: usize) -> World {
@@ -47,11 +40,6 @@ fn help(world: &World, words: &str) -> String {
 
 fn uuid(number: usize) -> String {
     format!("7c0d0000-0000-4000-8000-{number:012}")
-}
-
-/// A SHA-256 fingerprint.
-fn print(number: usize) -> String {
-    format!("{number:064x}")
 }
 
 /// A request for a page of the list at `path`.

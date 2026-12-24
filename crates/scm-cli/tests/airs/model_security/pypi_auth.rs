@@ -7,7 +7,6 @@ use std::os::unix::fs::PermissionsExt;
 use scm_cli_test_harness::{Reply, Runner};
 
 use super::super::traced;
-use super::artifact_scans::{hides, interrupted, path};
 use super::*;
 
 const PATH: &str = "/aims/mgmt/v1/pypi/authenticate";
@@ -277,7 +276,11 @@ fn an_address_that_does_not_come_leaves_no_file() {
     let stopped = world(1);
     let file = path(&stopped, "index.txt");
     let words = format!("pypi-auth --secret-output {file}");
-    let error = interrupted(&stopped, Expect::get(PATH), &words);
+    let error = interrupted(
+        &stopped,
+        Expect::get(PATH),
+        &format!("model-security {words}"),
+    );
     let says = "is lost and you can ask for another address with `pypi-auth`";
     assert!(error.contains(says), "{error}");
     assert!(!fs::exists(&file).unwrap());

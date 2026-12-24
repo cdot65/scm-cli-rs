@@ -13,3 +13,64 @@ rules list --all --max 5 | rules list --limit` | rules list --limit 5
 stats | stats get` | stats get
 stats --time-period 30_DAYS | stats get` ; `--time-period` is gone, because the service has only one window | stats get
 report --max-pages 9 --output-file tide.html --strict --title Tide | no HTML report of the whole environment ; supplychain stats get` ; supplychain scans list` | stats get
+# From here on the commands that came with 9.9.0. Those of `skills` were about scans, and `list` and `get` are now about
+# the skills themselves, which no error can tell (DESIGN section 5).
+skills list --all
+skills ls
+skills list --search buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5
+skills get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+skills list --status COMPLETED | airs supplychain skill-scans list --status` | skill-scans list --status COMPLETED
+skills list --parent-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain skill-scans list --parent-id` | skill-scans list --parent-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+skills list --artifact-type SKILL | airs supplychain skills list` ; `--artifact-type` is gone ; the service knows no artifacts but skills | skills list
+skills list --all --max 5 | airs supplychain skills list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | skills list --limit 5
+skills list --sort-field name --sort-order asc | airs supplychain skills list` has other flags than in prisma-airs-cli ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort | skills list
+skills lookup --config F | airs supplychain skill-scans lookup --fingerprint` ; `--config` is gone | skill-scans lookup --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --group-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+skills lookup --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --scsg-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --channel UI | airs supplychain skill-scans lookup --fingerprint` ; `--scsg-uuid` is now `--group-id` | skill-scans lookup --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --group-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --channel UI
+skills evaluations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --result FAILED --limit 5 --offset 5 | airs supplychain skill-scan-evaluations list --skill-scan-id` | skill-scan-evaluations list --skill-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --result FAILED --limit 5 --offset 5
+skills evaluations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --rule-instance-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --sort-field name --sort-order asc --all --max 5 | airs supplychain skill-scan-evaluations list --skill-scan-id` ; `--rule-instance-uuid` is now `--rule-instance-id` ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort ; `--max` is now `--limit` | skill-scan-evaluations list --skill-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --rule-instance-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+skills violations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5 | airs supplychain skill-scan-violations list --skill-scan-id` | skill-scan-violations list --skill-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5 --offset 5
+skills violations 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs supplychain skill-scan-violations list --skill-scan-id` ; `--max` is now `--limit` | skill-scan-violations list --skill-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+skills inventory list --artifact-type SKILL | airs supplychain skills` ; `--artifact-type` is gone ; the service knows no artifacts but skills | skills list
+skills inventory list --channel UI --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --outcome ALLOWED --search buoy --source-type LOCAL --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5 | airs supplychain skills` | skills list --channel UI --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --outcome ALLOWED --search buoy --source-type LOCAL --start 2031-05-06T00:00:00Z --end 2031-05-07T00:00:00Z --limit 5 --offset 5
+skills inventory list --all | airs supplychain skills` | skills list --all
+skills inventory ls | airs supplychain skills` | skills ls
+skills inventory list --all --max 5 | airs supplychain skills` ; `--max` is now `--limit` | skills list --limit 5
+skills inventory list --sort-field name --sort-order asc | airs supplychain skills` ; `--sort-field` is gone, because scm does not sort ; `--sort-order` is gone, because scm does not sort | skills list
+skills inventory get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain skills` | skills get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+skills scan tide.zip | airs supplychain scan` | scan tide.zip
+skills scan tide.zip --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --name tide --timeout 60 --fail-on-block | airs supplychain scan` ; `--name` is now `--scan-name` ; `--timeout` is now `--wait-timeout` | scan tide.zip --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --scan-name tide --wait-timeout 60 --fail-on-block
+skills scan tide.zip --no-wait --dry-run | airs supplychain scan` | scan tide.zip --no-wait --dry-run
+groups list --search wharf --source-type LOCAL --limit 5 --offset 5
+groups list --all
+groups ls
+groups list --all --max 5 | airs supplychain groups list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | groups list --limit 5
+groups list --sort-field name --sort-dir asc | airs supplychain groups list` has other flags than in prisma-airs-cli ; `--sort-field` is gone, because scm does not sort ; `--sort-dir` is gone, because scm does not sort | groups list
+groups get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+groups create --config F | airs supplychain groups create` has other flags than in prisma-airs-cli ; `--config` is now `--file` | groups create --file -
+groups create --name wharf --description Long | airs supplychain groups create` has other flags than in prisma-airs-cli ; `--name` is now `--file` ; `--description` is now `--file` | groups create --file -
+groups update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --name quay --description Long
+groups update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --config F | airs supplychain groups update` has other flags than in prisma-airs-cli ; `--config` is gone ; `group-members` | group-members create --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --file -
+groups delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force
+groups rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+groups rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --artifact-type SKILL --state BLOCKING --limit 5 --offset 5 | airs supplychain rule-instances list --group` | rule-instances list --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --artifact-type SKILL --state BLOCKING --limit 5 --offset 5
+groups rule-instances list 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --is-custom true --security-rule-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --all --max 5 | airs supplychain rule-instances list --group` ; `--is-custom` is now `--custom` ; `--security-rule-uuid` is now `--rule-id` ; `--max` is now `--limit` | rule-instances list --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --custom true --rule-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --limit 5
+groups rule-instances ls 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain rule-instances list --group` | rule-instances ls --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+groups rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain rule-instances get --group` | rule-instances get 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+groups rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --config F | airs supplychain rule-instances update --group` ; `--config` is now `--file`, for one rule instance at a time | rule-instances update 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --group 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --file -
+overrides list --artifact-name buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --trusted-by mate --limit 5 --offset 5
+overrides list --all
+overrides ls
+overrides list --all --max 5 | airs supplychain overrides list` has other flags than in prisma-airs-cli ; `--max` is now `--limit` | overrides list --limit 5
+overrides list --sort-field name --sort-dir asc | airs supplychain overrides list` has other flags than in prisma-airs-cli ; `--sort-field` is gone, because scm does not sort ; `--sort-dir` is gone, because scm does not sort | overrides list
+overrides list --query buoy | airs supplychain overrides list` has other flags than in prisma-airs-cli ; `--query` is now `--search` | overrides list --search buoy
+overrides list --artifact-type SKILL | airs supplychain overrides list` has other flags than in prisma-airs-cli ; `--artifact-type` is gone ; the service knows no artifacts but skills | overrides list
+overrides get 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+overrides create --artifact-name buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --trusted-by mate --reason Known
+overrides create --config F | airs supplychain overrides create` has other flags than in prisma-airs-cli ; `--config` is now `--file` | overrides create --file -
+overrides create --artifact-name buoy --original-scan-uuid 3f2504e0-4f89-41d3-9a0c-0305e82c3301 | airs supplychain overrides create` has other flags than in prisma-airs-cli ; `--original-scan-uuid` is now `--original-scan-id` | overrides create --artifact-name buoy --fingerprint 5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f --trusted-by mate --reason Known --original-scan-id 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+overrides create --artifact-name buoy --artifact-type SKILL | airs supplychain overrides create` has other flags than in prisma-airs-cli ; `--artifact-type` is gone ; the service knows no artifacts but skills
+overrides create --artifact-name buoy --decision ALLOW | airs supplychain overrides create` has other flags than in prisma-airs-cli ; `--decision` is gone ; an override can only allow
+overrides delete 3f2504e0-4f89-41d3-9a0c-0305e82c3301 --force
+overrides rm 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+--workspace dock groups list | `supplychain --workspace` from prisma-airs-cli now goes after the whole command ; not its scope name | groups list --workspace dock
+--workspace=dock skills scan tide.zip | `supplychain --workspace` from prisma-airs-cli now goes after the whole command ; not its scope name | scan tide.zip --workspace dock

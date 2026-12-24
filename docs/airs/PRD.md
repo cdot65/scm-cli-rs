@@ -10,7 +10,7 @@ People who run Prisma AIRS use prisma-airs-cli. Its AIRS commands grew one produ
 
 ## 2. Goal
 
-Everything prisma-airs-cli 9.8.1 does for AIRS can be done with `scm airs …`, in the common grammar, except what section 5 leaves out.
+Everything prisma-airs-cli 9.9.0 does for AIRS can be done with `scm airs …`, in the common grammar, except what section 5 leaves out.
 
 It is done when:
 
@@ -35,8 +35,8 @@ It is done when:
 | `airs workspaces` | Workspaces through the Workspace Service | [gateway-usage-and-workspaces](areas/gateway-usage-and-workspaces.md) |
 | `airs runtime` | Profiles, topics, API keys, customer apps, deployment profiles, exception patterns, applications, sessions, and scanning | [runtime](areas/runtime.md) |
 | `airs redteam` | Targets, adapters, channels, prompt sets, prompts, properties, scans, instances, devices, EULA | [redteam](areas/redteam.md) |
-| `airs model-security` | Groups, rules, scans, labels, models, artifacts, supply chain groups | [model-security-and-supplychain](areas/model-security-and-supplychain.md) |
-| `airs supplychain` | Agent and skill scans, vulnerabilities, rules, statistics (experimental API) | same |
+| `airs model-security` | Groups, rules, scans, labels, models | [model-security-and-supplychain](areas/model-security-and-supplychain.md) |
+| `airs supplychain` | Skills, their scans, supply chain groups, overrides, and the scans, vulnerabilities, rules and statistics of AgentGuard (experimental API) | same |
 | `airs gateway` | Gateway configuration, API keys, telemetry, inference | [gateway-resources](areas/gateway-resources.md), [gateway-usage-and-workspaces](areas/gateway-usage-and-workspaces.md) |
 | `workflows` | `workspace-bootstrap`, `gateway-provider-onboard` | [gateway-usage-and-workspaces](areas/gateway-usage-and-workspaces.md) |
 | `tenant`, `workflows migrate-to-scm-cli` | Scanner and inference credentials | [foundation-changes](areas/foundation-changes.md) |
@@ -223,7 +223,7 @@ Both workflows are built. Only dry runs were tried with a real tenant. [gateway-
 1. **#184: check every old command.** Done. One test types each command of [old-commands.txt](old-commands.txt) and each flag of [old-flags.txt](old-flags.txt), under both names, and compares the errors with the migration page. Everything has a working new form or an error with the reason. `runtime dlp` and `workflows strata-deploy` name a form that is not available yet. DESIGN section 5 lists the few flags that mean something else now and cannot be an error.
 2. **Named scanners (D3):** left out for good.
 3. **Live checks (D5):** the first changes on a real tenant were made on 2026-12-23: integrations, configs, guardrails, API keys and topics. Most worked. **#187** has the faults. Scans, requests to models and AgentGuard are tried by the maintainer.
-4. **#188: the scanning of AI skills,** which prisma-airs-cli 9.9.0 has moved to `airs supplychain`.
+4. **#188: the scanning of AI skills is in `airs supplychain`.** Done, with `scan`, which uploads an archive and waits for the outcome, and `--workspace`. The issues #89, #90 and #91 above have the names from before.
 
 ## 9. Risks
 

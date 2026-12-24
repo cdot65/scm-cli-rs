@@ -1,4 +1,4 @@
-//! `scm airs model-security artifact-scans`: scans of skills. Nothing changes or deletes one.
+//! `scm airs supplychain skill-scans`: scans of skills. Nothing changes or deletes one.
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
 use scm_sdk::airs::model_security::models::data_plane::{
@@ -9,23 +9,23 @@ use scm_sdk::data::Optional;
 use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::{Value, json};
 
-use super::artifacts::{SKILL, fingerprint};
-use super::{CHANNELS, HOST, PAGE, connect, id_of_filter, known, settings, upload_url};
+use super::skills::{SKILL, fingerprint};
+use super::{CHANNELS, HOST, PAGE, WORKSPACE, connect, id_of_filter, known, settings, upload_url};
 use crate::airs::{goes_on, refuse_wrong, whole};
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
 use crate::error::Error;
 use crate::flags;
 use crate::output::Output;
-use crate::resource::{Field, IdForm, Identity, More, Names, Resource};
+use crate::resource::{Field, IdForm, Identity, More, Names, Need, Resource, WITHOUT_THE_FLAG};
 use crate::runtime;
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
 
-const ONE: &str = "artifact scan";
+const ONE: &str = "skill scan";
 
 /// What to do if nobody knows whether `lookup` started a scan.
-const LOOK_FIRST: &str = "if it did, there is a scan that may be billed, so look for it with `artifact-scans list \
+const LOOK_FIRST: &str = "if it did, there is a scan that may be billed, so look for it with `skill-scans list \
                           --fingerprint` before you start another one";
 
 const STATUSES: [&str; 5] = [
@@ -40,10 +40,13 @@ const STATUSES: [&str; 5] = [
 const TAKEN: [&str; 5] = ["name", "scsg_uuid", "upload", "artifact_type", "channel"];
 const TAKEN_OF_UPLOAD: [&str; 3] = ["scan_uuid", "checksum_crc32c", "uri"];
 
-pub(super) fn artifact_scans() -> Resource<ModelSecurityArtifactScansClient> {
+pub(super) const NOT_ALL_REPORTED: &str = "the outcome of the scan is final, but one of the scanners has not reported, so this may not be everything that it \
+     finds";
+
+pub(super) fn skill_scans() -> Resource<ModelSecurityArtifactScansClient> {
     Resource::new(
         Names {
-            name: "artifact-scans",
+            name: "skill-scans",
             one: ONE,
             about: "Scans of skills, which can be billed",
         },
@@ -52,6 +55,7 @@ pub(super) fn artifact_scans() -> Resource<ModelSecurityArtifactScansClient> {
         HOST,
         |client| Ok(connect(client)?.artifact_scans()),
     )
+    .workspace(Need::Optional, WORKSPACE, |client, _| Ok(client))
     .fields([
         Field::text("scan-name", "What to call the scan").at("/name").heading("Name").required().in_list(),
         Field::read_only("status").in_list(),
@@ -65,7 +69,7 @@ pub(super) fn artifact_scans() -> Resource<ModelSecurityArtifactScansClient> {
         Field::read_only("total-rules").at("/eval_summary/total_rules"),
         Field::read_only("override-applied").at("/eval_summary/override_applied"),
         Field::text(
-            "supply-chain-group-id",
+            "group-id",
             "ID of the supply chain group whose rules apply",
         )
         .at("/scsg_uuid")
@@ -145,16 +149,13 @@ pub(super) fn artifact_scans() -> Resource<ModelSecurityArtifactScansClient> {
     .parent_note(|scan| {
         if !scan["batch_summary"].is_null() {
             return Some(
-                "this is a batch, so what was found belongs to its scans, which `artifact-scans list \
+                "this is a batch, so what was found belongs to its scans, which `skill-scans list \
                  --parent-id` shows",
             );
         }
         match scan["status"].as_str() {
             Some("COMPLETED") => None,
-            Some("PARTIALLY_COMPLETED") => Some(
-                "the outcome of the scan is final, but one of the scanners has not reported, so this may not be \
-                 everything that it finds",
-            ),
+            Some("PARTIALLY_COMPLETED") => Some(NOT_ALL_REPORTED),
             Some("CLASSIFYING" | "ANALYZING") => {
                 Some("the scan has not finished, so this may not be everything that it finds")
             }
@@ -272,8 +273,8 @@ fn lookup_command() -> Command {
                 .value_parser(fingerprint)
                 .required(true)
                 .help("The SHA-256 fingerprint of the skill"),
-            Arg::new("supply-chain-group-id")
-                .long("supply-chain-group-id")
+            Arg::new("group-id")
+                .long("group-id")
                 .value_name("ID")
                 .value_parser(id_of_filter)
                 .required(true)
@@ -283,16 +284,17 @@ fn lookup_command() -> Command {
                 .value_name("VALUE")
                 .value_parser(CHANNELS)
                 .help("How the scan was started, which is only a label"),
+            flags::workspace(),
             flags::dry_run(),
         ])
-        .after_help(
+        .after_help(format!(
             "This does more than look: if the service knows the skill, it starts a scan each time, from what it \
              found before and with the rules of this group. The vendor says that such a scan does not count \
              toward the daily limit, but it may be billed. `--dry-run` starts none. To only look, use \
-             `artifact-scans list --fingerprint`.\n\n\
-             If the service does not know the skill, the command fails and starts nothing. Then upload the \
-             archive with `upload-url` and scan it with `create`.",
-        )
+             `skill-scans list --fingerprint`.\n\n\
+             If the service does not know the skill, the command fails and starts nothing. Then `scan` takes \
+             the archive.\n\n{WITHOUT_THE_FLAG}"
+        ))
 }
 
 fn lookup(program: Program, matches: &ArgMatches) -> Result<(), Error> {
@@ -300,37 +302,49 @@ fn lookup(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     let tenant = Tenant::for_command(program, &globals)?;
     let output = Output::new(&globals);
     let text = |flag: &str| matches.get_one::<String>(flag).map(String::as_str);
-    let (print, group) = (text("fingerprint"), text("supply-chain-group-id"));
+    let (print, group) = (text("fingerprint"), text("group-id"));
     let mut body = json!({"fingerprint": print, "scsg_uuid": group});
     if let Some(channel) = text("channel") {
         body["channel"] = channel.into();
     }
     refuse_wrong(ArtifactScanLookupRequest::SCHEMA, ONE, &body)?;
-    if matches.get_flag("dry-run") {
-        output.status(&format!(
-            "dry run: would start a scan of the skill with the fingerprint {} for the supply chain group {}, if \
-             the service knows that skill; nothing changed",
-            print.unwrap_or_default(),
-            group.unwrap_or_default()
-        ));
-        return Ok(());
-    }
     let request: ArtifactScanLookupRequest =
         serde_json::from_value(body.clone()).map_err(|_| SdkError::new(ErrorKind::Validation))?;
-    let mut scan = Value::Null;
-    runtime::block_on(|session| async {
-        let client = Connection::new(&tenant, session)?.client(HOST)?;
-        let scans = connect(client)?.artifact_scans();
+    let is_dry = matches.get_flag("dry-run");
+    let (mut scan, mut place) = (Value::Null, String::new());
+    let looked_up = runtime::block_on(|session| async {
+        let connection = Connection::new(&tenant, session)?;
+        let scans = skill_scans();
+        let workspace = scans.find_workspace(program, matches, &connection);
+        let workspace = workspace
+            .await
+            .map_err(|error| error.before_the_change("no scan was started"))?;
+        place = format!(" in {}", workspace.label);
+        if is_dry {
+            output.status(&format!(
+                "dry run: would start a scan of the skill with the fingerprint {} for the supply chain group \
+                 {}{place}, if the service knows that skill; nothing changed",
+                print.unwrap_or_default(),
+                group.unwrap_or_default()
+            ));
+            return Ok(());
+        }
+        let client = connection.client_in_workspace(HOST, &workspace.value)?;
         let options = without_response_defaults()?;
-        let answer = scans.lookup(&request, Some(&options)).await;
+        let answer = connect(client)?.artifact_scans();
+        let answer = answer.lookup(&request, Some(&options)).await;
         let answer = answer.map_err(explain)?;
         scan = serde_json::to_value(answer).map_err(|_| SdkError::new(ErrorKind::Decode))?;
         Ok(())
-    })?;
+    });
+    looked_up.map_err(|error| error.in_place(&place))?;
+    if is_dry {
+        return Ok(());
+    }
     let id = scan["uuid"].as_str().unwrap_or_default();
     if !IdForm::Uuid.fits(id) {
         let error = Error::may_have_acted(&format!("the service sent no ID for the {ONE}"));
-        return Err(error.with_advice(LOOK_FIRST));
+        return Err(error.with_advice(LOOK_FIRST).in_place(&place));
     }
     // The service may not have filled in everything yet.
     let is_other = |field: &&str| -> bool {
@@ -343,10 +357,11 @@ fn lookup(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     if let Some(field) = ["fingerprint", "scsg_uuid"].into_iter().find(is_other) {
         return Err(Error::may_have_acted(&format!(
             "the service answered with the {ONE} {id}, whose `{field}` is not what was sent"
-        )));
+        ))
+        .in_place(&place));
     }
-    output.status(&format!("started the {ONE} {id}"));
-    artifact_scans().show(program, matches, &scan)
+    output.status(&format!("started the {ONE} {id}{place}"));
+    skill_scans().show(program, matches, &scan)
 }
 
 /// What a failed lookup means.
@@ -354,7 +369,7 @@ fn explain(error: SdkError) -> Error {
     if (error.kind(), error.status()) == (ErrorKind::Http, Some(404)) {
         return Error::Operational(
             "the service knows no skill with this fingerprint for this group, so no scan was started (HTTP 404); \
-             upload its archive with `artifact-scans upload-url` and scan that with `artifact-scans create`"
+             `scan` uploads its archive and scans that"
                 .into(),
         );
     }

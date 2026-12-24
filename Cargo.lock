@@ -1285,9 +1285,11 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "clap",
+ "futures-util",
  "hyper-util",
  "memchr",
  "proc-macro2",
+ "reqwest",
  "rustix",
  "scm-cli-test-harness",
  "scm-sdk",

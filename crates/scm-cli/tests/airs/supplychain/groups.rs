@@ -1,4 +1,4 @@
-//! `scm airs model-security supply-chain-groups`: which rules a skill or a model has to pass. A change must not
+//! `scm airs supplychain groups`: which rules a skill or a model has to pass. A change must not
 //! lose one of their members.
 
 use std::fs;
@@ -41,7 +41,7 @@ pub(super) fn convoy() -> Value {
 }
 
 /// The same as the list has it: with counts in the place of the members.
-fn in_list(group: &Value) -> Value {
+pub(super) fn in_list(group: &Value) -> Value {
     let mut item = group.clone();
     if let Some(fields) = item.as_object_mut() {
         fields.remove("model_security_groups");
@@ -86,7 +86,7 @@ fn every_page_is_read() {
     let answer = |items: &[Value]| listed("supply_chain_security_groups", items, 101);
     world.expect(page(PATH, 0), 200, answer(&all[..100]));
     world.expect(page(PATH, 100), 200, answer(&all[100..]));
-    let shown = data(&run(&world, "supply-chain-groups list --all --output json"));
+    let shown = data(&run(&world, "groups list --all --output json"));
     assert_eq!(shown, json!(all));
     world.done();
 }
@@ -95,7 +95,7 @@ fn every_page_is_read() {
 fn people_see_how_many_members_and_rules_there_are() {
     let world = world(3);
     expect_listed(&world, &convoy());
-    let table = run(&world, "supply-chain-groups list --output table");
+    let table = run(&world, "groups list --output table");
     let table = table.stdout_text();
     for text in [
         "convoy",
@@ -114,12 +114,12 @@ fn people_see_how_many_members_and_rules_there_are() {
     }
     let answer = listed("supply_chain_security_groups", &[without.clone()], 1);
     world.expect(page(PATH, 0), 200, answer);
-    let shown = data(&run(&world, "supply-chain-groups list --output json"));
+    let shown = data(&run(&world, "groups list --output json"));
     assert_eq!(shown, json!([without]));
 
     expect_listed(&world, &convoy());
     expect_got(&world, &convoy());
-    let shown = data(&run(&world, "supply-chain-groups get convoy --output json"));
+    let shown = data(&run(&world, "groups get convoy --output json"));
     assert_eq!(shown, convoy());
     world.done();
 }
@@ -132,12 +132,9 @@ fn the_service_filters_by_the_sources_of_models() {
         .query("source_types", "AZURE");
     let answer = listed("supply_chain_security_groups", &[], 0);
     world.expect(request, 200, answer);
-    let words = "supply-chain-groups list --source-type GCS --source-type AZURE --output json";
+    let words = "groups list --source-type GCS --source-type AZURE --output json";
     assert_eq!(data(&run(&world, words)), json!([]));
-    let error = failure(
-        &run(&world, "supply-chain-groups list --source-type s3cret"),
-        2,
-    );
+    let error = failure(&run(&world, "groups list --source-type s3cret"), 2);
     assert!(!error.contains("s3cret"), "{error}");
     world.done();
 }
@@ -158,7 +155,7 @@ fn create_sends_the_members_of_a_file() {
     let mut sent = definition.clone();
     sent["skill_security_groups"][0]["source_type"] = "LOCAL".into();
     let words = format!(
-        "supply-chain-groups create --file {} --output json",
+        "groups create --file {} --output json",
         file(&world, &definition)
     );
     assert_eq!(data(&run(&world, &format!("{words} --dry-run"))), sent);
@@ -212,16 +209,16 @@ fn a_definition_that_would_not_become_what_it_says_is_refused() {
     ] {
         let content = file(&world, &definition);
         for more in ["", " --dry-run"] {
-            let words = format!("supply-chain-groups create --file {content}{more}");
+            let words = format!("groups create --file {content}{more}");
             let error = failure(&run(&world, &words), 1);
             assert!(error.contains(named), "{named}: {error}");
             assert!(!error.contains("s3cret"), "{error}");
         }
     }
     // No flag can say who its members are.
-    let error = failure(&run(&world, "supply-chain-groups create"), 2);
+    let error = failure(&run(&world, "groups create"), 2);
     assert!(error.contains("--file"), "{error}");
-    failure(&run(&world, "supply-chain-groups create --name convoy"), 2);
+    failure(&run(&world, "groups create --name convoy"), 2);
     world.done();
 }
 
@@ -248,10 +245,7 @@ fn a_new_group_without_what_was_sent_is_not_reported_as_created() {
     ] {
         let world = world(1);
         world.expect(Expect::post(PATH).any_body(), 201, answer);
-        let words = format!(
-            "supply-chain-groups create --file {}",
-            file(&world, &definition)
-        );
+        let words = format!("groups create --file {}", file(&world, &definition));
         let error = failure(&run(&world, &words), 1);
         assert!(error.contains(named), "{named}: {error}");
         assert!(error.contains("may already have acted"), "{error}");
@@ -266,8 +260,8 @@ fn an_update_sends_only_what_is_different() {
     let world = world(3);
     let mut result = convoy();
     result["description"] = "Bound for the south".into();
-    let words = "supply-chain-groups update convoy --name convoy --output json --description";
-    let args: Vec<&str> = "airs model-security"
+    let words = "groups update convoy --name convoy --output json --description";
+    let args: Vec<&str> = "airs supplychain"
         .split(' ')
         .chain(words.split(' '))
         .chain(["Bound for the south"])
@@ -285,10 +279,7 @@ fn an_update_sends_only_what_is_different() {
     assert_eq!(data(&done(world.runner(&args).run())), result);
 
     find();
-    let same = run(
-        &world,
-        "supply-chain-groups update convoy --name convoy --output json",
-    );
+    let same = run(&world, "groups update convoy --name convoy --output json");
     assert_eq!(data(&same), convoy());
     assert!(same.stderr_text().contains("nothing changed"));
     world.done();
@@ -316,7 +307,7 @@ fn an_update_that_lost_a_member_or_the_change_is_an_error() {
         expect_got(&world, &convoy());
         let sent = json!({"name": "raft"});
         world.expect(Expect::patch(one(GROUP)).json(sent), 200, answer);
-        let words = "supply-chain-groups update convoy --name raft";
+        let words = "groups update convoy --name raft";
         let error = failure(&run(&world, words), 1);
         assert!(error.contains(&named), "{named}: {error}");
         assert!(error.contains("may already have acted"), "{error}");
@@ -329,7 +320,7 @@ fn a_deletion_says_how_many_members_go_with_the_group() {
     let world = world(4);
     expect_listed(&world, &convoy());
     expect_got(&world, &convoy());
-    let dry = run(&world, "supply-chain-groups delete convoy --dry-run");
+    let dry = run(&world, "groups delete convoy --dry-run");
     assert_eq!(dry.code(), Some(0), "{}", dry.stderr_text());
     let status = dry.stderr_text();
     let expected = "would request the deletion of the supply chain group convoy";
@@ -343,14 +334,14 @@ fn a_deletion_says_how_many_members_go_with_the_group() {
     }
     expect_listed(&world, &unknown);
     expect_got(&world, &unknown);
-    let dry = run(&world, "supply-chain-groups delete convoy --dry-run");
+    let dry = run(&world, "groups delete convoy --dry-run");
     let status = dry.stderr_text();
     assert!(status.contains("did not say how many"), "{status}");
 
     expect_listed(&world, &convoy());
     let delete = Expect::delete(one(GROUP)).bearer(&world.tenant.access_token);
     world.fixture.expect(delete, Reply::empty(204));
-    let deleted = run(&world, "supply-chain-groups delete convoy --force");
+    let deleted = run(&world, "groups delete convoy --force");
     assert_eq!(deleted.code(), Some(0), "{}", deleted.stderr_text());
     let status = deleted.stderr_text();
     assert!(status.contains("requested the deletion"), "{status}");
@@ -369,14 +360,11 @@ fn a_deleted_group_is_shown_but_not_changed() {
         world.expect(page(PATH, 0), 200, nothing);
     };
     expect_gone();
-    let read = run(
-        &world,
-        &format!("supply-chain-groups get {id} --output json"),
-    );
+    let read = run(&world, &format!("groups get {id} --output json"));
     assert_eq!(data(&read), gone);
     assert!(read.stderr_text().contains("is marked as deleted"));
     expect_gone();
-    let words = format!("supply-chain-groups update {id} --name raft");
+    let words = format!("groups update {id} --name raft");
     let error = failure(&run(&world, &words), 1);
     assert!(error.contains("nothing changed"), "{error}");
     world.done();
@@ -387,16 +375,16 @@ fn a_deleted_group_is_shown_but_not_changed() {
 fn a_group_cannot_be_exported() {
     let world = world(0);
     for verb in ["export", "import", "replace"] {
-        let words = format!("supply-chain-groups {verb}");
+        let words = format!("groups {verb}");
         let error = failure(&run(&world, &words), 2);
         assert!(error.contains("unknown command"), "{error}");
     }
     for flag in ["--file x.json", "--source-type S3"] {
-        let words = format!("supply-chain-groups update convoy {flag}");
+        let words = format!("groups update convoy {flag}");
         let error = failure(&run(&world, &words), 2);
         assert!(error.contains("unexpected argument"), "{error}");
     }
-    let create = help(&world, "supply-chain-groups create");
+    let create = help(&world, "groups create");
     for text in [
         "no `export` and no `import`",
         "`model_security_groups`",
@@ -405,40 +393,7 @@ fn a_group_cannot_be_exported() {
     ] {
         assert!(create.contains(text), "{create}");
     }
-    let update = help(&world, "supply-chain-groups update");
-    assert!(update.contains("`supply-chain-group-members`"), "{update}");
-    world.done();
-}
-
-#[test]
-fn the_old_wordings_name_the_new_ones() {
-    let world = world(0);
-    let (group, id) = (uuid(GROUP), uuid(5));
-    for (words, new) in [
-        (
-            "create --config s3cret".to_owned(),
-            "`scm airs model-security supply-chain-groups create --file`",
-        ),
-        (
-            format!("update {group} --config s3cret"),
-            "`scm airs model-security supply-chain-group-members`",
-        ),
-        (
-            format!("rule-instances list {group}"),
-            "`scm airs model-security supply-chain-rule-instances list --supply-chain-group`",
-        ),
-        (
-            format!("rule-instances get {group} {id}"),
-            "`scm airs model-security supply-chain-rule-instances get --supply-chain-group`",
-        ),
-        (
-            format!("rule-instances update {group} --config s3cret"),
-            "`scm airs model-security supply-chain-rule-instances update --supply-chain-group`",
-        ),
-    ] {
-        let error = failure(&run(&world, &format!("supply-chain-groups {words}")), 2);
-        assert!(error.contains(new), "{error}");
-        assert!(!error.contains("s3cret"), "{error}");
-    }
+    let update = help(&world, "groups update");
+    assert!(update.contains("`group-members`"), "{update}");
     world.done();
 }

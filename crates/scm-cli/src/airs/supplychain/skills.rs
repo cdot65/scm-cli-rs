@@ -1,19 +1,19 @@
-//! `scm airs model-security artifacts`: what was scanned for a supply chain group. The service knows only
+//! `scm airs supplychain skills`: what was scanned for a supply chain group. The service knows only
 //! skills, and insists on being told so.
 
 use clap::{Arg, ArgAction};
 use scm_sdk::airs::model_security::{ArtifactListOptions, ModelSecurityArtifactsClient};
 use scm_sdk::data::Optional;
 
-use super::{CHANNELS, HOST, PAGE, SOURCES, connect, known};
+use super::{CHANNELS, HOST, PAGE, SOURCES, WORKSPACE, connect, known};
 use crate::airs::{goes_on, whole};
 use crate::connection::without_response_defaults;
-use crate::resource::{Field, IdForm, Identity, More, Names, Resource};
+use crate::resource::{Field, IdForm, Identity, More, Names, Need, Resource};
 
 /// The one type of artifact.
 pub(super) const SKILL: &str = "SKILL";
 
-pub(super) fn artifacts() -> Resource<ModelSecurityArtifactsClient> {
+pub(super) fn skills() -> Resource<ModelSecurityArtifactsClient> {
     let several = |flag: &'static str, value: &'static str| {
         Arg::new(flag)
             .long(flag)
@@ -22,14 +22,15 @@ pub(super) fn artifacts() -> Resource<ModelSecurityArtifactsClient> {
     };
     Resource::new(
         Names {
-            name: "artifacts",
-            one: "artifact",
+            name: "skills",
+            one: "skill",
             about: "Skills that were scanned, each with the outcome for its latest version",
         },
         Identity::id(IdForm::Uuid, "/uuid").named("/name"),
         HOST,
         |client| Ok(connect(client)?.artifacts()),
     )
+    .workspace(Need::Optional, WORKSPACE, |client, _| Ok(client))
     .fields([
         Field::read_only("latest-version-outcome").in_list(),
         Field::read_only("latest-version-source-types").in_list(),
@@ -48,18 +49,16 @@ pub(super) fn artifacts() -> Resource<ModelSecurityArtifactsClient> {
             .long("fingerprint")
             .value_name("SHA256")
             .value_parser(fingerprint)
-            .help(
-                "Show only the artifact that has a version with this fingerprint, also an old one",
-            ),
+            .help("Show only the skill that has a version with this fingerprint, also an old one"),
         several("outcome", "OUTCOME")
             .value_parser(["ALLOWED", "BLOCKED", "ERROR"])
-            .help("Show only artifacts whose latest version has this outcome; can be repeated"),
+            .help("Show only skills whose latest version has this outcome; can be repeated"),
         several("source-type", "SOURCE")
             .value_parser(SOURCES)
-            .help("Show only artifacts whose latest version is from this source; can be repeated"),
+            .help("Show only skills whose latest version is from this source; can be repeated"),
         several("channel", "CHANNEL")
             .value_parser(CHANNELS)
-            .help("Show only artifacts whose latest version was scanned this way; can be repeated"),
+            .help("Show only skills whose latest version was scanned this way; can be repeated"),
     ])
     .list_by_offset(PAGE, async |client, query, offset| {
         let some =

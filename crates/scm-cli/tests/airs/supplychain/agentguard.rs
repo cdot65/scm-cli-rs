@@ -6,7 +6,7 @@ use std::time::Duration;
 use scm_cli_test_harness::{Expect, Reply, Run};
 use serde_json::{Value, json};
 
-use super::{World, data, done, failure, traced};
+use super::super::{World, data, done, failure, traced};
 
 const SCANS: &str = "/aiag/data/v1/scans";
 const RULES: &str = "/aiag/mgmt/v1/rules";
@@ -733,7 +733,7 @@ fn help_says_what_the_numbers_and_lists_mean() {
     for (words, expected) in [
         (
             "",
-            &["another product than the supply chain groups of `model-security`"][..],
+            &["AgentGuard: `scans`, `vulnerabilities`, `rules`, `stats`"][..],
         ),
         (
             "scans list",

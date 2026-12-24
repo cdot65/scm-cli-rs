@@ -55,7 +55,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 
 ## Workspaces
 
-`--workspace` takes the name of a workspace, its UUID or its slug, and `scm` looks up what the service wants. [Runtime security](runtime.md#workspaces) has it, and so does [what belongs to a workspace](gateway.md#what-is-the-same-everywhere) in the AI Gateway. Without it, the commands of runtime security act in the default workspace. Those of the AI Gateway need it. If a word fits more than one workspace, the command fails and lists them with their UUIDs. A UUID is always exact.
+`--workspace` takes the name of a workspace, its UUID or its slug, and `scm` looks up what the service wants. [Runtime security](runtime.md#workspaces) has it, and so does [what belongs to a workspace](gateway.md#what-is-the-same-everywhere) in the AI Gateway and [what is about skills](supplychain.md#in-another-workspace) in AI model security. Without it, the commands of runtime security and those about skills act in the default workspace. Those of the AI Gateway need it. If a word fits more than one workspace, the command fails and lists them with their UUIDs. A UUID is always exact.
 
 ## Parent items
 
@@ -84,7 +84,7 @@ Some items belong to an item of another resource, as a prompt belongs to a promp
 
 A command that needs a secret takes it from standard input, from a file, or from a prompt that does not show what you type. `scm airs runtime api-keys create` can also look up the secret that it needs, the auth code of a [deployment profile](runtime.md#api-keys). One line ending at the end is ignored. A secret needs at least 4 characters. The prompt takes one line, so give a key of several lines on standard input or in a file. Ctrl-Z does not work at the prompt; use Ctrl-C to stop.
 
-Some services make a secret themselves and show it only once, such as the client secret of a new service account or the value of an API key. The command that asks for it requires `--secret-output <path>`. It creates that file, which only you can read, and never writes over an existing one. If the secret cannot be written after the service made it, the error says that it is lost. For [`artifact-scans upload-url`](model-security.md#scan-a-skill), the file is JSON, because one answer has several secrets. `import` does not create such items.
+Some services make a secret themselves and show it only once, such as the client secret of a new service account or the value of an API key. The command that asks for it requires `--secret-output <path>`. It creates that file, which only you can read, and never writes over an existing one. If the secret cannot be written after the service made it, the error says that it is lost. For [`skill-scans upload-url`](supplychain.md#do-each-step-by-itself), the file is JSON, because one answer has several secrets. `import` does not create such items.
 
 A field whose name looks like that of a secret, such as `api_key`, is hidden too, even if `scm` does not know it.
 
@@ -98,7 +98,7 @@ With `--debug`, a command writes a new file and prints its path on standard erro
 debug trace: /home/you/.local/state/scm-cli/traces/20261221T101530Z-4242.jsonl
 ```
 
-Each line is a JSON object. The trace lists the requests the command made, with their method, host, path and status, and the exit code. It never holds a query string, a header or a body. Paths can still name your resources, so look at a trace before you share it.
+Each line is a JSON object. The trace lists the requests the command made, with their method, host, path and status, and the exit code. The upload of [`airs supplychain scan`](supplychain.md#scan-a-skill) is there only with its size and its status, because its address is secret. The trace never holds a query string, a header or a body. Paths can still name your resources, so look at a trace before you share it.
 
 - Only you can read the file. If it cannot be created, the command does not run.
 - The folder is `$XDG_STATE_HOME/scm-cli/traces` if you set that variable. `scm` never deletes traces, so remove old ones yourself.

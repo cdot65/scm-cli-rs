@@ -33,6 +33,7 @@ pub mod tenant;
 pub mod terminal;
 mod trace;
 pub mod transport;
+mod upload;
 mod usage;
 mod wait;
 mod workflows;
