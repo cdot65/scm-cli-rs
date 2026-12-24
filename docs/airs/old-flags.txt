@@ -1,4 +1,4 @@
-# The flags of each command in old-commands.txt, as the source of prisma-airs-cli 9.9.0 declares them. Flags that every
+# The flags of each command in old-commands.txt, as the source of prisma-airs-cli 9.10.0 declares them. Flags that every
 # command has, and those that its help hides, are left out. `redteam --workspace` belongs to every command there.
 # `runtime --workspace` was taken before every command there, but refused by those that act on the whole tenant or scan.
 # `supplychain --workspace` was taken before and after every command of its `groups`, `overrides` and `skills`.
@@ -163,6 +163,7 @@ redteam prompts update: --goal --prompt
 redteam properties add-value: --name --value
 redteam properties create: --name
 redteam properties list: --all --limit --max --offset
+redteam registry-credentials: --secret-output
 redteam report: --attacks --limit --max-pages --output-file --severity --strict --title
 redteam scan: --breadth --categories --depth --goals --name --no-wait --prompt-sets --target --type --wait-timeout
 redteam targets backup: --file-format --name --output-dir

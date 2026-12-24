@@ -10,7 +10,7 @@ People who run Prisma AIRS use prisma-airs-cli. Its AIRS commands grew one produ
 
 ## 2. Goal
 
-Everything prisma-airs-cli 9.9.0 does for AIRS can be done with `scm airs …`, in the common grammar, except what section 5 leaves out.
+Everything prisma-airs-cli 9.10.0 does for AIRS can be done with `scm airs …`, in the common grammar, except what section 5 leaves out.
 
 It is done when:
 
@@ -108,7 +108,7 @@ Each milestone leaves `main` releasable. Create Forgejo issues for one milestone
 | **E. Model security and supply chain** | See below, and `model-security-and-supplychain.md` issues 1 to 13. Of 1 and 2, build only what milestone A did not: filters with several values, a delete that is only requested, and `--secret-output` for a command without an item | A |
 | **F. Gateway** | See below; `gateway-resources.md` issues 1 to 15, telemetry, then inference | A; inference needs C |
 | **G. Workflows** | `workspace-bootstrap` (can come right after A), `gateway-provider-onboard` | F |
-| **H. Parity** | A last check against `old-commands.txt`, the new parts of prisma-airs-cli 9.9.0, live checks | all |
+| **H. Parity** | A last check against `old-commands.txt`, the new parts of prisma-airs-cli 9.10.0, live checks | all |
 
 D, E and F do not depend on each other. If the maintainer needs one sooner, change the order.
 
@@ -226,6 +226,7 @@ Both workflows are built. Only dry runs were tried with a real tenant. [gateway-
 4. **#188: the scanning of AI skills is in `airs supplychain`.** Done, with `scan`, which uploads an archive and waits for the outcome, and `--workspace`. The issues #89, #90 and #91 above have the names from before.
 5. **#189: integrations without global access.** Done, with scm-sdk 0.12.0.
 6. **#191: the commands of AgentGuard say so in their names.** Done. The issues above have the names from before.
+7. **prisma-airs-cli 9.10.0:** compared, and nothing was missing. Its one new flag, `redteam registry-credentials --secret-output`, was in `scm` already. `scm` stops at the first Ctrl-C while it waits for piped input, which 9.10.0 fixes there.
 
 ## 9. Risks
 

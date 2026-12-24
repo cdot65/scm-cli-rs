@@ -19,7 +19,7 @@ const TABLES: &[(&str, usize, &str)] = &[
         121,
         include_str!("old_commands/model-security.txt"),
     ),
-    ("redteam", 124, include_str!("old_commands/redteam.txt")),
+    ("redteam", 125, include_str!("old_commands/redteam.txt")),
     ("runtime", 204, include_str!("old_commands/runtime.txt")),
     ("scopes", 25, include_str!("old_commands/scopes.txt")),
     (
@@ -292,7 +292,7 @@ fn no_old_command_and_no_old_flag_is_missing() {
         missing.extend(without.cloned());
         names.insert(command.to_owned(), all);
     }
-    // One for each command of prisma-airs-cli 9.9.0.
+    // One for each command of prisma-airs-cli 9.10.0.
     assert_eq!(names.len(), 401);
     let flags = read("docs/airs/old-flags.txt");
     for line in flags.lines().filter(|line| !line.starts_with('#')) {

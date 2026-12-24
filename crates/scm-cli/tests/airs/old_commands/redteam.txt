@@ -87,6 +87,7 @@ properties add-value --name berth --value north | airs redteam properties create
 properties list --all --max 5 | airs redteam properties list --limit` | properties list --limit 5
 properties list --offset 5 | `--limit` and `--all` ; airs redteam properties list`
 registry-credentials | airs redteam registry-credentials create --secret-output` | registry-credentials create --secret-output token
+registry-credentials --secret-output token | airs redteam registry-credentials create --secret-output` | registry-credentials create --secret-output token
 report J | airs redteam scans report` | scans report J
 report J --attacks --severity HIGH --limit 5 | airs redteam scans attacks` | scans attacks J --severity HIGH --limit 5
 report --output-file F --title Tides --max-pages 5 --strict | the HTML report of the whole environment ; was dropped
