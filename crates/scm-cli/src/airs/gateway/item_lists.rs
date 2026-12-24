@@ -114,6 +114,12 @@ pub(super) trait List {
         Vec::new()
     }
 
+    /// What to say if the service gave the setting beside the entries a value that nobody asked for, and that is no
+    /// fault. `wanted` is what it was to be after the change.
+    fn by_itself(_wanted: &Value, _now: &Value) -> Option<String> {
+        None
+    }
+
     /// The whole answer without its secrets.
     fn hide(program: Program, matches: &ArgMatches, answer: Value) -> Value;
 }
@@ -252,6 +258,12 @@ impl State {
             (!is_there).then(|| format!("`{field}` of {}", entry.label))
         });
         sent.collect()
+    }
+
+    /// What the service did besides to get from `after` to this, if that is no fault.
+    pub(super) fn by_itself<L: List>(&self, after: &Self) -> Option<String> {
+        let name = L::SETTING?;
+        L::by_itself(&after.answer[name], &self.answer[name])
     }
 
     pub(super) fn show<L: List>(
@@ -556,6 +568,9 @@ pub(super) fn change<C: Change>(
     let now = now.ok_or_else(unfinished)?;
     let changes = texts(&plan.changes).join("; ");
     output.status(&format!("{} {label}: {changes}", C::DONE));
+    if let Some(what) = now.by_itself::<C::List>(&plan.after) {
+        output.status(&what);
+    }
     for what in now.unseen(&plan.after) {
         output.status(&format!(
             "the service does not show {what}, so scm could not check whether it took that"
@@ -608,6 +623,12 @@ pub(super) async fn make<C: Change>(
             "{took} what is there now could not be read: {error}; {look}"
         )))
     })?;
+    let mut after = after.clone();
+    if let Some(name) = C::List::SETTING
+        && now.by_itself::<C::List>(&after).is_some()
+    {
+        after.answer[name] = now.answer[name].clone();
+    }
     let wrong = after.differences::<C::List>(&now, before);
     if !wrong.is_empty() {
         return Err(Undone::perhaps(Error::Operational(format!(

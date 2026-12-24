@@ -203,20 +203,25 @@ impl Onboarding<'_> {
         Ok(all)
     }
 
-    /// Sends the change if all is still as it was, and compares what is there then.
-    pub(crate) async fn change(&self, id: &str, settled: Settled) -> Result<(), Undone> {
+    /// Sends the change if all is still as it was, and compares what is there then. Returns what the service did
+    /// besides, if that is no fault.
+    pub(crate) async fn change(
+        &self,
+        id: &str,
+        settled: Settled,
+    ) -> Result<Option<String>, Undone> {
         let Settled {
             before,
             plan,
             is_of_models,
         } = settled;
         let site = self.site(id).map_err(Undone::surely)?;
-        let made = if is_of_models {
-            item_lists::make::<Chosen<'_>>(&site, &before, plan.body, &plan.after).await
-        } else {
-            item_lists::make::<AccessOf>(&site, &before, plan.body, &plan.after).await
-        };
-        made.map(drop)
+        if is_of_models {
+            let made = item_lists::make::<Chosen<'_>>(&site, &before, plan.body, &plan.after);
+            return made.await.map(|_| None);
+        }
+        let now = item_lists::make::<AccessOf>(&site, &before, plan.body, &plan.after).await?;
+        Ok(now.by_itself::<Workspaces<ForProviders>>(&plan.after))
     }
 }
 

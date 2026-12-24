@@ -192,7 +192,7 @@ The issues of the Forgejo milestone, in order. All of them are built. [gateway-r
 
 1. **#124: start `airs gateway`** with its client for both planes, `egress-allowlist`, writes that answer with a receipt, and bodies that need the ID of the tenant.
 2. **#125: `ai-providers` and `integrations`.** Done. What a change does with a key or a secret that it leaves out still needs a live check.
-3. **#126: the models and workspaces of `integrations`.** Done. The SDK cannot read the workspaces of an integration whose global access nobody has set yet.
+3. **#126: the models and workspaces of `integrations`.** Done. Since #189, that includes an integration whose global access nobody has set yet. A change that leaves it out leaves it unset, as a live check showed.
 4. **#127: `providers`.** Done. Whether a change keeps the credentials still needs a live check, and long lists need pages in the SDK.
 5. **#128: `configs`.** Done. What a change does with what it leaves out, and what makes a version, still needs a live check.
 6. **#129: `guardrail-checks` and `guardrails`.** Done. A real tenant leaves out what nobody set (#187). What a change does with what it leaves out still needs a live check. It is not known whether the service takes `sequential` of the actions back. The SDK cannot read a list without a total.
@@ -222,8 +222,9 @@ Both workflows are built. Only dry runs were tried with a real tenant. [gateway-
 
 1. **#184: check every old command.** Done. One test types each command of [old-commands.txt](old-commands.txt) and each flag of [old-flags.txt](old-flags.txt), under both names, and compares the errors with the migration page. Everything has a working new form or an error with the reason. `runtime dlp` and `workflows strata-deploy` name a form that is not available yet. DESIGN section 5 lists the few flags that mean something else now and cannot be an error.
 2. **Named scanners (D3):** left out for good.
-3. **Live checks (D5):** the first changes on a real tenant were made on 2026-12-23: integrations, configs, guardrails, API keys and topics. Most worked. **#187** has the faults. Scans, requests to models and AgentGuard are tried by the maintainer.
+3. **Live checks (D5):** the first changes on a real tenant were made on 2026-12-23: integrations, configs, guardrails, API keys and topics. Most worked. **#187** has the faults. With the fixes of #187 and #189, integrations, their workspaces, providers, guardrails and API keys were created, changed and deleted there on 2026-12-24 without an error. Scans, requests to models and AgentGuard are tried by the maintainer.
 4. **#188: the scanning of AI skills is in `airs supplychain`.** Done, with `scan`, which uploads an archive and waits for the outcome, and `--workspace`. The issues #89, #90 and #91 above have the names from before.
+5. **#189: integrations without global access.** Done, with scm-sdk 0.12.0.
 
 ## 9. Risks
 
@@ -243,3 +244,5 @@ The SDK gaps found so far, with their issues in cdot.io/scm-sdk-rs:
 - #15: access policies refuse OAuth.
 
 Fixed in 0.11.0, which `scm` has since #164: #12 (the AgentGuard `null`), #16 (scan results without their flags or without a result), #17 (a field that is sent twice in a scan answer) and #18 (the latest topics by ID).
+
+Fixed in 0.12.0, which `scm` has since #189: #22 (the workspaces of an integration whose global access is null or missing).

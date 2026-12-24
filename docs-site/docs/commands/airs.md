@@ -4381,7 +4381,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Global access is what a workspace gets that is created later. With `--output json` this is one object, which `set-workspaces --file` takes after you have edited it.
+Global access is what a workspace gets that is created later. As long as nobody has set it, a message says so: that is not the same as off. With `--output json` this is one object, which `set-workspaces --file` takes after you have edited it.
 
 The item can also be given by its slug.
 ```
@@ -4429,6 +4429,8 @@ Options:
 Only the workspaces that are named change. Every other keeps its access and its limits, unless `--remove-others` is given. A workspace that is named keeps the limits that it has, and only a file can change them. The same is true for global access and its limits.
 
 The file is YAML or JSON in the form of what `list-workspaces --output json` shows, with `workspaces`, `global_workspace_access` or both. The `id` can also be the name or the slug of a workspace. A field that is not there stays as it is, and `null` takes a limit away.
+
+Global access that nobody has set stays out of the request, unless it is named here. The service leaves it as it is then, and scm looks afterwards. If it is off all the same, a message says so, and anything else is an error.
 
 This asks first if a workspace that is enabled gets disabled, removed or other limits, or if global access is turned off or gets other limits while it is on. Nobody says what becomes of the providers that such a workspace has. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.
 
@@ -4732,7 +4734,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Global access is what a workspace gets that is created later. With `--output json` this is one object, which `set-workspaces --file` takes after you have edited it.
+Global access is what a workspace gets that is created later. As long as nobody has set it, a message says so: that is not the same as off. With `--output json` this is one object, which `set-workspaces --file` takes after you have edited it.
 
 The item can also be given by its slug.
 ```
@@ -4764,6 +4766,8 @@ Options:
 Only the workspaces that are named change. Every other keeps its access, unless `--remove-others` is given. Global access stays as it is too, unless it is named.
 
 The file is YAML or JSON in the form of what `list-workspaces --output json` shows, with `workspaces`, `global_workspace_access` or both. The `id` can also be the name or the slug of a workspace.
+
+Global access that nobody has set stays out of the request, unless it is named here. Nobody knows yet whether the service then sets it by itself. If it turns it off, a message says so, and anything else is an error.
 
 This asks first if a workspace that is enabled gets disabled or removed, or if global access is turned off. Nobody says what becomes of the MCP servers that such a workspace has. Before it sends anything, it looks whether somebody else made a change, and afterwards whether all is as it should be.
 

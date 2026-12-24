@@ -20,8 +20,7 @@ use serde_json::{Map, Value, json};
 use super::Gateway;
 use super::integrations::INTEGRATION;
 use super::item_lists::{
-    self, Change, Entry, Holder, List, Plan, Site, State, Step, about, check_file, is_unread_at,
-    settable, unread,
+    self, Change, Entry, Holder, List, Plan, Site, State, Step, about, check_file, settable, unread,
 };
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
@@ -105,6 +104,9 @@ impl Access for ForProviders {
              The file is YAML or JSON in the form of what `list-workspaces --output json` shows, with `workspaces`, \
              `global_workspace_access` or both. The `id` can also be the name or the slug of a workspace. A field \
              that is not there stays as it is, and `null` takes a limit away.\n\n\
+             Global access that nobody has set stays out of the request, unless it is named here. The service \
+             leaves it as it is then, and scm looks afterwards. If it is off all the same, a message says so, and \
+             anything else is an error.\n\n\
              This asks first if a workspace that is enabled gets disabled, removed or other limits, or if global \
              access is turned off or gets other limits while it is on. Nobody says what becomes of the providers \
              that such a workspace has. Before it sends anything, it looks whether somebody else made a change, and \
@@ -114,7 +116,7 @@ impl Access for ForProviders {
         let defaults = without_response_defaults()?;
         let integrations = site.gateway.client.integrations();
         let answer = integrations.get_workspaces(&site.id, Some(&defaults)).await;
-        let answer = answer.map_err(|error| unread_access(&error))?;
+        let answer = answer.map_err(|error| unread(&error))?;
         serde_json::to_value(answer).map_err(|_| unreadable())
     }
 
@@ -148,7 +150,8 @@ pub(super) fn with_workspaces<K: Access>(resource: Resource<Gateway>) -> Resourc
         .about("List the workspaces that may use one integration")
         .arg(flags::item())
         .after_help(
-            "Global access is what a workspace gets that is created later. With `--output json` this is one object, \
+            "Global access is what a workspace gets that is created later. As long as nobody has set it, a message \
+             says so: that is not the same as off. With `--output json` this is one object, \
              which `set-workspaces --file` takes after you have edited it.",
         );
     let provider = [
@@ -302,6 +305,25 @@ impl<K: Access> List for Workspaces<K> {
             .collect()
     }
 
+    fn notes(state: &State) -> Vec<String> {
+        let note = "global access is not set, or the service does not say what it is; that is not the same as off";
+        let is_unset = state.answer[GLOBAL]["enabled"].is_null();
+        is_unset.then(|| note.into()).into_iter().collect()
+    }
+
+    /// Off gives access to nobody, so it is no fault. On would, and limits are more than anybody asked for.
+    fn by_itself(wanted: &Value, now: &Value) -> Option<String> {
+        let off = Self::comparable(GLOBAL, &json!({"enabled": false}));
+        let is_off = Self::comparable(GLOBAL, now) == off;
+        let has_more = [wanted, now]
+            .map(Self::unknown)
+            .iter()
+            .any(|it| !it.is_empty());
+        (wanted["enabled"].is_null() && is_off && !has_more).then(|| {
+            "the service turned global access off by itself; it was not set before, and nobody asked for that".into()
+        })
+    }
+
     fn hide(_: Program, _: &ArgMatches, answer: Value) -> Value {
         hide_suspects(&answer)
     }
@@ -318,18 +340,6 @@ fn sets_reset(old: &Value, wanted: &Value) -> bool {
 
 pub(super) fn unreadable() -> Error {
     Error::Operational("the answer of the service cannot be read".into())
-}
-
-/// The SDK takes no answer without global access, which is what the service sends as long as nobody has set it.
-fn unread_access(error: &SdkError) -> Error {
-    if !is_unread_at(error, GLOBAL) {
-        return unread(error);
-    }
-    Error::Operational(format!(
-        "the service does not say what the `{GLOBAL}` of the integration is, most likely because nobody has set it \
-         yet, and scm cannot read its answer then; set the global access of the integration in Strata Cloud Manager \
-         first"
-    ))
 }
 
 /// The vendor's documents have a slug as the ID of a workspace, and others a UUID. The key is the UUID wherever the
@@ -654,17 +664,22 @@ impl<K: Access> Change for Wanted<K> {
         }
         let (was_on, is_on) = (old["enabled"] == true, global["enabled"] == true);
         let mut own = changes_of::<K>(label, old, &global);
-        if was_on != is_on {
-            own.insert(
-                0,
-                format!("turn {} {label}", if is_on { "on" } else { "off" }),
-            );
+        // Off is not the same as never set. A value that is neither true nor false is refused below.
+        if global["enabled"] != old["enabled"] {
+            let step = match (was_on, is_on) {
+                (_, true) => format!("turn on {label}"),
+                (true, false) => format!("turn off {label}"),
+                (false, false) => format!("set {label} to off"),
+            };
+            own.insert(0, step);
         }
-        let is_other = !own.is_empty() || global["enabled"] != old["enabled"];
+        // Nobody has set it yet, and this change does not either.
+        let is_left_out = own.is_empty() && old["enabled"].is_null();
         changes.extend(steps(own, was_on));
         let global_row = row::<K>(&global);
-        let is_unset = old["enabled"].is_null() && global["enabled"].is_null();
-        after.answer[GLOBAL] = global.clone();
+        if !is_left_out {
+            after.answer[GLOBAL] = global;
+        }
 
         let is_named = |entry: &Entry| rows.iter().any(|(key, ..)| *key == entry.key);
         let others = before.entries.iter().filter(|entry| !is_named(entry));
@@ -721,8 +736,8 @@ impl<K: Access> Change for Wanted<K> {
             );
         }
 
-        if !changes.is_empty() || is_other {
-            if !is_unset {
+        if !changes.is_empty() {
+            if !is_left_out {
                 refuse_wrong(K::GLOBAL_ACCESS, label, &global_row)
                     .map_err(|error| about(label, error))?;
             }
@@ -735,8 +750,7 @@ impl<K: Access> Change for Wanted<K> {
         });
         let rows: Vec<Value> = rows.map(|(_, row, _)| row).collect();
         let mut body = json!({ "override_existing_workspace_access": is_whole });
-        // Nobody has set it yet, and this change does not either.
-        if !is_unset {
+        if !is_left_out {
             body[GLOBAL] = global_row;
         }
         if K::MAKES_PROVIDER {

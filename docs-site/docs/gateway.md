@@ -46,8 +46,6 @@ The short way for steps 1 to 3 is one command, [`scm workflows gateway-provider-
     scm airs gateway integrations set-workspaces search-models --enable web
     ```
 
-    If an error names `global_workspace_access`, nobody has said yet what new workspaces get. [Set it once](#choose-who-may-use-it) in Strata Cloud Manager, and try again.
-
 3. **Make a [provider](#providers),** which is what one workspace uses of an integration:
 
     ```sh
@@ -109,7 +107,7 @@ scm workflows gateway-provider-onboard --existing-integration lab-models --bind-
 
 Its other workspaces and its global access stay. If the change switches off models that are in use now, it names them and asks first. `--force` skips that question.
 
-The report has a row for each step. Unless each is `done` or `there already`, the command exits with 1, and the error says what is there, with the commands that finish it. What was made stays, and a second run with `--existing-integration` does only the rest. If the error names `global_workspace_access`, [set it once](#choose-who-may-use-it) in Strata Cloud Manager.
+The report has a row for each step. Unless each is `done` or `there already`, the command exits with 1, and the error says what is there, with the commands that finish it. What was made stays, and a second run with `--existing-integration` does only the rest.
 
 The workflow sends nothing to a model. At the end it prints a command that does. That command needs an [API key](#api-keys) of the workspace, and each request can be billed.
 
@@ -281,7 +279,9 @@ scm airs gateway integrations set-workspaces search-models --enable web --remove
 - **Global access** is what a workspace gets that is created later. Without `--global-access` it stays as it is.
 - **Limits stay,** also those of a workspace that you disable. To change them, use a file.
 - **Without a default provider,** a workspace may not be able to use the integration yet. `scm` asks the service for one only with `--create-default-provider true`. The service does not show whether it made one. Nobody says what becomes of the providers of a workspace that loses its access.
-- **If the service has no global access for the integration,** both commands stop with an error that names `global_workspace_access`. That is so while nobody has set it. Set it once in Strata Cloud Manager.
+- **If nobody has set global access yet,** as for a new integration, `list-workspaces` says so. That is not the same as off, and the JSON has null.
+    - A change leaves it alone until you give `--global-access true` or `false`, or a value in the file. You can send back a file with the null in it.
+    - The service then leaves it unset. That is not proven for an MCP integration, so `scm` looks afterwards. If it is off, a message says so. If it is on, or has limits, the command exits with 1. To turn it off, use `--global-access false`.
 
 ### Choose its models
 
@@ -761,7 +761,7 @@ scm airs gateway mcp-integrations set-workspaces tickets --enable web --dry-run
 scm airs gateway mcp-integrations set-workspaces tickets --global-access false --dry-run
 ```
 
-If nobody has set global access yet, the list shows null. It stays so until you give `--global-access`.
+Global access that nobody has set yet works in the same way too.
 
 ### Choose what the gateway lets through
 

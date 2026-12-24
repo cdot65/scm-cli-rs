@@ -112,7 +112,7 @@ By default, every other model of the catalog of the AI provider is switched off,
 
 The egress allowlist gets the name of the host, without the port and the path. An entry with a wildcard does not count, because the vendor does not say what one means. For an IP address, see to the allowlist yourself and give `--skip-egress-allowlist`.
 
-The report has a row for each step. If not all are done, the error says what is there, with the commands that finish it. What was made stays: nothing is deleted. If an error names `global_workspace_access`, set the global access of the integration in Strata Cloud Manager, and go on with the command in the error.
+The report has a row for each step. If not all are done, the error says what is there, with the commands that finish it. What was made stays: nothing is deleted.
 
 No request goes to a model. The command for that comes at the end; it needs an API key of the workspace, and each request can be billed.
 ```

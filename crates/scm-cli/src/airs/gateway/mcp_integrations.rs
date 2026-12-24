@@ -518,6 +518,9 @@ impl Access for ForMcp {
         unless `--remove-others` is given. Global access stays as it is too, unless it is named.\n\n\
         The file is YAML or JSON in the form of what `list-workspaces --output json` shows, with `workspaces`, \
         `global_workspace_access` or both. The `id` can also be the name or the slug of a workspace.\n\n\
+        Global access that nobody has set stays out of the request, unless it is named here. Nobody knows yet \
+        whether the service then sets it by itself. If it turns it off, a message says so, and anything else is an \
+        error.\n\n\
         This asks first if a workspace that is enabled gets disabled or removed, or if global access is turned off. \
         Nobody says what becomes of the MCP servers that such a workspace has. Before it sends anything, it looks \
         whether somebody else made a change, and afterwards whether all is as it should be.";
@@ -544,9 +547,16 @@ impl Access for ForMcp {
         }
         if answer.get(GLOBAL).is_none() {
             let whole = integrations.get(&site.id, Some(&defaults)).await;
+            let request = read_of(PATH, &[&site.id]).map_err(|error| unread(&error))?;
+            // The SDK insists on the field here.
+            let whole = or_raw(&site.gateway.admin(), whole, request).await;
             let whole = whole.map_err(|error| unread(&error))?;
-            let whole = serde_json::to_value(whole).map_err(|_| unreadable())?;
-            answer[GLOBAL] = whole[GLOBAL].clone();
+            if let Some(global) = whole.get(GLOBAL) {
+                if !(global.is_null() || global.is_object()) {
+                    return Err(unreadable());
+                }
+                answer[GLOBAL] = global.clone();
+            }
         }
         Ok(answer)
     }

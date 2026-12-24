@@ -99,9 +99,7 @@ pub(super) fn command() -> Command {
              does not count, because the vendor does not say what one means. For an IP address, see to the allowlist \
              yourself and give `--skip-egress-allowlist`.\n\n\
              The report has a row for each step. If not all are done, the error says what is there, with the commands \
-             that finish it. What was made stays: nothing is deleted. If an error names `global_workspace_access`, \
-             set the global access of the integration in Strata Cloud Manager, and go on with the command in the \
-             error.\n\n\
+             that finish it. What was made stays: nothing is deleted.\n\n\
              No request goes to a model. The command for that comes at the end; it needs an API key of the workspace, \
              and each request can be billed.",
         )
@@ -713,7 +711,7 @@ fn report(plan: &Plan, found: &Found, outcome: Outcome) -> Report {
         let step = Step::new(format!("access for {}", workspace.label), outcome);
         let global = match plan.global {
             Some(true) => "turn on global access",
-            _ => "leave global access off",
+            _ => "set global access to off",
         };
         let otherwise = format!("let the workspace use the integration, and {global}");
         let settled_access = of_access.and_then(|access| access.get(index));
@@ -940,8 +938,14 @@ impl Step {
             self.outcome = Outcome::AlreadyThere;
             return true;
         };
-        self.detail = Some(changes);
-        self.end(onboarding.change(id, settled).await, is_stopped)
+        self.detail = Some(changes.clone());
+        let made = onboarding.change(id, settled).await;
+        let made = made.map(|besides| {
+            if let Some(besides) = besides {
+                self.detail = Some(format!("{changes}; {besides}"));
+            }
+        });
+        self.end(made, is_stopped)
     }
 }
 

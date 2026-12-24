@@ -1153,35 +1153,107 @@ fn a_model_that_the_integration_does_not_have_is_added_by_a_command() {
     world.done();
 }
 
-/// Without global access in the answer, the SDK cannot read it.
+/// A real tenant sent null for a new integration. The workflow decides then, and says off.
 #[test]
-fn a_tenant_without_global_access_says_what_set_workspaces_says() {
-    let world = World::new(2);
-    world.is_free();
-    world.allowed();
-    world.made();
-    world.chosen();
-    world.access(&access_with(&[], Value::Null));
-    let run = world.run(&NEW);
-    stops(
-        &run,
-        &["done", "done", "done", "failed", "not tried"],
-        &[GO_ON],
-    );
-    let parts = ["`global_workspace_access`", "Strata Cloud Manager first"];
-    says(&details(&run), &parts);
+fn a_new_integration_without_global_access_gets_it_turned_off() {
+    let mut missing = access(&[]);
+    let fields = missing.as_object_mut().unwrap();
+    fields.remove("global_workspace_access");
+    for before in [access_with(&[], Value::Null), missing] {
+        let world = World::new(2);
+        world.is_free();
+        world.allowed();
+        world.made();
+        world.chosen();
+        world.sets_access(&before, QUAY, ok());
+        world.access(&access(&[QUAY]));
+        world.providers(QUAY, &[provider("night-ferry", FERRY)]);
+        let run = world.run(&NEW);
+        succeeds(&run, &["done"; 5]);
+        says(&details(&run), &["set global access to off"]);
+        world.done();
+    }
+}
 
-    // With one that is there, it stops before the first change.
-    world.signs_in(1);
-    world.is_there();
-    world.gateway_workspaces();
-    world.models(&small_on());
-    world.access(&access_with(&[YARD], Value::Null));
-    world.providers(QUAY, &[]);
-    let error = changes_nothing(&world.run(&EXISTING), 1);
-    says(&error, &parts);
-    says(&error, &["nothing changed"]);
+/// Nobody has decided it for an existing one, so the workflow does not either.
+#[test]
+fn an_existing_integration_without_global_access_stays_so() {
+    let null = |workspaces: &[&str]| access_with(workspaces, Value::Null);
+    let world = World::new(3);
+    found(&world, &small_on(), &null(&[YARD]), &[]);
+    let run = world.run(&[&EXISTING[..], &["--dry-run"]].concat());
+    let expected = ["there already", "there already", "would do", "would do"];
+    succeeds(&run, &expected);
+    assert!(
+        !details(&run).contains("global access"),
+        "{}",
+        details(&run)
+    );
+
+    found(&world, &small_on(), &null(&[YARD]), &[]);
+    world.access(&null(&[YARD]));
+    world.access(&null(&[YARD]));
+    let mut body = binds(QUAY);
+    let fields = body.as_object_mut().unwrap();
+    fields.remove("global_workspace_access");
+    world.expect(Expect::put(access_path()).json(body), ok());
+    world.access(&null(&[YARD, QUAY]));
+    world.providers(QUAY, &[provider("night-ferry", FERRY)]);
+    let run = world.run(&EXISTING);
+    succeeds(&run, &["there already", "there already", "done", "done"]);
+    assert!(
+        !details(&run).contains("global access"),
+        "{}",
+        details(&run)
+    );
     world.done();
+}
+
+/// Off stops neither this workspace nor the next, and on is a fault.
+#[test]
+fn global_access_that_comes_by_itself_is_in_the_report() {
+    for on in [false, true] {
+        let null = access_with(&[YARD], Value::Null);
+        let global = json!({"enabled": on});
+        let world = World::new(2);
+        world.is_there();
+        world.gateway_workspaces();
+        world.gateway_workspaces();
+        world.models(&small_on());
+        world.access(&null);
+        world.providers(QUAY, &[]);
+        world.providers(SLIP, &[]);
+        let mut body = binds(QUAY);
+        let fields = body.as_object_mut().unwrap();
+        fields.remove("global_workspace_access");
+        world.access(&null);
+        world.access(&null);
+        world.expect(Expect::put(access_path()).json(body), ok());
+        let after = access_with(&[YARD, QUAY], global.clone());
+        for _ in 0..3 {
+            world.access(&after);
+        }
+        let mut body = binds(SLIP);
+        body["global_workspace_access"] = global.clone();
+        world.expect(Expect::put(access_path()).json(body), ok());
+        world.access(&access_with(&[YARD, QUAY, SLIP], global));
+        if !on {
+            world.providers(QUAY, &[provider("night-ferry", FERRY)]);
+        }
+        world.providers(SLIP, &[provider("night-ferry", FERRY)]);
+        let run = world.run(&[&EXISTING[..], &["--bind-workspace", SLIP]].concat());
+        let results = column(&run, "result");
+        if on {
+            assert_eq!(run.code(), Some(1));
+            assert_eq!(results[2..], ["not known", "done", "not tried", "done"]);
+            says(&details(&run), &["`global_workspace_access` is different"]);
+        } else {
+            assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+            assert_eq!(results[2..], ["done"; 4]);
+            assert_eq!(details(&run).matches("off by itself").count(), 1);
+        }
+        world.done();
+    }
 }
 
 #[test]
@@ -1808,8 +1880,8 @@ fn help_says_what_to_know_first() {
             "every other model",
             "nothing is deleted",
             "billed",
-            "Strata Cloud Manager",
         ],
     );
+    assert!(!help.contains("global_workspace_access"), "{help}");
     world.done();
 }

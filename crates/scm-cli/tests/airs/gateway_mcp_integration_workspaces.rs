@@ -156,7 +156,7 @@ fn global_access_that_was_never_set_stays_so_and_can_be_set() {
     let before = answer(&[binding(LAB, true)], Value::Null);
     let after = answer(&[binding(LAB, true), binding(QUAY, true)], Value::Null);
     let rows = json!([{"id": QUAY, "enabled": true}]);
-    let world = world(5);
+    let world = world(7);
     changed(&world, &before, body(rows, Value::Null, false), &after);
     assert_eq!(data(&set(&world, &["--enable", QUAY])), after);
     // An edited list still has it.
@@ -165,11 +165,74 @@ fn global_access_that_was_never_set_stays_so_and_can_be_set() {
     let words = ["--file", "-"];
     let same = run_with(&world, "set-workspaces", &words, &after.to_string());
     assert_eq!(data(&same), after);
-    let on = json!({"enabled": true});
-    let with = answer(&[binding(LAB, true)], on.clone());
-    changed(&world, &before, body(json!([]), on, false), &with);
-    assert_eq!(data(&set(&world, &["--global-access", "true"])), with);
+    for (typed, says) in [
+        ("true", "turn on global access"),
+        ("false", "set global access to off"),
+    ] {
+        let global = json!({"enabled": typed == "true"});
+        let with = answer(&[binding(LAB, true)], global.clone());
+        changed(&world, &before, body(json!([]), global, false), &with);
+        let run = set(&world, &["--global-access", typed]);
+        assert_eq!(data(&run), with);
+        assert!(run.stderr_text().contains(says), "{}", run.stderr_text());
+    }
     world.done();
+}
+
+/// Neither says that it is off.
+#[test]
+fn the_list_says_that_global_access_is_not_set() {
+    let null = answer(&[], Value::Null);
+    let mut missing = null.clone();
+    let mut item = buoy();
+    for fields in [&mut missing, &mut item] {
+        let fields = fields.as_object_mut().unwrap();
+        fields.remove("global_workspace_access");
+    }
+    for (there, is_set) in [
+        (null, false),
+        (missing, false),
+        (answer(&[], json!({})), false),
+        (answer(&[], off()), true),
+    ] {
+        let world = world(1);
+        searched(&world);
+        shown(&world, &there);
+        if there.get("global_workspace_access").is_none() {
+            // Once more without the SDK's types, which insist on the field.
+            for _ in 0..2 {
+                world.expect(Expect::get(path(1)), 200, item.clone());
+            }
+        }
+        let run = run_with(&world, "list-workspaces", &[], "");
+        assert_eq!(data(&run), there);
+        let status = run.stderr_text();
+        let says = status.contains("global access is not set");
+        assert_eq!(says, !is_set, "{there}: {status}");
+        world.done();
+    }
+}
+
+#[test]
+fn global_access_that_comes_by_itself_is_reported() {
+    let before = answer(&[binding(LAB, false)], Value::Null);
+    let rows = json!([{"id": LAB, "enabled": true}]);
+    for on in [false, true] {
+        let after = answer(&[binding(LAB, true)], json!({"enabled": on}));
+        let world = world(2);
+        let body = body(rows.clone(), Value::Null, false);
+        changed(&world, &before, body, &after);
+        let run = set(&world, &["--enable", LAB]);
+        if on {
+            let error = failure(&run, 1);
+            assert!(error.contains("`global_workspace_access`"), "{error}");
+        } else {
+            assert_eq!(data(&run), after);
+            let status = run.stderr_text();
+            assert!(status.contains("off by itself"), "{status}");
+        }
+        world.done();
+    }
 }
 
 #[test]

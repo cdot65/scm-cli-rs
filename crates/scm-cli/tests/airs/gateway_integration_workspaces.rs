@@ -94,15 +94,26 @@ fn off() -> Value {
     json!({"enabled": false})
 }
 
+/// The two ways to say that nobody has set global access. A real tenant sent null.
+fn never_set(bindings: &[Value]) -> [Value; 2] {
+    let null = answer(bindings, Value::Null);
+    let mut missing = null.clone();
+    let fields = missing.as_object_mut();
+    fields.map(|fields| fields.remove("global_workspace_access"));
+    [null, missing]
+}
+
 fn shown(world: &World, answer: &Value) {
     world.expect(Expect::get(PATH), 200, answer.clone());
 }
 
 fn body(workspaces: &[Value], global: Value, override_existing: bool) -> Value {
     let mut body = json!({
-        "global_workspace_access": global, "override_existing_workspace_access": override_existing,
-        "create_default_provider": false,
+        "override_existing_workspace_access": override_existing, "create_default_provider": false,
     });
+    if !global.is_null() {
+        body["global_workspace_access"] = global;
+    }
     if !workspaces.is_empty() {
         body["workspaces"] = workspaces.into();
     }
@@ -267,19 +278,173 @@ fn a_total_that_is_there_is_shown_as_it_would_be() {
     world.done();
 }
 
-/// Seen with a real tenant, for an integration whose global access nobody has set yet. The SDK cannot read it.
+// Global access that nobody has set.
+
+/// That is not the same as off, and the list must not say so.
 #[test]
-fn global_access_that_was_never_set_is_explained() {
-    let there = answer(&[], Value::Null);
-    let error = refused(&there, |_| {}, &["--enable", LAB], 1);
-    assert!(error.contains("global_workspace_access"), "{error}");
-    assert!(error.contains("nothing changed"), "{error}");
-    let world = world(1);
-    found(&world);
-    shown(&world, &there);
-    let error = failure(&run_with(&world, "list-workspaces", &[], ""), 1);
-    assert!(error.contains("global_workspace_access"), "{error}");
-    world.done();
+fn the_list_says_that_global_access_is_not_set() {
+    let set = [true, false].map(|on| answer(&[], json!({"enabled": on})));
+    for (is_set, there) in [(false, never_set(&[])), (true, set)] {
+        for there in there {
+            let world = world(2);
+            found(&world);
+            shown(&world, &there);
+            let run = run_with(&world, "list-workspaces", &[], "");
+            assert_eq!(data(&run), there);
+            let note = "global access is not set";
+            let status = run.stderr_text();
+            assert_eq!(status.contains(note), !is_set, "{there}: {status}");
+            found(&world);
+            shown(&world, &there);
+            let args = ["airs", "gateway", "integrations", "list-workspaces", "Pier"];
+            let run = done(world.runner(&args).run());
+            let (text, status) = (run.stdout_text(), run.stderr_text());
+            assert_eq!(run.code(), Some(0), "{status}");
+            assert_eq!(status.contains(note), !is_set, "{there}: {status}");
+            let says = text.contains("true") || text.contains("false");
+            assert_eq!(says, is_set, "{there}: {text}");
+            world.done();
+        }
+    }
+}
+
+/// Nobody has decided it, so the request does not either.
+#[test]
+fn global_access_that_was_never_set_stays_out_of_the_request() {
+    let before = never_set(&[limited(LAB, false)]);
+    let after = never_set(&[limited(LAB, true)]);
+    for (before, after) in before.iter().zip(&after) {
+        let world = world(3);
+        found(&world);
+        shown(&world, before);
+        let run = set(&world, &["--enable", LAB, "--dry-run"]);
+        assert_eq!(data(&run), *after);
+        found(&world);
+        shown(&world, before);
+        let sent = body(&[sent(LAB, true, limits())], Value::Null, false);
+        changed(&world, before, sent, after);
+        let run = set(&world, &["--enable", LAB]);
+        assert_eq!(data(&run), *after);
+        assert!(!run.stderr_text().contains("global access"));
+        world.done();
+    }
+}
+
+#[test]
+fn global_access_that_was_never_set_can_be_turned_on_and_off() {
+    for before in never_set(&[binding(LAB, true)]) {
+        for (typed, says) in [
+            ("true", "turn on global access"),
+            ("false", "set global access to off"),
+        ] {
+            let global = json!({"enabled": typed == "true"});
+            let after = answer(&[binding(LAB, true)], global.clone());
+            let file = json!({"global_workspace_access": global}).to_string();
+            for (words, stdin) in [
+                (["--global-access", typed], ""),
+                (["--file", "-"], file.as_str()),
+            ] {
+                let world = world(2);
+                found(&world);
+                shown(&world, &before);
+                let body = body(&[], global.clone(), false);
+                changed(&world, &before, body, &after);
+                let run = run_with(&world, "set-workspaces", &words, stdin);
+                assert_eq!(data(&run), after);
+                assert!(run.stderr_text().contains(says), "{}", run.stderr_text());
+                world.done();
+            }
+        }
+    }
+}
+
+#[test]
+fn a_list_without_global_access_can_be_edited_and_sent() {
+    for before in never_set(&[binding(LAB, false)]) {
+        let world = world(4);
+        found(&world);
+        shown(&world, &before);
+        let mut file = data(&run_with(&world, "list-workspaces", &[], ""));
+        found(&world);
+        shown(&world, &before);
+        let run = set_from(&world, &file, &[]);
+        assert_eq!(data(&run), before);
+        assert!(run.stderr_text().contains("nothing changed"));
+        file["workspaces"][0]["enabled"] = true.into();
+        found(&world);
+        shown(&world, &before);
+        let sent = body(&[sent(LAB, true, none())], Value::Null, false);
+        changed(&world, &before, sent, &file);
+        assert_eq!(data(&set_from(&world, &file, &[])), file);
+        world.done();
+    }
+}
+
+/// The request would leave global access out, and the limits with it.
+#[test]
+fn limits_for_global_access_that_was_never_set_need_a_value() {
+    for before in never_set(&[]) {
+        let world = world(1);
+        found(&world);
+        shown(&world, &before);
+        let file = json!({"global_workspace_access": {"rate_limits": limits()["rate_limits"]}});
+        let error = failure(&set_from(&world, &file, &[]), 1);
+        assert!(error.contains("global access"), "{error}");
+        assert!(error.contains("`enabled`"), "{error}");
+        assert!(error.contains("nothing changed"), "{error}");
+        world.done();
+    }
+}
+
+/// A real service left it unset if a request left it out. If another one does not: off gives access to nobody, and
+/// anything else is more than was asked for.
+#[test]
+fn global_access_that_comes_by_itself_is_reported() {
+    let mut limited = limits();
+    limited["enabled"] = false.into();
+    for before in never_set(&[]) {
+        for (global, is_fault) in [
+            (off(), false),
+            (json!({"enabled": false, "usage_limits": null}), false),
+            (json!({"enabled": true}), true),
+            (limited.clone(), true),
+        ] {
+            let after = answer(&[binding(QUAY, true)], global);
+            let world = world(2);
+            found(&world);
+            shown(&world, &before);
+            let row = json!({"id": QUAY, "enabled": true});
+            changed(&world, &before, body(&[row], Value::Null, false), &after);
+            let run = set(&world, &["--enable", QUAY]);
+            if is_fault {
+                let error = failure(&run, 1);
+                assert!(error.contains("the service took the change"), "{error}");
+                assert!(error.contains("`global_workspace_access`"), "{error}");
+            } else {
+                assert_eq!(data(&run), after);
+                let status = run.stderr_text();
+                assert!(status.contains("off by itself"), "{status}");
+            }
+            world.done();
+        }
+    }
+}
+
+/// Before the request, it was somebody else.
+#[test]
+fn global_access_that_somebody_sets_in_the_meantime_stops_the_change() {
+    for before in never_set(&[]) {
+        for typed in [&["--enable", QUAY][..], &["--global-access", "true"]] {
+            let world = world(2);
+            found(&world);
+            shown(&world, &before);
+            shown(&world, &answer(&[], off()));
+            let error = failure(&set(&world, typed), 1);
+            assert!(error.contains("somebody else"), "{error}");
+            assert!(error.contains("nothing changed"), "{error}");
+            world.done();
+        }
+    }
 }
 
 // What a change keeps.
