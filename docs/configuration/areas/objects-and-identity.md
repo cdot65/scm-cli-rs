@@ -300,7 +300,7 @@ The old CLI had 172 commands here: 24 times seven, and four for quarantined devi
 
 ## 7. What the shared implementation cannot express
 
-1. **A flag inside one of several keys.** `drop_others` removes only the pointer of the other field, so `--tcp-port` on a UDP service leaves an empty `udp` beside `tcp`. Wanted: a field in a group can name the object that goes with it, such as `/protocol/udp`. Without it, `--tcp-port` and `--udp-port` cannot exist.
+1. **A flag inside one of several keys.** `drop_others` removes only the pointer of the other field, so `--tcp-port` on a UDP service leaves an empty `udp` beside `tcp`. Wanted: a field in a group can name the object that goes with it, such as `/protocol/udp`. Without it, `--tcp-port` and `--udp-port` cannot exist. Done with C2: `Field::in_object`.
 2. **An item without a container was taken for one that lives there** (section 5.1 item 4). Done with A7: it is the service's own, and so is one without an ID. `list` and `get` show it, and `export`, `import`, `update` and `delete` refuse it with a message.
 3. **An answer that has no total.** `list_by_offset` takes the total as an option. For these APIs a missing total has to be an error, or the reader goes on until a page is empty. The closure can do that; a small shared helper for all Strata resources should. The other area files follow the same rule.
 4. **Two domains for one description.** The same area under `firewalls` and `sase` is the foundation's work. Errors and hints must name the domain that was typed.

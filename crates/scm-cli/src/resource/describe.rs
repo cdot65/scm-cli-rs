@@ -361,6 +361,8 @@ pub struct Field {
     pub(super) never_returned: bool,
     pub(super) must_stay: bool,
     pub(super) group: Option<&'static str>,
+    /// The object of its own that goes with it. See [`Field::in_object`].
+    pub(super) object: Option<&'static str>,
     pub(super) heading: Option<&'static str>,
 }
 
@@ -384,6 +386,7 @@ impl Field {
             never_returned: false,
             must_stay: false,
             group: None,
+            object: None,
             heading: None,
         }
     }
@@ -524,6 +527,16 @@ impl Field {
         self
     }
 
+    /// This field [of a group](Self::one_of) is in an object of its own, such as the port in `/protocol/udp`, and the
+    /// object says what the item is. So an item has the objects of a group one at a time: another one takes the place
+    /// of the whole object, also of what `scm` does not know in it, and a message says if that loses more than this
+    /// field. A [`required`](Self::required) field is then needed in the object that is there.
+    #[must_use]
+    pub fn in_object(mut self, pointer: &'static str) -> Self {
+        self.object = Some(pointer);
+        self
+    }
+
     /// The API does not let it change later, so `update` has no flag for it, a file with another value
     /// is refused, and no change sends it. A secret of this kind is still sent back.
     #[must_use]
@@ -577,6 +590,11 @@ impl Field {
     pub fn heading(mut self, heading: &'static str) -> Self {
         self.heading = Some(heading);
         self
+    }
+
+    /// What tells that an item has this one of its group.
+    pub(super) fn place(&self) -> &str {
+        self.object.unwrap_or(&self.pointer)
     }
 
     /// Only a file can give it, and every item needs it.

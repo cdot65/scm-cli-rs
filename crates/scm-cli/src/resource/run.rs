@@ -764,9 +764,37 @@ impl<'a> Call<'a> {
         why.map_or(Ok(()), |why| Err(Error::Operational(why.clone())))
     }
 
-    /// What the description says of how a change changes `current`.
+    /// What the description says of how a change changes `current`, and what goes with the object of another kind.
     pub(super) fn difference_note(&self, current: &Value, change: &Change) -> Option<String> {
-        self.spec.difference_note?(current, &change.result)
+        let own = self.spec.difference_note;
+        let own = own.and_then(|note| note(current, &change.result));
+        let lost = self.lost_with_kind(current, &change.result);
+        let notes: Vec<String> = own.into_iter().chain(lost).collect();
+        (!notes.is_empty()).then(|| notes.join("; "))
+    }
+
+    /// Names what the object of another kind had beside its own field. See [`Field::in_object`].
+    fn lost_with_kind(&self, current: &Value, result: &Value) -> Option<String> {
+        self.spec.fields.iter().find_map(|field| {
+            let object = field.object?;
+            if item::is_set(result, object) {
+                return None;
+            }
+            let mut had = current.pointer(object)?.clone();
+            item::remove(&mut had, field.pointer.strip_prefix(object)?);
+            let had = had
+                .as_object()?
+                .iter()
+                .filter(|(_, value)| !value.is_null());
+            let names: Vec<&str> = had.map(|(name, _)| name.as_str()).collect();
+            (!names.is_empty()).then(|| {
+                format!(
+                    "changing the kind removes `{}` with {} in it",
+                    spell(object),
+                    spell_all(names, "and")
+                )
+            })
+        })
     }
 
     /// See [`Resource::check_among_all`](super::Resource::check_among_all).
@@ -2108,11 +2136,31 @@ impl<'a> Call<'a> {
         self.refuse_blank(changes, current)?;
         let mut result = current.clone();
         for field in &self.spec.fields {
-            if field.group.is_some() && item::is_set(changes, &field.pointer) {
+            if field.group.is_some() && item::is_set(changes, field.place()) {
                 self.drop_others(&mut result, field);
             }
         }
         item::merge(&mut result, changes);
+        for field in self.spec.fields.iter().filter(|field| field.required) {
+            // The file may have only another part of the object, which was enough if the item had this one.
+            if field
+                .object
+                .is_some_and(|object| item::is_set(changes, object))
+                && !item::is_set(&result, &field.pointer)
+            {
+                return Err(Error::Operational(format!(
+                    "`{}` is required",
+                    spell(&field.pointer)
+                )));
+            }
+            // A null in the file took out the only one that the item had.
+            if let Some(group) = field.group
+                && self.count_set(current, group) > 0
+                && self.count_set(&result, group) == 0
+            {
+                return Err(self.needs_one_of(group, "exactly"));
+            }
+        }
         let mut before = current.clone();
         let fields = self.spec.fields.iter();
         for field in fields.filter(|field| matches!(field.kind, Kind::Number)) {
@@ -2134,6 +2182,9 @@ impl<'a> Call<'a> {
             self.keep_changes(&mut body, &before);
         }
         let is_whole = !self.api.offers().update;
+        if is_whole {
+            self.drop_nulls_beside_one(&mut body);
+        }
         // What only the service sets is not sent, so it is not lost either.
         let mut current = current.clone();
         self.strip(&mut current);
@@ -2303,6 +2354,7 @@ impl<'a> Call<'a> {
         self.refuse_fixed(current, definition)?;
         self.refuse_blank(definition, current)?;
         let mut result = definition.clone();
+        self.drop_nulls_beside_one(&mut result);
         for pointer in self.kept() {
             if let Some(now) = current.pointer(pointer) {
                 item::set(&mut result, pointer, now.clone());
@@ -2553,13 +2605,49 @@ impl<'a> Call<'a> {
         }
     }
 
-    /// Removes the other fields of the group that `field` is in.
+    /// Removes the other fields of the group that `field` is in. One that the service itself shows as null stays,
+    /// because to take it away is no change.
     fn drop_others(&self, item: &mut Value, field: &Field) {
         for other in &self.spec.fields {
-            if other.group == field.group && other.flag != field.flag {
-                item::remove(item, &other.pointer);
+            let is_other = other.group == field.group && other.flag != field.flag;
+            if is_other && item::is_set(item, other.place()) {
+                item::remove(item, other.place());
             }
         }
+    }
+
+    /// Removes each field that is null beside another one of its group, because an API that takes one of them may
+    /// refuse the null.
+    fn drop_nulls_beside_one(&self, item: &mut Value) {
+        for field in &self.spec.fields {
+            if let Some(group) = field.group
+                && !item::is_set(item, field.place())
+                && self.count_set(item, group) > 0
+            {
+                item::remove(item, field.place());
+            }
+        }
+    }
+
+    fn members(&self, group: &str) -> impl Iterator<Item = &Field> {
+        let fields = self.spec.fields.iter();
+        fields.filter(move |field| field.group == Some(group))
+    }
+
+    /// How many fields of a group `item` has.
+    fn count_set(&self, item: &Value, group: &str) -> usize {
+        self.members(group)
+            .filter(|field| item::is_set(item, field.place()))
+            .count()
+    }
+
+    /// `how` is `exactly` or `at most`.
+    fn needs_one_of(&self, group: &str, how: &str) -> Error {
+        let names = self.members(group);
+        let names: Vec<String> = names
+            .map(|field| format!("`{}`", spell(field.place())))
+            .collect();
+        Error::Operational(format!("it needs {how} one of {}", names.join(", ")))
     }
 
     /// Removes what a call takes in another way or not at all.
@@ -2597,6 +2685,7 @@ impl<'a> Call<'a> {
         if let Some(version) = self.spec.version {
             item::remove(&mut body, version);
         }
+        self.drop_nulls_beside_one(&mut body);
         body
     }
 
@@ -2872,24 +2961,20 @@ impl<'a> Call<'a> {
                     return wrong(format!("`{}` must not be empty", spell(&field.pointer)));
                 }
             } else if is_needed
-                && field.group.is_none()
+                && match field.object {
+                    Some(object) => item::is_set(item, object),
+                    None => field.group.is_none(),
+                }
                 // Some services keep a secret that is left out.
                 && (needs == Needs::Everything || !matches!(field.kind, Kind::Secret(_)))
             {
                 return wrong(format!("`{}` is required", spell(&field.pointer)));
             }
             if let Some(group) = field.group {
-                let members = self.spec.fields.iter().filter(|f| f.group == Some(group));
-                let set = members
-                    .clone()
-                    .filter(|field| item::is_set(item, &field.pointer))
-                    .count();
+                let set = self.count_set(item, group);
                 if set > 1 || (is_needed && set == 0) {
-                    let names: Vec<String> = members
-                        .map(|field| format!("`{}`", spell(&field.pointer)))
-                        .collect();
                     let how = if field.required { "exactly" } else { "at most" };
-                    return wrong(format!("it needs {how} one of {}", names.join(", ")));
+                    return Err(self.needs_one_of(group, how));
                 }
             }
         }

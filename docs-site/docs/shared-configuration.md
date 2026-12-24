@@ -16,6 +16,9 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `objects application-groups` | Groups of applications | the same |
 | `objects dynamic-user-groups` | Groups of users, by their tags | the same |
 | `objects service-groups` | Groups of services | the same |
+| `objects regions` | Regions for rules, with addresses and a place on the map | the same |
+| `objects schedules` | The times at which a rule applies | the same |
+| `objects services` | TCP and UDP ports, for rules and service groups | the same |
 | `objects tags` | Tags for other objects and rules | the same |
 | `setup folders` | The folders that configuration lives in | the same |
 | `setup snippets` | Snippets, whose configuration folders can use | the same |
@@ -25,7 +28,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Everything else in these two domains is planned. The lists of all of these but devices and groups were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** No change was tried, and no push, so look at the result.
+Everything else in these two domains is planned. The lists of all of these but devices, groups and schedules were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** No change was tried, and no push, so look at the result.
 
 :::
 
@@ -92,6 +95,68 @@ scm firewalls objects dynamic-user-groups create --name risky --filter risky --f
 - **If one group in a list has no ID,** `scm` cannot read it yet, and the whole list is an error. The error names this cause. The vendor's own items came without an ID for some other kinds of objects.
 - **Nobody has tried groups with a real tenant yet,** neither to read nor to change them. Look at the result.
 
+## Services, schedules and regions
+
+They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too, also [files](#save-them-in-a-file) and `--retarget`. The vendor's own services and regions have no ID. `scm` only shows them: `export` leaves them out, and every change is refused.
+
+### Services
+
+```sh
+scm firewalls objects services create --name web --tcp-port 80,443 --tag prod --folder Texas
+scm firewalls objects services update web --udp-port 443 --folder Texas --dry-run
+```
+
+- **A service has exactly one of** `--tcp-port` and `--udp-port`. Each takes one text, which can have several ports and ranges, such as `80,443` or `8000-8080`. In a YAML file, put a single port in quotes: `port: "443"`.
+- **If you give `update` the other one, everything about the old protocol goes,** also its source port, its timeouts and what `scm` does not know in it. A message names what goes with the old port, also with `--dry-run`. The report of `import` has it too. Nothing of it is taken over, so put it into a file for the new protocol if you still need it.
+- **The source port and the timeouts** have no flag. A file has them beside the port:
+
+```yaml
+name: web
+protocol:
+  tcp:
+    port: 80,443
+    source_port: 1024-65535
+    override:
+      timeout: 600
+```
+
+### Schedules
+
+The times come from a file, for `create`, `replace` and `import`. `update` can only change the name.
+
+```yaml
+- name: office-hours
+  folder: Texas
+  schedule_type:
+    recurring:
+      weekly:
+        monday: ["08:00-12:00", "13:00-17:00"]
+        friday: ["08:00-12:00"]
+- name: every-night
+  folder: Texas
+  schedule_type:
+    recurring:
+      daily: ["22:00-23:59"]
+- name: maintenance
+  folder: Texas
+  schedule_type:
+    non_recurring: ["2026/08/01@10:00-2026/08/02@06:00"]
+```
+
+- **A schedule has exactly one of** `non_recurring` and `recurring`, and `recurring` exactly one of `daily` and `weekly`. If a file for `import` has another one than the service, it takes the place of the old one.
+- **A day that the file for `import` leaves out keeps its times** if both are `weekly`. Use `replace` with the whole schedule to take a day out.
+- `scm` does not check the form of the times.
+
+### Regions
+
+```sh
+scm firewalls objects regions create --name dallas --address 192.0.2.0/24 --latitude 32.78 --longitude -96.8 --folder Texas
+```
+
+- **`--address` gives the whole list,** once for each address. A comma in it is an error.
+- **`--latitude` and `--longitude` go together.** `update` takes one alone if the region has a location already.
+- **`description` and `tag` have no flag,** because the vendor's documents do not have them. `scm` shows them if the service sends them, and sends them back. A file can have them, but nobody knows whether the service keeps them.
+
 ## Save them in a file
 
 ```sh
@@ -103,7 +168,7 @@ scm firewalls objects addresses import --file addresses.yaml
 - **`export` writes only what lives in the folder,** snippet or device that you name. It leaves out what the folder inherits, also from a snippet, and the vendor's own items. A message says how many. So the file is not everything that applies in that folder. Another message says if `import` would refuse the file as it is, such as for a tag whose `comments` are not text, or for a new variable whose `value` is empty, and names the first such item. Correct it in the file, or `import` refuses the whole file, or that item if it is new.
 - **`import` puts each item where the file says.** `--folder`, `--snippet` or `--device` is for items that say nothing. If an item names another place than the command, nothing is imported, unless you add [`--retarget`](#import-into-another-folder). The same goes for an item that names a snippet and a folder, as `list` shows some: give `--snippet` if you mean the snippet, or remove one of the two. `create --file` does the same.
 - **It creates what is missing and updates what differs,** by name, and deletes nothing. An inherited item of the same name does not count, and is not changed. Whether the service then takes a second item of that name is not known.
-- Import tags before the addresses that use them. Whether the service refuses an address with an unknown tag is not known.
+- Import tags before the addresses and services that use them. Whether the service refuses one with an unknown tag is not known.
 - Backup files of prisma-airs-cli do not work. Make a new export.
 
 ### Import into another folder

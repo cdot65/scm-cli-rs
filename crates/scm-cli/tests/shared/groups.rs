@@ -196,7 +196,7 @@ fn an_address_group_has_exactly_one_kind() {
     let file = "{name: web, static: [a], dynamic: {filter: b}}";
     let error = failure(&world.run_with(&format!("{create} --file -"), file), 1);
     assert!(
-        error.contains("exactly one of `static`, `dynamic.filter`"),
+        error.contains("exactly one of `static`, `dynamic`"),
         "{error}"
     );
     world.done();

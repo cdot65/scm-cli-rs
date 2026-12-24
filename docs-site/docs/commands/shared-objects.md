@@ -18,7 +18,10 @@ Commands:
   addresses            Addresses for rules and address groups
   application-groups   Application groups for rules
   dynamic-user-groups  Dynamic user groups for rules
+  regions              Regions for rules
+  schedules            Schedules for rules
   service-groups       Service groups for rules
+  services             Services for rules and service groups
   tags                 Tags for other objects and rules
 
 Options:
@@ -996,6 +999,477 @@ The same command: `scm firewalls objects dynamic-user-groups import`, `scm sase 
 The folder decides what it touches, not the domain.
 ```
 
+## `scm firewalls objects regions`, `scm sase objects regions`
+
+```text
+Regions for rules
+
+Usage: scm firewalls objects regions [OPTIONS] <COMMAND>
+
+Commands:
+  list     List regions for rules [alias: ls]
+  get      Show one region
+  create   Create one region
+  update   Change the given fields of one region
+  replace  Replace one region with a whole new definition
+  delete   Delete one region [alias: rm]
+  export   Write regions for rules to a file; all of them unless one is named
+  import   Create and update regions for rules from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The same commands: `scm firewalls objects regions`, `scm sase objects regions`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects regions list`, `scm sase objects regions list`
+
+```text
+List regions for rules
+
+Usage: scm firewalls objects regions list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The same command: `scm firewalls objects regions list`, `scm sase objects regions list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects regions get`, `scm sase objects regions get`
+
+```text
+Show one region
+
+Usage: scm firewalls objects regions get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects regions get`, `scm sase objects regions get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects regions create`, `scm sase objects regions create`
+
+```text
+Create one region
+
+Usage: scm firewalls objects regions create [OPTIONS]
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --name <NAME>         Give the item this name
+      --address <TEXT>      An IP address, a network or a range; can be repeated
+      --latitude <NUMBER>   Where it is, from -90 to 90
+      --longitude <NUMBER>  Where it is, from -180 to 180
+  -h, --help                Print help
+
+The same command: `scm firewalls objects regions create`, `scm sase objects regions create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects regions update`, `scm sase objects regions update`
+
+```text
+Change the given fields of one region
+
+Usage: scm firewalls objects regions update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --address <TEXT>      An IP address, a network or a range; can be repeated
+      --latitude <NUMBER>   Where it is, from -90 to 90
+      --longitude <NUMBER>  Where it is, from -180 to 180
+  -h, --help                Print help
+
+The same command: `scm firewalls objects regions update`, `scm sase objects regions update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects regions replace`, `scm sase objects regions replace`
+
+```text
+Replace one region with a whole new definition
+
+Usage: scm firewalls objects regions replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects regions replace`, `scm sase objects regions replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects regions delete`, `scm sase objects regions delete`
+
+```text
+Delete one region
+
+Usage: scm firewalls objects regions delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects regions delete`, `scm sase objects regions delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects regions export`, `scm sase objects regions export`
+
+```text
+Write regions for rules to a file; all of them unless one is named
+
+Usage: scm firewalls objects regions export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects regions export`, `scm sase objects regions export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects regions import`, `scm sase objects regions import`
+
+```text
+Create and update regions for rules from a file
+
+Usage: scm firewalls objects regions import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls objects regions import`, `scm sase objects regions import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects schedules`, `scm sase objects schedules`
+
+```text
+Schedules for rules
+
+Usage: scm firewalls objects schedules [OPTIONS] <COMMAND>
+
+Commands:
+  list     List schedules for rules [alias: ls]
+  get      Show one schedule
+  create   Create one schedule
+  update   Change the given fields of one schedule
+  replace  Replace one schedule with a whole new definition
+  delete   Delete one schedule [alias: rm]
+  export   Write schedules for rules to a file; all of them unless one is named
+  import   Create and update schedules for rules from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The same commands: `scm firewalls objects schedules`, `scm sase objects schedules`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects schedules list`, `scm sase objects schedules list`
+
+```text
+List schedules for rules
+
+Usage: scm firewalls objects schedules list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The same command: `scm firewalls objects schedules list`, `scm sase objects schedules list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects schedules get`, `scm sase objects schedules get`
+
+```text
+Show one schedule
+
+Usage: scm firewalls objects schedules get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects schedules get`, `scm sase objects schedules get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects schedules create`, `scm sase objects schedules create`
+
+```text
+Create one schedule
+
+Usage: scm firewalls objects schedules create [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects schedules create`, `scm sase objects schedules create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects schedules update`, `scm sase objects schedules update`
+
+```text
+Change the given fields of one schedule
+
+Usage: scm firewalls objects schedules update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --dry-run            Show what would change without changing anything
+      --name <NAME>        Give the item this name
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The times come from a file: use `replace` or `import`.
+
+The same command: `scm firewalls objects schedules update`, `scm sase objects schedules update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects schedules replace`, `scm sase objects schedules replace`
+
+```text
+Replace one schedule with a whole new definition
+
+Usage: scm firewalls objects schedules replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects schedules replace`, `scm sase objects schedules replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects schedules delete`, `scm sase objects schedules delete`
+
+```text
+Delete one schedule
+
+Usage: scm firewalls objects schedules delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects schedules delete`, `scm sase objects schedules delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects schedules export`, `scm sase objects schedules export`
+
+```text
+Write schedules for rules to a file; all of them unless one is named
+
+Usage: scm firewalls objects schedules export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects schedules export`, `scm sase objects schedules export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects schedules import`, `scm sase objects schedules import`
+
+```text
+Create and update schedules for rules from a file
+
+Usage: scm firewalls objects schedules import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls objects schedules import`, `scm sase objects schedules import`.
+The folder decides what it touches, not the domain.
+```
+
 ## `scm firewalls objects service-groups`, `scm sase objects service-groups`
 
 ```text
@@ -1233,6 +1707,246 @@ Options:
   -h, --help               Print help
 
 The same command: `scm firewalls objects service-groups import`, `scm sase objects service-groups import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects services`, `scm sase objects services`
+
+```text
+Services for rules and service groups
+
+Usage: scm firewalls objects services [OPTIONS] <COMMAND>
+
+Commands:
+  list     List services for rules and service groups [alias: ls]
+  get      Show one service
+  create   Create one service
+  update   Change the given fields of one service
+  replace  Replace one service with a whole new definition
+  delete   Delete one service [alias: rm]
+  export   Write services for rules and service groups to a file; all of them unless one is named
+  import   Create and update services for rules and service groups from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The same commands: `scm firewalls objects services`, `scm sase objects services`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects services list`, `scm sase objects services list`
+
+```text
+List services for rules and service groups
+
+Usage: scm firewalls objects services list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The same command: `scm firewalls objects services list`, `scm sase objects services list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects services get`, `scm sase objects services get`
+
+```text
+Show one service
+
+Usage: scm firewalls objects services get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects services get`, `scm sase objects services get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects services create`, `scm sase objects services create`
+
+```text
+Create one service
+
+Usage: scm firewalls objects services create [OPTIONS] <--tcp-port <TEXT>|--udp-port <TEXT>|--file <PATH>>
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --name <NAME>         Give the item this name
+      --tcp-port <TEXT>     The TCP port, or several such as 80,443 or 8000-8080
+      --udp-port <TEXT>     The UDP port, or several such as 53,123 or 5000-5010
+      --description <TEXT>  What it is for
+      --tag <TEXT>          The name of a tag; can be repeated
+  -h, --help                Print help
+
+The same command: `scm firewalls objects services create`, `scm sase objects services create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects services update`, `scm sase objects services update`
+
+```text
+Change the given fields of one service
+
+Usage: scm firewalls objects services update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --tcp-port <TEXT>     The TCP port, or several such as 80,443 or 8000-8080
+      --udp-port <TEXT>     The UDP port, or several such as 53,123 or 5000-5010
+      --description <TEXT>  What it is for
+      --tag <TEXT>          The name of a tag; can be repeated
+  -h, --help                Print help
+
+The same command: `scm firewalls objects services update`, `scm sase objects services update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects services replace`, `scm sase objects services replace`
+
+```text
+Replace one service with a whole new definition
+
+Usage: scm firewalls objects services replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects services replace`, `scm sase objects services replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects services delete`, `scm sase objects services delete`
+
+```text
+Delete one service
+
+Usage: scm firewalls objects services delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects services delete`, `scm sase objects services delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects services export`, `scm sase objects services export`
+
+```text
+Write services for rules and service groups to a file; all of them unless one is named
+
+Usage: scm firewalls objects services export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects services export`, `scm sase objects services export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects services import`, `scm sase objects services import`
+
+```text
+Create and update services for rules and service groups from a file
+
+Usage: scm firewalls objects services import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls objects services import`, `scm sase objects services import`.
 The folder decides what it touches, not the domain.
 ```
 

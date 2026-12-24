@@ -3,7 +3,7 @@
 use scm_cli_test_harness::Expect;
 use serde_json::{Value, json};
 
-use crate::{DOMAINS, NOT_LIVE, World, data, done, failure, id, named, page, sent};
+use crate::{DOMAINS, NOT_LIVE, World, data, done, failure, id, named, page, sent, texas};
 
 const PATH: &str = "/config/objects/v1/addresses";
 const KINDS: [(&str, &str, &str); 4] = [
@@ -128,6 +128,21 @@ fn an_address_has_exactly_one_kind() {
         let error = failure(&world.run_with(&format!("{create} --file -"), file), 1);
         assert!(error.contains("exactly one of"), "{error}");
     }
+    world.done();
+}
+
+#[test]
+fn an_import_cannot_take_the_only_kind_out() {
+    let there = json!({"id": id(1), "name": "web", "folder": "Texas", "fqdn": "web.example"});
+    let world = done(World::new(1));
+    world.expect(texas(PATH, "200", "0"), page(0, &[there], 1));
+    let run = world.run_with(
+        "firewalls objects addresses import --file - --output json",
+        "{name: web, folder: Texas, fqdn: null}",
+    );
+    assert_eq!(run.code(), Some(1));
+    let report = run.stdout_text();
+    assert!(report.contains("exactly one of `ip_netmask`"), "{report}");
     world.done();
 }
 

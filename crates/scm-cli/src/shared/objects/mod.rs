@@ -4,7 +4,10 @@ mod address_groups;
 mod addresses;
 mod application_groups;
 mod dynamic_user_groups;
+mod regions;
+mod schedules;
 mod service_groups;
+mod services;
 mod tags;
 
 use crate::resource::Area;
@@ -20,6 +23,9 @@ pub(crate) fn area() -> Area {
         .resource(addresses::addresses())
         .resource(application_groups::application_groups())
         .resource(dynamic_user_groups::dynamic_user_groups())
+        .resource(regions::regions())
+        .resource(schedules::schedules())
         .resource(service_groups::service_groups())
+        .resource(services::services())
         .resource(tags::tags())
 }

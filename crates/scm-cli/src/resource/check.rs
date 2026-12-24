@@ -546,6 +546,26 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         names.clone().count() == names.collect::<HashSet<_>>().len(),
         "the fields of a group must stand together and all be required, or none".into(),
     );
+    for field in &spec.fields {
+        let Some(object) = field.object else {
+            continue;
+        };
+        let inside = |pointer: &str| format!("{pointer}/").starts_with(&format!("{object}/"));
+        let mut others = spec.fields.iter().filter(|other| {
+            field.group.is_some() && other.group == field.group && other.flag != field.flag
+        });
+        check(
+            object.starts_with('/')
+                && field.pointer != object
+                && inside(&field.pointer)
+                && field.group.is_some()
+                && !others.any(|other| inside(other.place())),
+            format!(
+                "`{object}` has to be an object around `{}` that no other field of its group is in",
+                field.pointer
+            ),
+        );
+    }
     if let Some(pointer) = spec.parent_at {
         let mut fields = spec.fields.iter();
         check(
@@ -1092,6 +1112,21 @@ mod tests {
                     Field::text("b", "B").one_of("x"),
                 ],
                 "all be required, or none",
+            ),
+            (
+                vec![Field::text("a", "A").at("/b/a").in_object("/b")],
+                "`/b` has to be an object",
+            ),
+            (
+                vec![Field::text("a", "A").one_of("x").in_object("/b")],
+                "`/b` has to be an object",
+            ),
+            (
+                vec![
+                    Field::text("a", "A").at("/c/a").one_of("x").in_object("/c"),
+                    Field::text("b", "B").at("/c/b").one_of("x"),
+                ],
+                "`/c` has to be an object",
             ),
         ] {
             let found = mistakes(fields);
