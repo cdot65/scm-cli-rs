@@ -9501,19 +9501,19 @@ Security of AI skills: their scans, the groups with the rules, and what may pass
 Usage: scm airs supplychain [OPTIONS] <COMMAND>
 
 Commands:
-  scan                    Upload the ZIP archive of a skill, scan it, and wait for the outcome
-  skills                  Skills that were scanned, each with the outcome for its latest version
-  skill-scans             Scans of skills, which can be billed
-  skill-scan-evaluations  What each rule said in a scan of a skill
-  skill-scan-violations   What a scan found in a skill that breaks a rule
-  groups                  Supply chain groups, each with the rules for models from several sources and for skills
-  group-members           Members of a supply chain group, each with the rules for models from one source or for skills
-  rule-instances          Supply chain rule instances, each with the settings of one rule for a member of the group
-  overrides               Skill overrides, each of which allows one version of a skill whatever its scans find
-  scans                   Scans of AI skills by AgentGuard
-  vulnerabilities         What AgentGuard found in a skill
-  rules                   The catalog of rules of AgentGuard
-  stats                   Numbers of AgentGuard of the last 30 days
+  scan                        Upload the ZIP archive of a skill, scan it, and wait for the outcome
+  skills                      Skills that were scanned, each with the outcome for its latest version
+  skill-scans                 Scans of skills, which can be billed
+  skill-scan-evaluations      What each rule said in a scan of a skill
+  skill-scan-violations       What a scan found in a skill that breaks a rule
+  groups                      Supply chain groups, each with the rules for models from several sources and for skills
+  group-members               Members of a supply chain group, each with the rules for models from one source or for skills
+  rule-instances              Supply chain rule instances, each with the settings of one rule for a member of the group
+  overrides                   Skill overrides, each of which allows one version of a skill whatever its scans find
+  agentguard-scans            Scans of AI skills by AgentGuard
+  agentguard-vulnerabilities  What AgentGuard found in a skill
+  agentguard-rules            The catalog of rules of AgentGuard
+  agentguard-stats            Numbers of AgentGuard of the last 30 days
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -9525,7 +9525,7 @@ Options:
 Two products scan skills, and neither knows the scans of the other:
 
 - AI model security: `scan`, `skills`, `skill-scans`, `skill-scan-evaluations`, `skill-scan-violations`, `groups`, `group-members`, `rule-instances` and `overrides`. They act in a workspace. The groups also have the rules for models, whose scans are in `model-security`.
-- AgentGuard: `scans`, `vulnerabilities`, `rules`, `stats`. They only read, and know no workspaces.
+- AgentGuard: the commands whose names start with `agentguard-`. They only read, and know no workspaces.
 ```
 
 ## `scm airs supplychain scan`
@@ -10189,7 +10189,7 @@ Options:
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
-A file can have the `state` and the `field_values`, which are lists of texts with names such as `deny_orgs`. A list that the file does not name stays as it is, and `[]` empties one. `rules get` shows which lists a rule of the vendor takes.
+A file can have the `state` and the `field_values`, which are lists of texts with names such as `deny_orgs`. A list that the file does not name stays as it is, and `[]` empties one. `model-security rules get` shows which lists a rule of the vendor takes.
 
 Without `--workspace`, this acts in the default workspace.
 ```
@@ -10313,12 +10313,12 @@ Options:
 Without `--workspace`, this acts in the default workspace.
 ```
 
-## `scm airs supplychain scans`
+## `scm airs supplychain agentguard-scans`
 
 ```text
 Scans of AI skills by AgentGuard
 
-Usage: scm airs supplychain scans [OPTIONS] <COMMAND>
+Usage: scm airs supplychain agentguard-scans [OPTIONS] <COMMAND>
 
 Commands:
   list  List scans of AI skills by AgentGuard [alias: ls]
@@ -10339,12 +10339,12 @@ A batch is listed with the scans that are its parts, so a sum over all of them c
 Scans of skills by AI model security are in `skill-scans`.
 ```
 
-## `scm airs supplychain scans list`
+## `scm airs supplychain agentguard-scans list`
 
 ```text
 List scans of AI skills by AgentGuard
 
-Usage: scm airs supplychain scans list [OPTIONS]
+Usage: scm airs supplychain agentguard-scans list [OPTIONS]
 
 Options:
       --start <TIME>     Show only what is from this time on, such as 2026-03-01T00:00:00Z
@@ -10368,12 +10368,12 @@ A batch is listed with the scans that are its parts, so a sum over all of them c
 Scans of skills by AI model security are in `skill-scans`.
 ```
 
-## `scm airs supplychain vulnerabilities`
+## `scm airs supplychain agentguard-vulnerabilities`
 
 ```text
 What AgentGuard found in a skill
 
-Usage: scm airs supplychain vulnerabilities [OPTIONS] <COMMAND>
+Usage: scm airs supplychain agentguard-vulnerabilities [OPTIONS] <COMMAND>
 
 Commands:
   list  List what a scan found in a skill [alias: ls]
@@ -10386,12 +10386,12 @@ Options:
   -h, --help             Print help
 ```
 
-## `scm airs supplychain vulnerabilities list`
+## `scm airs supplychain agentguard-vulnerabilities list`
 
 ```text
 List what a scan found in a skill
 
-Usage: scm airs supplychain vulnerabilities list [OPTIONS] --scan-id <ID>
+Usage: scm airs supplychain agentguard-vulnerabilities list [OPTIONS] --scan-id <ID>
 
 Options:
       --scan-id <ID>     ID of the scan
@@ -10411,12 +10411,12 @@ The service does not say how severe a vulnerability is. The exit code is 0 also 
 scm looks for the scan in the list of all scans first, to say whether it exists and has finished. The service sends all vulnerabilities of a scan at once. If they are more than 32 MiB, or have more than about 400,000 values, the command fails and shows nothing. If they are fewer than the scan counts, a message says that some may be missing.
 ```
 
-## `scm airs supplychain rules`
+## `scm airs supplychain agentguard-rules`
 
 ```text
 The catalog of rules of AgentGuard
 
-Usage: scm airs supplychain rules [OPTIONS] <COMMAND>
+Usage: scm airs supplychain agentguard-rules [OPTIONS] <COMMAND>
 
 Commands:
   list  List the catalog of rules of AgentGuard [alias: ls]
@@ -10431,12 +10431,12 @@ Options:
 The state is the default of the catalog. It does not say what applies in this tenant. The rules of AI model security are in `model-security rules`.
 ```
 
-## `scm airs supplychain rules list`
+## `scm airs supplychain agentguard-rules list`
 
 ```text
 List the catalog of rules of AgentGuard
 
-Usage: scm airs supplychain rules list [OPTIONS]
+Usage: scm airs supplychain agentguard-rules list [OPTIONS]
 
 Options:
       --search <TEXT>    Show only items that partly match this text
@@ -10452,12 +10452,12 @@ Options:
 The state is the default of the catalog. It does not say what applies in this tenant. The rules of AI model security are in `model-security rules`.
 ```
 
-## `scm airs supplychain stats`
+## `scm airs supplychain agentguard-stats`
 
 ```text
 Numbers of AgentGuard of the last 30 days
 
-Usage: scm airs supplychain stats [OPTIONS] <COMMAND>
+Usage: scm airs supplychain agentguard-stats [OPTIONS] <COMMAND>
 
 Commands:
   get  Show the statistics
@@ -10472,12 +10472,12 @@ Options:
 The service counts over the last 30 days, and has no other window. A `-` in a table, or null in JSON, means that the service does not give the number. That is not 0.
 ```
 
-## `scm airs supplychain stats get`
+## `scm airs supplychain agentguard-stats get`
 
 ```text
 Show the statistics
 
-Usage: scm airs supplychain stats get [OPTIONS]
+Usage: scm airs supplychain agentguard-stats get [OPTIONS]
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]

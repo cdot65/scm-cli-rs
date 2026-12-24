@@ -88,7 +88,7 @@ Facts per resource:
 | `targets starter-file` | `--provider`, `--to-file` | Hand-written. Prints the examples of one provider: `url`, `request_json`, `response_json` and more. These are not the fields of a target (seen on 2026-12-22). Not `template`, which takes an item in `prompt-sets`. `RT/targets.rs:347` |
 | `targets metadata` | | Hand-written: limits, model names and `nat_ips` of the service, not one item (seen on 2026-12-22). `RT/targets.rs:333` |
 | `adapters validate [<adapter>]` | `--script-file`, `--prompt`, `--channel-id`, `--variables-file`, `--show-outputs`, `--dry-run` | Hand-written. Runs a script that need not be saved. `RT/adapters.rs:190` |
-| `channels show-stats` | | Hand-written: one summary for all channels. Not `stats`: `airs supplychain stats` is a resource, and a resource cannot have the name of an action. `RT/network_broker.rs:93` |
+| `channels show-stats` | | Hand-written: one summary for all channels. The name has a verb, because `stats` alone would look like a resource. `RT/network_broker.rs:93` |
 | `prompt-sets archive <set>`, `unarchive <set>` | `--dry-run` | Actions. `RT/custom_attacks.rs:158` |
 | `prompt-sets template <set>` | `--to-file` | Hand-written: the answer is CSV text. `RT/custom_attacks.rs:232` |
 | `prompt-sets upload <set>` | `--file` (CSV), `--force`, `--dry-run` | Hand-written: multipart file, 8 MiB request limit. `RT/custom_attacks.rs:248` |

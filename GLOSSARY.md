@@ -248,7 +248,7 @@ A check of one skill by AI Model Security, with the rules of a supply chain grou
 _Avoid_: Artifact scan, supply chain scan, AgentGuard scan (which is one of another product)
 
 **AgentGuard scan**:
-A check of one skill by AgentGuard, which `airs supplychain scans` shows. A batch is listed together with the scans that are its parts. It has nothing to do with a skill scan of AI Model Security, although both check skills.
+A check of one skill by AgentGuard, which `airs supplychain agentguard-scans` shows. A batch is listed together with the scans that are its parts. It has nothing to do with a skill scan of AI Model Security, although both check skills.
 _Avoid_: Skill scan, supply chain scan, agent scan
 
 **Vulnerability**:

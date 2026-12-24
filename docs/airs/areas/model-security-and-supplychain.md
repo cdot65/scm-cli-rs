@@ -27,7 +27,7 @@ How to read this file. SDK facts are cited as `path:line` under `scm-sdk-rs/crat
 - Each SDK client sets the tenant header itself, so scm must not add its own.
 - Turn on each feature only in the change that first calls it. scm-cli-rs pins the SDK with default features off.
 - The vendor spec names `api.sase.paloaltonetworks.com` as the host; the SDK defaults to `api.apps`. Keep `apps`, as DESIGN's endpoint table does. In a live check (one development tenant, read only, on 2026-12-22) `apps` answered every list of Model Security that `scm` had then. Nothing that changes something was tried, and nothing of AgentGuard. On 2026-12-23 `apps` answered the scans, the rules and the statistics of AgentGuard with HTTP 403 for that tenant. Whether `sase` serves the API too is UNKNOWN.
-- **Two products scan AI skills,** and `supplychain` has both. `skills`, `skill-scans` and what belongs to them, `groups`, `group-members`, `rule-instances` and `overrides` are of Model Security, which calls a skill an artifact. `scans`, `vulnerabilities`, `rules` and `stats` are of AgentGuard. The two share no IDs that the SDK documents. Help text must say so.
+- **Two products scan AI skills,** and `supplychain` has both. `skills`, `skill-scans` and what belongs to them, `groups`, `group-members`, `rule-instances` and `overrides` are of Model Security, which calls a skill an artifact. Those whose names start with `agentguard-` are of AgentGuard (#191). The two share no IDs that the SDK documents. Help text must say so.
 - What `supplychain` has of Model Security takes `--workspace` (#188). No other resource here takes that, `--folder` or another common scope flag. Some need a parent item (section 7, gap 1).
 
 ## 2. Resources
@@ -89,10 +89,10 @@ The operation `UPDATE` on a member group exists, but the spec forbids a payload 
 
 | Resource | Verbs | SDK calls (`airs/agentguard/client.rs`) | Identity | Paging | Notes |
 |---|---|---|---|---|---|
-| `scans` | list | `list_scans` `:47` | `/uuid`, `/name` | skip/limit | No get in the API. **Done in #94,** without `/name` as a name, because two scans can share one |
-| `vulnerabilities` | list | `list_scan_vulnerabilities` `:106` | `/uuid` | whole list, with `total_items` to check against | Parent: a scan. Sensitive content. **Done in #94,** hand-written |
-| `rules` | list | `list_rules` `:127` | `/uuid`, `/name` (`ag:106`) | skip/limit; `total_items` counts **the page** | No get in the API. **Done in #94** |
-| `stats` | get (singleton) | `get_scan_stats` `:78` | none | none | 30 days only. **Done in #94** |
+| `agentguard-scans` | list | `list_scans` `:47` | `/uuid`, `/name` | skip/limit | No get in the API. **Done in #94,** without `/name` as a name, because two scans can share one |
+| `agentguard-vulnerabilities` | list | `list_scan_vulnerabilities` `:106` | `/uuid` | whole list, with `total_items` to check against | Parent: a scan. Sensitive content. **Done in #94,** hand-written |
+| `agentguard-rules` | list | `list_rules` `:127` | `/uuid`, `/name` (`ag:106`) | skip/limit; `total_items` counts **the page** | No get in the API. **Done in #94** |
+| `agentguard-stats` | get (singleton) | `get_scan_stats` `:78` | none | none | 30 days only. **Done in #94** |
 
 ## 3. Actions and hand-written commands
 
@@ -117,7 +117,7 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 - Register new actions: `archive`, `unarchive`. A name has one meaning for the item in the whole tree: runtime uses `lookup` and red team `archive` and `unarchive` in the same way. `bind` and `unbind` exist already.
 - Done in #92: the task `airs model-security pypi-auth`.
 - Done in #93: the task `airs model-security install`.
-- Done in #94: the singleton `airs supplychain stats`.
+- Done in #94: the singleton `airs supplychain agentguard-stats`.
 
 ## 4. Secrets
 
@@ -196,10 +196,10 @@ All 56 old commands: 51 in `model-security`, 5 in `supplychain`. New paths leave
 | `model-security artifact-overrides list / get / create / delete` (4) | `supplychain overrides …` |
 | `model-security pypi-auth` (1) | `ms pypi-auth --secret-output` (was `--url-file`) |
 | `model-security install` (1) | `ms install`, without `--fetch-uv` (decision 3) |
-| `supplychain scans list` (1) | `supplychain scans list` |
-| `supplychain scans vulnerabilities` (1) | `supplychain vulnerabilities list --scan-id` |
-| `supplychain rules list` (1) | `supplychain rules list` |
-| `supplychain stats` (1) | `supplychain stats get` |
+| `supplychain scans list` (1) | `supplychain agentguard-scans list` |
+| `supplychain scans vulnerabilities` (1) | `supplychain agentguard-vulnerabilities list --scan-id` |
+| `supplychain rules list` (1) | `supplychain agentguard-rules list` |
+| `supplychain stats` (1) | `supplychain agentguard-stats get` |
 | `supplychain report` (1) | **Dropped** (D4 in the PRD): it is a presentation of data that the other commands return as JSON |
 
 None moves to another domain, but what is about skills moves from `model-security` to `supplychain`. Each issue adds its rows to `crates/scm-cli/src/old_wordings.rs`. The old short name `scsg` is not registered (decision 8).

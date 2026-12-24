@@ -463,10 +463,10 @@ fn a_lookup_says_in_which_workspace_it_is() {
 fn the_commands_of_agentguard_know_no_workspace() {
     let world = world(0);
     for words in [
-        "scans list".to_owned(),
-        "rules list".into(),
-        "stats get".into(),
-        format!("vulnerabilities list --scan-id {}", uuid(1)),
+        "agentguard-scans list".to_owned(),
+        "agentguard-rules list".into(),
+        "agentguard-stats get".into(),
+        format!("agentguard-vulnerabilities list --scan-id {}", uuid(1)),
     ] {
         let error = failure(&run(&world, &format!("{words} --workspace dock")), 2);
         assert!(error.contains("unexpected argument"), "{error}");

@@ -304,6 +304,8 @@ const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
     (ORGANISATION_UPDATE, "--set", IN_FILE),
     (ORGANISATION_UPDATE, "--set-string", IN_FILE),
     (ORGANISATION_UPDATE, "--force", NO_QUESTION),
+    (AGENTGUARD_SCANS_LIST, "--max", MOST),
+    (AGENTGUARD_RULES_LIST, "--max", MOST),
     (
         STATS,
         "--time-period",
@@ -408,6 +410,8 @@ const DEPLOYMENT_ARCHIVE: &[&str] = &["gateway", "deployments", "archive"];
 const ORGANISATION_UPDATE: &[&str] = &["gateway", "organisations", "self", "update"];
 const AUTH_SETTINGS_GET: &[&str] = &["gateway", "organisations", "auth-settings", "get"];
 const AUTH_SETTINGS_UPDATE: &[&str] = &["gateway", "organisations", "auth-settings", "update"];
+const AGENTGUARD_SCANS_LIST: &[&str] = &["supplychain", "scans", "list"];
+const AGENTGUARD_RULES_LIST: &[&str] = &["supplychain", "rules", "list"];
 const STATS: &[&str] = &["supplychain", "stats"];
 const TELEMETRY: &[&str] = &["gateway", "telemetry"];
 const PLUGIN_CREATE: &[&str] = &["gateway", "plugins", "create"];
@@ -1054,8 +1058,32 @@ const MOVED: &[Moved] = &[
         new: &["tenant use"],
     },
     Moved {
+        old: &["agentguard"],
+        new: &["airs supplychain"],
+    },
+    Moved {
+        old: &["supplychain", "scans"],
+        new: &["airs supplychain agentguard-scans"],
+    },
+    Moved {
+        old: AGENTGUARD_SCANS_LIST,
+        new: &["airs supplychain agentguard-scans list"],
+    },
+    Moved {
         old: &["supplychain", "scans", "vulnerabilities"],
-        new: &["airs supplychain vulnerabilities list --scan-id"],
+        new: &["airs supplychain agentguard-vulnerabilities list --scan-id"],
+    },
+    Moved {
+        old: &["supplychain", "rules"],
+        new: &["airs supplychain agentguard-rules"],
+    },
+    Moved {
+        old: AGENTGUARD_RULES_LIST,
+        new: &["airs supplychain agentguard-rules list"],
+    },
+    Moved {
+        old: STATS,
+        new: &["airs supplychain agentguard-stats get"],
     },
     Moved {
         old: &["workflows", "strata-deploy"],
@@ -1067,7 +1095,8 @@ const MOVED: &[Moved] = &[
     },
 ];
 
-/// The short names of groups, and their whole ones, by which the other tables have them. The first match wins.
+/// The short names and earlier names of groups, and their whole ones, by which the other tables have them. The first
+/// match wins.
 const SHORT_GROUPS: &[(&[&str], &[&str])] = &[
     (&["scope", "policies"], POLICIES),
     (&["scope"], SCOPES),
@@ -1079,14 +1108,11 @@ const SHORT_GROUPS: &[(&[&str], &[&str])] = &[
         &["model-security", "supply-chain-groups"],
     ),
     (&["gateway", "workspace"], &["gateway", "workspaces"]),
+    (&["agentguard"], &["supplychain"]),
 ];
 
 /// Old commands whose words are now the name of a resource, so they are old only without a verb.
 const MOVED_WITHOUT_VERB: &[Moved] = &[
-    Moved {
-        old: STATS,
-        new: &["airs supplychain stats get"],
-    },
     Moved {
         old: &["redteam", "categories"],
         new: &["airs redteam categories list"],
@@ -1633,16 +1659,6 @@ const MOVED_FLAGS: &[MovedFlag] = &[
         old: TELEMETRY_LOGS,
         flag: "--current-page",
         new: "airs gateway telemetry logs list --all",
-    },
-    MovedFlag {
-        old: &["supplychain", "scans", "list"],
-        flag: "--max",
-        new: "airs supplychain scans list --limit",
-    },
-    MovedFlag {
-        old: &["supplychain", "rules", "list"],
-        flag: "--max",
-        new: "airs supplychain rules list --limit",
     },
     MovedFlag {
         old: &["runtime", "profiles", "list"],
@@ -2195,8 +2211,8 @@ const WORKSPACE_FIRST: &[(&[&str], &str)] = &[
             "supplychain overrides",
             "supplychain skills",
         ],
-        "It takes the name, the slug or the UUID of the workspace, and not its scope name. `scans`, `vulnerabilities`, \
-         `rules` and `stats` do not have it",
+        "It takes the name, the slug or the UUID of the workspace, and not its scope name. The \
+         commands of AgentGuard do not have it",
     ),
 ];
 
@@ -2658,7 +2674,10 @@ const DROPPED: &[Dropped] = &[
     Dropped {
         old: &["supplychain", "report"],
         reason: NO_REPORT,
-        instead: &["airs supplychain stats get", "airs supplychain scans list"],
+        instead: &[
+            "airs supplychain agentguard-stats get",
+            "airs supplychain agentguard-scans list",
+        ],
     },
     Dropped {
         old: &["workspaces", "archive"],

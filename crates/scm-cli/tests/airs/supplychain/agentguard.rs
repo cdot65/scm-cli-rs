@@ -124,7 +124,10 @@ fn vulnerabilities() -> Expect {
 }
 
 fn of_scan(more: &str) -> String {
-    let words = format!("vulnerabilities list --scan-id {} {more}", uuid(1));
+    let words = format!(
+        "agentguard-vulnerabilities list --scan-id {} {more}",
+        uuid(1)
+    );
     words.trim_end().to_owned()
 }
 
@@ -150,7 +153,7 @@ fn scans_are_listed_without_what_is_private() {
     });
     let scans = [with(scan(1), child), with(scan(2), batch)];
     expect_scans(&world, &scans);
-    let shown = run(&world, "scans list --all --output json --debug");
+    let shown = run(&world, "agentguard-scans list --all --output json --debug");
     let items = data(&shown);
     assert_eq!(items[0]["uuid"], uuid(1));
     assert_eq!(items[0]["fingerprint"], Value::Null);
@@ -203,7 +206,7 @@ fn scans_are_listed_without_what_is_private() {
     );
 
     expect_scans(&world, &scans);
-    let table = run(&world, "scans list --all");
+    let table = run(&world, "agentguard-scans list --all");
     for text in [
         "Status",
         "COMPLETED",
@@ -222,7 +225,7 @@ fn scans_are_listed_without_what_is_private() {
 
     // Nobody can look for what is hidden.
     expect_scans(&world, &scans);
-    let found = run(&world, "scans list --output json --search greta");
+    let found = run(&world, "agentguard-scans list --output json --search greta");
     assert_eq!(data(&found), json!([]));
     world.done();
 }
@@ -243,7 +246,7 @@ fn an_address_in_another_text_of_a_scan_shows_no_credentials() {
     ] {
         let scan = with(with(scan(1), json!({"git_url": null})), changes);
         expect_scans(&world, std::slice::from_ref(&scan));
-        let shown = run(&world, "scans list --all --output json --debug");
+        let shown = run(&world, "agentguard-scans list --all --output json --debug");
         let item = data(&shown)[0].clone();
         let text = item[field].as_str().unwrap();
         assert!(text.contains(kept), "{text}");
@@ -274,10 +277,9 @@ fn the_times_of_scans_are_a_filter_of_the_service() {
     };
     world.expect(request(0), 200, listed("scans", &[scan(1)], 1));
     world.expect(request(1), 200, listed("scans", &[], 1));
-    let words =
-        "scans list --all --output json --start 2026-05-01T00:00:00Z --end 2026-05-02T00:00:00Z";
+    let words = "agentguard-scans list --all --output json --start 2026-05-01T00:00:00Z --end 2026-05-02T00:00:00Z";
     assert_eq!(data(&run(&world, words))[0]["uuid"], uuid(1));
-    let backwards = "scans list --start 2026-05-03T00:00:00Z --end 2026-05-02T00:00:00Z";
+    let backwards = "agentguard-scans list --start 2026-05-03T00:00:00Z --end 2026-05-02T00:00:00Z";
     failure(&run(&world, backwards), 2);
     world.done();
 }
@@ -289,21 +291,21 @@ fn a_list_of_scans_with_too_few_or_a_smaller_total_is_no_list() {
     // It ends before its own total.
     world.expect(page(SCANS, 0), 200, listed("scans", &first, 130));
     world.expect(page(SCANS, 100), 200, listed("scans", &[], 130));
-    let error = failure(&run(&world, "scans list --all"), 1);
+    let error = failure(&run(&world, "agentguard-scans list --all"), 1);
     assert!(error.contains("100 of 130"), "{error}");
     // One was deleted between two pages.
     let second: Vec<Value> = (102..=130).map(scan).collect();
     world.expect(page(SCANS, 0), 200, listed("scans", &first, 130));
     world.expect(page(SCANS, 100), 200, listed("scans", &second, 129));
     world.expect(page(SCANS, 129), 200, listed("scans", &[], 129));
-    let error = failure(&run(&world, "scans list --all"), 1);
+    let error = failure(&run(&world, "agentguard-scans list --all"), 1);
     assert!(error.contains("missing"), "{error}");
     // The total is that of the page, so it does not end the list.
     let second: Vec<Value> = (101..=130).map(scan).collect();
     world.expect(page(SCANS, 0), 200, listed("scans", &first, 100));
     world.expect(page(SCANS, 100), 200, listed("scans", &second, 30));
     world.expect(page(SCANS, 130), 200, listed("scans", &[], 0));
-    let all = data(&run(&world, "scans list --all --output json"));
+    let all = data(&run(&world, "agentguard-scans list --all --output json"));
     assert_eq!(all.as_array().unwrap().len(), 130);
     world.done();
 }
@@ -313,7 +315,7 @@ fn an_answer_that_cannot_be_read_is_no_empty_list() {
     let world = world(6);
     let broken = [scan(1), with(scan(2), json!({"status": null}))];
     world.expect(page(SCANS, 0), 200, listed("scans", &broken, 2));
-    let error = failure(&run(&world, "scans list --output json"), 1);
+    let error = failure(&run(&world, "agentguard-scans list --output json"), 1);
     for text in [
         "scans.1.status",
         "nothing is shown",
@@ -323,11 +325,11 @@ fn an_answer_that_cannot_be_read_is_no_empty_list() {
     }
     let no_total = json!({"pagination": {}, "scans": []});
     world.expect(page(SCANS, 0), 200, no_total);
-    let error = failure(&run(&world, "scans list"), 1);
+    let error = failure(&run(&world, "agentguard-scans list"), 1);
     assert!(error.contains("pagination.total_items"), "{error}");
     let broken = with(rule(1), json!({"default_state": null}));
     world.expect(page(RULES, 0), 200, listed("rules", &[broken], 1));
-    let error = failure(&run(&world, "rules list"), 1);
+    let error = failure(&run(&world, "agentguard-rules list"), 1);
     assert!(error.contains("rules.0.default_state"), "{error}");
     let broken = with(finding(11), json!({"file_path": null}));
     expect_scans(&world, &[scan(1)]);
@@ -349,7 +351,7 @@ fn an_answer_that_cannot_be_read_is_no_empty_list() {
         200,
         broken,
     );
-    let error = failure(&run(&world, "stats get --output json"), 1);
+    let error = failure(&run(&world, "agentguard-stats get --output json"), 1);
     assert!(error.contains("unique_skills_scanned.count"), "{error}");
     // The scan has to be found before its vulnerabilities, so the error names the flag.
     let broken = with(scan(1), json!({"name": null}));
@@ -375,7 +377,12 @@ fn a_missing_access_does_not_look_like_a_wrong_password() {
         refused.clone(),
     );
     world.expect(page(SCANS, 0).times(2), 403, refused);
-    for words in ["scans list", "rules list", "stats get", &of_scan("")] {
+    for words in [
+        "agentguard-scans list",
+        "agentguard-rules list",
+        "agentguard-stats get",
+        &of_scan(""),
+    ] {
         let error = failure(&run(&world, words), 1);
         for text in [
             "accepted the credentials",
@@ -398,7 +405,7 @@ fn a_refused_sign_in_is_not_taken_for_a_missing_role() {
             .any_body(),
         Reply::json(403, json!({"error": "access_denied"})),
     );
-    let error = failure(&run(&world, "stats get"), 1);
+    let error = failure(&run(&world, "agentguard-stats get"), 1);
     assert!(error.contains("sign in"), "{error}");
     assert!(!error.contains("AgentGuard"), "{error}");
     world.done();
@@ -490,7 +497,7 @@ fn a_scan_that_is_not_there_is_not_one_without_findings() {
     expect_scans(&world, &[scan(2)]);
     let error = failure(&run(&world, &of_scan("")), 1);
     assert!(
-        error.contains("`--scan-id`: there is no scan with that ID"),
+        error.contains("`--scan-id`: there is no AgentGuard scan with that ID"),
         "{error}"
     );
     expect_scans(&world, &[counting(0)]);
@@ -499,8 +506,11 @@ fn a_scan_that_is_not_there_is_not_one_without_findings() {
     assert_eq!(data(&none), json!([]));
     assert_eq!(none.stderr_text(), "");
     // Neither of these reaches the service.
-    failure(&run(&world, "vulnerabilities list"), 2);
-    let error = failure(&run(&world, "vulnerabilities list --scan-id baker-1"), 2);
+    failure(&run(&world, "agentguard-vulnerabilities list"), 2);
+    let error = failure(
+        &run(&world, "agentguard-vulnerabilities list --scan-id baker-1"),
+        2,
+    );
     assert!(!error.contains("baker-1"), "{error}");
     world.done();
 }
@@ -687,13 +697,13 @@ fn rules_are_read_until_a_page_is_empty() {
     world.expect(page(RULES, 0), 200, listed("rules", &first, 100));
     world.expect(page(RULES, 100), 200, listed("rules", &[rule(101)], 1));
     world.expect(page(RULES, 101), 200, listed("rules", &[], 0));
-    let all = data(&run(&world, "rules list --all --output json"));
+    let all = data(&run(&world, "agentguard-rules list --all --output json"));
     assert_eq!(all.as_array().unwrap().len(), 101);
     assert_eq!(all[100], rule(101));
     // A service that ignores `skip` never comes to an end.
     world.expect(page(RULES, 0), 200, listed("rules", &[rule(1)], 1));
     world.expect(page(RULES, 1), 200, listed("rules", &[rule(1)], 1));
-    let error = failure(&run(&world, "rules list --all"), 1);
+    let error = failure(&run(&world, "agentguard-rules list --all"), 1);
     assert!(error.contains("same page twice"), "{error}");
     world.done();
 }
@@ -711,9 +721,12 @@ fn stats_show_what_is_missing_as_missing() {
         world.expect(request, 200, stats.clone());
     };
     expect();
-    assert_eq!(data(&run(&world, "stats get --output json")), stats);
+    assert_eq!(
+        data(&run(&world, "agentguard-stats get --output json")),
+        stats
+    );
     expect();
-    let table = run(&world, "stats get --output table");
+    let table = run(&world, "agentguard-stats get --output table");
     let table = table.stdout_text();
     for text in ["63", "517", "-8.5", "Vulnerabilities of that type"] {
         assert!(table.contains(text), "{text}: {table}");
@@ -733,10 +746,10 @@ fn help_says_what_the_numbers_and_lists_mean() {
     for (words, expected) in [
         (
             "",
-            &["AgentGuard: `scans`, `vulnerabilities`, `rules`, `stats`"][..],
+            &["AgentGuard: the commands whose names start with `agentguard-`"][..],
         ),
         (
-            "scans list",
+            "agentguard-scans list",
             &[
                 "counts twice",
                 "is_batch",
@@ -746,7 +759,7 @@ fn help_says_what_the_numbers_and_lists_mean() {
             ],
         ),
         (
-            "vulnerabilities list",
+            "agentguard-vulnerabilities list",
             &[
                 "--scan-id",
                 "32 MiB",
@@ -755,15 +768,19 @@ fn help_says_what_the_numbers_and_lists_mean() {
                 "exit code is 0",
             ],
         ),
-        ("rules list", &["default"]),
-        ("stats get", &["30 days", "not 0"]),
+        ("agentguard-rules list", &["default"]),
+        ("agentguard-stats get", &["30 days", "not 0"]),
     ] {
         let help = help(&world, words.trim());
         for text in expected {
             assert!(help.contains(text), "{words}: {text}: {help}");
         }
     }
-    for words in ["scans get x", "rules get x", "vulnerabilities get x"] {
+    for words in [
+        "agentguard-scans get x",
+        "agentguard-rules get x",
+        "agentguard-vulnerabilities get x",
+    ] {
         failure(&run(&world, words), 2);
     }
     world.done();

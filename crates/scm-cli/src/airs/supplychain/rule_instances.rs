@@ -66,8 +66,8 @@ pub(super) fn rule_instances() -> Resource<InGroup> {
     .update_from_file()
     .update_note(
         "A file can have the `state` and the `field_values`, which are lists of texts with names such as \
-         `deny_orgs`. A list that the file does not name stays as it is, and `[]` empties one. `rules get` shows \
-         which lists a rule of the vendor takes.",
+         `deny_orgs`. A list that the file does not name stays as it is, and `[]` empties one. \
+         `model-security rules get` shows which lists a rule of the vendor takes.",
     )
     .filters([
         Arg::new("rule-id")

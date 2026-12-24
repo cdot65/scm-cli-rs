@@ -192,7 +192,7 @@ pub const REGISTERED: Registry = Registry {
         ("set-mcp-server", Item::Required),
         // Of an agreement: shows its text, asks, and accepts it for the tenant.
         ("accept", Item::No),
-        // Of red team channels: one summary of all. Not `stats`, which is a resource of the supply chain.
+        // Of red team channels: one summary of all. `stats` alone would look like a resource.
         ("show-stats", Item::No),
         // Take one item out of the everyday list, where nothing can delete it, and bring it back.
         ("archive", Item::Required),
@@ -247,8 +247,8 @@ pub const REGISTERED: Registry = Registry {
     singletons: &[
         "iam user-info",
         "airs redteam eula",
-        // What the supply chain counted in the last 30 days.
-        "airs supplychain stats",
+        // What AgentGuard counted in the last 30 days.
+        "airs supplychain agentguard-stats",
         // A tenant has one organisation in the AI Gateway, and one set of rules for who can sign in.
         "airs gateway organisation",
         "airs gateway auth-settings",

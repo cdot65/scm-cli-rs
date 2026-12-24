@@ -1,5 +1,6 @@
-//! `scans`, `vulnerabilities`, `rules` and `stats` of `scm airs supplychain`: scans of AI skills by AgentGuard. The API is not published, and
-//! nobody has seen a real answer through `scm`, so what is not known is never shown as good or as complete.
+//! The commands of `scm airs supplychain` that start with `agentguard-`: scans of AI skills by AgentGuard. The API is
+//! not published, and nobody has seen a real answer through `scm`, so what is not known is never shown as good or as
+//! complete.
 
 use std::collections::HashSet;
 
@@ -46,7 +47,10 @@ const NO_CONTENT: [&str; 8] = [
 
 /// Adds the commands to the area, which has those of AI model security too.
 pub(super) fn add_to(area: Area) -> Area {
-    let vulnerabilities = Area::new("vulnerabilities", "What AgentGuard found in a skill");
+    let vulnerabilities = Area::new(
+        "agentguard-vulnerabilities",
+        "What AgentGuard found in a skill",
+    );
     area.resource(scans())
         .areas([vulnerabilities.hand_written(list_command(), list)])
         .resource(rules())
@@ -63,8 +67,8 @@ fn connect(client: Client) -> SdkResult<AgentGuardClient> {
 fn scans() -> Resource<AgentGuardClient> {
     Resource::new(
         Names {
-            name: "scans",
-            one: "scan",
+            name: "agentguard-scans",
+            one: "AgentGuard scan",
             about: "Scans of AI skills by AgentGuard",
         },
         Identity::id(IdForm::Uuid, "/uuid"),
@@ -164,7 +168,7 @@ fn scans() -> Resource<AgentGuardClient> {
 fn rules() -> Resource<AgentGuardClient> {
     Resource::new(
         Names {
-            name: "rules",
+            name: "agentguard-rules",
             one: "rule",
             about: "The catalog of rules of AgentGuard",
         },
@@ -200,7 +204,7 @@ fn rules() -> Resource<AgentGuardClient> {
 fn stats() -> Resource<AgentGuardClient, ()> {
     Resource::singleton(
         Names {
-            name: "stats",
+            name: "agentguard-stats",
             one: "statistics",
             about: "Numbers of AgentGuard of the last 30 days",
         },

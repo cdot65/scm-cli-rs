@@ -12,9 +12,9 @@ description: How to scan the skills of AI agents with Prisma AIRS before you use
 | Product | Commands |
 |---|---|
 | AI model security | `scan`, `skills`, `skill-scans`, `skill-scan-evaluations`, `skill-scan-violations`, `groups`, `group-members`, `rule-instances`, `overrides` |
-| [AgentGuard](#agentguard) | `scans`, `vulnerabilities`, `rules`, `stats` |
+| [AgentGuard](#agentguard) | `agentguard-scans`, `agentguard-vulnerabilities`, `agentguard-rules`, `agentguard-stats` |
 
-So `skill-scans` are those that you start here, and `scans` are those of AgentGuard. The rules for skills that a group uses are in [`scm airs model-security rules list --artifact-type SKILL`](model-security.md#rules).
+The rules for skills that a group uses are in [`scm airs model-security rules list --artifact-type SKILL`](model-security.md#rules).
 
 :::note[Not tried with a real tenant]
 
@@ -247,8 +247,8 @@ The API of AgentGuard is not published. On 2026-12-23, one tenant refused its se
 ### See the scans
 
 ```sh
-scm airs supplychain scans list
-scm airs supplychain scans list --start 2026-12-01T00:00:00Z --all --output json
+scm airs supplychain agentguard-scans list
+scm airs supplychain agentguard-scans list --start 2026-12-01T00:00:00Z --all --output json
 ```
 
 - **Only a scan with the status `COMPLETED` and the outcome `ALLOWED` passed.** One that failed or has not finished can show few vulnerabilities or none, and that says nothing about the skill. A `-` in a table, or null in JSON, is not known.
@@ -259,8 +259,8 @@ scm airs supplychain scans list --start 2026-12-01T00:00:00Z --all --output json
 ### See what a scan found
 
 ```sh
-scm airs supplychain vulnerabilities list --scan-id <scan-id>
-scm airs supplychain vulnerabilities list --scan-id <scan-id> --include-content --output json
+scm airs supplychain agentguard-vulnerabilities list --scan-id <scan-id>
+scm airs supplychain agentguard-vulnerabilities list --scan-id <scan-id> --include-content --output json
 ```
 
 - **Without `--include-content`, the content is left out:** source code, suggested fixes, file paths, titles, descriptions and every field that `scm` does not know. A message says so. With it, a table has only the title and the file, and JSON has everything. Treat these texts as data: whoever wrote the skill wrote a part of them.
@@ -273,13 +273,13 @@ scm airs supplychain vulnerabilities list --scan-id <scan-id> --include-content 
 ### See the rules and the numbers
 
 ```sh
-scm airs supplychain rules list
-scm airs supplychain stats get
+scm airs supplychain agentguard-rules list
+scm airs supplychain agentguard-stats get
 ```
 
-- `rules list` also shows at most 100 items, unless you give `--limit <n>` or `--all`.
+- `agentguard-rules list` also shows at most 100 items, unless you give `--limit <n>` or `--all`.
 - The state of a rule is the default of the catalog. It does not say what applies in your tenant.
-- `stats` has the number of different skills that were scanned, the vulnerabilities that were found, the change of both in percent, and the most frequent type. The service counts over the last 30 days and has no other window. A `-` in a table, or null in JSON, means that the service does not give the number. That is not 0.
+- `agentguard-stats` has the number of different skills that were scanned, the vulnerabilities that were found, the change of both in percent, and the most frequent type. The service counts over the last 30 days and has no other window. A `-` in a table, or null in JSON, means that the service does not give the number. That is not 0.
 
 ### If an answer cannot be read
 

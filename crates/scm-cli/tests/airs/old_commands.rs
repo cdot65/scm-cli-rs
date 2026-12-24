@@ -24,7 +24,7 @@ const TABLES: &[(&str, usize, &str)] = &[
     ("scopes", 25, include_str!("old_commands/scopes.txt")),
     (
         "supplychain",
-        71,
+        81,
         include_str!("old_commands/supplychain.txt"),
     ),
     ("workflows", 13, include_str!("old_commands/workflows.txt")),

@@ -658,11 +658,11 @@ fn an_old_wording_names_its_new_form() {
         ),
         (
             &["supplychain", "scans", "vulnerabilities", "x"],
-            &["`scm airs supplychain vulnerabilities list --scan-id`"],
+            &["`scm airs supplychain agentguard-vulnerabilities list --scan-id`"],
         ),
         (
             &["airs", "supplychain", "stats", "--output", "json"],
-            &["`scm airs supplychain stats get`"],
+            &["`scm airs supplychain agentguard-stats get`"],
         ),
         (
             &["gateway", "telemetry", "cost", "--days", "3"],
@@ -1489,7 +1489,8 @@ fn the_report_of_the_supply_chain_names_the_commands_with_its_data() {
     ] {
         let stderr = usage_error(args);
         let expected = "error: `supplychain report` was dropped, because scm makes no HTML report of the whole \
-                        environment; see `scm airs supplychain stats get` or `scm airs supplychain scans list`\n";
+                        environment; see `scm airs supplychain agentguard-stats get` or \
+                        `scm airs supplychain agentguard-scans list`\n";
         assert!(stderr.starts_with(expected), "{stderr}");
         assert!(!stderr.contains("s3cret"), "{stderr}");
     }

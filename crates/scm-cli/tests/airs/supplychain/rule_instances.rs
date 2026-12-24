@@ -271,3 +271,13 @@ fn the_service_makes_and_deletes_them_with_the_members() {
     assert!(error.contains("--group"), "{error}");
     world.done();
 }
+
+/// The rules of the vendor are in another area. The `agentguard-rules` of this one are not those.
+#[test]
+fn help_names_the_area_of_the_rules() {
+    let help = help(&world(0), "rule-instances update");
+    assert!(
+        help.contains("`model-security rules get` shows which lists"),
+        "{help}"
+    );
+}

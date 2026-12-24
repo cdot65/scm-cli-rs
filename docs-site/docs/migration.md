@@ -99,10 +99,11 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs model-security artifact-scans evaluations`, `violations` | `scm airs supplychain skill-scan-evaluations`, `skill-scan-violations` with `list --skill-scan-id <ID>`, with [other flags](#skills-and-supply-chain-groups) |
 | `airs model-security pypi-auth` | The same, with [another flag](#ai-model-security) |
 | `airs model-security install` | The same, [without `--fetch-uv`](#ai-model-security) |
-| `airs supplychain scans list`, `rules list` | The same commands with other flags: `--limit <n>` was the size of a page, 10 by default, and is now the number of items in all, 100 by default. `--all` has [no limit](supplychain.md#see-the-scans), and `--limit <n>` replaces `--max <n>` |
-| `airs supplychain scans vulnerabilities <ID>` | `scm airs supplychain vulnerabilities list --scan-id <ID>`, also with `--include-content` |
-| `airs supplychain stats` | `scm airs supplychain stats get`, without `--time-period`: the service has only one window |
-| `airs supplychain report` | Dropped: `scm` makes no HTML report of the whole environment. `scm airs supplychain stats get` and `scans list` have the data |
+| `airs supplychain scans list`, `rules list` | `scm airs supplychain agentguard-scans list`, `agentguard-rules list`, with other flags: `--limit <n>` was the size of a page, 10 by default, and is now the number of items in all, 100 by default. `--all` has [no limit](supplychain.md#see-the-scans), and `--limit <n>` replaces `--max <n>` |
+| `airs supplychain scans vulnerabilities <ID>` | `scm airs supplychain agentguard-vulnerabilities list --scan-id <ID>`, also with `--include-content` |
+| `airs supplychain stats` | `scm airs supplychain agentguard-stats get`, without `--time-period`: the service has only one window |
+| `airs supplychain report` | Dropped: `scm` makes no HTML report of the whole environment. `scm airs supplychain agentguard-stats get` and `agentguard-scans list` have the data |
+| `airs agentguard`, the earlier name of `airs supplychain` | The new form of the same command of `airs supplychain` |
 | `airs supplychain skills scan <zip>` | `scm airs supplychain scan <zip>`, with [other flags](#skills-and-supply-chain-groups) |
 | `airs supplychain skills list`, `get`, about the scans | The same commands are now about the skills. The scans are in `scm airs supplychain skill-scans list`, `get`, with [other flags](#skills-and-supply-chain-groups) |
 | `airs supplychain skills evaluations`, `violations` | `scm airs supplychain skill-scan-evaluations`, `skill-scan-violations` with `list --skill-scan-id <ID>`, with [other flags](#skills-and-supply-chain-groups) |

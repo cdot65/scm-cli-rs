@@ -184,7 +184,7 @@ The issues of the Forgejo milestone, in order. All of them are built. [model-sec
 8. **#91: `artifact-scans`.**
 9. **#92: `pypi-auth`.**
 10. **#93: `install`.**
-11. **#94: `supplychain`:** scans, vulnerabilities, rules and stats. Read only.
+11. **#94: AgentGuard in `supplychain`:** scans, vulnerabilities, rules and statistics. Read only. Since #191 their names start with `agentguard-`.
 
 ### Milestone F
 
@@ -225,6 +225,7 @@ Both workflows are built. Only dry runs were tried with a real tenant. [gateway-
 3. **Live checks (D5):** the first changes on a real tenant were made on 2026-12-23: integrations, configs, guardrails, API keys and topics. Most worked. **#187** has the faults. With the fixes of #187 and #189, integrations, their workspaces, providers, guardrails and API keys were created, changed and deleted there on 2026-12-24 without an error. Scans, requests to models and AgentGuard are tried by the maintainer.
 4. **#188: the scanning of AI skills is in `airs supplychain`.** Done, with `scan`, which uploads an archive and waits for the outcome, and `--workspace`. The issues #89, #90 and #91 above have the names from before.
 5. **#189: integrations without global access.** Done, with scm-sdk 0.12.0.
+6. **#191: the commands of AgentGuard say so in their names.** Done. The issues above have the names from before.
 
 ## 9. Risks
 

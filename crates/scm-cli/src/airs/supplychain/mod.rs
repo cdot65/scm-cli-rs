@@ -33,7 +33,7 @@ pub(super) fn area() -> Area {
          - AI model security: `scan`, `skills`, `skill-scans`, `skill-scan-evaluations`, `skill-scan-violations`, `groups`, \
          `group-members`, `rule-instances` and `overrides`. They act in a workspace. The groups also have the rules \
          for models, whose scans are in `model-security`.\n\
-         - AgentGuard: `scans`, `vulnerabilities`, `rules`, `stats`. They only read, and know no workspaces.",
+         - AgentGuard: the commands whose names start with `agentguard-`. They only read, and know no workspaces.",
     )
     .hand_written(scan::command(), scan::scan)
     .resource(skills::skills())
