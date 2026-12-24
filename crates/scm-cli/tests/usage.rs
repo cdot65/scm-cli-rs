@@ -26,7 +26,15 @@ fn scm(args: &[impl AsRef<OsStr>]) -> Result<Run, HarnessError> {
 }
 
 /// The domains that do something.
-const AVAILABLE: [&str; 5] = ["airs", "iam", "tenant", "doctor", "workflows"];
+const AVAILABLE: [&str; 7] = [
+    "airs",
+    "sase",
+    "firewalls",
+    "iam",
+    "tenant",
+    "doctor",
+    "workflows",
+];
 
 /// Runs `scm`, checks that it failed as a usage error with nothing on standard output, and returns
 /// standard error.
@@ -58,11 +66,15 @@ fn help_goes_to_standard_output_and_lists_every_domain() {
 
 #[test]
 fn a_domain_has_its_own_help() {
-    let output = scm(&["sase", "--help"]).unwrap();
+    // One that works, and one that is still to come.
+    for domain in ["sase", "dlp"] {
+        let output = scm(&[domain, "--help"]).unwrap();
 
-    assert_eq!(output.code(), Some(0));
-    assert_eq!(output.stderr(), b"");
-    assert!(output.stdout_text().contains("Usage: scm sase"));
+        assert_eq!(output.code(), Some(0));
+        assert_eq!(output.stderr(), b"");
+        let usage = format!("Usage: scm {domain}");
+        assert!(output.stdout_text().contains(&usage), "{domain}");
+    }
 }
 
 #[test]
@@ -135,7 +147,7 @@ fn a_workflow_that_has_not_landed_says_so() {
 fn a_command_that_does_nothing_writes_no_debug_trace() {
     let sandbox = Sandbox::new().unwrap();
     for args in [
-        &["--debug", "sase"][..],
+        &["--debug", "dlp"][..],
         &["browser", "--debug"],
         &["workflows", "deploy", "--debug"],
     ] {
@@ -148,7 +160,7 @@ fn a_command_that_does_nothing_writes_no_debug_trace() {
 
 #[test]
 fn short_names_reach_their_domain() {
-    assert!(usage_error(&["ngfw"]).contains("`scm firewalls` is not available yet"));
+    assert!(usage_error(&["ngfw"]).contains("Usage: scm firewalls"));
     assert!(usage_error(&["seb"]).contains("`scm browser` is not available yet"));
 }
 
@@ -183,8 +195,8 @@ fn the_word_help_points_to_the_help_flag() {
 
 #[test]
 fn the_version_flag_cannot_be_combined_with_a_command() {
-    assert!(usage_error(&["--version", "sase"]).contains("--version"));
-    usage_error(&["sase", "--version"]);
+    assert!(usage_error(&["--version", "dlp"]).contains("--version"));
+    usage_error(&["dlp", "--version"]);
     usage_error(&["--quiet", "--version"]);
 }
 
@@ -208,6 +220,11 @@ fn usage_errors_never_repeat_what_was_typed() {
         &["--version", "s3cret"],
         &["--version=s3cret"],
         &["sase", "s3cret"],
+        &["dlp", "s3cret"],
+        &["dlp", "--key=s3cret"],
+        &[
+            "sase", "objects", "tags", "list", "--folder", "s3cret", "--s3cret",
+        ],
         &["sase", "--s3cret"],
         &["sase", "--key=s3cret"],
         &["airs", "s3cret"],
@@ -240,6 +257,52 @@ fn an_argument_that_is_not_utf_8_is_a_usage_error() {
         assert_eq!(output.code(), Some(2));
         assert_eq!(output.stdout(), b"");
         assert!(!output.stderr().is_empty());
+    }
+}
+
+/// Most of `strata` is still to come, and an error that names a new form says so.
+#[test]
+fn an_old_strata_wording_says_what_is_still_to_come() {
+    const LATER: &str = ", which is still to come\n";
+    const IN_PART: &str = ", which does not have every command yet\n";
+    for (typed, new) in [
+        ("strata", "`scm firewalls` or `scm sase`"),
+        (
+            "strata security rules list",
+            "`scm firewalls` or `scm sase`",
+        ),
+        (
+            "strata objects addresses list",
+            "`scm firewalls objects` or `scm sase objects`",
+        ),
+        (
+            "strata objects tags backup",
+            "`scm firewalls objects tags` or `scm sase objects tags`",
+        ),
+    ] {
+        let stderr = usage_error(&typed.split(' ').collect::<Vec<_>>());
+        assert!(
+            stderr.contains(&format!("is now {new}{IN_PART}")),
+            "{stderr}"
+        );
+    }
+    for (typed, new) in [
+        ("strata network zones list", "`scm firewalls network zones`"),
+        (
+            "strata deployment remote-networks list",
+            "`scm sase deployment`",
+        ),
+        (
+            "strata operations commit",
+            "`scm firewalls commit` or `scm sase commit`",
+        ),
+        (
+            "strata operations jobs list",
+            "`scm firewalls jobs` or `scm sase jobs`",
+        ),
+    ] {
+        let stderr = usage_error(&typed.split(' ').collect::<Vec<_>>());
+        assert!(stderr.contains(&format!("is now {new}{LATER}")), "{stderr}");
     }
 }
 

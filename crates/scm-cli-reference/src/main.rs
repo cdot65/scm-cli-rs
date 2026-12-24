@@ -123,7 +123,7 @@ mod tests {
     /// is hidden.
     fn with_a_domain() -> Command {
         // The real tree marks its placeholders, so borrow one instead of imitating it.
-        let placeholder = scm_cli::command().find_subcommand("sase").unwrap().clone();
+        let placeholder = scm_cli::command().find_subcommand("dlp").unwrap().clone();
         let list = Command::new("list")
             .about("List <things> in {braces}")
             .arg(Arg::new("limit").long("limit").value_name("N"));
@@ -158,8 +158,8 @@ mod tests {
     fn a_placeholder_is_listed_as_not_available_and_has_no_page() {
         let pages = pages(&with_a_domain()).unwrap();
 
-        assert!(pages["index.md"].contains("| `scm sase` | Not available yet |\n"));
-        assert!(!pages.contains_key("sase.md"));
+        assert!(pages["index.md"].contains("| `scm dlp` | Not available yet |\n"));
+        assert!(!pages.contains_key("dlp.md"));
     }
 
     #[test]
@@ -195,7 +195,7 @@ mod tests {
 
     #[test]
     fn a_domain_with_only_placeholders_is_not_called_available() {
-        let placeholder = scm_cli::command().find_subcommand("sase").unwrap().clone();
+        let placeholder = scm_cli::command().find_subcommand("dlp").unwrap().clone();
         let root = scm_cli::command()
             .subcommand(Command::new("example").subcommand(placeholder.name("later")));
 

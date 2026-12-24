@@ -231,17 +231,25 @@ pub fn all_in_tenant() -> Arg {
 
 #[must_use]
 pub fn folder() -> Arg {
-    value("folder", "FOLDER").help("Act in this folder")
+    container("folder", "FOLDER").help("Act in this folder")
 }
 
 #[must_use]
 pub fn snippet() -> Arg {
-    value("snippet", "SNIPPET").help("Act in this snippet")
+    container("snippet", "SNIPPET").help("Act in this snippet")
 }
 
 #[must_use]
 pub fn device() -> Arg {
-    value("device", "DEVICE").help("Act on this device")
+    container("device", "DEVICE").help("Act on this device")
+}
+
+/// The SDK refuses a blank name too, but its error does not say which value is wrong.
+fn container(name: &'static str, value_name: &'static str) -> Arg {
+    value(name, value_name).value_parser(|text: &str| {
+        let is_blank = text.trim().is_empty();
+        (!is_blank).then(|| text.to_owned()).ok_or("blank")
+    })
 }
 
 #[must_use]

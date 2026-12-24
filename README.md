@@ -17,8 +17,9 @@ Early development. These commands work today:
 | `scm airs redteam` | AI Red Teaming: targets, prompt sets, scans and their reports |
 | `scm airs model-security` | AI model security: groups with their rules, and scans of models |
 | `scm airs supplychain` | Security of AI skills: scans, groups with the rules, and what may pass |
+| `scm firewalls objects tags`, `scm sase objects tags` | Look at the tags of firewalls and Prisma Access |
 
-The other domains and workflows are planned: they stop with exit code 2 and say "not available yet". Much was never tried with a real tenant.
+The rest of `firewalls` and `sase` is planned, and its commands are unknown so far. The other domains and workflows are planned too: they stop with exit code 2 and say "not available yet". Much was never tried with a real tenant.
 
 This is a clean-room project: it starts with no code or history from prisma-airs-cli.
 

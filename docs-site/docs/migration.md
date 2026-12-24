@@ -7,11 +7,11 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap` and `scm workflows gateway-provider-onboard` work. The new commands in `scm firewalls`, `scm sase`, `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
+`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap` and `scm workflows gateway-provider-onboard` work. In `scm firewalls` and `scm sase`, only [`objects tags`](shared-configuration.md) works, with `list` and `get`. Their other commands, those in `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
 
 :::
 
-An old wording of prisma-airs-cli still works, or it stops with exit code 2 and an error that names the new form, even before the new command works, or says why there is none. [A few flags](#same-flag-other-meaning) still work but mean something else, and no error can tell you. `pan-scm-cli` wordings such as `scm show …` stop the same way. Both errors link to this page.
+An old wording of prisma-airs-cli still works, or it stops with exit code 2 and an error that names the new form, or says why there is none. If the new command does not work yet, the error says so. [A few flags](#same-flag-other-meaning) still work but mean something else, and no error can tell you. `pan-scm-cli` wordings such as `scm show …` stop the same way. Both errors link to this page.
 
 The table shows the new forms as `scm` commands. Started under the name `airs`, which [no package installs yet](concepts.md#the-airs-shortcut), the program names the ones it reaches that way instead, such as `airs dlp`.
 
@@ -19,12 +19,13 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 
 | prisma-airs-cli | scm |
 |---|---|
-| `scm strata objects addresses list` | `scm firewalls objects addresses list` or `scm sase objects addresses list` |
-| `scm strata network zones list` | `scm firewalls network zones list` |
-| `scm strata deployment remote-networks list` | `scm sase deployment remote-networks list` |
+| `scm strata objects tags list`, `get` | [`scm firewalls objects tags`](shared-configuration.md) or `scm sase objects tags`, with `list` and `get`. The other commands are still to come |
+| `scm strata objects addresses list` | `scm firewalls objects addresses list` or `scm sase objects addresses list`, which is still to come |
+| `scm strata network zones list` | `scm firewalls network zones list`, which is still to come |
+| `scm strata deployment remote-networks list` | `scm sase deployment remote-networks list`, which is still to come |
 | `scm strata incidents …` | `scm incidents …` |
-| `scm strata operations commit` | `scm firewalls commit` or `scm sase commit` |
-| `scm strata operations jobs …` | `scm firewalls jobs` or `scm sase jobs` |
+| `scm strata operations commit` | `scm firewalls commit` or `scm sase commit`, which is still to come |
+| `scm strata operations jobs …` | `scm firewalls jobs` or `scm sase jobs`, which is still to come |
 | `airs runtime dlp …` | `scm dlp …`, which is not available yet |
 | `airs runtime profiles list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#runtime-security) |
 | `airs runtime profiles backup`, `restore` | `scm airs runtime profiles export`, `import`, with [other flags](#runtime-security) |

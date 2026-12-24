@@ -26,7 +26,7 @@ scm
 
 - **Product domains** (`airs`, `sase`, `firewalls`, `browser`, `dlp`) hold what a customer can buy on its own. **Platform domains** (`iam`, `subscription`, `incidents`) hold services several products share.
 - **Shared configuration** (objects, security, identity, the VPN, QoS and zones of network, setup folders/snippets/labels/variables, commit, jobs) is the same command under both `firewalls` and `sase`. The folder a command names decides what it touches, not the domain it was typed under ([ADR 0002](adr/0002-shared-configuration-in-each-product-domain.md)). Help and docs describe each shared command once and show both spellings.
-- **What is still to come** is in the tree and marked in help: a domain or a workflow. Any command in it stops with exit 2 and says that it is not available yet. An area that works in part has only the commands that work, and any other is an unknown command.
+- **What is still to come** is in the tree and marked in help: a domain or a workflow. Any command in it stops with exit 2 and says that it is not available yet. A domain or an area that works in part has only the commands that work, and any other is an unknown command.
 - **Workflows** all live in `scm workflows`: `workspace-bootstrap`, `gateway-provider-onboard`, `deploy` (was `strata-deploy`) and `migrate-to-scm-cli`.
 
 ## 3. Command grammar
@@ -64,7 +64,7 @@ These rules hold for every resource that the shared implementation makes. `scm i
 
 - Every page is read before a name counts as unique or missing. The errors list up to 20 matches with their IDs, and never repeat what was typed. Where a name is all that an item has, the error says how many share it, and `list --name` shows them.
 - A word that is the ID of one item and the name of another is an error too.
-- Where items live in a container (a folder, snippet or device), a name needs one of those flags. An ID does not, if its form tells it from a name. An item that the container only inherits does not count: the error says to name the container it lives in. An item for which the service names two containers, such as a folder and a snippet, lives in both.
+- Where items live in a container (a folder, snippet or device), a name needs one of those flags. A blank value is a usage error. An ID needs none, if its form tells it from a name. An item that the container only inherits does not count: the error says to name the container it lives in. An item for which the service names two containers, such as a folder and a snippet, lives in both.
 - Where an API sends an ID more than once, and only the ID and another field together say which item is meant, `list` shows each, and an ID that several of them have is ambiguous like a name. An application and a session of `airs runtime` are such items.
 - An item that is listed only in a window of days is looked for in the longest one that the API has, whatever `--days` says, so that a short window makes no name look unique or missing. If no longest one is known, the help of the command says which one it is.
 - If the service answers a request for one ID with another item, or without an ID, nothing is done to it.
@@ -183,7 +183,7 @@ Where the list of a resource leaves out fields, `export` reads each item by itse
 
 ### Decided, and not available yet
 
-These rules are for the commands of `firewalls` and `sase`, of which none is available yet. The change that brings the first command with a rule moves the rule to its place in this document. The [plan](configuration/PRD.md) has the reasons.
+These rules are for commands of `firewalls` and `sase` that are still to come. What works there is in section 6, [Shared configuration](#shared-configuration). The change that brings the first command with a rule moves the rule to its place in this document. The [plan](configuration/PRD.md) has the reasons.
 
 - **`commit`** will ask before it pushes, and wait until the push has ended. `--force` will leave out the question, and `--no-wait` the waiting. Its `--folder` will say what is pushed, and not where an item lives. It can be repeated, and is never assumed. It will push only the changes of the service account that `scm` signs in with, unless `--admin` names somebody else. Everybody's changes go only with `--admin all`, typed each time. If the service turns out not to take a service account there, `--admin` becomes required.
 - **The questions to live firewalls** under `firewalls operations device` will take `--device` for the firewalls to ask. There it can be repeated too.
@@ -208,7 +208,7 @@ Started as `airs`, the program is already inside the airs domain ([ADR 0001](adr
 
 ## 5. Moving from prisma-airs-cli
 
-An old wording works as it did, or stops with exit 2 and an error that names its new form, or says why there is none. The Python CLI's verb-first wording (`scm show …`, `scm set …`) gets one message that links to the migration guide. The error names the new form even before its domain is available, and says that it is not available yet. If the domain works but the new form does not exist yet, the error says that it is still to come. The error for a command that has moved also says what became of each old flag that was typed with it and has another name now, or is gone. So does the error for a command that is still there. The table shows new forms as `scm` commands. Started as `airs`, the error names the forms that `airs` reaches that way, such as `airs dlp`, `airs iam scopes` and `airs tenant add`. The Python CLI was never called `airs`, so its wordings are ordinary usage errors there.
+An old wording works as it did, or stops with exit 2 and an error that names its new form, or says why there is none. The Python CLI's verb-first wording (`scm show …`, `scm set …`) gets one message that links to the migration guide. The error names the new form even before its domain is available, and says that it is not available yet. If the domain works but the new form does not exist yet, the error says that it is still to come. If only some commands of the new form are there, as in `firewalls`, `sase` and their `objects`, it says that the new form does not have every command yet. The error for a command that has moved also says what became of each old flag that was typed with it and has another name now, or is gone. So does the error for a command that is still there. The table shows new forms as `scm` commands. Started as `airs`, the error names the forms that `airs` reaches that way, such as `airs dlp`, `airs iam scopes` and `airs tenant add`. The Python CLI was never called `airs`, so its wordings are ordinary usage errors there.
 
 `docs/airs/old-commands.txt` lists the commands of prisma-airs-cli 9.10.0 and `docs/airs/old-flags.txt` their flags. A test types each of them under both names, and compares the errors with the migration page, which has each flag that an error names. The table below has only what is not obvious.
 
@@ -231,12 +231,13 @@ An old wording works as it did, or stops with exit 2 and an error that names its
 
 | prisma-airs-cli | scm |
 |---|---|
-| `scm strata objects addresses list` | `scm firewalls objects addresses list` or `scm sase objects addresses list` |
-| `scm strata network zones list` | `scm firewalls network zones list`. The error does not name `scm sase` yet, which will have zones too |
-| `scm strata deployment remote-networks list` | `scm sase deployment remote-networks list` |
+| `scm strata objects tags list` | `scm firewalls objects tags list` or `scm sase objects tags list` |
+| `scm strata objects addresses list` | `scm firewalls objects addresses list` or `scm sase objects addresses list`, which is still to come. The error names only `objects` |
+| `scm strata network zones list` | `scm firewalls network zones list`. It is still to come. The error does not name `scm sase` yet, which will have zones too |
+| `scm strata deployment remote-networks list` | `scm sase deployment remote-networks list`, which is still to come |
 | `scm strata incidents …` | `scm incidents …` |
-| `scm strata operations commit` | `scm firewalls commit` or `scm sase commit` |
-| `scm strata operations jobs …` | `scm firewalls jobs` or `scm sase jobs` |
+| `scm strata operations commit` | `scm firewalls commit` or `scm sase commit`, which is still to come |
+| `scm strata operations jobs …` | `scm firewalls jobs` or `scm sase jobs`, which is still to come |
 | `airs runtime dlp …` | `scm dlp …`, which is not available yet |
 | `airs runtime dashboard …`, `sessions …` and `scan-logs query`, with `--interval` and `--unit` | The new form with `--days`. Windows in hours are gone |
 | `airs runtime … --workspace` before the command | `--workspace` after the whole command, for those of `api-keys`, `customer-apps` (without `consumption`), `exception-patterns`, `profiles` and `topics`. The others have no such flag |
@@ -1407,6 +1408,16 @@ The vendor's documents have none of these calls. What `scm` knows of them comes 
 - **Credentials in a file,** such as those of an MCP server, are sent and never shown, neither by `--dry-run` nor in an answer that repeats them. `scm` finds them by the name of their field (section 3) and in addresses (section 7) in fields whose name ends in `url` or `uri`. It does not look at what is for the model under names that the user makes up: the schemas and inputs of tools, `logprobs`, and the `state` and `questions` of `decisions`. So a credential there, in a prompt, or in a field with another name is shown.
 - **Private:** the prompt, the answer and the questions and answers of `decisions` are only on standard output. `--dry-run` shows the request there, with its address and without the key or another credential that is known.
 - **Not proven:** none of this was tried with a real gateway. That holds for HTTP 246 and 446, for `/v1`, for what is billed and for `decisions`.
+
+### Shared configuration
+
+`firewalls` and `sase` have the same area `objects`, and in it `tags` with `list` and `get`. It calls `/config/objects/v1/tags` on the `strata` endpoint. The rules of section 3 for items in a container apply. None of this was tried with a real tenant.
+
+- **A list without a total is an error,** on every page, whatever `--limit` is, and also when `scm` looks for a name. The SDK shows an answer whose list is missing as an empty list, so without a total nothing tells the two apart, and a part of a list could look like the whole.
+- **A total that is lower than what came already is an error** too, because the list may go on after it. A page without items, such as after an `--offset` past the end, is none.
+- **What `scm` cannot notice,** because the SDK does not say it: that the answer was a bare list, or a single item, with nothing beside it. The SDK then gives the number of items that came as the total, so a part of such a list looks like the whole. Nor can it notice that the list is missing beside a total of 0.
+- **An item is shown as the service sends it,** in JSON with every field. A colour that is not in the vendor's list is no error, and nor is a tag without an ID or without a container. `get` cannot show one without an ID, because it reads the item by its ID.
+- **Not known:** how the service marks an item that a folder inherits, or that the service made itself, and whether the list of a folder has them. So `scm` shows what comes, with the container that each item names.
 
 ## 7. Requirements carried over
 

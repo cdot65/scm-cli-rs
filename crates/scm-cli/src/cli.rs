@@ -6,7 +6,7 @@ use crate::error::Error;
 use crate::flags::{self, DEBUG, OUTPUT, QUIET, TENANT};
 use crate::output::Format;
 use crate::shortcut::Program;
-use crate::{airs, doctor, iam, tenant, workflows};
+use crate::{airs, doctor, firewalls, iam, sase, tenant, workflows};
 
 pub(crate) const VERSION: &str = "version";
 
@@ -25,15 +25,9 @@ const fn domain(name: &'static str, about: &'static str) -> Domain {
 }
 
 /// The domains in DESIGN section 2 that have not landed. A domain that lands leaves this list and
-/// adds its own [`Command`] in [`command`] and its own arm in [`dispatch`]. What is still to come in it
-/// is a placeholder there.
+/// adds its own [`Command`] in [`command`] and its own arm in [`dispatch`]. It then has only
+/// the areas with a command that works.
 const NOT_AVAILABLE_YET: &[Domain] = &[
-    domain("sase", "Prisma Access"),
-    Domain {
-        name: "firewalls",
-        short: Some("ngfw"),
-        about: "Firewalls",
-    },
     Domain {
         name: "browser",
         short: Some("seb"),
@@ -67,6 +61,8 @@ pub fn command() -> Command {
             doctor::command(),
             workflows::command(),
             airs::area().command(),
+            sase::area().command(),
+            firewalls::area().command(),
         ])
         .subcommands(
             NOT_AVAILABLE_YET
@@ -103,6 +99,8 @@ pub(crate) fn dispatch(program: Program, matches: &ArgMatches) -> Result<(), Err
     match matches.subcommand() {
         Some(("iam", matches)) => iam::area().run(program, matches),
         Some(("airs", matches)) => airs::area().run(program, matches),
+        Some(("sase", matches)) => sase::area().run(program, matches),
+        Some(("firewalls", matches)) => firewalls::area().run(program, matches),
         Some(("tenant", matches)) => tenant::run(program, matches),
         Some(("doctor", matches)) => doctor::run(program, matches),
         Some(("workflows", matches)) => workflows::run(program, matches),

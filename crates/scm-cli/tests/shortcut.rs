@@ -252,11 +252,13 @@ fn an_old_wording_names_a_form_that_works_from_airs() {
         ),
         (
             &["strata", "s3cret"],
-            &["`scm firewalls` or `scm sase`, which is not available yet"],
+            &["`scm firewalls` or `scm sase`, which does not have every command yet"],
         ),
         (
             &["--quiet", "strata", "objects", "s3cret"],
-            &["`scm firewalls objects` or `scm sase objects`, which is not available yet"],
+            &[
+                "`scm firewalls objects` or `scm sase objects`, which does not have every command yet",
+            ],
         ),
         (
             &["strata", "incidents"],

@@ -21,6 +21,14 @@ struct Moved {
     new: &'static [&'static str],
 }
 
+/// Commands in [`MOVED`] of which only some are there yet, so that an error does not promise the others. One leaves
+/// this list with its last command.
+const THERE_IN_PART: &[&[&str]] = &[
+    &["strata"],
+    &["strata", "objects"],
+    &["strata", "objects", "tags"],
+];
+
 /// What a command in [`MOVED`] did besides, and no command does now.
 const ALSO_DROPPED: &[(&[&str], &str)] = &[
     (
@@ -444,6 +452,10 @@ const MOVED: &[Moved] = &[
     Moved {
         old: &["strata", "objects"],
         new: &["firewalls objects", "sase objects"],
+    },
+    Moved {
+        old: &["strata", "objects", "tags"],
+        new: &["firewalls objects tags", "sase objects tags"],
     },
     Moved {
         old: &["strata", "network", "zones"],
@@ -2782,6 +2794,8 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
             ", which is still to come"
         } else if !new.any(is_available) {
             ", which is not available yet"
+        } else if THERE_IN_PART.contains(&moved.old) {
+            ", which does not have every command yet"
         } else {
             ""
         };
@@ -3016,6 +3030,24 @@ mod tests {
             || command.get_arguments().any(|arg| arg.get_long() == name)
     }
 
+    /// New forms in a domain that works in part. The error about each says that it is still to come.
+    const STILL_TO_COME: &[&str] = &[
+        "firewalls network zones",
+        "sase deployment",
+        "firewalls commit",
+        "sase commit",
+        "firewalls jobs",
+        "sase jobs",
+    ];
+
+    #[test]
+    fn what_is_still_to_come_is_not_there() {
+        let root = crate::command();
+        for form in STILL_TO_COME {
+            assert!(command_of(&root, form).is_none(), "`{form}` is there");
+        }
+    }
+
     #[test]
     fn every_new_form_exists_with_its_flags() {
         let root = crate::command();
@@ -3025,7 +3057,8 @@ mod tests {
         let flags = DROPPED_FLAGS.iter().chain(DROPPED_EVERYWHERE);
         let flags = flags.flat_map(|dropped| dropped.instead);
         let forms = moved.chain(dropped).chain(flags);
-        for form in forms.chain(MOVED_FLAGS.iter().map(|moved| &moved.new)) {
+        let forms = forms.chain(MOVED_FLAGS.iter().map(|moved| &moved.new));
+        for form in forms.filter(|form| !STILL_TO_COME.contains(form)) {
             let (command, flags) =
                 command_and_flags(&root, form).unwrap_or_else(|| panic!("no `{form}`"));
             for flag in flags {

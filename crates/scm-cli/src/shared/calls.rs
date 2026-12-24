@@ -1,0 +1,73 @@
+//! The calls of shared configuration. Its SDK clients have the same methods and no trait in common, so a macro
+//! writes the calls of each, and the compiler checks their types.
+
+use scm_sdk::strata::{Container, ListOptions, ListPage};
+use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
+
+use crate::error::Error;
+use crate::resource::{ContainerKind, Failure, More, Query};
+
+/// The most items that `scm` asks for at once. The vendor names no limit, only this default.
+pub(super) const PAGE: u32 = 200;
+
+/// Gives a resource the calls that read, and the kinds of container that its client takes.
+macro_rules! reading_calls {
+    ($resource:expr, $containers:expr) => {
+        $resource
+            .containers($containers)
+            .list_by_offset_checked(
+                $crate::shared::calls::PAGE,
+                async |client, query, offset| {
+                    let list = async |options| client.list(&options, None).await;
+                    $crate::shared::calls::page(&query, offset, list).await
+                },
+            )
+            .get(async |client, id| client.get(&id, None).await)
+    };
+}
+pub(super) use reading_calls;
+
+/// Reads one page. Every list of shared configuration goes through here, because the SDK does not say what was
+/// missing in an answer: one without `data` is an empty list there. So an answer without a total is an error, or a
+/// part of a list, or nothing at all, could look like the whole. So is a total lower than what came already.
+///
+/// This does not notice an answer that is a bare list, or a single item instead of a list: the SDK then gives the
+/// number of items that came as the total. Nor does it notice that `data` is missing beside a total of 0.
+pub(super) async fn page<T>(
+    query: &Query,
+    offset: u64,
+    list: impl AsyncFnOnce(ListOptions) -> SdkResult<ListPage<T>>,
+) -> Result<(Vec<T>, More), Failure> {
+    let page = list(options(query, offset)?).await?;
+    let Some(total) = page.total else {
+        return Err(Error::Operational(
+            "the service did not say how many items the list has, so some could be missing".into(),
+        )
+        .into());
+    };
+    // An offset past the end gives an empty page, which is no contradiction.
+    let seen = offset.saturating_add(page.data.len() as u64);
+    let more = if !page.data.is_empty() && total < seen {
+        More::Passed
+    } else {
+        More::Total(total)
+    };
+    Ok((page.data, more))
+}
+
+fn options(query: &Query, offset: u64) -> SdkResult<ListOptions> {
+    let offset = u32::try_from(offset).map_err(|_| SdkError::new(ErrorKind::Validation))?;
+    let mut options = ListOptions::new().limit(query.size).offset(offset);
+    if let Some(container) = &query.container {
+        let name = container.name().to_owned();
+        options = options.container(match container.kind() {
+            ContainerKind::Folder => Container::Folder(name),
+            ContainerKind::Snippet => Container::Snippet(name),
+            ContainerKind::Device => Container::Device(name),
+        });
+    }
+    Ok(match &query.name {
+        Some(name) => options.name(name),
+        None => options,
+    })
+}
