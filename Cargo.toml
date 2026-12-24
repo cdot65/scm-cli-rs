@@ -39,6 +39,12 @@ toml = { version = "1.2", default-features = false, features = ["display", "pars
 tokio = { version = "1.50", features = ["macros", "rt-multi-thread", "signal", "time"] }
 unicode-width = { version = "0.2", default-features = false }
 
+# For size, not speed: scm waits for the network (docs/DESIGN.md section 8). A panic has to unwind, because scm catches
+# it to report where it happened.
+[profile.release]
+opt-level = "s"
+strip = "symbols"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 

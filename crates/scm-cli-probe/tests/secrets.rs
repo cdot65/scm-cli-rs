@@ -385,8 +385,17 @@ fn a_panic_does_not_show_its_message() {
         .run()
         .unwrap();
     assert_eq!(run.code(), Some(1));
-    assert!(stderr(&run).contains("scm has a bug at "));
-    assert!(!stderr(&run).contains("cannot use"), "{}", stderr(&run));
+    // With the file and the line, also in a release without symbols (`cargo test --release`).
+    let message = stderr(&run);
+    let place = "scm has a bug at crates/scm-cli-probe/src/secrets.rs:";
+    let Some((_, line)) = message.split_once(place) else {
+        panic!("{message}");
+    };
+    assert!(
+        line.starts_with(|first: char| first.is_ascii_digit()),
+        "{message}"
+    );
+    assert!(!message.contains("cannot use"), "{message}");
     assert_eq!(trace(&sandbox).unwrap().1[1]["exit_code"], 1);
 }
 

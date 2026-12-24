@@ -1508,6 +1508,8 @@ What people wrote and who they are is not a secret, so `scm` cannot hide it ever
 
 prisma-airs-cli also installs a `scm` command. A 9.x release warns that it is going away, and prisma-airs-cli 10.0 removes it so both packages can be installed side by side. Until then, only one of the two can be installed at a time.
 
+A release is built for size and has no symbols, because `scm` waits for the network most of the time. A panic still names its file and line (section 7), but the names of functions in a debugger or a profiler need a build with `CARGO_PROFILE_RELEASE_STRIP=none`. CI prints the size of the binaries for Linux and macOS and sets no limit.
+
 ## 9. Release plan
 
 0.x previews add domains one at a time:

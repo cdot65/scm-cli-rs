@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Checks that a release binary runs, reports the crate's version and is statically linked.
+# Prints its size.
 # Usage: check-static-binary.sh <path to scm>
 set -euo pipefail
 
@@ -20,4 +21,5 @@ if grep -E 'INTERP|\(NEEDED\)' <<< "$elf"; then
     exit 1
 fi
 
-echo "$binary is static and reports version $actual"
+size=$(wc -c < "$binary")
+echo "$binary is static, reports version $actual and has $size bytes"

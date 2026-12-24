@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks that a release binary runs, reports the crate's version, is for Apple Silicon only and links
-# only libraries that are part of macOS.
+# only libraries that are part of macOS. Prints its size.
 # Usage: check-macos-binary.sh <path to scm>
 set -euo pipefail
 
@@ -31,4 +31,6 @@ if other=$(grep -vE '^[[:space:]]+(/usr/lib/|/System/Library/)' <<< "$libraries"
     exit 1
 fi
 
-echo "$binary is an arm64 binary, links only system libraries and reports version $actual"
+# The arithmetic drops the spaces that this wc puts before the number.
+size=$(($(wc -c < "$binary")))
+echo "$binary is an arm64 binary, links only system libraries, reports version $actual and has $size bytes"
