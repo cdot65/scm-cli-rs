@@ -64,7 +64,8 @@ These rules hold for every resource that the shared implementation makes. `scm i
 
 - Every page is read before a name counts as unique or missing. The errors list up to 20 matches with their IDs, and never repeat what was typed. Where a name is all that an item has, the error says how many share it, and `list --name` shows them.
 - A word that is the ID of one item and the name of another is an error too.
-- Where items live in a container (a folder, snippet or device), a name needs one of those flags. A blank value is a usage error. An ID needs none, if its form tells it from a name. An item that the container only inherits does not count: the error says to name the container it lives in. An item for which the service names two containers, such as a folder and a snippet, lives in both.
+- Where items live in a container (a folder, snippet or device), a name needs one of those flags. A blank value is a usage error. An ID needs none, if its form tells it from a name. An item that the container only inherits does not count: the error names the container that it lives in, such as the folder `All`, whether it was looked for by name or by ID. An item for which the service names two containers, such as a folder and a snippet, lives in both.
+- An item that names no container, where items have one, is taken for one that the service made itself. `list` and `get` show it. Every change, action and deletion refuses it and says why, also as a dry run and whether it was named or given by its ID. `export` leaves it out with a message, or refuses it if it was asked for by itself, and in the report of `import` an item of its name is `failed`.
 - Where an API sends an ID more than once, and only the ID and another field together say which item is meant, `list` shows each, and an ID that several of them have is ambiguous like a name. An application and a session of `airs runtime` are such items.
 - An item that is listed only in a window of days is looked for in the longest one that the API has, whatever `--days` says, so that a short window makes no name look unique or missing. If no longest one is known, the help of the command says which one it is.
 - If the service answers a request for one ID with another item, or without an ID, nothing is done to it.
@@ -171,7 +172,7 @@ Where the list of a resource leaves out fields, `export` reads each item by itse
 
 **`export` and `import`**
 
-- `export` writes one item, or a list of all that live in the container. The format is YAML, or JSON with `--output json`. Inherited items are left out, with a status message.
+- `export` writes one item, or a list of all that live in the container. The format is YAML, or JSON with `--output json`. Inherited items are left out, with a status message, and so are those that name no container, with another.
 - The file has mode `0600`. An existing file is replaced only after a prompt or with `--force`, in one step, and only if it is an ordinary file.
 - A secret is exported as `[redacted]`, and no command takes a file with that in it. Put in the secret, or remove the field.
 - `import` matches items by name, or by ID where there are no names. It creates what is missing, updates what differs as `update` does, and leaves alone what is equal. An unknown ID is an error, not a new item. Items that share a name, in the file or in the service, are matched by their IDs, and one that has no match then fails. So does one whose name is shared and all that it has.
@@ -1419,13 +1420,21 @@ The vendor's documents have none of these calls. What `scm` knows of them comes 
 
 ### Shared configuration
 
-`firewalls` and `sase` have the same area `objects`, and in it `tags` with `list` and `get`. It calls `/config/objects/v1/tags` on the `strata` endpoint. The rules of section 3 for items in a container apply. None of this was tried with a real tenant.
+`firewalls` and `sase` have the same area `objects`, and in it `addresses` and `tags`, each with `list`, `get`, `create`, `update`, `replace` and `delete`. They call `/config/objects/v1/addresses` and `/config/objects/v1/tags` on the `strata` endpoint. The rules of section 3 for items in a container apply. None of this was tried with a real tenant.
+
+- **No `export` and no `import` yet:** both rest on how the service marks what a folder inherits, which nobody has looked up. They follow after that.
+- **Every change ends with the same message,** also a dry run that found something to change: that a change is not live before it is pushed, and that `scm` cannot push yet, so it is done in the web interface. It does not come if nothing was to change.
+- **A change sends the whole item,** with every field that the service sent, also those that `scm` does not know. What the service does with a field that is left out is not known, so whether `replace` removes one is not either.
+- **An address is of exactly one of four kinds:** `--ip-netmask`, `--ip-range`, `--ip-wildcard` or `--fqdn`. `update` with another one takes the old one out.
+- **A name in a repeated flag,** such as `--tag`, has no comma. prisma-airs-cli split there, so it is a usage error. A file can have one. An empty name, or one with spaces around it or control characters, is a usage error too: `--tag ""` would otherwise replace every tag with one that has no name. No flag empties the list.
+- **`--color` takes the names in the vendor's list.** A file can have any text, because nobody knows whether that list is complete.
+- **`comments` of a tag can be an object in an answer,** says the SDK, and a change takes only text. `update` refuses such a tag unless `--comments` gives the text.
 
 - **A list without a total is an error,** on every page, whatever `--limit` is, and also when `scm` looks for a name. The SDK shows an answer whose list is missing as an empty list, so without a total nothing tells the two apart, and a part of a list could look like the whole.
 - **A total that is lower than what came already is an error** too, because the list may go on after it. A page without items, such as after an `--offset` past the end, is none.
 - **What `scm` cannot notice,** because the SDK does not say it: that the answer was a bare list, or a single item, with nothing beside it. The SDK then gives the number of items that came as the total, so a part of such a list looks like the whole. Nor can it notice that the list is missing beside a total of 0.
 - **An item is shown as the service sends it,** in JSON with every field. A colour that is not in the vendor's list is no error, and nor is a tag without an ID or without a container. `get` cannot show one without an ID, because it reads the item by its ID.
-- **Not known:** how the service marks an item that a folder inherits, or that the service made itself, and whether the list of a folder has them. So `scm` shows what comes, with the container that each item names.
+- **Not known:** how the service marks an item that a folder inherits, or that the service made itself, and whether the list of a folder has them. So `scm` shows what comes, with the container that each item names, and goes by that for a change. It is also not known whether the service takes a new item with the name of an inherited one, and what a new name does to what refers to the old one.
 
 ## 7. Requirements carried over
 

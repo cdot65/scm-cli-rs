@@ -11,6 +11,7 @@ fn help_of_a_shared_command_ends_with_both_spellings() {
         ("objects tags list", "objects tags list"),
         ("obj tags ls", "objects tags list"),
         ("objects tags get", "objects tags get"),
+        ("obj addresses rm", "objects addresses delete"),
     ] {
         let end = format!(
             "`scm firewalls {path}`, `scm sase {path}`.\n\

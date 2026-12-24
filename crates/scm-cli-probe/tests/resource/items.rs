@@ -136,17 +136,6 @@ fn an_id_of_any_form_is_compared_with_ids_and_names() {
 }
 
 #[test]
-fn an_inherited_item_does_not_count_but_is_mentioned() {
-    let world = World::new(1);
-    let mut inherited = address(1, "web");
-    inherited["folder"] = "All".into();
-    world.expect(page_of_texas(0, 3), 200, page([inherited], 1));
-    let error = failure(&world.run(&texas(GET, &["web"])), 1);
-    assert!(error.contains("another container"), "{error}");
-    world.done();
-}
-
-#[test]
 fn an_item_without_a_name_or_without_an_id_is_found_by_what_it_has() {
     let world = World::new(3);
     let request = Expect::get("/events")

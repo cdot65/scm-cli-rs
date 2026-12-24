@@ -151,6 +151,8 @@ struct Spec {
     delete_help: Option<&'static str>,
     /// What the user should know before a change.
     change_note: Option<&'static str>,
+    /// See [`Resource::done_note`].
+    done_note: Option<&'static str>,
     export_note: Option<&'static str>,
     /// See [`Resource::check_export`].
     check_export: Option<CheckItem>,
@@ -950,7 +952,8 @@ impl<C: 'static> Resource<C> {
     }
 
     /// Items live in a folder, snippet or device. A command that has no ID to go by needs one of these
-    /// flags. The item itself names its container in the field of the same name.
+    /// flags. The item itself names its container in the field of the same name. One that names none is taken for
+    /// one that the service made itself: `list` and `get` show it, and nothing else touches it.
     #[must_use]
     pub fn containers(mut self, kinds: &'static [ContainerKind]) -> Self {
         self.spec.containers = kinds;
@@ -1034,6 +1037,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 update_from_file: false,
                 delete_help: None,
                 change_note: None,
+                done_note: None,
                 export_note: None,
                 check_export: None,
                 settle_export: None,
@@ -1570,6 +1574,15 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn change_note(mut self, note: &'static str) -> Self {
         self.spec.change_note = Some(note);
+        self
+    }
+
+    /// What is still to do after any change, such as to push it. It is the last message of each command that changed
+    /// something, actions included, also if something else failed after that, and of a dry run that found something
+    /// to change.
+    #[must_use]
+    pub fn done_note(mut self, note: &'static str) -> Self {
+        self.spec.done_note = Some(note);
         self
     }
 

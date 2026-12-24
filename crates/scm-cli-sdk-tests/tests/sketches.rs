@@ -8,10 +8,12 @@ const ID: &str = "00000000-0000-4000-8000-000000000001";
 
 /// Runs a command that makes these requests, and returns its JSON.
 fn run(args: &[&str], requests: Vec<(Expect, Value)>) -> Value {
-    ok(serde_json::from_slice(run_command(args, requests).stdout()))
+    ok(serde_json::from_slice(
+        run_command(args, requests, 0).stdout(),
+    ))
 }
 
-fn run_command(args: &[&str], requests: Vec<(Expect, Value)>) -> Run {
+fn run_command(args: &[&str], requests: Vec<(Expect, Value)>, code: i32) -> Run {
     let sandbox = ok(Sandbox::new());
     let fixture = ok(Fixture::start());
     let tenant = fixture.tenant();
@@ -35,39 +37,13 @@ fn run_command(args: &[&str], requests: Vec<(Expect, Value)>) -> Run {
     }
     let runner = Runner::new(&sandbox, SKETCHES).args(args);
     let run = ok(runner.args(["--output", "json"]).run());
-    assert_eq!(run.code(), Some(0), "{args:?}: {}", run.stderr_text());
+    assert_eq!(run.code(), Some(code), "{args:?}: {}", run.stderr_text());
     ok(fixture.verify());
     run
 }
 
 fn ok<T, E: std::fmt::Display>(result: Result<T, E>) -> T {
     result.unwrap_or_else(|error| panic!("{error}"))
-}
-
-#[test]
-fn a_strata_address_keeps_what_the_sdk_does_not_know() {
-    let path = format!("/config/objects/v1/addresses/{ID}");
-    let there =
-        json!({"id": ID, "name": "web", "folder": "Texas", "fqdn": "a.example", "new": [1]});
-    let sent = json!({"name": "web", "folder": "Texas", "ip_netmask": "192.0.2.1", "new": [1]});
-    let answer = json!({"id": ID, "name": "web", "folder": "Texas", "ip_netmask": "192.0.2.1"});
-    let command = [
-        "firewalls",
-        "objects",
-        "addresses",
-        "update",
-        ID,
-        "--ip-netmask",
-        "192.0.2.1",
-    ];
-    let shown = run(
-        &command,
-        vec![
-            (Expect::get(&path), there),
-            (Expect::put(&path).json(sent), answer),
-        ],
-    );
-    assert_eq!(shown["ip_netmask"], "192.0.2.1");
 }
 
 #[test]
@@ -130,12 +106,36 @@ fn a_rule_is_moved_by_its_name() {
             ),
             (moved, json!({})),
         ],
+        0,
     );
     assert_eq!(run.stdout_text(), "");
     assert!(
         run.stderr_text()
             .contains("`move` is done for the security rule web")
     );
+}
+
+/// An action counts as a change: it says what every change says, and leaves alone what the service made itself.
+#[test]
+fn an_action_follows_the_rules_for_changes() {
+    let path = format!("/config/security/v1/security-rules/{ID}");
+    let words = format!("firewalls security rules move {ID} --rulebase post --end top");
+    let words: Vec<_> = words.split(' ').collect();
+    let of_folder = json!({"id": ID, "name": "web", "folder": "Texas"});
+    let requests = vec![
+        (Expect::get(&path), of_folder),
+        (Expect::post(format!("{path}:move")).any_body(), json!({})),
+    ];
+    let moved = run_command(&words, requests, 0);
+    assert!(
+        moved.stderr_text().ends_with("It is not live yet.\n"),
+        "{}",
+        moved.stderr_text()
+    );
+    let of_service = json!({"id": ID, "name": "web"});
+    let refused = run_command(&words, vec![(Expect::get(&path), of_service)], 1);
+    let error = refused.stderr_text();
+    assert!(error.contains("names no folder"), "{error}");
 }
 
 #[test]

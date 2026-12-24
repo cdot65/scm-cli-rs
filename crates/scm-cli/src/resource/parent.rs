@@ -68,7 +68,7 @@ impl Parent {
         let parents = call.of(&self.spec, &*self.api);
         let form = self.spec.identity.and_then(|identity| identity.form);
         let found = if takes_only_an_id(self.flag) && form.is_some_and(|form| !form.fits(typed)) {
-            Err(parents.missing(false))
+            Err(parents.missing(&[]))
         } else {
             let link = parents.own_link(connection).await?;
             parents.find_item(&link, typed).await

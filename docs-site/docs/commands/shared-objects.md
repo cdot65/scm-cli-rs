@@ -14,7 +14,8 @@ Objects that rules and other configuration use
 Usage: scm firewalls objects [OPTIONS] <COMMAND>
 
 Commands:
-  tags  Tags, which mark other objects and rules
+  addresses  Addresses, which rules and address groups use
+  tags       Tags, which mark other objects and rules
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -27,6 +28,196 @@ The same commands: `scm firewalls objects`, `scm sase objects`.
 The folder decides what it touches, not the domain.
 ```
 
+## `scm firewalls objects addresses`, `scm sase objects addresses`
+
+```text
+Addresses, which rules and address groups use
+
+Usage: scm firewalls objects addresses [OPTIONS] <COMMAND>
+
+Commands:
+  list     List addresses, which rules and address groups use [alias: ls]
+  get      Show one address
+  create   Create one address
+  update   Change the given fields of one address
+  replace  Replace one address with a whole new definition
+  delete   Delete one address [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The same commands: `scm firewalls objects addresses`, `scm sase objects addresses`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects addresses list`, `scm sase objects addresses list`
+
+```text
+List addresses, which rules and address groups use
+
+Usage: scm firewalls objects addresses list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The same command: `scm firewalls objects addresses list`, `scm sase objects addresses list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects addresses get`, `scm sase objects addresses get`
+
+```text
+Show one address
+
+Usage: scm firewalls objects addresses get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects addresses get`, `scm sase objects addresses get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects addresses create`, `scm sase objects addresses create`
+
+```text
+Create one address
+
+Usage: scm firewalls objects addresses create [OPTIONS] <--ip-netmask <TEXT>|--ip-range <TEXT>|--ip-wildcard <TEXT>|--fqdn <TEXT>|--file <PATH>>
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --name <NAME>         Give the item this name
+      --ip-netmask <TEXT>   An IP address, or a network such as 192.0.2.0/24
+      --ip-range <TEXT>     A range such as 192.0.2.1-192.0.2.9
+      --ip-wildcard <TEXT>  An IP address with a wildcard mask, such as 192.0.2.0/0.0.0.248
+      --fqdn <TEXT>         A domain name
+      --description <TEXT>  What it is for
+      --tag <TEXT>          The name of a tag; can be repeated
+  -h, --help                Print help
+
+The same command: `scm firewalls objects addresses create`, `scm sase objects addresses create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects addresses update`, `scm sase objects addresses update`
+
+```text
+Change the given fields of one address
+
+Usage: scm firewalls objects addresses update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --ip-netmask <TEXT>   An IP address, or a network such as 192.0.2.0/24
+      --ip-range <TEXT>     A range such as 192.0.2.1-192.0.2.9
+      --ip-wildcard <TEXT>  An IP address with a wildcard mask, such as 192.0.2.0/0.0.0.248
+      --fqdn <TEXT>         A domain name
+      --description <TEXT>  What it is for
+      --tag <TEXT>          The name of a tag; can be repeated
+  -h, --help                Print help
+
+The same command: `scm firewalls objects addresses update`, `scm sase objects addresses update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects addresses replace`, `scm sase objects addresses replace`
+
+```text
+Replace one address with a whole new definition
+
+Usage: scm firewalls objects addresses replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects addresses replace`, `scm sase objects addresses replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects addresses delete`, `scm sase objects addresses delete`
+
+```text
+Delete one address
+
+Usage: scm firewalls objects addresses delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects addresses delete`, `scm sase objects addresses delete`.
+The folder decides what it touches, not the domain.
+```
+
 ## `scm firewalls objects tags`, `scm sase objects tags`
 
 ```text
@@ -35,8 +226,12 @@ Tags, which mark other objects and rules
 Usage: scm firewalls objects tags [OPTIONS] <COMMAND>
 
 Commands:
-  list  List tags, which mark other objects and rules [alias: ls]
-  get   Show one tag
+  list     List tags, which mark other objects and rules [alias: ls]
+  get      Show one tag
+  create   Create one tag
+  update   Change the given fields of one tag
+  replace  Replace one tag with a whole new definition
+  delete   Delete one tag [alias: rm]
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -96,5 +291,111 @@ Options:
   -h, --help               Print help
 
 The same command: `scm firewalls objects tags get`, `scm sase objects tags get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects tags create`, `scm sase objects tags create`
+
+```text
+Create one tag
+
+Usage: scm firewalls objects tags create [OPTIONS]
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --name <NAME>        Give the item this name
+      --color <VALUE>      Its color; a file can also have another one [possible values: Red, Green, Blue, Yellow, Copper, Orange, Purple, Gray, "Light Green", Cyan, "Light Gray", "Blue Gray", Lime, Black, Gold, Brown, Olive, Maroon, Red-Orange, Yellow-Orange, "Forest Green", "Turquoise Blue", "Azure Blue", "Cerulean Blue", "Midnight Blue", "Medium Blue", "Cobalt Blue", "Violet Blue", "Blue Violet", "Medium Violet", "Medium Rose", Lavender, Orchid, Thistle, Peach, Salmon, Magenta, "Red Violet", Mahogany, "Burnt Sienna", Chestnut]
+      --comments <TEXT>    What it is for
+  -h, --help               Print help
+
+The same command: `scm firewalls objects tags create`, `scm sase objects tags create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects tags update`, `scm sase objects tags update`
+
+```text
+Change the given fields of one tag
+
+Usage: scm firewalls objects tags update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --dry-run            Show what would change without changing anything
+      --name <NAME>        Give the item this name
+      --tenant <NAME>      Use this registered tenant for this command
+      --color <VALUE>      Its color; a file can also have another one [possible values: Red, Green, Blue, Yellow, Copper, Orange, Purple, Gray, "Light Green", Cyan, "Light Gray", "Blue Gray", Lime, Black, Gold, Brown, Olive, Maroon, Red-Orange, Yellow-Orange, "Forest Green", "Turquoise Blue", "Azure Blue", "Cerulean Blue", "Midnight Blue", "Medium Blue", "Cobalt Blue", "Violet Blue", "Blue Violet", "Medium Violet", "Medium Rose", Lavender, Orchid, Thistle, Peach, Salmon, Magenta, "Red Violet", Mahogany, "Burnt Sienna", Chestnut]
+      --comments <TEXT>    What it is for
+  -h, --help               Print help
+
+The same command: `scm firewalls objects tags update`, `scm sase objects tags update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects tags replace`, `scm sase objects tags replace`
+
+```text
+Replace one tag with a whole new definition
+
+Usage: scm firewalls objects tags replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects tags replace`, `scm sase objects tags replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects tags delete`, `scm sase objects tags delete`
+
+```text
+Delete one tag
+
+Usage: scm firewalls objects tags delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects tags delete`, `scm sase objects tags delete`.
 The folder decides what it touches, not the domain.
 ```

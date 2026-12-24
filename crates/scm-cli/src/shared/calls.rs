@@ -27,6 +27,27 @@ macro_rules! reading_calls {
 }
 pub(super) use reading_calls;
 
+/// Adds the calls that write. The clients take the container in the body, as the item has it, and a change is a PUT
+/// of the whole item. Rules need a form of their own, because their calls also take the rulebase.
+///
+/// Without `export` and `import` until somebody has seen how the service marks what a folder inherits (issue A6 of
+/// docs/configuration/PRD.md).
+macro_rules! changing_calls {
+    ($resource:expr) => {
+        $resource
+            .create(async |client, body| client.create(&body, None).await)
+            .replace(async |client, found, body| client.update(&found.id, &body, None).await)
+            .delete(async |client, found| client.delete(&found.id, None).await)
+            .done_note($crate::shared::calls::NOT_LIVE)
+            .without_export()
+    };
+}
+pub(super) use changing_calls;
+
+/// What every change of shared configuration ends with. When `commit` is there, only this has to change.
+pub(super) const NOT_LIVE: &str = "a change is not live before it is pushed; scm cannot push yet, so do that in the web \
+                                   interface of Strata Cloud Manager";
+
 /// Reads one page. Every list of shared configuration goes through here, because the SDK does not say what was
 /// missing in an answer: one without `data` is an empty list there. So an answer without a total is an error, or a
 /// part of a list, or nothing at all, could look like the whole. So is a total lower than what came already.

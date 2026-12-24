@@ -145,6 +145,7 @@ fn addresses() -> Resource<Client> {
         Field::text("team", "The team that owns it").at("/owner/team"),
     ])
     .version("/revision")
+    .done_note("A change waits for the next delivery.")
     .filters([
         Arg::new("team")
             .long("team")

@@ -246,11 +246,13 @@ async fn import_one(
         call.tell_run();
         if call.dry_run() {
             call.tell_test();
+            call.has_changed.set(true);
             return Ok(("would create", call.saved_note(&body)));
         }
         call.tell_test();
         return match call.api.create(link, body.clone()).await {
             Ok(created) => {
+                call.has_changed.set(true);
                 call.learn(&created);
                 call.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
                 call.after_create(link, &body, &created).await?;
@@ -321,6 +323,7 @@ async fn update(
     let agreed = call.agree(&found.item, &change, difference.as_deref());
     agreed.map_err(this_one)?;
     if call.dry_run() {
+        call.has_changed.set(true);
         let notes = [difference, call.saved_note(&change.result)];
         return Ok(("would update", joined(notes)));
     }

@@ -76,6 +76,10 @@ pub(super) fn run(
             None => call.act(action),
         },
     };
+    // Also if something failed after the change.
+    if let Some(note) = spec.done_note.filter(|_| call.has_changed.get()) {
+        call.output.status(note);
+    }
     result.map_err(|error| error.in_place(&call.place("in")))
 }
 
@@ -341,6 +345,8 @@ pub(super) struct Call<'a> {
     has_told_run: Cell<bool>,
     /// See [`agree`](Self::agree).
     pub(super) asked: OnceCell<Asked>,
+    /// The service made a change, or a dry run found one to make.
+    pub(super) has_changed: Cell<bool>,
     /// The command is known to change nothing.
     pub(super) only_reads: bool,
     /// The command reads the list whatever the user gives it, so an ID is no way around it.
@@ -367,6 +373,7 @@ impl<'a> Call<'a> {
             has_told_test: Cell::new(false),
             has_told_run: Cell::new(false),
             asked: OnceCell::new(),
+            has_changed: Cell::new(false),
             only_reads: false,
             always_lists: false,
         }
@@ -392,6 +399,7 @@ impl<'a> Call<'a> {
             has_told_test: Cell::new(false),
             has_told_run: Cell::new(false),
             asked: OnceCell::new(),
+            has_changed: Cell::new(false),
             only_reads: self.only_reads,
             always_lists: self.always_lists,
         }
@@ -613,6 +621,7 @@ impl<'a> Call<'a> {
             let place = self.place("in");
             self.tell_test();
             self.tell_run();
+            self.has_changed.set(true);
             self.output.status(&format!(
                 "dry run: would create {what}{place}; nothing changed"
             ));
@@ -634,6 +643,7 @@ impl<'a> Call<'a> {
                     (None, Some(advice)) => Error::from(failure).with_advice(advice),
                     _ => lost_with(&once, failure),
                 })?;
+            self.has_changed.set(true);
             self.learn(&created);
             if let Some(once) = once {
                 let mut item = body.clone();
@@ -854,6 +864,7 @@ impl<'a> Call<'a> {
                 self.output.status(&note);
             }
             if self.dry_run() {
+                self.has_changed.set(true);
                 return Ok((Outcome::Dry(label), change.result));
             }
             let answer = self.send(link, &found, &change).await?;
@@ -920,6 +931,7 @@ impl<'a> Call<'a> {
             self.fit(Shape::Replace, &mut change.body, &change.result)?;
             self.note_change();
             if self.dry_run() {
+                self.has_changed.set(true);
                 return Ok((label, change.result));
             }
             let answer = self.send_whole(link, &found, &change).await?;
@@ -943,6 +955,7 @@ impl<'a> Call<'a> {
         let (mut found, warning) = self.online(async |link| {
             let found = self.find(link).await?;
             self.refuse_deleted(&found.item)?;
+            self.refuse_made_by_service(&found.item)?;
             if self.spec.deleted_by_name {
                 self.refuse_shared_name(link, &found.item).await?;
             }
@@ -974,6 +987,7 @@ impl<'a> Call<'a> {
             } else {
                 "delete"
             };
+            self.has_changed.set(true);
             self.output.status(&format!(
                 "dry run: would {delete} {warned}; nothing changed"
             ));
@@ -984,6 +998,7 @@ impl<'a> Call<'a> {
         confirm(&format!("Delete {warned}?"), force)?;
         self.online(async |link| {
             self.api.delete(link, &found).await?;
+            self.has_changed.set(true);
             self.output.status(&if is_soft {
                 format!(
                     "requested the deletion of {label}; the service may still show it by its ID"
@@ -1057,6 +1072,7 @@ impl<'a> Call<'a> {
             let found = &found;
             let answer = self.api.act(link, action, found, self.matches).await;
             let answer = answer.map_err(|failure| lost_with(&once, failure))?;
+            self.has_changed.set(true);
             for item in each(&answer) {
                 self.learn(item);
             }
@@ -1082,6 +1098,7 @@ impl<'a> Call<'a> {
         };
         let find = async |link: &Link| {
             let found = self.find(link).await?;
+            self.refuse_made_by_service(&found.item)?;
             if sends_item {
                 return self.sendable(link, found).await;
             }
@@ -1101,6 +1118,7 @@ impl<'a> Call<'a> {
             let found = self.online(async |link| find(link).await)?;
             let planned = plan(&found.item)? + &self.place_apart() + &in_name_of(&who);
             if is_dry {
+                self.has_changed.set(true);
                 self.output.status(&format!(
                     "dry run: would {words} {planned}; nothing changed"
                 ));
@@ -1161,23 +1179,22 @@ impl<'a> Call<'a> {
         }
         let to = self.matches.get_one::<PathBuf>("to-file");
         let target = file::Target::new(to.map(PathBuf::as_path), self.matches.get_flag("force"))?;
-        let (items, others) = self.online(async |link| {
+        let (items, others, of_service) = self.online(async |link| {
             if one {
                 let found = self.find(link).await?;
                 let found = self.whole(link, found).await?;
-                return Ok((vec![found.item], 0));
+                self.refuse_made_by_service(&found.item)?;
+                return Ok((vec![found.item], 0, 0));
             }
             let container = self.container();
-            let listed = self.read(link, Want::all(container.clone())).await?;
-            let count = listed.items.len();
-            let own: Vec<Value> = listed
-                .items
-                .into_iter()
-                .filter(|item| self.lives_in(item, container.as_ref()))
-                .collect();
-            let others = count - own.len();
+            let mut own = self.read(link, Want::all(container.clone())).await?.items;
+            let count = own.len();
+            own.retain(|item| !self.is_made_by_service(item));
+            let of_service = count - own.len();
+            own.retain(|item| self.lives_in(item, container.as_ref()));
+            let others = count - of_service - own.len();
             if !self.spec.short_list {
-                return Ok((own, others));
+                return Ok((own, others, of_service));
             }
             let mut whole = Vec::new();
             for item in own {
@@ -1192,7 +1209,7 @@ impl<'a> Call<'a> {
                 })?;
                 whole.push(read);
             }
-            Ok((whole, others))
+            Ok((whole, others, of_service))
         })?;
         if let Some(check) = self.spec.check_export {
             items.iter().try_for_each(check)?;
@@ -1226,6 +1243,13 @@ impl<'a> Call<'a> {
             self.output.status(&format!(
                 "left out {} that the container inherits; export them from where they are",
                 self.count(others)
+            ));
+        }
+        if of_service > 0 {
+            self.output.status(&format!(
+                "left out {} that {} {NO_CONTAINER}",
+                self.count(of_service),
+                if of_service == 1 { "names" } else { "name" }
             ));
         }
         if secrets > 0 {
@@ -1274,6 +1298,22 @@ impl<'a> Call<'a> {
         self.deleted(item).map_or(Ok(()), |deleted| {
             Err(Error::Operational(format!("nothing changed: {deleted}")))
         })
+    }
+
+    /// Whether `item` should name the container that it lives in and names none.
+    fn is_made_by_service(&self, item: &Value) -> bool {
+        !self.spec.containers.is_empty() && self.homes(item).is_empty()
+    }
+
+    /// Nobody can say what a change to such an item would reach.
+    fn refuse_made_by_service(&self, item: &Value) -> Result<(), Error> {
+        if !self.is_made_by_service(item) {
+            return Ok(());
+        }
+        Err(Error::Operational(format!(
+            "{} names {NO_CONTAINER}, and scm only shows such an item",
+            self.label(item)
+        )))
     }
 
     /// Fails if `found` has no name or another item has the same, for a call that takes only the name.
@@ -1495,6 +1535,21 @@ impl<'a> Call<'a> {
                     .get_many::<String>(field.flag)
                     .map(|texts| texts.cloned().collect::<Vec<_>>().into()),
             };
+            if field.without_commas
+                && let Some(names) = &value
+            {
+                let names = item::texts(names);
+                if names.iter().any(|name| name.contains(',')) {
+                    return Err(Error::Usage(format!(
+                        "`--{}` takes one name each time, without a comma; repeat the flag for more, and put \
+                         a name with a comma in a file",
+                        field.flag
+                    )));
+                }
+                if !names.iter().all(|name| is_plain(name)) {
+                    return Err(Error::Usage(format!("`--{}` {PLAIN}", field.flag)));
+                }
+            }
             if let Some(value) = value {
                 self.refuse_secret_address(field, &value)?;
                 item::set(&mut item, &field.pointer, value);
@@ -1722,7 +1777,7 @@ impl<'a> Call<'a> {
                 is_whole: true,
                 ..found
             }),
-            None => Err(self.missing(false)),
+            None => Err(self.missing(&[])),
         }
     }
 
@@ -1750,13 +1805,13 @@ impl<'a> Call<'a> {
         let container = self.container();
         let mut items = Vec::new();
         let mut is_whole = false;
-        let mut elsewhere = false;
+        let mut elsewhere: Vec<Container> = Vec::new();
 
         let is_key = identity.name.is_none();
         let form = identity.form.unwrap_or(IdForm::Any);
         if is_key && identity.slug.is_none() && !form.fits(typed) {
             // The SDK would only say that the request is not valid.
-            return Err(self.missing(false));
+            return Err(self.missing(&[]));
         }
         let only_id = !self.spec.containers.is_empty() && container.is_none();
         // An ID of any form would mean a request for every name, so the list answers for both.
@@ -1766,7 +1821,7 @@ impl<'a> Call<'a> {
                 items.push(item);
                 is_whole = true;
             } else {
-                elsewhere = true;
+                elsewhere = self.homes(&item);
             }
         }
         let has_it = is_whole && self.spec.id_is_enough;
@@ -1780,12 +1835,16 @@ impl<'a> Call<'a> {
                 // A list of one name would not have the item with that ID or slug.
                 name: (!list_has_id && identity.slug.is_none()).then(|| typed.to_owned()),
                 filter: Some(&fits),
-                is_no_id: direct && !is_whole && !elsewhere,
+                is_no_id: direct && !is_whole && elsewhere.is_empty(),
                 ..Want::all(container.clone())
             };
             for item in self.read(link, want).await?.items {
                 if !self.lives_in(&item, container.as_ref()) {
-                    elsewhere = true;
+                    for home in self.homes(&item) {
+                        if !elsewhere.contains(&home) {
+                            elsewhere.push(home);
+                        }
+                    }
                 } else if identity.form.is_none()
                     || items
                         .iter()
@@ -1796,9 +1855,12 @@ impl<'a> Call<'a> {
             }
         }
         match items.len() {
-            0 => Err(self.missing(elsewhere)),
+            0 => Err(self.missing(&elsewhere)),
             1 => {
                 let item = items.remove(0);
+                if !self.only_reads && item::text(&item, identity.key).is_none() {
+                    self.refuse_made_by_service(&item)?;
+                }
                 let id = item::text(&item, identity.key).ok_or_else(|| {
                     Error::Operational(
                         "the service sent an item without its ID, so nothing can be done with it"
@@ -1843,7 +1905,8 @@ impl<'a> Call<'a> {
         }
     }
 
-    pub(super) fn missing(&self, elsewhere: bool) -> Error {
+    /// `elsewhere` is where the items live that would fit, but are not in the container given.
+    pub(super) fn missing(&self, elsewhere: &[Container]) -> Error {
         let one = self.spec.names.one;
         let by = match self.spec.identity {
             Some(Identity { form: None, .. }) => "name",
@@ -1852,10 +1915,18 @@ impl<'a> Call<'a> {
             Some(Identity { slug: Some(_), .. }) => "name, ID or slug",
             _ => "name or ID",
         };
-        Error::Operational(if elsewhere {
+        Error::Operational(if !elsewhere.is_empty() {
+            let mut places = elsewhere.iter().map(Container::in_words);
+            let last = places.next_back().unwrap_or_default();
+            let others: Vec<String> = places.collect();
+            let places = if others.is_empty() {
+                last
+            } else {
+                format!("{} and {last}", others.join(", "))
+            };
             format!(
-                "no {one} with that {by} lives in the container given; there is one in another \
-                 container, so name that one to act on it"
+                "no {one} with that {by} lives in the container given; there is one in {places}, so name \
+                 that container to act on it"
             )
         } else {
             let limit = self.spec.finding_limit();
@@ -1875,6 +1946,7 @@ impl<'a> Call<'a> {
     pub(super) fn change(&self, current: &Value, given: &Value) -> Result<Option<Change>, Error> {
         let changes = &self.new_body(given);
         self.refuse_deleted(current)?;
+        self.refuse_made_by_service(current)?;
         self.refuse_unlisted(current, given)?;
         self.refuse_blank(changes, current)?;
         let mut result = current.clone();
@@ -2041,7 +2113,7 @@ impl<'a> Call<'a> {
 
     /// Fails if a file is for another item than `current`, for another version of it, or for another container.
     fn refuse_other(&self, current: &Value, given: &Value) -> Result<(), Error> {
-        let own = self.own_containers(current);
+        let own = self.containers_of(current);
         let mut named = self.containers_of(given).into_iter();
         if let Some(other) = named.find(|named| !own.contains(named)) {
             return Err(Error::Operational(format!(
@@ -2067,18 +2139,10 @@ impl<'a> Call<'a> {
         Ok(())
     }
 
-    /// The containers that the item names, or else the one that was typed.
-    fn own_containers(&self, current: &Value) -> Vec<Container> {
-        let mut own = self.containers_of(current);
-        if own.is_empty() {
-            own.extend(self.container());
-        }
-        own
-    }
-
     /// What replaces `current` by `definition`.
     fn replacement(&self, current: &Value, definition: &Value) -> Result<Change, Error> {
         self.refuse_deleted(current)?;
+        self.refuse_made_by_service(current)?;
         self.refuse_fixed(current, definition)?;
         let mut result = definition.clone();
         for pointer in self.kept() {
@@ -2087,7 +2151,7 @@ impl<'a> Call<'a> {
             }
         }
         self.refuse_other(current, definition)?;
-        for container in self.own_containers(current) {
+        for container in self.containers_of(current) {
             item::set(&mut result, container.kind.pointer(), container.name.into());
         }
         let key = self.spec.identity.map(|identity| identity.key);
@@ -2308,6 +2372,7 @@ impl<'a> Call<'a> {
     fn sent(&self, answer: Result<Value, Failure>) -> Result<Value, SendError> {
         match answer {
             Ok(answer) => {
+                self.has_changed.set(true);
                 self.learn(&answer);
                 Ok(answer)
             }
@@ -2515,7 +2580,8 @@ impl<'a> Call<'a> {
                 field.file_flag()
             ),
             None => {
-                let with = match (command::can_import(self.spec, offers), offers.replace) {
+                let can_import = command::can_import(self.spec, offers) && !self.spec.no_export;
+                let with = match (can_import, offers.replace) {
                     (true, true) => "`import` or `replace`",
                     (true, false) => "`import`",
                     (false, true) => "`replace`",
@@ -2797,13 +2863,21 @@ impl<'a> Call<'a> {
             .collect()
     }
 
+    /// The containers that an item names. A blank one is none.
+    fn homes(&self, item: &Value) -> Vec<Container> {
+        let mut homes = self.containers_of(item);
+        homes.retain(|home| !home.name.trim().is_empty());
+        homes
+    }
+
     /// Whether an item lives in `container` itself. A list also has what the container inherits. An
-    /// item that does not say where it lives counts as being there.
+    /// item that does not say where it lives counts as being there, so that it is shown;
+    /// [`refuse_made_by_service`](Self::refuse_made_by_service) keeps every change away from it.
     pub(super) fn lives_in(&self, item: &Value, container: Option<&Container>) -> bool {
         let Some(container) = container else {
             return true;
         };
-        let own = self.containers_of(item);
+        let own = self.homes(item);
         own.is_empty() || own.contains(container)
     }
 
@@ -2979,12 +3053,8 @@ impl<'a> Call<'a> {
                 format!(" {id}")
             });
         }
-        for container in self.containers_of(item) {
-            label.push_str(&format!(
-                " in the {} {}",
-                container.kind.key(),
-                container.name
-            ));
+        for container in self.homes(item) {
+            label.push_str(&format!(" in {}", container.in_words()));
         }
         label
     }
@@ -3022,6 +3092,10 @@ pub(super) fn several(by: &str, labels: impl ExactSizeIterator<Item = String>) -
         labels.join("; ")
     ))
 }
+
+/// The rest of a sentence about an item that names no container.
+const NO_CONTAINER: &str =
+    "no folder, snippet or device, so scm takes it for one that the service made itself";
 
 pub(super) const CHANGED: &str =
     "somebody else changed the item in the meantime; look at it again first";

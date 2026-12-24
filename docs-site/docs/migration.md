@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap` and `scm workflows gateway-provider-onboard` work. In `scm firewalls` and `scm sase`, only [`objects tags`](shared-configuration.md) works, with `list` and `get`. Their other commands, those in `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
+`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap` and `scm workflows gateway-provider-onboard` work. In `scm firewalls` and `scm sase`, only [`objects addresses` and `objects tags`](shared-configuration.md) work, without `export` and `import`. Their other commands, those in `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
 
 :::
 
@@ -204,7 +204,7 @@ Some resources of `airs strata` may get fewer commands than they had, or none, b
 
 ### Firewalls and Prisma Access
 
-`airs strata` is now two domains: `scm firewalls` and `scm sase`. What both need is in both, and it is the same command there. Only [`objects tags`](shared-configuration.md) works yet, with `list` and `get`. The error for an old command names the new form and says if it is still to come, or it says why there is none.
+`airs strata` is now two domains: `scm firewalls` and `scm sase`. What both need is in both, and it is the same command there. Only [`objects addresses` and `objects tags`](shared-configuration.md) work yet, without `export` and `import`. Give `--tag` once for each tag: a comma no longer divides them. The error for an old command names the new form and says if it is still to come, or it says why there is none.
 
 `backup` is now `export`, and `load` is now `import`. All other commands keep their names, unless the table says something else. The other names of a group, such as `obj`, `address` or `security-zones`, stop with the same error. Only the [short names of `scm`](command-grammar.md) stay.
 

@@ -1,6 +1,7 @@
 //! Shared configuration against the fixture, under `firewalls`; for each area one test shows that `sase` does the
 //! same. What the shared resource commands do is tested in `crates/scm-cli-probe/tests/resource`.
 
+mod addresses;
 mod spellings;
 mod tags;
 
@@ -13,6 +14,10 @@ const SCM: &str = env!("CARGO_BIN_EXE_scm");
 
 /// The two domains with shared configuration.
 const DOMAINS: [&str; 2] = ["firewalls", "sase"];
+
+/// The end of what every change says.
+const NOT_LIVE: &str = "a change is not live before it is pushed; scm cannot push yet, so do that in the web \
+                        interface of Strata Cloud Manager\n";
 
 struct World {
     sandbox: Sandbox,
@@ -55,10 +60,26 @@ impl World {
         );
     }
 
+    fn expect_empty(&self, expect: Expect) {
+        self.fixture
+            .expect(expect.bearer(&self.tenant.access_token), Reply::empty(204));
+    }
+
     #[track_caller]
     fn run(&self, words: &str) -> Run {
-        let runner = Runner::new(&self.sandbox, SCM);
+        self.run_with(words, "")
+    }
+
+    #[track_caller]
+    fn run_with(&self, words: &str, stdin: &str) -> Run {
+        let runner = Runner::new(&self.sandbox, SCM).stdin(stdin);
         done(runner.args(words.split_whitespace()).run())
+    }
+
+    /// For words with spaces in them.
+    #[track_caller]
+    fn run_words(&self, words: &[&str]) -> Run {
+        done(Runner::new(&self.sandbox, SCM).args(words).run())
     }
 
     /// Ends the test: the service got exactly the requests that were expected.
@@ -92,4 +113,20 @@ fn failure(run: &Run, code: i32) -> String {
 /// One page of a list, in the form that the vendor documents.
 fn page(offset: usize, items: &[Value], total: usize) -> Value {
     json!({"data": items, "offset": offset, "limit": 200, "total": total})
+}
+
+fn id(number: usize) -> String {
+    format!("00000000-0000-4000-8000-{number:012}")
+}
+
+/// The request for a page of the folder Texas.
+fn texas(path: &str, limit: &str, offset: &str) -> Expect {
+    Expect::get(path)
+        .query("folder", "Texas")
+        .query("limit", limit)
+        .query("offset", offset)
+}
+
+fn named(path: &str, name: &str) -> Expect {
+    texas(path, "200", "0").query("name", name)
 }

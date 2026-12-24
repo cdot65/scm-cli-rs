@@ -1,6 +1,6 @@
-//! Test-only program, never shipped: two real resources of the SDK, described to see whether the
-//! shape of a description (ADR 0006) holds for clients that have little in common. The domains ship
-//! their own descriptions, and a sketch goes when its resource ships and it proves nothing else. `tests/sketches.rs` runs it.
+//! Test-only program, never shipped: a real resource of the SDK that no domain has yet, described to see whether
+//! the shape of a description (ADR 0006) holds for it. The domains ship their own descriptions, and a sketch goes
+//! when its resource ships and it proves nothing else. `tests/sketches.rs` runs it.
 #![forbid(unsafe_code)]
 
 use std::process::ExitCode;
@@ -11,7 +11,6 @@ use scm_cli::resource::{
 };
 use scm_cli::tenant::Service;
 use scm_cli::{Error, Program};
-use scm_sdk::strata::objects::AddressClient;
 use scm_sdk::strata::security::SecurityRuleClient;
 use scm_sdk::strata::{Container, ListOptions, RuleMoveRequest, Rulebase as SdkRulebase};
 use scm_sdk::{Error as SdkError, ErrorKind};
@@ -38,29 +37,10 @@ fn main() -> ExitCode {
 }
 
 fn domains() -> [Area; 1] {
-    let objects = Area::new("objects", "Objects").short("obj");
     let security = Area::new("security", "Security").short("sec");
-    [Area::new("firewalls", "Firewalls").short("ngfw").areas([
-        objects.resource(addresses()),
-        security.resource(security_rules()),
-    ])]
-}
-
-/// About a hundred Strata clients differ only in their types, so their calls are written once. The
-/// compiler still checks the types of each.
-macro_rules! strata_calls {
-    ($resource:expr) => {
-        $resource
-            .containers(ContainerKind::ALL)
-            .list_by_offset(200, async |client, query, offset| {
-                let page = client.list(&strata_options(&query, offset)?, None).await?;
-                Ok((page.data, page.total))
-            })
-            .get(async |client, id| client.get(&id, None).await)
-            .create(async |client, body| client.create(&body, None).await)
-            .replace(async |client, found, body| client.update(&found.id, &body, None).await)
-            .delete(async |client, found| client.delete(&found.id, None).await)
-    };
+    [Area::new("firewalls", "Firewalls")
+        .short("ngfw")
+        .areas([security.resource(security_rules())])]
 }
 
 fn strata_options(query: &Query, offset: u64) -> scm_sdk::Result<ListOptions> {
@@ -80,29 +60,6 @@ fn strata_options(query: &Query, offset: u64) -> scm_sdk::Result<ListOptions> {
     })
 }
 
-/// Generated client, containers, offsets, four fields of which an item has one.
-fn addresses() -> Resource<AddressClient> {
-    let value = |flag, help| Field::text(flag, help).one_of("value").required().in_list();
-    strata_calls!(Resource::new(
-        Names {
-            name: "addresses",
-            one: "address",
-            about: "Addresses",
-        },
-        Identity::id(IdForm::Uuid, "/id").named("/name"),
-        Service::Strata,
-        AddressClient::new,
-    ))
-    .fields([
-        value("ip-netmask", "An address with an optional prefix length"),
-        value("ip-range", "A first and a last address with - between them"),
-        value("ip-wildcard", "An address with a wildcard mask"),
-        value("fqdn", "A domain name"),
-        Field::text("description", "What it is for"),
-        Field::texts("tag", "A tag"),
-    ])
-}
-
 /// Every call that writes takes the rulebase, and a list without it has only the rules before.
 fn security_rules() -> Resource<(SecurityRuleClient, SdkRulebase)> {
     Resource::new(
@@ -116,6 +73,7 @@ fn security_rules() -> Resource<(SecurityRuleClient, SdkRulebase)> {
         |client| Ok((SecurityRuleClient::new(client)?, SdkRulebase::Pre)),
     )
     .containers(ContainerKind::ALL)
+    .done_note("It is not live yet.")
     .rulebase(|(client, _), rulebase| {
         let rulebase = match rulebase {
             Rulebase::Pre => SdkRulebase::Pre,

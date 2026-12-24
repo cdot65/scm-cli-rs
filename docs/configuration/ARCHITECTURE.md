@@ -70,14 +70,14 @@ What is there: containers, a required `--rulebase`, finding by name in a contain
 
 | Gap | Needed by | Direction |
 |---|---|---|
-| The calls of about 80 equal clients | all | One macro in `shared/calls.rs`, in two forms: CRUD, and rules, which adds `--rulebase` and `move`. It takes the kinds of container, because applications and application filters take no device. The SDK's clients have no trait in common, and ADR 0006 allows this |
+| The calls of about 80 equal clients | all | `reading_calls!` and `changing_calls!` are there. Still to do: the form for rules. One macro in `shared/calls.rs`, in two forms: CRUD, and rules, which adds `--rulebase` and `move`. It takes the kinds of container, because applications and application filters take no device. The SDK's clients have no trait in common, and ADR 0006 allows this |
 | An answer that hides that its list is missing | all | The macro reads every page through one function. **No `total` is an error.** The SDK shows a missing `data` as an empty list, and `without_response_defaults` does not reach these types. A bare list gets its length as the total from the SDK, so `scm` cannot notice that one |
 | Help and reference with both spellings | both domains | Done with A4: a pass over the finished tree, and a rule in the grammar test. No area is marked. The pass and the reference generator compare the two domains |
 | A description that is checked twice in a debug build | both domains | Leave out the check of the second domain (A5) |
-| An item that the service made | objects, security, network, setup | One option: a function that says of an item that it is the service's own. Without a container it always is. `list` and `get` show it, `export` leaves it out and says how many, and every change refuses it. Today such an item counts as living where one looked (`resource/run.rs:2800-2808`). Predefined snippets are the second user |
-| The container in the error for an item that lives elsewhere | all | `find_item` has seen the item, so `missing` can name it (`resource/run.rs:1846-1862`) |
+| An item that the service made | objects, security, network, setup | Done with A7 for an item without a container. Still to do, if A6 shows other marks: one option, a function that says of an item that it is the service's own. `list` and `get` show it, `export` leaves it out and says how many, and every change refuses it. Predefined snippets are the second user |
+| The container in the error for an item that lives elsewhere | all | Done with A7 |
 | An import into another container | all with containers | `--retarget`, in `settle_container` (`resource/run.rs:2759-2786`) and the matching of `import.rs`. The container of the file must not be used for finding either |
-| "Nothing is live before `commit`" | all but ZTNA and the reports | One note of the area, not one in each description |
+| "Nothing is live before `commit`" | all but ZTNA and the reports | Done with A7: `.done_note`, which `changing_calls!` adds. Its text is once in `shared/calls.rs` |
 | One of several objects by its key, such as `protocol.tcp` | services, schedules, lists, sign-in profiles, NAT, PBF, interfaces | A member of a group can name the object that goes with it. When it is dropped, an empty object around it goes too, such as `pre_shared_key: {}` |
 | `--add-member` and `--remove-member` (C7) | three kinds of group | An option of `Field::texts`. It reads the item, changes the list and sends it. A member that is there already, or is not, is a message and no failure |
 | A flag for a list of objects that only have a `name` | addresses of interfaces, gateways of a tunnel | An option of `Field::texts` that writes `[{name: …}]` |

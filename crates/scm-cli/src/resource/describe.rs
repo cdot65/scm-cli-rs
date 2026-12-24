@@ -243,6 +243,11 @@ impl Container {
     pub fn name(&self) -> &str {
         &self.name
     }
+
+    /// Such as `the folder Texas`.
+    pub(super) fn in_words(&self) -> String {
+        format!("the {} {}", self.kind.key(), self.name)
+    }
 }
 
 /// What the answer to an action is, which decides how it is shown.
@@ -341,6 +346,8 @@ pub struct Field {
     pub(super) help: &'static str,
     pub(super) required: bool,
     pub(super) multiline: bool,
+    pub(super) without_commas: bool,
+    pub(super) file_takes_any: bool,
     pub(super) only_on_create: bool,
     pub(super) in_list: bool,
     pub(super) only_in_json: bool,
@@ -361,6 +368,8 @@ impl Field {
             help,
             required: false,
             multiline: false,
+            without_commas: false,
+            file_takes_any: false,
             only_on_create: false,
             in_list: false,
             only_in_json: false,
@@ -472,6 +481,23 @@ impl Field {
     #[must_use]
     pub fn multiline(mut self) -> Self {
         self.multiline = true;
+        self
+    }
+
+    /// The flag of these [`texts`](Self::texts) takes no comma, for names in shared configuration: prisma-airs-cli
+    /// split there, so `a,b` would become one name that nobody meant. A file can have one. Nor does the flag
+    /// take a blank name, such as that of a variable that a script did not set.
+    #[must_use]
+    pub fn without_commas(mut self) -> Self {
+        self.without_commas = true;
+        self
+    }
+
+    /// A file can have any text for this [`choice`](Self::choice), because the service may know more than the
+    /// vendor's list.
+    #[must_use]
+    pub fn file_takes_any(mut self) -> Self {
+        self.file_takes_any = true;
         self
     }
 
@@ -619,6 +645,7 @@ impl Field {
             Kind::Integer => (value.is_i64() || value.is_u64(), "a whole number"),
             Kind::Number => (value.is_number(), "a number"),
             Kind::Boolean => (value.is_boolean(), "true or false"),
+            Kind::Choice(_) if self.file_takes_any => (value.is_string(), "text"),
             Kind::Choice(values) => {
                 let fits = value.as_str().is_some_and(|text| values.contains(&text));
                 return (!fits).then(|| format!("must be one of {}", values.join(", ")));
