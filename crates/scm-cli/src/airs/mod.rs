@@ -10,7 +10,6 @@ mod workspaces;
 
 use clap::ArgMatches;
 use scm_sdk::data::{FiniteNumber, Patch};
-use scm_sdk::error::DiagnosticPathSegment;
 use scm_sdk::validation::{self, Mode};
 use scm_sdk::{Error as SdkError, ErrorKind, RemoteOutcome, Result as SdkResult};
 use serde_json::Value;
@@ -18,7 +17,7 @@ use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
 use crate::cli::Globals;
-use crate::error::Error;
+use crate::error::{Error, place_of};
 use crate::output::{Column, Format, Output, write_data};
 use crate::resource::{Area, IdForm, More};
 
@@ -89,21 +88,6 @@ fn refused(one: &str, error: &SdkError) -> Error {
         None => format!("the {one} is not one that the service takes"),
         Some(place) => format!("`{place}` is missing or not what the service takes"),
     })
-}
-
-/// Where the JSON is that does not fit, as in `scans.3.status`. A name that the SDK does not know is a `*`.
-fn place_of(error: &SdkError) -> Option<String> {
-    let path = error.diagnostic().map(|diagnostic| diagnostic.path());
-    let words = path
-        .unwrap_or_default()
-        .iter()
-        .map(|segment| match segment {
-            DiagnosticPathSegment::Field(name) => name.clone(),
-            DiagnosticPathSegment::Index(index) => index.to_string(),
-            _ => "*".into(),
-        });
-    let words: Vec<String> = words.collect();
-    (!words.is_empty()).then(|| words.join("."))
 }
 
 /// Whether the service surely has not done what it was asked. HTTP 408 does not say how far the request came.

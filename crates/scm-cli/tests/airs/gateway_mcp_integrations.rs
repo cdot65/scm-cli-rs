@@ -1580,3 +1580,53 @@ fn a_server_that_was_never_reached_is_explained() {
     assert!(error.contains("not reached the server"), "{error}");
     world.done();
 }
+
+/// The service leaves out what nobody set, and the SDK insists on some of it. So there is a second request.
+#[test]
+fn an_integration_without_what_nobody_set_is_read_too() {
+    let gone = [
+        "description",
+        "workspace_id",
+        "configurations",
+        "secret_mappings",
+        "tags",
+    ];
+    let item = without(buoy(), &gone);
+    let listed = without(listed(1, "Buoy", "buoy"), &gone);
+    let world = world(1);
+    for _ in 0..2 {
+        page(&world, 0, std::slice::from_ref(&listed), 1, Some(false));
+    }
+    for _ in 0..2 {
+        world.expect(Expect::get(path(1)), 200, item.clone());
+    }
+    let body = json!({
+        "name": "Buoy", "description": "x", "url": "https://tools.example/mcp", "auth_type": "none",
+        "transport": "http",
+    });
+    world.expect(Expect::put(path(1)).json(body), 200, json!({}));
+    let after = with(item, "description", "x".into());
+    for _ in 0..2 {
+        world.expect(Expect::get(path(1)), 200, after.clone());
+    }
+    let run = run(&world, &["update", "Buoy", "--description", "x"]);
+    assert_eq!(data(&run)["description"], "x");
+    world.done();
+}
+
+#[test]
+fn configurations_in_another_form_are_an_error_that_names_them() {
+    let world = world(1);
+    let item = with(buoy(), "configurations", json!(["s3cret-a"]));
+    for _ in 0..2 {
+        world.expect(Expect::get(path(1)), 200, item.clone());
+    }
+    let run = run(&world, &["get", &uuid(1)]);
+    let error = failure(&run, 1);
+    assert!(
+        error.contains("`configurations` is missing or not"),
+        "{error}"
+    );
+    assert!(!error.contains("s3cret"), "{error}");
+    world.done();
+}

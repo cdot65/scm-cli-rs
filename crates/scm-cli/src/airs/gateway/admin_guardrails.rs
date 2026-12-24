@@ -11,12 +11,12 @@ use scm_sdk::data::{JsonValue, Optional};
 use serde_json::Value;
 
 use super::guardrail_mcp_servers::{Kind, typed, with_mcp_servers};
-use super::guardrails::{described, export_note, lost_with};
+use super::guardrails::{described, export_note, lost_with, refuse_unreadable};
 use super::item_lists::Holder;
-use super::{Gateway, paged};
+use super::{Gateway, or_raw, paged, read_of};
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
-use crate::resource::{Field, FirstPage, Names, Resource};
+use crate::resource::{Failure, Field, FirstPage, Names, Resource};
 
 const ONE: &str = "admin guardrail";
 const NAME: &str = "admin-guardrails";
@@ -97,11 +97,15 @@ fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
             let more = paged(answer.total, has_more, at, answer.data.len())?;
             Ok((answer.data, more))
         })
-        .get(async |gateway, id| {
+        .get_checked(async |gateway, id| {
             let guardrails = gateway.client.admin_guardrails();
-            guardrails
+            let answer = guardrails
                 .get(&id, Some(&without_response_defaults()?))
-                .await
+                .await;
+            let request = read_of("/guardrails", &[&id])?;
+            let guardrail = or_raw(&gateway.admin(), answer, request).await?;
+            refuse_unreadable(&guardrail)?;
+            Ok::<_, Failure>(guardrail)
         })
         .create(async |gateway, body: GatewayAdminGuardrailCreateRequest| {
             let guardrails = gateway.client.admin_guardrails();

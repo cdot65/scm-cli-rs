@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::organisation::{mark_changes, refuse_unknown, unwrapped};
 use super::sign_in::{drop_untold, is_nothing, is_other, unmask_names, untold_secret};
-use super::{Gateway, HOST, or_raw, refuse_failed_change, refuse_lost_addresses};
+use super::{Gateway, HOST, or_raw, read_of, refuse_failed_change, refuse_lost_addresses};
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -185,7 +185,12 @@ async fn read(gateway: &Gateway) -> Result<Value, Failure> {
         .get_auth_settings(tenant, Some(&options))
         .await;
     let segments = [tenant, "auth-settings"];
-    let answer = or_raw(organisations.client(), answer, "/organisations", &segments).await?;
+    let answer = or_raw(
+        organisations.client(),
+        answer,
+        read_of("/organisations", &segments)?,
+    )
+    .await?;
     let mut item = unwrapped(answer)?;
     if let Some(settings) = item.get_mut(SETTINGS) {
         unmask_names(settings);

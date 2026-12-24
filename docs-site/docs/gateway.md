@@ -7,9 +7,9 @@ description: How to set up and manage the AI Gateway of Prisma AIRS with scm, fr
 
 The AI Gateway of Prisma AIRS stands between your applications and the AI models and MCP servers that they use. `scm airs gateway` manages it. This page has three parts: [the way to the first request](#from-nothing-to-the-first-request), [what is the same everywhere](#what-is-the-same-everywhere), and then each resource by itself. The [command reference](commands/airs.md) has every flag.
 
-:::note[No change was tried with a real tenant]
+:::note[Only a few changes were tried with a real tenant]
 
-With `scm`, only some reads and dry runs were tried there. The vendor's documents leave many questions open. Where this page says that nobody says or knows something, be careful, and look at the result.
+There, `scm` made, changed and deleted a guardrail and an API key, made and deleted a config, and changed an integration. Most other changes were not tried. The vendor's documents leave many questions open. Where this page says that nobody says or knows something, be careful, and look at the result.
 
 :::
 
@@ -146,7 +146,7 @@ These belong to the whole tenant:
 - **Names.** Commands on an item take its name or its ID, and its slug if it has one. A plugin has only an ID. If two items have the same name, the error shows their IDs: use one of them.
 - **Dry runs.** With `--dry-run`, every change shows what it would do and changes nothing.
 - **Secrets are never shown.** Output has `[redacted]` in their place or leaves them out. So does an export, and the part about each resource says what is missing there. `import` refuses a file with `[redacted]` until you put the values in, but it cannot always tell that something was left out.
-- **What a change leaves out.** Nobody says whether the service keeps it. So `scm` sends back all that it can read. If a change could still lose something, `scm` refuses it, or warns you and looks afterwards.
+- **What a change leaves out.** Nobody says whether the service keeps it. One integration kept its key, and that is all that is known. So `scm` sends back all that it can read. If a change could still lose something, `scm` refuses it, or warns you and looks afterwards.
 - **Secrets that are shown once** go to the new file of `--secret-output`, which only you can read.
 
 ### Before you delete something
@@ -175,11 +175,17 @@ Nothing can delete a workspace or a plugin.
 The gateway answers a change with little more than an ID. So `scm` reads the item again, and shows what the gateway has now.
 
 - If that fails, the command exits with 1, and the error starts with what was done, such as `the service created …`. Look at the item with `get`. Do not repeat the command.
-- If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. That also holds for a new item: it is there, so do not create it again. An `import` then stops, and its report says which items were not tried. The status of a provider is no such field, because it follows from the limits and the expiry.
+- If a field is not what you asked for, or if one has changed that you did not name, the command exits with 1 and names the field. What the gateway adds by itself does not count, unless it is a setting such as `allow_all_workspaces` that could open something. That also holds for a new item: it is there, so do not create it again. An `import` then stops, and its report says which items were not tried. The status of a provider is no such field, because it follows from the limits and the expiry.
 
 ### When the gateway refuses
 
 An error with HTTP 403 and the code `AB03` can mean that the service account lacks a grant. For what belongs to a workspace, that grant is on the workspace. For what belongs to the whole tenant, such as the egress allowlist, it is at the tenant's root. The gateway has other reasons for this code too, and any other HTTP 403 says nothing about grants. [Identity and access](iam.md) shows how to look at the access policies.
+
+HTTP 403 with `AB03` for `providers create` can also mean that the workspace may not use the integration. `integrations list-workspaces` shows which workspaces may, and [`integrations set-workspaces`](#choose-who-may-use-it) changes that.
+
+HTTP 400 with the code `AB01` for a config most likely means that a target names a provider that is not in the workspace. `providers list --workspace <name>` shows those that are. For a new integration, the code [means something else](#when-an-integration-is-refused).
+
+For any other refusal, the error has only the code, if the gateway sent one like these. If `scm` cannot read an answer, the error names the field that does not fit, if that is known. After such an error, look before you repeat a change. A command that only reads has changed nothing.
 
 ## Egress allowlist
 
@@ -241,7 +247,7 @@ tags:
 
 `scm` sends back all that it can read of the integration, and is careful with the rest:
 
-- **The key is not proven to stay.** A change that does not name it cannot send it, because nobody can read it. `scm` compares `masked_key` before and after. If that is not the same, the command exits with 1 and says that `key` may be lost: give it again with `--key-file`. If an integration has no `masked_key`, there is no sign of it.
+- **The key stays.** A change that does not name it cannot send it, because nobody can read it. A real gateway kept the key then. To be sure, `scm` compares `masked_key` before and after. If that is not the same, the command exits with 1 and says that `key` may be lost: give it again with `--key-file`. If an integration has no `masked_key`, there is no sign of it.
 - **A secret in `configurations` that the service does not show stops the change,** also one that names only the description. `scm` notices a mask, a header without its value, and a way to sign in or an ID, such as `aws_access_key_id`, without its secret. Write a file with that secret, and use `update --file`. What the file leaves out stays as it is:
 
 ```yaml
@@ -513,7 +519,7 @@ actions:
 - **The target cannot change later.** It is `llm`, for requests to models, unless you say `mcp_tools`, for calls of the tools of MCP servers. One for models needs `checks` and `actions`, so it needs a file. One for MCP tools does not: `create --name Lock --target mcp_tools` is enough.
 - **`update` only changes the name.** Checks and actions are changed with `import`, which finds the guardrail by its name. So the file always needs the name, and also the ID if several guardrails share it.
 - **The list of checks in the file is the whole list.** A check that is not in it is removed. To keep the checks as they are, leave out `checks`. To turn one off, give it `is_enabled: false`. The service takes no empty list, so the last check cannot be removed.
-- **What the file leaves out of `actions` stays.** `on_success: null` or `on_fail: null` takes the feedback away. `deny` and `async` are true or false, never null.
+- **What the file leaves out of `actions` stays.** `on_success: null` or `on_fail: null` takes the feedback away. `deny` and `async` are true or false. The service leaves them out if nobody has set them, and then they are off.
 - **The service reports `sequential` and `soft_deny_200` in the actions,** but the vendor does not say whether a change takes them. If one is on, `scm` sends it back with every change, and fails if it is off afterwards. To turn it off, set it to false or null. One that is off already is not sent.
 - **`scm` refuses a field that it does not know,** in the actions if the guardrail does not have it already, and in a check always, because it cannot send it.
 - **The service makes the slug.**
@@ -612,7 +618,7 @@ defaults:
 - **`config_id`** has to be that of a config in the same workspace. `scm` does not look.
 - **`metadata`** is shown as it is, so do not put anything private in it. Only a text that looks like a key is hidden.
 - **A key with `allowed_ips`** cannot be changed with `scm`, which cannot send that limit back. Change it in Strata Cloud Manager. `rotate` and `delete` still work.
-- **`rotation_policy` and `defaults.allow_config_override`** may not be shown by the service. Then `scm` cannot tell whether it took them, and exits with 1. If a key has one that you cannot see, look at it in Strata Cloud Manager after a change.
+- **`rotation_policy`** may not be shown by the service. Then `scm` cannot tell whether it took it, and exits with 1. If a key has one that you cannot see, look at it in Strata Cloud Manager after a change.
 
 ### Give a key a new value
 

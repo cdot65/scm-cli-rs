@@ -270,6 +270,56 @@ fn a_field_that_was_not_named_and_changed_is_an_error() {
     }
 }
 
+/// Whatever a service adds takes nothing away, also inside what was sent. A declared field is one that a user can set.
+#[test]
+fn what_the_service_adds_by_itself_is_no_fault() {
+    let change = "{name: north, hinges: {right: 3}}";
+    for (field, value, code) in [
+        ("/polish", json!("wax"), 0),
+        ("/hinges/screws", json!(4), 0),
+        ("/hinges/right", json!(4), 1),
+        ("/hinges/left", json!(9), 1),
+        ("/depth", json!(2), 1),
+    ] {
+        let world = World::new(1);
+        found(&world);
+        world.expect(Expect::put(path(1)).any_body(), 200, json!({}));
+        let mut after = north();
+        after["hinges"]["right"] = 3.into();
+        let (parent, name) = field.rsplit_once('/').unwrap();
+        after.pointer_mut(parent).unwrap()[name] = value;
+        world.expect(Expect::get(path(1)), 200, after);
+        let run = world.run_with(&args(IMPORT, &[]), change);
+        let said = format!("{}{}", run.stdout_text(), run.stderr_text());
+        assert_eq!(run.code(), Some(code), "{field}: {said}");
+        world.done();
+    }
+}
+
+/// It was there before and should have gone, so it is nothing that the service has added.
+#[test]
+fn what_should_have_gone_and_is_still_there_is_an_error() {
+    let world = World::new(1);
+    found(&world);
+    world.expect(Expect::put(path(1)).any_body(), 200, json!({}));
+    world.expect(Expect::get(path(1)), 200, north());
+    let definition = "{name: north, note: oak, size: 4, hinges: {right: 1}, code: s3cret-new}";
+    let mut run = world.run_with(&args(REPLACE, &[]), definition);
+    let error = failure(&run, 1);
+    assert!(error.contains("`hinges` is not"), "{error}");
+
+    world.fixture.expect_token(&world.tenant);
+    found(&world);
+    world.expect(Expect::put(path(1)).any_body(), 200, json!({}));
+    let mut after = north();
+    after["hinges"]["right"] = 1.into();
+    world.expect(Expect::get(path(1)), 200, after);
+    run = world.run_with(&args(REPLACE, &[]), definition);
+    let error = failure(&run, 1);
+    assert!(error.contains("`hinges` is not"), "{error}");
+    world.done();
+}
+
 /// The service ignored it, and an answer without the field says no more about it than null does.
 #[test]
 fn a_named_field_that_the_item_never_gets_is_an_error() {

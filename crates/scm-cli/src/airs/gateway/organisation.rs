@@ -6,7 +6,7 @@ use scm_sdk::ErrorKind;
 use scm_sdk::airs::gateway::models::GatewayOrganisationUpdateRequest;
 use serde_json::{Map, Value};
 
-use super::{Gateway, HOST, or_raw, refuse_failed_change, telemetry};
+use super::{Gateway, HOST, or_raw, read_of, refuse_failed_change, telemetry};
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -87,13 +87,13 @@ async fn read(gateway: &Gateway) -> Result<Value, Failure> {
     let organisations = gateway.client.organisations();
     let options = without_response_defaults()?;
     let answer = organisations.get_self(Some(&options)).await;
-    let answer = or_raw(organisations.client(), answer, PATH, &["self"]).await?;
+    let answer = or_raw(organisations.client(), answer, read_of(PATH, &["self"])?).await?;
     let mut item = unwrapped(answer)?;
     let info = organisations
         .get_info(&gateway.tsg_id, Some(&options))
         .await;
     let segments = [gateway.tsg_id.as_str(), "info"];
-    match or_raw(organisations.client(), info, PATH, &segments).await {
+    match or_raw(organisations.client(), info, read_of(PATH, &segments)?).await {
         // Something else than an object, or one that says that it failed, is no answer to this.
         Ok(info) => {
             let Ok(info) = unwrapped(info) else {

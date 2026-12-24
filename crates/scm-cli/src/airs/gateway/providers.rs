@@ -13,7 +13,7 @@ use time::{OffsetDateTime, UtcOffset};
 
 use super::integration_workspaces::{NEXT_RESET, REPORTED_OF_LIMIT};
 use super::integrations::integrations;
-use super::{Gateway, HOST};
+use super::{Gateway, HOST, or_raw};
 use crate::airs::{refuse_wrong, whole};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -205,10 +205,11 @@ fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
         })
         .get_checked(async |gateway, id| -> Result<Value, Failure> {
             let providers = gateway.client.providers();
-            let provider = providers
+            let answer = providers
                 .get(&id, Some(&without_response_defaults()?))
-                .await?;
-            let provider = read(&provider)?;
+                .await;
+            let request = gateway.read_in_workspace("/providers", &[&id])?;
+            let provider = read(&or_raw(gateway.client.client(), answer, request).await?)?;
             refuse_foreign(&gateway, &provider, "the provider with that ID belongs to another workspace")?;
             Ok(provider)
         })

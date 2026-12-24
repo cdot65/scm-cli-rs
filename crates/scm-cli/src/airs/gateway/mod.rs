@@ -122,6 +122,41 @@ impl Gateway {
         })
     }
 
+    /// A request that reads `path` and the segments after it in the workspace that this acts in, as the SDK does.
+    fn read_in_workspace(&self, path: &'static str, segments: &[&str]) -> SdkResult<RawRequest> {
+        let workspace = self.client.workspace_id();
+        let workspace = workspace.ok_or_else(|| scm_sdk::Error::new(ErrorKind::Configuration))?;
+        let query = [("workspace_id".to_owned(), workspace.to_owned())];
+        Ok(read_of(path, segments)?.query(query))
+    }
+
+    /// The client for a request of our own to the admin plane. Only some of the SDK's clients give theirs away.
+    fn admin(&self) -> Client {
+        self.client.organisations().client().clone()
+    }
+
+    /// A request that reads a page of the tenant's integrations, or of its MCP integrations, with these filters.
+    fn read_page_of_integrations(
+        &self,
+        path: &'static str,
+        (page, size): (u64, u32),
+        kind: Option<String>,
+        tags: Option<String>,
+    ) -> RawRequest {
+        let filters = [
+            ("workspace_id", self.listed_in.clone()),
+            ("type", kind),
+            ("tags", tags),
+        ];
+        let filters = filters.into_iter();
+        let filters = filters.filter_map(|(name, value)| Some((name.to_owned(), value?)));
+        let place = [
+            ("current_page".to_owned(), page.to_string()),
+            ("page_size".to_owned(), size.to_string()),
+        ];
+        RawRequest::read(path).query(place.into_iter().chain(filters))
+    }
+
     /// Fails if what was read by its ID is not in the workspace that this acts in. `one` is what it is called.
     fn refuse_other_workspace(&self, one: &str, workspace_id: &str) -> Result<(), Error> {
         let chosen = self.client.workspace_id().unwrap_or_default();
@@ -134,23 +169,27 @@ impl Gateway {
     }
 }
 
-/// The answer to a read of `path` and the segments after it. The SDK insists on fields that a real tenant may not have,
-/// and then it is read once more without the SDK's types.
+/// A request that reads `path` and the segments after it, for [`or_raw`] and [`or_with_nulls`].
+fn read_of(path: &'static str, segments: &[&str]) -> SdkResult<RawRequest> {
+    let mut segments = segments.iter();
+    segments.try_fold(RawRequest::read(path), |request, segment| {
+        request.segment(segment)
+    })
+}
+
+/// The answer to a read, which `request` makes once more without the SDK's types if the SDK could not read it. The SDK
+/// insists on fields that the service leaves out if nobody has set them. `client` has to be one of the plane that
+/// `request` is for: the other one answers with HTTP 404.
 async fn or_raw(
     client: &Client,
     answer: SdkResult<impl Serialize>,
-    path: &'static str,
-    segments: &[&str],
+    request: RawRequest,
 ) -> SdkResult<Value> {
     match answer {
         Ok(answer) => {
             serde_json::to_value(answer).map_err(|_| scm_sdk::Error::new(ErrorKind::Decode))
         }
         Err(error) if error.kind() == ErrorKind::Decode => {
-            let mut segments = segments.iter();
-            let request = segments.try_fold(RawRequest::read(path), |request, segment| {
-                request.segment(segment)
-            })?;
             let options = without_response_defaults()?;
             client.send_json(request, Some(&options)).await
         }
@@ -158,14 +197,19 @@ async fn or_raw(
     }
 }
 
+/// The error for an answer that the SDK or [`or_raw`] took, and `scm` cannot. `field` is what does not fit.
+fn does_not_fit(field: &str) -> Failure {
+    Failure::Own(Error::Operational(format!(
+        "the service sent a response scm does not understand: `{field}` is missing or not what scm expects"
+    )))
+}
+
 /// The answer to a read, which `request` makes once more if the SDK could not read it only because of a null: it takes
-/// some fields only as missing. The nulls stay in the answer. `at` is where those fields are, as a pointer: other
-/// fields can be ones that it takes only with the null.
+/// some fields only as missing. The nulls stay in the answer.
 async fn or_with_nulls<T: Serialize + DeserializeOwned>(
     client: &Client,
     answer: SdkResult<T>,
     request: RawRequest,
-    at: &str,
 ) -> SdkResult<Value> {
     let error = match answer {
         Err(error) if error.kind() == ErrorKind::Decode => error,
@@ -177,11 +221,7 @@ async fn or_with_nulls<T: Serialize + DeserializeOwned>(
     };
     let options = without_response_defaults()?;
     let answer: Value = client.send_json(request, Some(&options)).await?;
-    let mut plain = answer.clone();
-    if let Some(part) = plain.pointer_mut(at) {
-        *part = without_nulls(part.take());
-    }
-    match serde_json::from_value::<T>(plain) {
+    match serde_json::from_value::<T>(without_nulls(answer.clone())) {
         Ok(_) => Ok(answer),
         Err(_) => Err(error),
     }
@@ -255,7 +295,24 @@ fn told(answer: &Value, received: usize) -> SdkResult<More> {
     })
 }
 
-/// The same for a page of a list whose pages are numbered from zero. `size` is what was asked for.
+/// The items of a page, its total and whether it says that there are more, read as [`or_raw`] does. Without the first two
+/// it is no list, and the error of the SDK names a field.
+async fn page_or_raw(
+    client: &Client,
+    answer: SdkResult<impl Serialize>,
+    request: RawRequest,
+) -> SdkResult<(Vec<Value>, FiniteNumber, bool)> {
+    let error = answer.as_ref().err().cloned();
+    let mut answer = or_raw(client, answer, request).await?;
+    let has_more = answer["has_more"] == true;
+    let total = serde_json::from_value(answer["total"].take()).ok();
+    match (answer["data"].take(), total) {
+        (Value::Array(items), Some(total)) => Ok((items, total, has_more)),
+        _ => Err(error.unwrap_or_else(|| scm_sdk::Error::new(ErrorKind::Decode))),
+    }
+}
+
+/// How much more a list has whose pages are numbered from zero. `size` is what was asked for.
 fn paged(
     total: FiniteNumber,
     has_more: bool,

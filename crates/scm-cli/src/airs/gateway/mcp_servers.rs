@@ -330,12 +330,12 @@ async fn learned(
                 mcp_integrations().hide(program, matches, &integration);
                 addresses.push(integration["url"].clone());
             }
-            Err(error) if is_out_of_reach(&error) => {}
-            Err(error) => {
+            Err(Failure::Sdk(error)) if is_out_of_reach(&error) => {}
+            Err(failure) => {
                 return Err(Error::Operational(format!(
                     "scm could not read the MCP integration of the server, so it cannot hide its secrets in what the \
                      server says: {}",
-                    explain(&error)
+                    Error::from(failure)
                 )));
             }
         }

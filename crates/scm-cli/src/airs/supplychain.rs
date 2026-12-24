@@ -12,7 +12,7 @@ use scm_sdk::data::{FiniteNumber, Nullable, Optional};
 use scm_sdk::{Client, Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::Value;
 
-use super::{id_of_filter, place_of, whole};
+use super::{id_of_filter, whole};
 use crate::cli::Globals;
 use crate::connection::{Connection, under, without_response_defaults};
 use crate::error::{Error, explain};
@@ -266,12 +266,8 @@ fn explained(error: SdkError) -> Error {
     if error.kind() != ErrorKind::Decode {
         return error.into();
     }
-    let place = place_of(&error);
-    let place = place.map_or(String::new(), |place| {
-        format!(": `{place}` is missing or not what scm expects")
-    });
     Error::Operational(format!(
-        "{}{place}; so nothing is shown, which does not mean that there is nothing",
+        "{}; so nothing is shown, which does not mean that there is nothing",
         explain(&error)
     ))
 }

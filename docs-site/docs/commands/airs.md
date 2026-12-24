@@ -4211,7 +4211,7 @@ In the file, null takes away one tag, one header or one setting, and `tags: null
 
 The item can also be given by its slug.
 
-The service never shows `key`, so a change that does not name it leaves it out. It is not proven that the service then keeps the key: scm looks at `masked_key` before and after, and fails if that is not the same. An integration without a `masked_key` gives no sign of it.
+The service never shows `key`, so a change that does not name it leaves it out. The service keeps the key then. To be sure, scm looks at `masked_key` before and after, and fails if that is not the same. An integration without a `masked_key` gives no sign of it.
 ```
 
 ## `scm airs gateway integrations delete`
@@ -4280,7 +4280,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The service never shows `key`, so a change that does not name it leaves it out. It is not proven that the service then keeps the key: scm looks at `masked_key` before and after, and fails if that is not the same. An integration without a `masked_key` gives no sign of it.
+The service never shows `key`, so a change that does not name it leaves it out. The service keeps the key then. To be sure, scm looks at `masked_key` before and after, and fails if that is not the same. An integration without a `masked_key` gives no sign of it.
 
 An export never has `key`: the integration that is there is not sent another, but a new one, such as in another tenant, needs it put in. `ai_provider_id`, `workspace_id` and the IDs in `secret_mappings` are those of the tenant that the file comes from.
 ```
@@ -6062,7 +6062,7 @@ Options:
 
 What is given for `--scope` or `--alert-email` takes the place of the whole list. With another scope, everybody who has the key can do more. For the limits, `defaults` and `rotation_policy`, use `import` with a file that has the name or the ID, and what should change. `reset-usage` starts to count the usage from zero again.
 
-It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy` or `allow_config_override` in `defaults`: if the key has one of them and `get` does not show it, look at it afterwards in Strata Cloud Manager.
+It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy`: if the key has one and `get` does not show it, look at it afterwards in Strata Cloud Manager.
 ```
 
 ## `scm airs gateway service-api-keys delete`
@@ -6135,7 +6135,7 @@ Options:
 
 The service takes this order only in a change, so scm sends back all that it shows of the key, and looks afterwards whether that is still there.
 
-It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy` or `allow_config_override` in `defaults`: if the key has one of them and `get` does not show it, look at it afterwards in Strata Cloud Manager.
+It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy`: if the key has one and `get` does not show it, look at it afterwards in Strata Cloud Manager.
 ```
 
 ## `scm airs gateway service-api-keys export`
@@ -6182,7 +6182,7 @@ Options:
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
-It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy` or `allow_config_override` in `defaults`: if the key has one of them and `get` does not show it, look at it afterwards in Strata Cloud Manager.
+It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy`: if the key has one and `get` does not show it, look at it afterwards in Strata Cloud Manager.
 
 An export has no key, so `import` changes API keys and creates none. scm cannot set `next_usage_reset_at` or `next_rotation_at`. It refuses a time there that is not the one of the key, unless that time is over and the file also says how often. What the file leaves out stays, null takes a setting away, and a list takes the place of the whole list.
 ```
@@ -6570,7 +6570,7 @@ Options:
 
 What is given for `--scope` or `--alert-email` takes the place of the whole list. With another scope, everybody who has the key can do more. For the limits, `defaults` and `rotation_policy`, use `import` with a file that has the name or the ID, and what should change. `reset-usage` starts to count the usage from zero again.
 
-It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy` or `allow_config_override` in `defaults`: if the key has one of them and `get` does not show it, look at it afterwards in Strata Cloud Manager.
+It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy`: if the key has one and `get` does not show it, look at it afterwards in Strata Cloud Manager.
 ```
 
 ## `scm airs gateway user-api-keys delete`
@@ -6643,7 +6643,7 @@ Options:
 
 The service takes this order only in a change, so scm sends back all that it shows of the key, and looks afterwards whether that is still there.
 
-It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy` or `allow_config_override` in `defaults`: if the key has one of them and `get` does not show it, look at it afterwards in Strata Cloud Manager.
+It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy`: if the key has one and `get` does not show it, look at it afterwards in Strata Cloud Manager.
 ```
 
 ## `scm airs gateway user-api-keys export`
@@ -6690,7 +6690,7 @@ Options:
       --tenant <NAME>          Use this registered tenant for this command
   -h, --help                   Print help
 
-It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy` or `allow_config_override` in `defaults`: if the key has one of them and `get` does not show it, look at it afterwards in Strata Cloud Manager.
+It is not proven that the service keeps what a change leaves out, so scm sends everything back that it shows. The vendor's documents do not say that it shows `rotation_policy`: if the key has one and `get` does not show it, look at it afterwards in Strata Cloud Manager.
 
 An export has no key, so `import` changes API keys and creates none. scm cannot set `next_usage_reset_at` or `next_rotation_at`. It refuses a time there that is not the one of the key, unless that time is over and the file also says how often. What the file leaves out stays, null takes a setting away, and a list takes the place of the whole list.
 ```

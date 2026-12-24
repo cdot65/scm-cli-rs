@@ -761,7 +761,7 @@ fn an_answer_that_takes_too_long_asks_for_a_shorter_window() {
     world.done();
     let error = failure(&run, 1);
     assert!(error.contains("took too long"), "{error}");
-    assert!(error.contains("nothing was changed"), "{error}");
+    assert!(!error.contains("may already have acted"), "{error}");
     assert!(error.contains("shorter window"), "{error}");
 }
 

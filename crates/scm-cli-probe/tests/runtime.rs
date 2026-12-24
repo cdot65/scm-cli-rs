@@ -63,8 +63,9 @@ fn a_signal_cancels_the_request_in_flight() {
             "{}",
             stopped.stderr
         );
+        // It only read, so nothing can have changed.
         assert!(
-            stopped.stderr.contains("may already have acted"),
+            !stopped.stderr.contains("may already have acted"),
             "{}",
             stopped.stderr
         );

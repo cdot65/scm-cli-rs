@@ -438,13 +438,12 @@ async fn workspaces_named(
             Ok(false)
         },
     );
-    read.await
-        .map_err(|error| match error.before_the_change(NOTHING) {
-            Error::Operational(why) if !why.ends_with(NOTHING) => Error::Operational(format!(
-                "{NOTHING}, because the workspaces could not be read: {why}"
-            )),
-            other => other,
-        })?;
+    read.await.map_err(|error| match error {
+        Error::Operational(why) => Error::Operational(format!(
+            "{NOTHING}, because the workspaces could not be read: {why}"
+        )),
+        other => other,
+    })?;
     Ok(same)
 }
 

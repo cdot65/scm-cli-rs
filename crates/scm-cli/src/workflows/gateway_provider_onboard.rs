@@ -477,12 +477,7 @@ pub(super) fn run(program: Program, matches: &ArgMatches) -> Result<(), Error> {
 }
 
 fn unchanged(error: Error) -> Error {
-    match error.before_the_change(NOTHING) {
-        Error::Operational(why) if !why.ends_with(NOTHING) => {
-            Error::Operational(format!("{why}; {NOTHING}"))
-        }
-        other => other,
-    }
+    error.before_the_change(NOTHING)
 }
 
 /// The same error with the flag that it is about.

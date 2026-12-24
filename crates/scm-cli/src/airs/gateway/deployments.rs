@@ -13,7 +13,7 @@ use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use super::mcp_integrations::foreign;
-use super::{Gateway, HOST, told};
+use super::{Gateway, HOST, read_of, told};
 use crate::airs::refuse_wrong;
 use crate::cli::Globals;
 use crate::connection::without_response_defaults;
@@ -409,7 +409,12 @@ async fn or_raw(
     answer: SdkResult<impl Serialize>,
     path: &[&str],
 ) -> SdkResult<Value> {
-    super::or_raw(gateway.client.deployments().client(), answer, PATH, path).await
+    super::or_raw(
+        gateway.client.deployments().client(),
+        answer,
+        read_of(PATH, path)?,
+    )
+    .await
 }
 
 fn request(method: &str, id: Option<&str>) -> SdkResult<RawRequest> {
@@ -1079,6 +1084,14 @@ fn settle_after(before: &mut Value, result: &mut Value, now: &mut Value) {
         }
     };
     let known = [&TAKEN_SETTINGS[..], &SHOWN_SETTINGS].concat();
+    // One that is known must not come by itself, whatever else has changed.
+    if !before.is_null()
+        && let Some(settings) = result.get_mut(SETTINGS).and_then(Value::as_object_mut)
+    {
+        for name in &known {
+            settings.entry(*name).or_insert(Value::Null);
+        }
+    }
     without_new(now.get_mut(SETTINGS), &result[SETTINGS], &known);
     without_new(Some(now), result, &TAKEN);
     // Nothing, null and settings with nothing in them are the same.

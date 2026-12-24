@@ -12,7 +12,7 @@ use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::{Map, Value, json};
 
 use super::guardrail_mcp_servers::{OfWorkspace, with_mcp_servers};
-use super::{Gateway, HOST, counted};
+use super::{Gateway, HOST, counted, does_not_fit, or_raw};
 use crate::airs::{refuse_wrong, whole};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -28,8 +28,14 @@ pub(super) const FOR_MCP: &str = "mcp_tools";
 const TAKEN: [&str; 3] = ["name", "checks", "actions"];
 
 /// What the service reports in the actions, and no document has in a request. The vendor does not document the second
-/// one at all, but each guardrail of a real tenant had it.
+/// one at all. Each guardrail that a real tenant had before had both, and one that `scm` made there had neither.
 const REPORTED: [&str; 2] = ["sequential", "soft_deny_200"];
+
+/// What a request can have in the actions, and the service leaves out as long as nobody sets it. That is off.
+const OFF_IF_LEFT_OUT: [&str; 2] = ["deny", "async"];
+
+/// All that `scm` knows in the actions, beside [`REPORTED`].
+const KNOWN_ACTIONS: [&str; 4] = ["deny", "async", "on_success", "on_fail"];
 
 /// The rules for a file, which both kinds of guardrail have, and what comes after them.
 macro_rules! export_note {
@@ -137,10 +143,24 @@ pub(super) fn described(names: Names, workspace_id: Field) -> Resource<Gateway> 
     )
     .settle(settle)
     .settle_after(|before, result, now| {
+        let actions = result.get_mut("actions").and_then(Value::as_object_mut);
+        if let Some(actions) = actions.filter(|_| !before.is_null()) {
+            // None of these may come by itself, whatever else has changed.
+            for name in KNOWN_ACTIONS.iter().chain(&REPORTED) {
+                actions.entry(*name).or_insert(Value::Null);
+            }
+        }
         for item in [before, result, now] {
             let actions = item.get_mut("actions").and_then(Value::as_object_mut);
-            for (_, value) in actions.into_iter().flatten().filter(is_reported_off) {
-                *value = Value::Null;
+            for (name, value) in actions.into_iter().flatten() {
+                let can_be_off = REPORTED.iter().chain(&OFF_IF_LEFT_OUT).any(|own| own == name);
+                if can_be_off && is_off(Some(value)) {
+                    *value = Value::Null;
+                }
+            }
+            let checks = item.get_mut("checks").and_then(Value::as_array_mut);
+            for check in checks.into_iter().flatten() {
+                *check = meaning(check);
             }
         }
     })
@@ -168,10 +188,14 @@ fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
         })
         .get_checked(async |gateway, id| {
             let guardrails = gateway.client.guardrails();
-            let guardrail = guardrails
+            let answer = guardrails
                 .get(&id, Some(&without_response_defaults()?))
-                .await?;
-            gateway.refuse_other_workspace(ONE, &guardrail.workspace_id)?;
+                .await;
+            let request = gateway.read_in_workspace("/guardrails", &[&id])?;
+            let guardrail = or_raw(gateway.client.client(), answer, request).await?;
+            refuse_unreadable(&guardrail)?;
+            let workspace = guardrail["workspace_id"].as_str().unwrap_or_default();
+            gateway.refuse_other_workspace(ONE, workspace)?;
             Ok::<_, Failure>(guardrail)
         })
         .create(async |gateway, body: GatewayGuardrailCreateRequest| {
@@ -190,6 +214,18 @@ fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
         )
         .delete(async |gateway, found| gateway.client.guardrails().delete(&found.id, None).await)
         .delete_warning(async |_, found| Ok(Some(lost_with(&found.item, "configs"))))
+}
+
+/// Fails if `checks` or `actions` came in a form in which nobody could find a secret, such as a text.
+pub(super) fn refuse_unreadable(guardrail: &Value) -> Result<(), Failure> {
+    let (checks, actions) = (&guardrail["checks"], &guardrail["actions"]);
+    if !(checks.is_null() || checks.is_array()) {
+        return Err(does_not_fit("checks"));
+    }
+    if !(actions.is_null() || actions.is_object()) {
+        return Err(does_not_fit("actions"));
+    }
+    Ok(())
 }
 
 /// What the question of `delete` says of a guardrail that `users` may still use.
@@ -368,21 +404,35 @@ fn settle(before: &mut Value, after: &mut Value, _: &Value) -> Result<(), Error>
                 None => Value::Null,
             };
         }
+        // If the service shows no actions, they are off only for MCP tools: one for models has some.
+        let has_actions = before["actions"].is_object();
+        if has_actions || before["target"] == FOR_MCP {
+            for name in OFF_IF_LEFT_OUT {
+                let is_left_out = before["actions"].get(name).is_none_or(Value::is_null);
+                if is_left_out && actions.get(name).is_some_and(|value| *value == false) {
+                    actions.insert(name.into(), Value::Null);
+                }
+            }
+        }
         // Null for what is not there changes nothing.
         actions.retain(|name, value| !value.is_null() || before["actions"].get(name).is_some());
+        if actions.is_empty() && !has_actions && before["target"] == FOR_MCP {
+            // Nothing is asked for, so they stay in the form that they have.
+            if let Some(had) = before.get("actions") {
+                after["actions"] = had.clone();
+            } else if let Some(fields) = after.as_object_mut() {
+                fields.remove("actions");
+            }
+        }
     }
     let Some(checks) = after.get_mut("checks").and_then(Value::as_array_mut) else {
         return Ok(());
     };
     if !before.is_null() && *checks != had {
         refuse_lost_secrets(&had, checks)?;
-        for check in checks.iter_mut().filter_map(Value::as_object_mut) {
-            // The service adds both, and the vendor documents that a check is enabled then.
-            for (field, value) in [("is_enabled", json!(true)), ("parameters", json!({}))] {
-                if check.get(field).is_none_or(Value::is_null) {
-                    check.insert(field.into(), value);
-                }
-            }
+        for check in checks.iter_mut() {
+            let same = had.iter().find(|had| meaning(had) == meaning(check));
+            *check = same.cloned().unwrap_or_else(|| with_defaults(check));
         }
     }
     let changed = checks.iter_mut().filter(|check| !had.contains(check));
@@ -395,6 +445,31 @@ fn settle(before: &mut Value, after: &mut Value, _: &Value) -> Result<(), Error>
         }
     }
     Ok(())
+}
+
+/// A check with what it means to leave out: the vendor documents that it is enabled then.
+fn with_defaults(check: &Value) -> Value {
+    let mut check = check.clone();
+    if let Some(fields) = check.as_object_mut() {
+        for (field, value) in [("is_enabled", json!(true)), ("parameters", json!({}))] {
+            if fields.get(field).is_none_or(Value::is_null) {
+                fields.insert(field.into(), value);
+            }
+        }
+    }
+    check
+}
+
+/// A check in the form in which two that mean the same are the same. A real service adds `failOnError: true` to the
+/// parameters if a request leaves it out, so to leave it out means that.
+fn meaning(check: &Value) -> Value {
+    let mut check = with_defaults(check);
+    if let Some(parameters) = check["parameters"].as_object_mut()
+        && parameters.get("failOnError") == Some(&Value::Bool(true))
+    {
+        parameters.remove("failOnError");
+    }
+    check
 }
 
 /// Takes out each parameter that is null, which stands for one that is to go. In a JSON schema, it is a value.
@@ -557,8 +632,8 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
                 actions.remove(name);
             }
         }
-        let known = ["deny", "async", "on_success", "on_fail"];
-        refuse_unknown(actions, "actions", &[&known[..], &REPORTED].concat(), had)?;
+        let known = [&KNOWN_ACTIONS[..], &REPORTED].concat();
+        refuse_unknown(actions, "actions", &known, had)?;
         for on in ["on_success", "on_fail"] {
             if let Some(Value::Object(then)) = actions.get_mut(on) {
                 refuse_unknown(then, &format!("actions.{on}"), &["feedback"], &had[on])?;
@@ -587,8 +662,8 @@ fn refuse_unseen(fields: &Map<String, Value>, current: &Value) -> Result<(), Err
     }
 }
 
-/// Fails if a change takes away what a guardrail always has: the service would keep it or put a default there, and
-/// neither is what was asked for.
+/// Fails if a change takes away something that is on or off, and that the service shows: it would keep it or put a
+/// default there, and neither is what was asked for.
 fn refuse_null_actions(actions: Option<&Value>) -> Result<(), Error> {
     let place = match actions {
         Some(Value::Null) => Some("actions"),
@@ -600,7 +675,7 @@ fn refuse_null_actions(actions: Option<&Value>) -> Result<(), Error> {
     };
     place.map_or(Ok(()), |place| {
         Err(Error::Operational(format!(
-            "a guardrail cannot be without `{place}`; to turn something off, set `deny` or `async` to false, or \
+            "scm cannot take `{place}` away from a guardrail; to turn something off, set `deny` or `async` to false, or \
              `on_success` or `on_fail` to null"
         )))
     })

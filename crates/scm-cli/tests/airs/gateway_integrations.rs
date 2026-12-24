@@ -613,9 +613,10 @@ fn a_key_is_no_flag_value() {
 
 // Changes.
 
-const NOT_PROVEN: &str = "not proven";
+/// A real service kept the key, and `scm` still looks.
+const IS_COMPARED: &str = "looks at `masked_key` before and after";
 
-/// Nobody says whether the service keeps what a change leaves out.
+/// Nobody says whether the service keeps the rest of what a change leaves out.
 #[test]
 fn a_change_sends_what_it_does_not_name_but_no_key() {
     let world = world(1);
@@ -626,7 +627,7 @@ fn a_change_sends_what_it_does_not_name_but_no_key() {
     let run = run(&world, &["update", "pier", "--description", "Tugs"]);
     assert_eq!(data(&run), after);
     assert!(
-        run.stderr_text().contains(NOT_PROVEN),
+        run.stderr_text().contains(IS_COMPARED),
         "{}",
         run.stderr_text()
     );
@@ -734,7 +735,7 @@ fn a_tag_that_stays_although_it_was_taken_away_is_an_error() {
 }
 
 #[test]
-fn the_help_of_update_says_what_is_not_proven() {
+fn the_help_of_update_says_what_becomes_of_the_key() {
     let world = world(0);
     let args = ["airs", "gateway", "integrations", "update", "--help"];
     let run = done(world.runner(&args).run());
@@ -743,7 +744,7 @@ fn the_help_of_update_says_what_is_not_proven() {
         .split_whitespace()
         .collect::<Vec<_>>()
         .join(" ");
-    assert!(help.contains(NOT_PROVEN), "{help}");
+    assert!(help.contains(IS_COMPARED), "{help}");
     world.done();
 }
 
@@ -1140,5 +1141,65 @@ fn a_deletion_names_the_tenant_and_warns() {
     world.expect(delete, 200, json!({}));
     let done = run(&world, &["delete", "pier", "--force"]);
     assert_eq!(done.code(), Some(0), "{}", done.stderr_text());
+    world.done();
+}
+
+/// The service leaves out what nobody set, and the SDK insists on some of it. So there is a second request.
+#[test]
+fn an_integration_without_what_nobody_set_is_read_too() {
+    let bare = |mut item: Value| {
+        for name in ["description", "workspace_id", "tags", "secret_mappings"] {
+            item.as_object_mut().unwrap().remove(name);
+        }
+        item
+    };
+    let world = world(1);
+    let item = bare(pier());
+    let listed = bare(listed(1, "Pier", "pier"));
+    for _ in 0..2 {
+        page(&world, 0, std::slice::from_ref(&listed), 1, Some(false));
+    }
+    for _ in 0..2 {
+        world.expect(Expect::get(path(1)), 200, item.clone());
+    }
+    let body =
+        json!({"name": "Pier", "description": "x", "configurations": {"openai_project": "tide"}});
+    world.expect(Expect::put(path(1)).json(body), 200, json!({}));
+    let after = with(item, "description", "x".into());
+    for _ in 0..2 {
+        world.expect(Expect::get(path(1)), 200, after.clone());
+    }
+    let run = run(&world, &["update", "Pier", "--description", "x"]);
+    assert_eq!(data(&run)["description"], "x");
+    world.done();
+}
+
+#[test]
+fn the_second_request_for_a_list_has_the_same_filters() {
+    let world = world(2);
+    let mut item = listed(1, "Pier", "pier");
+    item.as_object_mut().unwrap().remove("description");
+    for _ in 0..2 {
+        let filtered = at_page(&world, 0)
+            .query("tags", r#"{"team":"quay"}"#)
+            .query("type", "workspace")
+            .query("workspace_id", LAB);
+        let answer = json!({"object": "list", "total": 1, "data": [item]});
+        world.expect(filtered, 200, answer);
+    }
+    let words = ["list", "--all", "--tag", "team=quay", "--type", "workspace"];
+    let run = run(&world, &[&words[..], &["--in-workspace", LAB]].concat());
+    assert_eq!(data(&run), json!([item]));
+    // A list that does not say how long it is stays one that nobody can trust.
+    for _ in 0..2 {
+        world.expect(
+            at_page(&world, 0),
+            200,
+            json!({"object": "list", "data": [item]}),
+        );
+    }
+    let error = failure(&self::run(&world, &["list", "--all"]), 1);
+    assert!(error.contains("does not understand"), "{error}");
+    assert!(error.contains("` is missing or not"), "{error}");
     world.done();
 }

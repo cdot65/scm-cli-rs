@@ -128,7 +128,7 @@ impl List for Users {
             let pages = [("page", page + 1), ("page_size", size.into())];
             let pages = pages.map(|(name, number)| (name.to_owned(), number.to_string()));
             let request = request("GET", &gateway, &id, "user-access")?.query(pages);
-            or_with_nulls(gateway.client.client(), answer.await, request, "").await
+            or_with_nulls(gateway.client.client(), answer.await, request).await
         });
         let answer = answer.await?;
         // From here on, no output has what looks like a secret in it.

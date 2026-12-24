@@ -11,7 +11,7 @@ use scm_sdk::airs::gateway::models::{
 };
 use scm_sdk::airs::gateway::{McpIntegrationWorkspacesOptions, mcp_tags_filter};
 use scm_sdk::data::Optional;
-use scm_sdk::{Error as SdkError, ErrorKind, RawRequest, Result as SdkResult};
+use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -19,7 +19,7 @@ use super::integration_settings::{Settings, Sign, has_parts, is_empty, read, set
 use super::integration_workspaces::{Access, GLOBAL, unreadable, with_workspaces};
 use super::item_lists::{Holder, Site, is_unread_at, unread};
 use super::mcp_integration_capabilities::{OfIntegration, with_capabilities};
-use super::{Gateway, HOST, or_with_nulls};
+use super::{Gateway, HOST, does_not_fit, or_raw, page_or_raw, read_of};
 use crate::airs::{goes_on, refuse_wrong};
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -27,11 +27,12 @@ use crate::flags::{self, Pair};
 use crate::output::Column;
 use crate::redact::{self, HIDDEN, has_key_in_path, keys_in_path, without_keys};
 use crate::resource::{
-    Field, FirstPage, Found, IdForm, Identity, Names, Resource, Shows, WhenUnchanged,
+    Failure, Field, FirstPage, Found, IdForm, Identity, Names, Resource, Shows, WhenUnchanged,
     hide_suspects_in_place,
 };
 
 const ONE: &str = "MCP integration";
+const PATH: &str = "/mcp-integrations";
 /// The most on one page.
 const MOST: u32 = 1000;
 /// The settings with headers: those that the gateway adds, and those that it passes on. The vendor's documents have
@@ -269,14 +270,17 @@ fn known(integration: &impl Serialize) -> SdkResult<Value> {
     Ok(item)
 }
 
-pub(super) async fn get(gateway: &Gateway, id: &str) -> SdkResult<Value> {
+pub(super) async fn get(gateway: &Gateway, id: &str) -> Result<Value, Failure> {
     let integrations = gateway.client.mcp_integrations();
     let defaults = without_response_defaults()?;
     let answer = integrations.get(id, Some(&defaults)).await;
-    let request = RawRequest::read("/mcp-integrations").segment(id)?;
-    // Only some of the SDK's clients give their connection away. This one is on the same plane.
-    let organisations = gateway.client.organisations();
-    known(&or_with_nulls(organisations.client(), answer, request, "/configurations").await?)
+    let integration = known(&or_raw(&gateway.admin(), answer, read_of(PATH, &[id])?).await?)?;
+    // Nobody could find a secret in anything else, and what an MCP server says may repeat one.
+    let settings = &integration["configurations"];
+    if !(settings.is_null() || settings.is_object() || settings.is_string()) {
+        return Err(does_not_fit("configurations"));
+    }
+    Ok(integration)
 }
 
 fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
@@ -310,22 +314,27 @@ fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
             }
             let tags = query.filter_values::<Pair>("tag").into_iter();
             let tags: Vec<_> = tags.map(|tag| (tag.key, tag.value)).collect();
-            if !tags.is_empty() {
-                options = options.tags(mcp_tags_filter(tags)?.into());
+            let tags = (!tags.is_empty()).then(|| mcp_tags_filter(tags)).transpose()?;
+            if let Some(tags) = &tags {
+                options = options.tags(tags.clone().into());
             }
             let options = options.build()?;
             let integrations = gateway.client.mcp_integrations();
             let defaults = without_response_defaults()?;
             let answer = integrations
                 .list_with_options(&options, Some(&defaults))
-                .await?;
-            let more = goes_on(Some(answer.total), 0, answer.data.len())?;
-            let items = answer.data.iter().map(known);
-            Ok((items.collect::<SdkResult<Vec<Value>>>()?, more))
+                .await;
+            let at = (page, query.size);
+            let kind = query.filter::<String>("type");
+            let request = gateway.read_page_of_integrations(PATH, at, kind, tags);
+            let page = page_or_raw(&gateway.admin(), answer, request).await?;
+            let (items, total, _) = page;
+            let more = goes_on(Some(total), 0, items.len())?;
+            Ok((items.iter().map(known).collect::<SdkResult<Vec<Value>>>()?, more))
         })
         // The service has it as a text there, and as an object only in the answer to `get`.
         .not_in_list("/configurations")
-        .get(async |gateway, id| get(&gateway, &id).await)
+        .get_checked(async |gateway, id| get(&gateway, &id).await)
         .create(async |gateway, body: McpIntegrationCreateRequest| {
             let integrations = gateway.client.mcp_integrations();
             let defaults = without_response_defaults()?;

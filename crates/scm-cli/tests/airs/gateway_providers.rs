@@ -932,3 +932,64 @@ fn a_deletion_names_the_workspace_and_warns() {
     }
     world.done();
 }
+
+/// The service gives one code for a missing grant and for an integration that the workspace may not use.
+#[test]
+fn a_refused_provider_names_the_access_to_the_integration() {
+    let answer = json!({"success": false, "data": {"message": "no", "errorCode": "AB03"}});
+    let access = "integrations set-workspaces";
+    let world = world(2);
+    both_integrations(&world);
+    world.expect(in_dock(Expect::post(PATH).any_body()), 403, answer.clone());
+    let error = failure(&run(&world, &NEW), 1);
+    for part in [
+        "HTTP 403",
+        "AB03",
+        "a grant",
+        "integrations list-workspaces",
+        access,
+        "--enable",
+    ] {
+        assert!(error.contains(part), "{part}: {error}");
+    }
+    assert_eq!(error.matches("AB03").count(), 1, "{error}");
+
+    found(&world, &crane());
+    world.expect(in_dock(Expect::put(path(1)).any_body()), 403, answer);
+    let error = failure(&run(&world, &["update", "Crane", "--note", "Tall"]), 1);
+    assert!(error.contains("AB03") && !error.contains(access), "{error}");
+    world.done();
+}
+
+/// The service leaves out what nobody set, and the SDK insists on it. So there is a second request.
+#[test]
+fn a_provider_without_what_nobody_set_is_read_too() {
+    let mut item = crane();
+    let own = [
+        "note",
+        "usage_limits",
+        "rate_limits",
+        "expires_at",
+        "last_reset_at",
+        "tags",
+    ];
+    for name in own.into_iter().chain(["key", "model_config"]) {
+        item.as_object_mut().unwrap().remove(name);
+    }
+    let world = world(2);
+    both_integrations(&world);
+    post(&world, new_body());
+    get(&world, &item);
+    get(&world, &item);
+    assert_eq!(data(&run(&world, &NEW))["name"], "Crane");
+
+    found(&world, &item);
+    get(&world, &item);
+    put(&world, json!({"name": "Crane", "note": "Tall"}));
+    let after = with(item, "note", "Tall".into());
+    get(&world, &after);
+    get(&world, &after);
+    let run = run(&world, &["update", "Crane", "--note", "Tall"]);
+    assert_eq!(data(&run)["note"], "Tall");
+    world.done();
+}

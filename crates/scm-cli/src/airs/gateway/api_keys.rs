@@ -86,6 +86,19 @@ const NEXT: [(&str, &str, &[&str]); 2] = [
     ("rotation_policy", "next_rotation_at", &["rotation_period"]),
 ];
 
+/// What a real service has at the top of its answer, and no document. It sets them by itself, some only with the first
+/// change, so another value is no fault of a change. What a user can set of `allow_config_override` is in `defaults`.
+const OWN: [&str; 8] = [
+    "/allow_config_override",
+    "/api_key_defaults_id",
+    "/created_by",
+    "/expiry_enforced",
+    "/last_reset_at",
+    "/last_rotated_at",
+    "/last_updated_by",
+    "/next_usage_reset_at",
+];
+
 /// What `scm` never takes from a file inside an object that a change takes.
 const REPORTED: [&str; 9] = [
     "/usage_limits/next_usage_reset_at",
@@ -144,6 +157,7 @@ fn api_keys(kind: Kind) -> Resource<Gateway> {
     })
     .fields(fields(kind))
     .fields(REPORTED.map(|at| Field::read_only("reported").at(at).only_in_json()))
+    .fields(OWN.map(|at| Field::read_only("own").at(at).only_in_json()))
     .shown_once("create", "/key")
     .if_lost("create", LOST)
     .shown_once("rotate", "/key")
@@ -163,6 +177,7 @@ fn api_keys(kind: Kind) -> Resource<Gateway> {
     .answers_with_receipt()
     .list_is_not_enough_to_change()
     .settle(settle)
+    .settle_after(settle_after)
     .prepare(prepare)
     .prepare_with(move |gateway, body, current| {
         let schema = if current.is_some() {
@@ -184,7 +199,8 @@ fn api_keys(kind: Kind) -> Resource<Gateway> {
     let resource = REPORTED.into_iter().fold(resource, Resource::untyped);
     let resource = ["/status", "/masked_key", "/creation_mode", "/created_at"]
         .into_iter()
-        .chain(["/last_updated_at"])
+        .chain(["/last_updated_at", "/allowed_ips"])
+        .chain(OWN)
         .fold(resource, Resource::untyped);
     with_calls(with_notes(resource), kind)
 }
@@ -221,6 +237,8 @@ fn fields(kind: Kind) -> Vec<Field> {
         Field::read_only("workspace-id").only_in_json(),
         Field::read_only("organisation-id").only_in_json(),
         Field::read_only("object").only_in_json(),
+        // No request can have it, and without it the key could work from everywhere.
+        Field::read_only("allowed-ips").only_in_json().must_stay(),
     ];
     if kind.is_of_user {
         let user = Field::text("user-id", "UUID of the person who gets the key");
@@ -231,6 +249,8 @@ fn fields(kind: Kind) -> Vec<Field> {
                 .only_on_create()
                 .in_list(),
         );
+    } else {
+        fields.push(Field::read_only("user-id").only_in_json());
     }
     fields
 }
@@ -253,9 +273,8 @@ fn with_notes(resource: Resource<Gateway>) -> Resource<Gateway> {
         )
         .change_note(
             "It is not proven that the service keeps what a change leaves out, so scm sends everything back that it \
-             shows. The vendor's documents do not say that it shows `rotation_policy` or `allow_config_override` in \
-             `defaults`: if the key has one of them and `get` does not show it, look at it afterwards in Strata Cloud \
-             Manager.",
+             shows. The vendor's documents do not say that it shows `rotation_policy`: if the key has one and `get` \
+             does not show it, look at it afterwards in Strata Cloud Manager.",
         )
         .export_note(
             "An export has no key, so `import` changes API keys and creates none. scm cannot set \
@@ -531,11 +550,14 @@ async fn reset_usage(gateway: &Gateway, kind: Kind, found: &Found) -> Result<Val
             "{done}, but what the key has now is not known: {why}; look at it with `get`"
         ))
     })?;
+    // The same as after any other change, which here should have left the key as it was.
+    let (mut old, mut wanted, mut new) = (before.clone(), before.clone(), now.clone());
+    settle_after(&mut old, &mut wanted, &mut new);
     let sent = |key: &Value| {
         let mut sent = json!({});
         prepare(&mut sent, Some(key)).map(|()| without_next(sent))
     };
-    let (old, new) = (sent(before)?, sent(&now)?);
+    let (old, new) = (sent(&wanted)?, sent(&new)?);
     let lost = TAKEN
         .into_iter()
         .filter(|name| !is_same(old.get(name), new.get(name)));
@@ -614,6 +636,28 @@ fn settle_forms(key: &mut Map<String, Value>) {
         if is_empty {
             key.insert(name.into(), Value::Null);
         }
+    }
+}
+
+/// Whether a config can be overridden is a setting of the user, so it is compared. But the service puts `false` there
+/// by itself with a change, if nothing else is to be there, and that lets nobody do more.
+fn settle_after(before: &mut Value, result: &mut Value, now: &mut Value) {
+    const NAME: &str = "allow_config_override";
+    let is_set = |key: &Value| !key["defaults"][NAME].is_null();
+    if before.is_null() || is_set(result) {
+        return;
+    }
+    if let Some(defaults) = now["defaults"].as_object_mut()
+        && defaults.get(NAME) == Some(&Value::Bool(false))
+    {
+        defaults.remove(NAME);
+        if defaults.is_empty() {
+            now["defaults"] = Value::Null;
+        }
+    }
+    // Any other value that comes by itself is no field that the service adds.
+    if let Some(defaults) = result["defaults"].as_object_mut() {
+        defaults.insert(NAME.into(), Value::Null);
     }
 }
 

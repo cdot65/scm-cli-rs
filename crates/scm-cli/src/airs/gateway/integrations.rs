@@ -1,7 +1,8 @@
 //! `scm airs gateway integrations`: an account at an AI provider, with its credentials, for the whole tenant.
 //!
-//! No document says what the service returns in the place of a secret, or whether a change keeps what it leaves out.
-//! So a change sends all that was read, and is refused if a secret in `configurations` could get lost.
+//! No document says what the service returns in the place of a secret, or whether a change keeps what it leaves out. A
+//! real one kept `key`, and nobody has tried the rest. So a change sends all that was read, and is refused if a secret
+//! in `configurations` could get lost.
 
 use clap::Arg;
 use scm_sdk::Result as SdkResult;
@@ -16,7 +17,7 @@ use super::integration_models::with_models;
 use super::integration_settings::{Settings, Sign, has_parts, read, settle};
 use super::integration_workspaces::{ForProviders, with_workspaces};
 use super::item_lists::Holder;
-use super::{Gateway, HOST, paged};
+use super::{Gateway, HOST, or_raw, page_or_raw, paged, read_of};
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -24,6 +25,7 @@ use crate::flags::{self, Pair};
 use crate::resource::{Field, FirstPage, IdForm, Identity, Names, Resource, WhenUnchanged};
 
 const ONE: &str = "integration";
+const PATH: &str = "/integrations";
 
 /// What the service takes in a change, without the key, and what says that there is a secret in `configurations`.
 /// An ID is of no use without its secret, whatever else is set.
@@ -82,10 +84,9 @@ const SETTINGS: Settings = Settings {
     ],
 };
 
-const KEY_NOT_PROVEN: &str = "The service never shows `key`, so a change that does not name it leaves it out. It is \
-                              not proven that the service then keeps the key: scm looks at `masked_key` before and \
-                              after, and fails if that is not the same. An integration without a \
-                              `masked_key` gives no sign of it.";
+const KEY_NOT_NAMED: &str = "The service never shows `key`, so a change that does not name it leaves it out. The \
+                             service keeps the key then. To be sure, scm looks at `masked_key` before and after, and \
+                             fails if that is not the same. An integration without a `masked_key` gives no sign of it.";
 
 /// For the lists that an integration has.
 pub(super) const INTEGRATION: Holder = Holder {
@@ -174,7 +175,7 @@ pub(super) fn integrations() -> Resource<Gateway> {
         "In the file, null takes away one tag, one header or one setting, and `tags: null` all tags. What the file \
          leaves out stays, also in an empty object such as `tags: {}`.",
     )
-    .change_note(KEY_NOT_PROVEN)
+    .change_note(KEY_NOT_NAMED)
     .export_note(
         "An export never has `key`: the integration that is there is not sent another, but a new one, such as in \
          another tenant, needs it put in. `ai_provider_id`, `workspace_id` and the IDs in `secret_mappings` are \
@@ -227,17 +228,19 @@ fn with_calls(resource: Resource<Gateway>) -> Resource<Gateway> {
             let integrations = gateway.client.integrations();
             let answer = integrations
                 .list_with_options(&options, Some(&defaults))
-                .await?;
-            let has_more = answer.has_more.into_option() == Some(true);
+                .await;
             let at = (page, query.size);
-            let more = paged(answer.total, has_more, at, answer.data.len())?;
-            let items: SdkResult<Vec<Value>> = answer.data.iter().map(read).collect();
-            Ok((items?, more))
+            let request = gateway.read_page_of_integrations(PATH, at, options.r#type, options.tags);
+            let page = page_or_raw(&gateway.admin(), answer, request).await?;
+            let (items, total, has_more) = page;
+            let more = paged(total, has_more, at, items.len())?;
+            Ok((items.iter().map(read).collect::<SdkResult<Vec<Value>>>()?, more))
         })
         .get(async |gateway, id| {
             let integrations = gateway.client.integrations();
             let defaults = without_response_defaults()?;
-            read(&integrations.get(&id, Some(&defaults)).await?)
+            let answer = integrations.get(&id, Some(&defaults)).await;
+            read(&or_raw(&gateway.admin(), answer, read_of(PATH, &[&id])?).await?)
         })
         .create(async |gateway, body: GatewayIntegrationCreateRequest| {
             let integrations = gateway.client.integrations();

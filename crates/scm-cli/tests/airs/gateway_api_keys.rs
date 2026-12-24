@@ -1329,3 +1329,154 @@ fn a_reset_sends_the_key_as_it_is_right_before() {
     assert_eq!(data(&run)["description"], "By day");
     world.done();
 }
+
+/// What a real service had at the top of its answer after the first change, beside what a user can set.
+fn touched(key: Value) -> Value {
+    let own = [
+        ("allow_config_override", json!(0)),
+        ("api_key_defaults_id", uuid(77).into()),
+        ("allowed_ips", json!([])),
+        ("created_by", uuid(78).into()),
+        ("expiry_enforced", json!(0)),
+        ("last_reset_at", "2026-12-20T10:00:00Z".into()),
+        ("last_rotated_at", "2026-12-20T10:00:00Z".into()),
+        ("last_updated_by", uuid(78).into()),
+        ("next_usage_reset_at", "2027-01-01T00:00:00Z".into()),
+        ("quay_number", json!(4)),
+    ];
+    let own = own.into_iter();
+    own.fold(key, |key, (name, value)| {
+        with(key, &format!("/{name}"), value)
+    })
+}
+
+#[test]
+fn what_the_service_sets_by_itself_is_no_fault_of_a_change() {
+    for kind in KINDS {
+        let mut nulls = touched(kind.key());
+        for name in ["allow_config_override", "api_key_defaults_id"] {
+            nulls[name] = Value::Null;
+        }
+        let mut moved = touched(kind.key());
+        for name in ["last_updated_by", "api_key_defaults_id"] {
+            moved[name] = uuid(79).into();
+        }
+        moved["next_usage_reset_at"] = "2027-02-01T00:00:00Z".into();
+        for (before, after) in [
+            (kind.key(), touched(kind.key())),
+            (nulls, touched(kind.key())),
+            (touched(kind.key()), moved),
+        ] {
+            let world = world(1);
+            kind.found(&world, &before);
+            kind.put(&world, with(sent(), "/description", "By day".into()));
+            kind.get(&world, &with(after, "/description", "By day".into()));
+            let run = kind.run(&world, &["update", "harbor", "--description", "By day"]);
+            assert_eq!(data(&run)["description"], "By day");
+            world.done();
+        }
+    }
+}
+
+/// The user can set this one, and a key that may do more than before is no small thing.
+#[test]
+fn whether_a_config_can_be_overridden_is_still_compared() {
+    let at = "/defaults/allow_config_override";
+    let of = |value: Option<bool>| match value {
+        Some(value) => with(SERVICE.key(), at, value.into()),
+        None => SERVICE.key(),
+    };
+    for (before, after, code) in [
+        (Some(false), Some(false), 0),
+        (Some(false), Some(true), 1),
+        (Some(true), Some(false), 1),
+        (Some(false), None, 1),
+        (None, Some(false), 0),
+        (None, Some(true), 1),
+    ] {
+        let world = world(1);
+        SERVICE.found(&world, &of(before));
+        world.expect(Expect::put(SERVICE.one(1)).any_body(), 200, json!({}));
+        let now = with(touched(of(after)), "/description", "By day".into());
+        SERVICE.get(&world, &now);
+        let run = SERVICE.run(&world, &["update", "harbor", "--description", "By day"]);
+        let said = run.stderr_text();
+        assert_eq!(run.code(), Some(code), "{before:?} {after:?}: {said}");
+        assert_eq!(said.contains("`defaults` is not"), code == 1, "{said}");
+        world.done();
+    }
+}
+
+/// So looked the first change of a key that had no defaults.
+#[test]
+fn defaults_that_only_say_no_are_none() {
+    let world = world(1);
+    SERVICE.found(&world, &without(SERVICE.key(), "defaults"));
+    world.expect(Expect::put(SERVICE.one(1)).any_body(), 200, json!({}));
+    let no = json!({"allow_config_override": false});
+    let now = with(touched(SERVICE.key()), "/defaults", no);
+    SERVICE.get(&world, &with(now, "/description", "By day".into()));
+    let run = SERVICE.run(&world, &["update", "harbor", "--description", "By day"]);
+    data(&run);
+    world.done();
+}
+
+/// The service fills in the same as with any other change.
+#[test]
+fn a_reset_can_be_the_first_change_of_a_key() {
+    let no = json!({"allow_config_override": false});
+    let yes = json!({"allow_config_override": true});
+    for kind in KINDS {
+        for (before, after, code) in [
+            (None, no.clone(), 0),
+            (None, yes.clone(), 1),
+            (Some(no.clone()), yes.clone(), 1),
+            (Some(yes.clone()), no.clone(), 1),
+            (Some(yes.clone()), yes.clone(), 0),
+        ] {
+            let world = world(2);
+            let (mut key, mut body) =
+                (without(kind.key(), "defaults"), without(sent(), "defaults"));
+            if let Some(before) = before {
+                key["defaults"] = before.clone();
+                body["defaults"] = before;
+            }
+            kind.found_to_send(&world, &key);
+            kind.put(&world, with(body, "/reset_usage", true.into()));
+            kind.get(&world, &with(touched(key), "/defaults", after.clone()));
+            let run = kind.run(&world, &["reset-usage", "harbor", "--force"]);
+            let said = run.stderr_text();
+            assert_eq!(run.code(), Some(code), "{said}");
+            assert_eq!(said.contains("`defaults` is not"), code == 1, "{said}");
+            if code == 0 {
+                assert_eq!(data(&run)["defaults"], after);
+            }
+            world.done();
+        }
+    }
+}
+
+/// The service puts its own `false` there again, also if a change before has done so already.
+#[test]
+fn defaults_can_be_taken_away_from_a_key_that_was_changed_before() {
+    let at = "/defaults/allow_config_override";
+    for before in [None, Some(false), Some(true)] {
+        for (after, code) in [(json!(false), 0), (json!(true), 1)] {
+            let mut key = without(SERVICE.key(), "defaults");
+            key["defaults"] = json!({"config_id": "tideway-1c"});
+            if let Some(before) = before {
+                key = with(key, at, before.into());
+            }
+            let world = world(1);
+            SERVICE.found(&world, &key);
+            world.expect(Expect::put(SERVICE.one(1)).any_body(), 200, json!({}));
+            let now = json!({"allow_config_override": after});
+            SERVICE.get(&world, &with(key, "/defaults", now));
+            let run = SERVICE.import(&world, &json!([{"name": "harbor", "defaults": null}]));
+            let said = format!("{}{}", run.stdout_text(), run.stderr_text());
+            assert_eq!(run.code(), Some(code), "{before:?} {after}: {said}");
+            assert_eq!(said.contains("`defaults` is not"), code == 1, "{said}");
+            world.done();
+        }
+    }
+}

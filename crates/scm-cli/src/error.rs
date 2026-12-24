@@ -3,6 +3,7 @@
 use std::fmt;
 use std::io::{self, Write};
 
+use scm_sdk::error::DiagnosticPathSegment;
 use scm_sdk::{ErrorKind, RemoteOutcome};
 
 use crate::{redact, terminal};
@@ -143,9 +144,12 @@ impl Error {
     /// The same error for a request before the one that changes something. `nothing` says what was not done.
     pub(crate) fn before_the_change(self, nothing: &str) -> Self {
         match self {
-            Self::Operational(message) => {
+            Self::Operational(message) if message.contains(MAY_HAVE_ACTED) => {
                 Self::Operational(message.replacen(MAY_HAVE_ACTED, &format!("; {nothing}"), 1))
             }
+            // It can go on with some advice.
+            Self::Operational(message) if message.contains(nothing) => Self::Operational(message),
+            Self::Operational(message) => Self::Operational(format!("{message}; {nothing}")),
             other => other,
         }
     }
@@ -181,11 +185,7 @@ impl fmt::Debug for Error {
 
 impl From<scm_sdk::Error> for Error {
     fn from(error: scm_sdk::Error) -> Self {
-        let mut message = explain(&error);
-        if error.remote_outcome() == RemoteOutcome::Unknown {
-            message.push_str(MAY_HAVE_ACTED);
-        }
-        Self::Operational(message)
+        Self::of_request(&error, is_of_gateway(&error))
     }
 }
 
@@ -193,14 +193,49 @@ impl Error {
     /// The error of a request to the AI Gateway that `scm` makes with the SDK's client alone, which does not say
     /// what it was for.
     pub(crate) fn of_gateway(error: scm_sdk::Error) -> Self {
-        let is_untold = has_ungranted_code(&error) && !is_ungranted(&error);
-        match Self::from(error) {
-            Self::Operational(message) if is_untold => {
-                Self::Operational(format!("{message}{UNGRANTED}"))
-            }
-            other => other,
-        }
+        Self::of_request(&error, true)
     }
+
+    fn of_request(error: &scm_sdk::Error, is_of_gateway: bool) -> Self {
+        let mut message = explain_for(error, is_of_gateway);
+        let only_read = error.operation().is_some_and(only_reads);
+        if error.remote_outcome() == RemoteOutcome::Unknown && !only_read {
+            message.push_str(MAY_HAVE_ACTED);
+        }
+        Self::Operational(message)
+    }
+}
+
+/// Whether a request with this name in the SDK changes nothing, whatever came of it. One that this does not know may
+/// have changed something.
+fn only_reads(operation: &str) -> bool {
+    /// Each makes a secret or an address that works like one, which the name does not say.
+    const MAKE: [&str; 5] = [
+        "airs.management.oauth.get_access_token",
+        "airs.model_security.get_pypi_auth",
+        "airs.red_team.instances.get_registry_credentials",
+        "airs.red_team.reports.get_download_url",
+        "red_team.targets.get_copilot_auth_url",
+    ];
+    /// Reads whose names do not say so.
+    const READ: [&str; 6] = [
+        // What `scm` asks for without the SDK's types, with `RawRequest::read`.
+        "custom.read",
+        "airs.gateway.deployments.ping",
+        "airs.gateway.integrations.catalog",
+        "airs.scan.reports",
+        "airs.scan.results",
+        "red_team.custom_attacks.download_template",
+    ];
+    const READ_ONLY_AREAS: [&str; 2] = ["airs.gateway.telemetry.", "airs.management.dashboard."];
+    let call = operation.rsplit('.').next().unwrap_or_default();
+    let is_named_so =
+        ["get", "list"].contains(&call) || call.starts_with("get_") || call.starts_with("list_");
+    (is_named_so && !MAKE.contains(&operation))
+        || READ.contains(&operation)
+        || READ_ONLY_AREAS
+            .iter()
+            .any(|area| operation.starts_with(area))
 }
 
 /// The AI Gateway's code for a refusal with several causes, of which this is the most common one. An error
@@ -208,42 +243,83 @@ impl Error {
 const UNGRANTED: &str = "; its code AB03 can mean that the service account lacks a grant: on the workspace, for \
                          what belongs to one, or at the tenant's root, for what belongs to the whole tenant";
 
+/// What else the same code can mean for a new provider.
+const NOT_ENABLED: &str = "; or that the workspace may not use the integration: `integrations list-workspaces` shows \
+                           which ones may, and `integrations set-workspaces` with `--enable <WORKSPACE>` allows it";
+
 const UNUSABLE_HOST: &str = "; its code AB01 has three known causes: the host is not on the egress allowlist, which \
                              `egress-allowlist list` shows; no credential was given; or the host is unsafe \
                              or cannot be resolved";
 
-/// Whether the AI Gateway gave that code for a new integration, with an AI provider or an MCP server. Its causes are
-/// known for nothing else.
-fn is_unusable_host(error: &scm_sdk::Error) -> bool {
-    let creates = [
-        "airs.gateway.integrations.create",
-        "airs.gateway.mcp_integrations.create",
-    ];
-    error
-        .operation()
-        .is_some_and(|name| creates.contains(&name))
-        && error.status() == Some(400)
-        && error.service_code() == Some("AB01")
-}
+const UNKNOWN_PROVIDER: &str = "; its code AB01 most likely means that a target of the config names a provider which \
+                                is not in the workspace: `providers list` shows those that are";
 
-/// Whether the AI Gateway gave that code. In another service it could mean anything.
-fn is_ungranted(error: &scm_sdk::Error) -> bool {
-    let is_gateway = error
-        .operation()
-        .is_some_and(|name| name.starts_with("airs.gateway."));
-    is_gateway && has_ungranted_code(error)
+fn is_of_gateway(error: &scm_sdk::Error) -> bool {
+    let name = error.operation();
+    name.is_some_and(|name| name.starts_with("airs.gateway."))
 }
 
 pub(crate) fn has_ungranted_code(error: &scm_sdk::Error) -> bool {
     error.status() == Some(403) && error.service_code() == Some("AB03")
 }
 
-/// What went wrong with a request. Keeps only what is safe to show: the kind of failure and the HTTP
-/// status.
+/// What is known of the code that came with a refusal. In another service, or for another request, the same one could
+/// mean anything.
+fn meaning(error: &scm_sdk::Error, is_of_gateway: bool) -> Option<String> {
+    let operation = error.operation().unwrap_or_default();
+    if is_of_gateway && has_ungranted_code(error) {
+        let is_new_provider = operation == "airs.gateway.providers.create";
+        let more = if is_new_provider { NOT_ENABLED } else { "" };
+        return Some(format!("{UNGRANTED}{more}"));
+    }
+    if (error.status(), error.service_code()) != (Some(400), Some("AB01")) {
+        return None;
+    }
+    let meaning = match operation {
+        "airs.gateway.integrations.create" | "airs.gateway.mcp_integrations.create" => {
+            UNUSABLE_HOST
+        }
+        "airs.gateway.configs.create" | "airs.gateway.configs.update" => UNKNOWN_PROVIDER,
+        _ => return None,
+    };
+    Some(meaning.into())
+}
+
+/// Whether a code of a service, such as `AB01`, is up to four capital letters and then up to four digits. Any other
+/// text could have a secret or somebody's name in it.
+fn is_plain_code(code: &str) -> bool {
+    let digits = code.trim_start_matches(|letter: char| letter.is_ascii_uppercase());
+    let letters = code.len() - digits.len();
+    (1..=4).contains(&letters)
+        && (1..=4).contains(&digits.len())
+        && digits.bytes().all(|digit| digit.is_ascii_digit())
+}
+
+/// Where the JSON is that does not fit, as in `scans.3.status`. A name that the SDK does not know is a `*`.
+pub(crate) fn place_of(error: &scm_sdk::Error) -> Option<String> {
+    let path = error.diagnostic().map(|diagnostic| diagnostic.path());
+    let words = path
+        .unwrap_or_default()
+        .iter()
+        .map(|segment| match segment {
+            DiagnosticPathSegment::Field(name) => name.clone(),
+            DiagnosticPathSegment::Index(index) => index.to_string(),
+            _ => "*".into(),
+        });
+    let words: Vec<String> = words.collect();
+    (!words.is_empty()).then(|| words.join("."))
+}
+
+/// What went wrong with a request. Keeps only what is safe to show: the kind of failure, the HTTP status, the place
+/// in an answer that does not fit, and a code of the service if it has the form of one.
 ///
 /// The SDK reports every refusal of a token endpoint as a failed authentication. Only some of them
 /// are about the credentials.
 pub(crate) fn explain(error: &scm_sdk::Error) -> String {
+    explain_for(error, is_of_gateway(error))
+}
+
+fn explain_for(error: &scm_sdk::Error, is_of_gateway: bool) -> String {
     let mut message = String::from(match (error.kind(), error.status()) {
         (ErrorKind::Authentication | ErrorKind::Destination, Some(300..=399)) => {
             "the service sent a redirect, which scm does not follow"
@@ -276,11 +352,15 @@ pub(crate) fn explain(error: &scm_sdk::Error) -> String {
     if let Some(status) = error.status() {
         message.push_str(&format!(" (HTTP {status})"));
     }
-    if is_ungranted(error) {
-        message.push_str(UNGRANTED);
+    if error.kind() == ErrorKind::Decode
+        && let Some(place) = place_of(error)
+    {
+        message.push_str(&format!(": `{place}` is missing or not what scm expects"));
     }
-    if is_unusable_host(error) {
-        message.push_str(UNUSABLE_HOST);
+    if let Some(meaning) = meaning(error, is_of_gateway) {
+        message.push_str(&meaning);
+    } else if let Some(code) = error.service_code().filter(|code| is_plain_code(code)) {
+        message.push_str(&format!("; its code is {code}"));
     }
     message
 }
@@ -304,6 +384,45 @@ mod tests {
     fn an_sdk_error_never_shows_its_free_text() {
         let error = scm_sdk::Error::custom("s3cret", None, Default::default()).unwrap();
         assert!(!Error::from(error).message().contains("s3cret"));
+    }
+
+    /// In doubt, a request may have changed something.
+    #[test]
+    fn only_a_request_that_is_known_to_read_can_have_changed_nothing() {
+        for name in [
+            "airs.gateway.guardrails.get",
+            "airs.gateway.guardrails.list",
+            "airs.gateway.mcp_servers.get_user_access",
+            "airs.gateway.telemetry.cost",
+            "airs.red_team.get_quota",
+            "custom.read",
+        ] {
+            assert!(only_reads(name), "{name}");
+        }
+        for name in [
+            "airs.gateway.guardrails.create",
+            "airs.gateway.listing.update",
+            "airs.model_security.get_pypi_auth",
+            "airs.red_team.instances.get_registry_credentials",
+            "airs.scan.sync_scan",
+            "custom.request",
+            "getter",
+            "",
+        ] {
+            assert!(!only_reads(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_request_before_the_change_says_that_nothing_was_done() {
+        let before = |why: Error| why.before_the_change("nothing changed").message();
+        let lost = before(Error::may_have_acted("no answer"));
+        assert_eq!(lost, "no answer; nothing changed");
+        let plain = || Error::Operational("no answer".into());
+        assert_eq!(before(plain()), lost);
+        assert_eq!(before(plain().before_the_change("nothing changed")), lost);
+        let advised = "no answer, so nothing changed; look again";
+        assert_eq!(before(Error::Operational(advised.into())), advised);
     }
 
     #[test]

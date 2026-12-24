@@ -1638,6 +1638,9 @@ impl<C: 'static, K: Key> Resource<C, K> {
     /// Takes out what the service changes by itself, such as a counter, before the item after a write is compared
     /// with what it should be. Only for a resource that [answers with a receipt](Self::answers_with_receipt). It
     /// gets the item before the change, which is null for a new one, the item as it should be, and as it is now.
+    ///
+    /// The service may add a field to an object that a change named. If one that it could add gives access or turns
+    /// something off, put null for it in the item as it should be, where that does not have it: then it is an error.
     #[must_use]
     pub fn settle_after(mut self, settle: fn(&mut Value, &mut Value, &mut Value)) -> Self {
         self.spec.settle_after = Some(settle);
@@ -1679,6 +1682,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
     /// It also compares the item with what was asked for, and after a change with what it was. If a field is not
     /// what was asked for, or not what it was, although the change did not name it, the command fails and names
     /// the field. So everything that the service sets itself, such as a time, has to be a [`Field::read_only`].
+    /// What the service adds is no fault: to a new item, to a field that the change named, and to the item itself if no
+    /// field that a user can set has that name and there was nothing before.
     /// Of a secret that the item had before a change it compares only whether there still is one, and no other
     /// secret. If the calls take a field in another form than they return it, let `get` return the form that they
     /// take. A field that the service never returns makes a command that names it fail, unless it is a new item and the

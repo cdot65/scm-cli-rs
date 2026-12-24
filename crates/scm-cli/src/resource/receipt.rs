@@ -6,7 +6,7 @@
 use serde_json::Value;
 
 use super::api::{Failure, Found, Link};
-use super::describe::{IdForm, spell};
+use super::describe::{IdForm, Kind, spell};
 use super::item;
 use super::run::{Call, Change, SendError, answer_or};
 use crate::error::{Error, explain};
@@ -138,7 +138,9 @@ impl Call<'_> {
     }
 
     /// What is wrong with an item that is `now` there, if it should be `result` and was `before`. That is null for
-    /// a new item, to which the service may add fields, also inside its objects.
+    /// a new item. The service may add fields of its own to the item, and to what the user has changed: that takes
+    /// nothing away. But a field that a user can set must not come by itself. Inside an object that the user has
+    /// changed, `settle_after` has to put null in `result` for each such field.
     fn difference(&self, before: &Value, result: &Value, now: &Value) -> Option<String> {
         let is_new = before.is_null();
         let mut items = [before, result, now].map(Value::clone);
@@ -152,12 +154,18 @@ impl Call<'_> {
         let more = more.filter(|name| !is_new && !fields.contains_key(*name));
         let (mut lost, mut wrong) = (Vec::new(), Vec::new());
         for name in fields.keys().chain(more) {
-            if is_same_or_more(result.get(name), now.get(name), is_new)
-                || (is_new && now.get(name).is_none() && self.may_be_missing(name))
+            let (had, asked, has) = (before.get(name), result.get(name), now.get(name));
+            let is_named = is_new || !is_same(had, asked);
+            let had: Vec<&Value> = had.into_iter().collect();
+            if compare(asked, has, is_named.then_some(&had))
+                || (is_new && has.is_none() && self.may_be_missing(name))
+                || ([before.get(name), result.get(name)]
+                    .into_iter()
+                    .all(is_nothing)
+                    && !self.can_be_set(name))
             {
                 continue;
             }
-            let is_named = is_new || !is_same(before.get(name), result.get(name));
             let place = if is_named { &mut wrong } else { &mut lost };
             place.push(format!("`{name}`"));
         }
@@ -169,6 +177,12 @@ impl Call<'_> {
         let problems = problems.map(|(names, what)| format!("{} is {what}", names.join(", ")));
         let problems: Vec<String> = problems.collect();
         (!problems.is_empty()).then(|| problems.join(", and "))
+    }
+
+    /// Whether a user can give this field of the item itself.
+    fn can_be_set(&self, name: &str) -> bool {
+        let mut fields = self.spec.fields.iter();
+        fields.any(|field| !matches!(field.kind, Kind::ReadOnly) && field.pointer[1..] == *name)
     }
 
     /// Whether the service takes this field and never returns it.
@@ -207,7 +221,7 @@ fn done_but(is_general: bool, error: String) -> SendError {
 
 /// Whether both mean the same. A service may leave out what is null or empty, and write a number in another way.
 pub(crate) fn is_same(one: Option<&Value>, other: Option<&Value>) -> bool {
-    is_same_or_more(one, other, false)
+    compare(one, other, None)
 }
 
 /// The same, but if `may_have_more`, the objects in `other` can have fields that are not in `one`.
@@ -216,20 +230,41 @@ pub(crate) fn is_same_or_more(
     other: Option<&Value>,
     may_have_more: bool,
 ) -> bool {
-    let is_nothing = |value: Option<&Value>| match value {
+    compare(one, other, may_have_more.then_some(&[]))
+}
+
+fn is_nothing(value: Option<&Value>) -> bool {
+    match value {
         None | Some(Value::Null) => true,
         Some(value) => value == "",
-    };
+    }
+}
+
+/// The objects in `other` can have no more fields than those in `one`. With `had`, which is what was there before, they
+/// can, but for one that was there: that should have gone.
+fn compare(one: Option<&Value>, other: Option<&Value>, had: Option<&[&Value]>) -> bool {
     match (one, other) {
         (Some(Value::Object(one)), Some(Value::Object(other))) => {
-            let more = other.keys().filter(|_| !may_have_more);
+            let more = other.keys().filter(|name| !one.contains_key(*name));
             let mut names = one.keys().chain(more);
-            names.all(|name| is_same_or_more(one.get(name), other.get(name), may_have_more))
+            names.all(|name| {
+                let had = had.map(|had| {
+                    let values = had.iter().filter_map(|had| had.get(name));
+                    values.filter(|value| !value.is_null()).collect()
+                });
+                let is_added = !one.contains_key(name) && had.as_ref().is_some_and(Vec::is_empty);
+                is_added || compare(one.get(name), other.get(name), had.as_deref())
+            })
         }
         (Some(Value::Array(one)), Some(Value::Array(other))) => {
+            // Nothing says which entry was which.
+            let had: Option<Vec<&Value>> = had.map(|had| {
+                let lists = had.iter().filter_map(|had| had.as_array());
+                lists.flatten().collect()
+            });
             let mut pairs = one.iter().zip(other);
             one.len() == other.len()
-                && pairs.all(|(one, other)| is_same_or_more(Some(one), Some(other), may_have_more))
+                && pairs.all(|(one, other)| compare(Some(one), Some(other), had.as_deref()))
         }
         (Some(Value::Number(one)), Some(Value::Number(other))) => {
             one == other || ((one.is_f64() || other.is_f64()) && one.as_f64() == other.as_f64())
@@ -273,5 +308,25 @@ mod tests {
             json!({"a": [{"b": 2}], "c": {"d": "x"}})
         ));
         assert!(!fits(asked, json!({"a": [{"b": 1}, {}], "c": {"d": "x"}})));
+    }
+
+    #[test]
+    fn what_was_there_before_and_should_have_gone_is_not_added() {
+        let had = json!({"a": [{"b": 1}, {"b": 2, "berth": "east"}], "c": {"d": "x", "e": null}});
+        let kept = |asked: Value, now: Value| compare(Some(&asked), Some(&now), Some(&[&had]));
+        let asked = json!({"a": [{"b": 3}], "c": {}});
+        assert!(kept(
+            asked.clone(),
+            json!({"a": [{"b": 3, "id": 7}], "c": {"e": true}})
+        ));
+        assert!(!kept(
+            asked.clone(),
+            json!({"a": [{"b": 3}], "c": {"d": "x"}})
+        ));
+        assert!(!kept(
+            asked.clone(),
+            json!({"a": [{"b": 3, "berth": "east"}], "c": {}})
+        ));
+        assert!(!kept(asked, json!({"a": [{}], "c": {}})));
     }
 }

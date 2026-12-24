@@ -452,7 +452,7 @@ fn a_missing_grant_is_named_only_for_its_code() {
         world.expect(Expect::get(path(1)).times(2), 403, refusal);
         let error = failure(&run(&world, &["get", &uuid(1)]), 1);
         assert!(
-            error.contains("HTTP 403") && !error.contains("AB0"),
+            error.contains("HTTP 403") && !error.contains("can mean"),
             "{error}"
         );
         world.done();

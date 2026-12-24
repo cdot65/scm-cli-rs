@@ -855,3 +855,55 @@ fn an_error_names_the_command_of_this_kind() {
     );
     world.done();
 }
+
+/// The service leaves out what nobody set, and the SDK insists on more than this command needs.
+#[test]
+fn an_answer_with_less_than_the_sdk_wants_is_read_too() {
+    let world = world(2);
+    let mut item = whole();
+    item["actions"] = json!({"deny": true});
+    item["checks"] =
+        json!([{"id": "default.wordCount", "name": "Short", "parameters": {"maxWords": 90}}]);
+    item.as_object_mut().unwrap().remove("owner_id");
+    get(&world, &item);
+    get(&world, &item);
+    assert_eq!(data(&run(&world, &["get", &uuid(1)])), item);
+
+    list(&world, &[listed(1, "Buoy")]);
+    get(&world, &item);
+    get(&world, &item);
+    put(
+        &world,
+        json!({"name": "Buoy", "checks": item["checks"], "actions": {"deny": false}}),
+    );
+    let after = with(item, "actions", json!({"deny": false}));
+    get(&world, &after);
+    get(&world, &after);
+    let file = json!([{"name": "Buoy", "actions": {"deny": false}}]);
+    assert_eq!(data(&import(&world, &file))[0]["result"], "updated");
+    world.done();
+}
+
+/// No rule finds a secret in a text, so such an answer is not shown.
+#[test]
+fn checks_or_actions_in_another_form_are_an_error_that_shows_nothing() {
+    for field in ["checks", "actions"] {
+        for words in ["get Buoy", "export"] {
+            let world = world(1);
+            list(&world, &[listed(1, "Buoy")]);
+            let item = with(whole(), field, r#"[{"apiKey":"s3cret-a"}]"#.into());
+            get(&world, &item);
+            get(&world, &item);
+            let run = run(&world, &words.split(' ').collect::<Vec<_>>());
+            let error = failure(&run, 1);
+            assert!(
+                error.contains(&format!("`{field}` is missing or not")),
+                "{error}"
+            );
+            for text in [error, run.stdout_text().into_owned(), traced(&world)] {
+                assert!(!text.contains("s3cret"), "{text}");
+            }
+            world.done();
+        }
+    }
+}

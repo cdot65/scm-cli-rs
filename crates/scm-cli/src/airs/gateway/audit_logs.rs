@@ -188,7 +188,7 @@ async fn ask(gateway: &Gateway, window: &Window, size: u32, page: u64) -> Result
         let is_too_much = matches!(error.kind(), ErrorKind::Limit | ErrorKind::Deadline)
             && error.remote_outcome() != RemoteOutcome::NotSent
             && error.status().is_none_or(|status| status < 300);
-        match Error::of_gateway(error).before_the_change("nothing was changed") {
+        match Error::of_gateway(error) {
             Error::Operational(why) if is_too_much => {
                 Error::Operational(format!("{why}; use a shorter window"))
             }

@@ -662,3 +662,55 @@ fn a_missing_grant_is_explained() {
     assert!(error.contains("lacks a grant"), "{error}");
     world.done();
 }
+
+/// The name of a field that the SDK knows is no secret, and any other name could be one.
+#[test]
+fn an_answer_that_cannot_be_read_names_the_field() {
+    let world = world(2);
+    let counts = json!({"metadata.team:ada@example.com": {"current_usage": "s3cret-count"}});
+    for (change, place) in [
+        (
+            json!({"credit_limit": "s3cret-limit"}),
+            "`data.0.credit_limit`",
+        ),
+        (
+            json!({"value_key_usage_map": counts}),
+            "`data.0.value_key_usage_map.*.current_usage`",
+        ),
+    ] {
+        list(&world, &[with(budget(), change)]);
+        let run = run(&world, &["list"]);
+        let error = failure(&run, 1);
+        assert!(
+            error.contains(&format!("{place} is missing or not what scm expects")),
+            "{error}"
+        );
+        assert!(
+            !error.contains("ada") && !error.contains("s3cret"),
+            "{error}"
+        );
+        // It only read.
+        assert!(!error.contains("may already have acted"), "{error}");
+    }
+    world.done();
+}
+
+/// Only a change can have been made.
+#[test]
+fn only_a_lost_answer_to_a_change_may_have_acted() {
+    let world = world(2);
+    world.expect(page("0"), 200, json!("s3cret"));
+    let error = failure(&run(&world, &["list"]), 1);
+    assert!(!error.contains("may already have acted"), "{error}");
+
+    found(&world, &budget());
+    world.expect(
+        in_reef(Expect::put(path(1)).any_body()),
+        200,
+        json!("s3cret"),
+    );
+    let words = ["update", "Ferry budget", "--name", "Ferry"];
+    let error = failure(&run(&world, &words), 1);
+    assert!(error.contains("may already have acted"), "{error}");
+    world.done();
+}

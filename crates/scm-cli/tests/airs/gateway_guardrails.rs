@@ -1042,3 +1042,305 @@ fn a_guardrail_is_deleted() {
     assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
     world.done();
 }
+
+// What the service leaves out, as a real one did.
+
+/// Only what somebody has set, and `failOnError`, which nobody has.
+fn bare(deny: bool, parameters: Value) -> Value {
+    let mut item = there(json!([bare_check(parameters)]));
+    item["actions"] = json!({ "deny": deny });
+    item
+}
+
+fn bare_check(parameters: Value) -> Value {
+    json!({"id": "default.contains", "name": "No anchors", "parameters": parameters})
+}
+
+fn asked_words() -> Value {
+    json!({"words": ["anchor", "winch"], "operator": "none"})
+}
+
+fn own_words() -> Value {
+    json!({"words": ["anchor", "winch"], "operator": "none", "failOnError": true})
+}
+
+/// The SDK cannot read such an answer, so there is a second request for it.
+fn get_bare(world: &World, item: &Value) {
+    get(world, item);
+    get(world, item);
+}
+
+#[test]
+fn a_new_guardrail_without_what_nobody_set_is_read_again() {
+    let world = world(1);
+    let file = json!({"name": "Breakwater", "checks": [bare_check(asked_words())], "actions": {"deny": true}});
+    let mut body = file.clone();
+    body["workspace_id"] = WEB.into();
+    world.expect(in_web(Expect::post(PATH).json(body)), 200, receipt());
+    get_bare(&world, &bare(true, own_words()));
+    let run = run_with(&world, &["create", "--file", "-"], &file.to_string());
+    assert_eq!(data(&run), bare(true, own_words()));
+    world.done();
+}
+
+#[test]
+fn a_change_does_not_send_what_the_service_leaves_out() {
+    let world = world(3);
+    let there = bare(true, own_words());
+    list(&world, &[breakwater()]);
+    get_bare(&world, &there);
+    assert_eq!(data(&run(&world, &["get", "Breakwater"])), there);
+
+    list(&world, &[breakwater()]);
+    get_bare(&world, &there);
+    let checks = json!([bare_check(own_words())]);
+    let body = json!({"name": "Breakwater", "checks": checks, "actions": {"deny": false}});
+    put(&world, body);
+    get_bare(&world, &bare(false, own_words()));
+    let change = json!([{"name": "Breakwater", "actions": {"deny": false}}]);
+    assert_eq!(data(&import(&world, &change))[0]["result"], "updated");
+
+    list(&world, &[breakwater()]);
+    get_bare(&world, &there);
+    put(
+        &world,
+        json!({"name": "Mole", "checks": checks, "actions": {"deny": true}}),
+    );
+    get_bare(&world, &with(there, "name", "Mole".into()));
+    let run = run(&world, &["update", "Breakwater", "--name", "Mole"]);
+    assert_eq!(data(&run)["name"], "Mole");
+    world.done();
+}
+
+/// `async` is off if nobody says otherwise, and so is `deny`.
+#[test]
+fn off_is_what_the_service_leaves_out() {
+    let world = world(2);
+    let there = bare(true, own_words());
+    for value in [json!(false), Value::Null] {
+        list(&world, &[breakwater()]);
+        get_bare(&world, &there);
+        let change = json!([{"name": "Breakwater", "actions": {"async": value}}]);
+        assert_eq!(data(&import(&world, &change))[0]["result"], "unchanged");
+    }
+    world.done();
+}
+
+/// What the service adds to a check, and `is_enabled` that it leaves out, are no difference. Anything else is.
+#[test]
+fn what_the_service_adds_to_a_check_is_no_fault() {
+    let mut off = bare(true, own_words());
+    off["checks"][0]["is_enabled"] = false.into();
+    let other = json!({"words": ["anchor"], "operator": "none", "failOnError": true});
+    let one = json!({"words": ["buoy"], "operator": "all"});
+    let mut now = one.clone();
+    now["failOnError"] = true.into();
+    for (after, code) in [(bare(true, now), 0), (bare(true, other), 1), (off, 1)] {
+        let world = world(1);
+        list(&world, &[breakwater()]);
+        get_bare(&world, &bare(true, own_words()));
+        let mut sent = bare_check(one.clone());
+        sent["is_enabled"] = true.into();
+        put(
+            &world,
+            json!({"name": "Breakwater", "checks": [sent], "actions": {"deny": true}}),
+        );
+        get_bare(&world, &after);
+        let run = import(&world, &file(json!([bare_check(one.clone())])));
+        let said = format!("{}{}", run.stdout_text(), run.stderr_text());
+        assert_eq!(run.code(), Some(code), "{said}");
+        assert_eq!(said.contains("`checks` is not"), code == 1, "{said}");
+        world.done();
+    }
+}
+
+/// Without the workspace, nobody knows whether it is one that the command may touch.
+#[test]
+fn a_raw_answer_needs_its_workspace_too() {
+    for workspace in [LAB.into(), Value::Null] {
+        let world = world(1);
+        list(&world, &[breakwater()]);
+        let item = with(bare(true, own_words()), "workspace_id", workspace);
+        get_bare(&world, &item);
+        let error = failure(&run(&world, &["get", "Breakwater"]), 1);
+        assert!(error.contains("another workspace"), "{error}");
+        world.done();
+    }
+}
+
+/// Nobody set `failOnError` in the file from which the guardrail came, and the same file again changes nothing.
+#[test]
+fn what_the_service_added_to_a_check_need_not_be_in_the_file() {
+    let world = world(2);
+    let there = bare(true, own_words());
+    list(&world, &[breakwater()]);
+    get_bare(&world, &there);
+    let again = file(json!([bare_check(asked_words())]));
+    assert_eq!(data(&import(&world, &again))[0]["result"], "unchanged");
+
+    let mut off = own_words();
+    off["failOnError"] = false.into();
+    list(&world, &[breakwater()]);
+    get_bare(&world, &bare(true, off.clone()));
+    let mut sent = bare_check(asked_words());
+    sent["is_enabled"] = true.into();
+    put(
+        &world,
+        json!({"name": "Breakwater", "checks": [sent], "actions": {"deny": true}}),
+    );
+    // It should have gone, and is still off.
+    get_bare(&world, &bare(true, off));
+    let error = refused(&import(&world, &again));
+    assert!(error.contains("`checks` is not"), "{error}");
+    world.done();
+}
+
+/// To say that a check is enabled changes nothing, and another check is not a reason to send that.
+#[test]
+fn a_check_that_is_enabled_need_not_say_so() {
+    let there = bare(true, own_words());
+    let mut said = bare_check(own_words());
+    said["is_enabled"] = true.into();
+    let world = world(2);
+    list(&world, &[breakwater()]);
+    get_bare(&world, &there);
+    let report = data(&import(&world, &file(json!([said.clone()]))));
+    assert_eq!(report[0]["result"], "unchanged");
+
+    list(&world, &[breakwater()]);
+    get_bare(&world, &there);
+    let new = webhook(json!({}));
+    let checks = json!([bare_check(own_words()), new]);
+    put(
+        &world,
+        json!({"name": "Breakwater", "checks": checks, "actions": {"deny": true}}),
+    );
+    get_bare(&world, &with(there, "checks", checks));
+    let report = data(&import(&world, &file(json!([said, new]))));
+    assert_eq!(report[0]["result"], "updated");
+    world.done();
+}
+
+/// The service may add something to the actions, but nothing that `scm` knows may be turned on without a word.
+#[test]
+fn a_known_action_that_comes_by_itself_is_an_error_beside_another_change() {
+    let on_fail = json!({"feedback": {"value": -1, "weight": 1, "metadata": "storm"}});
+    let there = bare(true, own_words());
+    for before in [None, Some(false)] {
+        for (name, value, code) in [
+            ("soft_deny_200", json!(false), 0),
+            ("soft_deny_200", json!(true), 1),
+            ("sequential", json!(true), 1),
+            ("async", json!(true), 1),
+            ("on_success", on_fail.clone(), 1),
+            ("quay_number", json!(4), 0),
+        ] {
+            let mut item = there.clone();
+            if let Some(before) = before {
+                item["actions"]["soft_deny_200"] = before.into();
+            }
+            let world = world(1);
+            list(&world, &[breakwater()]);
+            get_bare(&world, &item);
+            let mut body = body("Breakwater", &there["checks"]);
+            body["actions"] = json!({"deny": true, "on_fail": on_fail});
+            put(&world, body);
+            item["actions"]["on_fail"] = on_fail.clone();
+            item["actions"][name] = value;
+            get_bare(&world, &item);
+            let change = json!([{"name": "Breakwater", "actions": {"on_fail": on_fail}}]);
+            let run = import(&world, &change);
+            let said = format!("{}{}", run.stdout_text(), run.stderr_text());
+            assert_eq!(run.code(), Some(code), "{name}: {said}");
+            assert_eq!(said.contains("`actions` is not"), code == 1, "{said}");
+            world.done();
+        }
+    }
+}
+
+/// No rule finds a secret in a text, so such an answer is not shown.
+#[test]
+fn checks_or_actions_in_another_form_are_an_error_that_shows_nothing() {
+    for (field, value) in [
+        ("checks", json!(r#"[{"parameters":{"apiKey":"s3cret-a"}}]"#)),
+        ("checks", json!({"parameters": {"apiKey": "s3cret-b"}})),
+        ("actions", json!("s3cret-c")),
+        ("actions", json!(["s3cret-d"])),
+    ] {
+        for words in ["get Breakwater", "export"] {
+            let world = world(1);
+            list(&world, &[breakwater()]);
+            get_bare(&world, &with(bare(true, own_words()), field, value.clone()));
+            let run = run(&world, &words.split(' ').collect::<Vec<_>>());
+            let error = failure(&run, 1);
+            assert!(
+                error.contains(&format!("`{field}` is missing or not")),
+                "{error}"
+            );
+            has_no_secret(&world, &[&run]);
+            world.done();
+        }
+    }
+}
+
+/// A new one for MCP tools has no actions, and to say that they are off changes nothing.
+#[test]
+fn actions_that_are_off_are_the_same_as_none_for_mcp_tools() {
+    let mut gate = listed(1, "Lock gate", "lock-gate-4", "mcp_tools");
+    for actions in [None, Some(Value::Null)] {
+        if let Some(actions) = actions {
+            gate["actions"] = actions;
+        }
+        for (asked, sent) in [
+            (json!({"deny": false}), None),
+            (
+                json!({"deny": false, "async": false, "soft_deny_200": false}),
+                None,
+            ),
+            (
+                json!({"deny": true, "async": false}),
+                Some(json!({"deny": true})),
+            ),
+        ] {
+            let world = world(1);
+            list(
+                &world,
+                &[listed(1, "Lock gate", "lock-gate-4", "mcp_tools")],
+            );
+            get_bare(&world, &gate);
+            if let Some(sent) = &sent {
+                put(&world, json!({"name": "Lock gate", "actions": sent}));
+                get_bare(&world, &with(gate.clone(), "actions", sent.clone()));
+            }
+            let run = import(&world, &json!([{"name": "Lock gate", "actions": asked}]));
+            assert_eq!(run.code(), Some(0), "{}", run.stdout_text());
+            let result = if sent.is_some() {
+                "updated"
+            } else {
+                "unchanged"
+            };
+            assert_eq!(data(&run)[0]["result"], result);
+            world.done();
+        }
+    }
+}
+
+/// `scm` asks for a file with both, so it has to send what that says.
+#[test]
+fn actions_that_are_off_are_sent_if_the_service_shows_none_for_models() {
+    let off = json!({"deny": false, "async": false});
+    let mut unseen = bare(true, own_words());
+    unseen.as_object_mut().unwrap().remove("actions");
+    let world = world(1);
+    list(&world, &[breakwater()]);
+    get_bare(&world, &unseen);
+    let checks = json!([bare_check(own_words())]);
+    put(
+        &world,
+        json!({"name": "Breakwater", "checks": checks, "actions": off}),
+    );
+    get_bare(&world, &bare(false, own_words()));
+    let change = json!([{"name": "Breakwater", "checks": checks, "actions": off}]);
+    assert_eq!(data(&import(&world, &change))[0]["result"], "updated");
+    world.done();
+}

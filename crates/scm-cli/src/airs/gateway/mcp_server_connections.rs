@@ -116,7 +116,7 @@ impl List for Connections {
             let pages = [("current_page", page), ("page_size", size.into())];
             let pages = pages.map(|(name, number)| (name.to_owned(), number.to_string()));
             let request = request("GET", &gateway, &id, "connections")?.query(pages);
-            or_with_nulls(gateway.client.client(), answer.await, request, "").await
+            or_with_nulls(gateway.client.client(), answer.await, request).await
         });
         let mut answer = answer.await?;
         let items = answer["data"].take();

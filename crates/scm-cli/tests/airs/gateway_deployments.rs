@@ -2308,3 +2308,35 @@ fn the_help_says_what_the_file_has() {
     }
     world.done();
 }
+
+/// The service may add something to the settings, but whom the deployment serves must not change without a word.
+#[test]
+fn a_known_setting_that_comes_by_itself_is_an_error_beside_another_change() {
+    let bare = without(deployment(), "/auth_settings/allow_all_workspaces");
+    let bare = without(bare, "/auth_settings/disable_portkey_gateway");
+    let (address, new) = (
+        "/auth_settings/gateway_base_url",
+        "https://new.pier.example",
+    );
+    for (name, value, code) in [
+        ("allow_all_workspaces", json!(0), 0),
+        ("allow_all_workspaces", json!(1), 1),
+        ("disable_portkey_gateway", json!(1), 1),
+        ("berth_number", json!(4), 0),
+    ] {
+        let world = world(1);
+        found_any(&world, &bare);
+        let body = without(sent(), "/auth_settings/allow_all_workspaces");
+        put(&world, with(body, address, new.into()));
+        let after = with(bare.clone(), address, new.into());
+        let after = with(after, &format!("/auth_settings/{name}"), value);
+        // The SDK insists on what is still missing.
+        get(&world, &after);
+        get(&world, &after);
+        let run = run(&world, &["update", "pier", "--gateway-base-url", new]);
+        let said = run.stderr_text();
+        assert_eq!(run.code(), Some(code), "{name}: {said}");
+        assert_eq!(said.contains("`auth_settings` is not"), code == 1, "{said}");
+        world.done();
+    }
+}

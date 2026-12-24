@@ -909,3 +909,51 @@ fn a_version_that_is_no_json_object_fails_and_is_not_shown() {
     has_no_secret(&world, &[&run]);
     world.done();
 }
+
+/// The SDK gives the code of an error and not its text. The cause was seen with a real service.
+#[test]
+fn a_refused_config_names_the_code_and_the_likely_cause() {
+    let world = world(2);
+    let answer = |code: &str| json!({"success": false, "data": {"message": "s3cret-text", "errorCode": code}});
+    world.expect(in_web(Expect::post(PATH).any_body()), 400, answer("AB01"));
+    let file = json!({"name": "Tideway", "config": plain()}).to_string();
+    let new = run_with(&world, &["create", "--file", "-"], &file);
+    found(&world, &shown(json!({"provider": "lumen"})));
+    world.expect(in_web(Expect::put(path(1)).any_body()), 400, answer("AB01"));
+    let change = json!([{"name": "Tideway", "config": plain()}]);
+    let changed = import(&world, &change);
+    for text in [failure(&new, 1), refused(&changed)] {
+        for part in ["HTTP 400", "AB01", "a target", "providers list"] {
+            assert!(text.contains(part), "{part}: {text}");
+        }
+        assert!(!text.contains("s3cret"), "{text}");
+    }
+    world.done();
+}
+
+/// Any other code is shown alone, and only if it cannot be anything else than a code.
+#[test]
+fn only_a_short_code_of_the_service_is_shown() {
+    for (code, is_shown) in [
+        ("AB07", true),
+        ("QUAY1234", true),
+        ("QUAYS1", false),
+        ("AB12345", false),
+        ("AB", false),
+        ("1234", false),
+        ("ab07", false),
+        ("AB-07", false),
+        ("S3CRET77", false),
+    ] {
+        let world = world(1);
+        let answer = json!({"success": false, "data": {"message": "no", "errorCode": code}});
+        world.expect(in_web(Expect::post(PATH).any_body()), 400, answer);
+        let file = json!({"name": "Tideway", "config": plain()}).to_string();
+        let error = failure(&run_with(&world, &["create", "--file", "-"], &file), 1);
+        assert!(error.contains("HTTP 400"), "{error}");
+        assert_eq!(error.contains(code), is_shown, "{code}: {error}");
+        assert!(!error.contains("a target"), "{error}");
+        assert!(!traced(&world).contains(code), "{code}");
+        world.done();
+    }
+}

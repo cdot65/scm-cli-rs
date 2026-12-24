@@ -7,7 +7,7 @@ use scm_sdk::airs::gateway::models::GatewayPluginCreateRequest;
 use scm_sdk::{Error as SdkError, ErrorKind};
 use serde_json::{Value, json};
 
-use super::{Gateway, HOST, or_raw, refuse_failed_change, telemetry, told};
+use super::{Gateway, HOST, or_raw, read_of, refuse_failed_change, telemetry, told};
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
@@ -103,7 +103,7 @@ async fn list(gateway: &Gateway) -> Result<(Vec<Value>, More), Failure> {
     // The client of the plugins has none to give. This one is on the same host and plane.
     let organisations = gateway.client.organisations();
     let client = organisations.client();
-    let answer = or_raw(client, answer, PATH, &[]).await?;
+    let answer = or_raw(client, answer, read_of(PATH, &[])?).await?;
     if answer["success"] == false {
         return Err(telemetry::failed().into());
     }
