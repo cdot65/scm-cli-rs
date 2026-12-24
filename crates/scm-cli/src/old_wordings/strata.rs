@@ -357,6 +357,12 @@ const FLAGS: &[(&[&str], &str, &str)] = &[
         "update replace",
         "is gone; leave the field out of the file of `replace`, where the resource has it",
     ),
+    // A device had them too, and a file is all that is left for it.
+    (
+        &["--add-snippet", "--remove-snippet"],
+        "update",
+        "is gone; for a folder, use `setup snippets associate` or `disassociate`, and a file has the whole list",
+    ),
     (
         &["--add-", "--remove-"],
         "update replace",
@@ -386,9 +392,11 @@ const HAD_POSITION: &[&str] = &[
     "network qos-rules move",
 ];
 
-/// Flags that begin like one for a part of a list. The first two will stay, for the members of groups, and the
-/// others are fields.
+/// Flags that begin like one for a part of a list, and to which the common words about those do not apply. The first
+/// two have words of their own, the next two will stay, for the members of groups, and the others are fields.
 const NO_PART: &[&str] = &[
+    "--add-snippet",
+    "--remove-snippet",
     "--add-member",
     "--remove-member",
     "--add-host-route-to-ike-peer",
@@ -580,8 +588,10 @@ mod tests {
 
     use crate::shortcut::Program;
 
-    /// The flags that begin like those for a part of a list, and are no such flag or will stay.
+    /// The flags that begin like those for a part of a list, and are no such flag, will stay or have a row of their own.
     const NO_PART: &[&str] = &[
+        "--add-snippet",
+        "--remove-snippet",
         "--add-member",
         "--remove-member",
         "--add-host-route-to-ike-peer",

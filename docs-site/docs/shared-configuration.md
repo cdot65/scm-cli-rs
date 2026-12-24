@@ -96,7 +96,7 @@ scm firewalls objects tags import --file tags.yaml --folder Ohio --retarget
 
 ## Folders, snippets and labels
 
-They belong to the tenant, so these commands take no `--folder`, `--snippet` or `--device`:
+They belong to the tenant, so these commands take no `--folder`, `--snippet` or `--device`. The one exception is [attaching a snippet to a folder](#attach-a-snippet-to-a-folder):
 
 ```sh
 scm firewalls setup folders list --all
@@ -113,12 +113,29 @@ scm firewalls setup snippets export --to-file snippets.yaml
 - **Before a folder is deleted,** the question and `--dry-run` say how many folders and firewalls are right below it. With `--force`, `scm` does not look. Nobody has seen yet what the service does with them, or with what lives in the folder.
 - **Firewalls are in the list too,** with the type `on-prem`, a serial number or a model. No command here changes one, and `export` leaves them out, also out of the `children` of a folder. A folder of the type `cloud` is a part of Prisma Access, and `scm` never deletes it.
 - **`--label` gives the whole list,** once for each label, for a folder and for a snippet.
-- **The snippets of a folder** have no flag. `update` keeps them, and a file for `replace` or `import` can have the whole list.
+- **The snippets of a folder** have no flag. `update` keeps them, [`setup snippets associate` and `disassociate`](#attach-a-snippet-to-a-folder) change one of them, and a file for `replace` or `import` can have the whole list.
 - **In a file for `import`,** a new folder has to come before those in it. If a `parent` is not right, or a new folder has none, nothing is imported. Only the folder at the top has an empty `parent`, and its file keeps it.
 - **A change of a snippet reaches every folder that has it,** and so does a deletion. Before a deletion, the question and `--dry-run` say so, and name the folders if the service sends them. `setup folders get` shows the snippets of a folder. Nobody has seen yet whether the service deletes a snippet that a folder still has, or what becomes of the items in it.
 - **Only your own snippets can be changed.** The vendor's have the `type` `predefined` or `readonly`. `list` and `get` show them, `export` leaves them out and says how many, and every change is refused. The same goes for a `type` that `scm` does not know. A snippet without a `type` counts as yours. `create` and `import` make no new snippet from a definition with such a `type`: remove `type` to make one of your own.
-- **`scm` cannot put a snippet into a folder yet.** Do that in the web interface.
 - **The file of a snippet has only the snippet itself.** Export the addresses, tags and variables in it with `--snippet`.
+
+### Attach a snippet to a folder
+
+```sh
+scm firewalls setup snippets associate branch-dns --folder Texas --dry-run
+scm firewalls setup snippets associate branch-dns --folder Texas
+scm firewalls setup snippets disassociate branch-dns --folder Texas
+```
+
+Both take the snippet and the folder by name or ID, and show the folder as it is then.
+
+- **The folder changes, not the snippet.** The names of its snippets are a list in the folder. So you can attach and detach the vendor's snippets too. The rest of the folder stays as it is.
+- **It may reach everything below the folder.** Before the change, with `--dry-run` and after it, a message names the folders below and says how many firewalls there are.
+- **A new snippet goes to the end of the list,** and the others keep their order. Nobody knows yet what the order means, so `scm` cannot say which snippet counts if two have the same setting.
+- **`disassociate` asks first.** With the next push, the folder and everything below it can lose what is in the snippet. In a script, give `--force`. `associate` does not ask.
+- **If there is nothing to do,** nothing is sent, and a message says so.
+- **If the list has something that is no name,** `scm` changes nothing. If it finds that two snippets share a name, it changes nothing either, because the folder has only names. If you give the name, the service may answer with one of the two alone, and `scm` cannot notice the other.
+- **Nobody has tried this with a real tenant yet.** `scm` reads the folder again afterwards, and exits 1 if it has other snippets than it sent, or has lost what was in another field. If another field only has something else in it, a message names it.
 
 ## Variables
 

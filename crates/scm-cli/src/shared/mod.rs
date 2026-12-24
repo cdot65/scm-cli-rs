@@ -1,6 +1,7 @@
 //! Shared configuration, the same under `firewalls` and `sase` (ADR 0002). A function here returns one area, and
 //! both domains call it. `sase` marks it as checked elsewhere, so that a debug build looks for mistakes only once.
 
+mod below;
 mod calls;
 mod commit;
 mod jobs;

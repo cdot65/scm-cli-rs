@@ -1,6 +1,7 @@
 use scm_sdk::strata::setup::SnippetClient;
 use serde_json::Value;
 
+use super::associate::with_commands;
 use crate::error::Error;
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{changing_calls, reading_calls};
@@ -44,7 +45,7 @@ pub(super) fn snippets() -> Resource<SnippetClient> {
          the service does with a snippet that folders still have, and with the items in it, is not known.",
     )
     .delete_warning(async |_, found| Ok(Some(whom_it_reaches(&found.item))));
-    changing_calls!(reading_calls!(resource))
+    with_commands(changing_calls!(reading_calls!(resource)))
 }
 
 /// The vendor's are `predefined` or `readonly`. A new word could be for more of these, so only `custom` and none at

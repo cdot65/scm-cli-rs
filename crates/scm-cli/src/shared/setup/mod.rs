@@ -1,6 +1,7 @@
 //! The area `setup`: where configuration lives, the labels for that, and the variables. Only variables live in a
 //! container. The others belong to the tenant.
 
+mod associate;
 mod folders;
 mod labels;
 mod snippets;

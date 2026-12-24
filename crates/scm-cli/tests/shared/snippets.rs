@@ -277,7 +277,5 @@ fn help_says_whom_a_snippet_reaches() {
             assert!(!help.contains(flag), "{verb}: {help}");
         }
     }
-    let run = world.run("sase setup snippets associate branch");
-    assert!(failure(&run, 2).contains("unknown command"));
     world.done();
 }

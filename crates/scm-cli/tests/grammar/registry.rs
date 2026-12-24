@@ -164,6 +164,9 @@ pub const REGISTERED: Registry = Registry {
         // Of batches of scans: begins one, whose state is kept on this machine, and goes on with one.
         ("start", Item::No),
         ("resume", Item::Required),
+        // Of snippets: attaches one to a folder, and detaches it.
+        ("associate", Item::Required),
+        ("disassociate", Item::Required),
         // Of an integration of the AI Gateway: its models and the workspaces that may use it. A change is only about
         // those that are named. The two for workspaces mean the same for an integration with MCP servers.
         ("list-models", Item::Required),

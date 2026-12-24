@@ -267,14 +267,16 @@ Snippets of configuration
 Usage: scm firewalls setup snippets [OPTIONS] <COMMAND>
 
 Commands:
-  list     List snippets of configuration [alias: ls]
-  get      Show one snippet
-  create   Create one snippet
-  update   Change the given fields of one snippet
-  replace  Replace one snippet with a whole new definition
-  delete   Delete one snippet [alias: rm]
-  export   Write snippets of configuration to a file; all of them unless one is named
-  import   Create and update snippets of configuration from a file
+  list          List snippets of configuration [alias: ls]
+  get           Show one snippet
+  create        Create one snippet
+  update        Change the given fields of one snippet
+  replace       Replace one snippet with a whole new definition
+  delete        Delete one snippet [alias: rm]
+  export        Write snippets of configuration to a file; all of them unless one is named
+  import        Create and update snippets of configuration from a file
+  associate     Attach one snippet to a folder
+  disassociate  Detach one snippet from a folder
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -482,6 +484,61 @@ A change reaches every folder that has the snippet.
 
 The same command: `scm firewalls setup snippets import`, `scm sase setup snippets import`.
 What it touches does not depend on the domain.
+```
+
+## `scm firewalls setup snippets associate`, `scm sase setup snippets associate`
+
+```text
+Attach one snippet to a folder
+
+Usage: scm firewalls setup snippets associate [OPTIONS] --folder <FOLDER> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>  Act in this folder
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`--folder` takes the name or ID of a folder that is there. The names of its snippets are a list in the folder, so this changes the folder and not the snippet, and the vendor's snippets work too. The rest of the folder stays as it is, and the other snippets keep their order. It may reach every folder and firewall below, and says which before the change, with `--dry-run` and after it. If there is nothing to do, nothing is sent.
+
+The snippet goes to the end of the list. What the order means is not known, so scm cannot say which snippet counts if two have the same setting.
+
+The same command: `scm firewalls setup snippets associate`, `scm sase setup snippets associate`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls setup snippets disassociate`, `scm sase setup snippets disassociate`
+
+```text
+Detach one snippet from a folder
+
+Usage: scm firewalls setup snippets disassociate [OPTIONS] --folder <FOLDER> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>  Act in this folder
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --force            Do not ask for confirmation
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`--folder` takes the name or ID of a folder that is there. The names of its snippets are a list in the folder, so this changes the folder and not the snippet, and the vendor's snippets work too. The rest of the folder stays as it is, and the other snippets keep their order. It may reach every folder and firewall below, and says which before the change, with `--dry-run` and after it. If there is nothing to do, nothing is sent.
+
+It asks first, because the folder and everything below can lose what is in the snippet with the next push. The snippet itself stays.
+
+The same command: `scm firewalls setup snippets disassociate`, `scm sase setup snippets disassociate`.
+The folder decides what it touches, not the domain.
 ```
 
 ## `scm firewalls setup labels`, `scm sase setup labels`

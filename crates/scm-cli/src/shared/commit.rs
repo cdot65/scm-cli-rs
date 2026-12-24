@@ -4,7 +4,6 @@
 //! checked first, the request is sent once, and what is known of the push is said at once: the ID of its job, or how
 //! to look for one if nobody knows whether anything was pushed. Nobody has tried a real push with `scm` yet.
 
-use std::collections::BTreeSet;
 use std::time::Duration;
 
 use clap::{Arg, ArgAction, ArgMatches, Command};
@@ -13,7 +12,8 @@ use scm_sdk::strata::operations::models::candidate_push::CandidatePushRequestMod
 use scm_sdk::{Error as SdkError, ErrorKind, RemoteOutcome};
 use serde_json::{Value, json};
 
-use super::jobs::{Follower, MOST_NAMED, is_word, jobs, unfinished};
+use super::below::Reached;
+use super::jobs::{Follower, is_word, jobs, unfinished};
 use super::setup::{folders, is_firewall};
 use crate::cli::Globals;
 use crate::connection::Connection;
@@ -288,11 +288,7 @@ impl Push<'_> {
                     format!("{flag} is a firewall, and only a folder can be pushed")
                 }
                 [folder] => {
-                    reached.push(Reached {
-                        name: (*name).into(),
-                        id: text(folder, "id").into(),
-                        below: below(&all, name),
-                    });
+                    reached.push(Reached::new(&all, folder));
                     continue;
                 }
                 [] if *name == "Shared" => format!(
@@ -425,170 +421,5 @@ fn pushed_nothing(error: &SdkError) -> bool {
             Some(307 | 308 | 400 | 401 | 403..=406 | 409..=411 | 413..=415 | 422 | 429 | 431)
         ),
         _ => false,
-    }
-}
-
-/// A named folder as the service has it. Two that are equal reach the same.
-#[derive(PartialEq)]
-struct Reached {
-    name: String,
-    id: String,
-    below: BTreeSet<Entry>,
-}
-
-/// A folder or firewall below a folder.
-#[derive(PartialEq, Eq, PartialOrd, Ord)]
-struct Entry {
-    name: String,
-    /// Empty if the service gave none.
-    id: String,
-    is_firewall: bool,
-}
-
-impl Reached {
-    fn line(&self) -> String {
-        let folders = self.below.iter().filter(|entry| !entry.is_firewall);
-        let folders: Vec<&str> = folders.map(|entry| entry.name.as_str()).collect();
-        let count = |count: usize, one: &str| match count {
-            0 => format!("no {one}"),
-            1 => format!("1 {one}"),
-            more => format!("{more} {one}s"),
-        };
-        let named = folders[..folders.len().min(MOST_NAMED)].join(", ");
-        let named = match folders.len().saturating_sub(MOST_NAMED) {
-            0 if folders.is_empty() => String::new(),
-            0 => format!(" ({named})"),
-            more => format!(" ({named} and {more} more)"),
-        };
-        format!(
-            "folder {}, with {}{named} and {} below it",
-            self.name,
-            count(folders.len(), "folder"),
-            count(self.below.len() - folders.len(), "firewall")
-        )
-    }
-}
-
-/// The folders and firewalls below the folder at any depth, from the parents in the list and from what the service has
-/// in each folder.
-fn below(all: &[Value], name: &str) -> BTreeSet<Entry> {
-    // Each entry as often as the service has it: one place may say less of it than another.
-    let mut places: Vec<&Value> = Vec::new();
-    let mut open: Vec<&Value> = all.iter().filter(|it| text(it, "name") == name).collect();
-    while let Some(folder) = open.pop() {
-        let parent = text(folder, "name");
-        let in_list = all.iter().filter(|entry| text(entry, "parent") == parent);
-        let children = folder["children"].as_array().into_iter().flatten();
-        for entry in in_list.chain(children) {
-            // Its own name would be a circle.
-            if text(entry, "name") == name {
-                continue;
-            }
-            let more = all.iter().filter(|other| is_same(other, entry));
-            for place in more.chain([entry]) {
-                if !places.iter().any(|known| std::ptr::eq(*known, place)) {
-                    places.push(place);
-                    open.push(place);
-                }
-            }
-        }
-    }
-    // Those with an ID first, because one without can be the same as one of them.
-    places.sort_by_key(|place| text(place, "id").is_empty());
-    let mut found: Vec<(&Value, bool)> = Vec::new();
-    for place in places {
-        let is_firewall = is_firewall(place);
-        let mut same: Vec<_> = found
-            .iter_mut()
-            .filter(|(known, _)| is_same(known, place))
-            .collect();
-        if same.is_empty() {
-            found.push((place, is_firewall));
-        } else if is_firewall && same.iter().all(|(_, known)| !known) {
-            same[0].1 = true;
-        }
-    }
-    let entries = found.into_iter().map(|(place, is_firewall)| Entry {
-        name: text(place, "name").into(),
-        id: text(place, "id").into(),
-        is_firewall,
-    });
-    entries.collect()
-}
-
-/// Whether two places name the same folder or firewall: by the ID, or by the name if one has no ID.
-fn is_same(one: &Value, other: &Value) -> bool {
-    let (id, other_id) = (text(one, "id"), text(other, "id"));
-    if id.is_empty() || other_id.is_empty() {
-        text(one, "name") == text(other, "name")
-    } else {
-        id == other_id
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn what_is_below_counts_once_at_any_depth_and_ends_in_a_circle() {
-        let folder = |name: &str, parent: &str| json!({ "name": name, "parent": parent, "type": "container" });
-        let firewall = |name: &str| json!({ "name": name, "type": "on-prem" });
-        let mut top = folder("Texas", "Austin");
-        // Only the folder itself says what these are, and one is in the list too.
-        top["children"] = json!([
-            firewall("fw-1"),
-            {"name": "Dallas", "children": [firewall("fw-2")]},
-            folder("Austin", "Texas"),
-        ]);
-        let all = [
-            top,
-            folder("Austin", "Texas"),
-            folder("South", "Austin"),
-            folder("Ohio", "All"),
-            json!({ "name": "fw-3", "parent": "South", "serial_number": "000000000003" }),
-        ];
-        let line = |name: &str| {
-            let below = below(&all, name);
-            let (name, id) = (name.into(), String::new());
-            Reached { name, id, below }.line()
-        };
-        assert_eq!(
-            line("Texas"),
-            "folder Texas, with 3 folders (Austin, Dallas, South) and 3 firewalls below it"
-        );
-        assert_eq!(
-            line("Ohio"),
-            "folder Ohio, with no folder and no firewall below it"
-        );
-    }
-
-    #[test]
-    fn entries_of_one_name_and_all_that_the_service_says_of_one_count() {
-        let line = |all: Vec<Value>| {
-            let below = below(&all, "Texas");
-            let (name, id) = ("Texas".into(), "1".into());
-            Reached { name, id, below }.line()
-        };
-        let texas = json!({ "id": "1", "name": "Texas", "parent": "All", "type": "container" });
-        let dallas = json!({ "id": "3", "name": "Dallas", "parent": "Texas", "type": "container" });
-        let same_name =
-            json!({ "id": "4", "name": "Dallas", "parent": "Texas", "type": "on-prem" });
-        let plano = json!({ "id": "5", "name": "Plano", "parent": "Dallas", "type": "on-prem" });
-        assert_eq!(
-            line(vec![texas.clone(), dallas, same_name, plano]),
-            "folder Texas, with 1 folder (Dallas) and 2 firewalls below it"
-        );
-
-        // The list has Austin too, and says less of it.
-        let mut top = texas;
-        top["children"] = json!([
-            {"name": "Austin", "children": [{"name": "fw-2", "type": "on-prem"}]},
-        ]);
-        let austin = json!({ "id": "6", "name": "Austin", "parent": "Texas", "type": "container" });
-        assert_eq!(
-            line(vec![top, austin]),
-            "folder Texas, with 1 folder (Austin) and 1 firewall below it"
-        );
     }
 }
