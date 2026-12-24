@@ -260,77 +260,75 @@ fn an_argument_that_is_not_utf_8_is_a_usage_error() {
     }
 }
 
-/// Most of `strata` is still to come, and an error that names a new form says so.
+/// `src/old_wordings/strata.rs` types every old command of `strata` inside one process. These run as a user runs them,
+/// under both names. `airs` reaches neither domain, so the error is the same.
 #[test]
-fn an_old_strata_wording_says_what_is_still_to_come() {
-    const LATER: &str = ", which is still to come\n";
-    const IN_PART: &str = ", which does not have every command yet\n";
-    for (typed, new) in [
-        ("strata", "`scm firewalls` or `scm sase`"),
+fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
+    let cases = [
         (
-            "strata security rules list",
-            "`scm firewalls` or `scm sase`",
+            "strata objects tags list --folder s3cret",
+            "strata objects tags list` from prisma-airs-cli is now `scm firewalls objects tags list` or `scm sase \
+             objects tags list`",
         ),
         (
-            "strata objects addresses list",
-            "`scm firewalls objects` or `scm sase objects`",
+            "strata obj address backup --file s3cret --format json",
+            "strata objects addresses backup` from prisma-airs-cli is now `scm firewalls objects addresses export` or \
+             `scm sase objects addresses export`, which is still to come; `--file` is now `--to-file`; `--format` is \
+             now `--output json`, or nothing for YAML",
         ),
         (
-            "strata objects tags backup",
-            "`scm firewalls objects tags` or `scm sase objects tags`",
-        ),
-    ] {
-        let stderr = usage_error(&typed.split(' ').collect::<Vec<_>>());
-        assert!(
-            stderr.contains(&format!("is now {new}{IN_PART}")),
-            "{stderr}"
-        );
-    }
-    for (typed, new) in [
-        ("strata network zones list", "`scm firewalls network zones`"),
-        (
-            "strata deployment remote-networks list",
-            "`scm sase deployment`",
+            "strata network security-zone ls",
+            "strata network zones list` from prisma-airs-cli is now `scm firewalls network zones list` or `scm sase \
+             network zones list`, which is still to come",
         ),
         (
-            "strata operations commit",
-            "`scm firewalls commit` or `scm sase commit`",
+            "strata net nat-rules update s3cret --position pre --add-source=s3cret",
+            "strata network nat-rules update` from prisma-airs-cli is now `scm firewalls network nat-rules update`, \
+             which is still to come; `--position` is now `--rulebase`, which is always required; it was `pre` if \
+             left out; `--add-…` is gone; the flag of the field, or a file, has the whole list",
         ),
         (
-            "strata operations jobs list",
-            "`scm firewalls jobs` or `scm sase jobs`",
+            "strata dep remote-network get s3cret",
+            "strata deployment remote-networks get` from prisma-airs-cli is now `scm sase deployment remote-networks \
+             get`, which is still to come",
         ),
-    ] {
-        let stderr = usage_error(&typed.split(' ').collect::<Vec<_>>());
-        assert!(stderr.contains(&format!("is now {new}{LATER}")), "{stderr}");
+        (
+            "strata commit --folder s3cret",
+            "strata commit` from prisma-airs-cli is now `scm firewalls commit` or `scm sase commit`, which is still to \
+             come",
+        ),
+        (
+            "strata operations jobs wait s3cret",
+            "strata operations jobs wait` from prisma-airs-cli is now `scm firewalls jobs wait` or `scm sase jobs \
+             wait`, which is still to come",
+        ),
+        (
+            "strata setup devices backup --file s3cret",
+            "strata setup devices backup` was dropped, because an import could not create a device; see `scm firewalls \
+             setup devices list`, which is still to come",
+        ),
+    ];
+    for (typed, says) in cases {
+        let args = typed.split(' ');
+        let as_airs = Runner::new(&Sandbox::new().unwrap(), SCM)
+            .through_airs_link()
+            .args(args.clone())
+            .run()
+            .unwrap();
+        for run in [scm(&args.collect::<Vec<_>>()).unwrap(), as_airs] {
+            let stderr = run.stderr_text();
+            let expected = format!("error: `{says}\nMigration guide: https://");
+            assert!(stderr.starts_with(&expected), "{typed}: {stderr}");
+            assert!(!stderr.contains("s3cret"), "{typed}: {stderr}");
+            assert_eq!(run.code(), Some(2), "{typed}");
+            assert_eq!(run.stdout(), b"", "{typed}");
+        }
     }
 }
 
 #[test]
 fn an_old_wording_names_its_new_form() {
     let cases: &[(&[&str], &[&str])] = &[
-        (
-            &["strata", "objects", "addresses", "list"],
-            &["`scm firewalls objects`", "`scm sase objects`"],
-        ),
-        (
-            &["strata", "network", "zones", "list"],
-            &["`scm firewalls network zones`"],
-        ),
-        (
-            &["strata", "deployment", "remote-networks", "list"],
-            &["`scm sase deployment`"],
-        ),
-        (&["strata", "incidents", "list"], &["`scm incidents`"]),
-        (
-            &["strata", "operations", "commit"],
-            &["`scm firewalls commit`", "`scm sase commit`"],
-        ),
-        (
-            &["strata", "operations", "jobs", "list"],
-            &["`scm firewalls jobs`", "`scm sase jobs`"],
-        ),
-        (&["strata", "security"], &["`scm firewalls`", "`scm sase`"]),
         (&["runtime", "dlp", "incidents"], &["`scm dlp`"]),
         (
             &["runtime", "dashboard", "applications", "--interval", "7"],

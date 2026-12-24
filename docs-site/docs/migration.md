@@ -19,13 +19,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 
 | prisma-airs-cli | scm |
 |---|---|
-| `scm strata objects tags list`, `get` | [`scm firewalls objects tags`](shared-configuration.md) or `scm sase objects tags`, with `list` and `get`. The other commands are still to come |
-| `scm strata objects addresses list` | `scm firewalls objects addresses list` or `scm sase objects addresses list`, which is still to come |
-| `scm strata network zones list` | `scm firewalls network zones list`, which is still to come |
-| `scm strata deployment remote-networks list` | `scm sase deployment remote-networks list`, which is still to come |
-| `scm strata incidents …` | `scm incidents …` |
-| `scm strata operations commit` | `scm firewalls commit` or `scm sase commit`, which is still to come |
-| `scm strata operations jobs …` | `scm firewalls jobs` or `scm sase jobs`, which is still to come |
+| `airs strata …`, also typed as `scm strata …` | `scm firewalls …` or `scm sase …`, [group by group](#firewalls-and-prisma-access). Most of it is still to come |
 | `airs runtime dlp …` | `scm dlp …`, which is not available yet |
 | `airs runtime profiles list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#runtime-security) |
 | `airs runtime profiles backup`, `restore` | `scm airs runtime profiles export`, `import`, with [other flags](#runtime-security) |
@@ -204,8 +198,70 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 - files that prisma-airs-cli wrote for `airs strata`: its backups, and the folders for `airs workflows strata-deploy`. When the new commands are there, export again with scm.
 - flags of `airs strata` that add or remove a part of an item, such as `--add-tag`. Only those for the members of address, application and service groups are planned.
 - the backups of devices and of quarantined devices, `airs strata setup devices backup` and `airs strata objects quarantined-devices backup`. When the new commands are there, `list --all --output json` will have the data, with the secrets hidden.
+- the backup of the infrastructure settings of the mobile agent, `airs strata mobile-agent infrastructure-settings backup`, because the service shows them only by name. When the new commands are there, `get --output json` will show one.
 
 Some resources of `airs strata` may get fewer commands than they had, or none, because the vendor's documents and the SDK disagree about them: automatic tag actions, DNS proxies, interface management profiles, route prefix lists, BGP route maps, their redistributions and logical routers.
+
+### Firewalls and Prisma Access
+
+`airs strata` is now two domains: `scm firewalls` and `scm sase`. What both need is in both, and it is the same command there. Only [`objects tags`](shared-configuration.md) works yet, with `list` and `get`. The error for an old command names the new form and says if it is still to come, or it says why there is none.
+
+`backup` is now `export`, and `load` is now `import`. All other commands keep their names, unless the table says something else. The other names of a group, such as `obj`, `address` or `security-zones`, stop with the same error. Only the [short names of `scm`](command-grammar.md) stay.
+
+| Under `airs strata` | Now | In |
+|---|---|---|
+| `setup folders`, `setup labels`, `setup variables`, `setup snippets` | The same | `scm firewalls`, `scm sase` |
+| `setup devices` | The same; none for `backup`, because an import could not create a device. `list --all --output json` will have the data | `scm firewalls` |
+| `commit`, `operations commit` | `commit` | `scm firewalls`, `scm sase` |
+| `jobs`, `operations jobs` | `jobs` | `scm firewalls`, `scm sase` |
+| `operations device` | The same; `jobs get` or `jobs wait` for `job-status` | `scm firewalls` |
+| `operations local-config` | The same | `scm firewalls` |
+| `objects addresses`, `objects address-groups`, `objects applications`, `objects application-filters`, `objects application-groups`, `objects dynamic-user-groups`, `objects external-dynamic-lists`, `objects hip-objects`, `objects hip-profiles`, `objects http-profiles`, `objects log-forwarding-profiles`, `objects regions`, `objects schedules`, `objects services`, `objects service-groups`, `objects syslog-profiles`, `objects tags` | The same | `scm firewalls`, `scm sase` |
+| `objects quarantined-devices` | The same; none for `backup`, because they are a state and not a definition. `list --all --output json` will have the data | `scm firewalls`, `scm sase` |
+| `objects auto-tag-actions` | None yet, because the vendor documents other calls than the SDK has | `scm firewalls`, `scm sase` |
+| `identity auth-profiles`, `identity kerberos-profiles`, `identity ldap-profiles`, `identity radius-profiles`, `identity saml-profiles`, `identity tacacs-profiles` | The same | `scm firewalls`, `scm sase` |
+| `security rules`, `security decryption-rules`, `security app-override-rules`, `security auth-rules`, `security anti-spyware`, `security decryption-profiles`, `security dns-security`, `security file-blocking`, `security url-access`, `security url-categories`, `security vulnerability-protection`, `security wildfire-antivirus` | The same | `scm firewalls`, `scm sase` |
+| `network ike-crypto-profiles`, `network ike-gateways`, `network ipsec-crypto-profiles`, `network ipsec-tunnels`, `network qos-profiles`, `network qos-rules`, `network zones` | The same | `scm firewalls`, `scm sase` |
+| `network nat-rules`, `network pbf-rules`, `network zone-protection-profiles`, `network aggregate-interfaces`, `network ethernet-interfaces`, `network layer2-subinterfaces`, `network layer3-subinterfaces`, `network loopback-interfaces`, `network tunnel-interfaces`, `network vlan-interfaces`, `network dhcp-interfaces`, `network bgp-address-family-profiles`, `network bgp-auth-profiles`, `network bgp-filtering-profiles`, `network bgp-redistribution-profiles`, `network ospf-auth-profiles`, `network route-access-lists` | The same | `scm firewalls` |
+| `network dns-proxies`, `network interface-management-profiles`, `network route-prefix-lists`, `network bgp-route-maps`, `network bgp-route-map-redistributions`, `network logical-routers` | The same, but some or all of it [may be left out](#what-scm-leaves-out) | `scm firewalls` |
+| `deployment remote-networks`, `deployment service-connections`, `deployment bandwidth-allocations`, `deployment bgp-routing`, `deployment internal-dns-servers`, `deployment locations`, `deployment shared-infrastructure-settings` | The same | `scm sase` |
+| `mobile-agent agent-profiles`, `mobile-agent agent-versions`, `mobile-agent auth-settings`, `mobile-agent enablement`, `mobile-agent forwarding-destinations`, `mobile-agent forwarding-profiles`, `mobile-agent forwarding-proxies`, `mobile-agent forwarding-source-apps`, `mobile-agent forwarding-user-locations`, `mobile-agent global-settings`, `mobile-agent tunnel-profiles` | The same | `scm sase` |
+| `mobile-agent infrastructure-settings` | The same; `get` for `list`; `create` or `replace` for `load`; none for `backup`, because the service shows these settings only one at a time, by name. `get` shows them | `scm sase` |
+| `mobile-agent locations` | The same; `replace` for `update` | `scm sase` |
+| `ztna applications`, `ztna subnets`, `ztna wildcards`, `ztna connectors`, `ztna connector-images`, `ztna discovered-applications` | The same; `filter-values` for `filters` | `scm sase` |
+| `ztna connector-groups` | The same; `filter-values` for `filters`; `list-<name>` for `connectors`, `applications`, `subnets`, `wildcards` | `scm sase` |
+| `ztna connectors quiesce` | `ztna connectors`; `show-state` for `get`; `quiesce` or `activate` for `set` | `scm sase` |
+| `ztna connectors scheduled-upgrade` | `ztna connectors`; `schedule-upgrade` for `create`, `update`; `show-upgrade` for `get`, `status`; `cancel-upgrade` for `delete` | `scm sase` |
+| `ztna connector-groups scheduled-upgrade` | `ztna connector-groups`; `schedule-upgrade` for `create`, `update`; `show-upgrade` for `get`, `status`; `cancel-upgrade` for `delete` | `scm sase` |
+| `ztna connectors pcaps` | `ztna packet-captures`; `start` for `create` | `scm sase` |
+| `ztna connectors tech-support` | `ztna tech-support-files`; `start` for `create` | `scm sase` |
+| `ztna tenant` | `ztna`; `license get` for `license`; `onboarding get` for `status`; `onboarding start` for `start-onboarding`; `onboarding start-offboarding` for `start-offboarding` | `scm sase` |
+| `insights alerts` | The same; `show-stats` for `stats`; `trend` for `timeline` | `scm sase` |
+| `insights alerts query` | `insights query` | `scm sase` |
+| `adem` | The same; `<name> get` for each report, such as `agent-score` | `scm sase` |
+| `incidents` | `incidents`; what its commands will be called is not decided | `scm` |
+
+These flags changed for all of `airs strata`:
+
+| Old flag | Of | Now |
+|---|---|---|
+| `--position` | Every command that had it | `--rulebase`, which is always required. It was `pre` if left out |
+| `--file` | `backup` | `--to-file` |
+| `--format` | `backup` | `--output json`, or nothing for YAML |
+| `--file` | `update` | `--file` of `replace` or `import`, where the resource has them |
+| `--on-conflict` | `load` | None: an item that is there is always changed. Look first with `--dry-run` |
+| `--exact-match`, `--exclude-folder`, `--exclude-snippet`, `--exclude-device` | `list` | None: they had no effect |
+| `--destination`, `--destination-rule`, `--where`, `--anchor` | `move` | `--top`, `--bottom`, `--before` or `--after` |
+| `--set`, `--set-string` | `create`, `update` | None: use the flag of the field, or a file |
+| `--clear` | `create` | None: leave the field out |
+| `--clear`, `--clear-…` | `update` | None: leave the field out of the file of `replace`, where the resource has it |
+| `--add-…`, `--remove-…` | `update` | None: the flag of the field, or a file, has the whole list. `--add-member` and `--remove-member` will stay |
+
+The error for a command that had `--position` names `--rulebase` also if you did not type the flag.
+
+This table is not about `ztna connectors scheduled-upgrade`, `ztna connector-groups scheduled-upgrade`, `insights alerts query` and `load` of `mobile-agent infrastructure-settings`, because their new forms work in another way. Their flags, and those of single resources, will be here when the commands are.
+
+`airs strata ztna` also took `--region` before the command. It now goes after the whole command.
 
 ### Workspaces
 

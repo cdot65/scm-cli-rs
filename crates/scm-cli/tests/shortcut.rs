@@ -261,6 +261,13 @@ fn an_old_wording_names_a_form_that_works_from_airs() {
             ],
         ),
         (
+            &["strata", "network", "nat-rule", "backup", "--file=s3cret"],
+            &[
+                "`scm firewalls network nat-rules export`, which is still to come; `--position` is now `--rulebase`, \
+                 which is always required; it was `pre` if left out; `--file` is now `--to-file`",
+            ],
+        ),
+        (
             &["strata", "incidents"],
             &["`scm incidents`, which is not available yet"],
         ),

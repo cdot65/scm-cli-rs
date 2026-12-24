@@ -208,7 +208,7 @@ Started as `airs`, the program is already inside the airs domain ([ADR 0001](adr
 
 ## 5. Moving from prisma-airs-cli
 
-An old wording works as it did, or stops with exit 2 and an error that names its new form, or says why there is none. The Python CLI's verb-first wording (`scm show …`, `scm set …`) gets one message that links to the migration guide. The error names the new form even before its domain is available, and says that it is not available yet. If the domain works but the new form does not exist yet, the error says that it is still to come. If only some commands of the new form are there, as in `firewalls`, `sase` and their `objects`, it says that the new form does not have every command yet. The error for a command that has moved also says what became of each old flag that was typed with it and has another name now, or is gone. So does the error for a command that is still there. The table shows new forms as `scm` commands. Started as `airs`, the error names the forms that `airs` reaches that way, such as `airs dlp`, `airs iam scopes` and `airs tenant add`. The Python CLI was never called `airs`, so its wordings are ordinary usage errors there.
+An old wording works as it did, or stops with exit 2 and an error that names its new form, or says why there is none. The Python CLI's verb-first wording (`scm show …`, `scm set …`) gets one message that links to the migration guide. The error names the new form even before its domain is available, and says that it is not available yet. If the domain works but the new form does not exist yet, the error says that it is still to come. If an old group of `strata` was typed without a command, and only some commands of its new form are there, it says that the new form does not have every command yet. The error for a command that has moved also says what became of each old flag that was typed with it and has another name now, or is gone. So does the error for a command that is still there. The table shows new forms as `scm` commands. Started as `airs`, the error names the forms that `airs` reaches that way, such as `airs dlp`, `airs iam scopes` and `airs tenant add`. The Python CLI was never called `airs`, so its wordings are ordinary usage errors there.
 
 `docs/airs/old-commands.txt` lists the commands of prisma-airs-cli 9.10.0 and `docs/airs/old-flags.txt` their flags. A test types each of them under both names, and compares the errors with the migration page, which has each flag that an error names. The table below has only what is not obvious.
 
@@ -231,13 +231,7 @@ An old wording works as it did, or stops with exit 2 and an error that names its
 
 | prisma-airs-cli | scm |
 |---|---|
-| `scm strata objects tags list` | `scm firewalls objects tags list` or `scm sase objects tags list` |
-| `scm strata objects addresses list` | `scm firewalls objects addresses list` or `scm sase objects addresses list`, which is still to come. The error names only `objects` |
-| `scm strata network zones list` | `scm firewalls network zones list`. It is still to come. The error does not name `scm sase` yet, which will have zones too |
-| `scm strata deployment remote-networks list` | `scm sase deployment remote-networks list`, which is still to come |
-| `scm strata incidents …` | `scm incidents …` |
-| `scm strata operations commit` | `scm firewalls commit` or `scm sase commit`, which is still to come |
-| `scm strata operations jobs …` | `scm firewalls jobs` or `scm sase jobs`, which is still to come |
+| `airs strata …`, also typed as `scm strata …` | `scm firewalls …` or `scm sase …`, by the rules under this table |
 | `airs runtime dlp …` | `scm dlp …`, which is not available yet |
 | `airs runtime dashboard …`, `sessions …` and `scan-logs query`, with `--interval` and `--unit` | The new form with `--days`. Windows in hours are gone |
 | `airs runtime … --workspace` before the command | `--workspace` after the whole command, for those of `api-keys`, `customer-apps` (without `consumption`), `exception-patterns`, `profiles` and `topics`. The others have no such flag |
@@ -372,6 +366,19 @@ An old wording works as it did, or stops with exit 2 and an error that names its
 | `airs workflows strata-deploy` | `scm workflows deploy`, which is not available yet |
 | AIRS item, update and file commands | the common grammar in section 3 |
 
+### The old `strata`
+
+`airs strata` had 715 commands in 114 groups, and only what fits no rule has an entry of its own. Nothing of the old form works: there is only the error, which names the whole new command in each domain that has it. Of `incidents` it names only the domain, because what its commands will be called is not decided.
+
+- **A group** has one row in a table: its other names, such as `security-zones` for `zones`, what it is called now, and where it is. Shared configuration names `scm firewalls` and `scm sase`, zones too. The devices of `setup`, `operations`, and all of `network` but VPN, QoS and zones name only `scm firewalls`. `deployment`, `mobile-agent`, `ztna`, `insights` and `adem` name only `scm sase`, and `incidents` is `scm incidents`.
+- **A command** turns as those of other groups do: `backup` is `export`, `load` is `import`, and most others keep their names. The migration page has those that do not.
+- **What is still to come** follows from the command tree. An error stops saying it when the command lands, and a group stops saying that it does not have every command yet when the last one does.
+- **What may be left out** says that instead: DNS proxies and the five other groups that the vendor's documents and the SDK disagree about.
+- **What has no new form** says why, and what to look at instead: the backups of devices, of quarantined devices and of the infrastructure settings of the mobile agent, which the service shows only by name. Automatic tag actions have no new form yet, because the vendor documents other calls than the SDK has.
+- **A flag** has one entry for all of `strata` if it changed the same way everywhere, such as `--position`, `--on-conflict` and `--set`. One entry covers all that begin with `--add-` or `--remove-`, and one those with `--clear-`, and the error names only that beginning. An old command that is now something else than the everyday command, such as `schedule-upgrade`, gets no advice about these flags. `--position` was `pre` if left out, so the error for a command that had it says so also if it was not typed. `ztna` took `--region` before the command too, and the error then says that it goes after the whole command. The flags of single resources come with their commands.
+
+[old-commands.txt](configuration/old-commands.txt) lists the commands. A test types each of them inside one process, also with the other names and under both names of the program, and compares the error with the command tree and with the tables of the migration page.
+
 ### What 1.0 leaves out
 
 prisma-airs-cli 9.x has these, and `scm` 1.0 will not:
@@ -385,6 +392,7 @@ prisma-airs-cli 9.x has these, and `scm` 1.0 will not:
 - **Files that prisma-airs-cli wrote** for shared configuration: the backups of `airs strata`, and the folders for `airs workflows strata-deploy`. A new export with `scm` takes their place.
 - **Flags that add or remove a part of an item** of `airs strata`, such as `--add-tag` or `--add-static-route`, except those for the members of address, application and service groups, which are still to come.
 - **The backups of devices and of quarantined devices:** `airs strata setup devices backup` and `airs strata objects quarantined-devices backup`. Neither will have an `export`, because an `import` could not create a device, and quarantined devices are a state and not a definition. `list --all --output json` will have the data, with the secrets hidden.
+- **The backup of the infrastructure settings of the mobile agent:** `airs strata mobile-agent infrastructure-settings backup`. The service shows these settings only by name, so an export could not know that it has all. `get --output json` will show one.
 
 What the vendor's documents and the SDK disagree about can be left out as well. Automatic tag actions get no command before the SDK has the right calls. DNS proxies, interface management profiles, route prefix lists, BGP route maps, their redistributions and logical routers get only `list`, `get` and `delete`, unless somebody has seen a real item before, and not even those if the SDK cannot read one.
 

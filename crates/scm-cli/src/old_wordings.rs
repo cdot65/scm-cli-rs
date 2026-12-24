@@ -10,6 +10,8 @@ use crate::cli::is_available;
 use crate::error::Error;
 use crate::shortcut::Program;
 
+mod strata;
+
 /// The migration guide in the repository, until the docs site is published (DESIGN section 8).
 const MIGRATION_GUIDE: &str =
     "https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/docs/migration.md";
@@ -20,14 +22,6 @@ struct Moved {
     /// The commands that replace them.
     new: &'static [&'static str],
 }
-
-/// Commands in [`MOVED`] of which only some are there yet, so that an error does not promise the others. One leaves
-/// this list with its last command.
-const THERE_IN_PART: &[&[&str]] = &[
-    &["strata"],
-    &["strata", "objects"],
-    &["strata", "objects", "tags"],
-];
 
 /// What a command in [`MOVED`] did besides, and no command does now.
 const ALSO_DROPPED: &[(&[&str], &str)] = &[
@@ -443,40 +437,8 @@ const USER_KEY: &[&str] = &["gateway", "api-keys", "user", "update"];
 const SYNC_SERVERS: &[&str] = &["gateway", "admin-guardrails", "mcp-servers", "sync"];
 const SET_SERVER: &[&str] = &["gateway", "admin-guardrails", "mcp-servers", "upsert"];
 
-/// Each domain adds its own entries here when it lands.
+/// Each domain adds its own entries here when it lands. Those of `strata` are in [`strata`].
 const MOVED: &[Moved] = &[
-    Moved {
-        old: &["strata"],
-        new: &["firewalls", "sase"],
-    },
-    Moved {
-        old: &["strata", "objects"],
-        new: &["firewalls objects", "sase objects"],
-    },
-    Moved {
-        old: &["strata", "objects", "tags"],
-        new: &["firewalls objects tags", "sase objects tags"],
-    },
-    Moved {
-        old: &["strata", "network", "zones"],
-        new: &["firewalls network zones"],
-    },
-    Moved {
-        old: &["strata", "deployment"],
-        new: &["sase deployment"],
-    },
-    Moved {
-        old: &["strata", "incidents"],
-        new: &["incidents"],
-    },
-    Moved {
-        old: &["strata", "operations", "commit"],
-        new: &["firewalls commit", "sase commit"],
-    },
-    Moved {
-        old: &["strata", "operations", "jobs"],
-        new: &["firewalls jobs", "sase jobs"],
-    },
     Moved {
         old: &["runtime", "dlp"],
         new: &["dlp"],
@@ -2754,6 +2716,26 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         [] => String::new(),
         instead => format!("; see {}", spell(instead)),
     };
+    if let ["strata", rest @ ..] = inside_airs(&words) {
+        let all = args;
+        // What comes after `--` is no flag.
+        let args = args.iter().take_while(|arg| *arg != "--");
+        let flags = args.filter_map(|arg| arg.to_str()?.split('=').next());
+        let flags: Vec<&str> = flags.filter(|arg| arg.starts_with("--")).collect();
+        let mut error = strata::find(program, root, rest, &flags);
+        if rest.first() == Some(&"ztna") {
+            let args = strata::without_region(all);
+            let words = command_words(root, &args);
+            let rest = inside_airs(&words).get(1..).unwrap_or_default();
+            let whole = strata::find(program, root, rest, &flags);
+            if whole != error {
+                error = format!("{whole}; `--region` now goes after the whole command");
+            }
+        }
+        return Some(Error::Usage(format!(
+            "{error}\nMigration guide: {MIGRATION_GUIDE}"
+        )));
+    }
     if let Some(old) = DROPPED.iter().find(|dropped| is_typed(dropped.old, &words)) {
         return Some(Error::Usage(format!(
             "`{}` was dropped, because {}{}\nMigration guide: {MIGRATION_GUIDE}",
@@ -2794,8 +2776,6 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
             ", which is still to come"
         } else if !new.any(is_available) {
             ", which is not available yet"
-        } else if THERE_IN_PART.contains(&moved.old) {
-            ", which does not have every command yet"
         } else {
             ""
         };
@@ -3030,24 +3010,6 @@ mod tests {
             || command.get_arguments().any(|arg| arg.get_long() == name)
     }
 
-    /// New forms in a domain that works in part. The error about each says that it is still to come.
-    const STILL_TO_COME: &[&str] = &[
-        "firewalls network zones",
-        "sase deployment",
-        "firewalls commit",
-        "sase commit",
-        "firewalls jobs",
-        "sase jobs",
-    ];
-
-    #[test]
-    fn what_is_still_to_come_is_not_there() {
-        let root = crate::command();
-        for form in STILL_TO_COME {
-            assert!(command_of(&root, form).is_none(), "`{form}` is there");
-        }
-    }
-
     #[test]
     fn every_new_form_exists_with_its_flags() {
         let root = crate::command();
@@ -3058,7 +3020,7 @@ mod tests {
         let flags = flags.flat_map(|dropped| dropped.instead);
         let forms = moved.chain(dropped).chain(flags);
         let forms = forms.chain(MOVED_FLAGS.iter().map(|moved| &moved.new));
-        for form in forms.filter(|form| !STILL_TO_COME.contains(form)) {
+        for form in forms {
             let (command, flags) =
                 command_and_flags(&root, form).unwrap_or_else(|| panic!("no `{form}`"));
             for flag in flags {
@@ -3231,6 +3193,7 @@ mod tests {
     fn no_domain_is_an_old_wording() {
         for domain in crate::command().get_subcommands() {
             assert!(!PYTHON_VERBS.contains(&domain.get_name()));
+            assert_ne!(domain.get_name(), "strata");
             assert!(longest_match(&[domain.get_name()]).is_none());
             let dropped = |old: &Dropped| is_typed(old.old, &[domain.get_name()]);
             assert!(!DROPPED.iter().any(dropped));
