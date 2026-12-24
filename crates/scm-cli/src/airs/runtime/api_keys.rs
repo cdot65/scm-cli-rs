@@ -89,6 +89,10 @@ pub(super) fn api_keys() -> Resource<ApiKeysClient> {
         Field::read_only("lic-expiration").only_in_json(),
         Field::read_only("avg-text-records").only_in_json(),
     ])
+    .create_note(
+        "The service makes the customer app if there is none with that name. It may refuse a key without \
+         `--cloud-provider`, or for an app that has a key already, with HTTP 400 and no reason.",
+    )
     .shown_once("create", "/api_key")
     .if_lost(
         "create",

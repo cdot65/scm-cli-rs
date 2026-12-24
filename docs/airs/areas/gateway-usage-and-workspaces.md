@@ -99,6 +99,7 @@ All under `scm airs gateway inference`. Each is an action that takes no existing
 
 Common: `--model`, `--file` (a whole request; not together with a prompt), `--timeout SECONDS`.
 - Each request is sent once. The SDK's default is no replay (`gw/runtime.rs:51`), and an HTTP 5xx can still have been billed. Never turn replay on.
+- Since SDK 0.13.0, the stream of `responses` yields an event of an unknown type and goes on (#197). A known event that does not fit, a new kind of item in one, and an event without a type still end it with an error. DESIGN section 6 says what `scm` does then.
 - `messages` has no streaming: the SDK refuses `stream: true` (`gw/runtime_messages.rs:13-14`).
 - `chat` and `responses` refuse a file whose `stream` does not fit the call (`gw/runtime.rs:133-139`).
 

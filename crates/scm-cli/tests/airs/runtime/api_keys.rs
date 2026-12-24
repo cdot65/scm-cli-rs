@@ -643,3 +643,15 @@ fn what_no_call_can_do_is_no_command() {
     }
     world.done();
 }
+
+/// A real service refused such a key without a reason.
+#[test]
+fn help_says_what_the_service_may_refuse() {
+    let world = world(0);
+    let help = run(&world, "create --help").stdout_text().into_owned();
+    let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
+    for part in ["without `--cloud-provider`", "has a key already"] {
+        assert!(help.contains(part), "{part}: {help}");
+    }
+    world.done();
+}

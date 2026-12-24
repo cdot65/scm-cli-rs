@@ -222,20 +222,21 @@ Both workflows are built. Only dry runs were tried with a real tenant. [gateway-
 
 1. **#184: check every old command.** Done. One test types each command of [old-commands.txt](old-commands.txt) and each flag of [old-flags.txt](old-flags.txt), under both names, and compares the errors with the migration page. Everything has a working new form or an error with the reason. `runtime dlp` and `workflows strata-deploy` name a form that is not available yet. DESIGN section 5 lists the few flags that mean something else now and cannot be an error.
 2. **Named scanners (D3):** left out for good.
-3. **Live checks (D5):** the first changes on a real tenant were made on 2026-12-23: integrations, configs, guardrails, API keys and topics. Most worked. **#187** has the faults. With the fixes of #187 and #189, integrations, their workspaces, providers, guardrails and API keys were created, changed and deleted there on 2026-12-24 without an error. Scans, requests to models and AgentGuard are tried by the maintainer.
+3. **Live checks (D5):** the first changes on a real tenant were made on 2026-12-23: integrations, configs, guardrails, API keys and topics. Most worked. **#187** has the faults. With the fixes of #187 and #189, integrations, their workspaces, providers, guardrails and API keys were created, changed and deleted there on 2026-12-24 without an error. On the same day, `runtime scan`, `scan-batches start` and `supplychain scan` were tried there and did what DESIGN says, and an API key was created together with its customer app and deleted with it (#197). Requests to models and AgentGuard are tried by the maintainer.
 4. **#188: the scanning of AI skills is in `airs supplychain`.** Done, with `scan`, which uploads an archive and waits for the outcome, and `--workspace`. The issues #89, #90 and #91 above have the names from before.
 5. **#189: integrations without global access.** Done, with scm-sdk 0.12.0.
 6. **#191: the commands of AgentGuard say so in their names.** Done. The issues above have the names from before.
 7. **prisma-airs-cli 9.10.0:** compared, and nothing was missing. Its one new flag, `redteam registry-credentials --secret-output`, was in `scm` already. `scm` stops at the first Ctrl-C while it waits for piped input, which 9.10.0 fixes there.
+8. **#197: scm-sdk 0.13.0,** with which a `responses` answer goes on at an event that nobody knows, and what the live scans showed. Done.
 
 ## 9. Risks
 
 | Risk | What to do |
 |---|---|
 | The API behaves differently from what the SDK and vendor files say. The area files were written by reading only. | Each area file lists its unknowns. Take the safe reading, say so in DESIGN, and settle it with a live check under D5. |
-| The `apps` host may not serve red team or model security for everything. | Settled for reading: a live check (one development tenant, read only, on 2026-12-22) got an answer from `apps` for all lists that `scm` had. Nothing that changes something was tried. |
+| The `apps` host may not serve red team or model security for everything. | Settled for reading: a live check (one development tenant, read only, on 2026-12-22) got an answer from `apps` for all lists that `scm` had. On 2026-12-24, `supplychain scan` worked there too. Nothing else that changes or starts something was tried on these two. |
 | The SDK could not read what AgentGuard sends: `null` where it wants text. | Fixed in scm-sdk 0.11.0 for the two fields that are known (#164), so the SDK no longer blocked #94. Another null still fails the whole list, and the error then names the field and says that nothing is shown. Nobody has seen a real answer yet: on 2026-12-23 one tenant refused its service account with HTTP 403. |
-| The scanner may leave `timeout`, `error` and `errors` out of finished results, as an example of the vendor does. Then every result of `scan-results` and `scan-batches` is `unclear`. | DESIGN section 6 has the rule and why it stays. Settle it with a live check under D5. |
+| The scanner may leave `timeout`, `error` and `errors` out of finished results, as an example of the vendor does. Then every result of `scan-results` and `scan-batches` is `unclear`. | Not seen: on 2026-12-24, both finished results of a batch had all three. A result without one stays `unclear`, and DESIGN section 6 says why. |
 | The shared implementation grows an option for each odd API. | Two resources need it, or it stays in the domain's own code. |
 | A new secret field is missed. | Declare each one from section 4 of its area file, and test each. The guess from the name misses `auth_code` and signed URLs. |
 
@@ -248,3 +249,5 @@ The SDK gaps found so far, with their issues in cdot.io/scm-sdk-rs:
 Fixed in 0.11.0, which `scm` has since #164: #12 (the AgentGuard `null`), #16 (scan results without their flags or without a result), #17 (a field that is sent twice in a scan answer) and #18 (the latest topics by ID).
 
 Fixed in 0.12.0, which `scm` has since #189: #22 (the workspaces of an integration whose global access is null or missing).
+
+Fixed in 0.13.0, which `scm` has since #197: #23 (an unknown event broke off a `responses` stream) and #30 (guardrails without `async`, `sequential`, `deny` or `is_enabled`).

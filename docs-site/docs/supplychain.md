@@ -16,9 +16,9 @@ description: How to scan the skills of AI agents with Prisma AIRS before you use
 
 The rules for skills that a group uses are in [`scm airs model-security rules list --artifact-type SKILL`](model-security.md#rules).
 
-:::note[Not tried with a real tenant]
+:::note[Only a part was tried with a real tenant]
 
-Nobody has scanned a skill with `scm`, or changed a group or an override with it, on a real tenant yet. Reading, also with `--workspace`, and the dry run of a scan work there.
+There, `scan` uploaded a small skill and showed its outcome, and reading works, also with `--workspace`. Nobody has scanned a skill in another workspace than the default one, or changed a group or an override with `scm`, on a real tenant yet.
 
 :::
 

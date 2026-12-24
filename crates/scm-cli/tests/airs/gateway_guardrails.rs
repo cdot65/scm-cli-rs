@@ -1065,19 +1065,49 @@ fn own_words() -> Value {
 }
 
 /// The SDK cannot read such an answer, so there is a second request for it.
-fn get_bare(world: &World, item: &Value) {
+fn get_twice(world: &World, item: &Value) {
     get(world, item);
     get(world, item);
 }
 
+/// The SDK reads an answer without `async`, `sequential`, `deny` and `is_enabled`, but still insists on others.
 #[test]
-fn a_new_guardrail_without_what_nobody_set_is_read_again() {
+fn what_the_sdk_cannot_read_is_read_again() {
+    let mut without_parameters = bare(true, own_words());
+    let check = without_parameters["checks"][0].as_object_mut().unwrap();
+    check.remove("parameters");
+    let mut without_organisation = bare(true, own_words());
+    let fields = without_organisation.as_object_mut().unwrap();
+    fields.remove("organisation_id");
+    let mut with_null = bare(true, own_words());
+    with_null["actions"]["async"] = Value::Null;
+    let mut without_deny = bare(true, own_words());
+    without_deny["actions"] = json!({});
+    for (item, is_twice) in [
+        (without_parameters, true),
+        (without_organisation, true),
+        (with_null, true),
+        (without_deny, false),
+    ] {
+        let world = world(1);
+        list(&world, &[breakwater()]);
+        get(&world, &item);
+        if is_twice {
+            get(&world, &item);
+        }
+        assert_eq!(data(&run(&world, &["get", "Breakwater"])), item);
+        world.done();
+    }
+}
+
+#[test]
+fn a_new_guardrail_without_what_nobody_set_is_shown_like_that() {
     let world = world(1);
     let file = json!({"name": "Breakwater", "checks": [bare_check(asked_words())], "actions": {"deny": true}});
     let mut body = file.clone();
     body["workspace_id"] = WEB.into();
     world.expect(in_web(Expect::post(PATH).json(body)), 200, receipt());
-    get_bare(&world, &bare(true, own_words()));
+    get(&world, &bare(true, own_words()));
     let run = run_with(&world, &["create", "--file", "-"], &file.to_string());
     assert_eq!(data(&run), bare(true, own_words()));
     world.done();
@@ -1088,25 +1118,25 @@ fn a_change_does_not_send_what_the_service_leaves_out() {
     let world = world(3);
     let there = bare(true, own_words());
     list(&world, &[breakwater()]);
-    get_bare(&world, &there);
+    get(&world, &there);
     assert_eq!(data(&run(&world, &["get", "Breakwater"])), there);
 
     list(&world, &[breakwater()]);
-    get_bare(&world, &there);
+    get(&world, &there);
     let checks = json!([bare_check(own_words())]);
     let body = json!({"name": "Breakwater", "checks": checks, "actions": {"deny": false}});
     put(&world, body);
-    get_bare(&world, &bare(false, own_words()));
+    get(&world, &bare(false, own_words()));
     let change = json!([{"name": "Breakwater", "actions": {"deny": false}}]);
     assert_eq!(data(&import(&world, &change))[0]["result"], "updated");
 
     list(&world, &[breakwater()]);
-    get_bare(&world, &there);
+    get(&world, &there);
     put(
         &world,
         json!({"name": "Mole", "checks": checks, "actions": {"deny": true}}),
     );
-    get_bare(&world, &with(there, "name", "Mole".into()));
+    get(&world, &with(there, "name", "Mole".into()));
     let run = run(&world, &["update", "Breakwater", "--name", "Mole"]);
     assert_eq!(data(&run)["name"], "Mole");
     world.done();
@@ -1119,7 +1149,7 @@ fn off_is_what_the_service_leaves_out() {
     let there = bare(true, own_words());
     for value in [json!(false), Value::Null] {
         list(&world, &[breakwater()]);
-        get_bare(&world, &there);
+        get(&world, &there);
         let change = json!([{"name": "Breakwater", "actions": {"async": value}}]);
         assert_eq!(data(&import(&world, &change))[0]["result"], "unchanged");
     }
@@ -1138,14 +1168,14 @@ fn what_the_service_adds_to_a_check_is_no_fault() {
     for (after, code) in [(bare(true, now), 0), (bare(true, other), 1), (off, 1)] {
         let world = world(1);
         list(&world, &[breakwater()]);
-        get_bare(&world, &bare(true, own_words()));
+        get(&world, &bare(true, own_words()));
         let mut sent = bare_check(one.clone());
         sent["is_enabled"] = true.into();
         put(
             &world,
             json!({"name": "Breakwater", "checks": [sent], "actions": {"deny": true}}),
         );
-        get_bare(&world, &after);
+        get(&world, &after);
         let run = import(&world, &file(json!([bare_check(one.clone())])));
         let said = format!("{}{}", run.stdout_text(), run.stderr_text());
         assert_eq!(run.code(), Some(code), "{said}");
@@ -1160,8 +1190,9 @@ fn a_raw_answer_needs_its_workspace_too() {
     for workspace in [LAB.into(), Value::Null] {
         let world = world(1);
         list(&world, &[breakwater()]);
-        let item = with(bare(true, own_words()), "workspace_id", workspace);
-        get_bare(&world, &item);
+        let mut item = with(bare(true, own_words()), "workspace_id", workspace);
+        item["organisation_id"] = Value::Null;
+        get_twice(&world, &item);
         let error = failure(&run(&world, &["get", "Breakwater"]), 1);
         assert!(error.contains("another workspace"), "{error}");
         world.done();
@@ -1174,14 +1205,14 @@ fn what_the_service_added_to_a_check_need_not_be_in_the_file() {
     let world = world(2);
     let there = bare(true, own_words());
     list(&world, &[breakwater()]);
-    get_bare(&world, &there);
+    get(&world, &there);
     let again = file(json!([bare_check(asked_words())]));
     assert_eq!(data(&import(&world, &again))[0]["result"], "unchanged");
 
     let mut off = own_words();
     off["failOnError"] = false.into();
     list(&world, &[breakwater()]);
-    get_bare(&world, &bare(true, off.clone()));
+    get(&world, &bare(true, off.clone()));
     let mut sent = bare_check(asked_words());
     sent["is_enabled"] = true.into();
     put(
@@ -1189,7 +1220,7 @@ fn what_the_service_added_to_a_check_need_not_be_in_the_file() {
         json!({"name": "Breakwater", "checks": [sent], "actions": {"deny": true}}),
     );
     // It should have gone, and is still off.
-    get_bare(&world, &bare(true, off));
+    get(&world, &bare(true, off));
     let error = refused(&import(&world, &again));
     assert!(error.contains("`checks` is not"), "{error}");
     world.done();
@@ -1203,19 +1234,19 @@ fn a_check_that_is_enabled_need_not_say_so() {
     said["is_enabled"] = true.into();
     let world = world(2);
     list(&world, &[breakwater()]);
-    get_bare(&world, &there);
+    get(&world, &there);
     let report = data(&import(&world, &file(json!([said.clone()]))));
     assert_eq!(report[0]["result"], "unchanged");
 
     list(&world, &[breakwater()]);
-    get_bare(&world, &there);
+    get(&world, &there);
     let new = webhook(json!({}));
     let checks = json!([bare_check(own_words()), new]);
     put(
         &world,
         json!({"name": "Breakwater", "checks": checks, "actions": {"deny": true}}),
     );
-    get_bare(&world, &with(there, "checks", checks));
+    get(&world, &with(there, "checks", checks));
     let report = data(&import(&world, &file(json!([said, new]))));
     assert_eq!(report[0]["result"], "updated");
     world.done();
@@ -1241,13 +1272,13 @@ fn a_known_action_that_comes_by_itself_is_an_error_beside_another_change() {
             }
             let world = world(1);
             list(&world, &[breakwater()]);
-            get_bare(&world, &item);
+            get(&world, &item);
             let mut body = body("Breakwater", &there["checks"]);
             body["actions"] = json!({"deny": true, "on_fail": on_fail});
             put(&world, body);
             item["actions"]["on_fail"] = on_fail.clone();
             item["actions"][name] = value;
-            get_bare(&world, &item);
+            get(&world, &item);
             let change = json!([{"name": "Breakwater", "actions": {"on_fail": on_fail}}]);
             let run = import(&world, &change);
             let said = format!("{}{}", run.stdout_text(), run.stderr_text());
@@ -1270,7 +1301,7 @@ fn checks_or_actions_in_another_form_are_an_error_that_shows_nothing() {
         for words in ["get Breakwater", "export"] {
             let world = world(1);
             list(&world, &[breakwater()]);
-            get_bare(&world, &with(bare(true, own_words()), field, value.clone()));
+            get_twice(&world, &with(bare(true, own_words()), field, value.clone()));
             let run = run(&world, &words.split(' ').collect::<Vec<_>>());
             let error = failure(&run, 1);
             assert!(
@@ -1307,10 +1338,10 @@ fn actions_that_are_off_are_the_same_as_none_for_mcp_tools() {
                 &world,
                 &[listed(1, "Lock gate", "lock-gate-4", "mcp_tools")],
             );
-            get_bare(&world, &gate);
+            get_twice(&world, &gate);
             if let Some(sent) = &sent {
                 put(&world, json!({"name": "Lock gate", "actions": sent}));
-                get_bare(&world, &with(gate.clone(), "actions", sent.clone()));
+                get_twice(&world, &with(gate.clone(), "actions", sent.clone()));
             }
             let run = import(&world, &json!([{"name": "Lock gate", "actions": asked}]));
             assert_eq!(run.code(), Some(0), "{}", run.stdout_text());
@@ -1333,13 +1364,13 @@ fn actions_that_are_off_are_sent_if_the_service_shows_none_for_models() {
     unseen.as_object_mut().unwrap().remove("actions");
     let world = world(1);
     list(&world, &[breakwater()]);
-    get_bare(&world, &unseen);
+    get_twice(&world, &unseen);
     let checks = json!([bare_check(own_words())]);
     put(
         &world,
         json!({"name": "Breakwater", "checks": checks, "actions": off}),
     );
-    get_bare(&world, &bare(false, own_words()));
+    get(&world, &bare(false, own_words()));
     let change = json!([{"name": "Breakwater", "checks": checks, "actions": off}]);
     assert_eq!(data(&import(&world, &change))[0]["result"], "updated");
     world.done();

@@ -257,10 +257,11 @@ scm airs runtime api-keys delete front-desk --dry-run
 :::
 
 - **Auth code:** a new key needs the auth code of a deployment profile. `--deployment-profile <name>` looks it up, so nobody has to see it. If no profile has that name, or several have it, nothing is created. A profile that `deployment-profiles list` shows only with `--unactivated` is not found. For that one, or if you have the code, use `--auth-code-file <path>` or `--auth-code-stdin` instead.
+- **Customer app:** if there is none with the name in `--customer-app`, the service makes it. With one tenant, it refused a key that had no `--cloud-provider` and was for an app that had a key already, with HTTP 400 and no reason. Which of the two it was is not known, so if you get this error, give the cloud provider, or name an app that has no key.
 - **Definition file:** `create --file <path>` takes the fields `api_key_name`, `cust_app`, `rotation_time_interval`, `rotation_time_unit`, and either `dp_name` or `auth_code`. `cust_env`, `cust_cloud_provider` and `cust_ai_agent_framework` are optional.
 - **`regenerate`** stops the old value at once, so it asks first. The file for the new value is made before the request. If that is not possible, the old value goes on working. The key keeps its rotation, unless you give `--rotation-interval` and `--rotation-unit`.
 - **If the new value is lost,** because the disk is full or the answer does not come, the error says so. After `create`, look with `list` whether the key is there, and use `regenerate` or `delete`. After `regenerate`, the old value no longer works if the service acted, so run it again. Do either in the same workspace.
-- **`delete` takes the customer app of the key with it,** as the published API says. The question and `--dry-run` name the app. Whether other keys use the same app is not checked, so look with `customer-apps get` first.
+- **`delete` takes the customer app of the key with it,** as the published API says. That was so with one tenant, for an app that had only this key. The question and `--dry-run` name the app. What happens to an app that other keys use too is not known, and `scm` does not check it, so look with `customer-apps get` first.
 - The service deletes a key by its name. If two keys have the same name, `scm` deletes neither, also if you give an ID. `create` does not check whether a name is taken.
 - `create`, `regenerate` and `delete` tell the service [who makes the change](#customer-apps), and have `--updated-by`.
 - No call changes a key, so there is no `update`, `replace`, `export` or `import`.
@@ -275,7 +276,7 @@ scm airs runtime customer-apps update <name> --environment <text> --dry-run
 scm airs runtime customer-apps delete <name> --dry-run
 ```
 
-- No call that creates one is known, so there is no `create`, and no `export` or `import`.
+- There is no `create`: the service makes an app when [a new API key](#api-keys) names it. There is also no `export` or `import`.
 - `update` changes `--name`, `--cloud-provider`, `--environment`, `--model-name` and `--ai-agent-framework`. It sends the rest of the app as it is, because nobody knows whether the service would clear what is left out. For the same reason there is no `replace`.
 - **Who makes the change:** the service wants an email address. `scm` sends the client ID of the tenant, or what you give with `--updated-by`. Whether the service accepts a client ID has not been tried yet. `--dry-run` shows what would be sent.
 - The service deletes an app by its name. If two apps have the same name, `scm` deletes neither, also if you give an ID.
@@ -437,7 +438,7 @@ The exit code is 0 for all three, because the look-up worked. A script has to re
 
 :::
 
-If `unclear_because` says `the scanner did not send` with `timeout`, `error` or `errors`, the scanner left out whether every check finished. An example in the vendor's documentation has finished results without these three. Whether the service really sends them like that has not been tried. If it does, every result is `unclear`, here and in [`scan-batches`](#scan-many-prompts), and asking again does not help.
+If `unclear_because` says `the scanner did not send` with `timeout`, `error` or `errors`, the scanner left out whether every check finished. An example in the vendor's documentation has finished results without these three. With one tenant that was tried, finished results had all of them.
 
 In an unclear result, the action and the category of the scanner are `[unclear]` too, unless they say `block` or `malicious`. In a report, the action of a detection is `[unclear]` if it is not `allow` or `block`, and a `-` means that the scanner sent none. The details of a detection, which only `--output json` shows, keep the scanner's own words, also for an action.
 

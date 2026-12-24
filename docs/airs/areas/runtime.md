@@ -79,7 +79,7 @@ Notes per resource:
 - `regenerate` takes the rotation as required (`generated/management.rs`, `ApiKeyRegenerateRequest`), although the vendor's text calls it optional. `scm` sends what the key has unless told. The vendor's file does not say when the old value stops working. `scm` says at once, as section 3 does.
 - The SDK refuses a list in which an optional field is null. Whether the service sends that is UNKNOWN.
 - Delete takes the **name**, regenerate takes the **ID**. Take both from the item that was found. If two keys share a name, refuse the delete: the service could remove either.
-- The vendor file says deleting a key also deletes its customer app (`spec:DeleteAPIKey`, answer 200). Say so with `.delete_warning`.
+- The vendor file says deleting a key also deletes its customer app (`spec:DeleteAPIKey`, answer 200). Seen live (one development tenant, 2026-12-24), for an app that had only that key. Say so with `.delete_warning`.
 
 **customer-apps**
 - `get` and `delete` take the name; the update takes the ID. A list row carries `api_keys_dp_info` (key name, deployment profile, auth code), which the get type does not declare (`generated/management.rs:873, 2413, 2879`). Mark it read-only so it is never sent back.
@@ -87,7 +87,7 @@ Notes per resource:
 - The SDK refuses a list in which `model_name` or `ai_agent_framework` is null. Whether the service sends that is UNKNOWN.
 - The list may have a null `created_by` or `status`, but the SDK's type for the PUT refuses one. `scm` leaves such a null out of the PUT. Whether the service sends one is UNKNOWN.
 - Simplest description: ID `/customer_appId`, named `/app_name`, list only, no `.get`.
-- `cloud_provider` and `environment` are required. There is no create call. Apps seem to appear when an API key names one in `cust_app`; the exact mechanism is UNKNOWN. The shared code offers `export` and `import` only where `create` exists (`cli:resource/mod.rs:16`), so this resource has neither.
+- `cloud_provider` and `environment` are required. There is no create call. The service makes an app when a new API key names one in `cust_app` that is not there (seen live, 2026-12-24). The shared code offers `export` and `import` only where `create` exists (`cli:resource/mod.rs:16`), so this resource has neither.
 
 **deployment-profiles**
 - `--unactivated` is an API filter. The vendor describes it as profiles available and not activated, plus activated ones without apps or keys (`spec:GetDeploymentProfilesByTsgId`). The same file says that the call without it gets all of them, but the SDK's frozen TypeScript contract calls the option "Include unactivated deployment profiles", as if they were left out otherwise.
@@ -188,7 +188,7 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 19. Undeclared fields of scan content are dropped by the SDK type (`content.rs:6-7`). If scm accepts content from a file, refuse unknown fields.
 20. Scans are not repeated automatically. If an answer is lost, the scan may have happened. A batch must save "about to send" before each request and never send that part again. A refused connection is also reported as unknown.
 21. One async scan ID returns several rows, in any order. Match them by `req_id`, and never by position. The published API gives `complete` and `pending` as examples of `status`, and no full list. `completed` and `failed` are known only from the old CLI. `scm` takes `complete` and `completed` for finished.
-22. The schema of the published API requires `timeout`, `error` and `errors` in each `result`, but its own example of finished results (`ExampleAsyncScanResults`) leaves them out. Since 0.11.0 the SDK reads such a result, and one that is null or empty. It is `unclear`: a missing flag is not `false`. If the service always leaves them out, that is so for every result (UNKNOWN below). A result with content but without `action`, `category` or its IDs, or with null for a flag, still fails the whole answer, and so does a field that is sent twice.
+22. The schema of the published API requires `timeout`, `error` and `errors` in each `result`, but its own example of finished results (`ExampleAsyncScanResults`) leaves them out. Since 0.11.0 the SDK reads such a result, and one that is null or empty. It is `unclear`: a missing flag is not `false`. Seen live (one development tenant, 2026-12-24): both finished results of a batch, one allowed and one blocked, had `timeout: false`, `error: false` and `errors: []`. A result with content but without `action`, `category` or its IDs, or with null for a flag, still fails the whole answer, and so does a field that is sent twice.
 
 ## 6. Old to new commands
 
@@ -319,6 +319,7 @@ Each is one pull request and includes tests against the local fixture server, gr
 - Which units of time a rotation takes, and what an interval of 0 would mean.
 - Whether an API key keeps its ID when it is regenerated.
 - Whether deleting an API key deletes a customer app that other keys use too.
+- Why the service refused a new API key with HTTP 400 (live, 2026-12-24): it had no cloud provider, and named a customer app that had a key already. One of the two, or both, can be the reason.
 - Whether deployment profile names and API key names are unique.
 - Whether `unactivated` narrows the list of deployment profiles or adds to it. In a live check (one development tenant, read only, on 2026-12-22) both lists had the same two, one `init` and one `activated`, so the list without it can have one that is not activated.
 - The largest page the offset lists accept. The SDK's default is 100.
@@ -332,7 +333,7 @@ Each is one pull request and includes tests against the local fixture server, gr
 - Whether the total of a session counts its scans. `scm` takes it so, and `get` fails if fewer come.
 - Whether two applications can have a session with the same ID. `scm` takes it that they can.
 - Which other fields than the prompt and the response the content of a scan can have.
-- Whether the scanner sends results without `timeout`, `error` and `errors`, as the example of the published API does, or a null or empty `result` for a pending scan. If it never sends the three, every result of `scan-results` and `scan-batches` is `unclear` (section 5, 22), and the commands are of no use until somebody decides what a missing flag means. Needs a live check.
+- Whether the scanner ever sends a finished result without `timeout`, `error` or `errors`, as the example of the published API does, and what that would mean. The ones that were seen had all three (section 5, 22). Also whether it sends a null or empty `result` for a pending scan.
 - Whether the dashboard lists every scan in a session, also one that was sent without a session ID, and in which order it lists sessions and scans. `scan-results search` promises neither.
 - Whether the dashboard ever lists a session without the name of its application, such as for scans that sent none. It cannot be asked about such a session, so `scan-results search` fails without `--app-name`, and says that the flag helps.
 - How long the scanner keeps a result. `scan-results search` shows a scan without one as `unclear`.

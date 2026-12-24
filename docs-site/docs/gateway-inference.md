@@ -68,7 +68,8 @@ The end is the same as without it: the same text, the same messages and the same
 - **If the answer breaks off,** the text that has arrived stays on the screen, and the exit code is 1. The request may have been billed. The error says if tool calls had arrived too, which are not shown. The exit code is also 1 if the disk is full, or if a program such as `head` stops reading before the end.
 - **If you stop it with Ctrl-C,** the text stays too, but the exit code is 130. The request may have been billed.
 - **`responses` sends the whole answer again at its end.** If that is not the text that arrived before, `scm` shows it too, under `The whole answer:`, and the exit code is 1.
-- **A new kind of event can break off `responses`,** because `scm` does not know it. The error then says that it may work without `--stream`.
+- **If `responses` sends a kind of event that `scm` does not know,** the answer goes on. A message at the end says that the answer may have more than what is shown. `scm` does not show what was in the event. The exit code stays 0 if the text is that of the whole answer.
+- **Something else that `scm` cannot read breaks the answer off,** such as a new kind of item in an event that it knows.
 - **`--timeout` is for the whole answer,** with every pause in it.
 - **A file needs the flag too.** `scm` refuses `stream: true` or `stream_options` in a file without `--stream`, and `stream: false` or an `n` over 1 with it.
 

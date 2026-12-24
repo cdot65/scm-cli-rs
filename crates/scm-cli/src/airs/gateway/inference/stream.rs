@@ -89,6 +89,17 @@ pub(super) async fn show(
              parts, and that is a new request",
         );
     }
+    if let Some(kind) = &answer.unknown {
+        let named = if kind.is_empty() {
+            String::new()
+        } else {
+            format!(" (`{kind}`)")
+        };
+        output.status(&format!(
+            "the service also sent something that scm does not know{named}, so the answer may have more than what is \
+             shown"
+        ));
+    }
     let mut problems = shown.problems;
     if is_different {
         problems.insert(0, DIFFERENT.into());
@@ -117,20 +128,34 @@ fn stopped(error: io::Error) -> Failure {
 
 fn broke_off(error: &SdkError) -> String {
     match error.kind() {
+        // Of all of these, the SDK says what is wrong only for an event without a type.
+        ErrorKind::Protocol if error.diagnostic().is_some() => {
+            "the service sent an event without a type in the middle of the answer".into()
+        }
         // The SDK does not tell these apart.
         ErrorKind::Protocol => {
             "the answer broke off: it has no end, or the service sent an error in the middle of it"
                 .into()
         }
         ErrorKind::Transport => "the connection was lost before the answer was whole".into(),
-        // The SDK does not take every event that a service may send.
-        ErrorKind::Decode => format!(
-            "{}; it may understand the answer without `--stream`",
-            explain(error)
-        ),
         ErrorKind::Deadline => format!("{}{MORE_TIME}", explain(error)),
         _ => explain(error),
     }
+}
+
+/// A part of an answer.
+enum Event {
+    Known(Value),
+    /// One of a type that the SDK does not know, which is all that is kept of it: the rest may be private. The type
+    /// is empty if it is no plain word.
+    Unknown(String),
+}
+
+/// Whether nobody could take the type of an event for a secret or for something else that is private, as in
+/// `response.output_text.delta`.
+fn is_plain_type(kind: &str) -> bool {
+    let fits = |byte: u8| byte.is_ascii_lowercase() || matches!(byte, b'.' | b'_');
+    kind.len() <= 64 && kind.bytes().all(fits)
 }
 
 /// The two APIs that can send an answer in parts.
@@ -157,11 +182,19 @@ impl Events {
     }
 
     /// None after the event or the mark that ends an answer. An answer that ends without it is an error.
-    async fn next(&mut self) -> scm_sdk::Result<Option<Value>> {
-        match self {
-            Self::Chat(events) => events.next().await?.map(super::json).transpose(),
-            Self::Responses(events) => events.next().await?.map(super::json).transpose(),
-        }
+    async fn next(&mut self) -> scm_sdk::Result<Option<Event>> {
+        let known = match self {
+            Self::Chat(events) => events.next().await?.map(super::json),
+            Self::Responses(events) => match events.next().await? {
+                Some(GatewayInferenceResponseStreamEvent::Unknown(event)) => {
+                    let event = super::json(event)?;
+                    let kind = Some(text(&event, "type")).filter(|kind| is_plain_type(kind));
+                    return Ok(Some(Event::Unknown(kind.unwrap_or_default().into())));
+                }
+                event => event.map(super::json),
+            },
+        };
+        Ok(known.transpose()?.map(Event::Known))
     }
 }
 
@@ -176,6 +209,8 @@ struct Arriving {
     message: Value,
     /// A tool call has begun in an answer that has all of it only at its end.
     has_call: bool,
+    /// There was an event that the SDK does not know: the first of their types that is a plain word, or else nothing.
+    unknown: Option<String>,
 }
 
 impl Arriving {
@@ -186,6 +221,7 @@ impl Arriving {
             text: String::new(),
             message: Value::Null,
             has_call: false,
+            unknown: None,
         }
     }
 
@@ -214,7 +250,17 @@ impl Arriving {
     }
 
     /// Returns the new text in `event`, or a problem after which there is nothing more.
-    fn take_in(&mut self, event: Value) -> Result<String, String> {
+    fn take_in(&mut self, event: Event) -> Result<String, String> {
+        let event = match event {
+            Event::Known(event) => event,
+            Event::Unknown(kind) => {
+                let named = self.unknown.get_or_insert_default();
+                if named.is_empty() {
+                    *named = kind;
+                }
+                return Ok(String::new());
+            }
+        };
         let text = if self.call == Call::Chat {
             self.take_in_chunk(&event)
         } else {

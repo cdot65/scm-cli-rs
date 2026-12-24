@@ -22,11 +22,11 @@ How to read this file. SDK facts are cited as `path:line` under `scm-sdk-rs/crat
 | Host | `apps` | `apps` |
 | Paths | `/aims/data`, `/aims/mgmt` (`constants.rs:630-631`) | `/aiag/data`, `/aiag/mgmt` (`constants.rs:144-145`) |
 | Authentication | OAuth; the SDK turns the `x-tsg-id` header **off** (`ms/mod.rs:84-87`) | OAuth; the SDK turns `x-tsg-id` **on** (`airs/agentguard/client.rs:30-32`) |
-| Maturity | Published API. The supply chain groups, skills, skill scans and overrides were never exercised live (`docs/MODEL_SECURITY.md:77`) | Experimental, read-only, derived from browser traffic, no published contract (`docs/AGENTGUARD.md:24`) |
+| Maturity | Published API. The SDK's document says that the supply chain groups, skills, skill scans and overrides were never exercised live (`docs/MODEL_SECURITY.md:77`). Since then, their lists and `supplychain scan` have worked with one tenant (2026-12-24). Changes to groups, members, rule instances and overrides were not tried | Experimental, read-only, derived from browser traffic, no published contract (`docs/AGENTGUARD.md:24`) |
 
 - Each SDK client sets the tenant header itself, so scm must not add its own.
 - Turn on each feature only in the change that first calls it. scm-cli-rs pins the SDK with default features off.
-- The vendor spec names `api.sase.paloaltonetworks.com` as the host; the SDK defaults to `api.apps`. Keep `apps`, as DESIGN's endpoint table does. In a live check (one development tenant, read only, on 2026-12-22) `apps` answered every list of Model Security that `scm` had then. Nothing that changes something was tried, and nothing of AgentGuard. On 2026-12-23 `apps` answered the scans, the rules and the statistics of AgentGuard with HTTP 403 for that tenant. Whether `sase` serves the API too is UNKNOWN.
+- The vendor spec names `api.sase.paloaltonetworks.com` as the host; the SDK defaults to `api.apps`. Keep `apps`, as DESIGN's endpoint table does. In a live check (one development tenant, read only, on 2026-12-22) `apps` answered every list of Model Security that `scm` had then. Nothing that changes something was tried then, and nothing of AgentGuard. On 2026-12-24, `supplychain scan` worked on `apps`. On 2026-12-23 `apps` answered the scans, the rules and the statistics of AgentGuard with HTTP 403 for that tenant. Whether `sase` serves the API too is UNKNOWN.
 - **Two products scan AI skills,** and `supplychain` has both. `skills`, `skill-scans` and what belongs to them, `groups`, `group-members`, `rule-instances` and `overrides` are of Model Security, which calls a skill an artifact. Those whose names start with `agentguard-` are of AgentGuard (#191). The two share no IDs that the SDK documents. Help text must say so.
 - What `supplychain` has of Model Security takes `--workspace` (#188). No other resource here takes that, `--folder` or another common scope flag. Some need a parent item (section 7, gap 1).
 
@@ -153,7 +153,7 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 10. **Invented zeros.** The SDK fills missing evaluation counts with 0 (`gen:2038`), so "0 rules failed" can be made up. Pass `RequestOptions::without_response_defaults()` (`config.rs:406`) in every scan and model version call. `connection::without_response_defaults` does.
 11. **SKILL rules are hidden by default.** `rules` and `custom-rules` read `MODEL` only unless `artifact_type` is given (`spec`). Read both types, or say so in the help. Custom rules also hide archived ones by default.
 12. **Batches.** Model Security's skill scans leave a batch's parent out of the list (`spec`). AgentGuard lists parents **and** children, so a sum counts twice (old CLI). The two are opposites. The help says so since #94.
-13. **`PARTIALLY_COMPLETED`** on a skill scan already has its final outcome (`spec`), so a wait must stop there.
+13. **`PARTIALLY_COMPLETED`** on a skill scan already has its final outcome (`spec`), so a wait must stop there. Seen live (one development tenant, 2026-12-24), with the outcome `ALLOWED`.
 14. **AgentGuard scans can have nulls.** The service sends `"fingerprint": null` (old CLI, seen live 2026-10-20). Since 0.11.0 the SDK takes null there and in `artifact_type`. Before, one such scan failed the whole list. A null in another required field still does, and the error names it (#94).
 15. **AgentGuard rules have no total**: the number is the page's own count (`airs/agentguard/client.rs:126`). **Done in #94:** `More::Unknown`, unless the number is larger than what came. The same for scans, because nobody has seen their total.
 16. **AgentGuard findings can be large.** The old CLI raised the response limit to 32 MiB for them; scm's default is 8 MiB (`config.rs:290`). **Done in #94:** 32 MiB, only for this call.
@@ -255,7 +255,7 @@ Each includes its registry entries, `old_wordings` rows, docs page, skill text a
 14. **`custom-rules`** (optional, new). Needs 3.
 15. **Done in #188: all of skills in `supplychain`,** with `scan` and `--workspace`.
 
-Before a release, check against a real tenant, with the user's agreement: what PUT does with omitted fields (groups, rule instances), how long a deleted group stays readable, and all supply-chain calls. Scan creation costs money.
+Before a release, check against a real tenant, with the user's agreement: what PUT does with omitted fields (groups, rule instances), how long a deleted group stays readable, and the supply-chain calls that were not tried yet. Scan creation costs money.
 
 ### UNKNOWN
 
@@ -268,7 +268,7 @@ Before a release, check against a real tenant, with the user's agreement: what P
 - When a deleted group gets `is_tombstone`, and how long its ID finds it.
 - Whether the service ever leaves out `editable_fields`, `constant_values` or `default_values` of a rule. The SDK shows them as empty then, also with `without_response_defaults`. In the live check, `scm` knew every name in the `default_values` of the 26 rules.
 - What a member-group `UPDATE` operation does.
-- Whether the supply-chain calls of Model Security that change or start something behave live as specified. The lists did in the live check: skill scans had the status `ANALYZING`, `COMPLETED` or `FAILED` and null in many fields, all of which `scm` read.
+- Whether the supply-chain calls of Model Security that change something behave live as specified, and `lookup`. `supplychain scan` of a small skill did, with its upload (2026-12-24). The lists did in the live check: skill scans had the status `ANALYZING`, `COMPLETED` or `FAILED` and null in many fields, all of which `scm` read.
 - Of a supply chain group: whether it can have two members for the same source and which one counts, whether the service refuses to delete the last member, whether it ever leaves out an empty list of members, and whether a change of one member counts in the version of the others (#89).
 - Whether the PATCH of supply chain rule instances keeps `field_values` that are left out (#89 sends them whole).
 - Of a skill override: whether it counts in every supply chain group, whether the name has to match beside the fingerprint, what `original_scan_uuid` does, and whether a second one for the same version is refused, or answered with the first (#90). The spec says nothing on these.

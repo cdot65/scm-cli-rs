@@ -466,13 +466,23 @@ fn a_stream_that_breaks_off_is_an_error() {
 
     let start = events(&[part_of_response("output_text", 0, "The marmot is")]);
     let error = json!({"type": "error", "code": "server_error", "message": "The marmot left", "param": null});
-    // The SDK takes no event that it does not know.
     let new = json!({"type": "response.marmot", "delta": "whistle"});
+    // It may be the end of a newer API, but nobody knows.
+    let new_end = json!({"type": "response.done", "response": response("completed", output("The marmot is"))});
+    let mut wrong = part_of_response("output_text", 0, "whistle");
+    wrong["delta"] = 7.into();
+    let item = json!({"type": "marmot_call", "id": "w-1", "status": "completed"});
+    let new_item = json!({"type": "response.output_item.added", "output_index": 1, "item": item});
+    let untyped = json!({"delta": "whistle"});
     let end = json!({"type": "response.completed", "response": response("completed", output("The marmot is"))});
+    let misfit = "a response scm does not understand";
     for (more, why) in [
         (String::new(), "broke off"),
         (events(&[error]), "sent an error"),
-        (events(&[new, end]), "without `--stream`"),
+        (events(&[new, new_end]), "broke off"),
+        (events(&[wrong, end.clone()]), misfit),
+        (events(&[new_item, end.clone()]), misfit),
+        (events(&[untyped, end]), "an event without a type"),
     ] {
         let hosts = Hosts::new();
         let sent = format!("{start}{more}");
@@ -484,6 +494,8 @@ fn a_stream_that_breaks_off_is_an_error() {
         assert_eq!(run.code(), Some(1), "{stderr}");
         assert_eq!(run.stdout_text(), "The marmot is\n");
         assert!(stderr.contains(why) && stderr.contains(BILLED), "{stderr}");
+        // That would be billed again, and may not work either.
+        assert!(!stderr.contains("without `--stream`"), "{stderr}");
         hosts.done();
     }
 
@@ -502,6 +514,87 @@ fn a_stream_that_breaks_off_is_an_error() {
         "{stderr}"
     );
     assert!(stderr.contains(BILLED), "{stderr}");
+}
+
+/// The answer goes on, and a message says that there was something else. Nobody knows what is in such an event, so no
+/// output has it, and a secret around it stays hidden.
+#[test]
+fn an_unknown_event_does_not_break_off_the_answer() {
+    let (first, second) = KEY.split_at(9);
+    let text = format!("Low {KEY} tide");
+    let named = |kind: &str| format!("scm does not know (`{kind}`)");
+    let unnamed = "scm does not know, so";
+    let long = "tide.".repeat(20);
+    for (kinds, said) in [
+        (
+            &["response.tide_table.delta"][..],
+            &*named("response.tide_table.delta"),
+        ),
+        // It is not the end.
+        (&["response.done"], &named("response.done")),
+        (&["Whistle of a marmot", "ebb", "flow"], &named("ebb")),
+        (&["marmot\u{1b}[2J"], unnamed),
+        (&["marmot-1f9a"], unnamed),
+        (&[KEY], unnamed),
+        (&[&long], unnamed),
+    ] {
+        let mut sent = vec![part_of_response("output_text", 0, &format!("Low {first}"))];
+        sent.extend(kinds.iter().map(|kind| {
+            json!({
+                "type": kind, "output_index": 7, "delta": format!("whistle {second}"), "password": "marmot",
+                "response": response("completed", output("marmot")),
+            })
+        }));
+        sent.push(part_of_response(
+            "output_text",
+            0,
+            &format!("{second} tide"),
+        ));
+        let end = response("completed", output(&text));
+        sent.push(json!({"type": "response.completed", "response": end}));
+        let hosts = Hosts::new();
+        hosts
+            .gateway
+            .expect(asked_in_parts("responses"), reply(200, events(&sent)));
+        let run = hosts.run(hosts.ask("responses", &["--stream"]));
+        let stderr = run.stderr_text();
+        assert_eq!(run.code(), Some(0), "{stderr}");
+        assert_eq!(run.stdout_text(), "Low [redacted] tide\n");
+        // The other line names the trace.
+        assert_eq!(stderr.lines().count(), 2, "{stderr}");
+        assert!(stderr.contains(said), "{said}: {stderr}");
+        hosts.done();
+    }
+}
+
+/// Then something is missing from what was shown, and the whole answer has it.
+#[test]
+fn a_text_in_an_unknown_event_is_noticed_at_the_end() {
+    let sent = events(&[
+        part_of_response("output_text", 0, "One "),
+        json!({"type": "response.tide", "delta": "two "}),
+        part_of_response("output_text", 0, "three"),
+        json!({"type": "response.completed", "response": response("completed", output("One two three"))}),
+    ]);
+    let hosts = Hosts::new();
+    hosts
+        .gateway
+        .expect(asked_in_parts("responses"), reply(200, sent));
+    let run = hosts.run(hosts.ask("responses", &["--stream"]));
+    let stderr = run.stderr_text();
+    assert_eq!(run.code(), Some(1), "{stderr}");
+    assert_eq!(
+        run.stdout_text(),
+        "One three\n\nThe whole answer:\nOne two three\n"
+    );
+    for part in [
+        "not the text of the whole answer",
+        "`response.tide`",
+        BILLED,
+    ] {
+        assert!(stderr.contains(part), "{part}: {stderr}");
+    }
+    hosts.done();
 }
 
 /// The end of the whole answer has all of its text, so a part that was lost is noticed.

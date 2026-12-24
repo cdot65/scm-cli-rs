@@ -231,11 +231,11 @@ Not gaps: hiding an object, `list` leaving fields out, a singleton, delete warni
 
 ### Fields that the SDK needs and the service can leave out
 
-The service leaves out what nobody has set (live, 2026-12-23, with a guardrail). The table has what SDK 0.12.0 insists on in an answer, although a request need not have it (#187). "Null" means that null is enough for the SDK, but not that the field is missing.
+The service leaves out what nobody has set (live, 2026-12-23, with a guardrail). The table has what SDK 0.13.0 insists on in an answer, although a request need not have it (#187). "Null" means that null is enough for the SDK, but not that the field is missing.
 
 | Resource | Needed in the answer of `get` | In that of the list | What `scm` does |
 | --- | --- | --- | --- |
-| `guardrails` | `checks`, their `is_enabled` and `parameters`, `actions`, `actions.deny`, `actions.async`, `feedback` in `on_success` and `on_fail`, `organisation_id` | `organisation_id` | Reads `get` once more without the types. The service sets `organisation_id` by itself |
+| `guardrails` | `checks` and their `parameters`, `actions`, `feedback` in `on_success` and `on_fail`, `organisation_id` | `organisation_id` | Reads `get` once more without the types. The service sets `organisation_id` by itself. Since 0.13.0 the SDK reads an answer without `is_enabled`, `deny`, `async` or `sequential` (#197), but not with null for one of them |
 | `admin-guardrails` | Only what the service sets, such as `owner_id` | The same | Reads `get` once more too, because the actions are the same |
 | `providers` | `rate_limits`; null: `note`, `expires_at`, `usage_limits` | Nothing | Reads `get` once more |
 | `integrations` | Null: `description`, `workspace_id` | The same | Reads both once more |

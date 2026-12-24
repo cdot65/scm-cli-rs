@@ -151,6 +151,8 @@ Options:
       --updated-by <WHO>           Tell the service that this is who makes the change, such as an email address; the tenant's client ID unless given
   -h, --help                       Print help
 
+The service makes the customer app if there is none with that name. It may refuse a key without `--cloud-provider`, or for an app that has a key already, with HTTP 400 and no reason.
+
 Without `--workspace`, this acts in the default workspace.
 ```
 
