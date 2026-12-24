@@ -1,0 +1,695 @@
+# The flags of each command in old-commands.txt, as the generated reference of prisma-airs-cli 9.10.0 shows them. Flags that
+# every command has, and those that its help hides, are left out, and so is a command without a flag of its own. Two flags
+# had a hidden second name: `--destination` of `auth-settings move` was also `--where`, and its `--destination-rule` also
+# `--anchor`. `--connector-block` and `--application-block` of the shared infrastructure settings had two hidden names each.
+# `ztna --region` was also taken before the command. No command had a short flag of its own.
+strata commit: --admin --description --folder --poll-interval --timeout --wait
+strata jobs list: --limit --offset --parent-id
+strata jobs wait: --poll-interval --timeout
+strata setup devices backup: --file --force --format
+strata setup devices list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata setup devices update: --add-label --add-snippet --clear --clear-description --clear-labels --clear-snippets --description --device-only --display-name --file --folder --hostname --label --remove-label --remove-snippet --set --set-string --snippet
+strata setup folders backup: --file --force --format
+strata setup folders create: --clear --description --device-only --display-name --file --label --model --name --parent --serial-number --set --set-string --snippet --type
+strata setup folders delete: --force
+strata setup folders list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata setup folders load: --dry-run --file --on-conflict
+strata setup folders update: --add-label --add-snippet --clear --clear-description --clear-labels --clear-snippets --description --device-only --display-name --file --label --model --name --parent --remove-label --remove-snippet --serial-number --set --set-string --snippet --type
+strata setup labels backup: --file --force --format
+strata setup labels create: --clear --description --file --name --set --set-string
+strata setup labels delete: --force
+strata setup labels list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata setup labels load: --dry-run --file --on-conflict
+strata setup labels update: --clear --clear-description --description --file --name --set --set-string
+strata setup snippets associate: --folder
+strata setup snippets backup: --file --force --format
+strata setup snippets create: --clear --description --enable-prefix --file --label --name --set --set-string
+strata setup snippets delete: --force
+strata setup snippets disassociate: --folder
+strata setup snippets list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata setup snippets load: --dry-run --file --on-conflict
+strata setup snippets update: --add-label --clear --clear-description --clear-labels --description --enable-prefix --file --label --name --remove-label --set --set-string
+strata setup variables backup: --device --file --folder --force --format --snippet
+strata setup variables create: --clear --description --device --file --folder --name --set --set-string --snippet --type --value
+strata setup variables delete: --device --folder --force --snippet
+strata setup variables get: --device --folder --snippet
+strata setup variables list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata setup variables load: --device --dry-run --file --folder --on-conflict --snippet
+strata setup variables update: --clear --clear-description --description --device --file --folder --name --set --set-string --snippet --type --value
+strata operations commit: --admin --description --folder --poll-interval --timeout --wait
+strata operations device bgp-policy-export: --device --poll-interval --timeout --wait
+strata operations device dns-proxy: --device --poll-interval --timeout --wait
+strata operations device fib-table: --device --poll-interval --timeout --wait
+strata operations device interfaces: --device --poll-interval --timeout --wait
+strata operations device job-status: --poll-interval --timeout --wait
+strata operations device logging-service-status: --device --poll-interval --timeout --wait
+strata operations device route-table: --device --poll-interval --timeout --wait
+strata operations device rules: --device --poll-interval --timeout --wait
+strata operations jobs list: --limit --offset --parent-id
+strata operations jobs wait: --poll-interval --timeout
+strata operations local-config download: --config-version --device --force --output-file
+strata operations local-config list: --device
+strata objects address-groups backup: --device --file --folder --force --format --snippet
+strata objects address-groups create: --clear --description --device --dynamic-filter --file --folder --member --name --set --set-string --snippet --tag
+strata objects address-groups delete: --device --folder --force --snippet
+strata objects address-groups get: --device --folder --snippet
+strata objects address-groups list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects address-groups load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects address-groups update: --add-member --add-tag --clear --clear-description --clear-members --clear-tags --description --device --dynamic-filter --file --folder --member --name --remove-member --remove-tag --set --set-string --snippet --tag
+strata objects addresses backup: --device --file --folder --force --format --snippet
+strata objects addresses create: --clear --description --device --file --folder --fqdn --ip-netmask --ip-range --ip-wildcard --name --set --set-string --snippet --tag
+strata objects addresses delete: --device --folder --force --snippet
+strata objects addresses get: --device --folder --snippet
+strata objects addresses list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects addresses load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects addresses update: --add-tag --clear --clear-description --clear-tags --description --device --file --folder --fqdn --ip-netmask --ip-range --ip-wildcard --name --remove-tag --set --set-string --snippet --tag
+strata objects application-filters backup: --device --file --folder --force --format --snippet
+strata objects application-filters create: --category --clear --device --evasive --excessive-bandwidth-use --exclude --file --folder --has-known-vulnerabilities --is-saas --name --new-appid --pervasive --prone-to-misuse --risk --saas-certification --saas-risk --set --set-string --snippet --sub-category --tag --technology --transfers-files --tunnels-other-apps --used-by-malware
+strata objects application-filters delete: --device --folder --force --snippet
+strata objects application-filters get: --device --folder --snippet
+strata objects application-filters list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects application-filters load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects application-filters update: --add-category --add-exclude --add-sub-category --add-tag --add-technology --category --clear --clear-categories --clear-exclude --clear-risks --clear-sub-categories --clear-tags --clear-technologies --device --evasive --excessive-bandwidth-use --exclude --file --folder --has-known-vulnerabilities --is-saas --name --new-appid --pervasive --prone-to-misuse --remove-category --remove-exclude --remove-sub-category --remove-tag --remove-technology --risk --saas-certification --saas-risk --set --set-string --snippet --sub-category --tag --technology --transfers-files --tunnels-other-apps --used-by-malware
+strata objects application-groups backup: --device --file --folder --force --format --snippet
+strata objects application-groups create: --clear --device --file --folder --member --name --set --set-string --snippet
+strata objects application-groups delete: --device --folder --force --snippet
+strata objects application-groups get: --device --folder --snippet
+strata objects application-groups list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects application-groups load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects application-groups update: --add-member --clear --clear-members --device --file --folder --member --name --remove-member --set --set-string --snippet
+strata objects applications backup: --device --file --folder --force --format --snippet
+strata objects applications create: --category --clear --description --device --evasive --excessive-bandwidth-use --file --folder --has-known-vulnerabilities --name --no-certifications --pervasive --port --prone-to-misuse --risk --set --set-string --snippet --subcategory --tag --technology --transfers-files --tunnels-other-apps --used-by-malware
+strata objects applications delete: --device --folder --force --snippet
+strata objects applications get: --device --folder --snippet
+strata objects applications list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects applications load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects applications update: --add-port --add-tag --category --clear --clear-description --clear-ports --clear-tags --description --device --evasive --excessive-bandwidth-use --file --folder --has-known-vulnerabilities --name --no-certifications --pervasive --port --prone-to-misuse --remove-port --remove-tag --risk --set --set-string --snippet --subcategory --tag --technology --transfers-files --tunnels-other-apps --used-by-malware
+strata objects auto-tag-actions backup: --device --file --folder --force --format --snippet
+strata objects auto-tag-actions create: --action --clear --description --device --file --filter --folder --log-type --name --quarantine --send-to-panorama --set --set-string --snippet
+strata objects auto-tag-actions delete: --device --folder --force --snippet
+strata objects auto-tag-actions get: --device --folder --snippet
+strata objects auto-tag-actions list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects auto-tag-actions load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects auto-tag-actions update: --action --add-action --clear --clear-actions --clear-description --description --device --file --filter --folder --log-type --name --quarantine --remove-action --send-to-panorama --set --set-string --snippet
+strata objects dynamic-user-groups backup: --device --file --folder --force --format --snippet
+strata objects dynamic-user-groups create: --clear --description --device --file --filter --folder --name --set --set-string --snippet --tag
+strata objects dynamic-user-groups delete: --device --folder --force --snippet
+strata objects dynamic-user-groups get: --device --folder --snippet
+strata objects dynamic-user-groups list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects dynamic-user-groups load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects dynamic-user-groups update: --add-tag --clear --clear-description --clear-tags --description --device --file --filter --folder --name --remove-tag --set --set-string --snippet --tag
+strata objects external-dynamic-lists backup: --device --file --folder --force --format --snippet
+strata objects external-dynamic-lists create: --at --auth-password --auth-password-file --auth-password-stdin --auth-username --certificate-profile --clear --day-of-month --day-of-week --description --device --exception --expand-domain --file --folder --name --recurring --set --set-string --snippet --type --url
+strata objects external-dynamic-lists delete: --device --folder --force --snippet
+strata objects external-dynamic-lists get: --device --folder --snippet
+strata objects external-dynamic-lists list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects external-dynamic-lists load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects external-dynamic-lists update: --add-exception --at --auth-password --auth-password-file --auth-password-stdin --auth-username --certificate-profile --clear --clear-auth --clear-description --clear-exceptions --day-of-month --day-of-week --description --device --exception --expand-domain --file --folder --name --recurring --remove-exception --set --set-string --snippet --type --url
+strata objects hip-objects backup: --device --file --folder --force --format --snippet
+strata objects hip-objects create: --certificate --clear --custom-checks --description --device --disk-encryption --file --folder --host-info --mobile-device --name --network-info --patch-management --set --set-string --snippet
+strata objects hip-objects delete: --device --folder --force --snippet
+strata objects hip-objects get: --device --folder --snippet
+strata objects hip-objects list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects hip-objects load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects hip-objects update: --certificate --clear --clear-description --custom-checks --description --device --disk-encryption --file --folder --host-info --mobile-device --name --network-info --patch-management --set --set-string --snippet
+strata objects hip-profiles backup: --device --file --folder --force --format --snippet
+strata objects hip-profiles create: --clear --description --device --file --folder --match --name --set --set-string --snippet
+strata objects hip-profiles delete: --device --folder --force --snippet
+strata objects hip-profiles get: --device --folder --snippet
+strata objects hip-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects hip-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects hip-profiles update: --clear --clear-description --description --device --file --folder --match --name --set --set-string --snippet
+strata objects http-profiles backup: --device --file --folder --force --format --snippet
+strata objects http-profiles create: --clear --description --device --file --folder --format-spec --name --server --server-password --server-password-file --server-password-stdin --set --set-string --snippet --tag-registration
+strata objects http-profiles delete: --device --folder --force --snippet
+strata objects http-profiles get: --device --folder --snippet
+strata objects http-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects http-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects http-profiles update: --add-server --clear --clear-description --description --device --file --folder --format-spec --name --remove-server --server --server-password --server-password-file --server-password-stdin --set --set-string --snippet --tag-registration
+strata objects log-forwarding-profiles backup: --device --file --folder --force --format --snippet
+strata objects log-forwarding-profiles create: --clear --description --device --enhanced-application-logging --file --folder --match-list --name --set --set-string --snippet
+strata objects log-forwarding-profiles delete: --device --folder --force --snippet
+strata objects log-forwarding-profiles get: --device --folder --snippet
+strata objects log-forwarding-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects log-forwarding-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects log-forwarding-profiles update: --add-match-list --clear --clear-description --clear-match-lists --description --device --enhanced-application-logging --file --folder --match-list --name --remove-match-list --set --set-string --snippet
+strata objects quarantined-devices backup: --file --force --format
+strata objects quarantined-devices create: --clear --file --host-id --serial-number --set --set-string
+strata objects quarantined-devices delete: --force
+strata objects quarantined-devices list: --host-id --serial-number
+strata objects regions backup: --device --file --folder --force --format --snippet
+strata objects regions create: --address --clear --description --device --file --folder --latitude --longitude --name --set --set-string --snippet --tag
+strata objects regions delete: --device --folder --force --snippet
+strata objects regions get: --device --folder --snippet
+strata objects regions list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects regions load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects regions update: --add-address --add-tag --address --clear --clear-addresses --clear-description --clear-geo-location --clear-tags --description --device --file --folder --latitude --longitude --name --remove-address --remove-tag --set --set-string --snippet --tag
+strata objects schedules backup: --device --file --folder --force --format --snippet
+strata objects schedules create: --clear --daily --device --file --folder --friday --monday --name --non-recurring --saturday --set --set-string --snippet --sunday --thursday --tuesday --wednesday
+strata objects schedules delete: --device --folder --force --snippet
+strata objects schedules get: --device --folder --snippet
+strata objects schedules list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects schedules load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects schedules update: --clear --daily --device --file --folder --friday --monday --name --non-recurring --saturday --set --set-string --snippet --sunday --thursday --tuesday --wednesday
+strata objects service-groups backup: --device --file --folder --force --format --snippet
+strata objects service-groups create: --clear --device --file --folder --member --name --set --set-string --snippet --tag
+strata objects service-groups delete: --device --folder --force --snippet
+strata objects service-groups get: --device --folder --snippet
+strata objects service-groups list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects service-groups load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects service-groups update: --add-member --add-tag --clear --clear-members --clear-tags --device --file --folder --member --name --remove-member --remove-tag --set --set-string --snippet --tag
+strata objects services backup: --device --file --folder --force --format --snippet
+strata objects services create: --clear --description --device --file --folder --halfclose-timeout --name --port --protocol --set --set-string --snippet --tag --timeout --timewait-timeout
+strata objects services delete: --device --folder --force --snippet
+strata objects services get: --device --folder --snippet
+strata objects services list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects services load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects services update: --add-tag --clear --clear-description --clear-override --clear-tags --description --device --file --folder --halfclose-timeout --name --port --protocol --remove-tag --set --set-string --snippet --tag --timeout --timewait-timeout
+strata objects syslog-profiles backup: --device --file --folder --force --format --snippet
+strata objects syslog-profiles create: --clear --device --escape-character --escaped-characters --file --folder --format-auth --format-config --format-correlation --format-data --format-decryption --format-globalprotect --format-gtp --format-hip-match --format-iptag --format-sctp --format-system --format-threat --format-traffic --format-tunnel --format-url --format-userid --format-wildfire --name --server --set --set-string --snippet
+strata objects syslog-profiles delete: --device --folder --force --snippet
+strata objects syslog-profiles get: --device --folder --snippet
+strata objects syslog-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects syslog-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects syslog-profiles update: --add-server --clear --device --escape-character --escaped-characters --file --folder --format-auth --format-config --format-correlation --format-data --format-decryption --format-globalprotect --format-gtp --format-hip-match --format-iptag --format-sctp --format-system --format-threat --format-traffic --format-tunnel --format-url --format-userid --format-wildfire --name --remove-server --server --set --set-string --snippet
+strata objects tags backup: --device --file --folder --force --format --snippet
+strata objects tags create: --clear --color --comments --device --file --folder --name --set --set-string --snippet
+strata objects tags delete: --device --folder --force --snippet
+strata objects tags get: --device --folder --snippet
+strata objects tags list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata objects tags load: --device --dry-run --file --folder --on-conflict --snippet
+strata objects tags update: --clear --clear-color --clear-comments --color --comments --device --file --folder --name --set --set-string --snippet
+strata security anti-spyware backup: --device --file --folder --force --format --snippet
+strata security anti-spyware create: --clear --cloud-inline-analysis --description --device --file --folder --inline-exception-edl-url --inline-exception-ip-address --mica-engine --name --rule --set --set-string --snippet --threat-exception
+strata security anti-spyware delete: --device --folder --force --snippet
+strata security anti-spyware get: --device --folder --snippet
+strata security anti-spyware list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata security anti-spyware load: --device --dry-run --file --folder --on-conflict --snippet
+strata security anti-spyware update: --add-inline-exception-edl-url --add-inline-exception-ip-address --add-mica-engine --add-rule --add-threat-exception --clear --clear-description --clear-inline-exception-edl-urls --clear-inline-exception-ip-addresses --clear-mica-engines --clear-rules --clear-threat-exceptions --cloud-inline-analysis --description --device --file --folder --inline-exception-edl-url --inline-exception-ip-address --mica-engine --name --remove-inline-exception-edl-url --remove-inline-exception-ip-address --remove-mica-engine --remove-rule --remove-threat-exception --rule --set --set-string --snippet --threat-exception
+strata security app-override-rules backup: --device --file --folder --force --format --position --snippet
+strata security app-override-rules create: --application --clear --description --destination --device --disabled --file --folder --from --group-tag --name --negate-destination --negate-source --port --position --protocol --set --set-string --snippet --source --tag --to
+strata security app-override-rules delete: --device --folder --force --position --snippet
+strata security app-override-rules get: --device --folder --position --snippet
+strata security app-override-rules list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --position --snippet
+strata security app-override-rules load: --device --dry-run --file --folder --on-conflict --position --snippet
+strata security app-override-rules move: --destination --destination-rule --device --folder --position --snippet
+strata security app-override-rules update: --add-destination --add-from --add-source --add-tag --add-to --application --clear --clear-description --clear-destination --clear-from --clear-group-tag --clear-source --clear-tags --clear-to --description --destination --device --disabled --file --folder --from --group-tag --name --negate-destination --negate-source --port --position --protocol --remove-destination --remove-from --remove-source --remove-tag --remove-to --set --set-string --snippet --source --tag --to
+strata security auth-rules backup: --device --file --folder --force --format --position --snippet
+strata security auth-rules create: --authentication-enforcement --category --clear --description --destination --destination-hip --device --disabled --file --folder --from --group-tag --hip-profiles --log-authentication-timeout --log-setting --name --negate-destination --negate-source --position --service --set --set-string --snippet --source --source-hip --source-user --tag --timeout --to
+strata security auth-rules delete: --device --folder --force --position --snippet
+strata security auth-rules get: --device --folder --position --snippet
+strata security auth-rules list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --position --snippet
+strata security auth-rules load: --device --dry-run --file --folder --on-conflict --position --snippet
+strata security auth-rules move: --destination --destination-rule --device --folder --position --snippet
+strata security auth-rules update: --add-category --add-destination --add-destination-hip --add-from --add-hip-profiles --add-service --add-source --add-source-hip --add-source-user --add-tag --add-to --authentication-enforcement --category --clear --clear-authentication-enforcement --clear-category --clear-description --clear-destination --clear-destination-hip --clear-from --clear-group-tag --clear-hip-profiles --clear-log-setting --clear-service --clear-source --clear-source-hip --clear-source-user --clear-tags --clear-timeout --clear-to --description --destination --destination-hip --device --disabled --file --folder --from --group-tag --hip-profiles --log-authentication-timeout --log-setting --name --negate-destination --negate-source --position --remove-category --remove-destination --remove-destination-hip --remove-from --remove-hip-profiles --remove-service --remove-source --remove-source-hip --remove-source-user --remove-tag --remove-to --service --set --set-string --snippet --source --source-hip --source-user --tag --timeout --to
+strata security decryption-profiles backup: --device --file --folder --force --format --snippet
+strata security decryption-profiles create: --clear --device --file --folder --max-version --min-version --name --set --set-string --snippet --ssl-forward-proxy --ssl-inbound-proxy --ssl-no-proxy --ssl-protocol-settings
+strata security decryption-profiles delete: --device --folder --force --snippet
+strata security decryption-profiles get: --device --folder --snippet
+strata security decryption-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata security decryption-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata security decryption-profiles update: --clear --clear-ssl-forward-proxy --clear-ssl-inbound-proxy --clear-ssl-no-proxy --clear-ssl-protocol-settings --device --file --folder --max-version --min-version --name --set --set-string --snippet --ssl-forward-proxy --ssl-inbound-proxy --ssl-no-proxy --ssl-protocol-settings
+strata security decryption-rules backup: --device --file --folder --force --format --position --snippet
+strata security decryption-rules create: --action --category --clear --description --destination --destination-hip --device --disabled --file --folder --from --log-fail --log-setting --log-success --name --negate-destination --negate-source --position --profile --service --set --set-string --snippet --source --source-hip --source-user --ssl-inbound-certificate --tag --to --type
+strata security decryption-rules delete: --device --folder --force --position --snippet
+strata security decryption-rules get: --device --folder --position --snippet
+strata security decryption-rules list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --position --snippet
+strata security decryption-rules load: --device --dry-run --file --folder --on-conflict --position --snippet
+strata security decryption-rules move: --destination --destination-rule --device --folder --position --snippet
+strata security decryption-rules update: --action --add-category --add-destination --add-destination-hip --add-from --add-service --add-source --add-source-hip --add-source-user --add-tag --add-to --category --clear --clear-category --clear-description --clear-destination --clear-destination-hip --clear-from --clear-log-setting --clear-profile --clear-service --clear-source --clear-source-hip --clear-source-user --clear-tags --clear-to --clear-type --description --destination --destination-hip --device --disabled --file --folder --from --log-fail --log-setting --log-success --name --negate-destination --negate-source --position --profile --remove-category --remove-destination --remove-destination-hip --remove-from --remove-service --remove-source --remove-source-hip --remove-source-user --remove-tag --remove-to --service --set --set-string --snippet --source --source-hip --source-user --ssl-inbound-certificate --tag --to --type
+strata security dns-security backup: --device --file --folder --force --format --snippet
+strata security dns-security create: --botnet-domains --clear --description --device --dns-security-category --file --folder --list --name --set --set-string --sinkhole-ipv4 --sinkhole-ipv6 --snippet --whitelist
+strata security dns-security delete: --device --folder --force --snippet
+strata security dns-security get: --device --folder --snippet
+strata security dns-security list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata security dns-security load: --device --dry-run --file --folder --on-conflict --snippet
+strata security dns-security update: --add-dns-security-category --add-list --add-whitelist --botnet-domains --clear --clear-botnet-domains --clear-description --clear-dns-security-categories --clear-lists --clear-sinkhole --clear-whitelists --description --device --dns-security-category --file --folder --list --name --remove-dns-security-category --remove-list --remove-whitelist --set --set-string --sinkhole-ipv4 --sinkhole-ipv6 --snippet --whitelist
+strata security file-blocking backup: --device --file --folder --force --format --snippet
+strata security file-blocking create: --clear --description --device --file --folder --name --rule --set --set-string --snippet
+strata security file-blocking delete: --device --folder --force --snippet
+strata security file-blocking get: --device --folder --snippet
+strata security file-blocking list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata security file-blocking load: --device --dry-run --file --folder --on-conflict --snippet
+strata security file-blocking update: --add-rule --clear --clear-description --clear-rules --description --device --file --folder --name --remove-rule --rule --set --set-string --snippet
+strata security rules backup: --device --file --folder --force --format --position --snippet
+strata security rules create: --action --application --category --clear --description --destination --destination-hip --device --disabled --file --folder --from --log-end --log-setting --log-start --name --negate-destination --negate-source --position --profile-group --schedule --service --set --set-string --snippet --source --source-hip --source-user --tag --to
+strata security rules delete: --device --folder --force --position --snippet
+strata security rules get: --device --folder --position --snippet
+strata security rules list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --position --snippet
+strata security rules load: --device --dry-run --file --folder --on-conflict --position --snippet
+strata security rules move: --destination --destination-rule --device --folder --position --snippet
+strata security rules update: --action --add-application --add-category --add-destination --add-destination-hip --add-from --add-profile-group --add-service --add-source --add-source-hip --add-source-user --add-tag --add-to --application --category --clear --clear-application --clear-category --clear-description --clear-destination --clear-destination-hip --clear-from --clear-log-setting --clear-profile-group --clear-schedule --clear-service --clear-source --clear-source-hip --clear-source-user --clear-tags --clear-to --description --destination --destination-hip --device --disabled --file --folder --from --log-end --log-setting --log-start --name --negate-destination --negate-source --position --profile-group --remove-application --remove-category --remove-destination --remove-destination-hip --remove-from --remove-profile-group --remove-service --remove-source --remove-source-hip --remove-source-user --remove-tag --remove-to --schedule --service --set --set-string --snippet --source --source-hip --source-user --tag --to
+strata security url-access backup: --device --file --folder --force --format --snippet
+strata security url-access create: --alert --allow --block --clear --cloud-inline-cat --continue --credential-enforcement --description --device --file --folder --local-inline-cat --log-container-page-only --log-http-hdr-referer --log-http-hdr-user-agent --log-http-hdr-xff --mlav-category-exception --name --redirect --safe-search-enforcement --set --set-string --snippet
+strata security url-access delete: --device --folder --force --snippet
+strata security url-access get: --device --folder --snippet
+strata security url-access list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata security url-access load: --device --dry-run --file --folder --on-conflict --snippet
+strata security url-access update: --add-alert --add-allow --add-block --add-continue --add-mlav-category-exception --add-redirect --alert --allow --block --clear --clear-alert --clear-allow --clear-block --clear-continue --clear-credential-enforcement --clear-description --clear-mlav-category-exceptions --clear-redirect --cloud-inline-cat --continue --credential-enforcement --description --device --file --folder --local-inline-cat --log-container-page-only --log-http-hdr-referer --log-http-hdr-user-agent --log-http-hdr-xff --mlav-category-exception --name --redirect --remove-alert --remove-allow --remove-block --remove-continue --remove-mlav-category-exception --remove-redirect --safe-search-enforcement --set --set-string --snippet
+strata security url-categories backup: --device --file --folder --force --format --snippet
+strata security url-categories create: --clear --description --device --entry --file --folder --name --set --set-string --snippet --type
+strata security url-categories delete: --device --folder --force --snippet
+strata security url-categories get: --device --folder --snippet
+strata security url-categories list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata security url-categories load: --device --dry-run --file --folder --on-conflict --snippet
+strata security url-categories update: --add-entry --clear --clear-description --clear-entries --description --device --entry --file --folder --name --remove-entry --set --set-string --snippet --type
+strata security vulnerability-protection backup: --device --file --folder --force --format --snippet
+strata security vulnerability-protection create: --clear --description --device --file --folder --name --rule --set --set-string --snippet --threat-exception
+strata security vulnerability-protection delete: --device --folder --force --snippet
+strata security vulnerability-protection get: --device --folder --snippet
+strata security vulnerability-protection list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata security vulnerability-protection load: --device --dry-run --file --folder --on-conflict --snippet
+strata security vulnerability-protection update: --add-rule --add-threat-exception --clear --clear-description --clear-rules --clear-threat-exceptions --description --device --file --folder --name --remove-rule --remove-threat-exception --rule --set --set-string --snippet --threat-exception
+strata security wildfire-antivirus backup: --device --file --folder --force --format --snippet
+strata security wildfire-antivirus create: --clear --description --device --file --folder --mlav-exception --name --packet-capture --rule --set --set-string --snippet --threat-exception
+strata security wildfire-antivirus delete: --device --folder --force --snippet
+strata security wildfire-antivirus get: --device --folder --snippet
+strata security wildfire-antivirus list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata security wildfire-antivirus load: --device --dry-run --file --folder --on-conflict --snippet
+strata security wildfire-antivirus update: --add-mlav-exception --add-rule --add-threat-exception --clear --clear-description --clear-mlav-exceptions --clear-rules --clear-threat-exceptions --description --device --file --folder --mlav-exception --name --packet-capture --remove-mlav-exception --remove-rule --remove-threat-exception --rule --set --set-string --snippet --threat-exception
+strata identity auth-profiles backup: --device --file --folder --force --format --snippet
+strata identity auth-profiles create: --allow-list --attribute-name-usergroup --attribute-name-username --certificate-profile --checkgroup --clear --device --enable-single-logout --failed-attempts --file --folder --lockout-time --login-attribute --method --method-spec --multi-factor-auth --name --passwd-exp-days --realm --request-signing-certificate --server-profile --set --set-string --single-sign-on --snippet --user-domain --username-modifier
+strata identity auth-profiles delete: --device --folder --force --snippet
+strata identity auth-profiles get: --device --folder --snippet
+strata identity auth-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata identity auth-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata identity auth-profiles update: --add-allow-list --allow-list --attribute-name-usergroup --attribute-name-username --certificate-profile --checkgroup --clear --clear-allow-lists --clear-lockout --clear-method --clear-multi-factor-auth --clear-single-sign-on --clear-user-domain --clear-username-modifier --device --enable-single-logout --failed-attempts --file --folder --lockout-time --login-attribute --method --method-spec --multi-factor-auth --name --passwd-exp-days --realm --remove-allow-list --request-signing-certificate --server-profile --set --set-string --single-sign-on --snippet --user-domain --username-modifier
+strata identity kerberos-profiles backup: --device --file --folder --force --format --snippet
+strata identity kerberos-profiles create: --clear --device --file --folder --name --server --set --set-string --snippet
+strata identity kerberos-profiles delete: --device --folder --force --snippet
+strata identity kerberos-profiles get: --device --folder --snippet
+strata identity kerberos-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata identity kerberos-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata identity kerberos-profiles update: --add-server --clear --clear-servers --device --file --folder --name --remove-server --server --set --set-string --snippet
+strata identity ldap-profiles backup: --device --file --folder --force --format --snippet
+strata identity ldap-profiles create: --base --bind-dn --bind-password --bind-password-file --bind-password-prompt --bind-password-stdin --bind-timelimit --clear --device --file --folder --ldap-type --name --retry-interval --server --set --set-string --snippet --ssl --timelimit --verify-server-certificate
+strata identity ldap-profiles delete: --device --folder --force --snippet
+strata identity ldap-profiles get: --device --folder --snippet
+strata identity ldap-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata identity ldap-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata identity ldap-profiles update: --add-server --base --bind-dn --bind-password --bind-password-file --bind-password-prompt --bind-password-stdin --bind-timelimit --clear --clear-base --clear-bind-dn --clear-bind-password --clear-servers --device --file --folder --ldap-type --name --remove-server --retry-interval --server --set --set-string --snippet --ssl --timelimit --verify-server-certificate
+strata identity radius-profiles backup: --device --file --folder --force --format --snippet
+strata identity radius-profiles create: --clear --device --file --folder --name --protocol --protocol-spec --retries --server --server-secret --server-secret-file --server-secret-prompt --server-secret-stdin --set --set-string --snippet --timeout
+strata identity radius-profiles delete: --device --folder --force --snippet
+strata identity radius-profiles get: --device --folder --snippet
+strata identity radius-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata identity radius-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata identity radius-profiles update: --add-server --clear --clear-protocol --clear-servers --device --file --folder --name --protocol --protocol-spec --remove-server --retries --server --server-secret --server-secret-file --server-secret-prompt --server-secret-stdin --set --set-string --snippet --timeout
+strata identity saml-profiles backup: --device --file --folder --force --format --snippet
+strata identity saml-profiles create: --certificate --clear --device --entity-id --file --folder --max-clock-skew --name --set --set-string --slo-bindings --snippet --sso-bindings --sso-url --validate-idp-certificate --want-auth-requests-signed
+strata identity saml-profiles delete: --device --folder --force --snippet
+strata identity saml-profiles get: --device --folder --snippet
+strata identity saml-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata identity saml-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata identity saml-profiles update: --certificate --clear --clear-slo-bindings --device --entity-id --file --folder --max-clock-skew --name --set --set-string --slo-bindings --snippet --sso-bindings --sso-url --validate-idp-certificate --want-auth-requests-signed
+strata identity tacacs-profiles backup: --device --file --folder --force --format --snippet
+strata identity tacacs-profiles create: --clear --device --file --folder --name --protocol --server --server-secret --server-secret-file --server-secret-prompt --server-secret-stdin --set --set-string --snippet --timeout --use-single-connection
+strata identity tacacs-profiles delete: --device --folder --force --snippet
+strata identity tacacs-profiles get: --device --folder --snippet
+strata identity tacacs-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata identity tacacs-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata identity tacacs-profiles update: --add-server --clear --clear-servers --device --file --folder --name --protocol --remove-server --server --server-secret --server-secret-file --server-secret-prompt --server-secret-stdin --set --set-string --snippet --timeout --use-single-connection
+strata incidents get: --region
+strata incidents search: --file --filter-rule --order-by --page-number --page-size --product --region --severity --status
+strata insights alerts get: --region
+strata insights alerts list: --category --end-time --folder --max-results --region --severity --start-time --status
+strata insights alerts query: --clear --count --file --filter --histogram --property --region --resource --set --set-string
+strata insights alerts stats: --exclude-notifications --group-by --region --time-range
+strata insights alerts timeline: --all-statuses --exclude-notifications --interval --region --status --time-range
+strata deployment bandwidth-allocations backup: --file --force --format
+strata deployment bandwidth-allocations create: --allocated-bandwidth --clear --file --name --qos-customized --qos-enabled --qos-guaranteed-ratio --qos-profile --set --set-string --spn-name
+strata deployment bandwidth-allocations delete: --force --name --spn-name
+strata deployment bandwidth-allocations list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata deployment bandwidth-allocations load: --dry-run --file --on-conflict
+strata deployment bandwidth-allocations update: --add-spn-name --allocated-bandwidth --clear --clear-qos --clear-spn-names --file --qos-customized --qos-enabled --qos-guaranteed-ratio --qos-profile --remove-spn-name --set --set-string --spn-name
+strata deployment bgp-routing reset: --force
+strata deployment bgp-routing update: --accept-route-over-sc --add-host-route-to-ike-peer --add-outbound-route --backbone-routing --clear --clear-outbound-routes --file --outbound-route --remove-outbound-route --routing-preference --set --set-string --withdraw-static-route
+strata deployment internal-dns-servers backup: --file --force --format
+strata deployment internal-dns-servers create: --clear --domain-name --file --name --primary --secondary --set --set-string
+strata deployment internal-dns-servers delete: --force
+strata deployment internal-dns-servers list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata deployment internal-dns-servers load: --dry-run --file --on-conflict
+strata deployment internal-dns-servers update: --add-domain-name --clear --clear-domain-names --clear-secondary --domain-name --file --name --primary --remove-domain-name --secondary --set --set-string
+strata deployment locations list: --aggregate-region --continent --region
+strata deployment remote-networks backup: --device --file --folder --force --format --snippet
+strata deployment remote-networks create: --bgp --bgp-peer --bgp-peer-secret --bgp-peer-secret-file --bgp-peer-secret-prompt --bgp-peer-secret-stdin --bgp-secret --bgp-secret-file --bgp-secret-prompt --bgp-secret-stdin --clear --description --device --ecmp-load-balancing --ecmp-tunnel --file --folder --ipsec-tunnel --license-type --name --region --secondary-ipsec-tunnel --set --set-string --snippet --spn-name --subnets
+strata deployment remote-networks delete: --device --folder --force --snippet
+strata deployment remote-networks get: --device --folder --snippet
+strata deployment remote-networks list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata deployment remote-networks load: --device --dry-run --file --folder --on-conflict --snippet
+strata deployment remote-networks update: --add-ecmp-tunnel --add-subnet --bgp --bgp-peer --bgp-peer-secret --bgp-peer-secret-file --bgp-peer-secret-prompt --bgp-peer-secret-stdin --bgp-secret --bgp-secret-file --bgp-secret-prompt --bgp-secret-stdin --clear --clear-bgp --clear-bgp-peer --clear-description --clear-ecmp-tunnels --clear-ipsec-tunnel --clear-secondary-ipsec-tunnel --clear-spn-name --clear-subnets --description --device --ecmp-load-balancing --ecmp-tunnel --file --folder --ipsec-tunnel --license-type --name --region --remove-ecmp-tunnel --remove-subnet --secondary-ipsec-tunnel --set --set-string --snippet --spn-name --subnets
+strata deployment service-connections backup: --file --force --format
+strata deployment service-connections create: --backup-sc --bgp --bgp-peer --bgp-peer-secret --bgp-peer-secret-file --bgp-peer-secret-prompt --bgp-peer-secret-stdin --bgp-secret --bgp-secret-file --bgp-secret-prompt --bgp-secret-stdin --clear --file --ipsec-tunnel --name --nat-pool --no-export-community --onboarding-type --qos-enable --qos-profile --region --secondary-ipsec-tunnel --set --set-string --source-nat --subnets
+strata deployment service-connections delete: --force
+strata deployment service-connections list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata deployment service-connections load: --dry-run --file --on-conflict
+strata deployment service-connections update: --add-subnet --backup-sc --bgp --bgp-peer --bgp-peer-secret --bgp-peer-secret-file --bgp-peer-secret-prompt --bgp-peer-secret-stdin --bgp-secret --bgp-secret-file --bgp-secret-prompt --bgp-secret-stdin --clear --clear-backup-sc --clear-bgp --clear-bgp-peer --clear-nat-pool --clear-qos --clear-secondary-ipsec-tunnel --clear-subnets --file --ipsec-tunnel --name --nat-pool --no-export-community --onboarding-type --qos-enable --qos-profile --region --remove-subnet --secondary-ipsec-tunnel --set --set-string --source-nat --subnets
+strata deployment shared-infrastructure-settings backup: --file --force --format
+strata deployment shared-infrastructure-settings load: --dry-run --file
+strata deployment shared-infrastructure-settings update: --add-application-block --add-connector-block --application-block --clear --clear-application-blocks --clear-connector-blocks --clear-egress-ip-notification-url --clear-infrastructure-subnet-ipv6 --connector-block --dry-run --egress-ip-notification-url --file --infra-bgp-as --infrastructure-subnet --infrastructure-subnet-ipv6 --remove-application-block --remove-connector-block --set --set-string
+strata mobile-agent agent-profiles backup: --file --force --format
+strata mobile-agent agent-profiles create: --agent-ui --authentication-override --certificate --clear --client-certificate --custom-checks --file --gateways --gp-app-config --hip-collection --internal-host-detection --internal-host-detection-v6 --machine-account-exists-with-serialno --name --os --passcode --passcode-file --passcode-prompt --passcode-stdin --save-user-credentials --set --set-string --source-user --third-party-vpn-client --uninstall-password --uninstall-password-file --uninstall-password-prompt --uninstall-password-stdin
+strata mobile-agent agent-profiles delete: --force
+strata mobile-agent agent-profiles list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata mobile-agent agent-profiles load: --dry-run --file --on-conflict
+strata mobile-agent agent-profiles update: --add-os --add-source-user --add-third-party-vpn-client --agent-ui --authentication-override --certificate --clear --clear-agent-ui --clear-authentication-override --clear-certificate --clear-client-certificate --clear-custom-checks --clear-gateways --clear-gp-app-config --clear-hip-collection --clear-internal-host-detection --clear-internal-host-detection-v6 --clear-machine-account-exists-with-serialno --clear-os --clear-source-users --clear-third-party-vpn-clients --client-certificate --custom-checks --file --gateways --gp-app-config --hip-collection --internal-host-detection --internal-host-detection-v6 --machine-account-exists-with-serialno --os --passcode --passcode-file --passcode-prompt --passcode-stdin --remove-os --remove-source-user --remove-third-party-vpn-client --save-user-credentials --set --set-string --source-user --third-party-vpn-client --uninstall-password --uninstall-password-file --uninstall-password-prompt --uninstall-password-stdin
+strata mobile-agent auth-settings backup: --file --force --format
+strata mobile-agent auth-settings create: --authentication-profile --clear --file --name --os --set --set-string --user-credential-or-client-cert-required
+strata mobile-agent auth-settings delete: --force
+strata mobile-agent auth-settings list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata mobile-agent auth-settings load: --dry-run --file --on-conflict
+strata mobile-agent auth-settings move: --destination --destination-rule
+strata mobile-agent auth-settings update: --authentication-profile --clear --file --os --set --set-string --user-credential-or-client-cert-required
+strata mobile-agent enablement enable: --dry-run --force
+strata mobile-agent forwarding-destinations backup: --file --force --format
+strata mobile-agent forwarding-destinations create: --clear --description --file --fqdn --ip-address --name --set --set-string
+strata mobile-agent forwarding-destinations delete: --force
+strata mobile-agent forwarding-destinations list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata mobile-agent forwarding-destinations load: --dry-run --file --on-conflict
+strata mobile-agent forwarding-destinations update: --add-fqdn --add-ip-address --clear --clear-description --clear-fqdns --clear-ip-addresses --description --file --fqdn --ip-address --name --remove-fqdn --remove-ip-address --set --set-string
+strata mobile-agent forwarding-profiles backup: --file --force --format
+strata mobile-agent forwarding-profiles create: --block-rule --clear --definition-method --description --file --forwarding-rule --name --pac-upload --set --set-string --type --type-config
+strata mobile-agent forwarding-profiles delete: --force
+strata mobile-agent forwarding-profiles list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata mobile-agent forwarding-profiles load: --dry-run --file --on-conflict
+strata mobile-agent forwarding-profiles update: --add-forwarding-rule --block-rule --clear --clear-block-rule --clear-description --clear-forwarding-rules --clear-type --definition-method --description --file --forwarding-rule --name --pac-upload --remove-forwarding-rule --set --set-string --type --type-config
+strata mobile-agent forwarding-proxies backup: --file --force --format
+strata mobile-agent forwarding-proxies create: --clear --connectivity-preference --description --fallback-option --file --location-preference --name --prisma-access-location --proxy-1 --proxy-2 --set --set-string --type
+strata mobile-agent forwarding-proxies delete: --force
+strata mobile-agent forwarding-proxies list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata mobile-agent forwarding-proxies load: --dry-run --file --on-conflict
+strata mobile-agent forwarding-proxies update: --add-connectivity-preference --add-prisma-access-location --clear --clear-connectivity-preferences --clear-description --clear-prisma-access-locations --clear-proxy-1 --clear-proxy-2 --connectivity-preference --description --fallback-option --file --location-preference --name --prisma-access-location --proxy-1 --proxy-2 --remove-connectivity-preference --remove-prisma-access-location --set --set-string --type
+strata mobile-agent forwarding-source-apps backup: --file --force --format
+strata mobile-agent forwarding-source-apps create: --application --clear --description --file --name --set --set-string
+strata mobile-agent forwarding-source-apps delete: --force
+strata mobile-agent forwarding-source-apps list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata mobile-agent forwarding-source-apps load: --dry-run --file --on-conflict
+strata mobile-agent forwarding-source-apps update: --add-application --application --clear --clear-applications --clear-description --description --file --name --remove-application --set --set-string
+strata mobile-agent forwarding-user-locations backup: --file --force --format
+strata mobile-agent forwarding-user-locations create: --clear --description --file --internal-host-detection --ip-address --name --set --set-string
+strata mobile-agent forwarding-user-locations delete: --force
+strata mobile-agent forwarding-user-locations list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata mobile-agent forwarding-user-locations load: --dry-run --file --on-conflict
+strata mobile-agent forwarding-user-locations update: --add-ip-address --clear --clear-description --clear-internal-host-detection --clear-ip-addresses --description --file --internal-host-detection --ip-address --name --remove-ip-address --set --set-string
+strata mobile-agent global-settings update: --add-manual-gateway-region --agent-version --clear --clear-agent-version --clear-manual-gateway --file --manual-gateway-region --remove-manual-gateway-region --set --set-string
+strata mobile-agent infrastructure-settings backup: --file --force --format --name
+strata mobile-agent infrastructure-settings create: --clear --dns-server --enable-wins --file --ip-pool --ipv6 --name --portal-custom-domain --portal-default-domain --set --set-string --static-ip-pool --udp-attempts --udp-interval --wins-server
+strata mobile-agent infrastructure-settings delete: --force
+strata mobile-agent infrastructure-settings list: --name
+strata mobile-agent infrastructure-settings load: --dry-run --file --on-conflict
+strata mobile-agent infrastructure-settings update: --add-dns-server --add-ip-pool --add-static-ip-pool --clear --clear-dns-servers --clear-ip-pools --clear-static-ip-pools --dns-server --enable-wins --file --ip-pool --ipv6 --portal-custom-domain --portal-default-domain --remove-dns-server --remove-ip-pool --remove-static-ip-pool --set --set-string --static-ip-pool --udp-attempts --udp-interval --wins-server
+strata mobile-agent locations backup: --file --force --format
+strata mobile-agent locations load: --dry-run --file --force
+strata mobile-agent locations update: --add-location --add-region --clear --clear-regions --dry-run --file --force --region --remove-location --remove-region --set --set-string
+strata mobile-agent tunnel-profiles backup: --file --force --format
+strata mobile-agent tunnel-profiles create: --access-route --authentication-override --clear --exclude-access-route --exclude-application --exclude-domain --file --include-application --include-domain --name --no-direct-access-to-local-network --os --retrieve-framed-ip-address --set --set-string --source-ip --source-region --source-user --split-tunneling
+strata mobile-agent tunnel-profiles delete: --force
+strata mobile-agent tunnel-profiles list: --all --exact-match --exclude-device --exclude-folder --exclude-snippet --limit --name --offset
+strata mobile-agent tunnel-profiles load: --dry-run --file --on-conflict
+strata mobile-agent tunnel-profiles update: --access-route --add-access-route --add-exclude-access-route --add-exclude-application --add-exclude-domain --add-include-application --add-include-domain --add-os --add-source-ip --add-source-region --add-source-user --authentication-override --clear --clear-access-routes --clear-authentication-override --clear-exclude-access-routes --clear-exclude-applications --clear-exclude-domains --clear-include-applications --clear-include-domains --clear-os --clear-source-ips --clear-source-regions --clear-source-users --clear-split-tunneling --exclude-access-route --exclude-application --exclude-domain --file --include-application --include-domain --no-direct-access-to-local-network --os --remove-access-route --remove-exclude-access-route --remove-exclude-application --remove-exclude-domain --remove-include-application --remove-include-domain --remove-os --remove-source-ip --remove-source-region --remove-source-user --retrieve-framed-ip-address --set --set-string --source-ip --source-region --source-user --split-tunneling
+strata network aggregate-interfaces backup: --device --file --folder --force --format --snippet
+strata network aggregate-interfaces create: --arp --clear --comment --ddns-config --default-value --device --dhcp-client --file --folder --ip --lacp --management-profile --mode --mtu --name --set --set-string --snippet --vlan-tag
+strata network aggregate-interfaces delete: --device --folder --force --snippet
+strata network aggregate-interfaces get: --device --folder --snippet
+strata network aggregate-interfaces list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network aggregate-interfaces load: --device --dry-run --file --folder --on-conflict --snippet
+strata network aggregate-interfaces update: --add-arp --add-ip --arp --clear --clear-arp --clear-comment --clear-ips --clear-management-profile --comment --ddns-config --default-value --device --dhcp-client --file --folder --ip --lacp --management-profile --mode --mtu --name --remove-arp --remove-ip --set --set-string --snippet --vlan-tag
+strata network bgp-address-family-profiles backup: --device --file --folder --force --format --snippet
+strata network bgp-address-family-profiles create: --as-override --clear --default-originate --default-originate-map --device --enable --file --folder --ipv4-multicast --ipv4-unicast --maximum-prefix-num --maximum-prefix-threshold --name --next-hop --remove-private-as --route-reflector-client --send-community --set --set-string --snippet --soft-reconfig
+strata network bgp-address-family-profiles delete: --device --folder --force --snippet
+strata network bgp-address-family-profiles get: --device --folder --snippet
+strata network bgp-address-family-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network bgp-address-family-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata network bgp-address-family-profiles update: --as-override --clear --default-originate --default-originate-map --device --enable --file --folder --ipv4-multicast --ipv4-unicast --maximum-prefix-num --maximum-prefix-threshold --name --next-hop --remove-private-as --route-reflector-client --send-community --set --set-string --snippet --soft-reconfig
+strata network bgp-auth-profiles backup: --device --file --folder --force --format --snippet
+strata network bgp-auth-profiles create: --clear --device --file --folder --name --secret --secret-file --secret-prompt --secret-stdin --set --set-string --snippet
+strata network bgp-auth-profiles delete: --device --folder --force --snippet
+strata network bgp-auth-profiles get: --device --folder --snippet
+strata network bgp-auth-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network bgp-auth-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata network bgp-auth-profiles update: --clear --device --file --folder --name --secret --secret-file --secret-prompt --secret-stdin --set --set-string --snippet
+strata network bgp-filtering-profiles backup: --device --file --folder --force --format --snippet
+strata network bgp-filtering-profiles create: --clear --device --file --folder --inbound-filter-list --inbound-prefix-list --inbound-route-map --ipv4-multicast --ipv4-unicast --multicast-inherit --name --outbound-filter-list --outbound-prefix-list --outbound-route-map --set --set-string --snippet --unsuppress-map
+strata network bgp-filtering-profiles delete: --device --folder --force --snippet
+strata network bgp-filtering-profiles get: --device --folder --snippet
+strata network bgp-filtering-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network bgp-filtering-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata network bgp-filtering-profiles update: --clear --device --file --folder --inbound-filter-list --inbound-prefix-list --inbound-route-map --ipv4-multicast --ipv4-unicast --multicast-inherit --name --outbound-filter-list --outbound-prefix-list --outbound-route-map --set --set-string --snippet --unsuppress-map
+strata network bgp-redistribution-profiles backup: --device --file --folder --force --format --snippet
+strata network bgp-redistribution-profiles create: --clear --connected --device --file --folder --name --ospf --set --set-string --snippet --static-routes
+strata network bgp-redistribution-profiles delete: --device --folder --force --snippet
+strata network bgp-redistribution-profiles get: --device --folder --snippet
+strata network bgp-redistribution-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network bgp-redistribution-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata network bgp-redistribution-profiles update: --clear --clear-connected --clear-ospf --clear-static-routes --connected --device --file --folder --name --ospf --set --set-string --snippet --static-routes
+strata network bgp-route-map-redistributions backup: --device --file --folder --force --format --snippet
+strata network bgp-route-map-redistributions create: --bgp-to-ospf --bgp-to-rib --clear --connected-static-to-bgp --connected-static-to-ospf --connected-static-to-rib --device --file --folder --name --ospf-to-bgp --ospf-to-rib --set --set-string --snippet
+strata network bgp-route-map-redistributions delete: --device --folder --force --snippet
+strata network bgp-route-map-redistributions get: --device --folder --snippet
+strata network bgp-route-map-redistributions list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network bgp-route-map-redistributions load: --device --dry-run --file --folder --on-conflict --snippet
+strata network bgp-route-map-redistributions update: --bgp-to-ospf --bgp-to-rib --clear --connected-static-to-bgp --connected-static-to-ospf --connected-static-to-rib --device --file --folder --name --ospf-to-bgp --ospf-to-rib --set --set-string --snippet
+strata network bgp-route-maps backup: --device --file --folder --force --format --snippet
+strata network bgp-route-maps create: --clear --device --entry --file --folder --name --set --set-string --snippet
+strata network bgp-route-maps delete: --device --folder --force --snippet
+strata network bgp-route-maps get: --device --folder --snippet
+strata network bgp-route-maps list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network bgp-route-maps load: --device --dry-run --file --folder --on-conflict --snippet
+strata network bgp-route-maps update: --add-entry --clear --clear-entries --device --entry --file --folder --name --remove-entry --set --set-string --snippet
+strata network dhcp-interfaces backup: --device --file --folder --force --format --snippet
+strata network dhcp-interfaces create: --clear --device --file --folder --ip-pool --name --probe-ip --relay-enabled --relay-server --reserved --server-mode --server-option --set --set-string --snippet
+strata network dhcp-interfaces delete: --device --folder --force --snippet
+strata network dhcp-interfaces get: --device --folder --snippet
+strata network dhcp-interfaces list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network dhcp-interfaces load: --device --dry-run --file --folder --on-conflict --snippet
+strata network dhcp-interfaces update: --add-ip-pool --add-relay-server --add-reserved --clear --clear-ip-pools --clear-reserved --device --file --folder --ip-pool --name --probe-ip --relay-enabled --relay-server --remove-ip-pool --remove-relay-server --remove-reserved --reserved --server-mode --server-option --set --set-string --snippet
+strata network dns-proxies backup: --device --file --folder --force --format --snippet
+strata network dns-proxies create: --cache-edns --cache-enabled --cache-max-ttl --cache-max-ttl-enabled --clear --default-inheritance --default-primary --default-secondary --device --domain-server --enabled --file --folder --interface --name --set --set-string --snippet --static-entry --tcp-max-pending-requests --tcp-queries-enabled --udp-attempts --udp-interval
+strata network dns-proxies delete: --device --folder --force --snippet
+strata network dns-proxies get: --device --folder --snippet
+strata network dns-proxies list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network dns-proxies load: --device --dry-run --file --folder --on-conflict --snippet
+strata network dns-proxies update: --add-domain-server --add-interface --add-static-entry --cache-edns --cache-enabled --cache-max-ttl --cache-max-ttl-enabled --clear --clear-domain-servers --clear-interfaces --clear-static-entries --default-inheritance --default-primary --default-secondary --device --domain-server --enabled --file --folder --interface --name --remove-domain-server --remove-interface --remove-static-entry --set --set-string --snippet --static-entry --tcp-max-pending-requests --tcp-queries-enabled --udp-attempts --udp-interval
+strata network ethernet-interfaces backup: --device --file --folder --force --format --snippet
+strata network ethernet-interfaces create: --adjust-tcp-mss --arp --bonjour-enable --clear --comment --ddns-config --default-value --device --dhcp-client --file --folder --ip --ipv6 --link-duplex --link-speed --link-state --lldp-enable --management-profile --mode --mtu --name --ndp-proxy-enabled --poe --pppoe --pppoe-password --pppoe-password-file --pppoe-password-prompt --pppoe-password-stdin --set --set-string --slot --snippet --untagged-sub-interface --vlan-tag
+strata network ethernet-interfaces delete: --device --folder --force --snippet
+strata network ethernet-interfaces get: --device --folder --snippet
+strata network ethernet-interfaces list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network ethernet-interfaces load: --device --dry-run --file --folder --on-conflict --snippet
+strata network ethernet-interfaces update: --add-arp --add-ip --adjust-tcp-mss --arp --bonjour-enable --clear --clear-arp --clear-comment --clear-ips --clear-management-profile --clear-pppoe --comment --ddns-config --default-value --device --dhcp-client --file --folder --ip --ipv6 --link-duplex --link-speed --link-state --lldp-enable --management-profile --mode --mtu --name --ndp-proxy-enabled --poe --pppoe --pppoe-password --pppoe-password-file --pppoe-password-prompt --pppoe-password-stdin --remove-arp --remove-ip --set --set-string --slot --snippet --untagged-sub-interface --vlan-tag
+strata network ike-crypto-profiles backup: --device --file --folder --force --format --snippet
+strata network ike-crypto-profiles create: --authentication-multiple --clear --device --dh-group --encryption --file --folder --hash --lifetime-days --lifetime-hours --lifetime-minutes --lifetime-seconds --name --set --set-string --snippet
+strata network ike-crypto-profiles delete: --device --folder --force --snippet
+strata network ike-crypto-profiles get: --device --folder --snippet
+strata network ike-crypto-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network ike-crypto-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata network ike-crypto-profiles update: --add-dh-group --add-encryption --add-hash --authentication-multiple --clear --clear-authentication-multiple --clear-lifetime --device --dh-group --encryption --file --folder --hash --lifetime-days --lifetime-hours --lifetime-minutes --lifetime-seconds --name --remove-dh-group --remove-encryption --remove-hash --set --set-string --snippet
+strata network ike-gateways backup: --device --file --folder --force --format --snippet
+strata network ike-gateways create: --certificate-auth --clear --device --file --folder --fragmentation --ike-version --ikev1-crypto-profile --ikev1-dpd --ikev2-crypto-profile --ikev2-dpd --local-id --local-id-type --name --nat-traversal --passive-mode --peer-dynamic --peer-fqdn --peer-id --peer-id-type --peer-ip --pre-shared-key --pre-shared-key-file --pre-shared-key-prompt --pre-shared-key-stdin --set --set-string --snippet
+strata network ike-gateways delete: --device --folder --force --snippet
+strata network ike-gateways get: --device --folder --snippet
+strata network ike-gateways list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network ike-gateways load: --device --dry-run --file --folder --on-conflict --snippet
+strata network ike-gateways update: --certificate-auth --clear --clear-local-id --clear-peer-id --device --file --folder --fragmentation --ike-version --ikev1-crypto-profile --ikev1-dpd --ikev2-crypto-profile --ikev2-dpd --local-id --local-id-type --name --nat-traversal --passive-mode --peer-dynamic --peer-fqdn --peer-id --peer-id-type --peer-ip --pre-shared-key --pre-shared-key-file --pre-shared-key-prompt --pre-shared-key-stdin --set --set-string --snippet
+strata network interface-management-profiles backup: --device --file --folder --force --format --snippet
+strata network interface-management-profiles create: --clear --device --file --folder --http --http-ocsp --https --name --permitted-ip --ping --response-pages --set --set-string --snippet --snmp --ssh --telnet --userid-service --userid-syslog-listener-ssl --userid-syslog-listener-udp
+strata network interface-management-profiles delete: --device --folder --force --snippet
+strata network interface-management-profiles get: --device --folder --snippet
+strata network interface-management-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network interface-management-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata network interface-management-profiles update: --add-permitted-ip --clear --clear-permitted-ips --device --file --folder --http --http-ocsp --https --name --permitted-ip --ping --remove-permitted-ip --response-pages --set --set-string --snippet --snmp --ssh --telnet --userid-service --userid-syslog-listener-ssl --userid-syslog-listener-udp
+strata network ipsec-crypto-profiles backup: --device --file --folder --force --format --snippet
+strata network ipsec-crypto-profiles create: --ah-authentication --clear --device --dh-group --esp-authentication --esp-encryption --file --folder --lifesize-gb --lifesize-kb --lifesize-mb --lifesize-tb --lifetime-days --lifetime-hours --lifetime-minutes --lifetime-seconds --name --set --set-string --snippet
+strata network ipsec-crypto-profiles delete: --device --folder --force --snippet
+strata network ipsec-crypto-profiles get: --device --folder --snippet
+strata network ipsec-crypto-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network ipsec-crypto-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata network ipsec-crypto-profiles update: --add-esp-authentication --add-esp-encryption --ah-authentication --clear --clear-dh-group --clear-lifesize --device --dh-group --esp-authentication --esp-encryption --file --folder --lifesize-gb --lifesize-kb --lifesize-mb --lifesize-tb --lifetime-days --lifetime-hours --lifetime-minutes --lifetime-seconds --name --remove-esp-authentication --remove-esp-encryption --set --set-string --snippet
+strata network ipsec-tunnels backup: --device --file --folder --force --format --snippet
+strata network ipsec-tunnels create: --anti-replay --clear --copy-tos --device --enable-gre-encapsulation --file --folder --ike-gateway --ipsec-crypto-profile --monitor-destination-ip --monitor-enable --monitor-proxy-id --name --proxy-id --proxy-id-v6 --set --set-string --snippet
+strata network ipsec-tunnels delete: --device --folder --force --snippet
+strata network ipsec-tunnels get: --device --folder --snippet
+strata network ipsec-tunnels list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network ipsec-tunnels load: --device --dry-run --file --folder --on-conflict --snippet
+strata network ipsec-tunnels update: --add-proxy-id --add-proxy-id-v6 --anti-replay --clear --clear-proxy-ids --clear-proxy-ids-v6 --clear-tunnel-monitor --copy-tos --device --enable-gre-encapsulation --file --folder --ike-gateway --ipsec-crypto-profile --monitor-destination-ip --monitor-enable --monitor-proxy-id --name --proxy-id --proxy-id-v6 --remove-proxy-id --remove-proxy-id-v6 --set --set-string --snippet
+strata network layer2-subinterfaces backup: --device --file --folder --force --format --snippet
+strata network layer2-subinterfaces create: --clear --comment --device --file --folder --name --parent-interface --set --set-string --snippet --vlan-tag
+strata network layer2-subinterfaces delete: --device --folder --force --snippet
+strata network layer2-subinterfaces get: --device --folder --snippet
+strata network layer2-subinterfaces list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network layer2-subinterfaces load: --device --dry-run --file --folder --on-conflict --snippet
+strata network layer2-subinterfaces update: --clear --clear-comment --comment --device --file --folder --name --parent-interface --set --set-string --snippet --vlan-tag
+strata network layer3-subinterfaces backup: --device --file --folder --force --format --snippet
+strata network layer3-subinterfaces create: --arp --clear --comment --ddns-config --device --dhcp-client --file --folder --ip --management-profile --mtu --name --parent-interface --set --set-string --snippet --tag
+strata network layer3-subinterfaces delete: --device --folder --force --snippet
+strata network layer3-subinterfaces get: --device --folder --snippet
+strata network layer3-subinterfaces list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network layer3-subinterfaces load: --device --dry-run --file --folder --on-conflict --snippet
+strata network layer3-subinterfaces update: --add-arp --add-ip --arp --clear --clear-arp --clear-comment --clear-ips --clear-management-profile --comment --ddns-config --device --dhcp-client --file --folder --ip --management-profile --mtu --name --parent-interface --remove-arp --remove-ip --set --set-string --snippet --tag
+strata network logical-routers backup: --device --file --folder --force --format --snippet
+strata network logical-routers create: --bgp --clear --default-vrf-interface --device --ecmp --file --folder --name --ospf --routing-stack --set --set-string --snippet --static-route --vrf
+strata network logical-routers delete: --device --folder --force --snippet
+strata network logical-routers get: --device --folder --snippet
+strata network logical-routers list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network logical-routers load: --device --dry-run --file --folder --on-conflict --snippet
+strata network logical-routers update: --add-default-vrf-interface --add-static-route --add-vrf --bgp --clear --clear-vrfs --device --ecmp --file --folder --name --ospf --remove-default-vrf-interface --remove-static-route --remove-vrf --routing-stack --set --set-string --snippet --vrf
+strata network loopback-interfaces backup: --device --file --folder --force --format --snippet
+strata network loopback-interfaces create: --clear --comment --default-value --device --file --folder --ip --ipv6-address --ipv6-enabled --management-profile --mtu --name --set --set-string --snippet
+strata network loopback-interfaces delete: --device --folder --force --snippet
+strata network loopback-interfaces get: --device --folder --snippet
+strata network loopback-interfaces list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network loopback-interfaces load: --device --dry-run --file --folder --on-conflict --snippet
+strata network loopback-interfaces update: --add-ip --add-ipv6-address --clear --clear-comment --clear-ips --clear-ipv6 --clear-management-profile --comment --default-value --device --file --folder --ip --ipv6-address --ipv6-enabled --management-profile --mtu --name --remove-ip --remove-ipv6-address --set --set-string --snippet
+strata network nat-rules backup: --device --file --folder --force --format --position --snippet
+strata network nat-rules create: --active-active-device-binding --bi-directional --clear --description --destination --destination-translated-address --destination-translated-port --destination-translation --device --disabled --dns-rewrite-direction --file --folder --from --name --nat-type --position --service --set --set-string --snippet --source --source-interface --source-interface-ip --source-translated-address --source-translation --source-translation-type --tag --to --to-interface
+strata network nat-rules delete: --device --folder --force --position --snippet
+strata network nat-rules get: --device --folder --position --snippet
+strata network nat-rules list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --position --snippet
+strata network nat-rules load: --device --dry-run --file --folder --on-conflict --position --snippet
+strata network nat-rules update: --active-active-device-binding --add-destination --add-from --add-source --add-tag --add-to --bi-directional --clear --clear-description --clear-destination-translation --clear-source-translation --clear-tags --clear-to-interface --description --destination --destination-translated-address --destination-translated-port --destination-translation --device --disabled --dns-rewrite-direction --file --folder --from --name --nat-type --position --remove-destination --remove-from --remove-source --remove-tag --remove-to --service --set --set-string --snippet --source --source-interface --source-interface-ip --source-translated-address --source-translation --source-translation-type --tag --to --to-interface
+strata network ospf-auth-profiles backup: --device --file --folder --force --format --snippet
+strata network ospf-auth-profiles create: --clear --device --file --folder --md5 --md5-key --md5-key-file --md5-key-prompt --md5-key-stdin --name --password --password-file --password-prompt --password-stdin --set --set-string --snippet
+strata network ospf-auth-profiles delete: --device --folder --force --snippet
+strata network ospf-auth-profiles get: --device --folder --snippet
+strata network ospf-auth-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network ospf-auth-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata network ospf-auth-profiles update: --add-md5 --clear --clear-md5 --clear-password --device --file --folder --md5 --md5-key --md5-key-file --md5-key-prompt --md5-key-stdin --name --password --password-file --password-prompt --password-stdin --remove-md5 --set --set-string --snippet
+strata network pbf-rules backup: --device --file --folder --force --format --snippet
+strata network pbf-rules create: --action --application --clear --description --destination --destination-application --device --disabled --egress-interface --file --folder --from-interface --from-zone --monitor --name --nexthop-fqdn --nexthop-ip --schedule --service --set --set-string --snippet --source --source-user --symmetric-return --symmetric-return-nexthop --tag
+strata network pbf-rules delete: --device --folder --force --snippet
+strata network pbf-rules get: --device --folder --snippet
+strata network pbf-rules list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network pbf-rules load: --device --dry-run --file --folder --on-conflict --snippet
+strata network pbf-rules update: --action --add-application --add-destination --add-source --add-tag --application --clear --clear-description --clear-schedule --clear-tags --description --destination --destination-application --device --disabled --egress-interface --file --folder --from-interface --from-zone --monitor --name --nexthop-fqdn --nexthop-ip --remove-application --remove-destination --remove-source --remove-tag --schedule --service --set --set-string --snippet --source --source-user --symmetric-return --symmetric-return-nexthop --tag
+strata network qos-profiles backup: --device --file --folder --force --format --snippet
+strata network qos-profiles create: --aggregate-bandwidth --class-bandwidth-type --clear --device --file --folder --name --set --set-string --snippet
+strata network qos-profiles delete: --device --folder --force --snippet
+strata network qos-profiles get: --device --folder --snippet
+strata network qos-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network qos-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata network qos-profiles update: --aggregate-bandwidth --class-bandwidth-type --clear --clear-aggregate-bandwidth --clear-class-bandwidth-type --device --file --folder --name --set --set-string --snippet
+strata network qos-rules backup: --device --file --folder --force --format --snippet
+strata network qos-rules create: --action --action-class --clear --description --device --dscp-tos --file --folder --name --schedule --set --set-string --snippet
+strata network qos-rules delete: --device --folder --force --snippet
+strata network qos-rules get: --device --folder --snippet
+strata network qos-rules list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --position --snippet
+strata network qos-rules load: --device --dry-run --file --folder --on-conflict --snippet
+strata network qos-rules move: --destination --destination-rule --device --folder --position --snippet
+strata network qos-rules update: --action --action-class --clear --clear-description --clear-dscp-tos --clear-schedule --description --device --dscp-tos --file --folder --name --schedule --set --set-string --snippet
+strata network route-access-lists backup: --device --file --folder --force --format --snippet
+strata network route-access-lists create: --clear --description --device --entry --file --folder --name --set --set-string --snippet
+strata network route-access-lists delete: --device --folder --force --snippet
+strata network route-access-lists get: --device --folder --snippet
+strata network route-access-lists list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network route-access-lists load: --device --dry-run --file --folder --on-conflict --snippet
+strata network route-access-lists update: --add-entry --clear --clear-description --clear-entries --description --device --entry --file --folder --name --remove-entry --set --set-string --snippet
+strata network route-prefix-lists backup: --device --file --folder --force --format --snippet
+strata network route-prefix-lists create: --clear --description --device --entry --file --folder --name --set --set-string --snippet
+strata network route-prefix-lists delete: --device --folder --force --snippet
+strata network route-prefix-lists get: --device --folder --snippet
+strata network route-prefix-lists list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network route-prefix-lists load: --device --dry-run --file --folder --on-conflict --snippet
+strata network route-prefix-lists update: --add-entry --clear --clear-description --clear-entries --description --device --entry --file --folder --name --remove-entry --set --set-string --snippet
+strata network tunnel-interfaces backup: --device --file --folder --force --format --snippet
+strata network tunnel-interfaces create: --clear --comment --default-value --device --file --folder --ip --management-profile --mtu --name --set --set-string --snippet
+strata network tunnel-interfaces delete: --device --folder --force --snippet
+strata network tunnel-interfaces get: --device --folder --snippet
+strata network tunnel-interfaces list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network tunnel-interfaces load: --device --dry-run --file --folder --on-conflict --snippet
+strata network tunnel-interfaces update: --add-ip --clear --clear-comment --clear-ips --clear-management-profile --comment --default-value --device --file --folder --ip --management-profile --mtu --name --remove-ip --set --set-string --snippet
+strata network vlan-interfaces backup: --device --file --folder --force --format --snippet
+strata network vlan-interfaces create: --arp --clear --comment --ddns-config --default-value --device --dhcp-client --file --folder --ip --management-profile --mtu --name --set --set-string --snippet --vlan-tag
+strata network vlan-interfaces delete: --device --folder --force --snippet
+strata network vlan-interfaces get: --device --folder --snippet
+strata network vlan-interfaces list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network vlan-interfaces load: --device --dry-run --file --folder --on-conflict --snippet
+strata network vlan-interfaces update: --add-arp --add-ip --arp --clear --clear-arp --clear-comment --clear-ips --clear-management-profile --comment --ddns-config --default-value --device --dhcp-client --file --folder --ip --management-profile --mtu --name --remove-arp --remove-ip --set --set-string --snippet --vlan-tag
+strata network zone-protection-profiles backup: --device --file --folder --force --format --snippet
+strata network zone-protection-profiles create: --asymmetric-path --clear --description --device --discard-icmp-embedded-error --file --flood --folder --fragmented-traffic-discard --icmp-frag-discard --icmp-large-packet-discard --icmp-ping-zero-id-discard --ipv6 --l2-sec-group-tag-protection --loose-source-routing-discard --malformed-option-discard --mismatched-overlapping-tcp-segment-discard --mptcp-option-strip --name --non-ip-protocol --record-route-discard --reject-non-syn-tcp --scan --scan-white-list --security-discard --set --set-string --snippet --spoofed-ip-discard --stream-id-discard --strict-ip-check --strict-source-routing-discard --suppress-icmp-needfrag --suppress-icmp-timeexceeded --tcp-fast-open-and-data-strip --tcp-handshake-discard --tcp-syn-with-data-discard --tcp-synack-with-data-discard --tcp-timestamp-strip --timestamp-discard --unknown-option-discard
+strata network zone-protection-profiles delete: --device --folder --force --snippet
+strata network zone-protection-profiles get: --device --folder --snippet
+strata network zone-protection-profiles list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network zone-protection-profiles load: --device --dry-run --file --folder --on-conflict --snippet
+strata network zone-protection-profiles update: --add-scan --add-scan-white-list --asymmetric-path --clear --clear-description --clear-flood --clear-scan-white-list --clear-scans --description --device --discard-icmp-embedded-error --file --flood --folder --fragmented-traffic-discard --icmp-frag-discard --icmp-large-packet-discard --icmp-ping-zero-id-discard --ipv6 --l2-sec-group-tag-protection --loose-source-routing-discard --malformed-option-discard --mismatched-overlapping-tcp-segment-discard --mptcp-option-strip --name --non-ip-protocol --record-route-discard --reject-non-syn-tcp --remove-scan --remove-scan-white-list --scan --scan-white-list --security-discard --set --set-string --snippet --spoofed-ip-discard --stream-id-discard --strict-ip-check --strict-source-routing-discard --suppress-icmp-needfrag --suppress-icmp-timeexceeded --tcp-fast-open-and-data-strip --tcp-handshake-discard --tcp-syn-with-data-discard --tcp-synack-with-data-discard --tcp-timestamp-strip --timestamp-discard --unknown-option-discard
+strata network zones backup: --device --file --folder --force --format --snippet
+strata network zones create: --clear --device --device-acl-exclude --device-acl-include --dos-log-setting --dos-profile --enable-device-identification --enable-user-identification --external --file --folder --layer2 --layer3 --log-setting --name --packet-buffer-protection --set --set-string --snippet --tap --tunnel --user-acl-exclude --user-acl-include --virtual-wire --zone-protection-profile
+strata network zones delete: --device --folder --force --snippet
+strata network zones get: --device --folder --snippet
+strata network zones list: --all --device --exact-match --exclude-device --exclude-folder --exclude-snippet --folder --limit --name --offset --snippet
+strata network zones load: --device --dry-run --file --folder --on-conflict --snippet
+strata network zones update: --add-layer2 --add-layer3 --clear --clear-dos-profile --clear-layer2 --clear-layer3 --clear-log-setting --clear-zone-protection-profile --device --device-acl-exclude --device-acl-include --dos-log-setting --dos-profile --enable-device-identification --enable-user-identification --external --file --folder --layer2 --layer3 --log-setting --name --packet-buffer-protection --remove-layer2 --remove-layer3 --set --set-string --snippet --tap --tunnel --user-acl-exclude --user-acl-include --virtual-wire --zone-protection-profile
+strata ztna applications create: --app-enabled --clear --description --file --fqdn --group --icmp-allowed --name --probe-port --probe-type --region --set --set-string --spec --tcp-port --udp-port --use-dc-ip
+strata ztna applications delete: --force --region
+strata ztna applications filters: --field --region --search
+strata ztna applications get: --region
+strata ztna applications list: --filters --limit --offset --region --search --sort
+strata ztna applications update: --app-enabled --clear --description --file --group --icmp-allowed --name --region --set --set-string --spec --use-dc-ip
+strata ztna connector-groups applications: --filters --limit --offset --region --search --sort
+strata ztna connector-groups connectors: --filters --limit --offset --region --search --sort
+strata ztna connector-groups create: --autoscale --clear --description --file --name --ngfw --pba-project-name --preserve-user-id --region --set --set-string
+strata ztna connector-groups delete: --force --region
+strata ztna connector-groups filters: --field --region --search
+strata ztna connector-groups get: --region
+strata ztna connector-groups list: --filters --limit --offset --region --search --sort
+strata ztna connector-groups scheduled-upgrade create: --clear --drain-timeout --file --image-id --region --rolling-upgrade --scheduled-download --scheduled-upgrade --set --set-string
+strata ztna connector-groups scheduled-upgrade delete: --force --region
+strata ztna connector-groups scheduled-upgrade get: --region
+strata ztna connector-groups scheduled-upgrade status: --region
+strata ztna connector-groups scheduled-upgrade update: --clear --drain-timeout --file --image-id --region --rolling-upgrade --scheduled-download --scheduled-upgrade --set --set-string
+strata ztna connector-groups subnets: --filters --limit --offset --region --search --sort
+strata ztna connector-groups update: --autoscale --clear --description --file --name --ngfw --pba-project-name --preserve-user-id --region --set --set-string
+strata ztna connector-groups wildcards: --filters --limit --offset --region --search --sort
+strata ztna connector-images list: --region
+strata ztna connectors create: --clear --description --file --group --name --region --set --set-string
+strata ztna connectors delete: --force --region
+strata ztna connectors filters: --field --region --search
+strata ztna connectors get: --region
+strata ztna connectors list: --filters --limit --offset --region --search --sort
+strata ztna connectors pcaps create: --host --interface --port --protocol --region
+strata ztna connectors pcaps download: --output-file --region
+strata ztna connectors pcaps list: --region
+strata ztna connectors pcaps stop: --region
+strata ztna connectors quiesce get: --region
+strata ztna connectors quiesce set: --mode --region
+strata ztna connectors scheduled-upgrade create: --clear --file --image-id --region --scheduled-download --scheduled-upgrade --set --set-string
+strata ztna connectors scheduled-upgrade delete: --force --region
+strata ztna connectors scheduled-upgrade get: --region
+strata ztna connectors scheduled-upgrade status: --region
+strata ztna connectors scheduled-upgrade update: --clear --file --image-id --region --scheduled-download --scheduled-upgrade --set --set-string
+strata ztna connectors tech-support create: --region
+strata ztna connectors tech-support download: --output-file --region
+strata ztna connectors tech-support list: --region
+strata ztna connectors tech-support stop: --region
+strata ztna connectors update: --clear --description --file --group --name --region --set --set-string
+strata ztna discovered-applications filters: --field --region --search
+strata ztna discovered-applications list: --filters --limit --offset --region --search --sort
+strata ztna subnets create: --app-enabled --clear --description --file --group --icmp-allowed --ip-subnet --name --region --set --set-string
+strata ztna subnets delete: --force --region
+strata ztna subnets filters: --field --region --search
+strata ztna subnets get: --region
+strata ztna subnets list: --filters --limit --offset --region --search --sort
+strata ztna subnets update: --app-enabled --clear --description --file --group --icmp-allowed --ip-subnet --name --region --set --set-string
+strata ztna tenant license: --region
+strata ztna tenant start-offboarding: --force --region
+strata ztna tenant start-onboarding: --region
+strata ztna tenant status: --region
+strata ztna wildcards create: --app-enabled --clear --description --enable-policy --file --fqdn --group --icmp-allowed --name --region --set --set-string --use-dc-ip
+strata ztna wildcards delete: --force --region
+strata ztna wildcards filters: --field --region --search
+strata ztna wildcards get: --region
+strata ztna wildcards list: --filters --limit --offset --region --search --sort
+strata ztna wildcards update: --app-enabled --clear --description --enable-policy --file --fqdn --group --icmp-allowed --name --region --set --set-string --use-dc-ip
+strata adem agent-metric: --distribution-by --distribution-score --end --endpoint-type --filter --group --include --pagination --request-id --response-type --result-filter --start --sub-tenant --tenant-id --timerange --truncate-timerange
+strata adem agent-properties: --distribution-by --distribution-score --end --endpoint-type --filter --group --include --pagination --request-id --response-type --result-filter --start --sub-tenant --tenant-id --timerange --truncate-timerange
+strata adem agent-score: --distribution-by --distribution-score --end --endpoint-type --filter --group --include --pagination --request-id --response-type --result-filter --start --sub-tenant --tenant-id --timerange --truncate-timerange
+strata adem application-metric: --distribution-by --distribution-score --end --endpoint-type --filter --group --include --pagination --request-id --response-type --result-filter --start --sub-tenant --tenant-id --timerange --truncate-timerange
+strata adem application-score: --distribution-by --distribution-score --end --endpoint-type --filter --group --include --pagination --request-id --response-type --result-filter --start --sub-tenant --tenant-id --timerange --truncate-timerange
+strata adem internet-metric: --distribution-by --distribution-score --end --endpoint-type --filter --group --include --pagination --request-id --response-type --result-filter --start --sub-tenant --tenant-id --timerange --truncate-timerange
+strata adem nav-traffic: --distribution-by --distribution-score --end --endpoint-type --filter --group --include --pagination --request-id --response-type --result-filter --start --sub-tenant --tenant-id --timerange --truncate-timerange
+strata adem route-hops: --distribution-by --distribution-score --end --endpoint-type --filter --group --include --pagination --request-id --response-type --result-filter --start --sub-tenant --tenant-id --timerange --truncate-timerange
+strata adem rum-metric: --distribution-by --distribution-score --end --endpoint-type --filter --group --include --pagination --request-id --response-type --result-filter --start --sub-tenant --tenant-id --timerange --truncate-timerange
+strata adem rum-score: --distribution-by --distribution-score --end --endpoint-type --filter --group --include --pagination --request-id --response-type --result-filter --start --sub-tenant --tenant-id --timerange --truncate-timerange
+strata adem zoom-participant: --distribution-by --distribution-score --end --endpoint-type --filter --group --include --pagination --request-id --response-type --result-filter --start --sub-tenant --tenant-id --timerange --truncate-timerange
+strata adem zoom-participant-score: --distribution-by --distribution-score --end --endpoint-type --filter --group --include --pagination --request-id --response-type --result-filter --start --sub-tenant --tenant-id --timerange --truncate-timerange
+strata adem zoom-qos: --distribution-by --distribution-score --end --endpoint-type --filter --group --include --pagination --request-id --response-type --result-filter --start --sub-tenant --tenant-id --timerange --truncate-timerange
+workflows strata-deploy: --admin --commit --commit-folder --description --device --dir --dry-run --file --folder --on-conflict --poll-interval --position --snippet --timeout --wait

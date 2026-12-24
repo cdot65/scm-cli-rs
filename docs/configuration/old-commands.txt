@@ -1,0 +1,760 @@
+# Every command of `airs strata` in prisma-airs-cli 9.10.0, and `airs workflows strata-deploy`, by name as its generated
+# reference has them. The descriptions are ours. Behind "Other names" are those that a group of commands also had, and
+# `[aliases: …]` has those of one command. Each command also worked as `scm strata …`.
+
+## strata commit
+strata commit — Push the candidate configuration of some folders. The short form of `operations commit`
+
+## strata jobs
+strata jobs get — Show one configuration job. The short form of `operations jobs get`
+strata jobs list — Show configuration jobs. The short form of `operations jobs list`
+strata jobs wait — Wait until one configuration job has ended. The short form of `operations jobs wait`
+
+## strata setup
+# Other names: setup devices = device; setup folders = folder; setup labels = label; setup snippets = snippet; setup variables = variable
+strata setup devices backup — Write firewalls to a file
+strata setup devices get — Show one firewall
+strata setup devices list — Show firewalls
+strata setup devices update — Change one firewall
+strata setup folders backup — Write folders to a file
+strata setup folders create — Make a folder
+strata setup folders delete — Delete one folder
+strata setup folders get — Show one folder
+strata setup folders list — Show folders
+strata setup folders load — Make or change folders from a file
+strata setup folders update — Change one folder
+strata setup labels backup — Write labels to a file
+strata setup labels create — Make a label
+strata setup labels delete — Delete one label
+strata setup labels get — Show one label
+strata setup labels list — Show labels
+strata setup labels load — Make or change labels from a file
+strata setup labels update — Change one label
+strata setup snippets associate — Give a folder one more snippet
+strata setup snippets backup — Write snippets to a file
+strata setup snippets create — Make a snippet
+strata setup snippets delete — Delete one snippet
+strata setup snippets disassociate — Take a snippet away from a folder
+strata setup snippets get — Show one snippet
+strata setup snippets list — Show snippets
+strata setup snippets load — Make or change snippets from a file
+strata setup snippets update — Change one snippet
+strata setup variables backup — Write variables to a file
+strata setup variables create — Make a variable
+strata setup variables delete — Delete one variable
+strata setup variables get — Show one variable
+strata setup variables list — Show variables
+strata setup variables load — Make or change variables from a file
+strata setup variables update — Change one variable
+
+## strata operations
+# Other names: operations = ops
+strata operations commit — Push the candidate configuration of some folders
+strata operations device bgp-policy-export — Ask firewalls what they export with BGP
+strata operations device dns-proxy — Ask firewalls for the state of their DNS proxy
+strata operations device fib-table — Ask firewalls for their forwarding table
+strata operations device interfaces — Ask firewalls for the state of their interfaces [aliases: device-interfaces]
+strata operations device job-status — Show the job of such a question, or wait for it
+strata operations device logging-service-status — Ask firewalls whether they reach the logging service [aliases: logging-service-forwarding-status]
+strata operations device route-table — Ask firewalls for their routing table
+strata operations device rules — Ask firewalls for the security rules that they have [aliases: device-rules]
+strata operations jobs get — Show one configuration job
+strata operations jobs list — Show configuration jobs
+strata operations jobs wait — Wait until one configuration job has ended
+strata operations local-config download — Save one version of the local configuration of a firewall
+strata operations local-config list — Show which versions of its local configuration a firewall had
+
+## strata objects
+# Other names: objects = obj; objects address-groups = address-group; objects addresses = address; objects application-filters = application-filter; objects application-groups = application-group; objects applications = application; objects auto-tag-actions = auto-tag-action; objects dynamic-user-groups = dynamic-user-group; objects external-dynamic-lists = external-dynamic-list, edls, edl; objects hip-objects = hip-object; objects hip-profiles = hip-profile; objects http-profiles = http-server-profiles, http-profile, http-server-profile; objects log-forwarding-profiles = log-forwarding-profile; objects quarantined-devices = quarantined-device; objects regions = region; objects schedules = schedule; objects service-groups = service-group; objects services = service; objects syslog-profiles = syslog-server-profiles, syslog-profile, syslog-server-profile; objects tags = tag
+strata objects address-groups backup — Write address groups to a file
+strata objects address-groups create — Make an address group
+strata objects address-groups delete — Delete one address group
+strata objects address-groups get — Show one address group
+strata objects address-groups list — Show address groups
+strata objects address-groups load — Make or change address groups from a file
+strata objects address-groups update — Change one address group
+strata objects addresses backup — Write addresses to a file
+strata objects addresses create — Make an address
+strata objects addresses delete — Delete one address
+strata objects addresses get — Show one address
+strata objects addresses list — Show addresses
+strata objects addresses load — Make or change addresses from a file
+strata objects addresses update — Change one address
+strata objects application-filters backup — Write application filters to a file
+strata objects application-filters create — Make an application filter
+strata objects application-filters delete — Delete one application filter
+strata objects application-filters get — Show one application filter
+strata objects application-filters list — Show application filters
+strata objects application-filters load — Make or change application filters from a file
+strata objects application-filters update — Change one application filter
+strata objects application-groups backup — Write application groups to a file
+strata objects application-groups create — Make an application group
+strata objects application-groups delete — Delete one application group
+strata objects application-groups get — Show one application group
+strata objects application-groups list — Show application groups
+strata objects application-groups load — Make or change application groups from a file
+strata objects application-groups update — Change one application group
+strata objects applications backup — Write applications to a file
+strata objects applications create — Make an application
+strata objects applications delete — Delete one application
+strata objects applications get — Show one application
+strata objects applications list — Show applications
+strata objects applications load — Make or change applications from a file
+strata objects applications update — Change one application
+strata objects auto-tag-actions backup — Write automatic tag actions to a file
+strata objects auto-tag-actions create — Make an automatic tag action
+strata objects auto-tag-actions delete — Delete one automatic tag action
+strata objects auto-tag-actions get — Show one automatic tag action
+strata objects auto-tag-actions list — Show automatic tag actions
+strata objects auto-tag-actions load — Make or change automatic tag actions from a file
+strata objects auto-tag-actions update — Change one automatic tag action
+strata objects dynamic-user-groups backup — Write dynamic user groups to a file
+strata objects dynamic-user-groups create — Make a dynamic user group
+strata objects dynamic-user-groups delete — Delete one dynamic user group
+strata objects dynamic-user-groups get — Show one dynamic user group
+strata objects dynamic-user-groups list — Show dynamic user groups
+strata objects dynamic-user-groups load — Make or change dynamic user groups from a file
+strata objects dynamic-user-groups update — Change one dynamic user group
+strata objects external-dynamic-lists backup — Write external dynamic lists to a file
+strata objects external-dynamic-lists create — Make an external dynamic list
+strata objects external-dynamic-lists delete — Delete one external dynamic list
+strata objects external-dynamic-lists get — Show one external dynamic list
+strata objects external-dynamic-lists list — Show external dynamic lists
+strata objects external-dynamic-lists load — Make or change external dynamic lists from a file
+strata objects external-dynamic-lists update — Change one external dynamic list
+strata objects hip-objects backup — Write HIP objects to a file
+strata objects hip-objects create — Make a HIP object
+strata objects hip-objects delete — Delete one HIP object
+strata objects hip-objects get — Show one HIP object
+strata objects hip-objects list — Show HIP objects
+strata objects hip-objects load — Make or change HIP objects from a file
+strata objects hip-objects update — Change one HIP object
+strata objects hip-profiles backup — Write HIP profiles to a file
+strata objects hip-profiles create — Make a HIP profile
+strata objects hip-profiles delete — Delete one HIP profile
+strata objects hip-profiles get — Show one HIP profile
+strata objects hip-profiles list — Show HIP profiles
+strata objects hip-profiles load — Make or change HIP profiles from a file
+strata objects hip-profiles update — Change one HIP profile
+strata objects http-profiles backup — Write HTTP server profiles to a file
+strata objects http-profiles create — Make an HTTP server profile
+strata objects http-profiles delete — Delete one HTTP server profile
+strata objects http-profiles get — Show one HTTP server profile
+strata objects http-profiles list — Show HTTP server profiles
+strata objects http-profiles load — Make or change HTTP server profiles from a file
+strata objects http-profiles update — Change one HTTP server profile
+strata objects log-forwarding-profiles backup — Write log forwarding profiles to a file
+strata objects log-forwarding-profiles create — Make a log forwarding profile
+strata objects log-forwarding-profiles delete — Delete one log forwarding profile
+strata objects log-forwarding-profiles get — Show one log forwarding profile
+strata objects log-forwarding-profiles list — Show log forwarding profiles
+strata objects log-forwarding-profiles load — Make or change log forwarding profiles from a file
+strata objects log-forwarding-profiles update — Change one log forwarding profile
+strata objects quarantined-devices backup — Write quarantined devices to a file
+strata objects quarantined-devices create — Put a device in quarantine
+strata objects quarantined-devices delete — Take a device out of quarantine
+strata objects quarantined-devices list — Show quarantined devices
+strata objects regions backup — Write regions to a file
+strata objects regions create — Make a region
+strata objects regions delete — Delete one region
+strata objects regions get — Show one region
+strata objects regions list — Show regions
+strata objects regions load — Make or change regions from a file
+strata objects regions update — Change one region
+strata objects schedules backup — Write schedules to a file
+strata objects schedules create — Make a schedule
+strata objects schedules delete — Delete one schedule
+strata objects schedules get — Show one schedule
+strata objects schedules list — Show schedules
+strata objects schedules load — Make or change schedules from a file
+strata objects schedules update — Change one schedule
+strata objects service-groups backup — Write service groups to a file
+strata objects service-groups create — Make a service group
+strata objects service-groups delete — Delete one service group
+strata objects service-groups get — Show one service group
+strata objects service-groups list — Show service groups
+strata objects service-groups load — Make or change service groups from a file
+strata objects service-groups update — Change one service group
+strata objects services backup — Write services to a file
+strata objects services create — Make a service
+strata objects services delete — Delete one service
+strata objects services get — Show one service
+strata objects services list — Show services
+strata objects services load — Make or change services from a file
+strata objects services update — Change one service
+strata objects syslog-profiles backup — Write syslog server profiles to a file
+strata objects syslog-profiles create — Make a syslog server profile
+strata objects syslog-profiles delete — Delete one syslog server profile
+strata objects syslog-profiles get — Show one syslog server profile
+strata objects syslog-profiles list — Show syslog server profiles
+strata objects syslog-profiles load — Make or change syslog server profiles from a file
+strata objects syslog-profiles update — Change one syslog server profile
+strata objects tags backup — Write tags to a file
+strata objects tags create — Make a tag
+strata objects tags delete — Delete one tag
+strata objects tags get — Show one tag
+strata objects tags list — Show tags
+strata objects tags load — Make or change tags from a file
+strata objects tags update — Change one tag
+
+## strata security
+# Other names: security = sec; security anti-spyware = anti-spyware-profiles, anti-spyware-profile; security app-override-rules = app-override-rule; security auth-rules = authentication-rules, auth-rule, authentication-rule; security decryption-profiles = decryption-profile; security decryption-rules = decryption-rule; security dns-security = dns-security-profiles, dns-security-profile; security file-blocking = file-blocking-profiles, file-blocking-profile; security rules = security-rules, rule, security-rule; security url-access = url-access-profiles, url-access-profile; security url-categories = url-category; security vulnerability-protection = vulnerability-protection-profiles, vulnerability-protection-profile; security wildfire-antivirus = wildfire-anti-virus-profiles, wildfire-antivirus-profiles, wildfire-antivirus-profile
+strata security anti-spyware backup — Write anti-spyware profiles to a file
+strata security anti-spyware create — Make an anti-spyware profile
+strata security anti-spyware delete — Delete one anti-spyware profile
+strata security anti-spyware get — Show one anti-spyware profile
+strata security anti-spyware list — Show anti-spyware profiles
+strata security anti-spyware load — Make or change anti-spyware profiles from a file
+strata security anti-spyware update — Change one anti-spyware profile
+strata security app-override-rules backup — Write application override rules to a file
+strata security app-override-rules create — Make an application override rule
+strata security app-override-rules delete — Delete one application override rule
+strata security app-override-rules get — Show one application override rule
+strata security app-override-rules list — Show application override rules
+strata security app-override-rules load — Make or change application override rules from a file
+strata security app-override-rules move — Put one application override rule in another place in the order
+strata security app-override-rules update — Change one application override rule
+strata security auth-rules backup — Write authentication rules to a file
+strata security auth-rules create — Make an authentication rule
+strata security auth-rules delete — Delete one authentication rule
+strata security auth-rules get — Show one authentication rule
+strata security auth-rules list — Show authentication rules
+strata security auth-rules load — Make or change authentication rules from a file
+strata security auth-rules move — Put one authentication rule in another place in the order
+strata security auth-rules update — Change one authentication rule
+strata security decryption-profiles backup — Write decryption profiles to a file
+strata security decryption-profiles create — Make a decryption profile
+strata security decryption-profiles delete — Delete one decryption profile
+strata security decryption-profiles get — Show one decryption profile
+strata security decryption-profiles list — Show decryption profiles
+strata security decryption-profiles load — Make or change decryption profiles from a file
+strata security decryption-profiles update — Change one decryption profile
+strata security decryption-rules backup — Write decryption rules to a file
+strata security decryption-rules create — Make a decryption rule
+strata security decryption-rules delete — Delete one decryption rule
+strata security decryption-rules get — Show one decryption rule
+strata security decryption-rules list — Show decryption rules
+strata security decryption-rules load — Make or change decryption rules from a file
+strata security decryption-rules move — Put one decryption rule in another place in the order
+strata security decryption-rules update — Change one decryption rule
+strata security dns-security backup — Write DNS security profiles to a file
+strata security dns-security create — Make a DNS security profile
+strata security dns-security delete — Delete one DNS security profile
+strata security dns-security get — Show one DNS security profile
+strata security dns-security list — Show DNS security profiles
+strata security dns-security load — Make or change DNS security profiles from a file
+strata security dns-security update — Change one DNS security profile
+strata security file-blocking backup — Write file blocking profiles to a file
+strata security file-blocking create — Make a file blocking profile
+strata security file-blocking delete — Delete one file blocking profile
+strata security file-blocking get — Show one file blocking profile
+strata security file-blocking list — Show file blocking profiles
+strata security file-blocking load — Make or change file blocking profiles from a file
+strata security file-blocking update — Change one file blocking profile
+strata security rules backup — Write security rules to a file
+strata security rules create — Make a security rule
+strata security rules delete — Delete one security rule
+strata security rules get — Show one security rule
+strata security rules list — Show security rules
+strata security rules load — Make or change security rules from a file
+strata security rules move — Put one security rule in another place in the order
+strata security rules update — Change one security rule
+strata security url-access backup — Write URL access profiles to a file
+strata security url-access create — Make a URL access profile
+strata security url-access delete — Delete one URL access profile
+strata security url-access get — Show one URL access profile
+strata security url-access list — Show URL access profiles
+strata security url-access load — Make or change URL access profiles from a file
+strata security url-access update — Change one URL access profile
+strata security url-categories backup — Write URL categories to a file
+strata security url-categories create — Make a URL category
+strata security url-categories delete — Delete one URL category
+strata security url-categories get — Show one URL category
+strata security url-categories list — Show URL categories
+strata security url-categories load — Make or change URL categories from a file
+strata security url-categories update — Change one URL category
+strata security vulnerability-protection backup — Write vulnerability protection profiles to a file
+strata security vulnerability-protection create — Make a vulnerability protection profile
+strata security vulnerability-protection delete — Delete one vulnerability protection profile
+strata security vulnerability-protection get — Show one vulnerability protection profile
+strata security vulnerability-protection list — Show vulnerability protection profiles
+strata security vulnerability-protection load — Make or change vulnerability protection profiles from a file
+strata security vulnerability-protection update — Change one vulnerability protection profile
+strata security wildfire-antivirus backup — Write WildFire antivirus profiles to a file
+strata security wildfire-antivirus create — Make a WildFire antivirus profile
+strata security wildfire-antivirus delete — Delete one WildFire antivirus profile
+strata security wildfire-antivirus get — Show one WildFire antivirus profile
+strata security wildfire-antivirus list — Show WildFire antivirus profiles
+strata security wildfire-antivirus load — Make or change WildFire antivirus profiles from a file
+strata security wildfire-antivirus update — Change one WildFire antivirus profile
+
+## strata identity
+# Other names: identity = id; identity auth-profiles = authentication-profiles, auth-profile, authentication-profile; identity kerberos-profiles = kerberos-server-profiles, kerberos-profile, kerberos-server-profile; identity ldap-profiles = ldap-server-profiles, ldap-profile, ldap-server-profile; identity radius-profiles = radius-server-profiles, radius-profile, radius-server-profile; identity saml-profiles = saml-server-profiles, saml-profile, saml-server-profile; identity tacacs-profiles = tacacs-server-profiles, tacacs-profile, tacacs-server-profile
+strata identity auth-profiles backup — Write authentication profiles to a file
+strata identity auth-profiles create — Make an authentication profile
+strata identity auth-profiles delete — Delete one authentication profile
+strata identity auth-profiles get — Show one authentication profile
+strata identity auth-profiles list — Show authentication profiles
+strata identity auth-profiles load — Make or change authentication profiles from a file
+strata identity auth-profiles update — Change one authentication profile
+strata identity kerberos-profiles backup — Write Kerberos server profiles to a file
+strata identity kerberos-profiles create — Make a Kerberos server profile
+strata identity kerberos-profiles delete — Delete one Kerberos server profile
+strata identity kerberos-profiles get — Show one Kerberos server profile
+strata identity kerberos-profiles list — Show Kerberos server profiles
+strata identity kerberos-profiles load — Make or change Kerberos server profiles from a file
+strata identity kerberos-profiles update — Change one Kerberos server profile
+strata identity ldap-profiles backup — Write LDAP server profiles to a file
+strata identity ldap-profiles create — Make an LDAP server profile
+strata identity ldap-profiles delete — Delete one LDAP server profile
+strata identity ldap-profiles get — Show one LDAP server profile
+strata identity ldap-profiles list — Show LDAP server profiles
+strata identity ldap-profiles load — Make or change LDAP server profiles from a file
+strata identity ldap-profiles update — Change one LDAP server profile
+strata identity radius-profiles backup — Write RADIUS server profiles to a file
+strata identity radius-profiles create — Make a RADIUS server profile
+strata identity radius-profiles delete — Delete one RADIUS server profile
+strata identity radius-profiles get — Show one RADIUS server profile
+strata identity radius-profiles list — Show RADIUS server profiles
+strata identity radius-profiles load — Make or change RADIUS server profiles from a file
+strata identity radius-profiles update — Change one RADIUS server profile
+strata identity saml-profiles backup — Write SAML server profiles to a file
+strata identity saml-profiles create — Make a SAML server profile
+strata identity saml-profiles delete — Delete one SAML server profile
+strata identity saml-profiles get — Show one SAML server profile
+strata identity saml-profiles list — Show SAML server profiles
+strata identity saml-profiles load — Make or change SAML server profiles from a file
+strata identity saml-profiles update — Change one SAML server profile
+strata identity tacacs-profiles backup — Write TACACS+ server profiles to a file
+strata identity tacacs-profiles create — Make a TACACS+ server profile
+strata identity tacacs-profiles delete — Delete one TACACS+ server profile
+strata identity tacacs-profiles get — Show one TACACS+ server profile
+strata identity tacacs-profiles list — Show TACACS+ server profiles
+strata identity tacacs-profiles load — Make or change TACACS+ server profiles from a file
+strata identity tacacs-profiles update — Change one TACACS+ server profile
+
+## strata incidents
+# Other names: incidents = incident
+strata incidents get — Show one incident
+strata incidents search — Show incidents that fit some filters
+
+## strata insights
+# Other names: insights = insight; insights alerts = alert
+strata insights alerts get — Show one alert
+strata insights alerts list — Show alerts
+strata insights alerts query — Send a query of your own to Insights
+strata insights alerts stats — Count alerts by a field [aliases: statistics]
+strata insights alerts timeline — Count alerts over time
+
+## strata deployment
+# Other names: deployment = dep; deployment bandwidth-allocations = bandwidth-allocation; deployment bgp-routing = bgp; deployment internal-dns-servers = internal-dns-server; deployment locations = network-locations, location, network-location; deployment remote-networks = remote-network; deployment service-connections = service-connection; deployment shared-infrastructure-settings = shared-infrastructure, shared-infra, shared-infrastructure-setting
+strata deployment bandwidth-allocations backup — Write bandwidth allocations to a file
+strata deployment bandwidth-allocations create — Make a bandwidth allocation
+strata deployment bandwidth-allocations delete — Delete one bandwidth allocation
+strata deployment bandwidth-allocations get — Show one bandwidth allocation
+strata deployment bandwidth-allocations list — Show bandwidth allocations
+strata deployment bandwidth-allocations load — Make or change bandwidth allocations from a file
+strata deployment bandwidth-allocations update — Change one bandwidth allocation
+strata deployment bgp-routing get — Show the BGP routing settings of Prisma Access
+strata deployment bgp-routing reset — Give the BGP routing settings their default values
+strata deployment bgp-routing update — Change the BGP routing settings
+strata deployment internal-dns-servers backup — Write internal DNS servers to a file
+strata deployment internal-dns-servers create — Make an internal DNS server
+strata deployment internal-dns-servers delete — Delete one internal DNS server
+strata deployment internal-dns-servers get — Show one internal DNS server
+strata deployment internal-dns-servers list — Show internal DNS servers
+strata deployment internal-dns-servers load — Make or change internal DNS servers from a file
+strata deployment internal-dns-servers update — Change one internal DNS server
+strata deployment locations get — Show one location of Prisma Access
+strata deployment locations list — Show where Prisma Access can run
+strata deployment remote-networks backup — Write remote networks to a file
+strata deployment remote-networks create — Make a remote network
+strata deployment remote-networks delete — Delete one remote network
+strata deployment remote-networks get — Show one remote network
+strata deployment remote-networks list — Show remote networks
+strata deployment remote-networks load — Make or change remote networks from a file
+strata deployment remote-networks update — Change one remote network
+strata deployment service-connections backup — Write service connections to a file
+strata deployment service-connections create — Make a service connection
+strata deployment service-connections delete — Delete one service connection
+strata deployment service-connections get — Show one service connection
+strata deployment service-connections list — Show service connections
+strata deployment service-connections load — Make or change service connections from a file
+strata deployment service-connections update — Change one service connection
+strata deployment shared-infrastructure-settings backup — Write the shared infrastructure settings that can be changed to a file
+strata deployment shared-infrastructure-settings get — Show the shared infrastructure settings
+strata deployment shared-infrastructure-settings load — Change the shared infrastructure settings from a file
+strata deployment shared-infrastructure-settings update — Change the shared infrastructure settings
+
+## strata mobile-agent
+# Other names: mobile-agent = mobile, gp; mobile-agent agent-profiles = agent-profile; mobile-agent agent-versions = agent-version; mobile-agent auth-settings = authentication-settings, auth-setting, authentication-setting; mobile-agent enablement = mobile-users-enable; mobile-agent forwarding-destinations = forwarding-profile-destinations, forwarding-destination; mobile-agent forwarding-profiles = forwarding-profile; mobile-agent forwarding-proxies = forwarding-profile-regional-and-custom-proxies, forwarding-proxy; mobile-agent forwarding-source-apps = forwarding-profile-source-applications, forwarding-source-app; mobile-agent forwarding-user-locations = forwarding-profile-user-locations, forwarding-user-location; mobile-agent global-settings = global-setting; mobile-agent infrastructure-settings = infrastructure-setting; mobile-agent locations = mobile-users-locations, location; mobile-agent tunnel-profiles = tunnel-profile
+strata mobile-agent agent-profiles backup — Write agent profiles to a file
+strata mobile-agent agent-profiles create — Make an agent profile
+strata mobile-agent agent-profiles delete — Delete one agent profile
+strata mobile-agent agent-profiles get — Show one agent profile
+strata mobile-agent agent-profiles list — Show agent profiles
+strata mobile-agent agent-profiles load — Make or change agent profiles from a file
+strata mobile-agent agent-profiles update — Change one agent profile
+strata mobile-agent agent-versions get — Show one version of the agent
+strata mobile-agent agent-versions list — Show the versions of the agent
+strata mobile-agent auth-settings backup — Write sign-in settings of the agent to a file
+strata mobile-agent auth-settings create — Make a sign-in setting of the agent
+strata mobile-agent auth-settings delete — Delete one sign-in setting of the agent
+strata mobile-agent auth-settings get — Show one sign-in setting of the agent
+strata mobile-agent auth-settings list — Show sign-in settings of the agent
+strata mobile-agent auth-settings load — Make or change sign-in settings of the agent from a file
+strata mobile-agent auth-settings move — Put one sign-in setting of the agent in another place in the order
+strata mobile-agent auth-settings update — Change one sign-in setting of the agent
+strata mobile-agent enablement enable — Turn on Mobile Users, which nothing can turn off again
+strata mobile-agent enablement get — Show whether Mobile Users is on [aliases: status]
+strata mobile-agent forwarding-destinations backup — Write forwarding destinations to a file
+strata mobile-agent forwarding-destinations create — Make a forwarding destination
+strata mobile-agent forwarding-destinations delete — Delete one forwarding destination
+strata mobile-agent forwarding-destinations get — Show one forwarding destination
+strata mobile-agent forwarding-destinations list — Show forwarding destinations
+strata mobile-agent forwarding-destinations load — Make or change forwarding destinations from a file
+strata mobile-agent forwarding-destinations update — Change one forwarding destination
+strata mobile-agent forwarding-profiles backup — Write forwarding profiles to a file
+strata mobile-agent forwarding-profiles create — Make a forwarding profile
+strata mobile-agent forwarding-profiles delete — Delete one forwarding profile
+strata mobile-agent forwarding-profiles get — Show one forwarding profile
+strata mobile-agent forwarding-profiles list — Show forwarding profiles
+strata mobile-agent forwarding-profiles load — Make or change forwarding profiles from a file
+strata mobile-agent forwarding-profiles update — Change one forwarding profile
+strata mobile-agent forwarding-proxies backup — Write forwarding proxies to a file
+strata mobile-agent forwarding-proxies create — Make a forwarding proxy
+strata mobile-agent forwarding-proxies delete — Delete one forwarding proxy
+strata mobile-agent forwarding-proxies get — Show one forwarding proxy
+strata mobile-agent forwarding-proxies list — Show forwarding proxies
+strata mobile-agent forwarding-proxies load — Make or change forwarding proxies from a file
+strata mobile-agent forwarding-proxies update — Change one forwarding proxy
+strata mobile-agent forwarding-source-apps backup — Write source applications for forwarding to a file
+strata mobile-agent forwarding-source-apps create — Make a source application for forwarding
+strata mobile-agent forwarding-source-apps delete — Delete one source application for forwarding
+strata mobile-agent forwarding-source-apps get — Show one source application for forwarding
+strata mobile-agent forwarding-source-apps list — Show source applications for forwarding
+strata mobile-agent forwarding-source-apps load — Make or change source applications for forwarding from a file
+strata mobile-agent forwarding-source-apps update — Change one source application for forwarding
+strata mobile-agent forwarding-user-locations backup — Write user locations for forwarding to a file
+strata mobile-agent forwarding-user-locations create — Make a user location for forwarding
+strata mobile-agent forwarding-user-locations delete — Delete one user location for forwarding
+strata mobile-agent forwarding-user-locations get — Show one user location for forwarding
+strata mobile-agent forwarding-user-locations list — Show user locations for forwarding
+strata mobile-agent forwarding-user-locations load — Make or change user locations for forwarding from a file
+strata mobile-agent forwarding-user-locations update — Change one user location for forwarding
+strata mobile-agent global-settings get — Show the global settings of the agent
+strata mobile-agent global-settings update — Change the global settings of the agent
+strata mobile-agent infrastructure-settings backup — Write the infrastructure settings of Mobile Users with one name to a file
+strata mobile-agent infrastructure-settings create — Make an infrastructure setting of Mobile Users
+strata mobile-agent infrastructure-settings delete — Delete one infrastructure setting of Mobile Users
+strata mobile-agent infrastructure-settings get — Show one infrastructure setting of Mobile Users
+strata mobile-agent infrastructure-settings list — Show the infrastructure settings of Mobile Users with one name
+strata mobile-agent infrastructure-settings load — Make or change infrastructure settings of Mobile Users from a file
+strata mobile-agent infrastructure-settings update — Change one infrastructure setting of Mobile Users
+strata mobile-agent locations backup — Write the locations of Mobile Users to a file
+strata mobile-agent locations get — Show the locations that Mobile Users has [aliases: list]
+strata mobile-agent locations load — Replace the locations of Mobile Users from a file
+strata mobile-agent locations update — Change the locations of Mobile Users
+strata mobile-agent tunnel-profiles backup — Write tunnel profiles to a file
+strata mobile-agent tunnel-profiles create — Make a tunnel profile
+strata mobile-agent tunnel-profiles delete — Delete one tunnel profile
+strata mobile-agent tunnel-profiles get — Show one tunnel profile
+strata mobile-agent tunnel-profiles list — Show tunnel profiles
+strata mobile-agent tunnel-profiles load — Make or change tunnel profiles from a file
+strata mobile-agent tunnel-profiles update — Change one tunnel profile
+
+## strata network
+# Other names: network = net; network aggregate-interfaces = aggregate-interface; network bgp-address-family-profiles = bgp-address-family-profile; network bgp-auth-profiles = bgp-auth-profile; network bgp-filtering-profiles = bgp-filtering-profile; network bgp-redistribution-profiles = bgp-redistribution-profile; network bgp-route-map-redistributions = bgp-route-map-redistribution; network bgp-route-maps = bgp-route-map; network dhcp-interfaces = dhcp-interface; network dns-proxies = dns-proxy; network ethernet-interfaces = ethernet-interface; network ike-crypto-profiles = ike-crypto-profile; network ike-gateways = ike-gateway; network interface-management-profiles = interface-management-profile; network ipsec-crypto-profiles = ipsec-crypto-profile; network ipsec-tunnels = ipsec-tunnel; network layer2-subinterfaces = layer2-subinterface; network layer3-subinterfaces = layer3-subinterface; network logical-routers = logical-router; network loopback-interfaces = loopback-interface; network nat-rules = nat-rule; network ospf-auth-profiles = ospf-auth-profile; network pbf-rules = pbf-rule; network qos-profiles = qos-profile; network qos-rules = qos-policy-rules, qos-rule, qos-policy-rule; network route-access-lists = route-access-list; network route-prefix-lists = route-prefix-list; network tunnel-interfaces = tunnel-interface; network vlan-interfaces = vlan-interface; network zone-protection-profiles = zone-protection-profile; network zones = security-zones, zone, security-zone
+strata network aggregate-interfaces backup — Write aggregate interfaces to a file
+strata network aggregate-interfaces create — Make an aggregate interface
+strata network aggregate-interfaces delete — Delete one aggregate interface
+strata network aggregate-interfaces get — Show one aggregate interface
+strata network aggregate-interfaces list — Show aggregate interfaces
+strata network aggregate-interfaces load — Make or change aggregate interfaces from a file
+strata network aggregate-interfaces update — Change one aggregate interface
+strata network bgp-address-family-profiles backup — Write BGP address family profiles to a file
+strata network bgp-address-family-profiles create — Make a BGP address family profile
+strata network bgp-address-family-profiles delete — Delete one BGP address family profile
+strata network bgp-address-family-profiles get — Show one BGP address family profile
+strata network bgp-address-family-profiles list — Show BGP address family profiles
+strata network bgp-address-family-profiles load — Make or change BGP address family profiles from a file
+strata network bgp-address-family-profiles update — Change one BGP address family profile
+strata network bgp-auth-profiles backup — Write BGP authentication profiles to a file
+strata network bgp-auth-profiles create — Make a BGP authentication profile
+strata network bgp-auth-profiles delete — Delete one BGP authentication profile
+strata network bgp-auth-profiles get — Show one BGP authentication profile
+strata network bgp-auth-profiles list — Show BGP authentication profiles
+strata network bgp-auth-profiles load — Make or change BGP authentication profiles from a file
+strata network bgp-auth-profiles update — Change one BGP authentication profile
+strata network bgp-filtering-profiles backup — Write BGP filtering profiles to a file
+strata network bgp-filtering-profiles create — Make a BGP filtering profile
+strata network bgp-filtering-profiles delete — Delete one BGP filtering profile
+strata network bgp-filtering-profiles get — Show one BGP filtering profile
+strata network bgp-filtering-profiles list — Show BGP filtering profiles
+strata network bgp-filtering-profiles load — Make or change BGP filtering profiles from a file
+strata network bgp-filtering-profiles update — Change one BGP filtering profile
+strata network bgp-redistribution-profiles backup — Write BGP redistribution profiles to a file
+strata network bgp-redistribution-profiles create — Make a BGP redistribution profile
+strata network bgp-redistribution-profiles delete — Delete one BGP redistribution profile
+strata network bgp-redistribution-profiles get — Show one BGP redistribution profile
+strata network bgp-redistribution-profiles list — Show BGP redistribution profiles
+strata network bgp-redistribution-profiles load — Make or change BGP redistribution profiles from a file
+strata network bgp-redistribution-profiles update — Change one BGP redistribution profile
+strata network bgp-route-map-redistributions backup — Write BGP route maps for redistribution to a file
+strata network bgp-route-map-redistributions create — Make a BGP route map for redistribution
+strata network bgp-route-map-redistributions delete — Delete one BGP route map for redistribution
+strata network bgp-route-map-redistributions get — Show one BGP route map for redistribution
+strata network bgp-route-map-redistributions list — Show BGP route maps for redistribution
+strata network bgp-route-map-redistributions load — Make or change BGP route maps for redistribution from a file
+strata network bgp-route-map-redistributions update — Change one BGP route map for redistribution
+strata network bgp-route-maps backup — Write BGP route maps to a file
+strata network bgp-route-maps create — Make a BGP route map
+strata network bgp-route-maps delete — Delete one BGP route map
+strata network bgp-route-maps get — Show one BGP route map
+strata network bgp-route-maps list — Show BGP route maps
+strata network bgp-route-maps load — Make or change BGP route maps from a file
+strata network bgp-route-maps update — Change one BGP route map
+strata network dhcp-interfaces backup — Write DHCP servers and relays of interfaces to a file
+strata network dhcp-interfaces create — Make a DHCP server or relay of an interface
+strata network dhcp-interfaces delete — Delete one DHCP server or relay of an interface
+strata network dhcp-interfaces get — Show one DHCP server or relay of an interface
+strata network dhcp-interfaces list — Show DHCP servers and relays of interfaces
+strata network dhcp-interfaces load — Make or change DHCP servers and relays of interfaces from a file
+strata network dhcp-interfaces update — Change one DHCP server or relay of an interface
+strata network dns-proxies backup — Write DNS proxies to a file
+strata network dns-proxies create — Make a DNS proxy
+strata network dns-proxies delete — Delete one DNS proxy
+strata network dns-proxies get — Show one DNS proxy
+strata network dns-proxies list — Show DNS proxies
+strata network dns-proxies load — Make or change DNS proxies from a file
+strata network dns-proxies update — Change one DNS proxy
+strata network ethernet-interfaces backup — Write Ethernet interfaces to a file
+strata network ethernet-interfaces create — Make an Ethernet interface
+strata network ethernet-interfaces delete — Delete one Ethernet interface
+strata network ethernet-interfaces get — Show one Ethernet interface
+strata network ethernet-interfaces list — Show Ethernet interfaces
+strata network ethernet-interfaces load — Make or change Ethernet interfaces from a file
+strata network ethernet-interfaces update — Change one Ethernet interface
+strata network ike-crypto-profiles backup — Write IKE crypto profiles to a file
+strata network ike-crypto-profiles create — Make an IKE crypto profile
+strata network ike-crypto-profiles delete — Delete one IKE crypto profile
+strata network ike-crypto-profiles get — Show one IKE crypto profile
+strata network ike-crypto-profiles list — Show IKE crypto profiles
+strata network ike-crypto-profiles load — Make or change IKE crypto profiles from a file
+strata network ike-crypto-profiles update — Change one IKE crypto profile
+strata network ike-gateways backup — Write IKE gateways to a file
+strata network ike-gateways create — Make an IKE gateway
+strata network ike-gateways delete — Delete one IKE gateway
+strata network ike-gateways get — Show one IKE gateway
+strata network ike-gateways list — Show IKE gateways
+strata network ike-gateways load — Make or change IKE gateways from a file
+strata network ike-gateways update — Change one IKE gateway
+strata network interface-management-profiles backup — Write interface management profiles to a file
+strata network interface-management-profiles create — Make an interface management profile
+strata network interface-management-profiles delete — Delete one interface management profile
+strata network interface-management-profiles get — Show one interface management profile
+strata network interface-management-profiles list — Show interface management profiles
+strata network interface-management-profiles load — Make or change interface management profiles from a file
+strata network interface-management-profiles update — Change one interface management profile
+strata network ipsec-crypto-profiles backup — Write IPsec crypto profiles to a file
+strata network ipsec-crypto-profiles create — Make an IPsec crypto profile
+strata network ipsec-crypto-profiles delete — Delete one IPsec crypto profile
+strata network ipsec-crypto-profiles get — Show one IPsec crypto profile
+strata network ipsec-crypto-profiles list — Show IPsec crypto profiles
+strata network ipsec-crypto-profiles load — Make or change IPsec crypto profiles from a file
+strata network ipsec-crypto-profiles update — Change one IPsec crypto profile
+strata network ipsec-tunnels backup — Write IPsec tunnels to a file
+strata network ipsec-tunnels create — Make an IPsec tunnel
+strata network ipsec-tunnels delete — Delete one IPsec tunnel
+strata network ipsec-tunnels get — Show one IPsec tunnel
+strata network ipsec-tunnels list — Show IPsec tunnels
+strata network ipsec-tunnels load — Make or change IPsec tunnels from a file
+strata network ipsec-tunnels update — Change one IPsec tunnel
+strata network layer2-subinterfaces backup — Write layer 2 subinterfaces to a file
+strata network layer2-subinterfaces create — Make a layer 2 subinterface
+strata network layer2-subinterfaces delete — Delete one layer 2 subinterface
+strata network layer2-subinterfaces get — Show one layer 2 subinterface
+strata network layer2-subinterfaces list — Show layer 2 subinterfaces
+strata network layer2-subinterfaces load — Make or change layer 2 subinterfaces from a file
+strata network layer2-subinterfaces update — Change one layer 2 subinterface
+strata network layer3-subinterfaces backup — Write layer 3 subinterfaces to a file
+strata network layer3-subinterfaces create — Make a layer 3 subinterface
+strata network layer3-subinterfaces delete — Delete one layer 3 subinterface
+strata network layer3-subinterfaces get — Show one layer 3 subinterface
+strata network layer3-subinterfaces list — Show layer 3 subinterfaces
+strata network layer3-subinterfaces load — Make or change layer 3 subinterfaces from a file
+strata network layer3-subinterfaces update — Change one layer 3 subinterface
+strata network logical-routers backup — Write logical routers to a file
+strata network logical-routers create — Make a logical router
+strata network logical-routers delete — Delete one logical router
+strata network logical-routers get — Show one logical router
+strata network logical-routers list — Show logical routers
+strata network logical-routers load — Make or change logical routers from a file
+strata network logical-routers update — Change one logical router
+strata network loopback-interfaces backup — Write loopback interfaces to a file
+strata network loopback-interfaces create — Make a loopback interface
+strata network loopback-interfaces delete — Delete one loopback interface
+strata network loopback-interfaces get — Show one loopback interface
+strata network loopback-interfaces list — Show loopback interfaces
+strata network loopback-interfaces load — Make or change loopback interfaces from a file
+strata network loopback-interfaces update — Change one loopback interface
+strata network nat-rules backup — Write NAT rules to a file
+strata network nat-rules create — Make a NAT rule
+strata network nat-rules delete — Delete one NAT rule
+strata network nat-rules get — Show one NAT rule
+strata network nat-rules list — Show NAT rules
+strata network nat-rules load — Make or change NAT rules from a file
+strata network nat-rules update — Change one NAT rule
+strata network ospf-auth-profiles backup — Write OSPF authentication profiles to a file
+strata network ospf-auth-profiles create — Make an OSPF authentication profile
+strata network ospf-auth-profiles delete — Delete one OSPF authentication profile
+strata network ospf-auth-profiles get — Show one OSPF authentication profile
+strata network ospf-auth-profiles list — Show OSPF authentication profiles
+strata network ospf-auth-profiles load — Make or change OSPF authentication profiles from a file
+strata network ospf-auth-profiles update — Change one OSPF authentication profile
+strata network pbf-rules backup — Write policy-based forwarding rules to a file
+strata network pbf-rules create — Make a policy-based forwarding rule
+strata network pbf-rules delete — Delete one policy-based forwarding rule
+strata network pbf-rules get — Show one policy-based forwarding rule
+strata network pbf-rules list — Show policy-based forwarding rules
+strata network pbf-rules load — Make or change policy-based forwarding rules from a file
+strata network pbf-rules update — Change one policy-based forwarding rule
+strata network qos-profiles backup — Write QoS profiles to a file
+strata network qos-profiles create — Make a QoS profile
+strata network qos-profiles delete — Delete one QoS profile
+strata network qos-profiles get — Show one QoS profile
+strata network qos-profiles list — Show QoS profiles
+strata network qos-profiles load — Make or change QoS profiles from a file
+strata network qos-profiles update — Change one QoS profile
+strata network qos-rules backup — Write QoS rules to a file
+strata network qos-rules create — Make a QoS rule
+strata network qos-rules delete — Delete one QoS rule
+strata network qos-rules get — Show one QoS rule
+strata network qos-rules list — Show QoS rules
+strata network qos-rules load — Make or change QoS rules from a file
+strata network qos-rules move — Put one QoS rule in another place in the order
+strata network qos-rules update — Change one QoS rule
+strata network route-access-lists backup — Write route access lists to a file
+strata network route-access-lists create — Make a route access list
+strata network route-access-lists delete — Delete one route access list
+strata network route-access-lists get — Show one route access list
+strata network route-access-lists list — Show route access lists
+strata network route-access-lists load — Make or change route access lists from a file
+strata network route-access-lists update — Change one route access list
+strata network route-prefix-lists backup — Write route prefix lists to a file
+strata network route-prefix-lists create — Make a route prefix list
+strata network route-prefix-lists delete — Delete one route prefix list
+strata network route-prefix-lists get — Show one route prefix list
+strata network route-prefix-lists list — Show route prefix lists
+strata network route-prefix-lists load — Make or change route prefix lists from a file
+strata network route-prefix-lists update — Change one route prefix list
+strata network tunnel-interfaces backup — Write tunnel interfaces to a file
+strata network tunnel-interfaces create — Make a tunnel interface
+strata network tunnel-interfaces delete — Delete one tunnel interface
+strata network tunnel-interfaces get — Show one tunnel interface
+strata network tunnel-interfaces list — Show tunnel interfaces
+strata network tunnel-interfaces load — Make or change tunnel interfaces from a file
+strata network tunnel-interfaces update — Change one tunnel interface
+strata network vlan-interfaces backup — Write VLAN interfaces to a file
+strata network vlan-interfaces create — Make a VLAN interface
+strata network vlan-interfaces delete — Delete one VLAN interface
+strata network vlan-interfaces get — Show one VLAN interface
+strata network vlan-interfaces list — Show VLAN interfaces
+strata network vlan-interfaces load — Make or change VLAN interfaces from a file
+strata network vlan-interfaces update — Change one VLAN interface
+strata network zone-protection-profiles backup — Write zone protection profiles to a file
+strata network zone-protection-profiles create — Make a zone protection profile
+strata network zone-protection-profiles delete — Delete one zone protection profile
+strata network zone-protection-profiles get — Show one zone protection profile
+strata network zone-protection-profiles list — Show zone protection profiles
+strata network zone-protection-profiles load — Make or change zone protection profiles from a file
+strata network zone-protection-profiles update — Change one zone protection profile
+strata network zones backup — Write zones to a file
+strata network zones create — Make a zone
+strata network zones delete — Delete one zone
+strata network zones get — Show one zone
+strata network zones list — Show zones
+strata network zones load — Make or change zones from a file
+strata network zones update — Change one zone
+
+## strata ztna
+# Other names: ztna applications = apps; ztna connector-groups = groups; ztna connector-images = images; ztna connectors = connector; ztna connectors pcaps = pcap; ztna connectors tech-support = tech-support-files; ztna discovered-applications = discovered-apps; ztna subnets = subnet; ztna wildcards = wildcard
+strata ztna applications create — Make a ZTNA application
+strata ztna applications delete — Delete one ZTNA application [aliases: rm]
+strata ztna applications filters — Show by what ZTNA applications can be filtered
+strata ztna applications get — Show one ZTNA application
+strata ztna applications list — Show ZTNA applications [aliases: ls]
+strata ztna applications update — Change one ZTNA application
+strata ztna connector-groups applications — Show the applications of one connector group
+strata ztna connector-groups connectors — Show the connectors of one connector group
+strata ztna connector-groups create — Make a connector group
+strata ztna connector-groups delete — Delete one connector group [aliases: rm]
+strata ztna connector-groups filters — Show by what connector groups can be filtered
+strata ztna connector-groups get — Show one connector group
+strata ztna connector-groups list — Show connector groups [aliases: ls]
+strata ztna connector-groups scheduled-upgrade create — Plan an upgrade of one connector group
+strata ztna connector-groups scheduled-upgrade delete — Cancel the planned upgrade of one connector group [aliases: rm]
+strata ztna connector-groups scheduled-upgrade get — Show the planned upgrade of one connector group
+strata ztna connector-groups scheduled-upgrade status — Show how far the upgrade of one connector group is
+strata ztna connector-groups scheduled-upgrade update — Change the planned upgrade of one connector group
+strata ztna connector-groups subnets — Show the subnets of one connector group
+strata ztna connector-groups update — Change one connector group
+strata ztna connector-groups wildcards — Show the wildcards of one connector group
+strata ztna connector-images list — Show connector images [aliases: ls]
+strata ztna connectors create — Make a connector
+strata ztna connectors delete — Delete one connector [aliases: rm]
+strata ztna connectors filters — Show by what connectors can be filtered
+strata ztna connectors get — Show one connector
+strata ztna connectors list — Show connectors [aliases: ls]
+strata ztna connectors pcaps create — Start a packet capture at one connector
+strata ztna connectors pcaps download — Save the file of a packet capture
+strata ztna connectors pcaps list — Show the packet captures of one connector [aliases: ls]
+strata ztna connectors pcaps stop — End a packet capture
+strata ztna connectors quiesce get — Show whether one connector is quiesced
+strata ztna connectors quiesce set — Quiesce one connector, or let it work again
+strata ztna connectors scheduled-upgrade create — Plan an upgrade of one connector
+strata ztna connectors scheduled-upgrade delete — Cancel the planned upgrade of one connector [aliases: rm]
+strata ztna connectors scheduled-upgrade get — Show the planned upgrade of one connector
+strata ztna connectors scheduled-upgrade status — Show how far the upgrade of one connector is
+strata ztna connectors scheduled-upgrade update — Change the planned upgrade of one connector
+strata ztna connectors tech-support create — Ask one connector for a support file
+strata ztna connectors tech-support download — Save a support file
+strata ztna connectors tech-support list — Show the support files of one connector [aliases: ls]
+strata ztna connectors tech-support stop — Stop making a support file
+strata ztna connectors update — Change one connector
+strata ztna discovered-applications filters — Show by what discovered applications can be filtered
+strata ztna discovered-applications list — Show discovered applications [aliases: ls]
+strata ztna subnets create — Make a ZTNA subnet
+strata ztna subnets delete — Delete one ZTNA subnet [aliases: rm]
+strata ztna subnets filters — Show by what ZTNA subnets can be filtered
+strata ztna subnets get — Show one ZTNA subnet
+strata ztna subnets list — Show ZTNA subnets [aliases: ls]
+strata ztna subnets update — Change one ZTNA subnet
+strata ztna tenant license — Show the ZTNA license and how much of it is used
+strata ztna tenant start-offboarding — Remove everything of ZTNA from the tenant
+strata ztna tenant start-onboarding — Start the onboarding of ZTNA
+strata ztna tenant status — Show how far the onboarding of ZTNA is
+strata ztna wildcards create — Make a ZTNA wildcard
+strata ztna wildcards delete — Delete one ZTNA wildcard [aliases: rm]
+strata ztna wildcards filters — Show by what ZTNA wildcards can be filtered
+strata ztna wildcards get — Show one ZTNA wildcard
+strata ztna wildcards list — Show ZTNA wildcards [aliases: ls]
+strata ztna wildcards update — Change one ZTNA wildcard
+
+## strata adem
+strata adem agent-metric — Show measurements of agents
+strata adem agent-properties — Show the devices with an agent and who uses them
+strata adem agent-score — Show scores of agents
+strata adem application-metric — Show measurements of applications
+strata adem application-score — Show scores of applications
+strata adem internet-metric — Show measurements of the way through the internet
+strata adem nav-traffic — Show measurements of page visits
+strata adem route-hops — Show the hops of a route
+strata adem rum-metric — Show measurements of real page visits
+strata adem rum-score — Show scores of real page visits
+strata adem zoom-participant — Show who took part in Zoom meetings
+strata adem zoom-participant-score — Show scores of those who took part in Zoom meetings
+strata adem zoom-qos — Show the quality of Zoom meetings
+
+## workflows
+workflows strata-deploy — Load a folder of files in a fixed order, and push if asked
