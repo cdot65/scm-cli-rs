@@ -194,6 +194,8 @@ node scripts/ci/check-skill.mjs skills/scm-cli
 (cd docs-site && pnpm install --frozen-lockfile && pnpm build)
 ```
 
+The musl build needs a C compiler for that target. Where it is `musl-gcc`, as in CI, set `CC_x86_64_unknown_linux_musl=musl-gcc`.
+
 The `macos` job runs Clippy, the two test commands and these on an Apple Silicon Mac:
 
 ```sh
@@ -206,6 +208,9 @@ It runs directly on the Mac, not in a container. Read [docs/macos-build-host.md]
 CI uses Rust 1.99.0 and cargo-deny 0.22.3. The minimum supported Rust version is 1.89, the same as the SDK's. The docs job uses the Node.js and pnpm versions in `scripts/ci/install-node.sh`.
 
 - Actions are pinned to commit SHAs, and downloads to versions and checksums. Workflows get no secrets.
+- The `linux` and `musl` jobs cache the downloaded crates and what was built for the dependencies. Never cache anything of this workspace, or the registry index: `cargo deny` reads there which versions were yanked. The key has the job, the Rust versions, `Cargo.lock` and the manifests; add what else changes how a dependency is built.
+- Only pull requests use the cache, and only a push to `main` saves one. `main` always builds from nothing, because the runner keeps apart only what pull request runs write: a push to any branch of this repository can write what others read.
+- The Linux runner takes one job of this repository at a time, so `linux`, `musl` and `docs` run one after another. Splitting a job would make it slower.
 - `main` requires the `linux`, `musl`, `docs` and `macos` jobs by name, so rename one only together with the branch protection rule. A branch has to be up to date with `main` before it can be merged.
 - A new licence or an ignored advisory in `deny.toml` needs a reason in the pull request.
 
