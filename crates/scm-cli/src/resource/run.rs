@@ -1732,12 +1732,12 @@ impl<'a> Call<'a> {
     /// see.
     fn refuse_secret_address(&self, field: &Field, value: &Value) -> Result<(), Error> {
         let pointer = field.pointer.as_str();
-        if !self.spec.addresses.contains(&pointer) {
+        let mut item = Value::Object(Map::new());
+        item::set(&mut item, pointer, value.clone());
+        if self.addresses(&item).is_empty() {
             return Ok(());
         }
         let is_secret = || {
-            let mut item = Value::Object(Map::new());
-            item::set(&mut item, pointer, value.clone());
             let mut rules = self.secrets().filter(|rule| rule.pointer == pointer);
             rules.any(|rule| !rule.find(&item).is_empty())
         };

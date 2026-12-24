@@ -6,7 +6,9 @@ use crate::shared;
 pub(crate) fn area() -> Area {
     // `firewalls` has them too, and checks them.
     Area::new("sase", "Prisma Access")
-        .areas([shared::objects(), shared::setup()].map(Area::checked_elsewhere))
+        .areas(
+            [shared::identity(), shared::objects(), shared::setup()].map(Area::checked_elsewhere),
+        )
         .resource(shared::jobs("sase").checked_elsewhere())
         .hand_written(shared::commit_command(), |program, matches| {
             shared::commit(program, "sase", matches)

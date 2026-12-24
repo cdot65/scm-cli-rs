@@ -487,13 +487,6 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         .chain(spec.secrets.iter().map(|rule| rule.pointer))
         .chain(spec.shown_once.iter().map(|(_, pointer)| *pointer))
         .collect();
-    for pointer in &spec.addresses_or_names {
-        let mut fields = spec.fields.iter().filter(|field| field.pointer == *pointer);
-        check(
-            fields.all(|field| matches!(field.kind, Kind::ReadOnly | Kind::InFile)),
-            format!("`{pointer}` may be an address, so no flag can set it without `address_at`"),
-        );
-    }
     for pointer in spec.addresses.iter().chain(&spec.addresses_or_names) {
         let mut perhaps = spec.secrets.iter().filter(|rule| rule.has_condition());
         check(
@@ -1289,7 +1282,8 @@ mod tests {
         assert!(found(&number.address_at("/map")).contains("`/map` is an address, so"));
         let either = |field| found(&resource().fields([field]).address_or_name_at("/map"));
         assert_eq!(either(Field::read_only("map")), "");
-        assert!(either(map()).contains("`/map` may be an address, so no flag can set it"));
+        assert_eq!(either(map()), "");
+        assert!(either(Field::integer("map", "Map")).contains("`/map` is an address, so"));
     }
 
     #[test]

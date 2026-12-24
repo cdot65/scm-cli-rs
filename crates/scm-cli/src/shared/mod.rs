@@ -4,12 +4,14 @@
 mod below;
 pub(crate) mod calls;
 mod commit;
+mod identity;
 mod jobs;
 mod objects;
 mod setup;
 mod spellings;
 
 pub(crate) use commit::{command as commit_command, run as commit};
+pub(crate) use identity::area as identity;
 pub(crate) use jobs::jobs;
 pub(crate) use objects::area as objects;
 pub(crate) use setup::area as setup;

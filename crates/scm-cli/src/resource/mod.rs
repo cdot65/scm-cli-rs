@@ -1236,8 +1236,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
     }
 
     /// The same as [`address_at`](Self::address_at) for a text that can also be a name such as `cutter@2`, which
-    /// has nothing to hide. Use it only where the service or a file can have either, and for a text that no flag
-    /// sets, or whose flag takes no address because [`prepare`](Self::prepare) refuses one.
+    /// has nothing to hide. Use it only where the service or the user can have either. A flag takes any name.
     #[must_use]
     pub fn address_or_name_at(mut self, pointer: &'static str) -> Self {
         self.spec.addresses_or_names.push(pointer);

@@ -15,6 +15,8 @@ fn help_of_a_shared_command_ends_with_both_spellings() {
         ("objects services", "objects services"),
         ("obj schedules ls", "objects schedules list"),
         ("objects regions create", "objects regions create"),
+        ("identity", "identity"),
+        ("identity auth-profiles ls", "identity auth-profiles list"),
         ("setup", "setup"),
         ("setup folders rm", "setup folders delete"),
         ("setup snippets rm", "setup snippets delete"),

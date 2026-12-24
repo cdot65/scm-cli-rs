@@ -12,10 +12,11 @@ Prisma Access
 Usage: scm sase [OPTIONS] <COMMAND>
 
 Commands:
-  objects  Objects that rules and other configuration use [alias: obj]
-  setup    Folders, snippets, labels and variables
-  jobs     Configuration jobs, such as a push
-  commit   Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
+  identity  Profiles for how users sign in
+  objects   Objects that rules and other configuration use [alias: obj]
+  setup     Folders, snippets, labels and variables
+  jobs      Configuration jobs, such as a push
+  commit    Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -24,6 +25,10 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 ```
+
+## `scm sase identity`
+
+The same in `scm firewalls` and `scm sase`: [Shared identity](shared-identity.md).
 
 ## `scm sase objects`
 

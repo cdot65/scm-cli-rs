@@ -18,6 +18,7 @@ Early development. These commands work today:
 | `scm airs model-security` | AI model security: groups with their rules, and scans of models |
 | `scm airs supplychain` | Security of AI skills: scans, groups with the rules, and what may pass |
 | `scm firewalls objects`, `scm sase objects` | Addresses, services, schedules, regions, tags and groups of firewalls and Prisma Access. Nobody has tried the groups with a real tenant yet |
+| `scm firewalls identity`, `scm sase identity` | How users sign in: authentication profiles, and server profiles for Kerberos and SAML. Nobody has tried them with a real tenant yet |
 | `scm firewalls setup`, `scm sase setup` | Their folders, snippets, labels and variables |
 | `scm firewalls setup devices` | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |
 | `scm firewalls commit`, `scm sase commit` | Push their changes. Nobody has tried a real push yet |

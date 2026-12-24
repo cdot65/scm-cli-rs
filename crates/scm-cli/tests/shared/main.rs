@@ -8,6 +8,7 @@ mod devices;
 mod files;
 mod folders;
 mod groups;
+mod identity;
 mod jobs;
 mod labels;
 mod regions;

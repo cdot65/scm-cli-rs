@@ -5,7 +5,7 @@ description: How to look at and change the configuration that firewalls and Pris
 
 # Shared configuration
 
-Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects and variables, the folder that you name decides. Folders, snippets, labels and configuration jobs belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), [`setup`](commands/shared-setup.md), [`commit`](commands/shared-commit.md) and [`jobs`](commands/shared-jobs.md), once for both. [Devices](#devices) are only in [`scm firewalls`](commands/firewalls.md#scm-firewalls-setup-devices).
+Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects, profiles and variables, the folder that you name decides. Folders, snippets, labels and configuration jobs belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), [`identity`](commands/shared-identity.md), [`setup`](commands/shared-setup.md), [`commit`](commands/shared-commit.md) and [`jobs`](commands/shared-jobs.md), once for both. [Devices](#devices) are only in [`scm firewalls`](commands/firewalls.md#scm-firewalls-setup-devices).
 
 :::note[What works today]
 
@@ -20,6 +20,9 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `objects schedules` | The times at which a rule applies | the same |
 | `objects services` | TCP and UDP ports, for rules and service groups | the same |
 | `objects tags` | Tags for other objects and rules | the same |
+| `identity auth-profiles` | Authentication profiles: who may sign in, and how | the same |
+| `identity kerberos-profiles` | Server profiles for Kerberos | the same |
+| `identity saml-profiles` | Server profiles for SAML | the same |
 | `setup folders` | The folders that configuration lives in | the same |
 | `setup snippets` | Snippets, whose configuration folders can use | the same |
 | `setup labels` | Labels for folders, snippets and devices | the same |
@@ -28,7 +31,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Everything else in these two domains is planned. The lists of all of these but devices, groups and schedules were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** No change was tried, and no push, so look at the result.
+Everything else in these two domains is planned. The lists of all of these but devices, groups, schedules and everything in `identity` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** No change was tried, and no push, so look at the result.
 
 :::
 
@@ -156,6 +159,61 @@ scm firewalls objects regions create --name dallas --address 192.0.2.0/24 --lati
 - **`--address` gives the whole list,** once for each address. A comma in it is an error.
 - **`--latitude` and `--longitude` go together.** `update` takes one alone if the region has a location already.
 - **`description` and `tag` have no flag,** because the vendor's documents do not have them. `scm` shows them if the service sends them, and sends them back. A file can have them, but nobody knows whether the service keeps them.
+
+## Authentication and server profiles
+
+:::caution[Not tried with a real tenant]
+
+Nobody has tried `identity` with a real tenant yet, neither to read nor to change something. Look at the result.
+
+:::
+
+They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too, also [files](#save-them-in-a-file) and `--retarget`. Import the server profiles before the authentication profiles that name them, because `scm` does not check whether they are there. If one profile in a list has no ID, the whole list is an error, as for [groups](#groups). Profiles for LDAP, RADIUS and TACACS+ servers are still to come.
+
+### Authentication profiles
+
+```sh
+scm firewalls identity auth-profiles create --file staff.yaml --folder Texas --dry-run
+scm firewalls identity auth-profiles update staff --allow-list admins --allow-list staff --folder Texas
+```
+
+```yaml
+name: staff
+allow_list: [all]
+method:
+  saml_idp:
+    server_profile: idp
+    certificate_profile: idp-ca
+lockout:
+  failed_attempts: 5
+  lockout_time: 30
+```
+
+- **`create` needs a file.** `update` has flags for `--allow-list`, `--user-domain`, `--failed-attempts` and `--lockout-time`. Everything else comes from a file, for `replace` or `import`.
+- **`method` has at most one of** `local_database`, `saml_idp`, `ldap`, `radius`, `tacplus`, `kerberos` and `cloud`. If a file for `import` has another one than the service, it takes the place of the old one, and nothing of that stays. Any other word, such as `tacacs`, is an error, unless the service has it there already.
+- **`--allow-list` gives the whole list,** once for each user or group. A comma in it is an error, so a name with one, such as `cn=staff,dc=example`, needs a file.
+- **The keytab, `single_sign_on.kerberos_keytab`, is a secret.** It comes only from a file and is never shown. Nobody knows whether the service gives it back, so `scm` never sends back what came: each change that keeps `single_sign_on` needs the keytab again, in the file of `import` or `replace`, or null if there is none. `update` refuses such a profile. A file for `replace` without `single_sign_on`, or one for `replace` or `import` with `single_sign_on: null`, takes all of it out, the keytab too, without an error.
+
+### Kerberos and SAML
+
+```sh
+scm firewalls identity kerberos-profiles create --file kdc.yaml --folder Texas
+scm firewalls identity saml-profiles create --name idp --certificate idp-cert --entity-id urn:example:idp \
+  --sso-url https://idp.example.com/sso --sso-bindings post --folder Texas
+```
+
+```yaml
+name: kdc
+server:
+  - name: kdc-1
+    host: 192.0.2.1
+    port: 88
+```
+
+- **The servers of a Kerberos profile come from a file,** which has the whole list. `update` changes only the name.
+- **`--certificate` is the name of a certificate** that is there already, not the certificate itself.
+- **`slo_url` has no flag,** only a place in a file, because the SDK does not name it.
+- **What an address can hide is not shown:** a user name, a password and the values after a `?`, in `entity_id`, `sso_url` and `slo_url`. A flag refuses an address with them, so put it in a file. `update` keeps them. An export has a mark in their place, which `import` refuses until you put the values in. An entity ID that is no address, such as `staff@example.com`, is shown whole, and `--entity-id` takes it.
 
 ## Save them in a file
 
