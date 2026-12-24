@@ -24,6 +24,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `scm strata deployment remote-networks list` | `scm sase deployment remote-networks list` |
 | `scm strata incidents …` | `scm incidents …` |
 | `scm strata operations commit` | `scm firewalls commit` or `scm sase commit` |
+| `scm strata operations jobs …` | `scm firewalls jobs` or `scm sase jobs` |
 | `airs runtime dlp …` | `scm dlp …`, which is not available yet |
 | `airs runtime profiles list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#runtime-security) |
 | `airs runtime profiles backup`, `restore` | `scm airs runtime profiles export`, `import`, with [other flags](#runtime-security) |
@@ -198,6 +199,12 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 - named scanners (`--scanner`): a registered tenant has one scanner
 - windows in hours for the dashboard, sessions and scan logs. The shortest is one day.
 - tenants in the cloud: scm does not list, create, change or delete them. `scm tenancy`, `scm tsg` and `scm tsgs`, which early builds of scm had, stop with an error too. [`scm tenant`](tenants.md) manages the registered tenants on this machine.
+- the default folder of a tenant, `strataDefaultFolder`: scm never assumes a folder
+- files that prisma-airs-cli wrote for `airs strata`: its backups, and the folders for `airs workflows strata-deploy`. When the new commands are there, export again with scm.
+- flags of `airs strata` that add or remove a part of an item, such as `--add-tag`. Only those for the members of address, application and service groups are planned.
+- the backups of devices and of quarantined devices, `airs strata setup devices backup` and `airs strata objects quarantined-devices backup`. When the new commands are there, `list --all --output json` will have the data, with the secrets hidden.
+
+Some resources of `airs strata` may get fewer commands than they had, or none, because the vendor's documents and the SDK disagree about them: automatic tag actions, DNS proxies, interface management profiles, route prefix lists, BGP route maps, their redistributions and logical routers.
 
 ### Workspaces
 

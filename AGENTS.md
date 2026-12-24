@@ -8,7 +8,9 @@ Read before changing anything:
 - [GLOSSARY.md](GLOSSARY.md): the project's words. Use them in code, help text, docs and issues, and avoid the ones it lists as avoided.
 - [docs/adr/](docs/adr/): decisions that are hard to reverse. Raise a conflict with one instead of working around it.
 
-The work in progress is the `airs` domain. [docs/airs/PRD.md](docs/airs/PRD.md) says what it has to do and in which order, [docs/airs/ARCHITECTURE.md](docs/airs/ARCHITECTURE.md) how it fits the code, and [docs/airs/PROMPT.md](docs/airs/PROMPT.md) how to start a session on it.
+The work in progress is shared configuration, with the domains `firewalls` and `sase`. [docs/configuration/PRD.md](docs/configuration/PRD.md) says what it has to do and in which order, [docs/configuration/ARCHITECTURE.md](docs/configuration/ARCHITECTURE.md) how it fits the code, and [docs/configuration/PROMPT.md](docs/configuration/PROMPT.md) how to start a session on it.
+
+The `airs` domain is done. Its documents are in [docs/airs/](docs/airs/).
 
 ## Clean room
 

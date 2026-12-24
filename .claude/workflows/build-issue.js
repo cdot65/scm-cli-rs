@@ -12,7 +12,7 @@ if (!issue || !worktree?.startsWith('/') || !branch) {
 }
 const RULES = `
 - Work ONLY in the git worktree ${worktree}, branch ${branch}. Use absolute paths, or cd there first. Write to no other repository or worktree. The checkouts scm-sdk-rs and prisma-airs-cli next to scm-cli-rs may be read, never changed.
-- Read first: AGENTS.md (binding), docs/DESIGN.md, GLOSSARY.md, docs/adr/, docs/airs/PRD.md, docs/airs/ARCHITECTURE.md, the area file for this work in docs/airs/areas/, and the issue with its comments: tea api repos/cdot.io/scm-cli-rs/issues/${issue} and .../issues/${issue}/comments
+- Read first: AGENTS.md (binding), docs/DESIGN.md, GLOSSARY.md, docs/adr/, docs/configuration/PRD.md, docs/configuration/ARCHITECTURE.md, the area file for this work in docs/configuration/areas/, and the issue with its comments: tea api repos/cdot.io/scm-cli-rs/issues/${issue} and .../issues/${issue}/comments
 - Clean room (ADR 0004): copy no code, tests or docs from prisma-airs-cli.
 - export PATH="$HOME/.cargo/bin:$PATH" before cargo.
 - Do NOT push, open pull requests, comment on issues, or change Forgejo settings, git config or system settings. Conventional commits, no AI co-author line.

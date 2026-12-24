@@ -43,7 +43,7 @@ It is done when:
 | `objects` | both | Addresses, services, applications, their groups, tags, external dynamic lists, HIP, log forwarding, and more: 19 resources | [objects-and-identity](areas/objects-and-identity.md) |
 | `identity` | both | Authentication profiles and five kinds of server profile | same |
 | `security` | both | Security, decryption, application override and authentication rules, and eight kinds of profile | [security-and-rules](areas/security-and-rules.md) |
-| `network` | both: VPN and QoS, and zones if C1 says so. `firewalls`: the rest | 30 resources: tunnels, zones, interfaces, routing, DNS proxies, NAT, PBF and QoS | [network](areas/network.md); its rules in [security-and-rules](areas/security-and-rules.md) |
+| `network` | both: VPN, QoS and zones (C1). `firewalls`: the rest | 30 resources: tunnels, zones, interfaces, routing, DNS proxies, NAT, PBF and QoS | [network](areas/network.md); its rules in [security-and-rules](areas/security-and-rules.md) |
 | `setup` | both. Devices only in `firewalls` | Folders, snippets, labels, variables, devices | [setup-and-operations](areas/setup-and-operations.md) |
 | `commit`, `jobs` | both | Pushing the candidate configuration, and the jobs that do it | same |
 | `operations` | `firewalls` | The local configuration of a firewall, and seven questions to live firewalls | same |
@@ -240,24 +240,25 @@ The gaps in the SDK, with their issues in cdot.io/scm-sdk-rs. None stops milesto
 
 ## 10. What has to change in DESIGN, the ADRs and other documents
 
-Nothing of this has been changed yet. A1 does what is decided, and the rest goes with the behaviour.
+A1 (#199) wrote what is decided and hangs on no live check. The rest goes with the behaviour, and the last column says with which. What DESIGN has of commands to come is in its section 3, under "Decided, and not available yet". Whoever builds such a command moves the rule to its place.
 
-| Where | Today | What it has to say |
-|---|---|---|
-| ADR 0002, last consequence | Only `strata` is replaced, "the rest of the command stays the same" | The names of areas and resources stay. Verbs and flags follow the common grammar, and not every resource is in both domains |
-| DESIGN 2, tree and shared configuration | Zones only in `firewalls`; zone protection, interface management and DHCP are not named | C1, and the three under `firewalls` |
-| DESIGN 3, common flags | "Rules also need `--rulebase`" | Not PBF rules, which have none |
-| DESIGN 3, common flags | `--folder` and `--device` say where a command acts, and take one value | In `commit` a folder is what is pushed, and in the questions to firewalls a device is whom to ask. Both can be repeated there |
-| DESIGN 3, short names | No `edl` | Add it |
-| DESIGN 3, finding an item | An item without a container is not mentioned, and the code counts it as living where one looks | It is the service's own (requirement 1) |
-| DESIGN 3, "A name needs one of those flags" | Holds for every item with a container | Not where the service has one fixed folder, as for service connections and the mobile agent |
-| DESIGN 3, `--start` and `--end` | Sent in UTC as RFC 3339 | ADEM and alerts take whole seconds. What the user types stays the same |
-| DESIGN 3, export and import | Nothing about order, rulebase or another container | C4, C5 and the rulebase in an export |
-| DESIGN 3, "A change that asks" | The auth settings of the gateway are the only exception | C10. `commit`, an action, asks as well (C3) |
-| DESIGN 5 | Names `commit` and `jobs` in one row, without the short forms and without the new form of `jobs`. Says that `workflows deploy` is not available yet | The table of groups, the flags of `workflows deploy`, and what no error can tell: `commit` waits and asks, `--limit` is a total, a list flag of `update` gives the whole list |
-| DESIGN 5, what 1.0 leaves out | Nothing of `strata` | Section 5 above, and the files of C6 |
-| DESIGN 6 | No region. A command acts on exactly one tenant | C9 and C11. GLOSSARY says the same of a tenant |
-| DESIGN 7 | A list of the commands that print a report and then fail | Those of this step that do, such as `jobs wait` for a job that failed |
-| GLOSSARY, container | An item lives in exactly one | The exception of DESIGN 3: one that names two lives in both |
-| GLOSSARY | No words for this domain. "Deployment" is a gateway of a customer, "Location" a word to avoid for a container | The words of A1. With their areas: remote network, service connection, bandwidth allocation, compute region, termination node, location, connector, connector group, local configuration. `sase deployment` is only the name of an area |
-| `tests/grammar/registry.rs` | `network zones` only in `firewalls` | C1 |
+| Where | Today | What it has to say | State |
+|---|---|---|---|
+| ADR 0002, last consequence | Only `strata` is replaced, "the rest of the command stays the same" | The names of areas and resources stay. Verbs and flags follow the common grammar, and not every resource is in both domains | Done |
+| DESIGN 2, tree and shared configuration | Zones only in `firewalls`; zone protection, interface management and DHCP are not named | C1, and the three under `firewalls` | Done |
+| DESIGN 3, common flags | "Rules also need `--rulebase`" | Not PBF rules, which have none | Done |
+| DESIGN 3, common flags | `--folder` and `--device` say where a command acts, and take one value | In `commit` a folder is what is pushed, and in the questions to firewalls a device is whom to ask. Both can be repeated there | Done, as to come |
+| DESIGN 3, `commit` | Nothing about whose changes go | C2 | Done, as to come |
+| DESIGN 3, short names | No `edl` | Add it | Done |
+| DESIGN 3, finding an item | An item without a container is not mentioned, and the code counts it as living where one looks | It is the service's own (requirement 1) | With A7, after A6 has shown how the service marks such an item |
+| DESIGN 3, "A name needs one of those flags" | Holds for every item with a container | Not where the service has one fixed folder, as for service connections and the mobile agent | With F |
+| DESIGN 3, `--start` and `--end` | Sent in UTC as RFC 3339 | ADEM and alerts take whole seconds. What the user types stays the same | With G |
+| DESIGN 3, export and import | Nothing about order, rulebase or another container | C4, C5 and the rulebase in an export | Done, as to come |
+| DESIGN 3, "A change that asks" | The auth settings of the gateway are the only exception | C10. `commit`, an action, asks as well (C3) | Done, as to come |
+| DESIGN 5 | Names `commit` and `jobs` in one row, without the short forms and without the new form of `jobs`. Says that `workflows deploy` is not available yet | The table of groups, the flags of `workflows deploy`, and what no error can tell: `commit` waits and asks, `--limit` is a total, a list flag of `update` gives the whole list | Done: a row for `jobs`. The rest with A9, B and I |
+| DESIGN 5, what 1.0 leaves out | Nothing of `strata` | Section 5 above, and the files of C6 | Done: what 9.x has, also the two backups that get no `export`. The rest of section 5 was never in it |
+| DESIGN 6 | No region. A command acts on exactly one tenant | C9 and C11. GLOSSARY says the same of a tenant | Done, as to come |
+| DESIGN 7 | A list of the commands that print a report and then fail | Those of this step that do, such as `jobs wait` for a job that failed | With B |
+| GLOSSARY, container | An item lives in exactly one | The exception of DESIGN 3: one that names two lives in both | Done |
+| GLOSSARY | No words for this domain. "Deployment" is a gateway of a customer, "Location" a word to avoid for a container | The words of A1. With their areas: remote network, service connection, bandwidth allocation, compute region, termination node, location, connector, connector group, local configuration. `sase deployment` is only the name of an area | Done: the words of A1. The others with their areas |
+| `tests/grammar/registry.rs` | `network zones` only in `firewalls` | C1 | With the area `network`, in D or E. The old wording of zones, which names only `firewalls`, with A9 |

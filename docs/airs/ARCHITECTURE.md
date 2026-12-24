@@ -2,7 +2,7 @@
 
 How the domain in [PRD.md](PRD.md) fits the code that exists. [AGENTS.md](../../AGENTS.md) and [DESIGN.md](../DESIGN.md) stay the authority on rules and behaviour; [ADR 0006](../adr/0006-a-resource-is-described-by-its-sdk-calls.md) describes the shared resource implementation. Line numbers in the area files were right on 2026-12-22, at scm-cli-rs `f2ef278` and scm-sdk-rs 0.10.0. Look at the code before relying on one.
 
-Settled decisions belong in DESIGN or a new ADR, not here. Delete `docs/airs/` when the domain is finished.
+Settled decisions belong in DESIGN or a new ADR, not here. The domain is finished, and `docs/airs/` stays: a test reads `old-commands.txt` and `old-flags.txt`, DESIGN points to them, and [the prompt for shared configuration](../configuration/PROMPT.md) takes its rules from [PROMPT.md](PROMPT.md).
 
 ## 1. Where things go
 

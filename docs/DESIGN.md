@@ -1,6 +1,6 @@
 # scm CLI design
 
-Status: accepted (2026-12-21). Step 1 of the release plan is finished. Words are defined in [GLOSSARY.md](../GLOSSARY.md); the decisions that are hard to reverse are recorded in [docs/adr](adr/).
+Status: accepted (2026-12-21). Steps 1 and 2 of the release plan are finished. Words are defined in [GLOSSARY.md](../GLOSSARY.md); the decisions that are hard to reverse are recorded in [docs/adr](adr/).
 
 ## 1. What it is
 
@@ -15,8 +15,9 @@ Status: accepted (2026-12-21). Step 1 of the release plan is finished. Words are
 scm
 ├── airs        runtime, gateway, redteam, model-security, supplychain, workspaces
 ├── sase        deployment, mobile-agent, ztna, adem, insights          + shared configuration
-├── firewalls   setup devices, operations, network (zones, interfaces,  + shared configuration
-│  (ngfw)        routing, NAT, PBF, DNS proxies)
+├── firewalls   setup devices, operations, network (interfaces, DHCP,   + shared configuration
+│  (ngfw)        routing, NAT, PBF, DNS proxies, zone protection,
+│                interface management)
 ├── browser     Prisma Access Browser
 ├── dlp         Enterprise DLP
 ├── iam  subscription  incidents                   platform domains
@@ -24,7 +25,7 @@ scm
 ```
 
 - **Product domains** (`airs`, `sase`, `firewalls`, `browser`, `dlp`) hold what a customer can buy on its own. **Platform domains** (`iam`, `subscription`, `incidents`) hold services several products share.
-- **Shared configuration** (objects, security, identity, the VPN and QoS parts of network, setup folders/snippets/labels/variables, commit, jobs) is the same command under both `firewalls` and `sase`. The folder a command names decides what it touches, not the domain it was typed under ([ADR 0002](adr/0002-shared-configuration-in-each-product-domain.md)). Help and docs describe each shared command once and show both spellings.
+- **Shared configuration** (objects, security, identity, the VPN, QoS and zones of network, setup folders/snippets/labels/variables, commit, jobs) is the same command under both `firewalls` and `sase`. The folder a command names decides what it touches, not the domain it was typed under ([ADR 0002](adr/0002-shared-configuration-in-each-product-domain.md)). Help and docs describe each shared command once and show both spellings.
 - **What is still to come** is in the tree and marked in help: a domain or a workflow. Any command in it stops with exit 2 and says that it is not available yet. An area that works in part has only the commands that work, and any other is an unknown command.
 - **Workflows** all live in `scm workflows`: `workspace-bootstrap`, `gateway-provider-onboard`, `deploy` (was `strata-deploy`) and `migrate-to-scm-cli`.
 
@@ -41,7 +42,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
   - `--limit N` is a total (default 100); `--all` fetches everything; `--offset` or `--cursor` only where the API offers them.
   - `--days N` is how far back a command looks, for an API that takes such a window. Each API takes other numbers. Help says which, and the default of the command, and any other number is a usage error that lists them too.
   - `--start` and `--end` show what is between two times, for an API that takes such a window. Each needs a date, a time and an offset from UTC (RFC 3339), and `scm` sends both in UTC. A start after the end is a usage error, because the service could answer with nothing.
-  - Scope: `--workspace`, `--folder`, `--snippet`, `--device`, `--region`, written after the command. Rules also need `--rulebase pre|post`. It is never assumed.
+  - Scope: `--workspace`, `--folder`, `--snippet`, `--device`, `--region`, written after the command. Rules that have a rulebase also need `--rulebase pre|post`, which is never assumed. PBF rules have none.
   - A flag that is named after a parent item, such as `--prompt-set`, says which one the items belong to. It is not a common flag: each resource that needs one has its own.
   - `--all-in-tenant` looks at the whole tenant, where a service otherwise answers with what the service account may use. It needs more access.
   - `--to-file <path>` is the file that `export` writes, standard output unless given. For private data, such as the content of a scan, it has to be a new file.
@@ -51,7 +52,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
   - `--updated-by <who>` tells a service that asks for it who makes the change, on `create` too. Only commands whose API asks have it.
   - Global: `--output pretty|table|json`, `--quiet`, `--debug`, `--tenant <name>`, written before or after the command.
 - **Output:** `json` is the data itself, with every field and sorted keys: an array for a list, an object for one item. `table` prints a row per item. `pretty`, the default, prints a block per item. These two leave out what is too much to read there, and cut a text after 2000 characters, with a note of how many more there are.
-- **Short names** stay where they help (`ls`, `rm`, `obj`, `sec`, `net`, `seb`). `rm` stands for `delete` and for `remove`, and `firewalls` also answers to `ngfw`.
+- **Short names** stay where they help (`ls`, `rm`, `obj`, `sec`, `net`, `seb`, `edl`). `rm` stands for `delete` and for `remove`, `edl` for `external-dynamic-lists`, and `firewalls` also answers to `ngfw`.
 - **Everyday commands** come from one shared implementation driven by a description of each resource; only what actions and workflows do is hand-written ([ADR 0005](adr/0005-one-implementation-for-everyday-commands.md), [ADR 0006](adr/0006-a-resource-is-described-by-its-sdk-calls.md)).
 - **A test walks the whole command tree** and fails on any command that breaks these rules. Actions, singletons and short names are lists in that test, so adding one is a visible change.
 
@@ -164,7 +165,7 @@ Where the list of a resource leaves out fields, `export` reads each item by itse
 - As with a declared secret, a file with `[redacted]` or a mask in it is refused. A flag for a secret takes any text. The value that the service gave goes back unchanged with an `update`, but a mask, such as `****` or `sk-****12`, never does, also in a field that the change does not touch but sends along: the change is refused until the secret is given or set to null. `replace` refuses a file that leaves the secret out.
 - **Limit:** a secret in a field whose name says nothing, such as `key` at the top of an item, and one that is not text, are not recognised.
 
-**A change that asks.** `update`, `replace` and `import` do not ask, because they say what they change and a dry run shows it. `airs gateway auth-settings` is the only exception: `update` and `import` always ask, because a wrong value can lock people out, and the service account of `scm` too, and then no command can undo it. `--force` does not ask. Without a terminal and without `--force`, nothing changes and the command exits 1. The question names what changes, and never a secret. A dry run and a change that changes nothing do not ask. No request is open while the question is, so the item is read again after the answer. If it is no longer the same, nothing changes.
+**A change that asks.** `update`, `replace` and `import` do not ask, because they say what they change and a dry run shows it. `airs gateway auth-settings` is the only exception so far ([another is decided](#decided-and-not-available-yet)): `update` and `import` always ask, because a wrong value can lock people out, and the service account of `scm` too, and then no command can undo it. `--force` does not ask. Without a terminal and without `--force`, nothing changes and the command exits 1. The question names what changes, and never a secret. A dry run and a change that changes nothing do not ask. No request is open while the question is, so the item is read again after the answer. If it is no longer the same, nothing changes.
 
 **`delete`** finds the item first, and its question names it with its ID and container. Where a resource has something else to know before it is gone, such as what is deleted with it, the question and `--dry-run` say that too. If it cannot be told, nothing is deleted. `--force` does not ask, so it does not look. Where the service deletes by name although items have an ID, an item that shares its name with another, or has none, is not deleted, because the service could delete the wrong one. Where something can take the place of what was deleted, such as an earlier revision, the command looks afterwards and says what is there now. If it cannot find out, it says that nobody knows. The exit code is 0 all the same, because the item is deleted. Where the service takes a deletion only as a request, and marks the item as deleted while its ID still finds it, `delete` and its `--dry-run` say that the deletion is requested, never that the item is gone, and the help says so too. `get` then says on standard error that the item is marked as deleted. Such an item is not deleted again and not changed, also not by `import`: that is an error. An action on one item, such as `move`, finds it in the same way. It asks first if it has `--force`. Where its flags say what it acts on, the question and `--dry-run` say that too. It prints what the service answers: the item, a list of items as `list` shows them, or something else with its own columns. If the service answers with anything else, the command says that the action is done, and exits 1.
 
@@ -179,6 +180,19 @@ Where the list of a resource leaves out fields, `export` reads each item by itse
 - `import` does not ask, because it deletes nothing. `--dry-run` reads what is there and says what would happen to each item.
 
 **Definition files** are YAML 1.2 or JSON, of at most 64 MiB. Anchors, aliases and merge keys work. A field that is there twice is an error. The name and the container have to be text, because YAML reads `1.10` as the number 1.1; an ID may also be a whole number. `import` takes several documents, each an item or a list; the other commands take one item. An error names the line and column, and quotes nothing. `--file -` refuses a terminal.
+
+### Decided, and not available yet
+
+These rules are for the commands of `firewalls` and `sase`, of which none is available yet. The change that brings the first command with a rule moves the rule to its place in this document. The [plan](configuration/PRD.md) has the reasons.
+
+- **`commit`** will ask before it pushes, and wait until the push has ended. `--force` will leave out the question, and `--no-wait` the waiting. Its `--folder` will say what is pushed, and not where an item lives. It can be repeated, and is never assumed. It will push only the changes of the service account that `scm` signs in with, unless `--admin` names somebody else. Everybody's changes go only with `--admin all`, typed each time. If the service turns out not to take a service account there, `--admin` becomes required.
+- **The questions to live firewalls** under `firewalls operations device` will take `--device` for the firewalls to ask. There it can be repeated too.
+- **`import` into another container** will need `--retarget` beside `--folder`, `--snippet` or `--device`. Every item then goes there, whatever the file says. Without it, a file that names another container stays an error.
+- **The order of rules** will not change with an `import`: it creates and changes rules, moves none, and says so in its report and its dry run. `move` will change the order of the rules in `security`, of QoS rules and of `sase mobile-agent auth-settings`. No command will change that of NAT and PBF rules, because neither the SDK nor the vendor's specification has a call for it.
+- **The rulebase** will be in each rule that `export` writes, except for rules that have none. `import` will refuse a rule of another rulebase than the one that `--rulebase` names, also with `--retarget`.
+- **A second change that asks:** `replace` and `import` of the locations of the mobile users, `sase mobile-agent locations`, will ask if a location goes away, and only then. `--force` will leave out the question.
+- **A region** for `sase insights` and `sase ztna` will come from an optional setting `region` of the registered tenant, or for one command from `--region`. With neither, the command will stop and name the setting. `migrate-to-scm-cli` will fill it from `strataRegion`.
+- **A tenant below the registered one:** the reports of `sase adem`, and no other command, will have the filter `--sub-tenant` to look at one.
 
 ## 4. The `airs` shortcut
 
@@ -218,10 +232,11 @@ An old wording works as it did, or stops with exit 2 and an error that names its
 | prisma-airs-cli | scm |
 |---|---|
 | `scm strata objects addresses list` | `scm firewalls objects addresses list` or `scm sase objects addresses list` |
-| `scm strata network zones list` | `scm firewalls network zones list` |
+| `scm strata network zones list` | `scm firewalls network zones list`. The error does not name `scm sase` yet, which will have zones too |
 | `scm strata deployment remote-networks list` | `scm sase deployment remote-networks list` |
 | `scm strata incidents …` | `scm incidents …` |
-| `scm strata operations commit` / `jobs` | `scm firewalls commit` / `scm sase commit` (duplicates dropped) |
+| `scm strata operations commit` | `scm firewalls commit` or `scm sase commit` |
+| `scm strata operations jobs …` | `scm firewalls jobs` or `scm sase jobs` |
 | `airs runtime dlp …` | `scm dlp …`, which is not available yet |
 | `airs runtime dashboard …`, `sessions …` and `scan-logs query`, with `--interval` and `--unit` | The new form with `--days`. Windows in hours are gone |
 | `airs runtime … --workspace` before the command | `--workspace` after the whole command, for those of `api-keys`, `customer-apps` (without `consumption`), `exception-patterns`, `profiles` and `topics`. The others have no such flag |
@@ -365,10 +380,16 @@ prisma-airs-cli 9.x has these, and `scm` 1.0 will not:
 - **Named scanners:** `--scanner` and the `[scanners]` tables. A registered tenant has one scanner.
 - **Windows in hours** of the dashboard, session and scan log commands. The shortest is one day.
 - **Tenants in the cloud:** `scm` never creates, updates or deletes one, and has no command to look at them. Early builds of `scm` had `scm tenancy`, with the short names `tsg` and `tsgs`. It stops with the same error as the old wording.
+- **The default folder** of a tenant, `strataDefaultFolder`: a folder is never assumed.
+- **Files that prisma-airs-cli wrote** for shared configuration: the backups of `airs strata`, and the folders for `airs workflows strata-deploy`. A new export with `scm` takes their place.
+- **Flags that add or remove a part of an item** of `airs strata`, such as `--add-tag` or `--add-static-route`, except those for the members of address, application and service groups, which are still to come.
+- **The backups of devices and of quarantined devices:** `airs strata setup devices backup` and `airs strata objects quarantined-devices backup`. Neither will have an `export`, because an `import` could not create a device, and quarantined devices are a state and not a definition. `list --all --output json` will have the data, with the secrets hidden.
+
+What the vendor's documents and the SDK disagree about can be left out as well. Automatic tag actions get no command before the SDK has the right calls. DNS proxies, interface management profiles, route prefix lists, BGP route maps, their redistributions and logical routers get only `list`, `get` and `delete`, unless somebody has seen a real item before, and not even those if the SDK cannot read one.
 
 ## 6. Tenants and local files
 
-- A **tenant** is one Strata Cloud Manager tenant service group (TSG). Every command acts on exactly one.
+- A **tenant** is one Strata Cloud Manager tenant service group (TSG). Every command acts on exactly one. One filter that looks at a tenant below it is [decided](#decided-and-not-available-yet).
 - A **registered tenant** is the credentials and settings saved on this machine for one tenant. They live only in `~/.config/scm-cli` (or `$XDG_CONFIG_HOME/scm-cli`). Tenant files are the only source of credentials and endpoints; nothing is read from environment variables.
 - `scm tenant add` and `remove` manage registered tenants. They are the only tenants that `scm` manages.
 - The **selected tenant** is the registered tenant that commands use. `--tenant <name>` uses another one for one command.

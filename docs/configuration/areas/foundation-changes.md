@@ -31,7 +31,7 @@ A new module `shared/`, beside `airs/`:
 | Function | Returns | Used by |
 |---|---|---|
 | `shared::objects()`, `security()`, `identity()` | a whole area | both, as it is |
-| `shared::network()` | the area with VPN, QoS and, if C1 of the [PRD](../PRD.md) says so, zones | `sase` as it is; `firewalls` adds interfaces, routing, NAT and the rest with `.resource(…)` |
+| `shared::network()` | the area with VPN, QoS and zones (C1 of the [PRD](../PRD.md)) | `sase` as it is; `firewalls` adds interfaces, routing, NAT and the rest with `.resource(…)` |
 | `shared::setup()` | folders, snippets, labels, variables | `sase` as it is; `firewalls` adds `devices` |
 | `shared::commit()`, `jobs()` | a command and a resource right under the domain | both |
 
@@ -343,8 +343,8 @@ Also unknown: how long the CI jobs take now and how much more they would take, a
 
 ## 11. Contradictions
 
-- **ADR 0002** says that `strata` is replaced by `firewalls` or `sase` and "the rest of the command stays the same" (line 14). DESIGN itself changes more: `strata operations commit` is `firewalls commit`, `strata incidents` is a domain (`docs/DESIGN.md:220-224`), `backup` is `export`, and `--position` is `--rulebase`. Correct the ADR: the names of the areas and resources stay.
-- **GLOSSARY** says that an item lives in exactly one container (line 46). DESIGN says that one with two names lives in both (`docs/DESIGN.md:66`), and the code does so. The glossary needs the exception.
+- **ADR 0002** says that `strata` is replaced by `firewalls` or `sase` and "the rest of the command stays the same" (line 14). DESIGN itself changes more: `strata operations commit` is `firewalls commit`, `strata incidents` is a domain (`docs/DESIGN.md:220-224`), `backup` is `export`, and `--position` is `--rulebase`. Correct the ADR: the names of the areas and resources stay. *Done with A1.*
+- **GLOSSARY** says that an item lives in exactly one container (line 46). DESIGN says that one with two names lives in both (`docs/DESIGN.md:66`), and the code does so. The glossary needs the exception. *Done with A1.*
 - **DESIGN section 2** says that help shows both spellings. Nothing does yet, so this is work and no conflict.
 - **The SDK and the vendor** differ on `position` for a change and a deletion of a security rule (section 4). The SDK's documents say that somebody moved and deleted a rule on a real tenant, so the service at least takes it.
 

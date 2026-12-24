@@ -43,8 +43,32 @@ Configuration that both firewalls and Prisma Access use, such as objects, securi
 _Avoid_: Common config, global config, Strata config
 
 **Container**:
-The folder, snippet or device that an item of shared configuration lives in. An item lives in exactly one, and folders below it inherit it.
+The folder, snippet or device that an item of shared configuration lives in. An item lives in exactly one, and folders below it inherit it. Only if the service names two for it, such as a folder and a snippet, does it live in both.
 _Avoid_: Location, parent item (which belongs to another resource), scope (which also covers workspaces and regions)
+
+**Snippet**:
+A container that is not a place among the folders. Folders use it, and then have what is in it.
+_Avoid_: Template, fragment
+
+**Label**:
+A name that a customer can give to folders, snippets and devices. It is an item of its own.
+_Avoid_: Tag (which is for objects and rules), scan label (which is for a model scan)
+
+**Rulebase**:
+Which of two lists a rule is in: `pre`, before the rules of the containers below, or `post`, after them. PBF rules have none.
+_Avoid_: Position (which is the place of a rule in its list), policy
+
+**Candidate configuration**:
+The configuration of the firewalls and Prisma Access of a tenant with every change that was made, also those that nobody has pushed yet. A change in it does nothing on a firewall or in Prisma Access before a commit. Whether changes of ZTNA are part of it is not known.
+_Avoid_: Draft, staged changes, running configuration (which is what works now)
+
+**Configuration job**:
+What a commit starts in Strata Cloud Manager. It has ended well only if the jobs below it have too.
+_Avoid_: Commit job, push job, task. "Job" alone only where the command says it, because a device job is something else.
+
+**Device job**:
+What a question to live firewalls starts, such as one for their routing tables. It changes nothing on them, and its ID is none of a configuration job.
+_Avoid_: Configuration job, operation, task
 
 **Workspace**:
 A part of a tenant's Prisma AIRS that has its own configuration, keys and access. It has a UUID, a name that need not be unique, and a slug. One workspace of a tenant is the **default workspace**, which commands with an optional `--workspace` use without it.
@@ -274,7 +298,7 @@ _Avoid_: Recipe, playbook, wizard
 ### Tenants
 
 **Tenant**:
-One Strata Cloud Manager tenant, which is one tenant service group (TSG). Every command acts on exactly one tenant, whichever domain it belongs to.
+One Strata Cloud Manager tenant, which is one tenant service group (TSG). Every command acts on exactly one tenant, whichever domain it belongs to. Only the reports of `sase adem`, which are not available yet, will have a filter for a tenant below it.
 _Avoid_: Account, organization, environment, context, profile
 
 **Registered tenant**:
@@ -334,3 +358,7 @@ _Avoid_: Put, set, overwrite
 **Export / Import**:
 Write items to a file, or create and update items from one.
 _Avoid_: Backup, load, restore, bulk-create
+
+**Commit**:
+Push changes in the candidate configuration of the folders that were named to the firewalls and to Prisma Access. Unless somebody else is named, they are only those of the service account that `scm` signs in with. The web interface calls it a push, and so may a text about what it does.
+_Avoid_: Push (as the name of the command), deploy (which is a workflow), publish, apply
