@@ -1,7 +1,11 @@
 //! Both spellings of a shared command, at the end of its help (ADR 0002).
 
+use std::ffi::OsString;
+
 use clap::Command;
 
+use crate::error::Error;
+use crate::old_wordings::command_words;
 use crate::resource::with_note;
 
 /// Adds to the help of each shared command and group how to type it in each domain. `root` is the finished `scm`
@@ -10,9 +14,8 @@ use crate::resource::with_note;
 /// What is shared comes from the tree: whatever both domains have under the same name. The grammar test makes sure
 /// that this is the same command. The last sentence depends on whether the command takes a folder.
 ///
-/// So in an area that also has parts of one product, such as `network`, the area and its shared resources name both
-/// spellings, and the other parts do not. The first such area needs a sentence of its own here for the group, because
-/// its commands are not all the same, and its own way in `scm-cli-reference`.
+/// An area can also have parts of one product, such as the devices of `setup`. Its text then names those and where they
+/// are, and they themselves get none.
 #[must_use]
 pub fn name_both_spellings(mut root: Command) -> Command {
     let (mut firewalls, mut sase) = (None, None);
@@ -51,11 +54,61 @@ fn add_to_children(firewalls: &mut Command, sase: &mut Command, path: &str) -> b
         } else {
             "What it touches does not depend on the domain."
         };
-        let note =
-            format!("The same {commands}: `scm firewalls{path}`, `scm sase{path}`.\n{scope}");
+        let own = [
+            only_in("firewalls", here, there, &path),
+            only_in("sase", there, here, &path),
+        ]
+        .concat();
+        let same = if own.is_empty() {
+            format!("The same {commands}")
+        } else {
+            format!("{own}The other commands are the same")
+        };
+        let note = format!("{same}: `scm firewalls{path}`, `scm sase{path}`.\n{scope}");
         for command in [here, there] {
             *command = with_note(std::mem::take(command), &note);
         }
     }
     all_take_folder
+}
+
+/// Names what only `here`, a group in `domain`, has beside what is shared.
+fn only_in(domain: &str, here: &Command, there: &Command, path: &str) -> String {
+    let own = here.get_subcommands().filter(|c| !has(there, c));
+    let own: Vec<String> = own.map(|c| format!("`{}`", c.get_name())).collect();
+    if own.is_empty() {
+        return String::new();
+    }
+    format!("Only `scm {domain}{path}` has {}. ", own.join(", "))
+}
+
+fn has(group: &Command, command: &Command) -> bool {
+    let mut commands = group.get_subcommands();
+    commands.any(|other| other.get_name() == command.get_name())
+}
+
+/// The error for `args` if they name a part of one product under the other domain. It has only words of the tree.
+pub(crate) fn only_in_other_domain(root: &Command, args: &[OsString]) -> Option<Error> {
+    let words = command_words(root, args);
+    let (domain, words) = words.split_first()?;
+    let domain = root.find_subcommand(domain)?.get_name();
+    let other = match domain {
+        "firewalls" => "sase",
+        "sase" => "firewalls",
+        _ => return None,
+    };
+    let mut here = root.find_subcommand(domain)?;
+    let mut there = root.find_subcommand(other)?;
+    let mut path = format!("scm {other}");
+    for word in words {
+        there = there.find_subcommand(word)?;
+        path = format!("{path} {}", there.get_name());
+        let Some(inner) = here.find_subcommand(word) else {
+            return Some(Error::Usage(format!(
+                "only `scm {other}` has this: use `{path}`"
+            )));
+        };
+        here = inner;
+    }
+    None
 }

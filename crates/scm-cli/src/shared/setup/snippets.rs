@@ -21,7 +21,7 @@ pub(super) fn snippets() -> Resource<SnippetClient> {
     .help_note("The list also has the vendor's snippets. No command here changes them.")
     .fields([
         Field::read_only("type").in_list(),
-        Field::read_only("display_name").in_list(),
+        Field::read_only("display-name").in_list(),
         Field::text("description", "What it is for").in_list(),
         Field::texts("label", "The name of a label")
             .at("/labels")
@@ -29,9 +29,9 @@ pub(super) fn snippets() -> Resource<SnippetClient> {
         Field::boolean("enable-prefix", "Whether to enable the prefix for it"),
         // Not seen with a real tenant. A `-` would say that no folder has it.
         Field::read_only("folders").only_if_there(),
-        Field::read_only("shared_in").only_if_there(),
-        Field::read_only("created_in").only_if_there(),
-        Field::read_only("last_update").only_if_there(),
+        Field::read_only("shared-in").only_if_there(),
+        Field::read_only("created-in").only_if_there(),
+        Field::read_only("last-update").only_if_there(),
     ])
     .only_shows(
         "the vendor's, or of a `type` that scm does not know",

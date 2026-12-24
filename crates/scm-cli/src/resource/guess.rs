@@ -24,6 +24,7 @@ const ENDINGS: &[&str] = &[
     "sharedkey",
     "accesskey",
     "authkey",
+    "authcode",
 ];
 
 /// The same, but only as a word of its own.
@@ -168,6 +169,7 @@ fn is_secret_name(name: &str) -> bool {
     let one = last.strip_suffix('s').unwrap_or(last);
     ENDINGS.iter().any(|ending| one.ends_with(ending))
         || WORDS.contains(&last)
+        || (one == "code" && matches!(words.last(), Some(&("auth" | "authorization"))))
         || (one == "key" && words.last().is_some_and(|kind| SECRET_KEYS.contains(kind)))
 }
 
@@ -235,6 +237,10 @@ mod tests {
             "encryption_key",
             "Authorization",
             "credentials",
+            "authcode",
+            "auth_codes",
+            "dAuthCode",
+            "authorizationCode",
         ] {
             assert!(is_suspect(&format!("/{name}")), "{name}");
         }
@@ -270,6 +276,8 @@ mod tests {
             "tokenizer",
             "secretary",
             "authorization_url",
+            "auth_code_url",
+            "country_code",
             "value",
             "",
             "2",

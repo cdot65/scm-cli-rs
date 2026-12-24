@@ -2077,6 +2077,13 @@ impl Area {
         }
     }
 
+    /// Another text for a shared area to which one domain adds something.
+    #[must_use]
+    pub(crate) fn about(mut self, about: &'static str) -> Self {
+        self.about = about;
+        self
+    }
+
     /// A short name, which the grammar test has to know.
     #[must_use]
     pub fn short(mut self, short: &'static str) -> Self {

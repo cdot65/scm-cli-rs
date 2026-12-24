@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap` and `scm workflows gateway-provider-onboard` work. In `scm firewalls` and `scm sase`, only [`objects addresses`, `objects tags`, `setup folders`, `setup snippets`, `setup labels`, `setup variables`, `commit` and `jobs`](shared-configuration.md) work. Their other commands, those in `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
+`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap` and `scm workflows gateway-provider-onboard` work. In `scm firewalls` and `scm sase`, only [`objects addresses`, `objects tags`, `setup folders`, `setup snippets`, `setup labels`, `setup variables`, `commit` and `jobs`](shared-configuration.md) work, and in `scm firewalls` also [`setup devices`](shared-configuration.md#devices), only to look at. Their other commands, those in `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
 
 :::
 
@@ -200,21 +200,21 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 - the default folder of a tenant, `strataDefaultFolder`: scm never assumes a folder
 - files that prisma-airs-cli wrote for `airs strata`: its backups, and the folders for `airs workflows strata-deploy`. When the new commands are there, export again with scm.
 - flags of `airs strata` that add or remove a part of an item, such as `--add-tag`. Only those for the members of address, application and service groups are planned.
-- the backups of devices and of quarantined devices, `airs strata setup devices backup` and `airs strata objects quarantined-devices backup`. When the new commands are there, `list --all --output json` will have the data, with the secrets hidden.
+- the backups of devices and of quarantined devices, `airs strata setup devices backup` and `airs strata objects quarantined-devices backup`. `scm firewalls setup devices list --all --output json` has the data of devices, with the secrets hidden. For quarantined devices, `list` will, when it is there.
 - the backup of the infrastructure settings of the mobile agent, `airs strata mobile-agent infrastructure-settings backup`, because the service shows them only by name. When the new commands are there, `get --output json` will show one.
 
 Some resources of `airs strata` may get fewer commands than they had, or none, because the vendor's documents and the SDK disagree about them: automatic tag actions, DNS proxies, interface management profiles, route prefix lists, BGP route maps, their redistributions and logical routers.
 
 ### Firewalls and Prisma Access
 
-`airs strata` is now two domains: `scm firewalls` and `scm sase`. What both need is in both, and it is the same command there. Only [`objects addresses`, `objects tags`, `setup folders`, `setup snippets`, `setup labels`, `setup variables`](shared-configuration.md), [`commit`](shared-configuration.md#push-the-changes) and [`jobs`](shared-configuration.md#follow-a-configuration-job) work yet. Give `--tag` once for each tag, and `--label` once for each label: a comma no longer divides them. The error for an old command names the new form and says if it is still to come, or it says why there is none.
+`airs strata` is now two domains: `scm firewalls` and `scm sase`. What both need is in both, and it is the same command there. Only [`objects addresses`, `objects tags`, `setup folders`, `setup snippets`, `setup labels`, `setup variables`](shared-configuration.md), [`commit`](shared-configuration.md#push-the-changes) and [`jobs`](shared-configuration.md#follow-a-configuration-job) work yet, and in `scm firewalls` also [`setup devices`](shared-configuration.md#devices) with `list` and `get`. `update` of a device is still to come. Give `--tag` once for each tag, and `--label` once for each label: a comma no longer divides them. The error for an old command names the new form and says if it is still to come, or it says why there is none.
 
 `backup` is now `export`, and `load` is now `import`. All other commands keep their names, unless the table says something else. The other names of a group, such as `obj`, `address` or `security-zones`, stop with the same error. Only the [short names of `scm`](command-grammar.md) stay.
 
 | Under `airs strata` | Now | In |
 |---|---|---|
 | `setup folders`, `setup labels`, `setup variables`, `setup snippets` | The same | `scm firewalls`, `scm sase` |
-| `setup devices` | The same; none for `backup`, because an import could not create a device. `list --all --output json` will have the data | `scm firewalls` |
+| `setup devices` | The same; none for `backup`, because an import could not create a device. `list --all --output json` has the data | `scm firewalls` |
 | `commit`, `operations commit` | `commit` | `scm firewalls`, `scm sase` |
 | `jobs`, `operations jobs` | `jobs` | `scm firewalls`, `scm sase` |
 | `operations device` | The same; `jobs get` or `jobs wait` for `job-status` | `scm firewalls` |

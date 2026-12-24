@@ -45,3 +45,20 @@ fn help_of_a_domain_names_only_itself() {
     }
     world.done();
 }
+
+/// An area with a part of one product says so in both domains, and nobody is sent to a command that is not there.
+#[test]
+fn help_of_setup_says_that_only_firewalls_has_devices() {
+    let world = done(World::new(0));
+    for domain in DOMAINS {
+        let help = world.run(&format!("{domain} setup --help"));
+        let says = "Only `scm firewalls setup` has `devices`. The other commands are the same: `scm firewalls setup`, \
+                    `scm sase setup`.\n";
+        assert!(help.stdout_text().contains(says), "{help:?}");
+    }
+    for words in ["", " list", " get"] {
+        let help = world.run(&format!("firewalls setup devices{words} --help"));
+        assert!(!help.stdout_text().contains("scm sase"), "{help:?}");
+    }
+    world.done();
+}

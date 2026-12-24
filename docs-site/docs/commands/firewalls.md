@@ -13,7 +13,7 @@ Usage: scm firewalls [OPTIONS] <COMMAND>
 
 Commands:
   objects  Objects that rules and other configuration use [alias: obj]
-  setup    Folders, snippets, labels and variables
+  setup    Folders, snippets, labels, variables and devices
   jobs     Configuration jobs, such as a push
   commit   Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
 
@@ -31,7 +31,91 @@ The same in `scm firewalls` and `scm sase`: [Shared objects](shared-objects.md).
 
 ## `scm firewalls setup`
 
-The same in `scm firewalls` and `scm sase`: [Shared setup](shared-setup.md).
+What `scm firewalls` and `scm sase` share is in [Shared setup](shared-setup.md).
+
+```text
+Folders, snippets, labels, variables and devices
+
+Usage: scm firewalls setup [OPTIONS] <COMMAND>
+
+Commands:
+  folders    Folders for configuration
+  snippets   Snippets of configuration
+  labels     Labels for folders, snippets and devices
+  variables  Variables for other configuration
+  devices    Firewalls that belong to the tenant
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Only `scm firewalls setup` has `devices`. The other commands are the same: `scm firewalls setup`, `scm sase setup`.
+What it touches does not depend on the domain.
+```
+
+## `scm firewalls setup devices`
+
+```text
+Firewalls that belong to the tenant
+
+Usage: scm firewalls setup devices [OPTIONS] <COMMAND>
+
+Commands:
+  list  List firewalls that belong to the tenant [alias: ls]
+  get   Show one device
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real device yet. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device yet.
+```
+
+## `scm firewalls setup devices list`
+
+```text
+List firewalls that belong to the tenant
+
+Usage: scm firewalls setup devices list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real device yet. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device yet.
+```
+
+## `scm firewalls setup devices get`
+
+```text
+Show one device
+
+Usage: scm firewalls setup devices get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
 
 ## `scm firewalls jobs`
 

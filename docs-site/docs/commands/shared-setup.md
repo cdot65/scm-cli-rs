@@ -8,27 +8,7 @@ description: setup in scm firewalls and scm sase, which are the same commands.
 
 Both domains have the same commands. The help here is that of `scm firewalls`.
 
-```text
-Folders, snippets, labels and variables
-
-Usage: scm firewalls setup [OPTIONS] <COMMAND>
-
-Commands:
-  folders    Folders for configuration
-  snippets   Snippets of configuration
-  labels     Labels for folders, snippets and devices
-  variables  Variables for other configuration
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-
-The same commands: `scm firewalls setup`, `scm sase setup`.
-What it touches does not depend on the domain.
-```
+What only one of them has is on its page: [`scm firewalls`](firewalls.md), [`scm sase`](sase.md).
 
 ## `scm firewalls setup folders`, `scm sase setup folders`
 

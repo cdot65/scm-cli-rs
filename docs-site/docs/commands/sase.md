@@ -31,7 +31,29 @@ The same in `scm firewalls` and `scm sase`: [Shared objects](shared-objects.md).
 
 ## `scm sase setup`
 
-The same in `scm firewalls` and `scm sase`: [Shared setup](shared-setup.md).
+What `scm firewalls` and `scm sase` share is in [Shared setup](shared-setup.md).
+
+```text
+Folders, snippets, labels and variables
+
+Usage: scm sase setup [OPTIONS] <COMMAND>
+
+Commands:
+  folders    Folders for configuration
+  snippets   Snippets of configuration
+  labels     Labels for folders, snippets and devices
+  variables  Variables for other configuration
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Only `scm firewalls setup` has `devices`. The other commands are the same: `scm firewalls setup`, `scm sase setup`.
+What it touches does not depend on the domain.
+```
 
 ## `scm sase jobs`
 

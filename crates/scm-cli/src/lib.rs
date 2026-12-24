@@ -153,7 +153,14 @@ fn parse(
         Err(error) if error.kind() == clap::error::ErrorKind::DisplayHelp => {
             output::write_data(&error.to_string()).map(|()| None)
         }
-        Err(error) => Err(usage::describe(program, &error)),
+        Err(error) => {
+            let is_unknown = error.kind() == clap::error::ErrorKind::InvalidSubcommand;
+            let typed = args.get(1..).unwrap_or_default();
+            let elsewhere = is_unknown.then(|| shared::only_in_other_domain(root, typed));
+            Err(elsewhere
+                .flatten()
+                .unwrap_or_else(|| usage::describe(program, &error)))
+        }
     }
 }
 

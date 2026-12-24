@@ -46,6 +46,7 @@ fn pages(root: &Command) -> Result<Pages, Box<dyn Error>> {
          | Command | Status |\n|---|---|\n",
     );
     let shared = shared(root);
+    let own = own_parts(root, &shared);
     for command in visible(root) {
         let name = command.get_name();
         if !scm_cli::is_available(command) {
@@ -60,6 +61,7 @@ fn pages(root: &Command) -> Result<Pages, Box<dyn Error>> {
             ),
             domains: vec![name],
             shared: Vec::new(),
+            own: own.clone(),
         };
         if SHARING.contains(&name) {
             page.shared = shared.iter().map(|area| area.get_name()).collect();
@@ -77,6 +79,7 @@ fn pages(root: &Command) -> Result<Pages, Box<dyn Error>> {
             ),
             domains: SHARING.to_vec(),
             shared: Vec::new(),
+            own: own.clone(),
         };
         let mut path = vec![name];
         page.text.push_str(&format!(
@@ -84,7 +87,14 @@ fn pages(root: &Command) -> Result<Pages, Box<dyn Error>> {
              Both domains have the same commands. The help here is that of `scm firewalls`.\n",
             page.spellings(&path)
         ));
-        page.add_command(&mut parser, command, &mut path)?;
+        if page.has_own_parts(name) {
+            page.text.push_str(
+                "\nWhat only one of them has is on its page: [`scm firewalls`](firewalls.md), [`scm sase`](sase.md).\n",
+            );
+            page.add_commands_in(&mut parser, command, &mut path)?;
+        } else {
+            page.add_command(&mut parser, command, &mut path)?;
+        }
         pages.insert(shared_page(name), page.text);
     }
     index.push_str(&format!(
@@ -108,6 +118,25 @@ fn shared(root: &Command) -> Vec<&Command> {
     visible(firewalls).filter(is_shared).collect()
 }
 
+/// What only one domain has in a shared area, as the name of the area and its own.
+fn own_parts<'a>(root: &'a Command, shared: &[&'a Command]) -> Vec<[&'a str; 2]> {
+    let mut own = Vec::new();
+    for area in shared {
+        let [Some(firewalls), Some(sase)] = SHARING.map(|domain| {
+            let domain = root.find_subcommand(domain)?;
+            domain.find_subcommand(area.get_name())
+        }) else {
+            continue;
+        };
+        for (here, there) in [(firewalls, sase), (sase, firewalls)] {
+            let names = visible(here).map(Command::get_name);
+            let names = names.filter(|name| !visible(there).any(|c| c.get_name() == *name));
+            own.extend(names.map(|name| [area.get_name(), name]));
+        }
+    }
+    own
+}
+
 fn shared_page(name: &str) -> String {
     format!("shared-{name}.md")
 }
@@ -118,6 +147,8 @@ struct Page<'a> {
     domains: Vec<&'a str>,
     /// What is directly under the domain and has a page for both domains.
     shared: Vec<&'a str>,
+    /// See [`own_parts`].
+    own: Vec<[&'a str; 2]>,
 }
 
 impl<'a> Page<'a> {
@@ -135,12 +166,36 @@ impl<'a> Page<'a> {
         }
         let help = self.help(parser, path)?;
         self.text.push_str(&format!("\n{}", block(&help)));
+        self.add_commands_in(parser, command, path)
+    }
+
+    /// Adds every command under `command`. In a shared area, the shared page leaves out what only one domain has, and
+    /// the page of a domain has nothing else.
+    fn add_commands_in(
+        &mut self,
+        parser: &mut Command,
+        command: &'a Command,
+        path: &mut Vec<&'a str>,
+    ) -> Result<(), Box<dyn Error>> {
+        let is_domain_page = path.first().is_some_and(|area| self.shared.contains(area));
+        let is_shared_page = self.domains.len() > 1;
         for subcommand in visible(command) {
             let name = subcommand.get_name();
             path.push(name);
+            let is_own = self.own.iter().any(|own| own[..] == path[..]);
+            if path.len() == 2 && (is_domain_page && !is_own || is_shared_page && is_own) {
+                path.pop();
+                continue;
+            }
             let heading = self.spellings(path);
             self.text.push_str(&format!("\n## {heading}\n"));
-            if path.len() == 1 && self.shared.contains(&name) {
+            if path.len() == 1 && self.has_own_parts(name) {
+                self.text.push_str(&format!(
+                    "\nWhat `scm firewalls` and `scm sase` share is in [Shared {name}]({}).\n",
+                    shared_page(name)
+                ));
+                self.add_command(parser, subcommand, path)?;
+            } else if path.len() == 1 && self.shared.contains(&name) {
                 self.text.push_str(&format!(
                     "\nThe same in `scm firewalls` and `scm sase`: [Shared {name}]({}).\n",
                     shared_page(name)
@@ -153,6 +208,10 @@ impl<'a> Page<'a> {
         Ok(())
     }
 
+    fn has_own_parts(&self, area: &str) -> bool {
+        self.own.iter().any(|[of, _]| *of == area)
+    }
+
     fn spellings(&self, path: &[&str]) -> String {
         let path = path.join(" ");
         let domains = self.domains.iter();
@@ -161,11 +220,8 @@ impl<'a> Page<'a> {
         spellings.collect::<Vec<_>>().join(", ")
     }
 
-    /// The help in the first domain, which has to say the same in the others.
-    ///
-    /// It does not in an area that also has parts of one product, such as `network` will, because the area lists its
-    /// commands. The help of such an area then belongs on the page of each domain, with that domain's own parts, and
-    /// the shared page begins with the resources.
+    /// The help in the first domain, which has to say the same in the others. That of an area with parts of one
+    /// product does not, so it is only on the pages of the domains.
     fn help(&self, parser: &mut Command, path: &[&str]) -> Result<String, Box<dyn Error>> {
         let mut helps = Vec::new();
         for domain in &self.domains {
@@ -356,13 +412,46 @@ mod tests {
         assert!(!pages["sase.md"].contains("operations"));
     }
 
-    /// Such an area needs more than one page. Until there is one, nothing may be left out without a word.
+    /// The help of the area lists other commands in each domain, so it is on the page of each, with what only that one
+    /// has. The shared page has the rest.
     #[test]
-    fn a_shared_area_with_a_part_of_one_product_is_an_error() {
-        for domain in ["firewalls", "sase"] {
+    fn a_shared_area_with_a_part_of_one_product_is_split() {
+        for (domain, other) in [("firewalls", "sase"), ("sase", "firewalls")] {
+            let own = Command::new("own").subcommand(Command::new("list").about("Only here"));
+            let pages = pages(&with_command(&[domain, "objects"], own)).unwrap();
+
+            let page = &pages[&format!("{domain}.md")];
+            let link = format!(
+                "## `scm {domain} objects`\n\nWhat `scm firewalls` and `scm sase` share is in [Shared objects](shared-objects.md).\n"
+            );
+            assert!(page.contains(&link), "{page}");
+            assert!(page.contains(&format!("Usage: scm {domain} objects [OPTIONS] <COMMAND>")));
+            assert!(page.contains(&format!("## `scm {domain} objects own list`\n")));
+            assert!(!page.contains("objects tags list"), "{page}");
+
+            let page = &pages[&format!("{other}.md")];
+            assert!(page.contains(&format!("Usage: scm {other} objects [OPTIONS] <COMMAND>")));
+            assert!(!page.contains("objects own"), "{page}");
+
+            let page = &pages["shared-objects.md"];
+            assert!(page.contains("\n## `scm firewalls objects tags`, `scm sase objects tags`\n"));
+            assert!(!page.contains("objects own"), "{page}");
+            assert!(!page.contains(" objects [OPTIONS]"), "{page}");
+            assert!(page.contains("(firewalls.md)") && page.contains("(sase.md)"));
+        }
+    }
+
+    /// Deeper than that needs another split. Until there is one, nothing may be left out without a word.
+    #[test]
+    fn a_shared_resource_with_a_part_of_one_product_is_an_error() {
+        for domain in SHARING {
             let own = Command::new("own").about("Only here");
-            let error = pages(&with_command(&[domain, "objects"], own)).unwrap_err();
-            assert!(error.to_string().contains("`scm sase objects`"), "{error}");
+            let root = with_command(&[domain, "objects", "tags"], own);
+            let error = pages(&root).unwrap_err();
+            assert!(
+                error.to_string().contains("`scm sase objects tags`"),
+                "{error}"
+            );
         }
     }
 

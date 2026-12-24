@@ -279,3 +279,15 @@ fn help_says_whom_a_snippet_reaches() {
     }
     world.done();
 }
+
+#[test]
+fn headings_are_words_and_not_names_of_fields() {
+    let world = done(World::new(1));
+    world.find_snippet(&own());
+    world.expect(one(1), own());
+    let get = world.run("firewalls setup snippets get branch --output pretty");
+    for heading in ["Display name:", "Shared in:", "Created in:", "Last update:"] {
+        assert!(get.stdout_text().contains(heading), "{heading}: {get:?}");
+    }
+    world.done();
+}

@@ -1,9 +1,7 @@
-use scm_sdk::ErrorKind;
 use scm_sdk::strata::setup::VariableClient;
 
-use crate::error::{Error, explain};
-use crate::resource::{ContainerKind, Failure, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{PAGE, changing_calls, page};
+use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
+use crate::shared::calls::{PAGE, changing_calls, page, with_cause};
 use crate::tenant::Service;
 
 /// The types in the vendor's specification, in its order.
@@ -27,6 +25,9 @@ const TYPES: &[&str] = &[
     "qos-profile",
     "timer",
 ];
+
+/// The vendor's specification allows an object as a value, and the SDK reads only a text (scm-sdk-rs #40).
+const CAUSE: &str = "one known cause is a variable whose `value` is an object and no text, which scm cannot read yet";
 
 pub(super) fn variables() -> Resource<VariableClient> {
     // What the service sets, and what few people need of it.
@@ -56,7 +57,7 @@ pub(super) fn variables() -> Resource<VariableClient> {
             .in_list(),
         Field::text("description", "What it is for"),
         Field::read_only("overridden").only_if_there(),
-        Field::read_only("used_in").only_if_there(),
+        Field::read_only("used-in").only_if_there(),
         detail("labels"),
         detail("parent"),
         detail("snippets"),
@@ -68,24 +69,13 @@ pub(super) fn variables() -> Resource<VariableClient> {
     .containers(ContainerKind::ALL)
     .list_by_offset_checked(PAGE, async |client, query, offset| {
         let list = async |options| client.list(&options, None).await;
-        page(&query, offset, list).await.map_err(name_a_cause)
+        page(&query, offset, list)
+            .await
+            .map_err(|failure| with_cause(failure, CAUSE))
     })
     .get_checked(async |client, id| {
         let read = client.get(&id, None).await;
-        read.map_err(|error| name_a_cause(error.into()))
+        read.map_err(|error| with_cause(error.into(), CAUSE))
     });
     changing_calls!(resource)
-}
-
-/// The vendor's specification allows an object as a value, and the SDK reads only a text (scm-sdk-rs #40). Its error
-/// does not say what in a list it could not read.
-fn name_a_cause(failure: Failure) -> Failure {
-    match failure {
-        Failure::Sdk(error) if error.kind() == ErrorKind::Decode => Error::Operational(format!(
-            "{}; one known cause is a variable whose `value` is an object and no text, which scm cannot read yet",
-            explain(&error)
-        ))
-        .into(),
-        failure => failure,
-    }
 }

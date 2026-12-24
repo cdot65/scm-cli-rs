@@ -5,7 +5,7 @@ description: How to look at and change the configuration that firewalls and Pris
 
 # Shared configuration
 
-Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects and variables, the folder that you name decides. Folders, snippets, labels and configuration jobs belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), [`setup`](commands/shared-setup.md), [`commit`](commands/shared-commit.md) and [`jobs`](commands/shared-jobs.md), once for both.
+Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects and variables, the folder that you name decides. Folders, snippets, labels and configuration jobs belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), [`setup`](commands/shared-setup.md), [`commit`](commands/shared-commit.md) and [`jobs`](commands/shared-jobs.md), once for both. [Devices](#devices) are only in [`scm firewalls`](commands/firewalls.md#scm-firewalls-setup-devices).
 
 :::note[What works today]
 
@@ -17,10 +17,11 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `setup snippets` | Snippets, whose configuration folders can use | the same |
 | `setup labels` | Labels for folders, snippets and devices | the same |
 | `setup variables` | Values with a name, for other configuration | the same |
+| `setup devices`, only in `scm firewalls` | The firewalls themselves | `list`, `get` |
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Everything else in these two domains is planned. The lists of all of these were read from a real tenant, and that of the jobs was empty. No change was tried, and no push, so look at the result.
+Everything else in these two domains is planned. The lists of all of these but devices were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** No change was tried, and no push, so look at the result.
 
 :::
 
@@ -111,7 +112,7 @@ scm firewalls setup snippets export --to-file snippets.yaml
 - **`--parent` is the exact name of a folder that is there.** `scm` looks before it sends anything, also with `--dry-run`. A folder cannot go into itself or into one below it. The folder `Shared`, which some items name, was not in the list of the one tenant that was looked at, so `scm` puts no folder there.
 - **A new `--parent` moves the folder with everything below it,** folders and firewalls. They then inherit from the new place and no longer from the old one, which can change the rules that apply to them. A message says so.
 - **Before a folder is deleted,** the question and `--dry-run` say how many folders and firewalls are right below it. With `--force`, `scm` does not look. Nobody has seen yet what the service does with them, or with what lives in the folder.
-- **Firewalls are in the list too,** with the type `on-prem`, a serial number or a model. No command here changes one, and `export` leaves them out, also out of the `children` of a folder. A folder of the type `cloud` is a part of Prisma Access, and `scm` never deletes it.
+- **Firewalls are in the list too,** with the type `on-prem`, a serial number or a model. No command here changes one, [`setup devices`](#devices) shows more of it, and `export` leaves them out, also out of the `children` of a folder. A folder of the type `cloud` is a part of Prisma Access, and `scm` never deletes it.
 - **`--label` gives the whole list,** once for each label, for a folder and for a snippet.
 - **The snippets of a folder** have no flag. `update` keeps them, [`setup snippets associate` and `disassociate`](#attach-a-snippet-to-a-folder) change one of them, and a file for `replace` or `import` can have the whole list.
 - **In a file for `import`,** a new folder has to come before those in it. If a `parent` is not right, or a new folder has none, nothing is imported. Only the folder at the top has an empty `parent`, and its file keeps it.
@@ -155,6 +156,26 @@ scm firewalls setup variables import --file variables.yaml --folder Ohio --retar
 - **A value is not hidden,** whatever it looks like. Do not put a secret there.
 - **If the value of one variable is an object and no text,** `scm` cannot read it yet. The whole list is then an error, never a shorter list, and so are `export` and `import`. The error names this cause.
 - **`used_in`, `overridden` and other fields that only the service sets** are shown and never sent. A file can have them.
+
+## Devices
+
+Only `scm firewalls` has them. They belong to the tenant, so there is no `--folder`:
+
+```sh
+scm firewalls setup devices list --all
+scm firewalls setup devices get fw-dallas-1
+scm firewalls setup devices list --all --output json
+```
+
+:::caution[Not tried with a real device]
+
+Nobody has seen yet what the service sends for a device, and the vendor's own documents name some fields in different ways. `scm` knows both spellings, such as `display_name` and `displayName`, and JSON has the one that came. If the list cannot be read, the error says so and names one possible cause.
+
+:::
+
+- **You can only look.** `update` and `replace` are planned, for when somebody has seen a real device. Nothing here can create or delete one, so there is no `export` and no `import`.
+- **An auth code is never shown.** Of a licence you see the feature and the dates, with `--output json`. A field that `scm` does not know has `[redacted]` in its place, because it could be a secret.
+- **`get` takes the name or the ID.** By one document of the vendor the ID is the serial number, and by another a UUID. `list` shows both the ID and the serial number.
 
 ## Push the changes
 

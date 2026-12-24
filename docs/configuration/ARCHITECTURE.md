@@ -27,7 +27,7 @@ scm (cli.rs)
 
 This layout is a proposal. `iam.rs` is the pattern for a file: resource descriptions first, then an `Area`, then the hand-written commands.
 
-- **One function for each shared area** returns an `Area`, and both domains call it. An `Area` cannot be cloned. `firewalls` adds its own resources to `shared::network()` and `shared::setup()` with `.resource(…)`.
+- **One function for each shared area** returns an `Area`, and both domains call it. An `Area` cannot be cloned. `firewalls` adds its own resources to `shared::network()` and `shared::setup()` with `.resource(…)`, and names them with `.about(…)`. Done for `setup devices` (B4).
 - **Both domains get a shared command in the same pull request.** The grammar test compares the two trees, with the help (`tests/grammar/checker.rs:396-463`). What only one has is in `FIREWALLS_ONLY` or `SASE_ONLY` (`registry.rs:53-84`).
 - **Errors name the domain that was typed.** `Area::run` builds the path from it (`resource/mod.rs:2021-2043`). Only help names both, with a text that is the same in both.
 - **An everyday command is a `Resource`.** Written by hand are `commit`, `jobs wait`, `snippets associate` and `disassociate`, `local-config download`, the questions to firewalls, the captures and support files of ZTNA, ADEM, `insights query` and `workflows deploy`. Section 3 of each area file has the details.
@@ -72,7 +72,7 @@ What is there: containers, a required `--rulebase`, finding by name in a contain
 |---|---|---|
 | The calls of about 80 equal clients | all | `reading_calls!` and `changing_calls!` are there. Still to do: the form for rules. One macro in `shared/calls.rs`, in two forms: CRUD, and rules, which adds `--rulebase` and `move`. It takes the kinds of container, because applications and application filters take no device. The SDK's clients have no trait in common, and ADR 0006 allows this |
 | An answer that hides that its list is missing | all | The macro reads every page through one function. **No `total` is an error.** The SDK shows a missing `data` as an empty list, and `without_response_defaults` does not reach these types. A bare list gets its length as the total from the SDK, so `scm` cannot notice that one |
-| Help and reference with both spellings | both domains | Done with A4: a pass over the finished tree, and a rule in the grammar test. No area is marked. The pass and the reference generator compare the two domains |
+| Help and reference with both spellings | both domains | Done with A4: a pass over the finished tree, and a rule in the grammar test. No area is marked. The pass and the reference generator compare the two domains. B4 added how both treat an area with parts of one product |
 | An item that the service made | objects, security, network, setup | Done with A7: an item without a container or without an ID. `list` and `get` show it, `export` leaves it out and says how many, and every change refuses it. For items that live in no container, `.only_shows` does the same, as for the firewalls among the folders (B1). The vendor's snippets do too (B2) |
 | The container in the error for an item that lives elsewhere | all | Done with A7 |
 | An import into another container | all with containers | Done with A8: `import --retarget`. The container, the ID and the version in the file are not used for finding either |

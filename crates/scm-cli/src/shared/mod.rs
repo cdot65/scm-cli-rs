@@ -2,7 +2,7 @@
 //! both domains call it. `sase` marks it as checked elsewhere, so that a debug build looks for mistakes only once.
 
 mod below;
-mod calls;
+pub(crate) mod calls;
 mod commit;
 mod jobs;
 mod objects;
@@ -14,6 +14,7 @@ pub(crate) use jobs::jobs;
 pub(crate) use objects::area as objects;
 pub(crate) use setup::area as setup;
 pub use spellings::name_both_spellings;
+pub(crate) use spellings::only_in_other_domain;
 
 #[cfg(test)]
 mod tests {

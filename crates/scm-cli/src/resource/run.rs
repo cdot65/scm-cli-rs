@@ -2645,7 +2645,8 @@ impl<'a> Call<'a> {
         let own = own.flat_map(|identity| [Some(identity.key), identity.name_pointer()]);
         let fields = self.spec.fields.iter().map(|field| field.pointer.as_str());
         let secrets = self.spec.secrets.iter().map(|rule| rule.pointer);
-        let known = own.flatten().chain(fields).chain(secrets);
+        let others = self.spec.fields.iter().filter_map(|field| field.or);
+        let known = own.flatten().chain(fields).chain(others).chain(secrets);
         let known: Vec<&str> = known.map(|pointer| &pointer[1..]).collect();
         look("", &known);
         found

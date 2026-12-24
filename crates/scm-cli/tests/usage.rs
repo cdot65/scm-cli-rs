@@ -306,7 +306,17 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
         (
             "strata setup devices backup --file s3cret",
             "strata setup devices backup` was dropped, because an import could not create a device; see `scm firewalls \
-             setup devices list`, which is still to come",
+             setup devices list`",
+        ),
+        (
+            "strata setup device ls --exact-match",
+            "strata setup devices list` from prisma-airs-cli is now `scm firewalls setup devices list`; `--exact-match` \
+             is gone, because it had no effect",
+        ),
+        (
+            "strata setup devices update s3cret --folder s3cret",
+            "strata setup devices update` from prisma-airs-cli is now `scm firewalls setup devices update`, which is \
+             still to come",
         ),
     ];
     for (typed, says) in cases {

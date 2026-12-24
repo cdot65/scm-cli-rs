@@ -19,6 +19,7 @@ Early development. These commands work today:
 | `scm airs supplychain` | Security of AI skills: scans, groups with the rules, and what may pass |
 | `scm firewalls objects`, `scm sase objects` | Addresses and tags of firewalls and Prisma Access |
 | `scm firewalls setup`, `scm sase setup` | Their folders, snippets, labels and variables |
+| `scm firewalls setup devices` | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |
 | `scm firewalls commit`, `scm sase commit` | Push their changes. Nobody has tried a real push yet |
 | `scm firewalls jobs`, `scm sase jobs` | Configuration jobs: look at them, and wait until one has ended |
 

@@ -3,12 +3,14 @@
 
 use scm_sdk::strata::{Container, ListOptions, ListPage};
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
+use serde::{Deserialize, Serialize, Serializer, ser};
+use serde_json::Value;
 
-use crate::error::Error;
-use crate::resource::{ContainerKind, Failure, More, Query};
+use crate::error::{Error, explain};
+use crate::resource::{ContainerKind, Failure, More, Query, hide_in_addresses};
 
 /// The most items that `scm` asks for at once. The vendor names no limit, only this default.
-pub(super) const PAGE: u32 = 200;
+pub(crate) const PAGE: u32 = 200;
 
 /// Gives a resource the calls that read, and the kinds of container that its client takes. Without these, its items
 /// live in none.
@@ -59,7 +61,7 @@ pub(super) const NOT_LIVE: &str = "a change is not live before it is pushed, wit
 ///
 /// This does not notice an answer that is a bare list: the SDK then gives the number of items that came as the
 /// total. Nor does it notice that `data` is missing beside a total of 0.
-pub(super) async fn page<T>(
+pub(crate) async fn page<T>(
     query: &Query,
     offset: u64,
     list: impl AsyncFnOnce(ListOptions) -> SdkResult<ListPage<T>>,
@@ -106,4 +108,47 @@ fn options(query: &Query, offset: u64) -> SdkResult<ListOptions> {
         Some(name) => options.name(name),
         None => options,
     })
+}
+
+/// Adds what is known to an answer that the SDK cannot read. Its error does not say what in a list that was.
+pub(crate) fn with_cause(failure: Failure, cause: &str) -> Failure {
+    match failure {
+        Failure::Sdk(error) if error.kind() == ErrorKind::Decode => {
+            Error::Operational(format!("{}; {cause}", explain(&error))).into()
+        }
+        failure => failure,
+    }
+}
+
+/// Texts that can have JSON in them, of a configuration job and of a device.
+const WITH_JSON: [&str; 3] = ["details", "opaque_str", "dev_cert_detail"];
+
+/// An item as `scm` shows it: the texts with JSON in them as data, so that a secret in one is found by its name, and
+/// no secret in an address.
+#[derive(Deserialize)]
+#[serde(transparent)]
+pub(crate) struct Shown<T>(pub(crate) T);
+
+impl<T: Serialize> Serialize for Shown<T> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut item = serde_json::to_value(&self.0).map_err(ser::Error::custom)?;
+        for field in WITH_JSON {
+            let text = item.get(field).and_then(Value::as_str);
+            let data = text.and_then(|text| serde_json::from_str::<Value>(text).ok());
+            if let Some(data) = data.filter(|data| data.is_object() || data.is_array()) {
+                item[field] = data;
+            }
+        }
+        clean(&mut item);
+        item.serialize(serializer)
+    }
+}
+
+fn clean(value: &mut Value) {
+    match value {
+        Value::String(text) => *text = hide_in_addresses(text),
+        Value::Array(list) => list.iter_mut().for_each(clean),
+        Value::Object(fields) => fields.values_mut().for_each(clean),
+        _ => {}
+    }
 }

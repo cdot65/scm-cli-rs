@@ -4,6 +4,7 @@
 mod addresses;
 mod associate;
 mod commit;
+mod devices;
 mod files;
 mod folders;
 mod jobs;

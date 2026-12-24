@@ -12,17 +12,15 @@ use clap::{Arg, ArgMatches, Command};
 use scm_sdk::strata::operations::OperationsClient;
 use scm_sdk::strata::operations::models::jobs::{JobListItem, JobStatusData};
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
-use serde::{Deserialize, Serialize, Serializer, ser};
 use serde_json::Value;
 
-use super::calls::{self, PAGE};
+use super::calls::{self, PAGE, Shown};
 use crate::cli::Globals;
 use crate::connection::Connection;
 use crate::error::{Error, explain};
 use crate::output::Output;
 use crate::resource::{
-    Failure, Field, IdForm, Identity, More, Names, Resource, WhenUnchanged, hide_in_addresses,
-    is_plain, read_while,
+    Failure, Field, IdForm, Identity, More, Names, Resource, WhenUnchanged, is_plain, read_while,
 };
 use crate::shortcut::Program;
 use crate::tenant::{Service, Tenant};
@@ -123,36 +121,6 @@ fn the_one(jobs: Vec<JobStatusData>, id: &str) -> Result<JobStatusData, Error> {
     jobs.into_iter().find(|job| job.id == id).ok_or_else(|| {
         Error::Operational("the service answered without the job that was asked for".into())
     })
-}
-
-/// A job as `scm` shows it: the texts with JSON in them as data, so that a secret in one is found by its name, and
-/// no secret in an address.
-#[derive(Deserialize)]
-#[serde(transparent)]
-struct Shown<T>(T);
-
-impl<T: Serialize> Serialize for Shown<T> {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let mut job = serde_json::to_value(&self.0).map_err(ser::Error::custom)?;
-        for field in ["details", "opaque_str"] {
-            let text = job.get(field).and_then(Value::as_str);
-            let data = text.and_then(|text| serde_json::from_str::<Value>(text).ok());
-            if let Some(data) = data.filter(|data| data.is_object() || data.is_array()) {
-                job[field] = data;
-            }
-        }
-        clean(&mut job);
-        job.serialize(serializer)
-    }
-}
-
-fn clean(value: &mut Value) {
-    match value {
-        Value::String(text) => *text = hide_in_addresses(text),
-        Value::Array(list) => list.iter_mut().for_each(clean),
-        Value::Object(fields) => fields.values_mut().for_each(clean),
-        _ => {}
-    }
 }
 
 fn wait(program: Program, domain: &'static str, matches: &ArgMatches) -> Result<(), Error> {
