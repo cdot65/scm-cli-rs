@@ -1265,7 +1265,8 @@ impl<'a> Call<'a> {
             if let Some(settle) = self.spec.settle_export {
                 settle(&mut item);
             }
-            if let Err(why) = self.check(&item, Needs::Nothing) {
+            let checked = self.check(&item, Needs::Nothing);
+            if let Err(why) = checked.and_then(|()| self.refuse_blank_if_new(&item)) {
                 problems.push(format!("{}: {why}", self.label(&item)));
             }
             output::hidden(&self.hide(&item))
@@ -1307,13 +1308,13 @@ impl<'a> Call<'a> {
             ));
         }
         if let Some(what) = self.spec.only_shows.filter(|_| only_shown > 0) {
-            let what = match only_shown {
-                1 => format!("is {}", what.one),
-                _ => format!("are {}", what.several),
+            let (what, them) = match only_shown {
+                1 => (format!("is {}", what.one), "it"),
+                _ => (format!("are {}", what.several), "them"),
             };
             let count = self.count(only_shown);
             self.output.status(&format!(
-                "left out {count} that {what}: scm only shows it here"
+                "left out {count} that {what}: scm only shows {them} here"
             ));
         }
         if secrets > 0 {
@@ -2883,6 +2884,21 @@ impl<'a> Call<'a> {
             return Ok(());
         }
         self.refuse_blank(item, &Value::Null)
+    }
+
+    /// Says what [`refuse_blank`](Self::refuse_blank) would refuse if `import` had to make `item`. A blank that
+    /// [`Resource::check_among_all`](super::Resource::check_among_all) is about can be right, such as the parent of
+    /// the folder at the top.
+    fn refuse_blank_if_new(&self, item: &Value) -> Result<(), Error> {
+        if self.spec.identity.is_none() {
+            return Ok(());
+        }
+        let mut right = Value::Null;
+        if let Some((at, _)) = self.spec.check_among_all {
+            item::set(&mut right, at, item.pointer(at).cloned().into());
+        }
+        self.refuse_blank(item, &right)
+            .map_err(|why| Error::Operational(format!("for a new item, {why}")))
     }
 
     /// Fails if a required text in `given` is blank, unless `current` has the same.

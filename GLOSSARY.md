@@ -47,8 +47,12 @@ The folder, snippet or device that an item of shared configuration lives in. An 
 _Avoid_: Location, parent item (which belongs to another resource), scope (which also covers workspaces and regions)
 
 **Snippet**:
-A container that is not a place among the folders. Folders use it, and then have what is in it.
+A container that is not a place among the folders. Folders use it, and then have what is in it. It belongs to the tenant, and is the customer's own or the vendor's.
 _Avoid_: Template, fragment
+
+**Variable**:
+A named value, such as an address or a port, that other configuration can use in its place. It lives in a container, and its name begins with `$`.
+_Avoid_: Parameter, placeholder, environment variable (which belongs to a process)
 
 **Label**:
 A name that a customer can give to folders, snippets and devices. It is an item of its own.

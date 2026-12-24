@@ -13,7 +13,7 @@ Usage: scm sase [OPTIONS] <COMMAND>
 
 Commands:
   objects  Objects that rules and other configuration use [alias: obj]
-  setup    Folders, and labels for them
+  setup    Folders, snippets, labels and variables
   jobs     Configuration jobs, such as a push
   commit   Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
 

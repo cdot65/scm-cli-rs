@@ -5,7 +5,7 @@ description: How to look at and change the configuration that firewalls and Pris
 
 # Shared configuration
 
-Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects, the folder that you name decides. Folders, labels and configuration jobs belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), [`setup`](commands/shared-setup.md), [`commit`](commands/shared-commit.md) and [`jobs`](commands/shared-jobs.md), once for both.
+Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects and variables, the folder that you name decides. Folders, snippets, labels and configuration jobs belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), [`setup`](commands/shared-setup.md), [`commit`](commands/shared-commit.md) and [`jobs`](commands/shared-jobs.md), once for both.
 
 :::note[What works today]
 
@@ -14,7 +14,9 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `objects addresses` | Addresses for rules and address groups | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `objects tags` | Tags for other objects and rules | the same |
 | `setup folders` | The folders that configuration lives in | the same |
+| `setup snippets` | Snippets, whose configuration folders can use | the same |
 | `setup labels` | Labels for folders, snippets and devices | the same |
+| `setup variables` | Values with a name, for other configuration | the same |
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
@@ -72,7 +74,7 @@ scm firewalls objects addresses import --file addresses.yaml --dry-run
 scm firewalls objects addresses import --file addresses.yaml
 ```
 
-- **`export` writes only what lives in the folder,** snippet or device that you name. It leaves out what the folder inherits, also from a snippet, and the vendor's own items. A message says how many. So the file is not everything that applies in that folder. Another message says if `import` would refuse the file as it is, such as for a tag whose `comments` are not text, and names the first such item. Correct it in the file, or nothing is imported.
+- **`export` writes only what lives in the folder,** snippet or device that you name. It leaves out what the folder inherits, also from a snippet, and the vendor's own items. A message says how many. So the file is not everything that applies in that folder. Another message says if `import` would refuse the file as it is, such as for a tag whose `comments` are not text, or for a new variable whose `value` is empty, and names the first such item. Correct it in the file, or `import` refuses the whole file, or that item if it is new.
 - **`import` puts each item where the file says.** `--folder`, `--snippet` or `--device` is for items that say nothing. If an item names another place than the command, nothing is imported, unless you add [`--retarget`](#import-into-another-folder). The same goes for an item that names a snippet and a folder, as `list` shows some: give `--snippet` if you mean the snippet, or remove one of the two. `create --file` does the same.
 - **It creates what is missing and updates what differs,** by name, and deletes nothing. An inherited item of the same name does not count, and is not changed. Whether the service then takes a second item of that name is not known.
 - Import tags before the addresses that use them. Whether the service refuses an address with an unknown tag is not known.
@@ -92,7 +94,7 @@ scm firewalls objects tags import --file tags.yaml --folder Ohio --retarget
 - **Two items of one name,** such as from two folders, would be the same item in the new one. Nothing is imported then: rename one or remove it from the file.
 - **`scm` does not check whether a tag is there.** An address keeps the names of its tags, so import the tags into the new folder first, unless it inherits them.
 
-## Folders and labels
+## Folders, snippets and labels
 
 They belong to the tenant, so these commands take no `--folder`, `--snippet` or `--device`:
 
@@ -102,15 +104,40 @@ scm firewalls setup labels create --name branch --description "Branch offices"
 scm firewalls setup folders create --name Dallas --parent Texas --label branch
 scm firewalls setup folders update Dallas --parent Ohio --dry-run
 scm firewalls setup folders delete Dallas --dry-run
+scm firewalls setup snippets create --name branch-dns --description "DNS of the branches"
+scm firewalls setup snippets export --to-file snippets.yaml
 ```
 
 - **`--parent` is the exact name of a folder that is there.** `scm` looks before it sends anything, also with `--dry-run`. A folder cannot go into itself or into one below it. The folder `Shared`, which some items name, was not in the list of the one tenant that was looked at, so `scm` puts no folder there.
 - **A new `--parent` moves the folder with everything below it,** folders and firewalls. They then inherit from the new place and no longer from the old one, which can change the rules that apply to them. A message says so.
 - **Before a folder is deleted,** the question and `--dry-run` say how many folders and firewalls are right below it. With `--force`, `scm` does not look. Nobody has seen yet what the service does with them, or with what lives in the folder.
 - **Firewalls are in the list too,** with the type `on-prem`, a serial number or a model. No command here changes one, and `export` leaves them out, also out of the `children` of a folder. A folder of the type `cloud` is a part of Prisma Access, and `scm` never deletes it.
-- **`--label` gives the whole list,** once for each label.
+- **`--label` gives the whole list,** once for each label, for a folder and for a snippet.
 - **The snippets of a folder** have no flag. `update` keeps them, and a file for `replace` or `import` can have the whole list.
 - **In a file for `import`,** a new folder has to come before those in it. If a `parent` is not right, or a new folder has none, nothing is imported. Only the folder at the top has an empty `parent`, and its file keeps it.
+- **A change of a snippet reaches every folder that has it,** and so does a deletion. Before a deletion, the question and `--dry-run` say so, and name the folders if the service sends them. `setup folders get` shows the snippets of a folder. Nobody has seen yet whether the service deletes a snippet that a folder still has, or what becomes of the items in it.
+- **Only your own snippets can be changed.** The vendor's have the `type` `predefined` or `readonly`. `list` and `get` show them, `export` leaves them out and says how many, and every change is refused. The same goes for a `type` that `scm` does not know. A snippet without a `type` counts as yours. `create` and `import` make no new snippet from a definition with such a `type`: remove `type` to make one of your own.
+- **`scm` cannot put a snippet into a folder yet.** Do that in the web interface.
+- **The file of a snippet has only the snippet itself.** Export the addresses, tags and variables in it with `--snippet`.
+
+## Variables
+
+They live in a folder, snippet or device, so everything above about [addresses and tags](#look-at-addresses-and-tags) holds for them too, also `--retarget`:
+
+```sh
+scm firewalls setup variables list --folder Texas
+scm firewalls setup variables create --name '$dns' --type ip-netmask --value 192.0.2.53 --folder Texas
+scm firewalls setup variables update '$dns' --value 192.0.2.54 --folder Texas --dry-run
+scm firewalls setup variables export --folder Texas --to-file variables.yaml
+scm firewalls setup variables import --file variables.yaml --folder Ohio --retarget --dry-run
+```
+
+- **Put the name in single quotes.** It begins with `$`, and a shell would otherwise read it as one of its own variables.
+- **`--type` takes the types that `--help` lists.** In a file you can write another one.
+- **`--value` is always a text,** also for a number. In a YAML file, put a number in quotes: `value: "8080"`.
+- **A value is not hidden,** whatever it looks like. Do not put a secret there.
+- **If the value of one variable is an object and no text,** `scm` cannot read it yet. The whole list is then an error, never a shorter list, and so are `export` and `import`. The error names this cause.
+- **`used_in`, `overridden` and other fields that only the service sets** are shown and never sent. A file can have them.
 
 ## Push the changes
 

@@ -14,10 +14,13 @@ fn help_of_a_shared_command_ends_with_both_spellings() {
         ("obj addresses rm", "objects addresses delete"),
         ("setup", "setup"),
         ("setup folders rm", "setup folders delete"),
+        ("setup snippets rm", "setup snippets delete"),
+        ("setup variables", "setup variables"),
+        ("setup variables ls", "setup variables list"),
         ("commit", "commit"),
     ] {
-        // Folders and labels belong to the tenant, so there is no `--folder` to speak of.
-        let scope = if path.starts_with("setup") {
+        // Of `setup`, only variables live in a folder. The others belong to the tenant and have no `--folder`.
+        let scope = if path.starts_with("setup") && !path.contains("variables") {
             "What it touches does not depend on the domain."
         } else {
             "The folder decides what it touches, not the domain."

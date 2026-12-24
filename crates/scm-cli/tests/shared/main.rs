@@ -7,8 +7,10 @@ mod files;
 mod folders;
 mod jobs;
 mod labels;
+mod snippets;
 mod spellings;
 mod tags;
+mod variables;
 
 use scm_cli_test_harness::{
     Expect, Fixture, HarnessError, Reply, Run, Runner, Sandbox, TestTenant,

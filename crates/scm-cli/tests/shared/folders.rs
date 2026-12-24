@@ -421,6 +421,8 @@ fn an_export_leaves_out_the_firewalls_and_can_be_imported() {
         said.contains("left out 1 folder that is a firewall"),
         "{said}"
     );
+    // The folder at the top has an empty `parent`, and its file can have that.
+    assert!(!said.contains("does not take this file"), "{said}");
     let file = export.stdout_text();
     assert!(!file.contains("fw-1"), "{file}");
     assert!(!file.contains("children"), "{file}");

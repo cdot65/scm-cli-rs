@@ -9,13 +9,15 @@ description: setup in scm firewalls and scm sase, which are the same commands.
 Both domains have the same commands. The help here is that of `scm firewalls`.
 
 ```text
-Folders, and labels for them
+Folders, snippets, labels and variables
 
 Usage: scm firewalls setup [OPTIONS] <COMMAND>
 
 Commands:
-  folders  Folders for configuration
-  labels   Labels for folders, snippets and devices
+  folders    Folders for configuration
+  snippets   Snippets of configuration
+  labels     Labels for folders, snippets and devices
+  variables  Variables for other configuration
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -257,6 +259,231 @@ The same command: `scm firewalls setup folders import`, `scm sase setup folders 
 What it touches does not depend on the domain.
 ```
 
+## `scm firewalls setup snippets`, `scm sase setup snippets`
+
+```text
+Snippets of configuration
+
+Usage: scm firewalls setup snippets [OPTIONS] <COMMAND>
+
+Commands:
+  list     List snippets of configuration [alias: ls]
+  get      Show one snippet
+  create   Create one snippet
+  update   Change the given fields of one snippet
+  replace  Replace one snippet with a whole new definition
+  delete   Delete one snippet [alias: rm]
+  export   Write snippets of configuration to a file; all of them unless one is named
+  import   Create and update snippets of configuration from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The list also has the vendor's snippets. No command here changes them.
+
+The same commands: `scm firewalls setup snippets`, `scm sase setup snippets`.
+What it touches does not depend on the domain.
+```
+
+## `scm firewalls setup snippets list`, `scm sase setup snippets list`
+
+```text
+List snippets of configuration
+
+Usage: scm firewalls setup snippets list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The list also has the vendor's snippets. No command here changes them.
+
+The same command: `scm firewalls setup snippets list`, `scm sase setup snippets list`.
+What it touches does not depend on the domain.
+```
+
+## `scm firewalls setup snippets get`, `scm sase setup snippets get`
+
+```text
+Show one snippet
+
+Usage: scm firewalls setup snippets get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The same command: `scm firewalls setup snippets get`, `scm sase setup snippets get`.
+What it touches does not depend on the domain.
+```
+
+## `scm firewalls setup snippets create`, `scm sase setup snippets create`
+
+```text
+Create one snippet
+
+Usage: scm firewalls setup snippets create [OPTIONS]
+
+Options:
+      --file <PATH>              Read the input from this file, or from standard input with `-`
+      --dry-run                  Show what would change without changing anything
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>              Give the item this name
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --description <TEXT>       What it is for
+      --label <TEXT>             The name of a label; can be repeated
+      --tenant <NAME>            Use this registered tenant for this command
+      --enable-prefix <BOOLEAN>  Whether to enable the prefix for it [possible values: true, false]
+  -h, --help                     Print help
+
+The same command: `scm firewalls setup snippets create`, `scm sase setup snippets create`.
+What it touches does not depend on the domain.
+```
+
+## `scm firewalls setup snippets update`, `scm sase setup snippets update`
+
+```text
+Change the given fields of one snippet
+
+Usage: scm firewalls setup snippets update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                  Show what would change without changing anything
+      --name <NAME>              Give the item this name
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>       What it is for
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --label <TEXT>             The name of a label; can be repeated
+      --enable-prefix <BOOLEAN>  Whether to enable the prefix for it [possible values: true, false]
+      --tenant <NAME>            Use this registered tenant for this command
+  -h, --help                     Print help
+
+A change reaches every folder that has the snippet.
+
+The same command: `scm firewalls setup snippets update`, `scm sase setup snippets update`.
+What it touches does not depend on the domain.
+```
+
+## `scm firewalls setup snippets replace`, `scm sase setup snippets replace`
+
+```text
+Replace one snippet with a whole new definition
+
+Usage: scm firewalls setup snippets replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A change reaches every folder that has the snippet.
+
+The same command: `scm firewalls setup snippets replace`, `scm sase setup snippets replace`.
+What it touches does not depend on the domain.
+```
+
+## `scm firewalls setup snippets delete`, `scm sase setup snippets delete`
+
+```text
+Delete one snippet
+
+Usage: scm firewalls setup snippets delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This reaches every folder that has the snippet, and `setup folders get` shows the snippets of a folder. What the service does with a snippet that folders still have, and with the items in it, is not known.
+
+The same command: `scm firewalls setup snippets delete`, `scm sase setup snippets delete`.
+What it touches does not depend on the domain.
+```
+
+## `scm firewalls setup snippets export`, `scm sase setup snippets export`
+
+```text
+Write snippets of configuration to a file; all of them unless one is named
+
+Usage: scm firewalls setup snippets export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls setup snippets export`, `scm sase setup snippets export`.
+What it touches does not depend on the domain.
+```
+
+## `scm firewalls setup snippets import`, `scm sase setup snippets import`
+
+```text
+Create and update snippets of configuration from a file
+
+Usage: scm firewalls setup snippets import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A change reaches every folder that has the snippet.
+
+The same command: `scm firewalls setup snippets import`, `scm sase setup snippets import`.
+What it touches does not depend on the domain.
+```
+
 ## `scm firewalls setup labels`, `scm sase setup labels`
 
 ```text
@@ -464,4 +691,248 @@ Options:
 
 The same command: `scm firewalls setup labels import`, `scm sase setup labels import`.
 What it touches does not depend on the domain.
+```
+
+## `scm firewalls setup variables`, `scm sase setup variables`
+
+```text
+Variables for other configuration
+
+Usage: scm firewalls setup variables [OPTIONS] <COMMAND>
+
+Commands:
+  list     List variables for other configuration [alias: ls]
+  get      Show one variable
+  create   Create one variable
+  update   Change the given fields of one variable
+  replace  Replace one variable with a whole new definition
+  delete   Delete one variable [alias: rm]
+  export   Write variables for other configuration to a file; all of them unless one is named
+  import   Create and update variables for other configuration from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The name of a variable begins with `$`. Put it in single quotes, such as '$dns', or a shell takes it for one of its own variables.
+
+The same commands: `scm firewalls setup variables`, `scm sase setup variables`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls setup variables list`, `scm sase setup variables list`
+
+```text
+List variables for other configuration
+
+Usage: scm firewalls setup variables list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The name of a variable begins with `$`. Put it in single quotes, such as '$dns', or a shell takes it for one of its own variables.
+
+The same command: `scm firewalls setup variables list`, `scm sase setup variables list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls setup variables get`, `scm sase setup variables get`
+
+```text
+Show one variable
+
+Usage: scm firewalls setup variables get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls setup variables get`, `scm sase setup variables get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls setup variables create`, `scm sase setup variables create`
+
+```text
+Create one variable
+
+Usage: scm firewalls setup variables create [OPTIONS]
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --name <NAME>         Give the item this name
+      --type <VALUE>        What the value is; a file can also have another type [possible values: percent, count, ip-netmask, zone, ip-range, ip-wildcard, device-priority, device-id, egress-max, as-number, fqdn, port, link-tag, group-id, rate, router-id, qos-profile, timer]
+      --value <TEXT>        The value, which is always shown
+      --description <TEXT>  What it is for
+  -h, --help                Print help
+
+Put the name in single quotes, such as `--name '$dns'`. The value is not hidden.
+
+The same command: `scm firewalls setup variables create`, `scm sase setup variables create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls setup variables update`, `scm sase setup variables update`
+
+```text
+Change the given fields of one variable
+
+Usage: scm firewalls setup variables update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --type <VALUE>        What the value is; a file can also have another type [possible values: percent, count, ip-netmask, zone, ip-range, ip-wildcard, device-priority, device-id, egress-max, as-number, fqdn, port, link-tag, group-id, rate, router-id, qos-profile, timer]
+      --value <TEXT>        The value, which is always shown
+      --description <TEXT>  What it is for
+  -h, --help                Print help
+
+The same command: `scm firewalls setup variables update`, `scm sase setup variables update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls setup variables replace`, `scm sase setup variables replace`
+
+```text
+Replace one variable with a whole new definition
+
+Usage: scm firewalls setup variables replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls setup variables replace`, `scm sase setup variables replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls setup variables delete`, `scm sase setup variables delete`
+
+```text
+Delete one variable
+
+Usage: scm firewalls setup variables delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls setup variables delete`, `scm sase setup variables delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls setup variables export`, `scm sase setup variables export`
+
+```text
+Write variables for other configuration to a file; all of them unless one is named
+
+Usage: scm firewalls setup variables export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls setup variables export`, `scm sase setup variables export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls setup variables import`, `scm sase setup variables import`
+
+```text
+Create and update variables for other configuration from a file
+
+Usage: scm firewalls setup variables import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls setup variables import`, `scm sase setup variables import`.
+The folder decides what it touches, not the domain.
 ```

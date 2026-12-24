@@ -867,16 +867,17 @@ impl<C: 'static> Resource<C> {
     /// value at `at` is another one than before.
     ///
     /// `import` checks the whole file first. An item can name one that comes before it in the file. Not for items
-    /// that live in a container.
+    /// that live in a container. An `export` does not say that `import` refuses an empty text at `at` in a new item,
+    /// because `check` may take it.
     #[must_use]
     pub fn check_among_all(mut self, at: &'static str, check: CheckAmongAll) -> Self {
         self.spec.check_among_all = Some((at, check));
         self
     }
 
-    /// Some entries of the list are something else, such as a firewall among the folders. `list` and `get` show
-    /// them, every change refuses them, and an export of all items leaves them out. `one` says what such an entry
-    /// is, and `several` the same of more.
+    /// Some entries of the list are something else, such as a firewall among the folders, or the vendor's.
+    /// `list` and `get` show them, every change refuses them, and an export of all items leaves them out. `one` says
+    /// what such an entry is, and `several` the same of more.
     #[must_use]
     pub fn only_shows(
         mut self,
