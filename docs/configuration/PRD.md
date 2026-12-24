@@ -69,7 +69,7 @@ DESIGN sections 3, 6 and 7 apply to every command. On top of them:
 1. **Stay in the container.** A change by name acts only on what lives in the container that was named. An error about an item that lives elsewhere names that container. An item that names a snippet lives there alone, also if a folder comes with it. Where a resource has containers, an item that names none, or has no ID, is taken for one that the service itself made: it is shown, and never changed, deleted or exported.
 2. **Never assume a folder or a rulebase.** That holds for `commit` too, where a folder says what is pushed.
 3. **Say that nothing is live yet.** Every change of the candidate configuration ends with the same sentence, which names `commit` as soon as that is there. Whether a change of ZTNA needs a push is not known, so its commands do not say it.
-4. **A push says what it may reach.** The question and the dry run of `commit` name the tenant, the folders, whose changes go, and the firewalls below. They say "may reach", and that `scm` cannot show the changes themselves.
+4. **A push says what it may reach.** The question and the dry run of `commit` name the tenant, the folders and those below, whose changes go, and how many firewalls are below. They say "may reach", and that `scm` cannot show the changes themselves.
 5. **A push that was not finished well is a failure.** Unless `--no-wait` is given, only a job that ended with `OK`, with all the jobs below it, exits 0. `scm` waits for those below too, and tells one that failed from one that still runs. The ID of the job is printed before the waiting starts. A lost answer is not sent again.
 6. **A page of a list that does not say how many items there are is an error,** because the SDK shows a missing list as an empty one, and an `import` would then create everything again. The few APIs that never give a count, such as those of alerts, locations and the versions of a local configuration, have rules of their own in the area files.
 7. **Never use `fetch` or `list_all` of the SDK.** The first can return another item, the second can stop early.
@@ -250,13 +250,13 @@ A1 (#199) wrote what is decided and hangs on no live check. The rest goes with t
 | DESIGN 2, tree and shared configuration | Zones only in `firewalls`; zone protection, interface management and DHCP are not named | C1, and the three under `firewalls` | Done |
 | DESIGN 3, common flags | "Rules also need `--rulebase`" | Not PBF rules, which have none | Done |
 | DESIGN 3, common flags | `--folder` and `--device` say where a command acts, and take one value | In `commit` a folder is what is pushed, and in the questions to firewalls a device is whom to ask. Both can be repeated there | Done, as to come |
-| DESIGN 3, `commit` | Nothing about whose changes go | C2 | Done, as to come |
+| DESIGN 3, `commit` | Nothing about whose changes go | C2 | Done with B6, in section 10 |
 | DESIGN 3, short names | No `edl` | Add it | Done |
 | DESIGN 3, finding an item | An item without a container is not mentioned, and the code counts it as living where one looks | It is the service's own (requirement 1) | Done with A7: an item without a container, or without an ID |
 | DESIGN 3, "A name needs one of those flags" | Holds for every item with a container | Not where the service has one fixed folder, as for service connections and the mobile agent | With F |
 | DESIGN 3, `--start` and `--end` | Sent in UTC as RFC 3339 | ADEM and alerts take whole seconds. What the user types stays the same | With G |
 | DESIGN 3, export and import | Nothing about order, rulebase or another container | C4, C5 and the rulebase in an export | C4 done with A8, the rest as to come |
-| DESIGN 3, "A change that asks" | The auth settings of the gateway are the only exception | C10. `commit`, an action, asks as well (C3) | Done, as to come |
+| DESIGN 3, "A change that asks" | The auth settings of the gateway are the only exception | C10. `commit`, an action, asks as well (C3) | `commit` done with B6, the rest as to come |
 | DESIGN 5 | Names `commit` and `jobs` in one row, without the short forms and without the new form of `jobs`. Says that `workflows deploy` is not available yet | The table of groups, the flags of `workflows deploy`, and what no error can tell: `commit` waits and asks, `--limit` is a total, a list flag of `update` gives the whole list | Done: the table of groups, on the migration page, and the flags that all of `strata` had. The flags of `workflows deploy` with I, and what no error can tell with B and the areas |
 | DESIGN 5, what 1.0 leaves out | Nothing of `strata` | Section 5 above, and the files of C6 | Done: what 9.x has, also the two backups that get no `export`. The rest of section 5 was never in it |
 | DESIGN 6 | No region. A command acts on exactly one tenant | C9 and C11. GLOSSARY says the same of a tenant | Done, as to come |

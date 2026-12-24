@@ -45,9 +45,9 @@ macro_rules! changing_calls {
 }
 pub(super) use changing_calls;
 
-/// What every change of shared configuration ends with. When `commit` is there, only this has to change.
-pub(super) const NOT_LIVE: &str = "a change is not live before it is pushed; scm cannot push yet, so do that in the web \
-                                   interface of Strata Cloud Manager";
+/// What every change of shared configuration ends with. A description does not know which domain was typed.
+pub(super) const NOT_LIVE: &str = "a change is not live before it is pushed, with `scm firewalls commit` or `scm sase commit`, \
+                                   which do the same";
 
 /// Reads one page. Every list whose client answers with a [`ListPage`] goes through here, because the SDK does not say
 /// what was missing in an answer: one without `data` is an empty list there. So an answer without a total is an

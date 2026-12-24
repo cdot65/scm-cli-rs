@@ -112,12 +112,17 @@ impl Output {
 
     /// Writes one item. As JSON it is the item itself.
     pub fn item(&self, columns: &[Column], item: &Value) -> Result<(), Error> {
+        write_data(&self.item_text(columns, item))
+    }
+
+    /// What [`Output::item`] writes, for a command to which a closed pipe matters.
+    pub(crate) fn item_text(&self, columns: &[Column], item: &Value) -> String {
         let items = std::slice::from_ref(item);
-        write_data(&match self.format {
+        match self.format {
             Format::Json => json(item),
             Format::Table => table(columns, items),
             Format::Pretty => pretty(columns, items),
-        })
+        }
     }
 
     /// Tells the user what is happening, on standard error, unless `--quiet` was given.

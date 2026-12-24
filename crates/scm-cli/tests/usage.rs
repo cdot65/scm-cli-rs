@@ -293,9 +293,10 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
              get`, which is still to come",
         ),
         (
-            "strata commit --folder s3cret",
-            "strata commit` from prisma-airs-cli is now `scm firewalls commit` or `scm sase commit`, which is still to \
-             come",
+            "strata commit --folder s3cret --wait --timeout 60 --poll-interval 5",
+            "strata commit` from prisma-airs-cli is now `scm firewalls commit` or `scm sase commit`; `--timeout` is \
+             now `--wait-timeout`; `--poll-interval` is gone, because the pauses grow from 1 to 30 seconds; `--wait` is \
+             gone, because it now waits unless `--no-wait` is given",
         ),
         (
             "strata operations jobs wait s3cret",

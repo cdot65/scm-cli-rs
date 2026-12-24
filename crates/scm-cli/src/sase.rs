@@ -8,4 +8,7 @@ pub(crate) fn area() -> Area {
     Area::new("sase", "Prisma Access")
         .areas([shared::objects(), shared::setup()].map(Area::checked_elsewhere))
         .resource(shared::jobs("sase").checked_elsewhere())
+        .hand_written(shared::commit_command(), |program, matches| {
+            shared::commit(program, "sase", matches)
+        })
 }

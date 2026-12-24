@@ -9,10 +9,10 @@ use serde_json::{Value, json};
 use crate::{DOMAINS, SCM, World, data, done, failure, page};
 
 const PATH: &str = "/config/operations/v1/jobs";
-const PATIENCE: Duration = Duration::from_secs(30);
+pub(crate) const PATIENCE: Duration = Duration::from_secs(30);
 
 /// A job as the list has it. `below` is the ID of its parent, `0` for none.
-fn job(id: &str, below: &str, status: &str, result: &str) -> Value {
+pub(crate) fn job(id: &str, below: &str, status: &str, result: &str) -> Value {
     json!({
         "id": id, "parent_id": below, "status_str": status, "result_str": result, "device_name": format!("fw-{id}"),
         "type_str": "CommitAndPush", "job_type": "53", "job_status": "2", "job_result": "2", "percent": "40",
@@ -22,7 +22,7 @@ fn job(id: &str, below: &str, status: &str, result: &str) -> Value {
 }
 
 /// The same as `get` has it.
-fn whole(id: &str, status: &str, result: &str) -> Value {
+pub(crate) fn whole(id: &str, status: &str, result: &str) -> Value {
     let mut job = job(id, "0", status, result);
     for (field, value) in [
         ("details", "{\"errors\": [\"s3cret detail\"]}"),
@@ -38,26 +38,26 @@ fn whole(id: &str, status: &str, result: &str) -> Value {
     job
 }
 
-fn one(id: &str) -> Expect {
+pub(crate) fn one(id: &str) -> Expect {
     Expect::get(format!("{PATH}/{id}"))
 }
 
-fn listed(offset: &str) -> Expect {
+pub(crate) fn listed(offset: &str) -> Expect {
     let list = Expect::get(PATH).query("limit", "200");
     list.query("offset", offset)
 }
 
-fn expect_job(world: &World, status: &str, result: &str) {
+pub(crate) fn expect_job(world: &World, status: &str, result: &str) {
     world.expect(one("7"), json!({"data": [whole("7", status, result)]}));
 }
 
 /// The list has these jobs and the job 7 itself.
-fn expect_list(world: &World, jobs: &[Value]) {
+pub(crate) fn expect_list(world: &World, jobs: &[Value]) {
     let jobs = [jobs, &[job("7", "0", "FIN", "OK")]].concat();
     world.expect(listed("0"), page(0, &jobs, jobs.len()));
 }
 
-fn start<'a>(world: &'a World, words: &str) -> Running<'a> {
+pub(crate) fn start<'a>(world: &'a World, words: &str) -> Running<'a> {
     done(
         Runner::new(&world.sandbox, SCM)
             .args(words.split(' '))
@@ -67,20 +67,20 @@ fn start<'a>(world: &'a World, words: &str) -> Running<'a> {
 
 /// The last line of standard error. No text of a job is in any line.
 #[track_caller]
-fn error_of(run: &Run, code: i32) -> String {
+pub(crate) fn error_of(run: &Run, code: i32) -> String {
     let stderr = failure(run, code);
     assert!(!stderr.contains("s3cret"), "{stderr}");
     stderr.lines().last().unwrap_or_default().to_owned()
 }
 
 #[track_caller]
-fn assert_has(text: &str, parts: &[&str]) {
+pub(crate) fn assert_has(text: &str, parts: &[&str]) {
     for part in parts {
         assert!(text.contains(part), "{part:?} is not in: {text}");
     }
 }
 
-const GO_ON: &str = "`scm firewalls jobs wait 7 --tenant lab`";
+pub(crate) const GO_ON: &str = "`scm firewalls jobs wait 7 --tenant lab`";
 
 #[test]
 fn both_domains_list_the_same_jobs() {

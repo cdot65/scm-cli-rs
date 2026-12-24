@@ -3,10 +3,12 @@
 mod folders;
 mod labels;
 
+pub(super) use folders::{folders, is_firewall};
+
 use crate::resource::Area;
 
 pub(crate) fn area() -> Area {
     Area::new("setup", "Folders, and labels for them")
-        .resource(folders::folders())
+        .resource(folders())
         .resource(labels::labels())
 }

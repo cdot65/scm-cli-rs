@@ -188,6 +188,12 @@ pub(crate) fn hidden(label: &str) -> Result<String, Error> {
 /// `question` is a whole question that names what will be gone. Anything but `y` or `yes` is an
 /// error, and so is a standard input that is not a terminal, whatever it holds.
 pub fn confirm(question: &str, force: bool) -> Result<(), Error> {
+    confirm_after(&[], question, force)
+}
+
+/// [`confirm`] for what needs more than one line: shows `lines` on the terminal before the question, also if
+/// standard error goes elsewhere.
+pub(crate) fn confirm_after(lines: &[String], question: &str, force: bool) -> Result<(), Error> {
     if force {
         return Ok(());
     }
@@ -199,7 +205,11 @@ pub fn confirm(question: &str, force: bool) -> Result<(), Error> {
         ));
     }
     runtime::watch_terminal()?;
-    let question = terminal::escape(&redact::text(question));
+    let lines = lines.iter().map(String::as_str).chain([question]);
+    let lines: Vec<String> = lines
+        .map(|line| terminal::escape(&redact::text(line)))
+        .collect();
+    let question = lines.join("\n");
     let agreed = agrees(&question).map_err(|error| {
         Error::Operational(format!(
             "cannot ask for a confirmation on the terminal: {error}"

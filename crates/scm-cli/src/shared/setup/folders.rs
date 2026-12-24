@@ -8,7 +8,7 @@ use crate::resource::{Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{changing_calls, reading_calls};
 use crate::tenant::Service;
 
-pub(super) fn folders() -> Resource<FolderClient> {
+pub(in crate::shared) fn folders() -> Resource<FolderClient> {
     let resource = Resource::new(
         Names {
             name: "folders",
@@ -68,7 +68,7 @@ pub(super) fn folders() -> Resource<FolderClient> {
 
 /// The vendor's specification has the type `on-prem` for a firewall, and says that only one has a serial number or a
 /// model. It does not say that of `device_only`.
-fn is_firewall(entry: &Value) -> bool {
+pub(in crate::shared) fn is_firewall(entry: &Value) -> bool {
     let has = |field| !text(entry, field).trim().is_empty();
     entry["type"] == "on-prem" || has("serial_number") || has("model")
 }

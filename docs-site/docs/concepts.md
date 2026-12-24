@@ -20,7 +20,7 @@ These are the words `scm` uses in commands, help and docs. The [glossary](https:
 
 ### Shared configuration
 
-Firewalls and Prisma Access share configuration such as objects, security rules and VPN tunnels. It has no domain of its own: the same command is reached through `firewalls` and through `sase`. The folder a command names decides what it touches, not the domain it was typed under. Folders, labels and configuration jobs themselves belong to the tenant. [Only addresses, tags, folders, labels and configuration jobs](shared-configuration.md) work so far.
+Firewalls and Prisma Access share configuration such as objects, security rules and VPN tunnels. It has no domain of its own: the same command is reached through `firewalls` and through `sase`. The folder a command names decides what it touches, not the domain it was typed under. Folders, labels and configuration jobs themselves belong to the tenant. [Only addresses, tags, folders, labels, pushes and configuration jobs](shared-configuration.md) work so far.
 
 ### The AIRS shortcut
 

@@ -362,11 +362,16 @@ const FLAGS: &[(&[&str], &str, &str)] = &[
         "update replace",
         "is gone; the flag of the field, or a file, has the whole list",
     ),
-    (&["--timeout"], "wait", "is now `--wait-timeout`"),
+    (&["--timeout"], "wait commit", "is now `--wait-timeout`"),
     (
         &["--poll-interval"],
-        "wait",
+        "wait commit",
         "is gone, because the pauses grow from 1 to 30 seconds",
+    ),
+    (
+        &["--wait"],
+        "commit",
+        "is gone, because it now waits unless `--no-wait` is given",
     ),
 ];
 
@@ -434,7 +439,13 @@ pub(super) fn find(program: Program, root: &Command, words: &[&str], flags: &[&s
     let had_position = command.is_some() && HAD_POSITION.iter().any(|had| is_in(&old, had));
     let position: &[&str] = if had_position { &["--position"] } else { &[] };
     let flags = [flags, position].concat();
-    let new = new.replace(NAME, name);
+    // `commit` was a group without a command in it.
+    let new = if command.is_none() {
+        let form = forms.first().and_then(|form| form.rsplit(' ').next());
+        form.unwrap_or_default().to_owned()
+    } else {
+        new.replace(NAME, name)
+    };
     let changed = FLAGS
         .iter()
         .filter(|(_, of, _)| of.is_empty() || of.split(' ').any(|of| of == new))

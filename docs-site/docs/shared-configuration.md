@@ -5,7 +5,7 @@ description: How to look at and change the configuration that firewalls and Pris
 
 # Shared configuration
 
-Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects, the folder that you name decides. Folders, labels and configuration jobs belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), [`setup`](commands/shared-setup.md) and [`jobs`](commands/shared-jobs.md), once for both.
+Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects, the folder that you name decides. Folders, labels and configuration jobs belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), [`setup`](commands/shared-setup.md), [`commit`](commands/shared-commit.md) and [`jobs`](commands/shared-jobs.md), once for both.
 
 :::note[What works today]
 
@@ -15,15 +15,16 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `objects tags` | Tags for other objects and rules | the same |
 | `setup folders` | The folders that configuration lives in | the same |
 | `setup labels` | Labels for folders, snippets and devices | the same |
+| `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Everything else in these two domains is planned. The lists of all of these were read from a real tenant, and that of the jobs was empty. No change was tried, so look at the result.
+Everything else in these two domains is planned. The lists of all of these were read from a real tenant, and that of the jobs was empty. No change was tried, and no push, so look at the result.
 
 :::
 
 :::warning[A change is not live yet]
 
-What you change here does nothing on a firewall or in Prisma Access before it is pushed. `scm` cannot do that yet: push it in the web interface of Strata Cloud Manager. Each change says so.
+What you change here does nothing on a firewall or in Prisma Access before it is pushed. [`scm firewalls commit` and `scm sase commit`](#push-the-changes) do that. Each change says so.
 
 :::
 
@@ -111,9 +112,33 @@ scm firewalls setup folders delete Dallas --dry-run
 - **The snippets of a folder** have no flag. `update` keeps them, and a file for `replace` or `import` can have the whole list.
 - **In a file for `import`,** a new folder has to come before those in it. If a `parent` is not right, or a new folder has none, nothing is imported. Only the folder at the top has an empty `parent`, and its file keeps it.
 
+## Push the changes
+
+:::danger[Nothing takes a push back]
+
+A push changes live firewalls and Prisma Access. **Nobody has tried a real push with `scm` yet.** Try it first with a folder that has nothing in it or only a test firewall, and look at the result in Strata Cloud Manager.
+
+:::
+
+```sh
+scm firewalls commit --folder Texas --description "ticket 4711" --dry-run
+scm firewalls commit --folder Texas --description "ticket 4711"
+scm firewalls commit --folder Texas --description "ticket 4711" --no-wait
+```
+
+- **Start with `--dry-run`.** It only reads. It shows the tenant, the folders, the names of the folders below each and how many firewalls, whose changes go, the description, and the configuration jobs that have not ended. Without it, the command shows the same and asks. If anything in or below these folders is another one after your answer, nothing is pushed.
+- **`scm` cannot show the changes themselves.** Look at them in the web interface of Strata Cloud Manager first.
+- **The push may reach everything below the folder,** and for a folder of Prisma Access the users there. It cannot be for one item, one snippet or one firewall.
+- **`--folder` is the exact name of a folder in `setup folders list`.** Repeat it for each, but give none twice. `scm` looks before it sends anything, also with `--force`. `Shared` was not in the list of the one tenant that was looked at, so it cannot be pushed there.
+- **Only your own changes go,** those of the service account that `scm` signs in with. `--admin <who>` pushes those of somebody else instead; repeat it for each. `--admin all` pushes those of everybody, also what a colleague has not finished yet. Whether the service takes a service account here is not known.
+- **A push of Prisma Access may need three folders and everybody's changes.** By the guide of prisma-airs-cli, which nobody has tried, the first push of Prisma Access, and each that brings in mobile users or remote networks, needs the folders `Mobile Users`, `Remote Networks` and `Service Connections` together and `--admin all`. Beware: `--admin all` also pushes what others have not finished yet, so ask them first.
+- **Without a terminal it stops,** unless you give `--force`, which leaves out the question.
+- **It waits until the push has ended,** and shows the job. The exit code is 0 only if the job and all below it ended with `OK`, as with [`jobs wait`](#follow-a-configuration-job). `--wait-timeout` sets the limit. `--no-wait` only starts the push and prints the ID of its job: that does not mean that it worked.
+- **After an error, do not push again before you have looked.** The message says if nothing was pushed. If it says that the service may have pushed, look at `jobs list --all`: without `--all` the new job may be missing. If it names the job, use the command in it to wait for it. Ctrl-C stops only the waiting, not the push.
+
 ## Follow a configuration job
 
-A push starts a configuration job. `scm` cannot push yet, but it can look at the jobs and wait for one:
+A push starts a configuration job. You can look at the jobs and wait for one:
 
 ```sh
 scm firewalls jobs list

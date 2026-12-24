@@ -8,4 +8,7 @@ pub(crate) fn area() -> Area {
         .short("ngfw")
         .areas([shared::objects(), shared::setup()])
         .resource(shared::jobs("firewalls"))
+        .hand_written(shared::commit_command(), |program, matches| {
+            shared::commit(program, "firewalls", matches)
+        })
 }

@@ -5,14 +5,14 @@ use serde_json::{Value, json};
 
 use crate::{DOMAINS, NOT_LIVE, World, data, done, failure, id, page, sent, whole};
 
-const PATH: &str = "/config/setup/v1/folders";
+pub(crate) const PATH: &str = "/config/setup/v1/folders";
 
 fn folder(number: usize, name: &str, parent: &str) -> Value {
     json!({"id": id(number), "name": name, "parent": parent, "type": "container"})
 }
 
 /// All > Texas > Austin, and All > Ohio. In Texas is a firewall too.
-fn tree() -> Vec<Value> {
+pub(crate) fn tree() -> Vec<Value> {
     let mut firewall = folder(5, "fw-1", "Texas");
     firewall["type"] = "on-prem".into();
     firewall["serial_number"] = "000000000001".into();

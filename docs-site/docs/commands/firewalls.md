@@ -15,6 +15,7 @@ Commands:
   objects  Objects that rules and other configuration use [alias: obj]
   setup    Folders, and labels for them
   jobs     Configuration jobs, such as a push
+  commit   Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -35,3 +36,7 @@ The same in `scm firewalls` and `scm sase`: [Shared setup](shared-setup.md).
 ## `scm firewalls jobs`
 
 The same in `scm firewalls` and `scm sase`: [Shared jobs](shared-jobs.md).
+
+## `scm firewalls commit`
+
+The same in `scm firewalls` and `scm sase`: [Shared commit](shared-commit.md).

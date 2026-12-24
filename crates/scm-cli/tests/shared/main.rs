@@ -2,6 +2,7 @@
 //! same. What the shared resource commands do is tested in `crates/scm-cli-probe/tests/resource`.
 
 mod addresses;
+mod commit;
 mod files;
 mod folders;
 mod jobs;
@@ -20,8 +21,8 @@ const SCM: &str = env!("CARGO_BIN_EXE_scm");
 const DOMAINS: [&str; 2] = ["firewalls", "sase"];
 
 /// The end of what every change says.
-const NOT_LIVE: &str = "a change is not live before it is pushed; scm cannot push yet, so do that in the web \
-                        interface of Strata Cloud Manager\n";
+const NOT_LIVE: &str = "a change is not live before it is pushed, with `scm firewalls commit` or `scm sase commit`, \
+                        which do the same\n";
 
 struct World {
     sandbox: Sandbox,

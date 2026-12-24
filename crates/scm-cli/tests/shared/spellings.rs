@@ -14,6 +14,7 @@ fn help_of_a_shared_command_ends_with_both_spellings() {
         ("obj addresses rm", "objects addresses delete"),
         ("setup", "setup"),
         ("setup folders rm", "setup folders delete"),
+        ("commit", "commit"),
     ] {
         // Folders and labels belong to the tenant, so there is no `--folder` to speak of.
         let scope = if path.starts_with("setup") {

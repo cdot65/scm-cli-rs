@@ -7,7 +7,7 @@ description: The one grammar of every scm command.
 
 :::note[What works today]
 
-[`scm iam`](iam.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md), [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants), [`scm workflows workspace-bootstrap`](workspaces.md#set-one-up-in-one-go), [`scm workflows gateway-provider-onboard`](gateway.md#onboard-an-ai-provider-in-one-go) and every area of `scm airs` work: [`workspaces`](workspaces.md), [`gateway`](gateway.md), [`runtime`](runtime.md), [`redteam`](redteam.md), [`model-security`](model-security.md) and [`supplychain`](supplychain.md). In `scm firewalls` and `scm sase`, only [`objects addresses`, `objects tags`, `setup folders`, `setup labels` and `jobs`](shared-configuration.md) work. The other domains and workflows on this page are planned. `--help` marks them as not available yet.
+[`scm iam`](iam.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md), [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants), [`scm workflows workspace-bootstrap`](workspaces.md#set-one-up-in-one-go), [`scm workflows gateway-provider-onboard`](gateway.md#onboard-an-ai-provider-in-one-go) and every area of `scm airs` work: [`workspaces`](workspaces.md), [`gateway`](gateway.md), [`runtime`](runtime.md), [`redteam`](redteam.md), [`model-security`](model-security.md) and [`supplychain`](supplychain.md). In `scm firewalls` and `scm sase`, only [`objects addresses`, `objects tags`, `setup folders`, `setup labels`, `commit` and `jobs`](shared-configuration.md) work. The other domains and workflows on this page are planned. `--help` marks them as not available yet.
 
 :::
 
@@ -78,7 +78,7 @@ Some items belong to an item of another resource, as a prompt belongs to a promp
 ## Safety
 
 - Secrets are read from standard input or a file, never from the command line, and never appear in output, traces or errors.
-- Deletes and other destructive changes ask first, unless you give `--force`. Only `y` or `yes` goes on. Without a terminal to ask on, they fail. `--dry-run` changes nothing.
+- Deletes, [pushes](shared-configuration.md#push-the-changes) and other destructive changes ask first, unless you give `--force`. Only `y` or `yes` goes on. Without a terminal to ask on, they fail. `--dry-run` changes nothing.
 - When a command is unsure, it fails instead of guessing.
 
 ## Secrets

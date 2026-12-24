@@ -34,8 +34,8 @@ const ENDED: &str = "FIN";
 /// The `result_str` of a job that has ended well.
 const OK: &str = "OK";
 
-/// How many jobs one message names.
-const MOST_NAMED: usize = 20;
+/// How many jobs, or folders, one message names.
+pub(super) const MOST_NAMED: usize = 20;
 
 const NOTE: &str = "\
 A job does not say for which product it is, so both domains show the same jobs. It has no name, only an ID.\n\n\
@@ -177,6 +177,7 @@ fn wait(program: Program, domain: &'static str, matches: &ArgMatches) -> Result<
             domain,
             tenant: &tenant,
             output: &output,
+            is_new: false,
         };
         output.status(&format!(
             "waiting; to do it again, use `{}`",
@@ -196,11 +197,16 @@ pub(crate) struct Follower<'a> {
     pub(crate) domain: &'static str,
     pub(crate) tenant: &'a Tenant,
     pub(crate) output: &'a Output,
+    /// Whether the job was started just now. The service may not know it yet, so HTTP 404 only counts once the job was
+    /// there.
+    pub(crate) is_new: bool,
 }
 
 /// What the looks have shown so far.
 #[derive(Default)]
 struct Known {
+    /// Whether the service has shown the job.
+    is_seen: bool,
     /// The job itself, once it has ended with [`OK`].
     job: Option<Value>,
     /// Every job below it that was ever in the list, as it was the last time. One that is gone from a later list
@@ -268,7 +274,7 @@ impl Below {
 }
 
 impl Follower<'_> {
-    fn spell(&self, command: &str) -> String {
+    pub(crate) fn spell(&self, command: &str) -> String {
         let command = self.program.spell(&format!("{} {command}", self.domain));
         format!("{command} --tenant {}", self.tenant.name())
     }
@@ -332,6 +338,11 @@ impl Follower<'_> {
             None => {
                 let job = match client.get_job_status(id, None).await {
                     Ok(answer) => the_one(answer.data, id)?,
+                    Err(error) if self.is_new && !known.is_seen && error.status() == Some(404) => {
+                        return Ok(Look::NotYet(format!(
+                            "the service does not know the job {id} yet"
+                        )));
+                    }
                     Err(error) if may_pass(&error) => {
                         let why = explain(&error);
                         return Ok(Look::NotYet(format!(
@@ -345,6 +356,7 @@ impl Follower<'_> {
                         )));
                     }
                 };
+                known.is_seen = true;
                 if job.status_str != ENDED {
                     let status = said("status", &job.status_str);
                     return Ok(Look::NotYet(format!("the job {id} has {status}")));
@@ -454,6 +466,13 @@ impl Follower<'_> {
     }
 }
 
+/// The jobs of a list that have not ended, as a message names them. Nothing if there are none.
+pub(crate) fn unfinished(jobs: &[Value]) -> Option<String> {
+    let jobs: Vec<Below> = jobs.iter().map(Below::new).collect();
+    let running: Vec<&Below> = jobs.iter().filter(|job| !job.has_ended()).collect();
+    (!running.is_empty()).then(|| named(&running, |job| said("status", &job.status)))
+}
+
 fn count(jobs: usize) -> String {
     format!("{jobs} job{}", if jobs == 1 { "" } else { "s" })
 }
@@ -482,7 +501,7 @@ fn said(what: &str, word: &str) -> String {
     }
 }
 
-fn is_word(text: &str) -> bool {
+pub(crate) fn is_word(text: &str) -> bool {
     let is_part = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-');
     (1..=40).contains(&text.len()) && text.chars().all(is_part)
 }

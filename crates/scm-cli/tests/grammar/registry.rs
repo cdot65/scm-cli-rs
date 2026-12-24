@@ -276,8 +276,8 @@ pub const REGISTERED: Registry = Registry {
         "airs gateway telemetry filter-boundaries",
     ],
     selected: &["tenant"],
-    // Nothing yet: `commit` and the questions to firewalls will need it.
-    repeated: &[],
+    // The questions to firewalls will need it too.
+    repeated: &[("firewalls commit", "folder"), ("sase commit", "folder")],
     short_names: &[
         ("list", "ls"),
         ("delete", "rm"),
