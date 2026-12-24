@@ -17,7 +17,7 @@ Early development. These commands work today:
 | `scm airs redteam` | AI Red Teaming: targets, prompt sets, scans and their reports |
 | `scm airs model-security` | AI model security: groups with their rules, and scans of models |
 | `scm airs supplychain` | Security of AI skills: scans, groups with the rules, and what may pass |
-| `scm firewalls objects`, `scm sase objects` | Addresses and tags of firewalls and Prisma Access |
+| `scm firewalls objects`, `scm sase objects` | Addresses, tags and groups of firewalls and Prisma Access. Nobody has tried the groups with a real tenant yet |
 | `scm firewalls setup`, `scm sase setup` | Their folders, snippets, labels and variables |
 | `scm firewalls setup devices` | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |
 | `scm firewalls commit`, `scm sase commit` | Push their changes. Nobody has tried a real push yet |

@@ -180,7 +180,18 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     let mut flags: Vec<String> = parent_flag.map(str::to_owned).into_iter().collect();
     let mut pointers = Vec::new();
     for field in &spec.fields {
-        for flag in field.flag_ids() {
+        check(
+            !field.one_by_one
+                || (matches!(field.kind, Kind::Texts)
+                    && !field.only_on_create
+                    && (offers.update || offers.replace)
+                    && !spec.update_from_file),
+            format!(
+                "`--{}` changes one by one, so it must be a `Field::texts` that `update` sets, and only with flags",
+                field.flag
+            ),
+        );
+        for flag in field.flag_ids().into_iter().chain(field.single_flag_ids()) {
             check(
                 !reserved.contains(&flag) || (flag == "name" && spec.identity.is_none()),
                 format!("`--{flag}` is a common flag"),
@@ -1086,6 +1097,25 @@ mod tests {
             let found = mistakes(fields);
             assert!(found.contains(problem), "{problem}: {found}");
         }
+    }
+
+    #[test]
+    fn only_a_list_that_update_sets_changes_one_by_one() {
+        let list = || Field::texts("guest", "").one_by_one();
+        let found = |fields: Vec<Field>| {
+            let resource = resource()
+                .replace(async |_, _, body: Value| Ok(body))
+                .fields(fields);
+            problems(&resource.spec, &resource.calls).join("; ")
+        };
+        assert_eq!(found(vec![list()]), "");
+        let wrong = "`--guest` changes one by one";
+        // Nothing updates these.
+        assert!(mistakes([list()]).contains(wrong));
+        assert!(found(vec![list().only_on_create()]).contains(wrong));
+        assert!(found(vec![Field::text("guest", "").one_by_one()]).contains(wrong));
+        let found = found(vec![list(), Field::text("add-guest", "")]);
+        assert!(found.contains("`--add-guest` is there twice"), "{found}");
     }
 
     #[test]

@@ -49,6 +49,7 @@ pub(crate) mod guess;
 mod import;
 mod item;
 mod lookup;
+mod one_by_one;
 mod page;
 mod parent;
 mod receipt;

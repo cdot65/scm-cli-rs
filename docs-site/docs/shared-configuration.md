@@ -12,6 +12,10 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | Resource | What it is | Commands |
 |---|---|---|
 | `objects addresses` | Addresses for rules and address groups | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
+| `objects address-groups` | Groups of addresses, with members or a filter | the same |
+| `objects application-groups` | Groups of applications | the same |
+| `objects dynamic-user-groups` | Groups of users, by their tags | the same |
+| `objects service-groups` | Groups of services | the same |
 | `objects tags` | Tags for other objects and rules | the same |
 | `setup folders` | The folders that configuration lives in | the same |
 | `setup snippets` | Snippets, whose configuration folders can use | the same |
@@ -21,7 +25,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Everything else in these two domains is planned. The lists of all of these but devices were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** No change was tried, and no push, so look at the result.
+Everything else in these two domains is planned. The lists of all of these but devices and groups were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** No change was tried, and no push, so look at the result.
 
 :::
 
@@ -66,6 +70,27 @@ scm firewalls objects addresses delete www --folder Texas
 **What `scm` does not change:** an item that has no ID, or names no folder, snippet or device. It is taken for one that the service made itself, such as those of the snippet `predefined-snippet`. `list` and `get` show it, and every change is refused with that reason.
 
 To change an item of a snippet, name the snippet with `--snippet`. That changes it in every folder that uses the snippet, so `--folder` refuses it and says which snippet it is.
+
+## Groups
+
+Everything about addresses and tags on this page holds for groups too:
+
+```sh
+scm firewalls objects address-groups create --name web --member www --member shop --folder Texas
+scm firewalls objects address-groups create --name prod --dynamic-filter "prod AND web" --folder Texas
+scm firewalls objects address-groups update web --add-member blog --remove-member shop --folder Texas --dry-run
+scm firewalls objects application-groups create --name mail --member smtp --member imap --folder Texas
+scm firewalls objects service-groups create --name web-ports --member http --member https --folder Texas
+scm firewalls objects dynamic-user-groups create --name risky --filter risky --folder Texas
+```
+
+- **An address group has either members or a filter,** `--member` or `--dynamic-filter`. If you give the other one to `update`, it takes the place of the old one.
+- **`--member` gives the whole list,** once for each member. To change a long list, use `--add-member` and `--remove-member` of `update`: the other members stay, in their order, and a new one goes to the end. Both can be repeated and used together, but not with `--member`, and not for an address group with a filter.
+- **A member that is there already, or one to remove that is not,** is no error. A message names it. If nothing else changes, nothing is sent.
+- **The last change wins.** The service takes only the whole list, so if somebody else changes the group at the same moment, one of the two changes is lost.
+- **`scm` does not check whether a member exists,** and nobody knows yet whether the service takes a group without members. Import addresses before the groups that have them, and a group before one that contains it.
+- **If one group in a list has no ID,** `scm` cannot read it yet, and the whole list is an error. The error names this cause. The vendor's own items came without an ID for some other kinds of objects.
+- **Nobody has tried groups with a real tenant yet,** neither to read nor to change them. Look at the result.
 
 ## Save them in a file
 
@@ -118,7 +143,7 @@ scm firewalls setup snippets export --to-file snippets.yaml
 - **In a file for `import`,** a new folder has to come before those in it. If a `parent` is not right, or a new folder has none, nothing is imported. Only the folder at the top has an empty `parent`, and its file keeps it.
 - **A change of a snippet reaches every folder that has it,** and so does a deletion. Before a deletion, the question and `--dry-run` say so, and name the folders if the service sends them. `setup folders get` shows the snippets of a folder. Nobody has seen yet whether the service deletes a snippet that a folder still has, or what becomes of the items in it.
 - **Only your own snippets can be changed.** The vendor's have the `type` `predefined` or `readonly`. `list` and `get` show them, `export` leaves them out and says how many, and every change is refused. The same goes for a `type` that `scm` does not know. A snippet without a `type` counts as yours. `create` and `import` make no new snippet from a definition with such a `type`: remove `type` to make one of your own.
-- **The file of a snippet has only the snippet itself.** Export the addresses, tags and variables in it with `--snippet`.
+- **The file of a snippet has only the snippet itself.** Export the addresses, tags, groups and variables in it with `--snippet`.
 
 ### Attach a snippet to a folder
 

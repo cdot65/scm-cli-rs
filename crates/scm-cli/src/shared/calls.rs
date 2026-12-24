@@ -13,19 +13,28 @@ use crate::resource::{ContainerKind, Failure, More, Query, hide_in_addresses};
 pub(crate) const PAGE: u32 = 200;
 
 /// Gives a resource the calls that read, and the kinds of container that its client takes. Without these, its items
-/// live in none.
+/// live in none. A cause is what the error adds if the SDK cannot read a list.
 macro_rules! reading_calls {
     ($resource:expr) => {
         $crate::shared::calls::reading_calls!($resource, &[])
     };
     ($resource:expr, $containers:expr) => {
+        $crate::shared::calls::reading_calls!($resource, $containers, |failure| failure)
+    };
+    ($resource:expr, $containers:expr, cause: $cause:expr) => {
+        $crate::shared::calls::reading_calls!($resource, $containers, |failure| {
+            $crate::shared::calls::with_cause(failure, $cause)
+        })
+    };
+    ($resource:expr, $containers:expr, $explain:expr) => {
         $resource
             .containers($containers)
             .list_by_offset_checked(
                 $crate::shared::calls::PAGE,
                 async |client, query, offset| {
                     let list = async |options| client.list(&options, None).await;
-                    $crate::shared::calls::page(&query, offset, list).await
+                    let page = $crate::shared::calls::page(&query, offset, list).await;
+                    page.map_err($explain)
                 },
             )
             .get(async |client, id| client.get(&id, None).await)
@@ -46,6 +55,10 @@ macro_rules! changing_calls {
     };
 }
 pub(super) use changing_calls;
+
+/// For the types of the SDK that need an ID in every item of a list (scm-sdk-rs 0.13.0). The vendor's own came without
+/// one where a real tenant had any.
+pub(super) const NO_ID: &str = "one known cause is an item without an ID, such as one of the vendor's, which scm cannot read here yet";
 
 /// What every change of shared configuration ends with. A description does not know which domain was typed.
 pub(super) const NOT_LIVE: &str = "a change is not live before it is pushed, with `scm firewalls commit` or `scm sase commit`, \

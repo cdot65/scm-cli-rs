@@ -393,7 +393,7 @@ const HAD_POSITION: &[&str] = &[
 ];
 
 /// Flags that begin like one for a part of a list, and to which the common words about those do not apply. The first
-/// two have words of their own, the next two will stay, for the members of groups, and the others are fields.
+/// two have words of their own, the next two are still there, for the members of groups, and the others are fields.
 const NO_PART: &[&str] = &[
     "--add-snippet",
     "--remove-snippet",

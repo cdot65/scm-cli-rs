@@ -863,9 +863,10 @@ impl<'a> Call<'a> {
     fn update(&self) -> Result<(), Error> {
         let who = self.who("update")?;
         let path = self.matches.try_get_one::<PathBuf>("file").ok().flatten();
+        let singles = self.typed_singles()?;
         let mut given = match path {
             Some(path) => self.changes_in(path)?,
-            None => self.typed_changes()?,
+            None => self.typed_changes(!singles.is_empty())?,
         };
         self.check_item()?;
         self.settle_workspaces(std::slice::from_mut(&mut given))?;
@@ -875,7 +876,15 @@ impl<'a> Call<'a> {
             let label = self.label(&found.item);
             self.refuse_other(&found.item, &given)?;
             self.refuse_fixed(&found.item, &given)?;
-            let Some(mut change) = self.change(&found.item, &given)? else {
+            let mut given = given.clone();
+            // First, because the advice of the next error is of no use for such an item.
+            self.refuse_made_by_service(&found.item)?;
+            let notes = self.settle_singles(&singles, &found.item, &mut given)?;
+            let change = self.change(&found.item, &given)?;
+            for note in notes {
+                self.output.status(&note);
+            }
+            let Some(mut change) = change else {
                 self.refuse_draft(&found.item)?;
                 return Ok((Outcome::Same(label), found.item));
             };
@@ -915,9 +924,10 @@ impl<'a> Call<'a> {
         self.show(&shown)
     }
 
-    fn typed_changes(&self) -> Result<Value, Error> {
+    /// The changes of the flags for whole fields. They can be none if `has_more`.
+    fn typed_changes(&self, has_more: bool) -> Result<Value, Error> {
         let changes = self.typed_fields(false)?;
-        if changes.as_object().is_none_or(Map::is_empty) {
+        if !has_more && changes.as_object().is_none_or(Map::is_empty) {
             return Err(Error::Usage(
                 "nothing to change; give at least one field".into(),
             ));
@@ -1639,20 +1649,8 @@ impl<'a> Call<'a> {
                     .get_many::<String>(field.flag)
                     .map(|texts| texts.cloned().collect::<Vec<_>>().into()),
             };
-            if field.without_commas
-                && let Some(names) = &value
-            {
-                let names = item::texts(names);
-                if names.iter().any(|name| name.contains(',')) {
-                    return Err(Error::Usage(format!(
-                        "`--{}` takes one name each time, without a comma; repeat the flag for more, and put \
-                         a name with a comma in a file",
-                        field.flag
-                    )));
-                }
-                if !names.iter().all(|name| is_plain(name)) {
-                    return Err(Error::Usage(format!("`--{}` {PLAIN}", field.flag)));
-                }
+            if let (Kind::Texts, Some(names)) = (&field.kind, &value) {
+                self.refuse_odd_names(field, field.flag, &item::texts(names))?;
             }
             if let Some(value) = value {
                 self.refuse_secret_address(field, &value)?;
@@ -1678,6 +1676,28 @@ impl<'a> Call<'a> {
             self.check_file(&item, Needs::Nothing)?;
         }
         Ok(item)
+    }
+
+    /// Fails if `flag` has a name that `field` takes from no flag.
+    pub(super) fn refuse_odd_names(
+        &self,
+        field: &Field,
+        flag: &str,
+        names: &[String],
+    ) -> Result<(), Error> {
+        if !field.without_commas {
+            return Ok(());
+        }
+        if names.iter().any(|name| name.contains(',')) {
+            return Err(Error::Usage(format!(
+                "`--{flag}` takes one name each time, without a comma; repeat the flag for more, and put a name \
+                 with a comma in a file"
+            )));
+        }
+        if !names.iter().all(|name| is_plain(name)) {
+            return Err(Error::Usage(format!("`--{flag}` {PLAIN}")));
+        }
+        Ok(())
     }
 
     /// Fails if a flag has an address that is a secret or has one in it, which other users of the machine could

@@ -7,6 +7,7 @@ mod commit;
 mod devices;
 mod files;
 mod folders;
+mod groups;
 mod jobs;
 mod labels;
 mod snippets;

@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap` and `scm workflows gateway-provider-onboard` work. In `scm firewalls` and `scm sase`, only [`objects addresses`, `objects tags`, `setup folders`, `setup snippets`, `setup labels`, `setup variables`, `commit` and `jobs`](shared-configuration.md) work, and in `scm firewalls` also [`setup devices`](shared-configuration.md#devices), only to look at. Their other commands, those in `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
+`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap` and `scm workflows gateway-provider-onboard` work. In `scm firewalls` and `scm sase`, only [`objects addresses`, `objects address-groups`, `objects application-groups`, `objects dynamic-user-groups`, `objects service-groups`, `objects tags`, `setup folders`, `setup snippets`, `setup labels`, `setup variables`, `commit` and `jobs`](shared-configuration.md) work, and in `scm firewalls` also [`setup devices`](shared-configuration.md#devices), only to look at. Their other commands, those in `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
 
 :::
 
@@ -199,7 +199,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 - tenants in the cloud: scm does not list, create, change or delete them. `scm tenancy`, `scm tsg` and `scm tsgs`, which early builds of scm had, stop with an error too. [`scm tenant`](tenants.md) manages the registered tenants on this machine.
 - the default folder of a tenant, `strataDefaultFolder`: scm never assumes a folder
 - files that prisma-airs-cli wrote for `airs strata`: its backups, and the folders for `airs workflows strata-deploy`. When the new commands are there, export again with scm.
-- flags of `airs strata` that add or remove a part of an item, such as `--add-tag`. Only those for the members of address, application and service groups are planned.
+- flags of `airs strata` that add or remove a part of an item, such as `--add-tag`. Only the groups of addresses, applications and services have some: [`--add-member` and `--remove-member`](shared-configuration.md#groups).
 - the backups of devices and of quarantined devices, `airs strata setup devices backup` and `airs strata objects quarantined-devices backup`. `scm firewalls setup devices list --all --output json` has the data of devices, with the secrets hidden. For quarantined devices, `list` will, when it is there.
 - the backup of the infrastructure settings of the mobile agent, `airs strata mobile-agent infrastructure-settings backup`, because the service shows them only by name. When the new commands are there, `get --output json` will show one.
 
@@ -207,7 +207,7 @@ Some resources of `airs strata` may get fewer commands than they had, or none, b
 
 ### Firewalls and Prisma Access
 
-`airs strata` is now two domains: `scm firewalls` and `scm sase`. What both need is in both, and it is the same command there. Only [`objects addresses`, `objects tags`, `setup folders`, `setup snippets`, `setup labels`, `setup variables`](shared-configuration.md), [`commit`](shared-configuration.md#push-the-changes) and [`jobs`](shared-configuration.md#follow-a-configuration-job) work yet, and in `scm firewalls` also [`setup devices`](shared-configuration.md#devices) with `list` and `get`. `update` of a device is still to come. Give `--tag` once for each tag, and `--label` once for each label: a comma no longer divides them. The error for an old command names the new form and says if it is still to come, or it says why there is none.
+`airs strata` is now two domains: `scm firewalls` and `scm sase`. What both need is in both, and it is the same command there. Only [`objects addresses`, `objects address-groups`, `objects application-groups`, `objects dynamic-user-groups`, `objects service-groups`, `objects tags`, `setup folders`, `setup snippets`, `setup labels`, `setup variables`](shared-configuration.md), [`commit`](shared-configuration.md#push-the-changes) and [`jobs`](shared-configuration.md#follow-a-configuration-job) work yet, and in `scm firewalls` also [`setup devices`](shared-configuration.md#devices) with `list` and `get`. `update` of a device is still to come. Give `--tag` once for each tag, `--label` once for each label, and `--member`, `--add-member` and `--remove-member` once for each member: a comma no longer divides them. The error for an old command names the new form and says if it is still to come, or it says why there is none.
 
 `backup` is now `export`, and `load` is now `import`. All other commands keep their names, unless the table says something else. The other names of a group, such as `obj`, `address` or `security-zones`, stop with the same error. Only the [short names of `scm`](command-grammar.md) stay.
 
@@ -259,7 +259,7 @@ These flags changed for all of `airs strata`:
 | `--clear` | `create` | None: leave the field out |
 | `--clear`, `--clear-…` | `update` | None: leave the field out of the file of `replace`, where the resource has it |
 | `--add-snippet`, `--remove-snippet` | `update` | None: for a folder, use [`setup snippets associate` or `disassociate`](shared-configuration.md#attach-a-snippet-to-a-folder). A file has the whole list |
-| `--add-…`, `--remove-…` | `update` | None: the flag of the field, or a file, has the whole list. `--add-member` and `--remove-member` will stay |
+| `--add-…`, `--remove-…` | `update` | None: the flag of the field, or a file, has the whole list. `--add-member` and `--remove-member` of address, application and service groups are still there, but take one name each time, without a comma, and are an error for an address group with a filter: `--member` makes it one with members |
 | `--timeout` | `wait`, `commit` | `--wait-timeout`, 600 seconds unless given |
 | `--poll-interval` | `wait`, `commit` | None: the pauses grow from 1 to 30 seconds |
 | `--wait` | `commit` | None: it now waits, unless `--no-wait` is given |

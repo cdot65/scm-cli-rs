@@ -14,8 +14,12 @@ Objects that rules and other configuration use
 Usage: scm firewalls objects [OPTIONS] <COMMAND>
 
 Commands:
-  addresses  Addresses for rules and address groups
-  tags       Tags for other objects and rules
+  address-groups       Address groups for rules
+  addresses            Addresses for rules and address groups
+  application-groups   Application groups for rules
+  dynamic-user-groups  Dynamic user groups for rules
+  service-groups       Service groups for rules
+  tags                 Tags for other objects and rules
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -25,6 +29,250 @@ Options:
   -h, --help             Print help
 
 The same commands: `scm firewalls objects`, `scm sase objects`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects address-groups`, `scm sase objects address-groups`
+
+```text
+Address groups for rules
+
+Usage: scm firewalls objects address-groups [OPTIONS] <COMMAND>
+
+Commands:
+  list     List address groups for rules [alias: ls]
+  get      Show one address group
+  create   Create one address group
+  update   Change the given fields of one address group
+  replace  Replace one address group with a whole new definition
+  delete   Delete one address group [alias: rm]
+  export   Write address groups for rules to a file; all of them unless one is named
+  import   Create and update address groups for rules from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The same commands: `scm firewalls objects address-groups`, `scm sase objects address-groups`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects address-groups list`, `scm sase objects address-groups list`
+
+```text
+List address groups for rules
+
+Usage: scm firewalls objects address-groups list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The same command: `scm firewalls objects address-groups list`, `scm sase objects address-groups list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects address-groups get`, `scm sase objects address-groups get`
+
+```text
+Show one address group
+
+Usage: scm firewalls objects address-groups get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects address-groups get`, `scm sase objects address-groups get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects address-groups create`, `scm sase objects address-groups create`
+
+```text
+Create one address group
+
+Usage: scm firewalls objects address-groups create [OPTIONS] <--member <TEXT>|--dynamic-filter <TEXT>|--file <PATH>>
+
+Options:
+      --folder <FOLDER>        Act in this folder
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>      Act in this snippet
+      --device <DEVICE>        Act on this device
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --file <PATH>            Read the input from this file, or from standard input with `-`
+      --dry-run                Show what would change without changing anything
+      --tenant <NAME>          Use this registered tenant for this command
+      --name <NAME>            Give the item this name
+      --member <TEXT>          The name of an address or address group in it; can be repeated
+      --dynamic-filter <TEXT>  Which tags an address needs to be in it, such as `web AND prod`
+      --description <TEXT>     What it is for
+      --tag <TEXT>             The name of a tag; can be repeated
+  -h, --help                   Print help
+
+The same command: `scm firewalls objects address-groups create`, `scm sase objects address-groups create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects address-groups update`, `scm sase objects address-groups update`
+
+```text
+Change the given fields of one address group
+
+Usage: scm firewalls objects address-groups update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>        Act in this folder
+      --output <FORMAT>        How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>      Act in this snippet
+      --device <DEVICE>        Act on this device
+      --quiet                  Print only data and errors, not status messages
+      --debug                  Write a redacted debug trace to a private file and print its path
+      --dry-run                Show what would change without changing anything
+      --name <NAME>            Give the item this name
+      --tenant <NAME>          Use this registered tenant for this command
+      --member <TEXT>          The name of an address or address group in it; can be repeated
+      --dynamic-filter <TEXT>  Which tags an address needs to be in it, such as `web AND prod`
+      --description <TEXT>     What it is for
+      --tag <TEXT>             The name of a tag; can be repeated
+      --add-member <TEXT>      Add this to the list of `--member` and keep the others; can be repeated
+      --remove-member <TEXT>   Remove this from the list of `--member` and keep the others; can be repeated
+  -h, --help                   Print help
+
+The service takes only the whole list. `--add-member` and `--remove-member` read it, change it and send all of it, so a change that somebody else makes at the same moment can be lost.
+
+The same command: `scm firewalls objects address-groups update`, `scm sase objects address-groups update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects address-groups replace`, `scm sase objects address-groups replace`
+
+```text
+Replace one address group with a whole new definition
+
+Usage: scm firewalls objects address-groups replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects address-groups replace`, `scm sase objects address-groups replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects address-groups delete`, `scm sase objects address-groups delete`
+
+```text
+Delete one address group
+
+Usage: scm firewalls objects address-groups delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects address-groups delete`, `scm sase objects address-groups delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects address-groups export`, `scm sase objects address-groups export`
+
+```text
+Write address groups for rules to a file; all of them unless one is named
+
+Usage: scm firewalls objects address-groups export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects address-groups export`, `scm sase objects address-groups export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects address-groups import`, `scm sase objects address-groups import`
+
+```text
+Create and update address groups for rules from a file
+
+Usage: scm firewalls objects address-groups import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls objects address-groups import`, `scm sase objects address-groups import`.
 The folder decides what it touches, not the domain.
 ```
 
@@ -269,6 +517,722 @@ Options:
   -h, --help               Print help
 
 The same command: `scm firewalls objects addresses import`, `scm sase objects addresses import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-groups`, `scm sase objects application-groups`
+
+```text
+Application groups for rules
+
+Usage: scm firewalls objects application-groups [OPTIONS] <COMMAND>
+
+Commands:
+  list     List application groups for rules [alias: ls]
+  get      Show one application group
+  create   Create one application group
+  update   Change the given fields of one application group
+  replace  Replace one application group with a whole new definition
+  delete   Delete one application group [alias: rm]
+  export   Write application groups for rules to a file; all of them unless one is named
+  import   Create and update application groups for rules from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The same commands: `scm firewalls objects application-groups`, `scm sase objects application-groups`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-groups list`, `scm sase objects application-groups list`
+
+```text
+List application groups for rules
+
+Usage: scm firewalls objects application-groups list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The same command: `scm firewalls objects application-groups list`, `scm sase objects application-groups list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-groups get`, `scm sase objects application-groups get`
+
+```text
+Show one application group
+
+Usage: scm firewalls objects application-groups get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects application-groups get`, `scm sase objects application-groups get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-groups create`, `scm sase objects application-groups create`
+
+```text
+Create one application group
+
+Usage: scm firewalls objects application-groups create [OPTIONS]
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --name <NAME>        Give the item this name
+      --member <TEXT>      The name of an application, application group or application filter in it; can be repeated
+  -h, --help               Print help
+
+The same command: `scm firewalls objects application-groups create`, `scm sase objects application-groups create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-groups update`, `scm sase objects application-groups update`
+
+```text
+Change the given fields of one application group
+
+Usage: scm firewalls objects application-groups update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>       Act in this folder
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>     Act in this snippet
+      --device <DEVICE>       Act on this device
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --dry-run               Show what would change without changing anything
+      --name <NAME>           Give the item this name
+      --tenant <NAME>         Use this registered tenant for this command
+      --member <TEXT>         The name of an application, application group or application filter in it; can be repeated
+      --add-member <TEXT>     Add this to the list of `--member` and keep the others; can be repeated
+      --remove-member <TEXT>  Remove this from the list of `--member` and keep the others; can be repeated
+  -h, --help                  Print help
+
+The service takes only the whole list. `--add-member` and `--remove-member` read it, change it and send all of it, so a change that somebody else makes at the same moment can be lost.
+
+The same command: `scm firewalls objects application-groups update`, `scm sase objects application-groups update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-groups replace`, `scm sase objects application-groups replace`
+
+```text
+Replace one application group with a whole new definition
+
+Usage: scm firewalls objects application-groups replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects application-groups replace`, `scm sase objects application-groups replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-groups delete`, `scm sase objects application-groups delete`
+
+```text
+Delete one application group
+
+Usage: scm firewalls objects application-groups delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects application-groups delete`, `scm sase objects application-groups delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-groups export`, `scm sase objects application-groups export`
+
+```text
+Write application groups for rules to a file; all of them unless one is named
+
+Usage: scm firewalls objects application-groups export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects application-groups export`, `scm sase objects application-groups export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-groups import`, `scm sase objects application-groups import`
+
+```text
+Create and update application groups for rules from a file
+
+Usage: scm firewalls objects application-groups import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls objects application-groups import`, `scm sase objects application-groups import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects dynamic-user-groups`, `scm sase objects dynamic-user-groups`
+
+```text
+Dynamic user groups for rules
+
+Usage: scm firewalls objects dynamic-user-groups [OPTIONS] <COMMAND>
+
+Commands:
+  list     List dynamic user groups for rules [alias: ls]
+  get      Show one dynamic user group
+  create   Create one dynamic user group
+  update   Change the given fields of one dynamic user group
+  replace  Replace one dynamic user group with a whole new definition
+  delete   Delete one dynamic user group [alias: rm]
+  export   Write dynamic user groups for rules to a file; all of them unless one is named
+  import   Create and update dynamic user groups for rules from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The same commands: `scm firewalls objects dynamic-user-groups`, `scm sase objects dynamic-user-groups`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects dynamic-user-groups list`, `scm sase objects dynamic-user-groups list`
+
+```text
+List dynamic user groups for rules
+
+Usage: scm firewalls objects dynamic-user-groups list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The same command: `scm firewalls objects dynamic-user-groups list`, `scm sase objects dynamic-user-groups list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects dynamic-user-groups get`, `scm sase objects dynamic-user-groups get`
+
+```text
+Show one dynamic user group
+
+Usage: scm firewalls objects dynamic-user-groups get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects dynamic-user-groups get`, `scm sase objects dynamic-user-groups get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects dynamic-user-groups create`, `scm sase objects dynamic-user-groups create`
+
+```text
+Create one dynamic user group
+
+Usage: scm firewalls objects dynamic-user-groups create [OPTIONS]
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --name <NAME>         Give the item this name
+      --filter <TEXT>       Which tags a user needs to be in it, such as `risky`
+      --description <TEXT>  What it is for
+      --tag <TEXT>          The name of a tag; can be repeated
+  -h, --help                Print help
+
+The same command: `scm firewalls objects dynamic-user-groups create`, `scm sase objects dynamic-user-groups create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects dynamic-user-groups update`, `scm sase objects dynamic-user-groups update`
+
+```text
+Change the given fields of one dynamic user group
+
+Usage: scm firewalls objects dynamic-user-groups update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --filter <TEXT>       Which tags a user needs to be in it, such as `risky`
+      --description <TEXT>  What it is for
+      --tag <TEXT>          The name of a tag; can be repeated
+  -h, --help                Print help
+
+The same command: `scm firewalls objects dynamic-user-groups update`, `scm sase objects dynamic-user-groups update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects dynamic-user-groups replace`, `scm sase objects dynamic-user-groups replace`
+
+```text
+Replace one dynamic user group with a whole new definition
+
+Usage: scm firewalls objects dynamic-user-groups replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects dynamic-user-groups replace`, `scm sase objects dynamic-user-groups replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects dynamic-user-groups delete`, `scm sase objects dynamic-user-groups delete`
+
+```text
+Delete one dynamic user group
+
+Usage: scm firewalls objects dynamic-user-groups delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects dynamic-user-groups delete`, `scm sase objects dynamic-user-groups delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects dynamic-user-groups export`, `scm sase objects dynamic-user-groups export`
+
+```text
+Write dynamic user groups for rules to a file; all of them unless one is named
+
+Usage: scm firewalls objects dynamic-user-groups export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects dynamic-user-groups export`, `scm sase objects dynamic-user-groups export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects dynamic-user-groups import`, `scm sase objects dynamic-user-groups import`
+
+```text
+Create and update dynamic user groups for rules from a file
+
+Usage: scm firewalls objects dynamic-user-groups import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls objects dynamic-user-groups import`, `scm sase objects dynamic-user-groups import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects service-groups`, `scm sase objects service-groups`
+
+```text
+Service groups for rules
+
+Usage: scm firewalls objects service-groups [OPTIONS] <COMMAND>
+
+Commands:
+  list     List service groups for rules [alias: ls]
+  get      Show one service group
+  create   Create one service group
+  update   Change the given fields of one service group
+  replace  Replace one service group with a whole new definition
+  delete   Delete one service group [alias: rm]
+  export   Write service groups for rules to a file; all of them unless one is named
+  import   Create and update service groups for rules from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The same commands: `scm firewalls objects service-groups`, `scm sase objects service-groups`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects service-groups list`, `scm sase objects service-groups list`
+
+```text
+List service groups for rules
+
+Usage: scm firewalls objects service-groups list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The same command: `scm firewalls objects service-groups list`, `scm sase objects service-groups list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects service-groups get`, `scm sase objects service-groups get`
+
+```text
+Show one service group
+
+Usage: scm firewalls objects service-groups get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects service-groups get`, `scm sase objects service-groups get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects service-groups create`, `scm sase objects service-groups create`
+
+```text
+Create one service group
+
+Usage: scm firewalls objects service-groups create [OPTIONS]
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --name <NAME>        Give the item this name
+      --member <TEXT>      The name of a service or service group in it; can be repeated
+      --tag <TEXT>         The name of a tag; can be repeated
+  -h, --help               Print help
+
+The same command: `scm firewalls objects service-groups create`, `scm sase objects service-groups create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects service-groups update`, `scm sase objects service-groups update`
+
+```text
+Change the given fields of one service group
+
+Usage: scm firewalls objects service-groups update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>       Act in this folder
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>     Act in this snippet
+      --device <DEVICE>       Act on this device
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --dry-run               Show what would change without changing anything
+      --name <NAME>           Give the item this name
+      --tenant <NAME>         Use this registered tenant for this command
+      --member <TEXT>         The name of a service or service group in it; can be repeated
+      --tag <TEXT>            The name of a tag; can be repeated
+      --add-member <TEXT>     Add this to the list of `--member` and keep the others; can be repeated
+      --remove-member <TEXT>  Remove this from the list of `--member` and keep the others; can be repeated
+  -h, --help                  Print help
+
+The service takes only the whole list. `--add-member` and `--remove-member` read it, change it and send all of it, so a change that somebody else makes at the same moment can be lost.
+
+The same command: `scm firewalls objects service-groups update`, `scm sase objects service-groups update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects service-groups replace`, `scm sase objects service-groups replace`
+
+```text
+Replace one service group with a whole new definition
+
+Usage: scm firewalls objects service-groups replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects service-groups replace`, `scm sase objects service-groups replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects service-groups delete`, `scm sase objects service-groups delete`
+
+```text
+Delete one service group
+
+Usage: scm firewalls objects service-groups delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects service-groups delete`, `scm sase objects service-groups delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects service-groups export`, `scm sase objects service-groups export`
+
+```text
+Write service groups for rules to a file; all of them unless one is named
+
+Usage: scm firewalls objects service-groups export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects service-groups export`, `scm sase objects service-groups export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects service-groups import`, `scm sase objects service-groups import`
+
+```text
+Create and update service groups for rules from a file
+
+Usage: scm firewalls objects service-groups import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls objects service-groups import`, `scm sase objects service-groups import`.
 The folder decides what it touches, not the domain.
 ```
 

@@ -353,6 +353,7 @@ pub struct Field {
     pub(super) multiline: bool,
     pub(super) without_commas: bool,
     pub(super) file_takes_any: bool,
+    pub(super) one_by_one: bool,
     pub(super) only_on_create: bool,
     pub(super) in_list: bool,
     pub(super) only_in_json: bool,
@@ -375,6 +376,7 @@ impl Field {
             multiline: false,
             without_commas: false,
             file_takes_any: false,
+            one_by_one: false,
             only_on_create: false,
             in_list: false,
             only_in_json: false,
@@ -495,6 +497,14 @@ impl Field {
     #[must_use]
     pub fn without_commas(mut self) -> Self {
         self.without_commas = true;
+        self
+    }
+
+    /// `update` can also add texts to the list and remove some, with `--add-<flag>` and `--remove-<flag>`, for a list
+    /// so long that whoever types all of it can lose one. The API still gets the whole list.
+    #[must_use]
+    pub fn one_by_one(mut self) -> Self {
+        self.one_by_one = true;
         self
     }
 

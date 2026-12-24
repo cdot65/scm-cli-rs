@@ -143,6 +143,14 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             let flags = field.flags().into_iter();
             flags.map(|flag| flag.required(field.never_returned))
         }));
+        update = update.args(spec.fields.iter().flat_map(|field| {
+            let is_other = |other: &&Field| {
+                other.flag == field.flag || (field.group.is_some() && other.group == field.group)
+            };
+            let others = spec.fields.iter().filter(is_other);
+            let others: Vec<String> = others.flat_map(Field::flag_ids).collect();
+            field.single_flags(&others)
+        }));
         if spec.update_from_file {
             let own: Vec<_> = spec.fields.iter().flat_map(Field::flag_ids).collect();
             update = update.mut_args(|flag| {
