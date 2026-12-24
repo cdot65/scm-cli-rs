@@ -10,8 +10,27 @@ use super::describe::{Field, Kind};
 use super::parent::{Parent, takes_only_an_id};
 use super::{Spec, command, guess, item};
 
+#[cfg(test)]
+thread_local! {
+    /// The resources whose descriptions this thread has checked.
+    static CHECKED: std::cell::RefCell<Vec<&'static str>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The resources whose descriptions are checked while `build` makes commands. It has a thread of its
+/// own, so that no other test counts.
+#[cfg(test)]
+pub(crate) fn checked_by(build: fn() -> clap::Command) -> Vec<&'static str> {
+    let thread = std::thread::spawn(move || {
+        build();
+        CHECKED.take()
+    });
+    thread.join().unwrap()
+}
+
 /// The mistakes in a description that the compiler cannot find.
 pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
+    #[cfg(test)]
+    CHECKED.with_borrow_mut(|checked| checked.push(spec.names.name));
     let offers = api.offers();
     let mut found = Vec::new();
     let mut check = |right: bool, problem: String| {
@@ -1304,6 +1323,23 @@ mod tests {
         let area = Area::new("area", "Area").resource(resource().fields([Field::text("all", "")]));
         let built = catch_unwind(AssertUnwindSafe(|| area.command()));
         assert!(built.is_err());
+    }
+
+    #[test]
+    fn a_mistake_in_an_area_that_is_checked_elsewhere_is_found_when_all_are_checked() {
+        let wrong = || resource().fields([Field::text("all", "")]);
+        let domain = || {
+            let inner = Area::new("inner", "Inner").resource(wrong());
+            let shared = Area::new("shared", "Shared").areas([inner]);
+            Area::new("domain", "Domain").areas([shared.checked_elsewhere()])
+        };
+        let stops = |build: fn(&Area) -> clap::Command, area: &Area| {
+            catch_unwind(AssertUnwindSafe(|| build(area))).is_err()
+        };
+        assert!(!stops(Area::command, &domain()));
+        assert!(stops(Area::command_with_all_checked, &domain()));
+        // The mark is for that area alone.
+        assert!(stops(Area::command, &domain().resource(wrong())));
     }
 
     /// As the SDK's types are: it needs some fields, knows others and keeps the rest.

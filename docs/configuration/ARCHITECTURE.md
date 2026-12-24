@@ -73,7 +73,6 @@ What is there: containers, a required `--rulebase`, finding by name in a contain
 | The calls of about 80 equal clients | all | `reading_calls!` and `changing_calls!` are there. Still to do: the form for rules. One macro in `shared/calls.rs`, in two forms: CRUD, and rules, which adds `--rulebase` and `move`. It takes the kinds of container, because applications and application filters take no device. The SDK's clients have no trait in common, and ADR 0006 allows this |
 | An answer that hides that its list is missing | all | The macro reads every page through one function. **No `total` is an error.** The SDK shows a missing `data` as an empty list, and `without_response_defaults` does not reach these types. A bare list gets its length as the total from the SDK, so `scm` cannot notice that one |
 | Help and reference with both spellings | both domains | Done with A4: a pass over the finished tree, and a rule in the grammar test. No area is marked. The pass and the reference generator compare the two domains |
-| A description that is checked twice in a debug build | both domains | Leave out the check of the second domain (A5) |
 | An item that the service made | objects, security, network, setup | Done with A7 for an item without a container. Still to do, if A6 shows other marks: one option, a function that says of an item that it is the service's own. `list` and `get` show it, `export` leaves it out and says how many, and every change refuses it. Predefined snippets are the second user |
 | The container in the error for an item that lives elsewhere | all | Done with A7 |
 | An import into another container | all with containers | `--retarget`, in `settle_container` (`resource/run.rs:2759-2786`) and the matching of `import.rs`. The container of the file must not be used for finding either |
@@ -103,7 +102,7 @@ Section 7 of each area file has the evidence. Before adding an option, check tha
 Measured with 64 real clients, without the symbols, on Linux with glibc ([foundation-changes](areas/foundation-changes.md), section 6):
 
 - The program grows from 57 to 78 MB, and with `opt-level = "s"` from 45 to 59 MB. About 60% of the growth is code that reads the SDK's types, so shorter descriptions save nothing. The second domain costs no size.
-- `scm --help` takes 9 ms instead of 2 in a release, and 243 ms instead of 115 in a debug build. Every test that starts `scm` pays the second one.
+- `scm --help` takes 9 ms instead of 2 in a release, and 243 ms instead of 115 in a debug build. Every test that starts `scm` pays the second one. That was measured while a debug build checked the descriptions of both domains. It now checks shared ones only for `firewalls` (`Area::checked_elsewhere`).
 - So tests of many commands, such as those of old wordings, build the tree once inside one process, and only a few start the program.
 - Not measured: the whole test suite and the CI jobs.
 

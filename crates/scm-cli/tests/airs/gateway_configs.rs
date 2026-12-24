@@ -931,6 +931,31 @@ fn a_refused_config_names_the_code_and_the_likely_cause() {
     world.done();
 }
 
+/// Standard error without the path of the debug trace, which has numbers of its own.
+fn without_trace_path(error: &str) -> String {
+    let lines = error
+        .lines()
+        .filter(|line| !line.starts_with("debug trace: "));
+    lines.collect::<Vec<_>>().join("\n")
+}
+
+/// The debug traces without the numbers that differ in each run.
+fn traced_without_chance(world: &World) -> String {
+    let events = traced(world)
+        .lines()
+        .map(|line| {
+            let mut event: Value =
+                serde_json::from_str(line).unwrap_or_else(|error| panic!("{error}"));
+            if let Some(fields) = event.as_object_mut() {
+                fields.retain(|name, _| !["time", "port", "milliseconds"].contains(&name.as_str()));
+            }
+            event.to_string()
+        })
+        .collect::<Vec<_>>();
+    assert!(!events.is_empty());
+    events.join("\n")
+}
+
 /// Any other code is shown alone, and only if it cannot be anything else than a code.
 #[test]
 fn only_a_short_code_of_the_service_is_shown() {
@@ -950,10 +975,11 @@ fn only_a_short_code_of_the_service_is_shown() {
         world.expect(in_web(Expect::post(PATH).any_body()), 400, answer);
         let file = json!({"name": "Tideway", "config": plain()}).to_string();
         let error = failure(&run_with(&world, &["create", "--file", "-"], &file), 1);
+        let error = without_trace_path(&error);
         assert!(error.contains("HTTP 400"), "{error}");
         assert_eq!(error.contains(code), is_shown, "{code}: {error}");
         assert!(!error.contains("a target"), "{error}");
-        assert!(!traced(&world).contains(code), "{code}");
+        assert!(!traced_without_chance(&world).contains(code), "{code}");
         world.done();
     }
 }

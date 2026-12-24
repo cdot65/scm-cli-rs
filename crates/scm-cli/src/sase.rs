@@ -4,5 +4,8 @@ use crate::resource::Area;
 use crate::shared;
 
 pub(crate) fn area() -> Area {
-    Area::new("sase", "Prisma Access").areas([shared::objects()])
+    Area::new("sase", "Prisma Access").areas(
+        // `firewalls` has them too.
+        [shared::objects()].map(Area::checked_elsewhere),
+    )
 }

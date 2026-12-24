@@ -71,6 +71,8 @@ use reference::Reference;
 use secrets::Rule;
 
 pub use api::{Failure, FirstPage, Found, Key, More, Query, Rulebase};
+#[cfg(test)]
+pub(crate) use check::checked_by;
 pub use describe::{
     Container, ContainerKind, Entries, Field, IdForm, Identity, Names, Need, Shows, WhenUnchanged,
     WorkspaceForm,
@@ -1846,14 +1848,24 @@ impl<C: 'static, K: Key> Resource<C, K> {
     /// The resource with its verbs, as [`Area::resource`] adds it.
     #[must_use]
     pub fn command(&self) -> Command {
-        self.build()
+        self.build(Check::Once)
     }
+}
+
+/// Which descriptions a debug build checks while it makes the commands. That takes most of its time.
+#[derive(Clone, Copy, PartialEq)]
+enum Check {
+    /// All but those in an [`Area::checked_elsewhere`].
+    Once,
+    #[cfg(test)]
+    All,
+    Nothing,
 }
 
 /// What can be in an [`Area`].
 trait Node {
     fn name(&self) -> &str;
-    fn build(&self) -> Command;
+    fn build(&self, check: Check) -> Command;
     /// `path` is the words of this node after `scm`.
     fn start(&self, program: Program, path: &str, matches: &ArgMatches) -> Result<(), Error>;
 }
@@ -1880,7 +1892,7 @@ impl Node for HandWritten {
         self.command.get_name()
     }
 
-    fn build(&self) -> Command {
+    fn build(&self, _: Check) -> Command {
         self.command.clone()
     }
 
@@ -1899,7 +1911,7 @@ impl Node for Placeholder {
         self.name
     }
 
-    fn build(&self) -> Command {
+    fn build(&self, _: Check) -> Command {
         placeholder(self.name, self.about)
     }
 
@@ -1913,10 +1925,10 @@ impl<C: 'static, K: Key> Node for Resource<C, K> {
         self.spec.names.name
     }
 
-    fn build(&self) -> Command {
+    fn build(&self, check: Check) -> Command {
         // Like clap's own check of a command: a mistake in a description fails every test that
         // builds the tree, and costs a release nothing.
-        if cfg!(debug_assertions) {
+        if cfg!(debug_assertions) && check != Check::Nothing {
             let problems = check::problems(&self.spec, &self.calls);
             assert!(
                 problems.is_empty(),
@@ -1928,7 +1940,7 @@ impl<C: 'static, K: Key> Node for Resource<C, K> {
         command::build(&self.spec, self.calls.offers()).subcommands(self.hand_written.iter().map(
             |node| {
                 // It finds an item as the others do.
-                command::with_item_note(&self.spec, node.build())
+                command::with_item_note(&self.spec, node.build(check))
             },
         ))
     }
@@ -1951,6 +1963,7 @@ pub struct Area {
     about: &'static str,
     short: Option<&'static str>,
     note: Option<&'static str>,
+    is_checked_elsewhere: bool,
     nodes: Vec<Box<dyn Node>>,
 }
 
@@ -1962,6 +1975,7 @@ impl Area {
             about,
             short: None,
             note: None,
+            is_checked_elsewhere: false,
             nodes: Vec::new(),
         }
     }
@@ -1977,6 +1991,14 @@ impl Area {
     #[must_use]
     pub fn help_note(mut self, note: &'static str) -> Self {
         self.note = Some(note);
+        self
+    }
+
+    /// For an area that another domain has too, from the same function. A debug build then checks its
+    /// descriptions only there, and a test in `shared/` checks them here.
+    #[must_use]
+    pub(crate) fn checked_elsewhere(mut self) -> Self {
+        self.is_checked_elsewhere = true;
         self
     }
 
@@ -2016,19 +2038,13 @@ impl Area {
     /// The area with everything in it. Its help says so while all of that is still to come.
     #[must_use]
     pub fn command(&self) -> Command {
-        let command = Command::new(self.name)
-            .about(self.about)
-            .visible_aliases(self.short)
-            .subcommand_required(true)
-            .subcommands(self.nodes.iter().map(|node| node.build()));
-        let command = match self.note {
-            Some(note) => command.after_help(note),
-            None => command,
-        };
-        if is_available(&command) {
-            return command;
-        }
-        command.about(not_available_yet(self.about))
+        self.build(Check::Once)
+    }
+
+    /// The same, with every description checked.
+    #[cfg(test)]
+    pub(crate) fn command_with_all_checked(&self) -> Command {
+        self.build(Check::All)
     }
 
     /// Runs what was typed after the name of the area, which is directly under `scm`.
@@ -2042,8 +2058,25 @@ impl Node for Area {
         self.name
     }
 
-    fn build(&self) -> Command {
-        self.command()
+    fn build(&self, check: Check) -> Command {
+        let check = if self.is_checked_elsewhere && check == Check::Once {
+            Check::Nothing
+        } else {
+            check
+        };
+        let command = Command::new(self.name)
+            .about(self.about)
+            .visible_aliases(self.short)
+            .subcommand_required(true)
+            .subcommands(self.nodes.iter().map(|node| node.build(check)));
+        let command = match self.note {
+            Some(note) => command.after_help(note),
+            None => command,
+        };
+        if is_available(&command) {
+            return command;
+        }
+        command.about(not_available_yet(self.about))
     }
 
     fn start(&self, program: Program, path: &str, matches: &ArgMatches) -> Result<(), Error> {
