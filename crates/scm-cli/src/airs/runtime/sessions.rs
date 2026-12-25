@@ -507,7 +507,7 @@ fn content(program: Program, matches: &ArgMatches) -> Result<(), Error> {
             return Err(Error::Operational(format!("{NONE}, so there is no file")));
         }
         // As it is: whoever reads the file wants to know what was really sent.
-        let path = file.save(&format!("{answer:#}\n"))?;
+        let path = file.save(format!("{answer:#}\n"))?;
         output.status(&format!("wrote the content to {}", path.display()));
         return Ok(());
     }

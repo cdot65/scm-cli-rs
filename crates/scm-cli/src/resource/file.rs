@@ -23,6 +23,9 @@ const LARGEST: u64 = 64 * 1024 * 1024;
 /// much memory.
 const MOST_VALUES: usize = 5_000_000;
 
+/// How much of a large file [`NewFile::write_unless`] writes at once, in bytes.
+const PART: usize = 4 * 1024 * 1024;
+
 const TO_FILE: &str = "--to-file";
 const SECRET_OUTPUT: &str = "--secret-output";
 
@@ -312,14 +315,42 @@ impl NewFile {
         })
     }
 
-    /// Writes the text as it is, without a line ending, and returns where it is now.
-    pub(crate) fn save(mut self, text: &str) -> Result<PathBuf, Error> {
+    /// Writes the text or the bytes as they are, without a line ending, and returns where they are now.
+    pub(crate) fn save(mut self, text: impl AsRef<[u8]>) -> Result<PathBuf, Error> {
         self.file
-            .write_all(text.as_bytes())
+            .write_all(text.as_ref())
             .and_then(|()| self.file.sync_all())
             .map_err(|error| unwritable(self.flag, error))?;
         self.is_saved = true;
         Ok(self.path.clone())
+    }
+
+    /// Writes data that is so large that a signal can come in between, and stops once `is_stopped`. Call it inside
+    /// [`block_on`](crate::runtime::block_on), where a signal does not end the program at once, and
+    /// [`keep`](Self::keep) after that.
+    pub(crate) fn write_unless(
+        &mut self,
+        bytes: &[u8],
+        is_stopped: impl Fn() -> bool,
+    ) -> Result<(), Error> {
+        for part in bytes.chunks(PART) {
+            if is_stopped() {
+                return Err(Error::Operational(
+                    "the file was not complete, so it is not kept".into(),
+                ));
+            }
+            // Each part goes to the disk by itself: for the whole file, that could take longer than a signal waits.
+            self.file
+                .write_all(part)
+                .and_then(|()| self.file.sync_all())
+                .map_err(|error| unwritable(self.flag, error))?;
+        }
+        Ok(())
+    }
+
+    /// Leaves the file there with what was written.
+    pub(crate) fn keep(mut self) {
+        self.is_saved = true;
     }
 
     /// As [`save`](Self::save), but the name has either the whole text or nothing, also if the program is

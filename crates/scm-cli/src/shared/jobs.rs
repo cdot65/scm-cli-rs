@@ -459,7 +459,7 @@ fn named(jobs: &[&Below], about: impl Fn(&Below) -> String) -> String {
 }
 
 /// The status or result of a job for a message. Only a single word is shown: the text of a job can be private.
-fn said(what: &str, word: &str) -> String {
+pub(crate) fn said(what: &str, word: &str) -> String {
     if word.is_empty() {
         format!("no {what}")
     } else if is_word(word) {

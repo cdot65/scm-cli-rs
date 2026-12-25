@@ -74,6 +74,10 @@ _Avoid_: Commit job, push job, task. "Job" alone only where the command says it,
 What a question to live firewalls starts, such as one for their routing tables. It changes nothing on them, and its ID is none of a configuration job.
 _Avoid_: Configuration job, operation, task
 
+**Saved configuration**:
+A version of the configuration of one firewall that Strata Cloud Manager keeps, in `local-config`. It has an ID and a local version, which are not the same, and can have password hashes and keys in it.
+_Avoid_: Backup, snapshot, export
+
 **Workspace**:
 A part of a tenant's Prisma AIRS that has its own configuration, keys and access. It has a UUID, a name that need not be unique, and a slug. One workspace of a tenant is the **default workspace**, which commands with an optional `--workspace` use without it.
 _Avoid_: Project, environment

@@ -12,13 +12,14 @@ Firewalls
 Usage: scm firewalls [OPTIONS] <COMMAND>
 
 Commands:
-  identity  Profiles for how users sign in
-  network   VPN tunnels and bandwidth [alias: net]
-  objects   Objects that rules and other configuration use [alias: obj]
-  security  URL categories and security profiles for rules [alias: sec]
-  setup     Folders, snippets, labels, variables and devices
-  jobs      Configuration jobs, such as a push
-  commit    Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
+  identity    Profiles for how users sign in
+  network     VPN tunnels and bandwidth [alias: net]
+  objects     Objects that rules and other configuration use [alias: obj]
+  security    URL categories and security profiles for rules [alias: sec]
+  setup       Folders, snippets, labels, variables and devices
+  operations  Saved configurations of firewalls, and questions to live ones
+  jobs        Configuration jobs, such as a push
+  commit      Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -130,6 +131,350 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm firewalls operations`
+
+```text
+Saved configurations of firewalls, and questions to live ones
+
+Usage: scm firewalls operations [OPTIONS] <COMMAND>
+
+Commands:
+  device        Questions to live firewalls, and their jobs
+  local-config  Saved configurations of a firewall
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real firewall yet. A question of `device` changes nothing on a firewall, but it starts a job there. A saved configuration can have password hashes and keys in it.
+```
+
+## `scm firewalls operations device`
+
+```text
+Questions to live firewalls, and their jobs
+
+Usage: scm firewalls operations device [OPTIONS] <COMMAND>
+
+Commands:
+  jobs                    Device jobs, which questions to firewalls start
+  route-table             Ask firewalls for their routing table
+  fib-table               Ask firewalls for their forwarding table
+  dns-proxy               Ask firewalls for the state of their DNS proxy
+  interfaces              Ask firewalls for the state of their interfaces
+  rules                   Ask firewalls for the rules that are on them
+  bgp-policy-export       Ask firewalls what they export with BGP
+  logging-service-status  Ask firewalls whether they forward logs to the logging service
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real firewall yet. A question changes nothing on a firewall, but it starts a job there, and a job that has started cannot be stopped.
+```
+
+## `scm firewalls operations device jobs`
+
+```text
+Device jobs, which questions to firewalls start
+
+Usage: scm firewalls operations device jobs [OPTIONS] <COMMAND>
+
+Commands:
+  get   Show one device job and what the firewalls answered so far
+  wait  Wait until one device job has ended, and show it
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A question to firewalls starts a job, which changes nothing on a firewall. Its ID comes with the message of the question. No API lists these jobs, and `firewalls jobs` has other ones, the configuration jobs.
+
+Nobody has tried this with a real firewall yet.
+```
+
+## `scm firewalls operations device jobs get`
+
+```text
+Show one device job and what the firewalls answered so far
+
+Usage: scm firewalls operations device jobs get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The item is the ID of the job, which has no name. What a firewall answered is whole only in `--output json`. The exit code says nothing about the job: read `state`, also that of each firewall.
+
+A question to firewalls starts a job, which changes nothing on a firewall. Its ID comes with the message of the question. No API lists these jobs, and `firewalls jobs` has other ones, the configuration jobs.
+
+Nobody has tried this with a real firewall yet.
+```
+
+## `scm firewalls operations device jobs wait`
+
+```text
+Wait until one device job has ended, and show it
+
+Usage: scm firewalls operations device jobs wait [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                   Print only data and errors, not status messages
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+The item is the ID of the job, which has no name. The exit code is 0 only if the job and the answer of every firewall that was asked are complete. What a firewall answered is whole only in `--output json`.
+
+A question to firewalls starts a job, which changes nothing on a firewall. Its ID comes with the message of the question. No API lists these jobs, and `firewalls jobs` has other ones, the configuration jobs.
+
+Nobody has tried this with a real firewall yet.
+```
+
+## `scm firewalls operations device route-table`
+
+```text
+Ask firewalls for their routing table
+
+Usage: scm firewalls operations device route-table [OPTIONS] --device <DEVICE>
+
+Options:
+      --device <DEVICE>         Act on this device; can be repeated, once for each
+      --no-wait                 Only start the job, and show its ID
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                   Print only data and errors, not status messages
+      --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+The answer is that of the ordinary routing: scm cannot ask for the tables of advanced routing yet.
+
+`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden.
+
+Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+```
+
+## `scm firewalls operations device fib-table`
+
+```text
+Ask firewalls for their forwarding table
+
+Usage: scm firewalls operations device fib-table [OPTIONS] --device <DEVICE>
+
+Options:
+      --device <DEVICE>         Act on this device; can be repeated, once for each
+      --no-wait                 Only start the job, and show its ID
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                   Print only data and errors, not status messages
+      --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+The answer is that of the ordinary routing: scm cannot ask for the tables of advanced routing yet.
+
+`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden.
+
+Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+```
+
+## `scm firewalls operations device dns-proxy`
+
+```text
+Ask firewalls for the state of their DNS proxy
+
+Usage: scm firewalls operations device dns-proxy [OPTIONS] --device <DEVICE>
+
+Options:
+      --device <DEVICE>         Act on this device; can be repeated, once for each
+      --no-wait                 Only start the job, and show its ID
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                   Print only data and errors, not status messages
+      --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden.
+
+Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+```
+
+## `scm firewalls operations device interfaces`
+
+```text
+Ask firewalls for the state of their interfaces
+
+Usage: scm firewalls operations device interfaces [OPTIONS] --device <DEVICE>
+
+Options:
+      --device <DEVICE>         Act on this device; can be repeated, once for each
+      --no-wait                 Only start the job, and show its ID
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                   Print only data and errors, not status messages
+      --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden.
+
+Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+```
+
+## `scm firewalls operations device rules`
+
+```text
+Ask firewalls for the rules that are on them
+
+Usage: scm firewalls operations device rules [OPTIONS] --device <DEVICE>
+
+Options:
+      --device <DEVICE>         Act on this device; can be repeated, once for each
+      --no-wait                 Only start the job, and show its ID
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                   Print only data and errors, not status messages
+      --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden.
+
+Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+```
+
+## `scm firewalls operations device bgp-policy-export`
+
+```text
+Ask firewalls what they export with BGP
+
+Usage: scm firewalls operations device bgp-policy-export [OPTIONS] --device <DEVICE>
+
+Options:
+      --device <DEVICE>         Act on this device; can be repeated, once for each
+      --no-wait                 Only start the job, and show its ID
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                   Print only data and errors, not status messages
+      --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden.
+
+Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+```
+
+## `scm firewalls operations device logging-service-status`
+
+```text
+Ask firewalls whether they forward logs to the logging service
+
+Usage: scm firewalls operations device logging-service-status [OPTIONS] --device <DEVICE>
+
+Options:
+      --device <DEVICE>         Act on this device; can be repeated, once for each
+      --no-wait                 Only start the job, and show its ID
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                   Print only data and errors, not status messages
+      --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden.
+
+Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+```
+
+## `scm firewalls operations local-config`
+
+```text
+Saved configurations of a firewall
+
+Usage: scm firewalls operations local-config [OPTIONS] <COMMAND>
+
+Commands:
+  list      List saved configurations of a firewall [alias: ls]
+  download  Download one saved configuration to a new file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real firewall yet. `--device` takes the serial number of one firewall, with 14 or 15 digits. The ID of a version is what `download` takes, and not its local version.
+```
+
+## `scm firewalls operations local-config list`
+
+```text
+List saved configurations of a firewall
+
+Usage: scm firewalls operations local-config list [OPTIONS] <--device <DEVICE>>
+
+Options:
+      --device <DEVICE>  Act on this device
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real firewall yet. `--device` takes the serial number of one firewall, with 14 or 15 digits. The ID of a version is what `download` takes, and not its local version.
+```
+
+## `scm firewalls operations local-config download`
+
+```text
+Download one saved configuration to a new file
+
+Usage: scm firewalls operations local-config download [OPTIONS] --device <DEVICE> --to-file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --device <DEVICE>  Act on this device
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The item is the ID of a version, as `list` shows it. The file is the XML as the service sends it. It can have password hashes and keys in it, so it never goes to standard output, only you can read the file, and one that is there already is never overwritten.
+
+Nobody has tried this with a real firewall yet.
 ```
 
 ## `scm firewalls jobs`

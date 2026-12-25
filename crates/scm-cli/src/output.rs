@@ -6,6 +6,7 @@
 use std::borrow::Cow;
 use std::io::{self, Write};
 
+use clap::ArgMatches;
 use serde_json::Value;
 use unicode_width::UnicodeWidthStr;
 
@@ -131,6 +132,27 @@ impl Output {
             // Nothing depends on a status message, so a failed write is not a failure.
             let _ = writeln!(io::stderr(), "{}", terminal::escape(&redact::text(message)));
         }
+    }
+}
+
+/// Shows an answer that has a list in it, at the pointer `rows`: first the answer itself, then a row for each. As
+/// JSON it is the answer.
+pub(crate) fn show_with_rows(
+    matches: &ArgMatches,
+    answer: &Value,
+    columns: &[Column],
+    rows: &str,
+    row_columns: &[Column],
+) -> Result<(), Error> {
+    let globals = Globals::from_matches(matches);
+    let output = Output::new(&globals);
+    output.item(columns, answer)?;
+    match answer.pointer(rows).and_then(Value::as_array) {
+        Some(rows) if !rows.is_empty() && globals.format != Format::Json => {
+            write_data("\n")?;
+            output.list(row_columns, rows)
+        }
+        _ => Ok(()),
     }
 }
 

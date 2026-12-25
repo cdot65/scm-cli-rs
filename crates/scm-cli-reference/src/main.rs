@@ -404,12 +404,12 @@ mod tests {
 
     #[test]
     fn a_part_of_one_product_stays_on_the_page_of_its_domain() {
-        let operations = Command::new("operations").subcommand(Command::new("list"));
-        let pages = pages(&with_command(&["firewalls"], operations)).unwrap();
+        let own = Command::new("own").subcommand(Command::new("list"));
+        let pages = pages(&with_command(&["firewalls"], own)).unwrap();
 
-        assert!(pages["firewalls.md"].contains("Usage: scm firewalls operations list"));
-        assert!(!pages.contains_key("shared-operations.md"));
-        assert!(!pages["sase.md"].contains("operations"));
+        assert!(pages["firewalls.md"].contains("Usage: scm firewalls own list"));
+        assert!(!pages.contains_key("shared-own.md"));
+        assert!(!pages["sase.md"].contains("scm sase own"));
     }
 
     /// The help of the area lists other commands in each domain, so it is on the page of each, with what only that one

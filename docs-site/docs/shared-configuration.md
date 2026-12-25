@@ -40,6 +40,7 @@ Locations, bandwidth, DNS servers and routing of Prisma Access are only in `scm 
 | `setup labels` | Labels for folders, snippets and devices | the same |
 | `setup variables` | Values with a name, for other configuration | the same |
 | `setup devices`, only in `scm firewalls` | The firewalls themselves | `list`, `get` |
+| `operations`, only in `scm firewalls` | Saved configurations of firewalls, and questions to live ones | [a page of their own](firewall-operations.md) |
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 

@@ -235,6 +235,8 @@ pub const REGISTERED: Registry = Registry {
         ("decisions", Item::No),
         // Of what the service keeps every version of, where a version has no command of its own.
         ("list-versions", Item::Required),
+        // Of the saved configurations of a firewall: writes one to a new file.
+        ("download", Item::Required),
     ],
     tasks: &[
         "doctor",
@@ -252,6 +254,15 @@ pub const REGISTERED: Registry = Registry {
         "airs redteam targets starter-file",
         // A query of the user's own, in a file.
         "sase insights query",
+        // Questions to live firewalls, each of which starts a job. They are named after what they ask for, and
+        // `rules` as an action would forbid that name to a resource.
+        "firewalls operations device route-table",
+        "firewalls operations device fib-table",
+        "firewalls operations device dns-proxy",
+        "firewalls operations device interfaces",
+        "firewalls operations device rules",
+        "firewalls operations device bgp-policy-export",
+        "firewalls operations device logging-service-status",
     ],
     singletons: &[
         "iam user-info",
@@ -285,8 +296,20 @@ pub const REGISTERED: Registry = Registry {
         "sase deployment shared-infrastructure-settings",
     ],
     selected: &["tenant"],
-    // The questions to firewalls will need it too.
-    repeated: &[("firewalls commit", "folder"), ("sase commit", "folder")],
+    repeated: &[
+        ("firewalls commit", "folder"),
+        ("sase commit", "folder"),
+        ("firewalls operations device route-table", "device"),
+        ("firewalls operations device fib-table", "device"),
+        ("firewalls operations device dns-proxy", "device"),
+        ("firewalls operations device interfaces", "device"),
+        ("firewalls operations device rules", "device"),
+        ("firewalls operations device bgp-policy-export", "device"),
+        (
+            "firewalls operations device logging-service-status",
+            "device",
+        ),
+    ],
     short_names: &[
         ("list", "ls"),
         ("delete", "rm"),

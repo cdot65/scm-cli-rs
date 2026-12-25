@@ -144,6 +144,8 @@ struct Spec {
     version: Option<&'static str>,
     /// What the help of the resource and that of `list` say at their end.
     help_note: Option<&'static str>,
+    /// See [`Resource::empty_note`].
+    empty_note: Option<&'static str>,
     /// What the help of `create` says at its end.
     create_note: Option<&'static str>,
     /// What the help of `update` says at its end.
@@ -1148,6 +1150,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 asks: None,
                 workspaces_at: None,
                 help_note: None,
+                empty_note: None,
                 create_note: None,
                 update_note: None,
                 create_needs_file: false,
@@ -1204,6 +1207,14 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn help_note(mut self, note: &'static str) -> Self {
         self.spec.help_note = Some(note);
+        self
+    }
+
+    /// What it can mean that the service has nothing to list, if it answers the same for a container that is not there.
+    /// It is a message of `list`, unless a filter or `--limit` can be why nothing is shown.
+    #[must_use]
+    pub fn empty_note(mut self, note: &'static str) -> Self {
+        self.spec.empty_note = Some(note);
         self
     }
 

@@ -8,7 +8,6 @@ mod runtime;
 mod supplychain;
 mod workspaces;
 
-use clap::ArgMatches;
 use scm_sdk::data::{FiniteNumber, Patch};
 use scm_sdk::validation::{self, Mode};
 use scm_sdk::{Error as SdkError, ErrorKind, RemoteOutcome, Result as SdkResult};
@@ -16,9 +15,8 @@ use serde_json::Value;
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
-use crate::cli::Globals;
 use crate::error::{Error, place_of};
-use crate::output::{Column, Format, Output, write_data};
+use crate::output::show_with_rows;
 use crate::resource::{Area, IdForm, More};
 
 pub(crate) use workspaces::{LIMITS, workspaces};
@@ -95,25 +93,4 @@ pub(crate) fn is_refused(error: &SdkError) -> bool {
     let outcome = error.remote_outcome();
     matches!(outcome, RemoteOutcome::NotSent | RemoteOutcome::Rejected)
         && error.status() != Some(408)
-}
-
-/// Shows an answer that has a list in it, at the pointer `rows`: first the answer itself, then a row for each. As
-/// JSON it is the answer.
-fn show_with_rows(
-    matches: &ArgMatches,
-    answer: &Value,
-    columns: &[Column],
-    rows: &str,
-    row_columns: &[Column],
-) -> Result<(), Error> {
-    let globals = Globals::from_matches(matches);
-    let output = Output::new(&globals);
-    output.item(columns, answer)?;
-    match answer.pointer(rows).and_then(Value::as_array) {
-        Some(rows) if !rows.is_empty() && globals.format != Format::Json => {
-            write_data("\n")?;
-            output.list(row_columns, rows)
-        }
-        _ => Ok(()),
-    }
 }

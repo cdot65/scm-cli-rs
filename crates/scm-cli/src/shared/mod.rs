@@ -16,7 +16,7 @@ use serde_json::Value;
 
 pub(crate) use commit::{command as commit_command, run as commit};
 pub(crate) use identity::area as identity;
-pub(crate) use jobs::jobs;
+pub(crate) use jobs::{Follower, is_word, jobs, said};
 pub(crate) use network::area as network;
 pub(crate) use objects::area as objects;
 pub(crate) use security::area as security;

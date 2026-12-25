@@ -22,6 +22,7 @@ export default {
     'insights',
     'prisma-access',
     'network',
+    'firewall-operations',
     // Written by `cargo run --package scm-cli-reference`.
     {
       type: 'category',

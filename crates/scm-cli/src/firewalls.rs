@@ -1,6 +1,7 @@
 //! `scm firewalls`: shared configuration, and what only firewalls have (DESIGN section 2).
 
 mod devices;
+mod operations;
 
 use crate::resource::Area;
 use crate::shared;
@@ -17,6 +18,7 @@ pub(crate) fn area() -> Area {
             shared::objects(),
             shared::security(),
             setup,
+            operations::area(),
         ])
         .resource(shared::jobs("firewalls"))
         .hand_written(shared::commit_command(), |program, matches| {

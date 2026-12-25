@@ -376,16 +376,33 @@ const FLAGS: &[(&[&str], &str, &str)] = &[
         "update replace",
         "is gone; the flag of the field, or a file, has the whole list",
     ),
-    (&["--timeout"], "wait commit", "is now `--wait-timeout`"),
+    (
+        &["--timeout"],
+        "wait commit job-status route-table fib-table dns-proxy interfaces rules bgp-policy-export logging-service-status",
+        "is now `--wait-timeout`",
+    ),
     (
         &["--poll-interval"],
-        "wait commit",
+        "wait commit job-status route-table fib-table dns-proxy interfaces rules bgp-policy-export logging-service-status",
         "is gone, because the pauses grow from 1 to 30 seconds",
     ),
     (
         &["--wait"],
-        "commit",
+        "commit route-table fib-table dns-proxy interfaces rules bgp-policy-export logging-service-status",
         "is gone, because it now waits unless `--no-wait` is given",
+    ),
+    (&["--wait"], "job-status", "is now `jobs wait`"),
+    // Only a saved configuration of a firewall had these.
+    (
+        &["--config-version", "--local-version"],
+        "download",
+        "is now the first argument, which is the ID of the version and not its local version",
+    ),
+    (&["--output-file"], "download", "is now `--to-file`"),
+    (
+        &["--force"],
+        "download",
+        "is gone, because no file is ever overwritten",
     ),
 ];
 
@@ -460,6 +477,9 @@ pub(super) fn find(program: Program, root: &Command, words: &[&str], flags: &[&s
     let new = if command.is_none() {
         let form = forms.first().and_then(|form| form.rsplit(' ').next());
         form.unwrap_or_default().to_owned()
+    } else if name == "job-status" {
+        // It is two commands now, and its flags are about the waiting.
+        name.to_owned()
     } else {
         new.replace(NAME, name)
     };

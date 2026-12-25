@@ -459,7 +459,12 @@ impl<'a> Call<'a> {
             is_no_id: false,
         };
         let listed = self.online(async |link| self.read(link, want()).await)?;
-        self.show_list(&columns, listed)
+        let is_empty = listed.items.is_empty() && !filters && !listed.cut_off;
+        self.show_list(&columns, listed)?;
+        if let Some(note) = self.spec.empty_note.filter(|_| is_empty) {
+            self.output.status(note);
+        }
+        Ok(())
     }
 
     /// Lists what belongs to one item.
