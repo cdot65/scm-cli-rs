@@ -526,6 +526,29 @@ fn a_mask_of_the_service_is_never_sent_back() {
     world.done();
 }
 
+/// An export then has the empty text too, and a change with that file must not empty the secret.
+#[test]
+fn an_empty_text_in_the_place_of_a_secret_is_never_sent_back() {
+    let world = done(World::new(3 * 2));
+    for resource in RESOURCES {
+        let mut there = profile(resource);
+        if resource == "ldap-profiles" {
+            there["bind_password"] = "".into();
+        } else {
+            there["server"][1]["secret"] = "".into();
+        }
+        world.expect(texas(path(resource), "200", "0"), all(&there));
+        let import = format!("firewalls identity {resource} import --file - --output json");
+        let same = world.run_with(&import, &there.to_string());
+        assert_eq!(data(&same)[0]["result"], "unchanged", "{resource}");
+        let mut file = there.clone();
+        file["not_known_to_scm"] = json!([2]);
+        let error = refused_import(&world, resource, &there, &file);
+        assert!(error.contains("would lose"), "{error}");
+    }
+    world.done();
+}
+
 /// A secret under a name that `scm` does not know is not sent to a server that was changed either.
 #[test]
 fn a_secret_under_an_unknown_name_is_needed_again_too() {

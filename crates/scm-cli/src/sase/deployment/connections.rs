@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use super::quoted;
 use crate::error::Error;
-use crate::shared::{is_untold, refuse_untold};
+use crate::shared::settle::{is_untold, refuse_untold};
 
 const TUNNELS: &str = "ecmp_tunnels";
 
@@ -33,36 +33,8 @@ pub(super) fn is_tunnel_without_bgp(tunnel: &Value, _: &str) -> bool {
 
 /// Checks BGP at each of `places`, such as `/protocol/bgp`, and in each tunnel. New BGP needs a word on its secret,
 /// because an export can lack it, and the flag of the secret alone makes no BGP. A change of what is there already
-/// is a matter of the rules for secrets, for which an empty text is no word either: it is taken out on both sides.
+/// is a matter of the rules for secrets, for which an empty text is no word either.
 pub(super) fn settle(
-    places: &[&str],
-    before: &mut Value,
-    after: &mut Value,
-    given: &Value,
-) -> Result<(), Error> {
-    refuse_new_without_secrets(places, before, after, given)?;
-    for item in [before, after] {
-        for place in places {
-            item.pointer_mut(place).map(drop_empty_secret);
-        }
-        let tunnels = item.get_mut(TUNNELS).and_then(Value::as_array_mut);
-        for tunnel in tunnels.into_iter().flatten() {
-            drop_empty_secret(tunnel);
-            tunnel.pointer_mut("/protocol/bgp").map(drop_empty_secret);
-        }
-    }
-    Ok(())
-}
-
-fn drop_empty_secret(holder: &mut Value) {
-    if let Some(fields) = holder.as_object_mut()
-        && fields.get("secret").is_some_and(|secret| secret == "")
-    {
-        fields.remove("secret");
-    }
-}
-
-fn refuse_new_without_secrets(
     places: &[&str],
     before: &Value,
     after: &Value,

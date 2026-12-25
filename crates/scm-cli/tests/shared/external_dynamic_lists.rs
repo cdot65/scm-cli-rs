@@ -302,6 +302,25 @@ fn a_mark_or_a_mask_is_never_sent() {
     world.done();
 }
 
+/// An export has one where the service shows it in place of the password.
+#[test]
+fn a_new_list_with_an_empty_password_is_refused() {
+    let world = done(World::new(OWN.len()));
+    for kind in OWN {
+        let mut new = list(kind, &with_password());
+        new["type"][kind]["auth"]["password"] = "".into();
+        let create = format!("{LISTS} create --file - --dry-run");
+        let error = failure(&world.run_with(&create, &new.to_string()), 1);
+        assert!(error.contains("`type.*.auth.password`"), "{error}");
+
+        world.expect(texas(PATH, "200", "0"), page(0, &[], 0));
+        let run = import(&world, &new["type"], "");
+        assert_eq!(run.code(), Some(1), "{}", run.stdout_text());
+        assert!(run.stdout_text().contains("`type.*.auth.password`"));
+    }
+    world.done();
+}
+
 #[test]
 fn an_import_of_another_kind_leaves_nothing_of_the_old_one() {
     let mut kinds: Vec<Value> = OWN.map(|kind| json!({kind: settings()})).into();

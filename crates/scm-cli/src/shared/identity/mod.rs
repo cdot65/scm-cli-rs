@@ -13,6 +13,7 @@ use serde_json::Value;
 use crate::error::Error;
 use crate::resource::Area;
 use crate::shared::calls::NOT_TRIED;
+use crate::shared::settle::{is_untold, refuse_untold};
 
 /// For profiles whose servers each have a secret.
 const NEEDS_SECRETS: &str = "The servers come from a file, which has the whole list with the secret of each: use \
@@ -50,19 +51,6 @@ fn is_no_secret(_: &Value, name: &str) -> bool {
     )
 }
 
-/// For a text at `at` that is one of a few. Refuses one that is not `known`, unless the service has it there already.
-fn settle_choice(at: &str, known: &[&str], before: &Value, given: &Value) -> Result<(), Error> {
-    match given[at].as_str() {
-        Some(name) if !known.contains(&name) && before[at] != name => {
-            Err(Error::Operational(format!(
-                "`{at}` is `{name}`, which is not known; it needs one of `{}`",
-                known.join("`, `")
-            )))
-        }
-        _ => Ok(()),
-    }
-}
-
 /// Refuses a new profile that has a server without a word on its secret, as [`refuse_untold`] says.
 fn refuse_new_without_secrets(before: &Value, given: &Value) -> Result<(), Error> {
     let mut servers = given["server"].as_array().into_iter().flatten();
@@ -70,17 +58,4 @@ fn refuse_new_without_secrets(before: &Value, given: &Value) -> Result<(), Error
         Some(_) if before.is_null() => Err(refuse_untold("server.*.secret")),
         _ => Ok(()),
     }
-}
-
-/// Whether `holder` leaves the secret `name` out. Null says that there is none.
-pub(crate) fn is_untold(holder: &Value, name: &str) -> bool {
-    holder.get(name).is_none_or(|secret| secret == "")
-}
-
-/// The service may leave secrets out of its answers, and then an export lacks them. A copy of it in another folder
-/// must not lose them without a word.
-pub(crate) fn refuse_untold(at: &str) -> Error {
-    Error::Operational(format!(
-        "what is new here needs `{at}`, which an export can lack; put in the secret, or null where there is none"
-    ))
 }

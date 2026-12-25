@@ -1,10 +1,11 @@
 use scm_sdk::strata::identity::TacacsServerProfileClient;
 use serde_json::Value;
 
-use super::{NEEDS_SECRETS, is_no_secret, refuse_new_without_secrets, settle_choice};
+use super::{NEEDS_SECRETS, is_no_secret, refuse_new_without_secrets};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, NOT_TRIED, changing_calls, reading_calls};
+use crate::shared::settle::settle_choice;
 use crate::tenant::Service;
 
 const PROTOCOLS: &[&str] = &["CHAP", "PAP"];
@@ -47,5 +48,5 @@ pub(super) fn tacacs_profiles() -> Resource<TacacsServerProfileClient> {
 
 fn settle(before: &mut Value, _: &mut Value, given: &Value) -> Result<(), Error> {
     refuse_new_without_secrets(before, given)?;
-    settle_choice("protocol", PROTOCOLS, before, given)
+    settle_choice("/protocol", PROTOCOLS, before, given)
 }

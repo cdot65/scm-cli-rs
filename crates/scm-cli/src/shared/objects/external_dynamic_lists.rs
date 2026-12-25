@@ -70,6 +70,16 @@ fn settle(current: &mut Value, result: &mut Value, given: &Value) -> Result<(), 
     if result == current {
         return Ok(());
     }
+    let mut kinds = given["type"].as_object().into_iter().flatten();
+    // An export has an empty one where the service shows that in place of the password. For a list that is there
+    // already, the rule for its secrets asks for it.
+    if current.is_null() && kinds.any(|(_, settings)| settings["auth"]["password"] == "") {
+        return Err(Error::Operational(
+            "`type.*.auth.password` is empty, as it can be in an export; put in the password, or leave out `auth` if \
+             the list is not to sign in"
+                .into(),
+        ));
+    }
     refuse_lost_password(current, given)?;
     for kind in WITH_INTERVAL {
         let settings = &result["type"][kind];

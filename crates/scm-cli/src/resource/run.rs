@@ -2438,7 +2438,7 @@ impl<'a> Call<'a> {
                         item::remove(&mut body, &pointer);
                     }
                 }
-            } else if let Some(lost) = lost_secret(current, &body, changes, rule, is_whole) {
+            } else if let Some(lost) = self.lost_secret(current, &body, changes, rule, is_whole) {
                 return Err(self.needs_secret(&lost));
             }
         }
@@ -2624,7 +2624,7 @@ impl<'a> Call<'a> {
         let undeclared = undeclared.iter();
         let undeclared = undeclared.map(|pattern| Rule::always(pattern, WhenUnchanged::SendBack));
         for rule in self.secrets().chain(undeclared) {
-            if let Some(lost) = lost_secret(current, &body, definition, rule, true) {
+            if let Some(lost) = self.lost_secret(current, &body, definition, rule, true) {
                 return Err(Error::Operational(format!(
                     "the definition has no `{}`, a secret that the item would lose; put it in, or \
                      set it to null to remove it",
@@ -2949,6 +2949,72 @@ impl<'a> Call<'a> {
         self.members(group)
             .filter(|field| item::is_set(item, field.place()))
             .count()
+    }
+
+    /// Where `body` loses a secret of `rule`, as [`loses_secret`] says. Below `**`, that is looked at for each name
+    /// apart, because what is in a list can be at another place in it now.
+    fn lost_secret(
+        &self,
+        current: &Value,
+        body: &Value,
+        given: &Value,
+        rule: Rule<'_>,
+        is_whole: bool,
+    ) -> Option<String> {
+        if rule.leaves_losses_to_description() {
+            let mut sent = rule.find(body).into_iter();
+            let masked = sent.find(|pointer| {
+                let text = item::text(body, pointer);
+                given.pointer(pointer).is_none() && text.is_some_and(|text| shows_mask(&text))
+            });
+            return masked.map(|pointer| item::pattern(body, &pointer));
+        }
+        let is_lost = |pointer: &str| {
+            !self.gave_way(pointer, body)
+                && loses_secret(current, body, given, rule.at(pointer), is_whole)
+        };
+        if !rule.pointer.ends_with("/**") {
+            // An export has an empty text where the service shows one in place of a secret, and that is no word on it.
+            // A header can be empty.
+            let must_be_told =
+                rule.when_unchanged == WhenUnchanged::Refuse && !rule.has_free_names();
+            let mut sent = rule.find(body).into_iter();
+            let is_empty = sent.any(|pointer| body.pointer(&pointer) == Some(&"".into()));
+            let is_lost = must_be_told && is_empty || is_lost(rule.pointer);
+            return is_lost.then(|| rule.pointer.to_owned());
+        }
+        let mut patterns = BTreeSet::new();
+        for item in [current, body] {
+            for pointer in rule.find(item) {
+                let pattern = item::pattern(item, &pointer);
+                // What is in a list can also lack the object that had the secret.
+                let first = pattern.find("/*/").map_or(pattern.len(), |list| list + 3);
+                let ends = pattern[first..].match_indices('/');
+                let holders = ends.map(|(end, _)| &pattern[..first + end]);
+                let holders = holders.filter(|holder| !holder.ends_with("/*"));
+                patterns.extend(holders.map(str::to_owned));
+                patterns.insert(pattern);
+            }
+        }
+        patterns.into_iter().find(|pattern| is_lost(pattern))
+    }
+
+    /// Whether `item` has no secret at `pointer` because it has another field of the same group, such as keys in the
+    /// place of a password. An empty list says nothing: the service may show one beside a password that it leaves out.
+    fn gave_way(&self, pointer: &str, item: &Value) -> bool {
+        let mut fields = self.spec.fields.iter();
+        let field = fields.find(|field| field.pointer == pointer);
+        let Some(group) = field.and_then(|field| field.group) else {
+            return false;
+        };
+        let has = |other: &Field| {
+            let value = item.pointer(other.place()).filter(|value| !value.is_null());
+            value.is_some_and(|value| value.as_array().is_none_or(|list| !list.is_empty()))
+        };
+        item.pointer(pointer).is_none()
+            && self
+                .members(group)
+                .any(|other| other.pointer != pointer && has(other))
     }
 
     /// `how` is `exactly` or `at most`.
@@ -3827,43 +3893,6 @@ impl From<SendError> for Error {
     fn from(failed: SendError) -> Self {
         failed.error
     }
-}
-
-/// Where `body` loses a secret of `rule`, as [`loses_secret`] says. Below `**`, that is looked at for each name
-/// apart, because what is in a list can be at another place in it now.
-fn lost_secret(
-    current: &Value,
-    body: &Value,
-    given: &Value,
-    rule: Rule<'_>,
-    is_whole: bool,
-) -> Option<String> {
-    if rule.leaves_losses_to_description() {
-        let mut sent = rule.find(body).into_iter();
-        let masked = sent.find(|pointer| {
-            let text = item::text(body, pointer);
-            given.pointer(pointer).is_none() && text.is_some_and(|text| shows_mask(&text))
-        });
-        return masked.map(|pointer| item::pattern(body, &pointer));
-    }
-    let is_lost = |pointer: &str| loses_secret(current, body, given, rule.at(pointer), is_whole);
-    if !rule.pointer.ends_with("/**") {
-        return is_lost(rule.pointer).then(|| rule.pointer.to_owned());
-    }
-    let mut patterns = BTreeSet::new();
-    for item in [current, body] {
-        for pointer in rule.find(item) {
-            let pattern = item::pattern(item, &pointer);
-            // What is in a list can also lack the object that had the secret.
-            let first = pattern.find("/*/").map_or(pattern.len(), |list| list + 3);
-            let ends = pattern[first..].match_indices('/');
-            let holders = ends.map(|(end, _)| &pattern[..first + end]);
-            let holders = holders.filter(|holder| !holder.ends_with("/*"));
-            patterns.extend(holders.map(str::to_owned));
-            patterns.insert(pattern);
-        }
-    }
-    patterns.into_iter().find(|pattern| is_lost(pattern))
 }
 
 /// Whether sending `body` would lose a secret of `rule` that the service does not keep by itself.

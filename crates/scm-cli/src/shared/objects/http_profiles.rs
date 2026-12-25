@@ -5,6 +5,7 @@ use crate::error::Error;
 use crate::redact;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
+use crate::shared::settle::refuse_untold;
 use crate::tenant::Service;
 
 /// `description`, and `username` and `password` of a server, have no flag: the SDK knows them, and the vendor's
@@ -71,7 +72,13 @@ fn is_harmless(holder: &Value, name: &str) -> bool {
 /// Takes out what null says is to go, and refuses a change that loses a secret.
 fn settle(current: &mut Value, result: &mut Value, given: &Value) -> Result<(), Error> {
     if current.is_null() {
-        return Ok(());
+        let mut servers = given["server"].as_array().into_iter().flatten();
+        // For a profile that is there already, the rule for its secrets asks for it.
+        return if servers.any(|server| server["password"] == "") {
+            Err(refuse_untold("server.*.password"))
+        } else {
+            Ok(())
+        };
     }
     drop_nulls(&current["format"], result);
     if result == current {

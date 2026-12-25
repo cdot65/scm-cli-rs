@@ -47,6 +47,7 @@ Usage: scm sase network [OPTIONS] <COMMAND>
 
 Commands:
   ike-crypto-profiles    IKE crypto profiles for the first phase of a VPN tunnel
+  ike-gateways           IKE gateways for VPN tunnels
   ipsec-crypto-profiles  IPsec crypto profiles for the second phase of a VPN tunnel
   ipsec-tunnels          IPsec tunnels to other sites
   qos-profiles           QoS profiles for sharing out bandwidth
@@ -61,7 +62,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Only `scm firewalls network` has `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`. The other commands are the same: `scm firewalls network`, `scm sase network`.
+Only `scm firewalls network` has `bgp-auth-profiles`, `ospf-auth-profiles`, `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`. The other commands are the same: `scm firewalls network`, `scm sase network`.
 The folder decides what it touches, not the domain.
 ```
 

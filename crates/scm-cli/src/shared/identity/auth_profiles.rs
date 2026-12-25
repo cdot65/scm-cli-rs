@@ -1,10 +1,10 @@
 use scm_sdk::strata::identity::AuthenticationProfileClient;
 use serde_json::Value;
 
-use super::{is_untold, refuse_untold};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, NOT_TRIED, changing_calls, reading_calls};
+use crate::shared::settle::{is_untold, refuse_untold};
 use crate::tenant::Service;
 
 /// Each is an object of its own, and its key says how users sign in. The vendor's specification also takes a profile

@@ -34,7 +34,7 @@ Locations, bandwidth, DNS servers and routing of Prisma Access are only in `scm 
 | `identity saml-profiles` | Server profiles for SAML | the same |
 | `identity tacacs-profiles` | Server profiles for TACACS+ | the same |
 | [`security`](security.md), on a page of its own | [Security rules](security-rules.md), URL categories, and profiles for URL access, file blocking and DNS security | the same, and `move` for rules |
-| `network` | Crypto profiles, IPsec tunnels, QoS profiles and zones, and in `scm firewalls` simple interfaces, on [a page of their own](network.md) | the same |
+| `network` | Crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and zones, and in `scm firewalls` BGP and OSPF authentication profiles and simple interfaces, on [a page of their own](network.md) | the same |
 | `setup folders` | The folders that configuration lives in | the same |
 | `setup snippets` | Snippets, whose configuration folders can use | the same |
 | `setup labels` | Labels for folders, snippets and devices | the same |
@@ -290,7 +290,7 @@ type:
 - **A list has exactly one kind** in `type`: `predefined_ip`, `predefined_url`, `ip`, `domain`, `url`, `imsi` or `imei`. Any other kind is an error, unless the service has it there already. If a file for `import` has another one than the service, it takes the place of the old one. If the old one had `auth`, the new one needs `auth` with a password, or `auth: null`.
 - **All but the two predefined kinds need one interval** in `recurring`: `five_minute`, `hourly`, `daily`, `weekly` or `monthly`. Another one in a file takes the place of the old one too. The first two have nothing in them: `hourly: {}`.
 - If a list signs in and the service does not show that at all, `scm` cannot know it. A change can then lose the password, so put `auth` in the file.
-- **`auth: null` says that the list signs in no more.** Null for the password alone is refused.
+- **`auth: null` says that the list signs in no more.** Null for the password alone is refused, and so is an empty text.
 - **The password is always hidden.** Of the address in `url`, the user name, the password and the values after a `?` are. If its path has a part that looks like a key, all of it is hidden, which can also happen to a long name. If you repeat that part elsewhere, such as in `description`, it is shown there. Such an address goes back to the service as it is, and only a file can change it.
 - **The vendor's own lists** have no ID. `scm` only shows them: `export` leaves them out, and every change is refused.
 
@@ -318,7 +318,7 @@ format:
 
 - **Everything in `format` is hidden** but names and the value of the headers `Accept` and `Content-Type`: other headers, parameters, `payload` and `url_format`. Each can have the key of the service that takes the logs, and `scm` cannot tell. So all of them count as secrets, and a change of such a profile needs them again, with `replace` or `import`. `update logs --tag-registration true` works only for a profile without any.
 - **To remove one,** put null in its place, or in that of the whole `format`. A header or a parameter with null as its `value` goes out of the list, and one with an empty text stays without a value. Leaving out a header that has a value is refused.
-- **`username`, `password` and `description` have no flag,** because the vendor's documents do not have them. A file can have them, but nobody knows whether the service keeps them. If one server signs in, a change needs `password` for each server in the file, or null. A server that you leave out goes with its password. An `address` with a key in its path is hidden like the `url` of a list.
+- **`username`, `password` and `description` have no flag,** because the vendor's documents do not have them. A file can have them, but nobody knows whether the service keeps them. If one server signs in, a change needs `password` for each server in the file, or null. An empty text is refused, also in a new profile. A server that you leave out goes with its password. An `address` with a key in its path is hidden like the `url` of a list.
 - If a server signs in and the service shows neither its user name nor its password, `scm` cannot know that. A change can then lose them, so put them in the file.
 - **One profile without an ID makes the whole list fail,** because `scm` cannot read it yet. The vendor's own may be like that. The error names it as a known cause.
 

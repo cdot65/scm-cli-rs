@@ -1,9 +1,11 @@
 //! What only `firewalls` has in the area `network`, beside what `shared/network/` has for both domains.
 
+mod bgp_auth_profiles;
 mod interfaces;
 mod layer2_subinterfaces;
 mod layer3_subinterfaces;
 mod loopback_interfaces;
+mod ospf_auth_profiles;
 mod tunnel_interfaces;
 mod vlan_interfaces;
 mod zone_protection_profiles;
@@ -16,6 +18,8 @@ use crate::shared;
 pub(super) fn area() -> Area {
     shared::network()
         .about("VPN tunnels, bandwidth, zones and interfaces")
+        .resource(bgp_auth_profiles::bgp_auth_profiles())
+        .resource(ospf_auth_profiles::ospf_auth_profiles())
         .resource(layer2_subinterfaces::layer2_subinterfaces())
         .resource(layer3_subinterfaces::layer3_subinterfaces())
         .resource(loopback_interfaces::loopback_interfaces())
@@ -48,4 +52,10 @@ fn what_is_replaced(before: &Value, after: &Value, forms: &[[&str; 2]]) -> Optio
         })
         .collect();
     (!notes.is_empty()).then(|| notes.join("; "))
+}
+
+/// The texts of an authentication profile that are no secret. Every other one is hidden and never sent back, because
+/// the service can have a key under a name that nobody has seen.
+fn is_no_secret(_: &Value, name: &str) -> bool {
+    matches!(name, "id" | "name" | "folder" | "snippet" | "device")
 }

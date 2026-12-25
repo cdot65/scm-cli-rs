@@ -364,6 +364,29 @@ fn a_key_in_the_path_of_an_address_is_hidden_and_goes_back() {
     world.done();
 }
 
+/// An export has one where the service shows it in place of the password.
+#[test]
+fn a_new_profile_with_an_empty_password_is_refused() {
+    let world = done(World::new(1));
+    let mut new = plain();
+    new["server"][0]["username"] = "reader".into();
+    new["server"][0]["password"] = "".into();
+    let create = format!("{PROFILES} create --file - --dry-run");
+    let error = failure(&world.run_with(&create, &new.to_string()), 1);
+    assert!(error.contains("`server.*.password`"), "{error}");
+
+    world.expect(texas(PATH, "200", "0"), page(0, &[], 0));
+    let import = format!("{PROFILES} import --file - --output json");
+    let run = world.run_with(&import, &new.to_string());
+    assert_eq!(run.code(), Some(1), "{}", run.stdout_text());
+    assert!(run.stdout_text().contains("`server.*.password`"));
+
+    new["server"][0]["password"] = Value::Null;
+    let none = world.run_with(&create, &new.to_string());
+    assert_eq!(none.code(), Some(0), "{}", none.stderr_text());
+    world.done();
+}
+
 #[test]
 fn null_says_that_a_server_has_no_password() {
     let world = done(World::new(1));

@@ -1,10 +1,11 @@
 use scm_sdk::strata::identity::LdapServerProfileClient;
 use serde_json::Value;
 
-use super::{is_no_secret, is_untold, refuse_untold, settle_choice};
+use super::is_no_secret;
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, NOT_TRIED, changing_calls, reading_calls};
+use crate::shared::settle::{is_untold, refuse_untold, settle_choice};
 use crate::tenant::Service;
 
 const TYPES: &[&str] = &["active-directory", "e-directory", "sun", "other"];
@@ -69,5 +70,5 @@ fn settle(before: &mut Value, _: &mut Value, given: &Value) -> Result<(), Error>
     if before.is_null() && given["bind_dn"].is_string() && is_untold(given, "bind_password") {
         return Err(refuse_untold("bind_password"));
     }
-    settle_choice("ldap_type", TYPES, before, given)
+    settle_choice("/ldap_type", TYPES, before, given)
 }

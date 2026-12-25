@@ -2,6 +2,7 @@
 //! firewalls have, such as interfaces and routing, is in `firewalls/network/`, which adds it to this area.
 
 mod ike_crypto_profiles;
+mod ike_gateways;
 mod ipsec_crypto_profiles;
 mod ipsec_tunnels;
 mod qos_profiles;
@@ -15,6 +16,7 @@ pub(crate) fn area() -> Area {
         .short("net")
         .help_note(NOT_TRIED)
         .resource(ike_crypto_profiles::ike_crypto_profiles())
+        .resource(ike_gateways::ike_gateways())
         .resource(ipsec_crypto_profiles::ipsec_crypto_profiles())
         .resource(ipsec_tunnels::ipsec_tunnels())
         .resource(qos_profiles::qos_profiles())

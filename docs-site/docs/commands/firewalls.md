@@ -44,10 +44,13 @@ Usage: scm firewalls network [OPTIONS] <COMMAND>
 
 Commands:
   ike-crypto-profiles       IKE crypto profiles for the first phase of a VPN tunnel
+  ike-gateways              IKE gateways for VPN tunnels
   ipsec-crypto-profiles     IPsec crypto profiles for the second phase of a VPN tunnel
   ipsec-tunnels             IPsec tunnels to other sites
   qos-profiles              QoS profiles for sharing out bandwidth
   zones                     Zones for rules
+  bgp-auth-profiles         BGP authentication profiles
+  ospf-auth-profiles        OSPF authentication profiles
   layer2-subinterfaces      Layer 2 subinterfaces
   layer3-subinterfaces      Layer 3 subinterfaces
   loopback-interfaces       Loopback interfaces
@@ -64,8 +67,442 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Only `scm firewalls network` has `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`. The other commands are the same: `scm firewalls network`, `scm sase network`.
+Only `scm firewalls network` has `bgp-auth-profiles`, `ospf-auth-profiles`, `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`. The other commands are the same: `scm firewalls network`, `scm sase network`.
 The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network bgp-auth-profiles`
+
+```text
+BGP authentication profiles
+
+Usage: scm firewalls network bgp-auth-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List BGP authentication profiles [alias: ls]
+  get      Show one BGP authentication profile
+  create   Create one BGP authentication profile
+  update   Change the given fields of one BGP authentication profile
+  replace  Replace one BGP authentication profile with a whole new definition
+  delete   Delete one BGP authentication profile [alias: rm]
+  export   Write BGP authentication profiles to a file; all of them unless one is named
+  import   Create and update BGP authentication profiles from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network bgp-auth-profiles list`
+
+```text
+List BGP authentication profiles
+
+Usage: scm firewalls network bgp-auth-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network bgp-auth-profiles get`
+
+```text
+Show one BGP authentication profile
+
+Usage: scm firewalls network bgp-auth-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network bgp-auth-profiles create`
+
+```text
+Create one BGP authentication profile
+
+Usage: scm firewalls network bgp-auth-profiles create [OPTIONS]
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --name <NAME>         Give the item this name
+      --secret-stdin        Read the secret that both sides have from standard input
+      --secret-file <PATH>  Read the secret that both sides have from this file
+  -h, --help                Print help
+
+It needs `--secret-stdin` or `--secret-file`. A profile without a secret comes from a file with null for it.
+```
+
+## `scm firewalls network bgp-auth-profiles update`
+
+```text
+Change the given fields of one BGP authentication profile
+
+Usage: scm firewalls network bgp-auth-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --secret-stdin        Read the secret that both sides have from standard input
+      --secret-file <PATH>  Read the secret that both sides have from this file
+  -h, --help                Print help
+
+Each change needs the secret again. If there is none, use `import` with a file that has null for it.
+```
+
+## `scm firewalls network bgp-auth-profiles replace`
+
+```text
+Replace one BGP authentication profile with a whole new definition
+
+Usage: scm firewalls network bgp-auth-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network bgp-auth-profiles delete`
+
+```text
+Delete one BGP authentication profile
+
+Usage: scm firewalls network bgp-auth-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network bgp-auth-profiles export`
+
+```text
+Write BGP authentication profiles to a file; all of them unless one is named
+
+Usage: scm firewalls network bgp-auth-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network bgp-auth-profiles import`
+
+```text
+Create and update BGP authentication profiles from a file
+
+Usage: scm firewalls network bgp-auth-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+```
+
+## `scm firewalls network ospf-auth-profiles`
+
+```text
+OSPF authentication profiles
+
+Usage: scm firewalls network ospf-auth-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List OSPF authentication profiles [alias: ls]
+  get      Show one OSPF authentication profile
+  create   Create one OSPF authentication profile
+  update   Change the given fields of one OSPF authentication profile
+  replace  Replace one OSPF authentication profile with a whole new definition
+  delete   Delete one OSPF authentication profile [alias: rm]
+  export   Write OSPF authentication profiles to a file; all of them unless one is named
+  import   Create and update OSPF authentication profiles from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network ospf-auth-profiles list`
+
+```text
+List OSPF authentication profiles
+
+Usage: scm firewalls network ospf-auth-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network ospf-auth-profiles get`
+
+```text
+Show one OSPF authentication profile
+
+Usage: scm firewalls network ospf-auth-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network ospf-auth-profiles create`
+
+```text
+Create one OSPF authentication profile
+
+Usage: scm firewalls network ospf-auth-profiles create [OPTIONS]
+
+Options:
+      --folder <FOLDER>       Act in this folder
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>     Act in this snippet
+      --device <DEVICE>       Act on this device
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --file <PATH>           Read the input from this file, or from standard input with `-`
+      --dry-run               Show what would change without changing anything
+      --tenant <NAME>         Use this registered tenant for this command
+      --name <NAME>           Give the item this name
+      --password-stdin        Read the password that both sides have from standard input
+      --password-file <PATH>  Read the password that both sides have from this file
+  -h, --help                  Print help
+
+It needs `--password-stdin` or `--password-file`, or a file with MD5 keys. A profile with neither comes from a file with null for the password.
+```
+
+## `scm firewalls network ospf-auth-profiles update`
+
+```text
+Change the given fields of one OSPF authentication profile
+
+Usage: scm firewalls network ospf-auth-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>       Act in this folder
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>     Act in this snippet
+      --device <DEVICE>       Act on this device
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --dry-run               Show what would change without changing anything
+      --name <NAME>           Give the item this name
+      --tenant <NAME>         Use this registered tenant for this command
+      --password-stdin        Read the password that both sides have from standard input
+      --password-file <PATH>  Read the password that both sides have from this file
+  -h, --help                  Print help
+
+Each change needs the password again. A password takes the place of all MD5 keys. Those come from a file, which has the whole list with every key: use `replace` or `import`.
+```
+
+## `scm firewalls network ospf-auth-profiles replace`
+
+```text
+Replace one OSPF authentication profile with a whole new definition
+
+Usage: scm firewalls network ospf-auth-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network ospf-auth-profiles delete`
+
+```text
+Delete one OSPF authentication profile
+
+Usage: scm firewalls network ospf-auth-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network ospf-auth-profiles export`
+
+```text
+Write OSPF authentication profiles to a file; all of them unless one is named
+
+Usage: scm firewalls network ospf-auth-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network ospf-auth-profiles import`
+
+```text
+Create and update OSPF authentication profiles from a file
+
+Usage: scm firewalls network ospf-auth-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
 ```
 
 ## `scm firewalls network layer2-subinterfaces`

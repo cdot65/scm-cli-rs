@@ -1,11 +1,11 @@
 ---
 title: Network
-description: How to manage crypto profiles, IPsec tunnels, QoS profiles, zones and simple interfaces of firewalls and Prisma Access with scm.
+description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS profiles, zones and simple interfaces of firewalls and Prisma Access, and BGP and OSPF authentication profiles, with scm.
 ---
 
 # Network
 
-`network`, or `net`, has what a VPN tunnel is made of, how bandwidth is shared out, zones and interfaces. All but the interfaces and the zone protection profiles is [shared configuration](shared-configuration.md): `scm firewalls network` and `scm sase network` are the same commands, and the folder that you name decides what they touch. The [command reference](commands/shared-network.md) has every flag, and [that of `scm firewalls`](commands/firewalls.md#scm-firewalls-network) those of the interfaces and zone protection profiles.
+`network`, or `net`, has what a VPN tunnel is made of, how bandwidth is shared out, zones and interfaces. All but the interfaces and the zone protection profiles is [shared configuration](shared-configuration.md): `scm firewalls network` and `scm sase network` are the same commands, but for the two that only `scm firewalls` has, and the folder that you name decides what they touch. The [command reference](commands/shared-network.md) has every flag, and [that of `scm firewalls`](commands/firewalls.md#scm-firewalls-network) those of the interfaces and zone protection profiles.
 
 :::note[What works today]
 
@@ -13,13 +13,16 @@ description: How to manage crypto profiles, IPsec tunnels, QoS profiles, zones a
 |---|---|---|
 | `network ike-crypto-profiles` | The algorithms for the first phase of a tunnel | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `network ipsec-crypto-profiles` | The algorithms for the second phase | the same |
+| `network ike-gateways` | The other ends of the tunnels, and how both sides sign in | the same |
 | `network ipsec-tunnels` | IPsec tunnels to other sites | the same |
 | `network qos-profiles` | How much bandwidth each class of traffic gets | the same |
 | `network zones` | Zones for rules | the same |
 | `network zone-protection-profiles` | Protection of a zone against floods and scans, only in `scm firewalls` | the same |
 | `network layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces` | Simple interfaces, only in `scm firewalls` | the same |
+| `network bgp-auth-profiles`, only in `scm firewalls` | The secret that BGP neighbours share | the same |
+| `network ospf-auth-profiles`, only in `scm firewalls` | The password or the MD5 keys for OSPF | the same |
 
-Everything else in `network` is planned, also the IKE gateways that a tunnel names.
+Everything else in `network` is planned.
 
 :::
 
@@ -57,6 +60,44 @@ scm firewalls network ike-crypto-profiles update strong --lifetime-minutes 90 --
   The one takes the place of the other, and nothing of the old one stays. A message names what else goes with it.
 - **`ake` has no flag,** only a place in a file, because the SDK does not name it.
 
+## IKE gateways
+
+```sh
+scm firewalls network ike-gateways create --name branch-gateway --pre-shared-key-file key.txt \
+  --peer-ip 192.0.2.1 --ike-version ikev2 --ikev2-crypto-profile strong --folder Texas
+scm firewalls network ike-gateways update branch-gateway --passive-mode true --pre-shared-key-file key.txt --folder Texas
+```
+
+- **A gateway has a pre-shared key or a certificate.** The certificate comes from a file, as `authentication.certificate`. The one takes the place of the other, and nothing of the old one stays, so look at `--dry-run` first.
+- **It has one address of the other side:** `--peer-ip`, `--peer-fqdn`, or `peer_address.dynamic: {}` in a file.
+- **It needs `protocol`,** which is the version, a crypto profile or both. `--peer-id` needs `--peer-id-type`, and `--local-id` needs `--local-id-type`.
+- **Dead peer detection comes from a file,** as `protocol.ikev1.dpd` and `protocol.ikev2.dpd`. So do `ipv6`, `local_address`, and `pq_ppk`, `pq_kem` and `ikev2_fragment` of `protocol.ikev2`, which the SDK does not name.
+- **`scm` does not check whether the crypto profiles and certificates are there.**
+- **If the service leaves out the pre-shared key,** `scm` cannot read the gateway yet, nor a list that has it. The error says so. After a change it also says that the gateway may be saved all the same: look in the web interface. If the service shows a gateway but not how it signs in, a change needs the pre-shared key again, or a file with the certificate.
+
+### Keys
+
+These rules hold for IKE gateways and for the two kinds of authentication profiles below:
+
+- **No key ever shows.** Output and an `export` have `[redacted]` in its place, also for any text that `scm` does not know.
+- **Each change needs every key again,** because nobody knows in which form the service sends them. A flag that ends in `-stdin` or `-file` gives the pre-shared key, the secret or the password. The command line itself never takes one.
+- **Post-quantum keys and MD5 keys come only from a file,** so `update` refuses an item that has one, unless a password takes the place of the MD5 keys. Use `replace` or `import` with a file that has them all:
+
+  ```yaml
+  protocol:
+    ikev2:
+      pq_ppk:
+        enabled: true
+        keys:
+          - name: first
+            key: "<the key>"
+  ```
+
+  Keep the quotes: without them, YAML reads a key such as `12e4` as a number, which is refused.
+
+- **`import` takes an export only after you put in the keys.** The service may also leave them out. Then the file has none, and imports as unchanged, but a change or a copy in another folder is refused.
+- **`null` says that there is none.** An empty text says nothing. A pre-shared key cannot be null.
+
 ## IPsec tunnels
 
 ```sh
@@ -80,7 +121,7 @@ auto_key:
 ```
 
 - **`create` needs a file.** The gateways and the proxy IDs come only from a file, which has each whole list. `update` has flags for the rest.
-- **`scm` does not check whether what a tunnel names is there:** its IKE gateways, its IPsec crypto profile and the proxy ID of its monitoring. Create them first. `scm` has no command for IKE gateways yet.
+- **`scm` does not check whether what a tunnel names is there:** its IKE gateways, its IPsec crypto profile and the proxy ID of its monitoring. Create them first.
 - **A proxy ID has one protocol:** `number`, `tcp` or `udp`. More than one is an error.
 - **Monitoring needs an address,** `tunnel_monitor.destination_ip`.
 - **`ipv6` and `tunnel_interface` have no flag,** only a place in a file, because the SDK does not name them.
@@ -184,3 +225,25 @@ ip:
 - **`ddns_vendor_config` counts as a secret,** because nobody knows what is in it. It is never shown, and an export has `[redacted]` in its place. Each change of an interface with `ddns_config` needs it again, so `update` refuses such an interface. Use `replace` or `import` with a file that has it, or null where there is none. A file for `replace` without `ddns_config` is an error. `ddns_config: null` takes dynamic DNS out.
 - **`netflow_profile`, `vlan_object`, `ipv6` of a tunnel interface and `interface_id` in the `ipv6` of a loopback interface have no flag,** because the SDK does not name them.
 - **A layer 2 subinterface without `vlan_tag` makes its whole list an error,** as one without an ID does.
+
+## BGP and OSPF authentication profiles
+
+Only `scm firewalls` has these two. The rules for [keys](#keys) hold for them.
+
+```sh
+scm firewalls network bgp-auth-profiles create --name core --secret-file secret.txt --folder Texas
+scm firewalls network ospf-auth-profiles create --name core --password-file password.txt --folder Texas
+scm firewalls network ospf-auth-profiles import --file ospf.yaml
+```
+
+```yaml
+- name: core
+  folder: Texas
+  md5:
+    - name: 1
+      key: <the key>
+      preferred: true
+```
+
+- **An OSPF profile has a password or MD5 keys.** The one takes the place of the other. MD5 keys come from a file, which has the whole list, and `name` is the number of the key.
+- **A profile without any secret** comes from a file with `secret: null` or `password: null`.

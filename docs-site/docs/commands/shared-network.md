@@ -262,6 +262,280 @@ The same command: `scm firewalls network ike-crypto-profiles import`, `scm sase 
 The folder decides what it touches, not the domain.
 ```
 
+## `scm firewalls network ike-gateways`, `scm sase network ike-gateways`
+
+```text
+IKE gateways for VPN tunnels
+
+Usage: scm firewalls network ike-gateways [OPTIONS] <COMMAND>
+
+Commands:
+  list     List IKE gateways for VPN tunnels [alias: ls]
+  get      Show one IKE gateway
+  create   Create one IKE gateway
+  update   Change the given fields of one IKE gateway
+  replace  Replace one IKE gateway with a whole new definition
+  delete   Delete one IKE gateway [alias: rm]
+  export   Write IKE gateways for VPN tunnels to a file; all of them unless one is named
+  import   Create and update IKE gateways for VPN tunnels from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same commands: `scm firewalls network ike-gateways`, `scm sase network ike-gateways`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network ike-gateways list`, `scm sase network ike-gateways list`
+
+```text
+List IKE gateways for VPN tunnels
+
+Usage: scm firewalls network ike-gateways list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same command: `scm firewalls network ike-gateways list`, `scm sase network ike-gateways list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network ike-gateways get`, `scm sase network ike-gateways get`
+
+```text
+Show one IKE gateway
+
+Usage: scm firewalls network ike-gateways get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls network ike-gateways get`, `scm sase network ike-gateways get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network ike-gateways create`, `scm sase network ike-gateways create`
+
+```text
+Create one IKE gateway
+
+Usage: scm firewalls network ike-gateways create [OPTIONS] <--pre-shared-key-stdin|--pre-shared-key-file <PATH>|--file <PATH>> <--peer-ip <TEXT>|--peer-fqdn <TEXT>|--file <PATH>>
+
+Options:
+      --folder <FOLDER>              Act in this folder
+      --output <FORMAT>              How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>            Act in this snippet
+      --device <DEVICE>              Act on this device
+      --quiet                        Print only data and errors, not status messages
+      --debug                        Write a redacted debug trace to a private file and print its path
+      --file <PATH>                  Read the input from this file, or from standard input with `-`
+      --dry-run                      Show what would change without changing anything
+      --tenant <NAME>                Use this registered tenant for this command
+      --name <NAME>                  Give the item this name
+      --pre-shared-key-stdin         Read the pre-shared key from standard input
+      --pre-shared-key-file <PATH>   Read the pre-shared key from this file
+      --peer-ip <TEXT>               The IP address of the other side
+      --peer-fqdn <TEXT>             The host name of the other side
+      --peer-id-type <VALUE>         What the ID of the other side is; needed with `--peer-id` [possible values: ipaddr, keyid, fqdn, ufqdn]
+      --peer-id <TEXT>               The ID of the other side
+      --local-id-type <VALUE>        What the ID of this side is; needed with `--local-id` [possible values: ipaddr, keyid, fqdn, ufqdn]
+      --local-id <TEXT>              The ID of this side
+      --ike-version <VALUE>          The version of IKE [possible values: ikev2-preferred, ikev1, ikev2]
+      --ikev1-crypto-profile <TEXT>  The name of the IKE crypto profile for IKEv1
+      --ikev2-crypto-profile <TEXT>  The name of the IKE crypto profile for IKEv2
+      --nat-traversal <BOOLEAN>      Whether the tunnel can go through NAT [possible values: true, false]
+      --passive-mode <BOOLEAN>       Whether this side only answers and never begins [possible values: true, false]
+      --fragmentation <BOOLEAN>      Whether large IKE messages are divided [possible values: true, false]
+  -h, --help                         Print help
+
+It signs in with the pre-shared key, or with a certificate, which only a file gives. An ID needs its type too. A gateway names IKE crypto profiles and certificates. scm does not check whether they are there.
+
+The same command: `scm firewalls network ike-gateways create`, `scm sase network ike-gateways create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network ike-gateways update`, `scm sase network ike-gateways update`
+
+```text
+Change the given fields of one IKE gateway
+
+Usage: scm firewalls network ike-gateways update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>              Act in this folder
+      --output <FORMAT>              How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>            Act in this snippet
+      --device <DEVICE>              Act on this device
+      --quiet                        Print only data and errors, not status messages
+      --debug                        Write a redacted debug trace to a private file and print its path
+      --dry-run                      Show what would change without changing anything
+      --name <NAME>                  Give the item this name
+      --tenant <NAME>                Use this registered tenant for this command
+      --pre-shared-key-stdin         Read the pre-shared key from standard input
+      --pre-shared-key-file <PATH>   Read the pre-shared key from this file
+      --peer-ip <TEXT>               The IP address of the other side
+      --peer-fqdn <TEXT>             The host name of the other side
+      --peer-id-type <VALUE>         What the ID of the other side is; needed with `--peer-id` [possible values: ipaddr, keyid, fqdn, ufqdn]
+      --peer-id <TEXT>               The ID of the other side
+      --local-id-type <VALUE>        What the ID of this side is; needed with `--local-id` [possible values: ipaddr, keyid, fqdn, ufqdn]
+      --local-id <TEXT>              The ID of this side
+      --ike-version <VALUE>          The version of IKE [possible values: ikev2-preferred, ikev1, ikev2]
+      --ikev1-crypto-profile <TEXT>  The name of the IKE crypto profile for IKEv1
+      --ikev2-crypto-profile <TEXT>  The name of the IKE crypto profile for IKEv2
+      --nat-traversal <BOOLEAN>      Whether the tunnel can go through NAT [possible values: true, false]
+      --passive-mode <BOOLEAN>       Whether this side only answers and never begins [possible values: true, false]
+      --fragmentation <BOOLEAN>      Whether large IKE messages are divided [possible values: true, false]
+  -h, --help                         Print help
+
+Each change needs the pre-shared key again, with `--pre-shared-key-stdin` or `--pre-shared-key-file`, unless the gateway has a certificate. A gateway with post-quantum keys needs them all again too, so `update` refuses it: use `replace` or `import` with a file that has them. The certificate, a dynamic peer and dead peer detection also come from a file. A key takes the place of the certificate and of everything about it.
+
+A gateway names IKE crypto profiles and certificates. scm does not check whether they are there.
+
+The same command: `scm firewalls network ike-gateways update`, `scm sase network ike-gateways update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network ike-gateways replace`, `scm sase network ike-gateways replace`
+
+```text
+Replace one IKE gateway with a whole new definition
+
+Usage: scm firewalls network ike-gateways replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A gateway names IKE crypto profiles and certificates. scm does not check whether they are there.
+
+The same command: `scm firewalls network ike-gateways replace`, `scm sase network ike-gateways replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network ike-gateways delete`, `scm sase network ike-gateways delete`
+
+```text
+Delete one IKE gateway
+
+Usage: scm firewalls network ike-gateways delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls network ike-gateways delete`, `scm sase network ike-gateways delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network ike-gateways export`, `scm sase network ike-gateways export`
+
+```text
+Write IKE gateways for VPN tunnels to a file; all of them unless one is named
+
+Usage: scm firewalls network ike-gateways export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls network ike-gateways export`, `scm sase network ike-gateways export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network ike-gateways import`, `scm sase network ike-gateways import`
+
+```text
+Create and update IKE gateways for VPN tunnels from a file
+
+Usage: scm firewalls network ike-gateways import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+A gateway names IKE crypto profiles and certificates. scm does not check whether they are there.
+
+The same command: `scm firewalls network ike-gateways import`, `scm sase network ike-gateways import`.
+The folder decides what it touches, not the domain.
+```
+
 ## `scm firewalls network ipsec-crypto-profiles`, `scm sase network ipsec-crypto-profiles`
 
 ```text
