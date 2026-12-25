@@ -33,6 +33,7 @@ These commands work:
 | [`scm firewalls setup`, `scm sase setup`](shared-configuration.md#folders-snippets-and-labels) | Their folders, snippets, labels and variables |
 | [`scm firewalls setup devices`](shared-configuration.md#devices) | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |
 | [`scm sase deployment`](prisma-access.md) | Prisma Access itself: remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings. Nobody has tried it with a real tenant yet |
+| [`scm sase mobile-agent`](mobile-agent.md) | Mobile users: forwarding and tunnel profiles, which decide what goes through the tunnel, and the versions of the agent. Nobody has tried it with a real tenant yet |
 | [`scm firewalls operations`](firewall-operations.md) | Saved configurations of firewalls, and questions to live ones. Nobody has tried it with a real one yet |
 | [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes. No real push has gone through yet: one was tried twice and refused |
 | [`scm firewalls jobs`, `scm sase jobs`](shared-configuration.md#follow-a-configuration-job) | Configuration jobs: look at them, and wait until one has ended |
@@ -83,6 +84,7 @@ target/release/scm --version
 - [Alerts and reports](insights.md): the alerts of Prisma Access, and queries of your own.
 - [Prisma Access](prisma-access.md): its remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings.
 - [Network](network.md): crypto profiles, IPsec tunnels and QoS profiles, which firewalls and Prisma Access share.
+- [Mobile users](mobile-agent.md): the profiles that decide which of their traffic goes through the tunnel.
 - [Command reference](commands/index.md): every command there is, and which ones work.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
 - [Contributing](contributing.md): where to start in the repository.

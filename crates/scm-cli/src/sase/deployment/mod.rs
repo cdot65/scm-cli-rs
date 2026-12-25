@@ -14,7 +14,7 @@ use serde_json::Value;
 use crate::error::Error;
 use crate::resource::Area;
 
-const NOT_TRIED: &str =
+pub(super) const NOT_TRIED: &str =
     "Nobody has tried this with a real tenant yet, neither to read nor to change something.";
 
 /// What every change ends with. Only `sase` has this, so it does not name the other domain.

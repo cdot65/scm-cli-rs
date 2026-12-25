@@ -19,7 +19,7 @@ description: How to look at and change the remote networks, service connections,
 | `bgp-routing` | The BGP routing settings of the tenant | `get`, `update`, `replace`, `reset`, `export`, `import` |
 | `shared-infrastructure-settings` | The subnets, the BGP number and other settings that Prisma Access uses for itself | `get`, `update`, `replace`, `export`, `import` |
 
-The settings for mobile users are planned. **Nobody has tried any of this with a real tenant,** neither to read nor to change something. Look at the result.
+Profiles for mobile users have [a page of their own](mobile-agent.md). **Nobody has tried any of this with a real tenant,** neither to read nor to change something. Look at the result.
 
 :::
 

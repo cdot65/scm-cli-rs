@@ -2,12 +2,12 @@ use scm_sdk::prisma_access::deployment::BandwidthAllocationsClient;
 use scm_sdk::prisma_access::deployment::models::bandwidth_allocations::{
     BandwidthAllocationCreateModel, BandwidthAllocationUpdateModel,
 };
-use scm_sdk::{Error as SdkError, ErrorKind};
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 use super::{NOT_LIVE, quoted};
 use crate::error::Error;
 use crate::resource::{Field, Identity, Names, Resource};
+use crate::sase::{check_named, named};
 use crate::shared::calls::{PAGE, page};
 use crate::tenant::Service;
 
@@ -58,7 +58,7 @@ pub(super) fn bandwidth_allocations() -> Resource<BandwidthAllocationsClient> {
          the whole allocation or only these. scm cannot delete one without nodes: use the web interface.",
     )
     .settle(keep_nodes)
-    .prepare(check)
+    .prepare(check_named::<BandwidthAllocationUpdateModel>)
     .difference_note(lost_nodes);
     with_calls(resource)
 }
@@ -79,11 +79,9 @@ fn with_calls(
             client.create(&body, None).await
         })
         // Not the SDK's type, which needs the name.
-        .replace(async |client, found, body: Map<String, Value>| {
-            let body = with_name(&body.into(), &found.id);
-            let body: BandwidthAllocationUpdateModel = serde_json::from_value(body)
-                .map_err(|_| SdkError::new(ErrorKind::Validation))?;
-            client.update(&body, None).await
+        .replace_checked(async |client, found, body: Value| {
+            let body: BandwidthAllocationUpdateModel = named(body, &found.id)?;
+            Ok(client.update(&body, None).await?)
         })
         .delete_warning_checked(async |_, found| {
             nodes(&found.item)?;
@@ -106,12 +104,6 @@ fn with_calls(
         .done_note(NOT_LIVE)
 }
 
-fn with_name(body: &Value, name: &str) -> Value {
-    let mut body = body.clone();
-    body["name"] = name.into();
-    body
-}
-
 /// A file for `replace` that says nothing of the nodes would take them all away.
 fn keep_nodes(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Error> {
     if let Some(nodes) = before.get(NODES)
@@ -120,17 +112,6 @@ fn keep_nodes(before: &mut Value, after: &mut Value, given: &Value) -> Result<()
         after[NODES] = nodes.clone();
     }
     Ok(())
-}
-
-/// The body of a change has no name yet, because nobody can change it.
-fn check(body: &mut Value, _: Option<&Value>) -> Result<(), Error> {
-    let named = with_name(body, "a");
-    let checked = serde_json::from_value::<BandwidthAllocationUpdateModel>(named);
-    checked.map(drop).map_err(|_| {
-        Error::Operational(
-            "the definition does not have the fields and types that the service takes".into(),
-        )
-    })
 }
 
 fn lost_nodes(before: &Value, after: &Value) -> Option<String> {

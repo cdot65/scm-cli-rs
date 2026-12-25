@@ -24,6 +24,7 @@ export default {
     'network',
     'firewall-operations',
     'security-rules',
+    'mobile-agent',
     // Written by `cargo run --package scm-cli-reference`.
     {
       type: 'category',

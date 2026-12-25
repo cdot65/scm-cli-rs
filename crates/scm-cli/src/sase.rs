@@ -2,8 +2,13 @@
 
 mod deployment;
 mod insights;
+mod mobile_agent;
 
-use crate::resource::Area;
+use serde::de::DeserializeOwned;
+use serde_json::Value;
+
+use crate::error::Error;
+use crate::resource::{Area, Failure};
 use crate::shared;
 
 pub(crate) fn area() -> Area {
@@ -19,9 +24,24 @@ pub(crate) fn area() -> Area {
             ]
             .map(Area::checked_elsewhere),
         )
-        .areas([deployment::area(), insights::area()])
+        .areas([deployment::area(), insights::area(), mobile_agent::area()])
         .resource(shared::jobs("sase").checked_elsewhere())
         .hand_written(shared::commit_command(), |program, matches| {
             shared::commit(program, "sase", matches)
         })
+}
+
+/// The body of a change of an item that has only a name: the SDK's type needs it, and a body from `scm` does not have
+/// it, because nobody can change it.
+fn named<T: DeserializeOwned>(mut body: Value, name: &str) -> Result<T, Failure> {
+    body["name"] = name.into();
+    // The error of the parser may quote a value.
+    serde_json::from_value(body).map_err(|_| Failure::Body)
+}
+
+/// The same check before a request, for [`prepare`](crate::resource::Resource::prepare), so that a dry run makes it
+/// too.
+fn check_named<T: DeserializeOwned>(body: &mut Value, _: Option<&Value>) -> Result<(), Error> {
+    named::<T>(body.clone(), "a")?;
+    Ok(())
 }

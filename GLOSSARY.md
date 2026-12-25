@@ -315,6 +315,18 @@ _Avoid_: Corporate access node, SC (except in `--backup-sc` and `backup_SC`, the
 Where the remote networks of a compute region end in Prisma Access. A bandwidth allocation lists its nodes.
 _Avoid_: SPN (except in `--spn-name` and `spn_name_list`, the vendor's names)
 
+**Forwarding profile**:
+What tells the agent of a mobile user which traffic goes through the tunnel, which through a proxy, and which directly. Its rules name destinations, source applications, user locations and proxies.
+_Avoid_: PAC file (which is one kind of it), log forwarding profile (which is about logs)
+
+**User location**:
+Where a mobile user is, such as in the office, as a forwarding profile can tell it.
+_Avoid_: Location (which is a place of Prisma Access)
+
+**Tunnel profile**:
+Which mobile users get which tunnel, and what of their traffic goes through it.
+_Avoid_: Tunnel settings (the vendor's other name)
+
 **AIRS shortcut**:
 The `airs` command, which is the `airs` product domain entered directly, without naming the domain. It also reaches a few other parts of `scm` that AIRS users rely on, which still belong to `scm`.
 _Avoid_: AIRS CLI, legacy command, compatibility name

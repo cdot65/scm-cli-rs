@@ -12,15 +12,16 @@ Prisma Access
 Usage: scm sase [OPTIONS] <COMMAND>
 
 Commands:
-  identity    Profiles for how users sign in
-  network     VPN tunnels and bandwidth [alias: net]
-  objects     Objects that rules and other configuration use [alias: obj]
-  security    Security rules, their profiles and URL categories [alias: sec]
-  setup       Folders, snippets, labels and variables
-  deployment  Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing
-  insights    Alerts and reports of Prisma Access
-  jobs        Configuration jobs, such as a push
-  commit      Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
+  identity      Profiles for how users sign in
+  network       VPN tunnels and bandwidth [alias: net]
+  objects       Objects that rules and other configuration use [alias: obj]
+  security      Security rules, their profiles and URL categories [alias: sec]
+  setup         Folders, snippets, labels and variables
+  deployment    Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing
+  insights      Alerts and reports of Prisma Access
+  mobile-agent  Mobile users: which traffic goes through the tunnel
+  jobs          Configuration jobs, such as a push
+  commit        Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1472,6 +1473,1301 @@ The vendor's documents of Prisma Access Insights 3.0 have the resources, and the
 Nobody has tried this with a real tenant yet.
 
 It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
+```
+
+## `scm sase mobile-agent`
+
+```text
+Mobile users: which traffic goes through the tunnel
+
+Usage: scm sase mobile-agent [OPTIONS] <COMMAND>
+
+Commands:
+  agent-versions             Versions of the GlobalProtect agent
+  forwarding-destinations    Destinations for the rules of forwarding profiles
+  forwarding-profiles        Forwarding profiles for mobile users
+  forwarding-proxies         Regional and custom proxies for the rules of forwarding profiles
+  forwarding-source-apps     Source applications for the rules of forwarding profiles
+  forwarding-user-locations  User locations for the rules of forwarding profiles
+  tunnel-profiles            Tunnel profiles for mobile users
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase mobile-agent agent-versions`
+
+```text
+Versions of the GlobalProtect agent
+
+Usage: scm sase mobile-agent agent-versions [OPTIONS] <COMMAND>
+
+Commands:
+  list  List versions of the GlobalProtect agent [alias: ls]
+  get   Show one agent version
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent agent-versions list`
+
+```text
+List versions of the GlobalProtect agent
+
+Usage: scm sase mobile-agent agent-versions list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent agent-versions get`
+
+```text
+Show one agent version
+
+Usage: scm sase mobile-agent agent-versions get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-destinations`
+
+```text
+Destinations for the rules of forwarding profiles
+
+Usage: scm sase mobile-agent forwarding-destinations [OPTIONS] <COMMAND>
+
+Commands:
+  list     List destinations for the rules of forwarding profiles [alias: ls]
+  get      Show one forwarding destination
+  create   Create one forwarding destination
+  update   Change the given fields of one forwarding destination
+  replace  Replace one forwarding destination with a whole new definition
+  delete   Delete one forwarding destination [alias: rm]
+  export   Write destinations for the rules of forwarding profiles to a file; all of them unless one is named
+  import   Create and update destinations for the rules of forwarding profiles from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-destinations list`
+
+```text
+List destinations for the rules of forwarding profiles
+
+Usage: scm sase mobile-agent forwarding-destinations list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-destinations get`
+
+```text
+Show one forwarding destination
+
+Usage: scm sase mobile-agent forwarding-destinations get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-destinations create`
+
+```text
+Create one forwarding destination
+
+Usage: scm sase mobile-agent forwarding-destinations create [OPTIONS]
+
+Options:
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>         Give the item this name
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --description <TEXT>  What it is for
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+```
+
+## `scm sase mobile-agent forwarding-destinations update`
+
+```text
+Change the given fields of one forwarding destination
+
+Usage: scm sase mobile-agent forwarding-destinations update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>  What it is for
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+The domain names and addresses come from a file, which has the whole list: use `replace` or `import`.
+
+Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
+```
+
+## `scm sase mobile-agent forwarding-destinations replace`
+
+```text
+Replace one forwarding destination with a whole new definition
+
+Usage: scm sase mobile-agent forwarding-destinations replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
+```
+
+## `scm sase mobile-agent forwarding-destinations delete`
+
+```text
+Delete one forwarding destination
+
+Usage: scm sase mobile-agent forwarding-destinations delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+scm does not look which rules of forwarding profiles name it. They may then send the traffic of mobile users another way, or not work.
+```
+
+## `scm sase mobile-agent forwarding-destinations export`
+
+```text
+Write destinations for the rules of forwarding profiles to a file; all of them unless one is named
+
+Usage: scm sase mobile-agent forwarding-destinations export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase mobile-agent forwarding-destinations import`
+
+```text
+Create and update destinations for the rules of forwarding profiles from a file
+
+Usage: scm sase mobile-agent forwarding-destinations import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
+```
+
+## `scm sase mobile-agent forwarding-profiles`
+
+```text
+Forwarding profiles for mobile users
+
+Usage: scm sase mobile-agent forwarding-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List forwarding profiles for mobile users [alias: ls]
+  get      Show one forwarding profile
+  create   Create one forwarding profile
+  update   Change the given fields of one forwarding profile
+  replace  Replace one forwarding profile with a whole new definition
+  delete   Delete one forwarding profile [alias: rm]
+  export   Write forwarding profiles for mobile users to a file; all of them unless one is named
+  import   Create and update forwarding profiles for mobile users from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-profiles list`
+
+```text
+List forwarding profiles for mobile users
+
+Usage: scm sase mobile-agent forwarding-profiles list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-profiles get`
+
+```text
+Show one forwarding profile
+
+Usage: scm sase mobile-agent forwarding-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-profiles create`
+
+```text
+Create one forwarding profile
+
+Usage: scm sase mobile-agent forwarding-profiles create [OPTIONS]
+
+Options:
+      --file <PATH>                Read the input from this file, or from standard input with `-`
+      --dry-run                    Show what would change without changing anything
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>                Give the item this name
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --description <TEXT>         What it is for
+      --definition-method <VALUE>  Whether rules or a PAC file decide [possible values: rules, pac-file]
+      --tenant <NAME>              Use this registered tenant for this command
+  -h, --help                       Print help
+```
+
+## `scm sase mobile-agent forwarding-profiles update`
+
+```text
+Change the given fields of one forwarding profile
+
+Usage: scm sase mobile-agent forwarding-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                    Show what would change without changing anything
+      --name <NAME>                Give the item this name
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>         What it is for
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --definition-method <VALUE>  Whether rules or a PAC file decide [possible values: rules, pac-file]
+      --tenant <NAME>              Use this registered tenant for this command
+  -h, --help                       Print help
+
+The kind, with its rules, its block rule and `pac_upload`, comes from a file: use `replace` or `import`.
+
+The rules decide which traffic of mobile users goes through the tunnel. A file has the whole list of them, in their order.
+```
+
+## `scm sase mobile-agent forwarding-profiles replace`
+
+```text
+Replace one forwarding profile with a whole new definition
+
+Usage: scm sase mobile-agent forwarding-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The rules decide which traffic of mobile users goes through the tunnel. A file has the whole list of them, in their order.
+```
+
+## `scm sase mobile-agent forwarding-profiles delete`
+
+```text
+Delete one forwarding profile
+
+Usage: scm sase mobile-agent forwarding-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Its rules decide which traffic of mobile users goes through the tunnel.
+```
+
+## `scm sase mobile-agent forwarding-profiles export`
+
+```text
+Write forwarding profiles for mobile users to a file; all of them unless one is named
+
+Usage: scm sase mobile-agent forwarding-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase mobile-agent forwarding-profiles import`
+
+```text
+Create and update forwarding profiles for mobile users from a file
+
+Usage: scm sase mobile-agent forwarding-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The rules decide which traffic of mobile users goes through the tunnel. A file has the whole list of them, in their order.
+```
+
+## `scm sase mobile-agent forwarding-proxies`
+
+```text
+Regional and custom proxies for the rules of forwarding profiles
+
+Usage: scm sase mobile-agent forwarding-proxies [OPTIONS] <COMMAND>
+
+Commands:
+  list     List regional and custom proxies for the rules of forwarding profiles [alias: ls]
+  get      Show one forwarding proxy
+  create   Create one forwarding proxy
+  update   Change the given fields of one forwarding proxy
+  replace  Replace one forwarding proxy with a whole new definition
+  delete   Delete one forwarding proxy [alias: rm]
+  export   Write regional and custom proxies for the rules of forwarding profiles to a file; all of them unless one is named
+  import   Create and update regional and custom proxies for the rules of forwarding profiles from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-proxies list`
+
+```text
+List regional and custom proxies for the rules of forwarding profiles
+
+Usage: scm sase mobile-agent forwarding-proxies list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-proxies get`
+
+```text
+Show one forwarding proxy
+
+Usage: scm sase mobile-agent forwarding-proxies get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-proxies create`
+
+```text
+Create one forwarding proxy
+
+Usage: scm sase mobile-agent forwarding-proxies create [OPTIONS]
+
+Options:
+      --file <PATH>                  Read the input from this file, or from standard input with `-`
+      --dry-run                      Show what would change without changing anything
+      --output <FORMAT>              How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>                  Give the item this name
+      --quiet                        Print only data and errors, not status messages
+      --debug                        Write a redacted debug trace to a private file and print its path
+      --type <VALUE>                 The kind of forwarding profile that it is for [possible values: gp-and-pac, ztna-agent]
+      --description <TEXT>           What it is for
+      --tenant <NAME>                Use this registered tenant for this command
+      --fallback-option <VALUE>      What to do with traffic if no connection works [possible values: fail-open, fail-safe]
+      --location-preference <VALUE>  How to choose a location of Prisma Access [possible values: best-available-pa-location, specific-pa-location]
+  -h, --help                         Print help
+```
+
+## `scm sase mobile-agent forwarding-proxies update`
+
+```text
+Change the given fields of one forwarding proxy
+
+Usage: scm sase mobile-agent forwarding-proxies update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                      Show what would change without changing anything
+      --name <NAME>                  Give the item this name
+      --output <FORMAT>              How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                        Print only data and errors, not status messages
+      --type <VALUE>                 The kind of forwarding profile that it is for [possible values: gp-and-pac, ztna-agent]
+      --debug                        Write a redacted debug trace to a private file and print its path
+      --description <TEXT>           What it is for
+      --fallback-option <VALUE>      What to do with traffic if no connection works [possible values: fail-open, fail-safe]
+      --tenant <NAME>                Use this registered tenant for this command
+      --location-preference <VALUE>  How to choose a location of Prisma Access [possible values: best-available-pa-location, specific-pa-location]
+  -h, --help                         Print help
+
+The two proxies, the connectivity preference and the locations come from a file: use `replace` or `import`.
+
+Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
+```
+
+## `scm sase mobile-agent forwarding-proxies replace`
+
+```text
+Replace one forwarding proxy with a whole new definition
+
+Usage: scm sase mobile-agent forwarding-proxies replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
+```
+
+## `scm sase mobile-agent forwarding-proxies delete`
+
+```text
+Delete one forwarding proxy
+
+Usage: scm sase mobile-agent forwarding-proxies delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+scm does not look which rules of forwarding profiles name it. They may then send the traffic of mobile users another way, or not work.
+```
+
+## `scm sase mobile-agent forwarding-proxies export`
+
+```text
+Write regional and custom proxies for the rules of forwarding profiles to a file; all of them unless one is named
+
+Usage: scm sase mobile-agent forwarding-proxies export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase mobile-agent forwarding-proxies import`
+
+```text
+Create and update regional and custom proxies for the rules of forwarding profiles from a file
+
+Usage: scm sase mobile-agent forwarding-proxies import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
+```
+
+## `scm sase mobile-agent forwarding-source-apps`
+
+```text
+Source applications for the rules of forwarding profiles
+
+Usage: scm sase mobile-agent forwarding-source-apps [OPTIONS] <COMMAND>
+
+Commands:
+  list     List source applications for the rules of forwarding profiles [alias: ls]
+  get      Show one source application
+  create   Create one source application
+  update   Change the given fields of one source application
+  replace  Replace one source application with a whole new definition
+  delete   Delete one source application [alias: rm]
+  export   Write source applications for the rules of forwarding profiles to a file; all of them unless one is named
+  import   Create and update source applications for the rules of forwarding profiles from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-source-apps list`
+
+```text
+List source applications for the rules of forwarding profiles
+
+Usage: scm sase mobile-agent forwarding-source-apps list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-source-apps get`
+
+```text
+Show one source application
+
+Usage: scm sase mobile-agent forwarding-source-apps get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-source-apps create`
+
+```text
+Create one source application
+
+Usage: scm sase mobile-agent forwarding-source-apps create [OPTIONS]
+
+Options:
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>         Give the item this name
+      --quiet               Print only data and errors, not status messages
+      --application <TEXT>  An application on the device of a user; can be repeated
+      --debug               Write a redacted debug trace to a private file and print its path
+      --description <TEXT>  What it is for
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+```
+
+## `scm sase mobile-agent forwarding-source-apps update`
+
+```text
+Change the given fields of one source application
+
+Usage: scm sase mobile-agent forwarding-source-apps update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --application <TEXT>  An application on the device of a user; can be repeated
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --description <TEXT>  What it is for
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
+```
+
+## `scm sase mobile-agent forwarding-source-apps replace`
+
+```text
+Replace one source application with a whole new definition
+
+Usage: scm sase mobile-agent forwarding-source-apps replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
+```
+
+## `scm sase mobile-agent forwarding-source-apps delete`
+
+```text
+Delete one source application
+
+Usage: scm sase mobile-agent forwarding-source-apps delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+scm does not look which rules of forwarding profiles name it. They may then send the traffic of mobile users another way, or not work.
+```
+
+## `scm sase mobile-agent forwarding-source-apps export`
+
+```text
+Write source applications for the rules of forwarding profiles to a file; all of them unless one is named
+
+Usage: scm sase mobile-agent forwarding-source-apps export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase mobile-agent forwarding-source-apps import`
+
+```text
+Create and update source applications for the rules of forwarding profiles from a file
+
+Usage: scm sase mobile-agent forwarding-source-apps import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
+```
+
+## `scm sase mobile-agent forwarding-user-locations`
+
+```text
+User locations for the rules of forwarding profiles
+
+Usage: scm sase mobile-agent forwarding-user-locations [OPTIONS] <COMMAND>
+
+Commands:
+  list     List user locations for the rules of forwarding profiles [alias: ls]
+  get      Show one user location
+  create   Create one user location
+  update   Change the given fields of one user location
+  replace  Replace one user location with a whole new definition
+  delete   Delete one user location [alias: rm]
+  export   Write user locations for the rules of forwarding profiles to a file; all of them unless one is named
+  import   Create and update user locations for the rules of forwarding profiles from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+It says where a user is, such as in the office. It is not a location of Prisma Access.
+```
+
+## `scm sase mobile-agent forwarding-user-locations list`
+
+```text
+List user locations for the rules of forwarding profiles
+
+Usage: scm sase mobile-agent forwarding-user-locations list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+It says where a user is, such as in the office. It is not a location of Prisma Access.
+```
+
+## `scm sase mobile-agent forwarding-user-locations get`
+
+```text
+Show one user location
+
+Usage: scm sase mobile-agent forwarding-user-locations get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-user-locations create`
+
+```text
+Create one user location
+
+Usage: scm sase mobile-agent forwarding-user-locations create [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent forwarding-user-locations update`
+
+```text
+Change the given fields of one user location
+
+Usage: scm sase mobile-agent forwarding-user-locations update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>  What it is for
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+The internal host or the addresses come from a file: use `replace` or `import`.
+
+Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
+```
+
+## `scm sase mobile-agent forwarding-user-locations replace`
+
+```text
+Replace one user location with a whole new definition
+
+Usage: scm sase mobile-agent forwarding-user-locations replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
+```
+
+## `scm sase mobile-agent forwarding-user-locations delete`
+
+```text
+Delete one user location
+
+Usage: scm sase mobile-agent forwarding-user-locations delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+scm does not look which rules of forwarding profiles name it. They may then send the traffic of mobile users another way, or not work.
+```
+
+## `scm sase mobile-agent forwarding-user-locations export`
+
+```text
+Write user locations for the rules of forwarding profiles to a file; all of them unless one is named
+
+Usage: scm sase mobile-agent forwarding-user-locations export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase mobile-agent forwarding-user-locations import`
+
+```text
+Create and update user locations for the rules of forwarding profiles from a file
+
+Usage: scm sase mobile-agent forwarding-user-locations import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
+```
+
+## `scm sase mobile-agent tunnel-profiles`
+
+```text
+Tunnel profiles for mobile users
+
+Usage: scm sase mobile-agent tunnel-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List tunnel profiles for mobile users [alias: ls]
+  get      Show one tunnel profile
+  create   Create one tunnel profile
+  update   Change the given fields of one tunnel profile
+  replace  Replace one tunnel profile with a whole new definition
+  delete   Delete one tunnel profile [alias: rm]
+  export   Write tunnel profiles for mobile users to a file; all of them unless one is named
+  import   Create and update tunnel profiles for mobile users from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent tunnel-profiles list`
+
+```text
+List tunnel profiles for mobile users
+
+Usage: scm sase mobile-agent tunnel-profiles list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent tunnel-profiles get`
+
+```text
+Show one tunnel profile
+
+Usage: scm sase mobile-agent tunnel-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent tunnel-profiles create`
+
+```text
+Create one tunnel profile
+
+Usage: scm sase mobile-agent tunnel-profiles create [OPTIONS]
+
+Options:
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+      --dry-run
+          Show what would change without changing anything
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>
+          Give the item this name
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --os <TEXT>
+          A system that it is for: Android, Chrome, IoT, Linux, Mac, Windows, WindowsUWP or iOS; can be repeated
+      --source-user <TEXT>
+          A user or group that it is for; can be repeated
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --source-ip <TEXT>
+          An address that its users come from; can be repeated
+      --source-region <TEXT>
+          A region that its users come from; can be repeated
+      --no-direct-access-to-local-network <BOOLEAN>
+          Whether to keep users from their local network [possible values: true, false]
+      --retrieve-framed-ip-address <BOOLEAN>
+          Whether to take the address of a user from the authentication server [possible values: true, false]
+      --access-route <TEXT>
+          A network that goes through the tunnel; can be repeated
+      --exclude-access-route <TEXT>
+          A network that does not go through the tunnel; can be repeated
+      --include-application <TEXT>
+          An application that goes through the tunnel; can be repeated
+      --exclude-application <TEXT>
+          An application that does not go through the tunnel; can be repeated
+  -h, --help
+          Print help
+```
+
+## `scm sase mobile-agent tunnel-profiles update`
+
+```text
+Change the given fields of one tunnel profile
+
+Usage: scm sase mobile-agent tunnel-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run
+          Show what would change without changing anything
+      --os <TEXT>
+          A system that it is for: Android, Chrome, IoT, Linux, Mac, Windows, WindowsUWP or iOS; can be repeated
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet
+          Print only data and errors, not status messages
+      --source-user <TEXT>
+          A user or group that it is for; can be repeated
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --source-ip <TEXT>
+          An address that its users come from; can be repeated
+      --source-region <TEXT>
+          A region that its users come from; can be repeated
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --no-direct-access-to-local-network <BOOLEAN>
+          Whether to keep users from their local network [possible values: true, false]
+      --retrieve-framed-ip-address <BOOLEAN>
+          Whether to take the address of a user from the authentication server [possible values: true, false]
+      --access-route <TEXT>
+          A network that goes through the tunnel; can be repeated
+      --exclude-access-route <TEXT>
+          A network that does not go through the tunnel; can be repeated
+      --include-application <TEXT>
+          An application that goes through the tunnel; can be repeated
+      --exclude-application <TEXT>
+          An application that does not go through the tunnel; can be repeated
+  -h, --help
+          Print help
+
+The domains to include and exclude and the settings for cookies come from a file: use `replace` or `import`.
+
+It decides which traffic of its mobile users goes through the tunnel. Nobody knows whether the order of the profiles counts, and no command can change it.
+```
+
+## `scm sase mobile-agent tunnel-profiles replace`
+
+```text
+Replace one tunnel profile with a whole new definition
+
+Usage: scm sase mobile-agent tunnel-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+It decides which traffic of its mobile users goes through the tunnel. Nobody knows whether the order of the profiles counts, and no command can change it.
+```
+
+## `scm sase mobile-agent tunnel-profiles delete`
+
+```text
+Delete one tunnel profile
+
+Usage: scm sase mobile-agent tunnel-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+It decides which traffic of its mobile users goes through the tunnel.
+```
+
+## `scm sase mobile-agent tunnel-profiles export`
+
+```text
+Write tunnel profiles for mobile users to a file; all of them unless one is named
+
+Usage: scm sase mobile-agent tunnel-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase mobile-agent tunnel-profiles import`
+
+```text
+Create and update tunnel profiles for mobile users from a file
+
+Usage: scm sase mobile-agent tunnel-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+It decides which traffic of its mobile users goes through the tunnel. Nobody knows whether the order of the profiles counts, and no command can change it.
 ```
 
 ## `scm sase jobs`
