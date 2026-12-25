@@ -18,11 +18,12 @@ use crate::HarnessError;
 /// Never allow by `local ip`: that matches a socket that is not bound yet, whatever its destination.
 ///
 /// `mach-lookup` is how a process finds system services. Some of them look up names, fetch URLs or
-/// check certificates for others, outside this sandbox.
+/// check certificates for others, outside this sandbox. Without `no-report`, macOS logs each attempt that is
+/// denied, and a Mac on which that got stuck never answered: every program hung before its `main`.
 #[cfg(target_os = "macos")]
 const PROFILE: &str = r#"(version 1)
 (allow default)
-(deny mach-lookup)
+(deny mach-lookup (with no-report))
 (deny network-outbound (with send-signal SIGKILL))
 (allow network-outbound (remote ip "localhost:*"))
 (deny network-outbound (remote ip "localhost:53") (with send-signal SIGKILL))
