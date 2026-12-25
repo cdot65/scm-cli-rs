@@ -6,37 +6,45 @@ use serde_json::{Value, json};
 
 use crate::{DOMAINS, NOT_LIVE, World, data, done, failure, id, named, page, sent, texas};
 
-const RESOURCES: [&str; 4] = [
+const RESOURCES: [&str; 8] = [
     "url-categories",
     "url-access",
     "file-blocking",
     "dns-security",
+    "anti-spyware",
+    "vulnerability-protection",
+    "wildfire-antivirus",
+    "decryption-profiles",
 ];
 
-/// Three of the vendor's paths have other names than the commands.
-fn path(resource: &str) -> &'static str {
+/// Most of the vendor's paths have other names than the commands.
+pub(crate) fn path(resource: &str) -> &'static str {
     match resource {
         "url-categories" => "/config/security/v1/url-categories",
         "url-access" => "/config/security/v1/url-access-profiles",
         "file-blocking" => "/config/security/v1/file-blocking-profiles",
-        _ => "/config/security/v1/dns-security-profiles",
+        "dns-security" => "/config/security/v1/dns-security-profiles",
+        "anti-spyware" => "/config/security/v1/anti-spyware-profiles",
+        "vulnerability-protection" => "/config/security/v1/vulnerability-protection-profiles",
+        "wildfire-antivirus" => "/config/security/v1/wildfire-anti-virus-profiles",
+        _ => "/config/security/v1/decryption-profiles",
     }
 }
 
-fn one(resource: &str) -> Expect {
+pub(crate) fn one(resource: &str) -> Expect {
     Expect::get(format!("{}/{}", path(resource), id(1)))
 }
 
-fn put(resource: &str, item: &Value) -> Expect {
+pub(crate) fn put(resource: &str, item: &Value) -> Expect {
     Expect::put(format!("{}/{}", path(resource), id(1))).json(sent(item))
 }
 
-fn all(item: &Value) -> Value {
+pub(crate) fn all(item: &Value) -> Value {
     page(0, std::slice::from_ref(item), 1)
 }
 
 /// An item with every field of the specification, and at each level one that `scm` does not know.
-fn item(resource: &str) -> Value {
+pub(crate) fn item(resource: &str) -> Value {
     let mut item = match resource {
         "url-categories" => {
             json!({"type": "URL List", "list": ["shop.example/", "*.shop.example/"]})
@@ -59,7 +67,7 @@ fn item(resource: &str) -> Value {
             },
             {"name": "rest", "action": "alert", "application": ["any"], "direction": "upload", "file_type": ["any"]},
         ]}),
-        _ => json!({"botnet_domains": {
+        "dns-security" => json!({"botnet_domains": {
             "dns_security_categories": [{
                 "name": "pan-dns-sec-malware", "action": "sinkhole", "log_level": "high",
                 "packet_capture": "single-packet", "not_known_to_scm": 1,
@@ -72,6 +80,83 @@ fn item(resource: &str) -> Value {
             "whitelist": [{"name": "shop.example", "description": "Ours"}],
             "not_known_to_scm": 1,
         }}),
+        "anti-spyware" => json!({
+            "cloud_inline_analysis": true, "inline_exception_edl_url": ["partners"],
+            "inline_exception_ip_address": ["192.0.2.1"],
+            "mica_engine_spyware_enabled": [
+                {"name": "HTTP Command and Control detector", "inline_policy_action": "drop", "not_known_to_scm": 1},
+            ],
+            "rules": [
+                {
+                    "name": "critical", "severity": ["critical", "high"], "category": "any", "threat_name": "any",
+                    "packet_capture": "single-packet", "not_known_to_scm": {"deep": [1]},
+                    "action": {"block_ip": {"track_by": "source", "duration": 300, "not_known_to_scm": 1}},
+                },
+                // Words that nobody knows, and no action.
+                {"name": "rest", "severity": ["new-severity"], "category": "new-category"},
+            ],
+            "threat_exception": [{
+                "name": "10001", "action": {"default": {}}, "packet_capture": "disable", "notes": "Ours",
+                "exempt_ip": [{"name": "192.0.2.1", "not_known_to_scm": 1}], "not_known_to_scm": null,
+            }],
+        }),
+        "vulnerability-protection" => json!({
+            "rules": [
+                {
+                    "name": "critical", "severity": ["critical"], "category": "code-execution", "host": "client",
+                    "action": {"reset_both": {}}, "packet_capture": "extended-capture", "threat_name": "any",
+                    "cve": ["CVE-2026-0001"], "vendor_id": ["any"], "not_known_to_scm": {"deep": [1]},
+                },
+                {
+                    "name": "rest", "severity": ["low"], "host": "new-host", "vendor-id": ["1"],
+                    "category": "inline-cloud-exploit",
+                },
+            ],
+            "threat_exception": [{
+                "name": "30001", "action": {"alert": {}}, "packet_capture": "disable", "notes": "Ours",
+                "exempt_ip": [{"name": "192.0.2.1", "not_known_to_scm": 1}],
+                "time_attribute": {
+                    "interval": 60, "threshold": 10, "track_by": "source-and-destination", "not_known_to_scm": 1,
+                },
+                "not_known_to_scm": 1,
+            }],
+        }),
+        "wildfire-antivirus" => json!({
+            "packet_capture": true,
+            "rules": [
+                {
+                    "name": "all", "analysis": "public-cloud", "application": ["any"], "direction": "both",
+                    "file_type": ["any"], "not_known_to_scm": {"deep": [1]},
+                },
+                {"name": "rest", "direction": "new-direction"},
+            ],
+            "mlav_exception": [
+                {"name": "ours", "filename": "tool.exe", "description": "Ours", "not_known_to_scm": 1},
+            ],
+            "threat_exception": [{"name": "20001", "notes": "Ours", "not_known_to_scm": 1}],
+        }),
+        _ => json!({
+            "ssl_forward_proxy": {
+                "auto_include_altname": true, "block_client_cert": false, "block_expired_certificate": true,
+                "block_timeout_cert": true, "block_tls13_downgrade_no_resource": false, "block_unknown_cert": true,
+                "block_unsupported_cipher": true, "block_unsupported_version": true, "block_untrusted_issuer": true,
+                "restrict_cert_exts": false, "strip_alpn": false, "not_known_to_scm": 1,
+            },
+            "ssl_inbound_proxy": {
+                "block_if_hsm_unavailable": false, "block_if_no_resource": true, "block_unsupported_cipher": true,
+                "block_unsupported_version": true, "not_known_to_scm": 1,
+            },
+            "ssl_no_proxy": {
+                "block_expired_certificate": true, "block_untrusted_issuer": false, "not_known_to_scm": 1,
+            },
+            "ssl_protocol_settings": {
+                "auth_algo_md5": false, "auth_algo_sha1": false, "auth_algo_sha256": true, "auth_algo_sha384": true,
+                "enc_algo_3des": false, "enc_algo_aes_128_cbc": true, "enc_algo_aes_128_gcm": true,
+                "enc_algo_aes_256_cbc": true, "enc_algo_aes_256_gcm": true, "enc_algo_chacha20_poly1305": true,
+                "enc_algo_rc4": false, "keyxchg_algo_dhe": true, "keyxchg_algo_ecdhe": true,
+                "keyxchg_algo_rsa": false, "max_version": "max", "min_version": "tls1-2", "not_known_to_scm": 1,
+            },
+        }),
     };
     for (name, value) in [
         ("id", json!(id(1))),
@@ -88,7 +173,7 @@ fn item(resource: &str) -> Value {
 #[test]
 fn both_domains_have_every_everyday_command_and_keep_every_field() {
     // A deletion signs in twice.
-    let world = done(World::new(2 * 4 * 10));
+    let world = done(World::new(2 * RESOURCES.len() * 10));
     for domain in DOMAINS {
         for resource in RESOURCES {
             let there = &item(resource);
@@ -111,15 +196,26 @@ fn both_domains_have_every_everyday_command_and_keep_every_field() {
             assert!(created.stderr_text().ends_with(NOT_LIVE), "{about}");
 
             let mut changed = there.clone();
-            changed["description"] = "All".into();
+            // Decryption profiles have no description.
+            let flag = if resource == "decryption-profiles" {
+                changed["ssl_protocol_settings"]["min_version"] = "tls1-3".into();
+                "--min-version tls1-3"
+            } else {
+                changed["description"] = "All".into();
+                "--description All"
+            };
             world.expect(named(path, "staff"), all(there));
             world.expect(one(resource), there.clone());
             world.expect(put(resource, &changed), changed.clone());
-            let updated = run("update staff --description All --folder Texas", "");
+            let updated = run(&format!("update staff {flag} --folder Texas"), "");
             assert_eq!(data(&updated), changed, "{about}");
 
             // What the file leaves out is not sent.
-            let short = json!({"id": id(1), "name": "staff", "folder": "Texas"});
+            let mut short = json!({"id": id(1), "name": "staff", "folder": "Texas"});
+            if ["vulnerability-protection", "wildfire-antivirus"].contains(&resource) {
+                // The SDK needs the list.
+                short["rules"] = json!([]);
+            }
             world.expect(one(resource), there.clone());
             world.expect(put(resource, &short), short.clone());
             let replaced = run(&format!("replace {} --file -", id(1)), &short.to_string());
@@ -396,6 +492,16 @@ fn an_old_command_names_the_one_that_works() {
         ("url-access-profiles load", "url-access import"),
         ("file-blocking-profile backup", "file-blocking export"),
         ("dns-security-profile create", "dns-security create"),
+        ("anti-spyware-profiles load", "anti-spyware import"),
+        (
+            "vulnerability-protection-profile rm",
+            "vulnerability-protection delete",
+        ),
+        (
+            "wildfire-anti-virus-profiles backup",
+            "wildfire-antivirus export",
+        ),
+        ("decryption-profile update", "decryption-profiles update"),
     ] {
         let error = failure(&world.run(&format!("strata sec {old}")), 2);
         let both = format!("`scm firewalls security {new}` or `scm sase security {new}`");

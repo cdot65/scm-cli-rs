@@ -773,7 +773,7 @@ pub(super) fn spell(pointer: &str) -> String {
 }
 
 /// Several of them, such as `` `a`, `b.c` and `d` ``. The last word is `and` or `or`.
-pub(super) fn spell_all<'p>(pointers: impl IntoIterator<Item = &'p str>, word: &str) -> String {
+pub(crate) fn spell_all<'p>(pointers: impl IntoIterator<Item = &'p str>, word: &str) -> String {
     let names = pointers.into_iter().map(|at| format!("`{}`", spell(at)));
     let mut names: Vec<String> = names.collect();
     match names.pop() {

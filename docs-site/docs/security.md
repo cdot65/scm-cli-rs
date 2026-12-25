@@ -1,6 +1,6 @@
 ---
 title: Security profiles
-description: How to manage URL categories and the profiles for URL access, file blocking and DNS security, in scm firewalls and scm sase.
+description: How to manage URL categories and the profiles for URL access, file blocking, DNS security, threats and decryption, in scm firewalls and scm sase.
 ---
 
 # Security profiles
@@ -16,8 +16,12 @@ The area `security`, or `sec`, has the [security rules](security-rules.md), on a
 | `security url-access` | Profiles for which web sites may be opened | the same |
 | `security file-blocking` | Profiles for which files may pass | the same |
 | `security dns-security` | Profiles for DNS requests to malicious domains | the same |
+| `security anti-spyware` | Profiles for traffic of spyware | the same |
+| `security vulnerability-protection` | Profiles for attacks on known vulnerabilities | the same |
+| `security wildfire-antivirus` | Profiles for files that WildFire checks for malware | the same |
+| `security decryption-profiles` | Profiles for decrypted and other TLS connections | the same |
 
-The other kinds of rules and profiles are planned. **Nobody has tried `security` with a real tenant yet,** neither to read nor to change something, so look at the result.
+The other kinds of rules are planned. `scm` has no command for the profile groups that a rule can name. **Nobody has tried `security` with a real tenant yet,** neither to read nor to change something, so look at the result.
 
 :::
 
@@ -109,6 +113,112 @@ botnet_domains:
 - **A sinkhole needs both addresses,** `--sinkhole-ipv4` and `--sinkhole-ipv6`. `update` takes one of them if the profile has the other. The flags take only the addresses in the vendor's documents, and a file can have another one.
 - **The categories, `lists` and the `whitelist` come from a file,** which has each list as a whole. Each entry of `lists` needs an `action`.
 
+## Profiles for threats
+
+An anti-spyware, a vulnerability protection and a WildFire antivirus profile each have a list of rules, and exceptions for single threats. These come from a file.
+
+```sh
+scm firewalls security anti-spyware create --file spyware.yaml --folder Texas
+scm firewalls security vulnerability-protection create --file attacks.yaml --folder Texas
+scm firewalls security wildfire-antivirus create --file files.yaml --folder Texas
+```
+
+```yaml
+# spyware.yaml
+name: spyware
+cloud_inline_analysis: true
+mica_engine_spyware_enabled:
+  - name: HTTP Command and Control detector
+    inline_policy_action: reset-both
+rules:
+  - name: serious
+    severity: [critical, high]
+    category: any
+    threat_name: any
+    packet_capture: single-packet
+    action:
+      reset_both: {}
+threat_exception:
+  - name: "10001"
+    packet_capture: disable
+    action:
+      alert: {}
+    exempt_ip:
+      - name: 192.0.2.1
+```
+
+```yaml
+# attacks.yaml
+name: attacks
+rules:
+  - name: serious
+    severity: [critical, high]
+    host: any
+    category: any
+    action:
+      block_ip:
+        track_by: source
+        duration: 300
+```
+
+```yaml
+# files.yaml
+name: files
+rules:
+  - name: all
+    application: [any]
+    file_type: [any]
+    direction: both
+    analysis: public-cloud
+```
+
+- **A file has each list as a whole.** A rule or an exception that is not in it is gone after `replace` or `import`. To change one, `export` the profile, change the file, and look at `import --dry-run` first.
+- **An `action` has exactly one kind:** `default`, `allow`, `alert`, `drop`, `reset_client`, `reset_server`, `reset_both` or `block_ip`, each with an object, such as `drop: {}`. Anything else is an error, because a misspelled action could let a threat through. If the service already has another one in the same list, it can stay. The vendor's documents have no `default` for the rules of an anti-spyware profile.
+- **`scm` does not notice a rule without an `action`.** The vendor's documents allow it and do not say what then happens.
+- **What each entry needs:**
+
+| Profile | A rule | An exception for a threat |
+|---|---|---|
+| `anti-spyware` | `name`, `severity`, `category` | `name`, `packet_capture` |
+| `vulnerability-protection` | `name`, `severity`, `host` | `name`; `time_attribute` needs `interval`, `threshold` and `track_by` |
+| `wildfire-antivirus` | `name`, `direction` | `name`; one in `mlav_exception` needs `name` and `filename` |
+
+Each entry in `mica_engine_spyware_enabled`, and in the `exempt_ip` of an exception, needs `name`.
+
+- **`create` of `vulnerability-protection` and `wildfire-antivirus` takes only a file,** which needs `rules`. An empty list is allowed.
+- **These have flags:** `--description` for all three, `--packet-capture` for `wildfire-antivirus`, and `--cloud-inline-analysis`, `--inline-exception-edl-url` and `--inline-exception-ip-address` for `anti-spyware`. The last two give the whole list, once for each value and without a comma. A password in an address there is hidden, and only a file can give it.
+- **`override_id`, `override_loc` and `override_type`** of a WildFire antivirus profile are shown if the service sends them. No change sends them.
+
+## Decryption profiles
+
+```sh
+scm firewalls security decryption-profiles create --file tls.yaml --folder Texas
+scm firewalls security decryption-profiles update tls --min-version tls1-3 --max-version max --folder Texas --dry-run
+```
+
+```yaml
+# tls.yaml
+name: tls
+ssl_protocol_settings:
+  min_version: tls1-2
+  max_version: max
+  enc_algo_rc4: false
+  enc_algo_3des: false
+  auth_algo_md5: false
+  auth_algo_sha1: false
+ssl_forward_proxy:
+  block_expired_certificate: true
+  block_untrusted_issuer: true
+ssl_inbound_proxy:
+  block_unsupported_version: true
+ssl_no_proxy:
+  block_expired_certificate: true
+```
+
+- **Only the versions have flags,** `--min-version` and `--max-version`. The other settings come from a file.
+- **Look at what is left out.** By the vendor's documents, a new profile without a word on them allows versions from `tls1-0` to `tls1-2` and every algorithm, also RC4 and MD5, and none of the checks in the three `ssl_…_proxy` objects is on. `get` leaves out a setting that the service did not send.
+- **`import` keeps the settings that the file does not name,** and `replace` takes them out.
+
 ## If a list fails
 
-One item without an ID makes the whole list an error, because `scm` cannot read it yet. The vendor's own items came without an ID for some [other kinds of configuration](shared-configuration.md#change-them), and nobody has looked at these. A DNS security profile with only one sinkhole address, or with an entry in `lists` that has no `action`, does the same. The error names these causes. `scm` cannot show, change or delete such a DNS security profile by its ID either. No list is ever shown in part.
+One item without an ID makes the whole list an error, because `scm` cannot read it yet. The vendor's own items came without an ID for some [other kinds of configuration](shared-configuration.md#change-them), and nobody has looked at these. A DNS security profile with only one sinkhole address, or with an entry in `lists` that has no `action`, does the same. So does a profile for threats that lacks `rules`, except in `anti-spyware`, or whose entries lack what the table above names, and a decryption profile with a setting that is null. The error names these causes. `scm` cannot show, change or delete such a profile by its ID either. No list is ever shown in part.

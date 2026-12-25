@@ -80,7 +80,7 @@ pub use describe::{
 };
 
 pub(crate) use command::with_note;
-pub(crate) use describe::MOST_DIGITS;
+pub(crate) use describe::{MOST_DIGITS, spell_all};
 pub(crate) use file::{
     NewFile, SecretFile, Target, object_in, read as read_input, read_all as read_definitions,
     read_bytes, read_one as read_definition,

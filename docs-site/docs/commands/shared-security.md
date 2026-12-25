@@ -14,11 +14,15 @@ Security rules, their profiles and URL categories
 Usage: scm firewalls security [OPTIONS] <COMMAND>
 
 Commands:
-  dns-security    Profiles for DNS requests to malicious domains
-  file-blocking   Profiles for which files may pass
-  rules           Security rules, which decide what traffic may pass
-  url-access      Profiles for which web sites may be opened
-  url-categories  Your own URL categories for rules and URL access profiles
+  anti-spyware              Profiles for traffic of spyware
+  decryption-profiles       Profiles for decrypted and other TLS connections
+  dns-security              Profiles for DNS requests to malicious domains
+  file-blocking             Profiles for which files may pass
+  rules                     Security rules, which decide what traffic may pass
+  url-access                Profiles for which web sites may be opened
+  url-categories            Your own URL categories for rules and URL access profiles
+  vulnerability-protection  Profiles for attacks on known vulnerabilities
+  wildfire-antivirus        Profiles for files that WildFire checks for malware
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -30,6 +34,527 @@ Options:
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
 The same commands: `scm firewalls security`, `scm sase security`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security anti-spyware`, `scm sase security anti-spyware`
+
+```text
+Profiles for traffic of spyware
+
+Usage: scm firewalls security anti-spyware [OPTIONS] <COMMAND>
+
+Commands:
+  list     List profiles for traffic of spyware [alias: ls]
+  get      Show one anti-spyware profile
+  create   Create one anti-spyware profile
+  update   Change the given fields of one anti-spyware profile
+  replace  Replace one anti-spyware profile with a whole new definition
+  delete   Delete one anti-spyware profile [alias: rm]
+  export   Write profiles for traffic of spyware to a file; all of them unless one is named
+  import   Create and update profiles for traffic of spyware from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same commands: `scm firewalls security anti-spyware`, `scm sase security anti-spyware`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security anti-spyware list`, `scm sase security anti-spyware list`
+
+```text
+List profiles for traffic of spyware
+
+Usage: scm firewalls security anti-spyware list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same command: `scm firewalls security anti-spyware list`, `scm sase security anti-spyware list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security anti-spyware get`, `scm sase security anti-spyware get`
+
+```text
+Show one anti-spyware profile
+
+Usage: scm firewalls security anti-spyware get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls security anti-spyware get`, `scm sase security anti-spyware get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security anti-spyware create`, `scm sase security anti-spyware create`
+
+```text
+Create one anti-spyware profile
+
+Usage: scm firewalls security anti-spyware create [OPTIONS]
+
+Options:
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --device <DEVICE>
+          Act on this device
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+      --dry-run
+          Show what would change without changing anything
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --name <NAME>
+          Give the item this name
+      --description <TEXT>
+          What it is for
+      --cloud-inline-analysis <BOOLEAN>
+          Whether the cloud analyzes traffic while it passes [possible values: true, false]
+      --inline-exception-edl-url <TEXT>
+          An external dynamic list of URLs that this analysis leaves out; can be repeated
+      --inline-exception-ip-address <TEXT>
+          An IP address that this analysis leaves out; can be repeated
+  -h, --help
+          Print help
+
+Without a file, it has no rules.
+
+The same command: `scm firewalls security anti-spyware create`, `scm sase security anti-spyware create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security anti-spyware update`, `scm sase security anti-spyware update`
+
+```text
+Change the given fields of one anti-spyware profile
+
+Usage: scm firewalls security anti-spyware update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --device <DEVICE>
+          Act on this device
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --dry-run
+          Show what would change without changing anything
+      --name <NAME>
+          Give the item this name
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --description <TEXT>
+          What it is for
+      --cloud-inline-analysis <BOOLEAN>
+          Whether the cloud analyzes traffic while it passes [possible values: true, false]
+      --inline-exception-edl-url <TEXT>
+          An external dynamic list of URLs that this analysis leaves out; can be repeated
+      --inline-exception-ip-address <TEXT>
+          An IP address that this analysis leaves out; can be repeated
+  -h, --help
+          Print help
+
+The rules, the threat exceptions and `mica_engine_spyware_enabled` come from a file, which has each list as a whole: use `replace` or `import`.
+
+The same command: `scm firewalls security anti-spyware update`, `scm sase security anti-spyware update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security anti-spyware replace`, `scm sase security anti-spyware replace`
+
+```text
+Replace one anti-spyware profile with a whole new definition
+
+Usage: scm firewalls security anti-spyware replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls security anti-spyware replace`, `scm sase security anti-spyware replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security anti-spyware delete`, `scm sase security anti-spyware delete`
+
+```text
+Delete one anti-spyware profile
+
+Usage: scm firewalls security anti-spyware delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls security anti-spyware delete`, `scm sase security anti-spyware delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security anti-spyware export`, `scm sase security anti-spyware export`
+
+```text
+Write profiles for traffic of spyware to a file; all of them unless one is named
+
+Usage: scm firewalls security anti-spyware export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls security anti-spyware export`, `scm sase security anti-spyware export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security anti-spyware import`, `scm sase security anti-spyware import`
+
+```text
+Create and update profiles for traffic of spyware from a file
+
+Usage: scm firewalls security anti-spyware import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls security anti-spyware import`, `scm sase security anti-spyware import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security decryption-profiles`, `scm sase security decryption-profiles`
+
+```text
+Profiles for decrypted and other TLS connections
+
+Usage: scm firewalls security decryption-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List profiles for decrypted and other TLS connections [alias: ls]
+  get      Show one decryption profile
+  create   Create one decryption profile
+  update   Change the given fields of one decryption profile
+  replace  Replace one decryption profile with a whole new definition
+  delete   Delete one decryption profile [alias: rm]
+  export   Write profiles for decrypted and other TLS connections to a file; all of them unless one is named
+  import   Create and update profiles for decrypted and other TLS connections from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same commands: `scm firewalls security decryption-profiles`, `scm sase security decryption-profiles`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security decryption-profiles list`, `scm sase security decryption-profiles list`
+
+```text
+List profiles for decrypted and other TLS connections
+
+Usage: scm firewalls security decryption-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same command: `scm firewalls security decryption-profiles list`, `scm sase security decryption-profiles list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security decryption-profiles get`, `scm sase security decryption-profiles get`
+
+```text
+Show one decryption profile
+
+Usage: scm firewalls security decryption-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls security decryption-profiles get`, `scm sase security decryption-profiles get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security decryption-profiles create`, `scm sase security decryption-profiles create`
+
+```text
+Create one decryption profile
+
+Usage: scm firewalls security decryption-profiles create [OPTIONS]
+
+Options:
+      --folder <FOLDER>      Act in this folder
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>    Act in this snippet
+      --device <DEVICE>      Act on this device
+      --quiet                Print only data and errors, not status messages
+      --debug                Write a redacted debug trace to a private file and print its path
+      --file <PATH>          Read the input from this file, or from standard input with `-`
+      --dry-run              Show what would change without changing anything
+      --tenant <NAME>        Use this registered tenant for this command
+      --name <NAME>          Give the item this name
+      --min-version <VALUE>  The oldest version of TLS that may be used [possible values: sslv3, tls1-0, tls1-1, tls1-2, tls1-3]
+      --max-version <VALUE>  The newest version of TLS that may be used [possible values: sslv3, tls1-0, tls1-1, tls1-2, tls1-3, max]
+  -h, --help                 Print help
+
+The vendor's documents say what the service takes for a setting that is left out: versions from tls1-0 to tls1-2, every algorithm, also old ones such as RC4 and MD5, and none of the checks that block something.
+
+The same command: `scm firewalls security decryption-profiles create`, `scm sase security decryption-profiles create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security decryption-profiles update`, `scm sase security decryption-profiles update`
+
+```text
+Change the given fields of one decryption profile
+
+Usage: scm firewalls security decryption-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>      Act in this folder
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>    Act in this snippet
+      --device <DEVICE>      Act on this device
+      --quiet                Print only data and errors, not status messages
+      --debug                Write a redacted debug trace to a private file and print its path
+      --dry-run              Show what would change without changing anything
+      --name <NAME>          Give the item this name
+      --tenant <NAME>        Use this registered tenant for this command
+      --min-version <VALUE>  The oldest version of TLS that may be used [possible values: sslv3, tls1-0, tls1-1, tls1-2, tls1-3]
+      --max-version <VALUE>  The newest version of TLS that may be used [possible values: sslv3, tls1-0, tls1-1, tls1-2, tls1-3, max]
+  -h, --help                 Print help
+
+The algorithms, `ssl_forward_proxy`, `ssl_inbound_proxy` and `ssl_no_proxy` come from a file: use `replace` or `import`.
+
+The same command: `scm firewalls security decryption-profiles update`, `scm sase security decryption-profiles update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security decryption-profiles replace`, `scm sase security decryption-profiles replace`
+
+```text
+Replace one decryption profile with a whole new definition
+
+Usage: scm firewalls security decryption-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls security decryption-profiles replace`, `scm sase security decryption-profiles replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security decryption-profiles delete`, `scm sase security decryption-profiles delete`
+
+```text
+Delete one decryption profile
+
+Usage: scm firewalls security decryption-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls security decryption-profiles delete`, `scm sase security decryption-profiles delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security decryption-profiles export`, `scm sase security decryption-profiles export`
+
+```text
+Write profiles for decrypted and other TLS connections to a file; all of them unless one is named
+
+Usage: scm firewalls security decryption-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls security decryption-profiles export`, `scm sase security decryption-profiles export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security decryption-profiles import`, `scm sase security decryption-profiles import`
+
+```text
+Create and update profiles for decrypted and other TLS connections from a file
+
+Usage: scm firewalls security decryption-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls security decryption-profiles import`, `scm sase security decryption-profiles import`.
 The folder decides what it touches, not the domain.
 ```
 
@@ -1784,5 +2309,482 @@ Options:
   -h, --help               Print help
 
 The same command: `scm firewalls security url-categories import`, `scm sase security url-categories import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security vulnerability-protection`, `scm sase security vulnerability-protection`
+
+```text
+Profiles for attacks on known vulnerabilities
+
+Usage: scm firewalls security vulnerability-protection [OPTIONS] <COMMAND>
+
+Commands:
+  list     List profiles for attacks on known vulnerabilities [alias: ls]
+  get      Show one vulnerability protection profile
+  create   Create one vulnerability protection profile
+  update   Change the given fields of one vulnerability protection profile
+  replace  Replace one vulnerability protection profile with a whole new definition
+  delete   Delete one vulnerability protection profile [alias: rm]
+  export   Write profiles for attacks on known vulnerabilities to a file; all of them unless one is named
+  import   Create and update profiles for attacks on known vulnerabilities from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same commands: `scm firewalls security vulnerability-protection`, `scm sase security vulnerability-protection`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security vulnerability-protection list`, `scm sase security vulnerability-protection list`
+
+```text
+List profiles for attacks on known vulnerabilities
+
+Usage: scm firewalls security vulnerability-protection list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same command: `scm firewalls security vulnerability-protection list`, `scm sase security vulnerability-protection list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security vulnerability-protection get`, `scm sase security vulnerability-protection get`
+
+```text
+Show one vulnerability protection profile
+
+Usage: scm firewalls security vulnerability-protection get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls security vulnerability-protection get`, `scm sase security vulnerability-protection get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security vulnerability-protection create`, `scm sase security vulnerability-protection create`
+
+```text
+Create one vulnerability protection profile
+
+Usage: scm firewalls security vulnerability-protection create [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls security vulnerability-protection create`, `scm sase security vulnerability-protection create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security vulnerability-protection update`, `scm sase security vulnerability-protection update`
+
+```text
+Change the given fields of one vulnerability protection profile
+
+Usage: scm firewalls security vulnerability-protection update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --description <TEXT>  What it is for
+  -h, --help                Print help
+
+The rules and the threat exceptions come from a file, which has each list as a whole: use `replace` or `import`.
+
+The same command: `scm firewalls security vulnerability-protection update`, `scm sase security vulnerability-protection update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security vulnerability-protection replace`, `scm sase security vulnerability-protection replace`
+
+```text
+Replace one vulnerability protection profile with a whole new definition
+
+Usage: scm firewalls security vulnerability-protection replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls security vulnerability-protection replace`, `scm sase security vulnerability-protection replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security vulnerability-protection delete`, `scm sase security vulnerability-protection delete`
+
+```text
+Delete one vulnerability protection profile
+
+Usage: scm firewalls security vulnerability-protection delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls security vulnerability-protection delete`, `scm sase security vulnerability-protection delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security vulnerability-protection export`, `scm sase security vulnerability-protection export`
+
+```text
+Write profiles for attacks on known vulnerabilities to a file; all of them unless one is named
+
+Usage: scm firewalls security vulnerability-protection export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls security vulnerability-protection export`, `scm sase security vulnerability-protection export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security vulnerability-protection import`, `scm sase security vulnerability-protection import`
+
+```text
+Create and update profiles for attacks on known vulnerabilities from a file
+
+Usage: scm firewalls security vulnerability-protection import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls security vulnerability-protection import`, `scm sase security vulnerability-protection import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security wildfire-antivirus`, `scm sase security wildfire-antivirus`
+
+```text
+Profiles for files that WildFire checks for malware
+
+Usage: scm firewalls security wildfire-antivirus [OPTIONS] <COMMAND>
+
+Commands:
+  list     List profiles for files that WildFire checks for malware [alias: ls]
+  get      Show one WildFire antivirus profile
+  create   Create one WildFire antivirus profile
+  update   Change the given fields of one WildFire antivirus profile
+  replace  Replace one WildFire antivirus profile with a whole new definition
+  delete   Delete one WildFire antivirus profile [alias: rm]
+  export   Write profiles for files that WildFire checks for malware to a file; all of them unless one is named
+  import   Create and update profiles for files that WildFire checks for malware from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same commands: `scm firewalls security wildfire-antivirus`, `scm sase security wildfire-antivirus`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security wildfire-antivirus list`, `scm sase security wildfire-antivirus list`
+
+```text
+List profiles for files that WildFire checks for malware
+
+Usage: scm firewalls security wildfire-antivirus list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same command: `scm firewalls security wildfire-antivirus list`, `scm sase security wildfire-antivirus list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security wildfire-antivirus get`, `scm sase security wildfire-antivirus get`
+
+```text
+Show one WildFire antivirus profile
+
+Usage: scm firewalls security wildfire-antivirus get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls security wildfire-antivirus get`, `scm sase security wildfire-antivirus get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security wildfire-antivirus create`, `scm sase security wildfire-antivirus create`
+
+```text
+Create one WildFire antivirus profile
+
+Usage: scm firewalls security wildfire-antivirus create [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls security wildfire-antivirus create`, `scm sase security wildfire-antivirus create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security wildfire-antivirus update`, `scm sase security wildfire-antivirus update`
+
+```text
+Change the given fields of one WildFire antivirus profile
+
+Usage: scm firewalls security wildfire-antivirus update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>           Act in this folder
+      --output <FORMAT>           How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>         Act in this snippet
+      --device <DEVICE>           Act on this device
+      --quiet                     Print only data and errors, not status messages
+      --debug                     Write a redacted debug trace to a private file and print its path
+      --dry-run                   Show what would change without changing anything
+      --name <NAME>               Give the item this name
+      --tenant <NAME>             Use this registered tenant for this command
+      --description <TEXT>        What it is for
+      --packet-capture <BOOLEAN>  Whether the packets of what was found are kept [possible values: true, false]
+  -h, --help                      Print help
+
+The rules and both kinds of exception come from a file, which has each list as a whole: use `replace` or `import`.
+
+The same command: `scm firewalls security wildfire-antivirus update`, `scm sase security wildfire-antivirus update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security wildfire-antivirus replace`, `scm sase security wildfire-antivirus replace`
+
+```text
+Replace one WildFire antivirus profile with a whole new definition
+
+Usage: scm firewalls security wildfire-antivirus replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls security wildfire-antivirus replace`, `scm sase security wildfire-antivirus replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security wildfire-antivirus delete`, `scm sase security wildfire-antivirus delete`
+
+```text
+Delete one WildFire antivirus profile
+
+Usage: scm firewalls security wildfire-antivirus delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls security wildfire-antivirus delete`, `scm sase security wildfire-antivirus delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security wildfire-antivirus export`, `scm sase security wildfire-antivirus export`
+
+```text
+Write profiles for files that WildFire checks for malware to a file; all of them unless one is named
+
+Usage: scm firewalls security wildfire-antivirus export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls security wildfire-antivirus export`, `scm sase security wildfire-antivirus export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security wildfire-antivirus import`, `scm sase security wildfire-antivirus import`
+
+```text
+Create and update profiles for files that WildFire checks for malware from a file
+
+Usage: scm firewalls security wildfire-antivirus import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls security wildfire-antivirus import`, `scm sase security wildfire-antivirus import`.
 The folder decides what it touches, not the domain.
 ```

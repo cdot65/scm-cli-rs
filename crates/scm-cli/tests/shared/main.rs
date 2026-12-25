@@ -35,6 +35,7 @@ mod snippets;
 mod spellings;
 mod syslog_profiles;
 mod tags;
+mod threat_profiles;
 mod variables;
 mod zones_and_interfaces;
 

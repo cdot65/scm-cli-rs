@@ -1817,20 +1817,16 @@ impl<'a> Call<'a> {
         let pointer = field.pointer.as_str();
         let mut item = Value::Object(Map::new());
         item::set(&mut item, pointer, value.clone());
-        if self.addresses(&item).is_empty() {
-            return Ok(());
-        }
         let is_secret = || {
             let mut rules = self.secrets().filter(|rule| rule.pointer == pointer);
             rules.any(|rule| !rule.find(&item).is_empty())
         };
         let advice = "give it in a file or on standard input, with `--file`";
-        refuse_secret_address(
-            field.flag,
-            value.as_str().unwrap_or_default(),
-            is_secret,
-            advice,
-        )
+        // Each of a list, without the names that may stand between them.
+        let addresses = self.addresses(&item);
+        let addresses = addresses.iter().filter_map(|at| item.pointer(at));
+        let mut texts = addresses.flat_map(item::texts);
+        texts.try_for_each(|text| refuse_secret_address(field.flag, &text, is_secret, advice))
     }
 
     fn is_on(&self, flag: &str) -> bool {
