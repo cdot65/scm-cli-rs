@@ -34,7 +34,7 @@ These commands work:
 | [`scm firewalls setup devices`](shared-configuration.md#devices) | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |
 | [`scm sase deployment`](prisma-access.md) | Prisma Access itself: remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings. Nobody has tried it with a real tenant yet |
 | [`scm sase mobile-agent`](mobile-agent.md) | Mobile users: how they sign in and connect, what goes through the tunnel, their locations and settings. Nobody has tried it with a real tenant yet |
-| [`scm sase ztna`](ztna.md) | ZTNA Connector: groups of connectors, and what belongs to them. Nobody has tried it with a real tenant yet |
+| [`scm sase ztna`](ztna.md) | ZTNA Connector: groups of connectors and what belongs to them, packet captures and tech support files of a connector, the license and the onboarding. Nobody has tried it with a real tenant yet |
 | [`scm firewalls operations`](firewall-operations.md) | Saved configurations of firewalls, and questions to live ones. Nobody has tried it with a real one yet |
 | [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes. No real push has gone through yet: one was tried twice and refused |
 | [`scm firewalls jobs`, `scm sase jobs`](shared-configuration.md#follow-a-configuration-job) | Configuration jobs: look at them, and wait until one has ended |
@@ -87,7 +87,7 @@ target/release/scm --version
 - [Prisma Access](prisma-access.md): its remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings.
 - [Network](network.md): crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and zones, which firewalls and Prisma Access share, and what only `scm firewalls` has: interfaces, BGP and OSPF authentication profiles, and routing.
 - [Mobile users](mobile-agent.md): how they sign in and connect, and which of their traffic goes through the tunnel.
-- [ZTNA Connector](ztna.md): groups of connectors, and what belongs to them.
+- [ZTNA Connector](ztna.md): groups of connectors and what belongs to them, packet captures and tech support files of a connector, the license and the onboarding.
 - [Command reference](commands/index.md): every command there is, and which ones work.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
 - [Contributing](contributing.md): where to start in the repository.

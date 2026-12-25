@@ -1,9 +1,15 @@
 //! The area `ztna`: ZTNA Connector. Firewalls have none of it.
 //!
-//! Every request goes to the region of the registered tenant or to that of `--region`. A write answers with nothing, not
-//! even an ID, and a deletion is only requested.
+//! Every request names the region of the registered tenant or that of `--region`, except those for captures and tech
+//! support files: `diagnostic_files.rs`. A write of a connector group answers with nothing, not even an ID, and its
+//! deletion is only requested.
 
 mod connector_groups;
+mod diagnostic_files;
+mod license;
+mod onboarding;
+mod packet_captures;
+mod tech_support_files;
 
 use clap::{Arg, ArgMatches, Command};
 use scm_sdk::prisma_access::ztna::{
@@ -51,9 +57,16 @@ use note;
 const TOKENS: [&str; 2] = ["token_secret", "token_active"];
 
 pub(crate) fn area() -> Area {
-    Area::new("ztna", "ZTNA Connector: groups of connectors")
-        .help_note(NOT_TRIED)
-        .resource(connector_groups::connector_groups())
+    Area::new(
+        "ztna",
+        "ZTNA Connector: groups of connectors, their captures and tech support files, license and onboarding",
+    )
+    .help_note(NOT_TRIED)
+    .resource(connector_groups::connector_groups())
+    .resource(packet_captures::packet_captures())
+    .resource(tech_support_files::tech_support_files())
+    .resource(license::license())
+    .resource(onboarding::onboarding())
 }
 
 /// What all resources here have in common.

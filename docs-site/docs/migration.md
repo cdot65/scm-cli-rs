@@ -369,6 +369,8 @@ For [`ztna`](ztna.md):
 - `--filters '{"field":"pa_region","filter":"us-east-1"}'` is now `--filter pa_region=us-east-1`, only once. A filter with `search` has no new form: use `--search`, which scm applies to the columns of the table. `--sort` is gone.
 - `connector-groups`: `--autoscale`, `--preserve-user-id` and `--ngfw` take `true` or `false`, and only `create` has them. `--name` is gone from `update` too, because the vendor lets nobody change these. `--description` and `--pba-project-name` keep their names. `replace`, `export` and `import` are new.
 - `filters` is now `filter-values`, whose `--field` and `--search` keep their names.
+- `connectors pcaps` and `connectors tech-support`: the connector now follows `--connector`, and `--output-file` is now `--to-file`, which takes only a new file. `--interface`, `--host` and `--protocol` keep their names. `--port` is gone, because the SDK and the vendor's document [describe it in different ways](ztna.md#packet-captures-and-tech-support-files).
+- `tenant start-offboarding` is now `onboarding start-offboarding`, which [asks first](ztna.md#onboarding) unless `--force` is given.
 
 ### Workspaces
 

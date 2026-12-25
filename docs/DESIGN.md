@@ -1697,7 +1697,7 @@ If the waiting ends early and a job below is known to have failed, the error nam
 
 ### ZTNA Connector
 
-`scm sase ztna` has `connector-groups`, and calls `/sse/connector/v2.0/api/…` on the `sase` endpoint. `scm firewalls` does not have it. The connectors, applications, subnets and wildcards themselves are still to come, with the upgrades, the license and the onboarding. **Nobody has tried it with a real tenant.** The help says so.
+`scm sase ztna` has `connector-groups`, `packet-captures`, `tech-support-files`, `license` and `onboarding`, and calls `/sse/connector/v2.0/api/…` on the `sase` endpoint. `scm firewalls` does not have it. The connectors, applications, subnets and wildcards themselves are still to come, with the upgrades. **Nobody has tried it with a real tenant.** The help says so.
 
 - **The region** is that of the [registered tenant](#files) or `--region`, and goes in a header. Without one nothing is sent. A message names it if a list without `--offset` is empty, and so does the error for a group that is not there, because a wrong region can look the same.
 - **HTTP 401 and 424** can mean that the tenant lacks the license, and the error says so.
@@ -1710,6 +1710,24 @@ If the waiting ends early and a job below is known to have failed, the error nam
 - **`--filter <field>=<value>`** finds the exact value of one field. It can be given only once, because the vendor does not say how several go into one request. `filter-values` shows the fields, and with `--field` the values of one. `--search` of a list is applied by `scm`, as everywhere, and that of `filter-values` by the service. `scm` does not sort.
 - **Whether a change needs a push** is not known, and each change ends with a message that says so.
 
+**Packet captures and tech support files** belong to one connector, which `--connector` names. They have `list`, `start`, `stop` and `download`, and change no configuration, so nothing asks.
+
+- **The region** only finds the connector. The requests for the files do not name one, because the vendor's document has none there and the SDK sends none. Whether they reach the right region is not known, and the help says so.
+- **`list`** has all that is known of a file, so there is no `get`. An answer without the list is an error. `scm` adds the field `connector` with the ID, and hides every field that it does not know, because one could be an address with a token in it.
+- **The SDK and the vendor disagree** on `message` in the answer of a capture, which is a number or a text, and on `port` in the request. So `scm` makes these requests without the types of the SDK and shows `message` in either form. `port` is not sent: `packet-captures start` has no flag for it, and the help says why.
+- **Only the status `CDBG_OK` is a success.** Another one also comes with HTTP 200. The answer is then shown and the command exits 1. Of `id`, `status` and `message` only a number or a text is shown, without what may be a secret in an address, and every other field is hidden. An answer that is not an object is an error that shows nothing of it.
+- **`tech-support-files start`** gets no ID. `scm` reads the list before and after, and exits 1 if there is no new file, or more than one. A list that is shorter than its total is an error too, before the request if it is the first one.
+- **`start` and `stop` are sent once.** If the answer is lost, the error says how to look. `stop` says only that the service was asked.
+- **`download`** goes only to a new file, by the rules of [`local-config download`](#operations-of-firewalls), but with at most 512 MiB. What is in progress is refused. The vendor does not say what the answer is: a redirect, an address or an answer that is JSON as a whole is an error, because it could have a token in it. `scm` neither follows nor shows it, so no other host gets the credentials.
+
+**`license get`** shows the license and how much of it is used. An answer without any of that is an error.
+
+**`onboarding`** has `get`, `start` and `start-offboarding`. The vendor has the states `ok`, `not_found` and `delete_in_progress`.
+
+- **Both commands look first,** and send nothing if the state does not need it. If `scm` does not know the state, or for `start` if the tenant is being removed, that is an error. Both have `--dry-run`.
+- **`start-offboarding` asks,** and says that every connector, connector group and application goes and that the tenant itself stays. `--force` leaves the question out. `scm` looks again after it.
+- **Both are only requested.** Each request is sent once. `scm` then reads the state and shows it, and never says that it is done.
+
 ## 7. Requirements carried over
 
 These are requirements prisma-airs-cli learned the hard way, written fresh here:
@@ -1719,7 +1737,7 @@ These are requirements prisma-airs-cli learned the hard way, written fresh here:
 - The prompt is one shared question on the terminal, which names what will be gone. Only `y` or `yes` goes on; anything else exits 1 and changes nothing. If standard input is not a terminal, the command does not read an answer from it: it exits 1 and suggests `--force`.
 - Usage errors never repeat what was typed, because any argument may be a secret. They name only known commands, flags and accepted values.
 - Exit codes: `0` ok, `1` operational error, `2` usage error, `130`, `143`, `129` and `131` for SIGINT, SIGTERM, SIGHUP and SIGQUIT. Standard output carries data only; status and errors go to standard error.
-- Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. `airs gateway inference` prints an answer that is not whole and then fails. Fourteen commands print a report and then fail: `scm doctor`, `workflows workspace-bootstrap`, `workflows gateway-provider-onboard`, `airs gateway deployments ping` and `airs gateway mcp-servers test`, whose report has what the service says of the deployment or the server, `airs redteam targets probe`, whose report has what the target answered, `airs redteam adapters validate`, `airs redteam prompt-sets upload`, whose report is the answer of the service, `airs redteam devices`, whose report has a result for each device, `scan-batches`, whose report counts the prompts without a clear verdict, and `import`, `prune`, `topics eval` and `topics revert`, whose report also says what was done before a failure or an interruption. `scan --fail-on-block` prints the answer for a prompt that was blocked, and then exits 1. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
+- Errors are text on standard error whatever `--output` says. With `--output json`, a failed command leaves standard output empty, and scripts read the exit code. `airs gateway inference` prints an answer that is not whole and then fails. Sixteen commands print a report and then fail: `scm doctor`, `workflows workspace-bootstrap`, `workflows gateway-provider-onboard`, `airs gateway deployments ping` and `airs gateway mcp-servers test`, whose report has what the service says of the deployment or the server, `airs redteam targets probe`, whose report has what the target answered, `airs redteam adapters validate`, `airs redteam prompt-sets upload`, whose report is the answer of the service, `airs redteam devices`, whose report has a result for each device, `scan-batches`, whose report counts the prompts without a clear verdict, `sase ztna packet-captures start` and `stop`, whose report is the answer of the service, and `import`, `prune`, `topics eval` and `topics revert`, whose report also says what was done before a failure or an interruption. `scan --fail-on-block` prints the answer for a prompt that was blocked, and then exits 1. `--help` and `--version` print text on standard output with exit 0. There is no `help` command: `scm help` is a usage error that names `scm --help`.
 - A closed standard output pipe (`scm … | head`) is not an error, except in the middle of an answer with `--stream` (section 6). Any other failed write to standard output exits 1.
 - `pretty` and `table` output, status and errors show control characters from API data as visible escapes, such as `\u{1b}`, so data cannot control the terminal. Characters that reorder text or show nothing, such as bidirectional controls and tag characters, are shown the same way. In JSON they are escaped as JSON does it, such as `\u009b`, so the data stays the same.
 - SIGINT and SIGTERM cancel requests in flight. A second signal, or three seconds without the command stopping, ends the program at once. So does the first signal when no request can be in flight, such as at a prompt or while output is written.
@@ -1784,6 +1802,7 @@ What people wrote and who they are is not a secret, so `scm` cannot hide it ever
 - `airs gateway mcp-servers list-users` shows the names of people, and `airs gateway usage-limits list-entities` value keys, which can name people, because that is what was asked for.
 - `airs gateway audit-logs list` shows who made a change and from which network address, without a flag, because audit logs are for that. The help says so.
 - `firewalls operations local-config download` writes the configuration of a firewall, which can have password hashes and keys in it, only to the file of `--to-file`.
+- `sase ztna packet-captures download` and `tech-support-files download` write the traffic of users and the state of a connector only to the file of `--to-file`.
 - `sase adem` shows the users, computers, addresses and meetings of a report, because that is what was asked for. The help says so.
 - It is never in an error, a status message or a debug trace.
 - A file for it is new and has mode `0600`. It has the texts as they are, with everything in them that a terminal must not get, and also a secret that `scm` would hide in output.

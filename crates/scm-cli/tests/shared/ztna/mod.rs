@@ -2,6 +2,8 @@
 //! form of the vendor's document.
 
 mod connector_groups;
+mod diagnostic_files;
+mod onboarding;
 
 use scm_cli_test_harness::{Expect, Reply};
 use serde_json::{Value, json};
@@ -68,7 +70,18 @@ fn only_sase_has_the_area_and_its_help_says_that_nobody_tried_it() {
         let text = run.stdout_text().into_owned();
         text.split_whitespace().collect::<Vec<_>>().join(" ")
     };
-    for words in ["", "connector-groups", "connector-groups filter-values"] {
+    for words in [
+        "",
+        "connector-groups",
+        "connector-groups filter-values",
+        "packet-captures",
+        "packet-captures download",
+        "tech-support-files",
+        "tech-support-files start",
+        "license",
+        "onboarding",
+        "onboarding start-offboarding",
+    ] {
         let help = help(words);
         assert!(
             help.contains("Nobody has tried this with a real tenant yet"),
@@ -88,6 +101,22 @@ fn only_sase_has_the_area_and_its_help_says_that_nobody_tried_it() {
 fn without_a_region_nothing_is_sent_and_the_error_names_the_setting() {
     let world = World::ztna(0);
     world.write_ztna("");
+    for words in [
+        "packet-captures list --connector quay",
+        "packet-captures start --connector quay --interface tunnel",
+        "tech-support-files start --connector quay",
+        "tech-support-files stop f1 --connector quay",
+        "license get",
+        "onboarding get",
+        "onboarding start --dry-run",
+        "onboarding start-offboarding --force",
+    ] {
+        let error = failure(&world.run(&format!("sase ztna {words}")), 1);
+        assert!(
+            error.contains("scm tenant update lab --region <REGION>"),
+            "{words}: {error}"
+        );
+    }
     for words in [
         "list",
         "get lab",

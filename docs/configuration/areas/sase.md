@@ -317,7 +317,7 @@ All old commands start with `airs strata` or `scm strata`, new ones with `scm sa
 | `connectors\|connector-groups scheduled-upgrade create\|update` | `… schedule-upgrade`, with `--image-id` → `--image`, `--scheduled-download` → `--download-at`, `--scheduled-upgrade` → `--upgrade-at`, `--rolling-upgrade` → `--rolling`, `--drain-timeout` |
 | `… scheduled-upgrade get\|status` | `… show-upgrade` |
 | `… scheduled-upgrade delete` | `… cancel-upgrade` |
-| `connectors pcaps list\|create\|stop\|download` | `packet-captures list\|start\|stop\|download --connector <ITEM>`, `--output-file` → `--to-file`. `--interface`, `--host`, `--port` and `--protocol` stay |
+| `connectors pcaps list\|create\|stop\|download` | `packet-captures list\|start\|stop\|download --connector <ITEM>`, `--output-file` → `--to-file`. `--interface`, `--host` and `--protocol` stay. `--port` is held back (decision C8) |
 | `connectors tech-support list\|create\|stop\|download` | `tech-support-files list\|start\|stop\|download --connector <ITEM>`, the same |
 | `connector-images list` | The same |
 | `discovered-applications list\|filters` | `list`, `filter-values` |
@@ -355,10 +355,10 @@ All old commands start with `airs strata` or `scm strata`, new ones with `scm sa
 5. **A resource that can be read only by name.** `infrastructure-settings` has no list, but `get`, `update` and `delete` have to look. `.id_is_given` or a list that gets the typed name could do it. A singular `get` by a name that is found nowhere is an error as usual.
 6. **A filter that takes several IDs in one text** (`group` of ZTNA applications). `.refers_to` gives one ID. Join and split in `.prepare` and in the calls.
 7. **A report with choices that depend on each other,** such as `--distribution-by` only with `distribution`. Hand-written, with one table for the 13 commands. The telemetry of the gateway shows how.
-8. **A binary file as an answer.** `NewFile` writes it, and `Connection::client_for_answers_of` allows more than the 8 MiB that are usual (`crates/scm-sdk/src/config.rs:290`). The SDK holds the whole file in memory. A limit has to be chosen: 512 MiB is a proposal.
+8. **A binary file as an answer.** Done with H4, with 512 MiB. `NewFile` writes it, and `Connection::client_for_answers_of` allows more than the 8 MiB that are usual (`crates/scm-sdk/src/config.rs:290`). The SDK holds the whole file in memory.
 9. **A window in seconds.** `.start_and_end()` gives RFC 3339 texts in UTC. Alerts and ADEM need whole seconds.
 10. **A list without a total and with a maximum.** `More::Unknown` reads on until a page is empty, which an API without an offset cannot do. The list call has to compare with what it asked for, and fail.
-11. **Items of a parent that make no `create`:** `start` for captures is registered as an action without an item. With `.parent` it has to take the flag of the parent.
+11. **Items of a parent that make no `create`:** `start` for captures is registered as an action without an item. With `.parent` it has to take the flag of the parent. Done with H4, written by hand: `sase/ztna/diagnostic_files.rs`.
 
 Everything else fits: names that cannot change (`name_is_fixed`), a singleton with `export` and `import`, fields that only a file has, secrets, receipts, actions, item lists.
 

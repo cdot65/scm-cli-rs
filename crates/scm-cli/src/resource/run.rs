@@ -126,7 +126,7 @@ pub(super) async fn find<C: 'static>(
     if let Some(within) = within {
         call.workspace = OnceCell::from(within.clone());
     }
-    let link = call.own_link(connection).await?;
+    let link = call.link(connection).await?;
     Ok(call.find_item(&link, typed).await?.item)
 }
 

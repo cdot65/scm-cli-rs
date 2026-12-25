@@ -163,7 +163,8 @@ pub const REGISTERED: Registry = Registry {
         ("replace-labels", Item::Required),
         // Looks for scans in all sessions and joins them with what the scanner has. No API lists scan results.
         ("search", Item::No),
-        // Of batches of scans: begins one, whose state is kept on this machine, and goes on with one.
+        // Of batches of scans: begins one, whose state is kept on this machine, and goes on with one. `start` is also
+        // of the files of a connector and of the onboarding to ZTNA Connector.
         ("start", Item::No),
         ("resume", Item::Required),
         // Of snippets: attaches one to a folder, and detaches it.
@@ -238,7 +239,7 @@ pub const REGISTERED: Registry = Registry {
         ("decisions", Item::No),
         // Of what the service keeps every version of, where a version has no command of its own.
         ("list-versions", Item::Required),
-        // Of the saved configurations of a firewall: writes one to a new file.
+        // Of the saved configurations of a firewall, and of the files of a connector: writes one to a new file.
         ("download", Item::Required),
         // Of connector groups: what belongs to one.
         ("list-connectors", Item::Required),
@@ -247,6 +248,10 @@ pub const REGISTERED: Registry = Registry {
         ("list-wildcards", Item::Required),
         // Of ZTNA Connector: the fields that `--filter` takes, or the values that one of them has.
         ("filter-values", Item::No),
+        // Of the files of a connector: ends one that is in progress.
+        ("stop", Item::Required),
+        // Of the onboarding to ZTNA Connector: asks the service to remove the tenant from it.
+        ("start-offboarding", Item::No),
     ],
     tasks: &[
         "doctor",
@@ -322,6 +327,9 @@ pub const REGISTERED: Registry = Registry {
         "sase mobile-agent enablement",
         "sase mobile-agent global-settings",
         "sase mobile-agent locations",
+        // What a tenant has of ZTNA Connector.
+        "sase ztna license",
+        "sase ztna onboarding",
     ],
     selected: &["tenant"],
     repeated: &[

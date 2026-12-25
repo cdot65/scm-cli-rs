@@ -21,7 +21,7 @@ Commands:
   deployment    Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing
   insights      Alerts and reports of Prisma Access
   mobile-agent  Mobile users: how they sign in and connect, and which traffic goes through the tunnel
-  ztna          ZTNA Connector: groups of connectors
+  ztna          ZTNA Connector: groups of connectors, their captures and tech support files, license and onboarding
   jobs          Configuration jobs, such as a push
   commit        Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
 
@@ -4402,12 +4402,16 @@ It decides which traffic of its mobile users goes through the tunnel. Nobody kno
 ## `scm sase ztna`
 
 ```text
-ZTNA Connector: groups of connectors
+ZTNA Connector: groups of connectors, their captures and tech support files, license and onboarding
 
 Usage: scm sase ztna [OPTIONS] <COMMAND>
 
 Commands:
-  connector-groups  Connector groups
+  connector-groups    Connector groups
+  packet-captures     Packet captures of a connector
+  tech-support-files  Tech support files of a connector
+  license             The license for ZTNA Connector, and how much of it is used
+  onboarding          Whether the tenant is in ZTNA Connector
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -4765,6 +4769,386 @@ Options:
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
 Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+```
+
+## `scm sase ztna packet-captures`
+
+```text
+Packet captures of a connector
+
+Usage: scm sase ztna packet-captures [OPTIONS] <COMMAND>
+
+Commands:
+  list      List packet captures of a connector [alias: ls]
+  start     Start a packet capture at a connector
+  stop      Stop a packet capture that is in progress
+  download  Download a packet capture to a new file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to start something.
+
+`--connector` takes the name or the ID of a connector, as `connector-groups list-connectors` shows them. scm looks for it in the region of the registered tenant, which `scm tenant update <name> --region <region>` sets, or in the one of `--region`. Without either it stops. The requests for the files themselves do not name a region, because the vendor's document has none there. Whether they reach the right one is not known.
+
+A capture has the traffic of users in it. It changes no configuration. There is no flag for the port, because the SDK and the vendor's document describe it in different ways.
+```
+
+## `scm sase ztna packet-captures list`
+
+```text
+List packet captures of a connector
+
+Usage: scm sase ztna packet-captures list [OPTIONS] --connector <NAME_OR_ID>
+
+Options:
+      --connector <NAME_OR_ID>  Name or ID of the connector
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --region <REGION>         Act in this region
+      --quiet                   Print only data and errors, not status messages
+      --search <TEXT>           Show only items that partly match this text
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --limit <N>               Show at most this many items in total [default: 100]
+      --all                     Show every item, however many there are
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to start something.
+
+`--connector` takes the name or the ID of a connector, as `connector-groups list-connectors` shows them. scm looks for it in the region of the registered tenant, which `scm tenant update <name> --region <region>` sets, or in the one of `--region`. Without either it stops. The requests for the files themselves do not name a region, because the vendor's document has none there. Whether they reach the right one is not known.
+
+A capture has the traffic of users in it. It changes no configuration. There is no flag for the port, because the SDK and the vendor's document describe it in different ways.
+```
+
+## `scm sase ztna packet-captures start`
+
+```text
+Start a packet capture at a connector
+
+Usage: scm sase ztna packet-captures start [OPTIONS] --connector <NAME_OR_ID> --interface <INTERFACE>
+
+Options:
+      --connector <NAME_OR_ID>  Name or ID of the connector
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --region <REGION>         Act in this region
+      --interface <INTERFACE>   The interface of the connector to capture at [possible values: internal, external, tunnel]
+      --quiet                   Print only data and errors, not status messages
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --host <IPV4>             Capture only the traffic of this IPv4 address
+      --protocol <PROTOCOL>     Capture only this protocol [possible values: TCP, UDP, ICMP, ARP]
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+`packet-captures stop` ends the capture. Whether the connector also ends it by itself is not known. If the answer is lost, scm does not send the request again.
+
+There is no flag for the port, because the SDK and the vendor's document describe it in different ways. The message in the answer can be a number or a text, for the same reason. What may be a secret in it is hidden.
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase ztna packet-captures stop`
+
+```text
+Stop a packet capture that is in progress
+
+Usage: scm sase ztna packet-captures stop [OPTIONS] --connector <NAME_OR_ID> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --connector <NAME_OR_ID>  Name or ID of the connector
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --region <REGION>         Act in this region
+      --quiet                   Print only data and errors, not status messages
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase ztna packet-captures download`
+
+```text
+Download a packet capture to a new file
+
+Usage: scm sase ztna packet-captures download [OPTIONS] --connector <NAME_OR_ID> --to-file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --connector <NAME_OR_ID>  Name or ID of the connector
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --region <REGION>         Act in this region
+      --quiet                   Print only data and errors, not status messages
+      --to-file <PATH>          Write to this file, which only you can read, instead of standard output
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+The item is the ID, as `list` shows it, and has to be complete or stopped. The file has the traffic of users in it, so it never goes to standard output, only you can read it, and one that is there already is never overwritten. scm takes at most 512 MiB. It follows no redirect and no address in an answer.
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase ztna tech-support-files`
+
+```text
+Tech support files of a connector
+
+Usage: scm sase ztna tech-support-files [OPTIONS] <COMMAND>
+
+Commands:
+  list      List tech support files of a connector [alias: ls]
+  stop      Stop making a tech support file
+  start     Start to make a tech support file at a connector
+  download  Download a tech support file to a new file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to start something.
+
+`--connector` takes the name or the ID of a connector, as `connector-groups list-connectors` shows them. scm looks for it in the region of the registered tenant, which `scm tenant update <name> --region <region>` sets, or in the one of `--region`. Without either it stops. The requests for the files themselves do not name a region, because the vendor's document has none there. Whether they reach the right one is not known.
+
+A tech support file has the state of the connector in it, for the support of the vendor. It can have private data and perhaps secrets.
+```
+
+## `scm sase ztna tech-support-files list`
+
+```text
+List tech support files of a connector
+
+Usage: scm sase ztna tech-support-files list [OPTIONS] --connector <NAME_OR_ID>
+
+Options:
+      --connector <NAME_OR_ID>  Name or ID of the connector
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --region <REGION>         Act in this region
+      --quiet                   Print only data and errors, not status messages
+      --search <TEXT>           Show only items that partly match this text
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --limit <N>               Show at most this many items in total [default: 100]
+      --all                     Show every item, however many there are
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to start something.
+
+`--connector` takes the name or the ID of a connector, as `connector-groups list-connectors` shows them. scm looks for it in the region of the registered tenant, which `scm tenant update <name> --region <region>` sets, or in the one of `--region`. Without either it stops. The requests for the files themselves do not name a region, because the vendor's document has none there. Whether they reach the right one is not known.
+
+A tech support file has the state of the connector in it, for the support of the vendor. It can have private data and perhaps secrets.
+```
+
+## `scm sase ztna tech-support-files stop`
+
+```text
+Stop making a tech support file
+
+Usage: scm sase ztna tech-support-files stop [OPTIONS] --connector <NAME_OR_ID> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --connector <NAME_OR_ID>  Name or ID of the connector
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --region <REGION>         Act in this region
+      --quiet                   Print only data and errors, not status messages
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase ztna tech-support-files start`
+
+```text
+Start to make a tech support file at a connector
+
+Usage: scm sase ztna tech-support-files start [OPTIONS] --connector <NAME_OR_ID>
+
+Options:
+      --connector <NAME_OR_ID>  Name or ID of the connector
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --region <REGION>         Act in this region
+      --quiet                   Print only data and errors, not status messages
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+The service does not say which file is the new one. So scm reads the list before and after, and fails if it cannot tell. The request is not sent a second time.
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase ztna tech-support-files download`
+
+```text
+Download a tech support file to a new file
+
+Usage: scm sase ztna tech-support-files download [OPTIONS] --connector <NAME_OR_ID> --to-file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --connector <NAME_OR_ID>  Name or ID of the connector
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --region <REGION>         Act in this region
+      --quiet                   Print only data and errors, not status messages
+      --to-file <PATH>          Write to this file, which only you can read, instead of standard output
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+The item is the ID, as `list` shows it, and has to be complete or stopped. The file has the state of the connector in it, perhaps with private data and secrets, so it never goes to standard output, only you can read it, and one that is there already is never overwritten. scm takes at most 512 MiB. It follows no redirect and no address in an answer.
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase ztna license`
+
+```text
+The license for ZTNA Connector, and how much of it is used
+
+Usage: scm sase ztna license [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show the license
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+```
+
+## `scm sase ztna license get`
+
+```text
+Show the license
+
+Usage: scm sase ztna license get [OPTIONS]
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+```
+
+## `scm sase ztna onboarding`
+
+```text
+Whether the tenant is in ZTNA Connector
+
+Usage: scm sase ztna onboarding [OPTIONS] <COMMAND>
+
+Commands:
+  get                Show the onboarding
+  start              Ask the service to put the tenant into ZTNA Connector
+  start-offboarding  Ask the service to take the tenant out of ZTNA Connector, with all that is in it
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+
+The vendor has three states: `ok`, `not_found` and `delete_in_progress`.
+```
+
+## `scm sase ztna onboarding get`
+
+```text
+Show the onboarding
+
+Usage: scm sase ztna onboarding get [OPTIONS]
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+
+The vendor has three states: `ok`, `not_found` and `delete_in_progress`.
+```
+
+## `scm sase ztna onboarding start`
+
+```text
+Ask the service to put the tenant into ZTNA Connector
+
+Usage: scm sase ztna onboarding start [OPTIONS]
+
+Options:
+      --region <REGION>  Act in this region
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This is for the whole tenant, in one region. Nothing is sent if the tenant is in already. The service only takes the request: `onboarding get` shows when it is done.
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase ztna onboarding start-offboarding`
+
+```text
+Ask the service to take the tenant out of ZTNA Connector, with all that is in it
+
+Usage: scm sase ztna onboarding start-offboarding [OPTIONS]
+
+Options:
+      --region <REGION>  Act in this region
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This is for the whole tenant: every connector, connector group and application in it goes; the tenant itself stays. scm asks first. The service only takes the request, which is sent once: `onboarding get` shows the state.
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
 ```
 
 ## `scm sase jobs`
