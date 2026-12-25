@@ -524,6 +524,44 @@ fn what_belongs_to_a_group_is_read_to_its_end_or_is_an_error() {
     world.done();
 }
 
+/// `--search` is applied by scm to what the table shows, on every page, and the limit and the offset count what passes.
+#[test]
+fn what_belongs_to_a_group_can_be_searched() {
+    let mut children: Vec<Value> = (0..130)
+        .map(
+            |n| json!({"oid": format!("c{n}"), "id": format!("c{n}"), "name": format!("pier-{n}")}),
+        )
+        .collect();
+    children[3]["token_secret"] = json!(TOKEN);
+    for kind in ["connectors", "applications", "subnets", "wildcards"] {
+        let world = World::ztna(3);
+        let search = |flags: &str| {
+            world.lists(&[listed("g1", "lab")]);
+            for (offset, part) in [("0", &children[..100]), ("100", &children[100..])] {
+                world.expect(
+                    asks(&format!("{GROUPS}/g1/{kind}"), "100", offset),
+                    json!({"group": group("g1", "lab"), kind: page(part, 130)}),
+                );
+            }
+            world.groups(&format!("list-{kind} lab {flags} --output json"), "")
+        };
+        let all = search("--search PIER-12 --all");
+        let mut found = vec![children[12].clone()];
+        found.extend_from_slice(&children[120..]);
+        assert_eq!(data(&all), json!(found));
+
+        let some = search("--search pier-12 --offset 1 --limit 2");
+        assert_eq!(data(&some), json!(children[120..122]));
+        assert!(some.stderr_text().contains("there may be more"), "{some:?}");
+
+        // A secret is not found by guessing at it.
+        let none = search(&format!("--search {TOKEN} --all"));
+        assert_eq!(data(&none), json!([]));
+        assert!(!none.stderr_text().contains(TOKEN), "{none:?}");
+        world.done();
+    }
+}
+
 #[test]
 fn filter_values_shows_fields_and_their_values_but_no_token() {
     let world = World::ztna(7);

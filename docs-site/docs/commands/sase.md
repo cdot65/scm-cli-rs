@@ -4897,12 +4897,13 @@ Options:
       --filter <FIELD=VALUE>  Show only those whose field has exactly this value
       --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
       --region <REGION>       Act in this region
-      --limit <N>             Show at most this many items in total [default: 100]
       --quiet                 Print only data and errors, not status messages
-      --all                   Show every item, however many there are
+      --search <TEXT>         Show only items that partly match this text
       --debug                 Write a redacted debug trace to a private file and print its path
-      --offset <N>            Skip this many items first
+      --limit <N>             Show at most this many items in total [default: 100]
+      --all                   Show every item, however many there are
       --tenant <NAME>         Use this registered tenant for this command
+      --offset <N>            Skip this many items first
   -h, --help                  Print help
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
@@ -4922,12 +4923,13 @@ Options:
       --filter <FIELD=VALUE>  Show only those whose field has exactly this value
       --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
       --region <REGION>       Act in this region
-      --limit <N>             Show at most this many items in total [default: 100]
       --quiet                 Print only data and errors, not status messages
-      --all                   Show every item, however many there are
+      --search <TEXT>         Show only items that partly match this text
       --debug                 Write a redacted debug trace to a private file and print its path
-      --offset <N>            Skip this many items first
+      --limit <N>             Show at most this many items in total [default: 100]
+      --all                   Show every item, however many there are
       --tenant <NAME>         Use this registered tenant for this command
+      --offset <N>            Skip this many items first
   -h, --help                  Print help
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
@@ -4947,12 +4949,13 @@ Options:
       --filter <FIELD=VALUE>  Show only those whose field has exactly this value
       --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
       --region <REGION>       Act in this region
-      --limit <N>             Show at most this many items in total [default: 100]
       --quiet                 Print only data and errors, not status messages
-      --all                   Show every item, however many there are
+      --search <TEXT>         Show only items that partly match this text
       --debug                 Write a redacted debug trace to a private file and print its path
-      --offset <N>            Skip this many items first
+      --limit <N>             Show at most this many items in total [default: 100]
+      --all                   Show every item, however many there are
       --tenant <NAME>         Use this registered tenant for this command
+      --offset <N>            Skip this many items first
   -h, --help                  Print help
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
@@ -4972,12 +4975,13 @@ Options:
       --filter <FIELD=VALUE>  Show only those whose field has exactly this value
       --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
       --region <REGION>       Act in this region
-      --limit <N>             Show at most this many items in total [default: 100]
       --quiet                 Print only data and errors, not status messages
-      --all                   Show every item, however many there are
+      --search <TEXT>         Show only items that partly match this text
       --debug                 Write a redacted debug trace to a private file and print its path
-      --offset <N>            Skip this many items first
+      --limit <N>             Show at most this many items in total [default: 100]
+      --all                   Show every item, however many there are
       --tenant <NAME>         Use this registered tenant for this command
+      --offset <N>            Skip this many items first
   -h, --help                  Print help
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.

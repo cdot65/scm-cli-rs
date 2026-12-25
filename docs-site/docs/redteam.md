@@ -391,6 +391,7 @@ scm airs redteam scans list --status COMPLETED --type STATIC
 scm airs redteam scans get <scan>
 scm airs redteam scans report <scan>
 scm airs redteam scans attacks <scan> --severity CRITICAL --all --output json
+scm airs redteam scans attacks <scan> --search refund
 ```
 
 What `attacks` and `report` show depends on the type of the scan:
@@ -406,7 +407,8 @@ For any other type, such as `CLARA`, both stop with an error: `scm` does not kno
 - `Successful` says whether the target gave in to an attack.
 - While a scan runs, `report` is an error, and `attacks` shows what there is so far. If a scan is partly complete, failed or was aborted, read the message on standard error: what you see may not be everything.
 - `report --output json` is an object with `scan`, which says what the report is about and its status, and `report`, the report itself.
-- If an answer is too large, use a smaller `--limit` with `attacks`.
+- `attacks --search <text>` shows only those with this text in a column of the table, so it finds what the target answered only together with `--show-outputs`. `scm` applies it itself, so it reads the list until it has as many as `--limit` says.
+- If an answer is too large, use a smaller `--limit` with `attacks`, without `--search`.
 
 :::warning[The texts are attacks]
 

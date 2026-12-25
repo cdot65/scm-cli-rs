@@ -437,7 +437,7 @@ impl<'a> Call<'a> {
         self.refuse_key_twice()?;
         self.refuse_no_time()?;
         let name = self.text("name");
-        let search = self.text("search").map(str::to_lowercase);
+        let search = self.search();
         let columns = self.columns(false);
         let passes = |found: &Value| {
             let named = name.is_none_or(|name| self.name_of(found).as_deref() == Some(name));
@@ -448,15 +448,9 @@ impl<'a> Call<'a> {
             });
             named
                 && fits
-                && search.as_ref().is_none_or(|text| {
-                    // What the user sees. A secret must not be found by guessing at it.
-                    self.learn(found);
-                    let shown = output::hidden(&self.hide(found));
-                    columns.iter().any(|column| {
-                        let value = column.value(&shown);
-                        value.is_some_and(|value| has_text(value, text))
-                    })
-                })
+                && search
+                    .as_ref()
+                    .is_none_or(|text| self.shows_text(found, &columns, text))
         };
         let mut own = self.spec.own_filters.iter();
         let filters =
@@ -511,24 +505,46 @@ impl<'a> Call<'a> {
         Ok(())
     }
 
+    /// What was typed after `--search`, for [`shows_text`](Self::shows_text).
+    fn search(&self) -> Option<String> {
+        self.text("search").map(str::to_lowercase)
+    }
+
+    /// Whether one of `columns` has `text`, which is in lower case. That is what the user sees: a secret must not be
+    /// found by guessing at it.
+    fn shows_text(&self, found: &Value, columns: &[Column], text: &str) -> bool {
+        self.learn(found);
+        let shown = output::hidden(&self.hide(found));
+        columns.iter().any(|column| {
+            let value = column.value(&shown);
+            value.is_some_and(|value| has_text(value, text))
+        })
+    }
+
     /// Lists what belongs to one item.
     fn list_of_item(&self, list: &ItemList) -> Result<(), Error> {
         self.refuse_empty(list.command.get_arguments())?;
         self.check_item()?;
         let action = list.command.get_name();
+        let search = self.search();
         let (columns, listed) = self.online(async |link| {
             let found = self.find(link).await?;
             let entries = (list.entries)(&found.item, self.matches)?;
             debug_assert!(entries.key.starts_with('/'), "a key is a JSON Pointer");
             let key = Key::Id(entries.key, entries.told_apart_by);
             let call = |query, position| self.api.list_of(link, action, &found, query, position);
+            let passes = |entry: &Value| {
+                let text = search.as_ref();
+                text.is_none_or(|text| self.shows_text(entry, entries.columns, text))
+            };
+            let filters = self.spec.skips_in_item_lists || search.is_some();
             let want = Want {
                 typed: Some(self.matches),
                 days: self.days(),
                 offset: self.matches.get_one("offset").copied().unwrap_or(0),
                 limit: self.limit(),
                 // With a filter, the offset counts what passes, from the first item on.
-                filter: self.spec.skips_in_item_lists.then_some(&|_: &Value| true),
+                filter: filters.then_some(&passes),
                 ..Want::all(None)
             };
             let listed = page::read(list.paging, &call, Some(key), want).await?;

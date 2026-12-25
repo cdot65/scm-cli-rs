@@ -194,7 +194,8 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         });
     }
     for list in &spec.item_lists {
-        let command = scope(spec, list.command.clone(), Need::Optional).arg(flags::item());
+        let command = scope(spec, list.command.clone(), Need::Optional)
+            .args([flags::item(), flags::search()]);
         commands.push(pages(command, list.paging));
     }
     if can_import(spec, offers) && !spec.no_export {

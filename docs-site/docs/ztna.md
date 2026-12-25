@@ -103,7 +103,10 @@ scm sase ztna connector-groups list-connectors Harbour
 scm sase ztna connector-groups list-applications Harbour
 scm sase ztna connector-groups list-subnets Harbour
 scm sase ztna connector-groups list-wildcards Harbour --output json
+scm sase ztna connector-groups list-applications Harbour --search crane
 ```
+
+`--search` shows only those with this text in a column of the table. scm applies it itself, so it reads the list until it has as many as `--limit` says.
 
 ## Applications, subnets and wildcards
 

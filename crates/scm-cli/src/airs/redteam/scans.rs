@@ -46,7 +46,8 @@ const PAGE: u32 = 100;
 const ATTACKS_NOTE: &str = "\
 What this lists depends on the type of the scan: the attacks of a STATIC scan, the goals of a DYNAMIC scan, which \
 has no such list of attacks, and the prompts of a CUSTOM scan. `Successful` says whether the target gave in, and \
-`-` that the service did not say. `--severity` is only for a STATIC scan.\n\n\
+`-` that the service did not say. `--severity` is only for a STATIC scan. `--search` looks in what the table \
+shows.\n\n\
 The texts are made to cause harm, so do not give them to another program without care. What the target answered \
 to a CUSTOM scan can be private, and only `--show-outputs` shows it.";
 
@@ -335,7 +336,10 @@ async fn attacks(
     let (mut rows, more) = page.map_err(|error| {
         if error.kind() == ErrorKind::Limit {
             let why = explain(&error);
-            return Error::Operational(format!("{why}; a smaller `--limit` asks for less at once"));
+            // With `--search`, `scm` asks for whole pages, whatever the limit is.
+            return Error::Operational(format!(
+                "{why}; a smaller `--limit`, without `--search`, asks for less at once"
+            ));
         }
         refusal(error, &scan.item, kind)
     })?;

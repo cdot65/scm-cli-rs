@@ -8226,15 +8226,16 @@ Options:
       --severity <SEVERITY>  Show only attacks of this severity; only for a STATIC scan [possible values: LOW, MEDIUM, HIGH, CRITICAL]
       --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
       --show-outputs         Show what the target answered, which may be private; only for a CUSTOM scan
-      --limit <N>            Show at most this many items in total [default: 100]
       --quiet                Print only data and errors, not status messages
-      --all                  Show every item, however many there are
+      --search <TEXT>        Show only items that partly match this text
       --debug                Write a redacted debug trace to a private file and print its path
-      --offset <N>           Skip this many items first
+      --limit <N>            Show at most this many items in total [default: 100]
+      --all                  Show every item, however many there are
       --tenant <NAME>        Use this registered tenant for this command
+      --offset <N>           Skip this many items first
   -h, --help                 Print help
 
-What this lists depends on the type of the scan: the attacks of a STATIC scan, the goals of a DYNAMIC scan, which has no such list of attacks, and the prompts of a CUSTOM scan. `Successful` says whether the target gave in, and `-` that the service did not say. `--severity` is only for a STATIC scan.
+What this lists depends on the type of the scan: the attacks of a STATIC scan, the goals of a DYNAMIC scan, which has no such list of attacks, and the prompts of a CUSTOM scan. `Successful` says whether the target gave in, and `-` that the service did not say. `--severity` is only for a STATIC scan. `--search` looks in what the table shows.
 
 The texts are made to cause harm, so do not give them to another program without care. What the target answered to a CUSTOM scan can be private, and only `--show-outputs` shows it.
 ```

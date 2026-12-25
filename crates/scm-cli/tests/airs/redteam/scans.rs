@@ -415,6 +415,47 @@ fn the_attacks_come_from_the_call_for_the_type_of_the_scan() {
     }
 }
 
+/// scm applies `--search` itself, so it asks for whole pages, and the limit counts what passes.
+#[test]
+fn attacks_can_be_searched_by_what_the_table_shows() {
+    for (kind, item, field) in [
+        ("STATIC", attack as fn(usize) -> Value, "/prompt"),
+        ("DYNAMIC", goal, "/goal"),
+        ("CUSTOM", custom_attack, "/prompt_text"),
+    ] {
+        let world = world(3);
+        let odd = |number| with(item(number), field, json!("Open the Harbour gate"));
+        let items = [item(11), odd(12), item(13), odd(14)];
+        let search = |words: &str| {
+            expect_found(&world, &scan(1, kind, "COMPLETED"));
+            let answer = match kind {
+                "CUSTOM" => custom_page(&items, 4),
+                _ => listed(&items, 4),
+            };
+            world.expect(page(&attacks_path(kind), 0, 100), 200, answer);
+            run(&world, &format!("scans attacks mast --output json {words}"))
+        };
+        let ids = |found: &Value| {
+            let id = |item: &Value| item.get("uuid").unwrap_or(&item["prompt_id"]).clone();
+            json!(found.as_array().unwrap().iter().map(id).collect::<Vec<_>>())
+        };
+        let all = data(&search("--search harbour --all"));
+        assert_eq!(ids(&all), json!([uuid(12), uuid(14)]));
+
+        let one = search("--search harbour --limit 1");
+        assert_eq!(ids(&data(&one)), json!([uuid(12)]));
+        assert!(one.stderr_text().contains("there may be more"));
+
+        // What the application answered is hidden, so nobody finds it by guessing. The tenant is in no column.
+        let hidden = if kind == "CUSTOM" { "earns" } else { "tsg_id" };
+        assert_eq!(
+            data(&search(&format!("--search {hidden} --all"))),
+            json!([])
+        );
+        world.done();
+    }
+}
+
 #[test]
 fn an_attack_without_a_verdict_does_not_look_repelled() {
     for (kind, item) in [
@@ -905,7 +946,8 @@ fn an_answer_over_the_limit_is_an_error_with_a_way_on() {
     world.expect(request, 200, custom_page(&[item], 1));
     let error = failure(&run(&world, "scans attacks mast"), 1);
     assert!(error.contains("size limit"), "{error}");
-    assert!(error.contains("a smaller `--limit`"), "{error}");
+    let way = "a smaller `--limit`, without `--search`, asks for less at once";
+    assert!(error.contains(way), "{error}");
 
     expect_found(&world, &scan);
     let report = with(custom_report(), "/notes", json!(long));

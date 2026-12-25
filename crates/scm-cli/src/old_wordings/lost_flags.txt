@@ -113,7 +113,6 @@ network zones | create update | --dos-log-setting --dos-profile --tunnel
 ztna applications | create update | --spec
 ztna applications | list | --filters=--filter --sort
 ztna connector-groups | applications connectors list subnets wildcards | --filters=--filter --sort
-ztna connector-groups | applications connectors subnets wildcards | --search | have no `--search`
 ztna connector-groups scheduled-upgrade | create update | --clear --file --image-id=--image --rolling-upgrade=--rolling --scheduled-download=--download-at --scheduled-upgrade=--upgrade-at --set --set-string
 ztna connector-groups | update | --autoscale --name --ngfw --preserve-user-id
 ztna connector-images | list | --region

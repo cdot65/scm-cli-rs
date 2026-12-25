@@ -1075,8 +1075,8 @@ impl<C: 'static> Resource<C> {
     }
 
     /// A verb of its own that lists what belongs to one existing item, such as the attacks of a scan, from
-    /// an API that skips as many as the call is told to. It gets the paging flags of `list` and its
-    /// rules, so a part is never shown as the whole.
+    /// an API that skips as many as the call is told to. It gets `--search` and the paging flags of `list`
+    /// and its rules, so a part is never shown as the whole.
     ///
     /// The flags of `command` are the API's own filters, as in [`filters`](Self::filters), and the call
     /// reads them with [`Query::filter`]. The rest is as in [`list_by_offset`](Self::list_by_offset).
