@@ -107,7 +107,7 @@ Options:
       --label <TEXT>         The name of a label; can be repeated
   -h, --help                 Print help
 
-`--parent` has to be a folder that is there, by its exact name. The new folder inherits from it.
+`--parent` has to be a folder that is there, by its exact name. The new folder inherits from it. On the one tenant where this was tried, the service answered HTTP 500 for a new folder directly below `All`, and made one below `ngfw-shared`.
 
 The same command: `scm firewalls setup folders create`, `scm sase setup folders create`.
 What it touches does not depend on the domain.

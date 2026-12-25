@@ -21,7 +21,7 @@ Early development. These commands work today:
 | `scm firewalls identity`, `scm sase identity` | How users sign in: authentication profiles, and server profiles for Kerberos, LDAP, RADIUS, SAML and TACACS+. Nobody has tried them with a real tenant yet |
 | `scm firewalls setup`, `scm sase setup` | Their folders, snippets, labels and variables |
 | `scm firewalls setup devices` | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |
-| `scm firewalls commit`, `scm sase commit` | Push their changes. Nobody has tried a real push yet |
+| `scm firewalls commit`, `scm sase commit` | Push their changes. No real push has gone through yet: one was tried twice and refused |
 | `scm firewalls jobs`, `scm sase jobs` | Configuration jobs: look at them, and wait until one has ended |
 
 The rest of `firewalls` and `sase` is planned, and its commands are unknown so far. The other domains and workflows are planned too: they stop with exit code 2 and say "not available yet". Much was never tried with a real tenant.

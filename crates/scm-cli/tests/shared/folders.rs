@@ -1,6 +1,6 @@
 //! `setup folders`: a tree by the names of the parents, in whose list a firewall is an entry too.
 
-use scm_cli_test_harness::{Expect, Run};
+use scm_cli_test_harness::{Expect, Reply, Run};
 use serde_json::{Value, json};
 
 use crate::{DOMAINS, NOT_LIVE, World, data, done, failure, id, page, sent, whole};
@@ -393,6 +393,56 @@ fn an_import_makes_a_folder_and_then_one_in_it() {
     world.done();
 }
 
+/// A real tenant answered so for each new folder directly below `All`, and made one below `ngfw-shared`.
+#[test]
+fn the_error_for_a_new_folder_right_below_all_names_that_as_a_cause() {
+    let world = done(World::new(3));
+    let create = |parent: &str, status| {
+        let new = json!({"name": "Utah", "parent": parent});
+        world.read_all();
+        world.expect_status(Expect::post(PATH).json(new), status, json!({}));
+        let words = format!("sase setup folders create --name Utah --parent {parent}");
+        failure(&world.run(&words), 1)
+    };
+    let error = create("All", 500);
+    assert!(error.contains("may already have acted on it"), "{error}");
+    assert!(
+        error.contains("cause is a folder directly below `All`"),
+        "{error}"
+    );
+    for (parent, status) in [("Texas", 500), ("All", 409)] {
+        let error = create(parent, status);
+        assert!(!error.contains("directly below"), "{error}");
+    }
+    world.done();
+}
+
+/// Its status is 500 too, but it was the connection that broke, so the next item would fail as well.
+#[test]
+fn an_import_stops_after_an_answer_that_breaks_off_also_below_all() {
+    let world = done(World::new(1));
+    world.read_all();
+    let new = Expect::post(PATH).json(json!({"name": "Utah", "parent": "All"}));
+    let broken = Reply::json(500, json!({}));
+    let broken = broken
+        .header("transfer-encoding", "chunked")
+        .body("no chunk");
+    world
+        .fixture
+        .expect(new.bearer(&world.tenant.access_token), broken);
+    let run = world.run_with(
+        "sase setup folders import --file - --output json",
+        "[{name: Utah, parent: All}, {name: Dallas, parent: Texas}]",
+    );
+    let row = |name: &str, result: &str| (name.to_owned(), result.to_owned());
+    assert_eq!(
+        report(&run),
+        [row("Utah", "failed"), row("Dallas", "not tried")]
+    );
+    assert!(!run.stdout_text().contains("directly below"));
+    world.done();
+}
+
 #[test]
 fn an_import_with_a_new_folder_without_a_parent_sends_nothing() {
     let world = done(World::new(2));
@@ -519,6 +569,7 @@ fn help_says_what_a_move_and_a_deletion_reach() {
         ("import", "inherit from the new place"),
         ("delete", "below"),
         ("create", "--parent"),
+        ("create", "`ngfw-shared`"),
     ] {
         let help = world.run(&format!("sase setup folders {verb} --help"));
         let help = help.stdout_text();

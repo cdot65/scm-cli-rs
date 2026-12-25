@@ -1,12 +1,16 @@
 use std::collections::BTreeMap;
 
+use scm_sdk::ErrorKind;
 use scm_sdk::strata::setup::FolderClient;
 use serde_json::Value;
 
 use crate::error::Error;
-use crate::resource::{Field, IdForm, Identity, Names, Resource};
+use crate::resource::{Failure, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{changing_calls, reading_calls};
 use crate::tenant::Service;
+
+const BELOW_ALL: &str = "one known cause is a folder directly below `All`, for which a real tenant answered so; it made \
+                         one below `ngfw-shared`";
 
 pub(in crate::shared) fn folders() -> Resource<FolderClient> {
     let resource = Resource::new(
@@ -41,7 +45,11 @@ pub(in crate::shared) fn folders() -> Resource<FolderClient> {
     ])
     .untyped("/children")
     .prepare(refuse_new_firewall)
-    .create_note("`--parent` has to be a folder that is there, by its exact name. The new folder inherits from it.")
+    .create_note(
+        "`--parent` has to be a folder that is there, by its exact name. The new folder inherits from it. On the one \
+         tenant where this was tried, the service answered HTTP 500 for a new folder directly below `All`, and made \
+         one below `ngfw-shared`.",
+    )
     .change_help(
         "A new `parent` moves the folder with everything below it, folders and firewalls. They then inherit from \
          the new place and no longer from the old one, which can change the rules that apply to them.",
@@ -60,10 +68,23 @@ pub(in crate::shared) fn folders() -> Resource<FolderClient> {
          with that, and with the folders and firewalls below, is not known, so look first with `--dry-run`.",
     )
     .delete_warning_among_all(what_is_below);
-    changing_calls!(reading_calls!(resource)).delete_checked(async |client, found| {
-        refuse_cloud(&found.item)?;
-        Ok(client.delete(&found.id, None).await?)
-    })
+    changing_calls!(reading_calls!(resource))
+        .create_checked(async |client, body| {
+            let made = client.create(&body, None).await;
+            made.map_err(|error| {
+                // The status alone could also be that of an answer that broke off, after which `import` stops.
+                let is_answer = error.kind() == ErrorKind::Http && error.status() == Some(500);
+                if is_answer && body.parent == "All" {
+                    Error::from(error).with_advice(BELOW_ALL).into()
+                } else {
+                    Failure::from(error)
+                }
+            })
+        })
+        .delete_checked(async |client, found| {
+            refuse_cloud(&found.item)?;
+            Ok(client.delete(&found.id, None).await?)
+        })
 }
 
 /// The vendor's specification has the type `on-prem` for a firewall, and says that only one has a serial number or a

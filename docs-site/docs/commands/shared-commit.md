@@ -37,7 +37,7 @@ By the guide of prisma-airs-cli, which nobody has tried, the first push of Prism
 
 The request is sent once. The command then waits until the push and all jobs below it have ended with OK, and shows the job as `jobs get` does. The push goes on if the waiting ends or is stopped with Ctrl-C. After an error do not push again before you have looked at `jobs list --all`: without `--all`, a new job may be missing. A description of its own, such as the number of a ticket, may help to find the job there.
 
-Nobody has tried a real push with `scm` yet.
+No push with `scm` has gone through yet. One was tried twice, of a new folder without a firewall below it, and refused with HTTP 400 both times. The reason is not known.
 
 The same command: `scm firewalls commit`, `scm sase commit`.
 The folder decides what it touches, not the domain.

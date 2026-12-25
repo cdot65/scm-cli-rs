@@ -2,7 +2,8 @@
 //!
 //! Nothing takes a push back, and nobody can say beforehand what it will change. So everything that can be checked is
 //! checked first, the request is sent once, and what is known of the push is said at once: the ID of its job, or how
-//! to look for one if nobody knows whether anything was pushed. Nobody has tried a real push with `scm` yet.
+//! to look for one if nobody knows whether anything was pushed. No push with `scm` has gone through yet: one was
+//! tried twice and refused with HTTP 400.
 
 use std::time::Duration;
 
@@ -46,7 +47,8 @@ The request is sent once. The command then waits until the push and all jobs bel
 the job as `jobs get` does. The push goes on if the waiting ends or is stopped with Ctrl-C. After an error do not push \
 again before you have looked at `jobs list --all`: without `--all`, a new job may be missing. A \
 description of its own, such as the number of a ticket, may help to find the job there.\n\n\
-Nobody has tried a real push with `scm` yet.";
+No push with `scm` has gone through yet. One was tried twice, of a new folder without a firewall below it, and \
+refused with HTTP 400 both times. The reason is not known.";
 
 pub(crate) fn command() -> Command {
     let text =

@@ -39,7 +39,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Everything else in these two domains is planned. The lists of all of these but devices, groups, schedules, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** No change was tried, and no push, so look at the result.
+Everything else in these two domains is planned. The lists of all of these but devices, groups, schedules, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses. Nothing else was tried, also not in a folder, so look at the result. **No push has gone through yet.**
 
 :::
 
@@ -421,6 +421,7 @@ scm firewalls setup snippets export --to-file snippets.yaml
 - **`--label` gives the whole list,** once for each label, for a folder and for a snippet.
 - **The snippets of a folder** have no flag. `update` keeps them, [`setup snippets associate` and `disassociate`](#attach-a-snippet-to-a-folder) change one of them, and a file for `replace` or `import` can have the whole list.
 - **In a file for `import`,** a new folder has to come before those in it. If a `parent` is not right, or a new folder has none, nothing is imported. Only the folder at the top has an empty `parent`, and its file keeps it.
+- **A new folder directly below `All` may be refused.** On the one tenant where it was tried, the service answered HTTP 500, and made one below `ngfw-shared`.
 - **A change of a snippet reaches every folder that has it,** and so does a deletion. Before a deletion, the question and `--dry-run` say so, and name the folders if the service sends them. `setup folders get` shows the snippets of a folder. Nobody has seen yet whether the service deletes a snippet that a folder still has, or what becomes of the items in it.
 - **Only your own snippets can be changed.** The vendor's have the `type` `predefined` or `readonly`. `list` and `get` show them, `export` leaves them out and says how many, and every change is refused. The same goes for a `type` that `scm` does not know. A snippet without a `type` counts as yours. `create` and `import` make no new snippet from a definition with such a `type`: remove `type` to make one of your own.
 - **The file of a snippet has only the snippet itself.** Export the addresses, tags, groups and variables in it with `--snippet`.
@@ -441,7 +442,7 @@ Both take the snippet and the folder by name or ID, and show the folder as it is
 - **`disassociate` asks first.** With the next push, the folder and everything below it can lose what is in the snippet. In a script, give `--force`. `associate` does not ask.
 - **If there is nothing to do,** nothing is sent, and a message says so.
 - **If the list has something that is no name,** `scm` changes nothing. If it finds that two snippets share a name, it changes nothing either, because the folder has only names. If you give the name, the service may answer with one of the two alone, and `scm` cannot notice the other.
-- **Nobody has tried this with a real tenant yet.** `scm` reads the folder again afterwards, and exits 1 if it has other snippets than it sent, or has lost what was in another field. If another field only has something else in it, a message names it.
+- **It worked with a real tenant,** for a folder with nothing below it. `scm` reads the folder again afterwards, and exits 1 if it has other snippets than it sent, or has lost what was in another field. If another field only has something else in it, a message names it.
 
 ## Variables
 
@@ -486,7 +487,7 @@ Nobody has seen yet what the service sends for a device, and the vendor's own do
 
 :::danger[Nothing takes a push back]
 
-A push changes live firewalls and Prisma Access. **Nobody has tried a real push with `scm` yet.** Try it first with a folder that has nothing in it or only a test firewall, and look at the result in Strata Cloud Manager.
+A push changes live firewalls and Prisma Access. **No push with `scm` has gone through yet.** One was tried twice, of a new folder without a firewall below it, and refused with HTTP 400 both times. The reason is not known. Try it first with a folder that has only a test firewall, and look at the result in Strata Cloud Manager.
 
 :::
 

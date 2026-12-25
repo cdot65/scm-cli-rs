@@ -1,5 +1,5 @@
-//! `commit`: what it refuses, what it says before the push, the one request, and what follows. Nobody has tried a
-//! real push, so the answers have the form that the SDK documents.
+//! `commit`: what it refuses, what it says before the push, the one request, and what follows. No real
+//! push has gone through yet, so the answers have the form that the SDK documents.
 
 use std::fs::File;
 use std::os::fd::OwnedFd;

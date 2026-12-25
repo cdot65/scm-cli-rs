@@ -30,7 +30,7 @@ These commands work:
 | [`scm firewalls identity`, `scm sase identity`](shared-configuration.md#authentication-and-server-profiles) | How users sign in: authentication profiles, and server profiles for Kerberos, LDAP, RADIUS, SAML and TACACS+. Nobody has tried them with a real tenant yet |
 | [`scm firewalls setup`, `scm sase setup`](shared-configuration.md#folders-snippets-and-labels) | Their folders, snippets, labels and variables |
 | [`scm firewalls setup devices`](shared-configuration.md#devices) | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |
-| [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes. Nobody has tried a real push yet |
+| [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes. No real push has gone through yet: one was tried twice and refused |
 | [`scm firewalls jobs`, `scm sase jobs`](shared-configuration.md#follow-a-configuration-job) | Configuration jobs: look at them, and wait until one has ended |
 
 Nothing else works yet, and no packages are available. Much was never tried with a real tenant. If you type an old wording, `scm` names the new form, or says why there is none.
