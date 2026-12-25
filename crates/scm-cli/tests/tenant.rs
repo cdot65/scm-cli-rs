@@ -180,6 +180,7 @@ fn a_tenant_is_shown_with_its_endpoints_and_without_its_secret() {
             "client_secret": "[redacted]",
             "scanner": {"api_key": null, "api_token": null},
             "inference": {"api_key": null},
+            "region": null,
             "endpoints": endpoints,
             "selected": true,
         })
@@ -1154,4 +1155,63 @@ fn a_named_pipe_does_not_make_scm_wait() {
         .status();
     assert!(made.unwrap().success());
     assert!(fails(&sandbox, &["get"]).contains("ordinary file"));
+}
+
+/// Nobody guesses it: a tenant has one only if it was given, and a file without it stays valid.
+#[test]
+fn a_region_can_be_set_changed_and_removed() {
+    let sandbox = Sandbox::new().unwrap();
+    add(&sandbox, "lab", &[]);
+    let text = || fs::read_to_string(file(&sandbox, "lab")).unwrap();
+    assert!(!text().contains("region"), "{}", text());
+    assert_eq!(json(&sandbox, &["get"])["region"], Value::Null);
+
+    let update = |args: &[&str]| json(&sandbox, &[&["update", "lab"], args].concat());
+    assert_eq!(update(&["--region", "americas"])["region"], "americas");
+    assert!(text().contains("\nregion = \"americas\"\n"), "{}", text());
+    // Another change keeps it.
+    assert_eq!(update(&["--tsg-id", "7"])["region"], "americas");
+    assert_eq!(update(&["--region", "eu_1-a"])["region"], "eu_1-a");
+    assert_eq!(json(&sandbox, &["list"])[0]["region"], "eu_1-a");
+    let table = run(&sandbox, &["list", "--output", "table"]).unwrap();
+    let table = table.stdout_text();
+    assert!(
+        table.contains("Region") && table.contains("eu_1-a"),
+        "{table}"
+    );
+    assert_eq!(update(&["--reset", "region"])["region"], Value::Null);
+    assert!(!text().contains("region"), "{}", text());
+
+    add(&sandbox, "other", &["--region", "europe"]);
+    assert_eq!(json(&sandbox, &["get", "other"])["region"], "europe");
+}
+
+#[test]
+fn a_region_that_no_request_could_carry_is_refused_without_repeating_it() {
+    let sandbox = Sandbox::new().unwrap();
+    add(&sandbox, "lab", &[]);
+    let long = "typed".repeat(13);
+    for region in ["", "typed region", "<typed>", "typed/x", "typéd", &long] {
+        for runner in [
+            adding(&sandbox, "new", &["--region", region]),
+            runner(&sandbox, &["update", "lab", "--region", region]),
+        ] {
+            let stderr = failing(runner, 2);
+            assert!(stderr.contains("`--region` must be"), "{stderr}");
+            assert!(!stderr.contains("typ"), "{stderr}");
+        }
+        sandbox
+            .write_config(
+                "tenants/lab.toml",
+                format!("{VALID}region = \"{region}\"\n"),
+            )
+            .unwrap();
+        let stderr = fails(&sandbox, &["get"]);
+        assert!(stderr.contains("`region` must be"), "{stderr}");
+        assert!(!stderr.contains("typ"), "{stderr}");
+        sandbox.write_config("tenants/lab.toml", VALID).unwrap();
+    }
+    let both = ["update", "lab", "--region", "europe", "--reset", "region"];
+    let stderr = failing(runner(&sandbox, &both), 2);
+    assert!(stderr.contains("`--reset region`"), "{stderr}");
 }

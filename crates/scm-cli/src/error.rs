@@ -218,13 +218,14 @@ fn only_reads(operation: &str) -> bool {
         "red_team.targets.get_copilot_auth_url",
     ];
     /// Reads whose names do not say so.
-    const READ: [&str; 6] = [
+    const READ: [&str; 7] = [
         // What `scm` asks for without the SDK's types, with `RawRequest::read`.
         "custom.read",
         "airs.gateway.deployments.ping",
         "airs.gateway.integrations.catalog",
         "airs.scan.reports",
         "airs.scan.results",
+        "prisma_access.insights.query",
         "red_team.custom_attacks.download_template",
     ];
     const READ_ONLY_AREAS: [&str; 2] = ["airs.gateway.telemetry.", "airs.management.dashboard."];
@@ -396,6 +397,7 @@ mod tests {
             "airs.gateway.telemetry.cost",
             "airs.red_team.get_quota",
             "custom.read",
+            "prisma_access.insights.query",
         ] {
             assert!(only_reads(name), "{name}");
         }

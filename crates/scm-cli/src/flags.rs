@@ -281,6 +281,14 @@ pub fn region() -> Arg {
     value("region", "REGION").help("Act in this region")
 }
 
+/// The region that a registered tenant keeps. Only `tenant add` and `tenant update` have it, where nothing acts yet.
+#[must_use]
+pub fn own_region() -> Arg {
+    region().help(
+        "Region of the tenant, such as `americas`, for commands that need one, unless they are given another",
+    )
+}
+
 /// Rules come in two rulebases, and only the user knows which one is meant.
 #[must_use]
 pub fn rulebase() -> Arg {

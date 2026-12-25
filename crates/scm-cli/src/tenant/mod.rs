@@ -32,6 +32,9 @@ use crate::shortcut::Program;
 /// close.
 const LONGEST_ENDPOINT: usize = 2048;
 
+/// The name of the region in a tenant file, and of its flag.
+const REGION: &str = "region";
+
 /// Names that some systems keep for devices, whatever the file extension. A folder may be shared with
 /// or copied to such a system.
 const DEVICES: [&str; 4] = ["con", "prn", "aux", "nul"];
@@ -160,6 +163,8 @@ pub struct Tenant {
     client_secret: Secret,
     /// Only those that are set.
     credentials: BTreeMap<Credential, Secret>,
+    /// Some services need one with each request. There is no default.
+    region: Option<String>,
     /// Only those that are set.
     endpoints: BTreeMap<EndpointKey, Url>,
 }
@@ -223,6 +228,23 @@ impl Tenant {
         Ok(url.map(|url| parse_endpoint(&url.0)).transpose()?)
     }
 
+    /// The region that a command acts in: the one that was `typed` after `--region`, or else that of the tenant.
+    /// None is ever guessed, because the service may answer for a wrong one as if there were nothing.
+    pub(crate) fn region(&self, program: Program, typed: Option<&str>) -> Result<String, Error> {
+        if let Some(typed) = typed {
+            return region(typed)
+                .map_err(|Invalid(rule)| Error::Usage(format!("`--{REGION}` {rule}")));
+        }
+        self.region.clone().ok_or_else(|| {
+            Error::Operational(format!(
+                "this command needs a region, and the registered tenant has none; set it with `{} {} --region \
+                 <REGION>`, or give `--region` for this command alone",
+                program.spell("tenant update"),
+                self.name()
+            ))
+        })
+    }
+
     /// Who signs in, and where. [`Connection`](crate::connection::Connection) uses it.
     pub fn auth_context(&self) -> Result<AuthContext, Error> {
         let issuer = self.endpoint(Service::Token)?;
@@ -261,6 +283,18 @@ fn tsg_id(value: &str) -> Result<String, Invalid> {
         Ok(value.to_owned())
     } else {
         Err(Invalid("must be 1 to 32 digits"))
+    }
+}
+
+/// What the SDK can send in a header.
+fn region(value: &str) -> Result<String, Invalid> {
+    let is_allowed = |byte: u8| byte.is_ascii_alphanumeric() || b"-_".contains(&byte);
+    if (1..=64).contains(&value.len()) && value.bytes().all(is_allowed) {
+        Ok(value.to_owned())
+    } else {
+        Err(Invalid(
+            "must be 1 to 64 letters, digits, `-` and `_`, such as `americas`",
+        ))
     }
 }
 
@@ -334,6 +368,7 @@ mod tests {
             client_id: client_id("svc@example").ok().unwrap(),
             client_secret: Secret::new("unit-secret-tenant").unwrap(),
             credentials: BTreeMap::new(),
+            region: None,
             endpoints,
         }
     }

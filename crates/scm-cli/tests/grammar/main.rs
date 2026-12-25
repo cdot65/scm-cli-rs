@@ -677,7 +677,14 @@ fn every_flag_in_the_library_is_a_common_flag() {
 
     let missing: Vec<String> = defined
         .filter(|name| {
-            let others = ["item", "new-name", "any-days", "folders", "devices"];
+            let others = [
+                "item",
+                "new-name",
+                "any-days",
+                "folders",
+                "devices",
+                "own-region",
+            ];
             !others.contains(&name.as_str()) && !known.contains(name)
         })
         .collect();

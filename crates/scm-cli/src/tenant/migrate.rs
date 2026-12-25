@@ -46,7 +46,7 @@ pub(crate) fn command() -> Command {
         .args([flags::force(), flags::dry_run()])
         .after_help(
             "The old folder is only read. A tenant whose name is already registered gets the scanner \
-             and inference settings that it lacks, if it has the same TSG ID. It does not get one that \
+             and inference settings and the region that it lacks, if it has the same TSG ID. It does not get one that \
              would use a credential with another endpoint than before. Every other setting of it \
              stays, but its file is written anew, so comments that you added to it are lost. If there \
              is nothing to add, it is skipped.\n\n\
@@ -212,7 +212,7 @@ impl<'a> Step<'a> {
             let name = setting.place.setting();
             if setting.is_set_in(&registered) {
                 self.kept.push(name);
-            } else if !old.fits(&registered, setting.place.endpoint()) {
+            } else if !old.fits(&registered, setting.place) {
                 self.left_out.push(name);
             } else if let Err(problem) = setting.add_to(&mut filled) {
                 self.problem = Some(problem);
@@ -261,6 +261,9 @@ fn lost(before: &Tenant, after: &Tenant) -> Vec<String> {
         if !is_same {
             lost.push(setting.to_owned());
         }
+    }
+    if before.region.is_some() && before.region != after.region {
+        lost.push(Place::Region.setting());
     }
     for (which, secret) in &before.credentials {
         let after = after.credentials.get(which);

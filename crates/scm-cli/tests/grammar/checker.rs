@@ -207,11 +207,15 @@ impl Checker<'_> {
                 || common.get_id() == name
                 || aliases.iter().any(|a| common.get_id() == *a)
         };
+        // The setting of a registered tenant, not where a command acts.
+        let own_region = flags::own_region();
+        let is_setting = ["tenant add", "tenant update"].contains(&path);
         // On these verbs, `--name` is the name that the item gets.
         let new_name = flags::new_name();
         let names_the_item = ["create", "update"].contains(&last_word(path));
         let common = match self.common.iter().find(is) {
             Some(common) if common.get_id() == "name" && names_the_item => Some(&new_name),
+            Some(common) if common.get_id() == "region" && is_setting => Some(&own_region),
             common => common,
         };
         let Some(common) = common else {

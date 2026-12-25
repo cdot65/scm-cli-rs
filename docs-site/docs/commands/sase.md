@@ -16,6 +16,7 @@ Commands:
   objects   Objects that rules and other configuration use [alias: obj]
   security  URL categories and security profiles for rules [alias: sec]
   setup     Folders, snippets, labels and variables
+  insights  Alerts and reports of Prisma Access
   jobs      Configuration jobs, such as a push
   commit    Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
 
@@ -63,6 +64,194 @@ Options:
 
 Only `scm firewalls setup` has `devices`. The other commands are the same: `scm firewalls setup`, `scm sase setup`.
 What it touches does not depend on the domain.
+```
+
+## `scm sase insights`
+
+```text
+Alerts and reports of Prisma Access
+
+Usage: scm sase insights [OPTIONS] <COMMAND>
+
+Commands:
+  alerts  Alerts of Prisma Access
+  query   Send a query of your own to any resource of Insights
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase insights alerts`
+
+```text
+Alerts of Prisma Access
+
+Usage: scm sase insights alerts [OPTIONS] <COMMAND>
+
+Commands:
+  list        List alerts of Prisma Access [alias: ls]
+  get         Show one alert
+  show-stats  Count the alerts by severity, state or category
+  trend       Count the alerts over time
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet.
+
+It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
+
+An alert names what it is about, which can be sites, addresses and people, so take care who gets the output.
+
+The window of `list` goes by the last change of an alert, not by when it was raised. `--start` and `--end` take the place of `--days`. Whether the service counts in seconds, as scm sends them, is not known.
+
+The service sends at most 5000 alerts, maybe only 1000, and does not say if there are more. If some may be missing, `--all` and `--search` stop with an error. If fewer alerts came than `--limit` wants, scm asks again, for 5000, and stops with the same error if some may still be missing. Use a shorter window or a filter. The alerts are in the order of the service.
+
+The filters are sent as they are typed. The service may tell capital letters from small ones, and with a word that it does not know, the list may be empty.
+```
+
+## `scm sase insights alerts list`
+
+```text
+List alerts of Prisma Access
+
+Usage: scm sase insights alerts list [OPTIONS]
+
+Options:
+      --region <REGION>      Act in this region
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --severity <SEVERITY>  Show only alerts of this severity, such as Critical; can be repeated
+      --quiet                Print only data and errors, not status messages
+      --status <STATE>       Show only alerts in this state, such as Raised; can be repeated
+      --category <CATEGORY>  Show only alerts of this category
+      --debug                Write a redacted debug trace to a private file and print its path
+      --in-folder <FOLDER>   Show only alerts of this folder
+      --tenant <NAME>        Use this registered tenant for this command
+      --days <N>             Look back this many days, any whole number from 1 [default: 30]
+      --start <TIME>         Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>           Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --search <TEXT>        Show only items that partly match this text
+      --limit <N>            Show at most this many items in total [default: 100]
+      --all                  Show every item, however many there are
+  -h, --help                 Print help
+
+Nobody has tried this with a real tenant yet.
+
+It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
+
+An alert names what it is about, which can be sites, addresses and people, so take care who gets the output.
+
+The window of `list` goes by the last change of an alert, not by when it was raised. `--start` and `--end` take the place of `--days`. Whether the service counts in seconds, as scm sends them, is not known.
+
+The service sends at most 5000 alerts, maybe only 1000, and does not say if there are more. If some may be missing, `--all` and `--search` stop with an error. If fewer alerts came than `--limit` wants, scm asks again, for 5000, and stops with the same error if some may still be missing. Use a shorter window or a filter. The alerts are in the order of the service.
+
+The filters are sent as they are typed. The service may tell capital letters from small ones, and with a word that it does not know, the list may be empty.
+```
+
+## `scm sase insights alerts get`
+
+```text
+Show one alert
+
+Usage: scm sase insights alerts get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase insights alerts show-stats`
+
+```text
+Count the alerts by severity, state or category
+
+Usage: scm sase insights alerts show-stats [OPTIONS]
+
+Options:
+      --days <N>            Look back this many days, any whole number from 1 [default: 30]
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --with-notifications  Count alerts of the severity Notification too
+      --quiet               Print only data and errors, not status messages
+      --region <REGION>     Act in this region
+      --debug               Write a redacted debug trace to a private file and print its path
+      --group-by <FIELD>    Count the alerts for each value of this field [default: severity] [possible values: severity, state, category]
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+The window goes by the last change of an alert, not by when it was raised.
+
+Nobody has tried this with a real tenant yet.
+
+It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
+```
+
+## `scm sase insights alerts trend`
+
+```text
+Count the alerts over time
+
+Usage: scm sase insights alerts trend [OPTIONS]
+
+Options:
+      --days <N>             Look back this many days, any whole number from 1 [default: 7]
+      --output <FORMAT>      How to print data [default: pretty] [possible values: pretty, table, json]
+      --with-notifications   Count alerts of the severity Notification too
+      --quiet                Print only data and errors, not status messages
+      --region <REGION>      Act in this region
+      --debug                Write a redacted debug trace to a private file and print its path
+      --interval <INTERVAL>  Count the alerts for each hour or each day [default: hour] [possible values: hour, day]
+      --state <STATE>        Count only alerts in this state, or `all` [default: Raised]
+      --tenant <NAME>        Use this registered tenant for this command
+  -h, --help                 Print help
+
+Alerts in the state `Raised` are counted by when they were raised, and those in any other state, or in `all`, by their last change. The columns have the names that the service sends.
+
+Nobody has tried this with a real tenant yet.
+
+It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
+```
+
+## `scm sase insights query`
+
+```text
+Send a query of your own to any resource of Insights
+
+Usage: scm sase insights query [OPTIONS] --resource <PATH> --file <PATH>
+
+Options:
+      --resource <PATH>  What to ask for, such as `sites/site_count`
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --region <REGION>  Act in this region
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is JSON or YAML with any of `properties`, `filter`, `count` and `histogram`, such as:
+
+  {"filter": {"rules": [{"property": "node_type", "operator": "in", "values": [48]}]}}
+
+The vendor's documents of Prisma Access Insights 3.0 have the resources, and the filters that each needs. A query only reads. `--output json` also has the header of the answer. A text whose name looks like that of a secret is hidden, also inside a text that is whole JSON. The rows can name people.
+
+Nobody has tried this with a real tenant yet.
+
+It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
 ```
 
 ## `scm sase jobs`

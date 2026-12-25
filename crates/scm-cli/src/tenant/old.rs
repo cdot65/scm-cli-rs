@@ -13,7 +13,10 @@ use toml::{Table, Value};
 use super::credential::Credential;
 use super::file::{checked, known, string, table};
 use super::store::Store;
-use super::{EndpointKey, Name, Service, Tenant, Url, client_id, client_secret, endpoint, tsg_id};
+use super::{
+    EndpointKey, Name, REGION, Service, Tenant, Url, client_id, client_secret, endpoint, region,
+    tsg_id,
+};
 use crate::error::Error;
 use crate::private::{Folder, at};
 use crate::redact;
@@ -30,7 +33,7 @@ const CLIENT_ID: &str = "mgmtClientId";
 const CLIENT_SECRET: &str = "mgmtClientSecret";
 
 /// The settings that a registered tenant need not have, with their places in one.
-const OPTIONAL: [(&str, Place); 5] = [
+const OPTIONAL: [(&str, Place); 6] = [
     ("airsApiKey", Place::Credential(Credential::ScannerApiKey)),
     (
         "airsApiToken",
@@ -45,10 +48,11 @@ const OPTIONAL: [(&str, Place); 5] = [
         "gatewayInferenceEndpoint",
         Place::Endpoint(EndpointKey::Inference),
     ),
+    ("strataRegion", Place::Region),
 ];
 
 /// Settings that `scm` has no place for.
-const NO_PLACE: [&str; 10] = [
+const NO_PLACE: [&str; 9] = [
     "airsNumRetries",
     "defaultOutput",
     "gatewayEmbeddingModel",
@@ -58,7 +62,6 @@ const NO_PLACE: [&str; 10] = [
     "scanners",
     "strataBearerToken",
     "strataDefaultFolder",
-    "strataRegion",
 ];
 
 /// The connections of the tenant to the MCP service.
@@ -149,7 +152,7 @@ pub(super) struct OldTenant {
     pub(super) no_place: Option<Vec<&'static str>>,
     /// Whether it has a setting that `scm` does not know.
     pub(super) has_unknown: bool,
-    /// Those of the scanner and of inference that are set.
+    /// Those of the scanner and of inference and the region, if they are set.
     pub(super) optional: Vec<OldSetting>,
     /// The tenant as `scm` saves it, or why it cannot.
     pub(super) tenant: Result<Tenant, String>,
@@ -160,14 +163,16 @@ pub(super) struct OldTenant {
 pub(super) enum Place {
     Credential(Credential),
     Endpoint(EndpointKey),
+    Region,
 }
 
 impl Place {
-    /// The endpoint that it is, or that it is for.
-    pub(super) fn endpoint(self) -> EndpointKey {
+    /// The endpoint that it is, or that it is a credential for.
+    pub(super) fn endpoint(self) -> Option<EndpointKey> {
         match self {
-            Self::Credential(which) => which.endpoint(),
-            Self::Endpoint(which) => which,
+            Self::Credential(which) => Some(which.endpoint()),
+            Self::Endpoint(which) => Some(which),
+            Self::Region => None,
         }
     }
 
@@ -176,6 +181,7 @@ impl Place {
         match self {
             Self::Credential(which) => which.setting(),
             Self::Endpoint(which) => format!("endpoints.{}", which.key()),
+            Self::Region => REGION.into(),
         }
     }
 }
@@ -183,6 +189,7 @@ impl Place {
 enum Optional {
     Credential(Credential, Secret),
     Endpoint(EndpointKey, Url),
+    Region(String),
 }
 
 pub(super) struct OldSetting {
@@ -207,6 +214,7 @@ impl OldSetting {
                     let url = checked(old_key, endpoint(text))?;
                     Ok(Optional::Endpoint(which, url))
                 }
+                Place::Region => Ok(Optional::Region(checked(old_key, region(text))?)),
             }
         };
         Self {
@@ -220,6 +228,7 @@ impl OldSetting {
         match self.place {
             Place::Credential(which) => tenant.credentials.contains_key(&which),
             Place::Endpoint(which) => tenant.endpoints.contains_key(&which),
+            Place::Region => tenant.region.is_some(),
         }
     }
 
@@ -231,6 +240,7 @@ impl OldSetting {
                 own.is_some_and(|own| own.expose() == secret.expose())
             }
             Ok(Optional::Endpoint(which, url)) => tenant.effective_url(*which) == Some(&url.0),
+            Ok(Optional::Region(region)) => tenant.region.as_ref() == Some(region),
             Err(_) => false,
         }
     }
@@ -246,6 +256,7 @@ impl OldSetting {
                     tenant.endpoints.insert(*which, url.clone());
                 }
             }
+            Ok(Optional::Region(region)) => tenant.region = Some(region.clone()),
             Err(problem) => return Err(problem.clone()),
         }
         Ok(())
@@ -253,9 +264,12 @@ impl OldSetting {
 }
 
 impl OldTenant {
-    /// Whether `registered` can get the settings that it lacks for the service at `endpoint`, and
-    /// still send each credential only where the side that it is from sent it.
-    pub(super) fn fits(&self, registered: &Tenant, endpoint: EndpointKey) -> bool {
+    /// Whether `registered` can get what it lacks at `place`, and still send each credential only where the side that
+    /// it is from sent it.
+    pub(super) fn fits(&self, registered: &Tenant, place: Place) -> bool {
+        let Some(endpoint) = place.endpoint() else {
+            return true;
+        };
         let mut old = self.optional.iter();
         let is_same_endpoint = old
             .find(|setting| matches!(setting.place, Place::Endpoint(which) if which == endpoint))
@@ -584,6 +598,7 @@ fn convert(
         client_id: checked(CLIENT_ID, client_id(string(settings, CLIENT_ID)?))?,
         client_secret: checked(CLIENT_SECRET, client_secret(secret))?,
         credentials: BTreeMap::new(),
+        region: None,
         endpoints,
     };
     for setting in optional {

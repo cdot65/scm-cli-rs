@@ -487,7 +487,7 @@ fn a_setting_without_a_place_is_named_and_its_value_never_shown() {
         "lab",
         "100",
         "airsNumRetries = 3\ngatewayInferenceModel = \"typed\"\n\
-         gatewayEmbeddingModel = \"typed\"\nstrataRegion = \"typed\"\n\
+         gatewayEmbeddingModel = \"typed\"\n\
          strataDefaultFolder = \"typed\"\nstrataBearerToken = \"s3cret-bearer\"\n\
          scanConcurrency = 7\ndefaultOutput = \"json\"\n\
          [mcp.connections.typed]\nurl = \"https://typed.example\"\n\
@@ -503,7 +503,6 @@ fn a_setting_without_a_place_is_named_and_its_value_never_shown() {
         "scanners",
         "strataBearerToken",
         "strataDefaultFolder",
-        "strataRegion",
     ];
     // Also when nothing is copied, because the old folder is then as easily deleted.
     for args in [&["--dry-run"][..], &[], &[]] {
@@ -1679,4 +1678,51 @@ fn airs_runs_the_same_workflow() {
     let run = migrating(&sandbox, &[]).through_airs_link().run().unwrap();
     assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
     assert_eq!(registered(&sandbox), [entry("lab", "100", true)]);
+}
+
+/// The old CLI used `americas` if nobody said one. That is no setting, so it is not copied.
+#[test]
+fn the_region_is_copied_added_or_left_as_it_is() {
+    const REGION: &str = "strataRegion = \"europe\"\n";
+    let sandbox = done(Sandbox::new());
+    let old = Old::with(&sandbox, &[("lab", "100"), ("plain", "200")]);
+    old.tenant("lab", "100", REGION);
+    let (data, _) = migrate(&sandbox, &[]);
+    assert_eq!(data[0]["not_copied"], json!([]));
+    assert_eq!(tenant(&sandbox, &["get", "lab"])["region"], "europe");
+    assert_eq!(tenant(&sandbox, &["get", "plain"])["region"], Value::Null);
+
+    // A registered tenant without one gets it, whatever endpoints it has.
+    let (sandbox, _old) = both(REGISTERED, REGION);
+    let (data, stderr) = migrate(&sandbox, &[]);
+    assert_eq!(data[0]["action"], "fill");
+    assert_eq!(data[0]["filled"], json!(["region"]));
+    assert!(stderr.contains("filling lab adds region;"), "{stderr}");
+    assert_eq!(saved(&sandbox)["region"], "europe");
+    assert_eq!(migrate(&sandbox, &[]).0[0]["action"], "skip");
+
+    // One that has another keeps it, unless `--force` replaces the tenant.
+    let own = REGISTERED.replace("\n[endpoints]\n", "\nregion = \"asia\"\n[endpoints]\n");
+    let (sandbox, _old) = both(&own, REGION);
+    let (data, stderr) = migrate(&sandbox, &[]);
+    assert_eq!(data[0]["action"], "skip");
+    assert_eq!(data[0]["not_copied"], json!(["strataRegion"]));
+    assert!(stderr.contains("lab keeps its own region,"), "{stderr}");
+    assert_eq!(saved(&sandbox)["region"], "asia");
+    let (data, _) = migrate(&sandbox, &["--force"]);
+    let lost = data[0]["lost"].as_array();
+    assert!(lost.is_some_and(|lost| lost.contains(&json!("region"))));
+    assert_eq!(saved(&sandbox)["region"], "europe");
+}
+
+#[test]
+fn a_region_that_is_not_valid_refuses_the_tenant() {
+    let sandbox = done(Sandbox::new());
+    let old = Old::with(&sandbox, &[("lab", "100")]);
+    for region in ["\"typed region\"", "\"\"", "7"] {
+        old.tenant("lab", "100", &format!("strataRegion = {region}\n"));
+        let stderr = refused(&sandbox, &[]);
+        assert!(stderr.contains("lab: `strataRegion` must be"), "{stderr}");
+        assert!(!stderr.contains("typed"), "{stderr}");
+    }
 }

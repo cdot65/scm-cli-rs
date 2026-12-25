@@ -321,6 +321,7 @@ pub(crate) fn refuse_secret_address(
 
 /// One run of a command.
 pub(super) struct Call<'a> {
+    program: Program,
     pub(super) spec: &'a Spec,
     pub(super) api: &'a dyn Api,
     pub(super) matches: &'a ArgMatches,
@@ -360,6 +361,7 @@ impl<'a> Call<'a> {
         let form = spec.workspace.filter(|_| !is_typed);
         let workspace = form.and_then(Workspace::without_the_flag);
         Self {
+            program,
             spec,
             api,
             matches,
@@ -386,6 +388,7 @@ impl<'a> Call<'a> {
         'a: 'b,
     {
         Call {
+            program: self.program,
             spec,
             api,
             matches: self.matches,
@@ -1831,6 +1834,10 @@ impl<'a> Call<'a> {
             if let Some(value) = typed.or_else(|| is_on.then(String::new)) {
                 scopes.insert(id.to_owned(), value);
             }
+        }
+        if self.spec.has_region_of_tenant {
+            let region = self.tenant()?.region(self.program, self.text("region"))?;
+            scopes.insert("region".into(), region);
         }
         if let Some(form) = self.spec.workspace {
             if let (None, Some(typed)) = (self.workspace.get(), self.text("workspace")) {

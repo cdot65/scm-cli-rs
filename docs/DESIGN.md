@@ -201,7 +201,7 @@ These rules are for commands of `firewalls` and `sase` that are still to come. W
 - **The order of rules** will not change with an `import`: it creates and changes rules, moves none, and says so in its report and its dry run. `move` will change the order of the rules in `security`, of QoS rules and of `sase mobile-agent auth-settings`. No command will change that of NAT and PBF rules, because neither the SDK nor the vendor's specification has a call for it.
 - **The rulebase** will be in each rule that `export` writes, except for rules that have none. `import` will refuse a rule of another rulebase than the one that `--rulebase` names, also with `--retarget`.
 - **A second change that asks:** `replace` and `import` of the locations of the mobile users, `sase mobile-agent locations`, will ask if a location goes away, and only then. `--force` will leave out the question.
-- **A region** for `sase insights` and `sase ztna` will come from an optional setting `region` of the registered tenant, or for one command from `--region`. With neither, the command will stop and name the setting. `migrate-to-scm-cli` will fill it from `strataRegion`.
+- **A region** for `sase ztna` will come from the setting `region` of the [registered tenant](#files), or for one command from `--region`, as for [`sase insights`](#insights).
 - **A tenant below the registered one:** the reports of `sase adem`, and no other command, will have the filter `--sub-tenant` to look at one.
 
 ## 4. The `airs` shortcut
@@ -452,6 +452,7 @@ name = "lab"
 tsg_id = "1234567890"
 client_id = "example@1234567890.iam.panserviceaccount.com"
 client_secret = "..."
+region = "americas"
 
 # Optional, for the AIRS runtime scanner and AI Gateway inference. To set one, remove the `#` in front
 # of it and put the value in place of the placeholder, `<` and `>` included.
@@ -471,9 +472,12 @@ sase = "https://api.example.com"
 | `tsg_id` | A string of 1 to 32 digits |
 | `client_id` | 1 to 1024 bytes, without control characters or white space around it |
 | `client_secret` | A secret as in section 7, without control characters |
+| `region` | Optional. 1 to 64 letters, digits, `-` and `_` |
 | `scanner.api_key`, `scanner.api_token` | Optional. A secret of at most 2048 visible ASCII characters, without white space |
 | `inference.api_key` | Optional. A secret as in section 7 of visible ASCII characters, without white space |
 | `endpoints` | Optional, and so is each endpoint in it. Only endpoints that were set are settings in the file |
+
+The **region** is for the services that need one with each request, which so far is only `sase insights`. `--region` takes its place for one command. With neither, the command stops before any request and names the setting: a region is never guessed, because a wrong one can look like a tenant without data. `scm` checks only its form, because the vendor has no list that `scm` could trust. A file without it says nothing about it, and an older `scm` refuses a file that has it.
 
 The endpoints are what an SDK client needs, one for each host. Each service adds its own path to the host's endpoint. `token` is a whole URL.
 
@@ -534,7 +538,7 @@ It checks that this machine can use the selected tenant, or the one that `--tena
 
 - **The old folder is only read:** no lock, no temporary file, no change of mode. `scm`'s own folder cannot be the old folder, inside it or around it. If that cannot be told, because its path has a `..` after a folder that does not exist, the command fails.
 - **All or nothing:** every tenant that would be copied or replaced is checked before the first is written. If one is refused, nothing is copied, exit 1, and the error gives the reason for each, and its new name if that differs. The way on is to correct it in prisma-airs-cli, or to register it under the new name with `scm tenant add`: a name that is already registered never stops the others.
-- **A registered name** gets the scanner and inference settings that it lacks (`fill`), but only if its TSG ID is that of the old tenant, both in `config.toml` and in the tenant's file. Tenants that were copied before `scm` had these settings need that. Nothing else in the old file matters for it.
+- **A registered name** gets the scanner and inference settings and the region that it lacks (`fill`), but only if its TSG ID is that of the old tenant, both in `config.toml` and in the tenant's file. Tenants that were copied before `scm` had these settings need that. Nothing else in the old file matters for it.
   - A setting that `scm` has stays, even if the old one differs. A message then names it, without a value.
   - No credential is paired with an endpoint that it was not used with. The scanner and inference are looked at separately, and an endpoint that is not set counts as its default. If both sides use the same endpoint, the missing credentials are added. If not, the old settings are added only if `scm` has set no endpoint for that service and has no credential for it but the old ones. Otherwise that service gets nothing, and a message names what it lacks.
   - The other settings stay. The file is written anew as `tenant update` does it, so comments that the user added are lost. The help and a message say so.
@@ -565,7 +569,7 @@ prisma-airs-cli has an endpoint for each service, and `scm` one for each host. A
 | `scanner` | `airsApiEndpoint` |
 | `inference` | `gatewayInferenceEndpoint` |
 
-The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiToken` (`scanner.api_token`) and `gatewayInferenceApiKey` (`inference.api_key`). The rules of a tenant file apply, so a value that is blank or has white space around it is not valid. An endpoint that is the default of `scm` gets no entry.
+The region comes from `strataRegion`, and there is none if that is not set, although prisma-airs-cli then used `americas`. The optional credentials come from `airsApiKey` (`scanner.api_key`), `airsApiToken` (`scanner.api_token`) and `gatewayInferenceApiKey` (`inference.api_key`). The rules of a tenant file apply, so a value that is blank or has white space around it is not valid. An endpoint that is the default of `scm` gets no entry.
 
 ### IAM
 
@@ -1565,6 +1569,18 @@ If the waiting ends early and a job below is known to have failed, the error nam
 - **Every error after the push names the job** and says not to push again, or what failed. So with `--quiet`, which hides the message with the ID, an error still has it. Only a program that is killed then loses it.
 - **No status message, error or trace** has the description, an administrator or a text of the service, but for the text of the question and the dry run.
 - **Not known:** whether the service takes a client ID as an administrator, whether it pushes changes in folders below the named one, what a second push does while one runs, and whether a job has the description of its push.
+
+### Insights
+
+`scm sase insights` has `alerts` with `list`, `get`, `show-stats` and `trend`, and `query`. Each is a POST to `/insights/v3.0/resource/query/<resource>` on the `strata` endpoint that only reads. It is never sent again after an error, and an error does not say that something may have changed. **Nobody has tried any of it with a real tenant.** The help says so.
+
+- **The region** is that of the [registered tenant](#files) or `--region`, and goes in a header with the TSG ID. Without one nothing is sent.
+- **`list` goes by the last change of an alert** and shows the last 30 days unless `--days`, or `--start` and `--end`, say something else. Times are sent as whole seconds inside the window that was typed. The filters are sent as typed.
+- **The service gives no sign that a list was cut.** So `scm` asks for one alert more than `--limit`. `--all` and `--search` ask for 5000, the most that the SDK allows. Some may be missing if as many come as were asked for, or exactly 1000, which the vendor's own SDK has as its most, or fewer than the header counts. With `--all` and `--search` that is an error. A `--limit` is content with as many different alerts as it wants, and says that there may be more. With fewer, `scm` asks a second time, for 5000, and it is an error if some may still be missing.
+- **`get`** asks for the ID without a window.
+- **`show-stats` and `trend`** leave out the severity `Notification` without `--with-notifications`. `trend` counts alerts in the state `Raised` by when they were raised, and any other state, or `all`, by the last change. It shows the columns with the names of the service, because they are not documented. Both ask for 5000 rows, and it is an error if some may be missing, by the same signs as for `list`.
+- **`query`** takes any resource with `--resource` and a file with `properties`, `filter`, `count` and `histogram`. Another field is an error, because it may be a misspelled filter. It is no change, so it has no `--dry-run`. JSON has the whole answer, the other formats its rows. A message says if there may be more rows.
+- **A text whose name looks like that of a secret** is hidden in all of these, also inside a text that is whole JSON, as the service sends the context of an alert. JSON that was cut off is not looked at. Other fields that `scm` does not know are shown.
 
 ## 7. Requirements carried over
 

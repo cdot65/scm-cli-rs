@@ -79,12 +79,13 @@ Options:
       --tsg-id <ID>                    ID of the tenant service group
       --client-id <ID>                 Client ID of the service account
       --output <FORMAT>                How to print data [default: pretty] [possible values: pretty, table, json]
-      --client-secret-stdin            Read the client secret from standard input
       --quiet                          Print only data and errors, not status messages
-      --client-secret-file <PATH>      Read the client secret from this file
+      --region <REGION>                Region of the tenant, such as `americas`, for commands that need one, unless they are given another
+      --client-secret-stdin            Read the client secret from standard input
       --debug                          Write a redacted debug trace to a private file and print its path
-      --scanner-api-key-stdin          Read the scanner API key from standard input
+      --client-secret-file <PATH>      Read the client secret from this file
       --tenant <NAME>                  Use this registered tenant for this command
+      --scanner-api-key-stdin          Read the scanner API key from standard input
       --scanner-api-key-file <PATH>    Read the scanner API key from this file
       --scanner-api-key-prompt         Ask for the scanner API key without showing it
       --scanner-api-token-stdin        Read the scanner API token from standard input
@@ -119,12 +120,13 @@ Options:
       --tsg-id <ID>                    ID of the tenant service group
       --client-id <ID>                 Client ID of the service account
       --output <FORMAT>                How to print data [default: pretty] [possible values: pretty, table, json]
-      --client-secret-stdin            Read the client secret from standard input
       --quiet                          Print only data and errors, not status messages
-      --client-secret-file <PATH>      Read the client secret from this file
+      --region <REGION>                Region of the tenant, such as `americas`, for commands that need one, unless they are given another
+      --client-secret-stdin            Read the client secret from standard input
       --debug                          Write a redacted debug trace to a private file and print its path
-      --client-secret-prompt           Ask for the client secret without showing it
+      --client-secret-file <PATH>      Read the client secret from this file
       --tenant <NAME>                  Use this registered tenant for this command
+      --client-secret-prompt           Ask for the client secret without showing it
       --scanner-api-key-stdin          Read the scanner API key from standard input
       --scanner-api-key-file <PATH>    Read the scanner API key from this file
       --scanner-api-key-prompt         Ask for the scanner API key without showing it
@@ -141,7 +143,7 @@ Options:
       --dlp-endpoint <URL>             Base URL of Enterprise DLP
       --scanner-endpoint <URL>         Base URL of the AIRS runtime scanner
       --inference-endpoint <URL>       Base URL of AI Gateway inference; it has no default
-      --reset <SETTING>                Set this setting back to its default, or remove it if it has none; can be repeated [possible values: token-endpoint, apps-endpoint, sase-endpoint, strata-endpoint, dlp-endpoint, scanner-endpoint, inference-endpoint, scanner-api-key, scanner-api-token, inference-api-key]
+      --reset <SETTING>                Set this setting back to its default, or remove it if it has none; can be repeated [possible values: token-endpoint, apps-endpoint, sase-endpoint, strata-endpoint, dlp-endpoint, scanner-endpoint, inference-endpoint, scanner-api-key, scanner-api-token, inference-api-key, region]
   -h, --help                           Print help
 
 The ID of a registered tenant is its TSG ID.

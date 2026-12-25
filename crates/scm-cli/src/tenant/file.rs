@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 use toml::{Table, Value};
 
 use super::credential::Credential;
-use super::{EndpointKey, Invalid, Name, Tenant, client_id, client_secret, endpoint, tsg_id};
+use super::{
+    EndpointKey, Invalid, Name, REGION, Tenant, client_id, client_secret, endpoint, region, tsg_id,
+};
 use crate::secret::Secret;
 
 const HEADING: &str = "# A registered tenant of scm. Keep this file private: it holds secrets.\n";
@@ -15,11 +17,12 @@ const OPTIONAL: &str = "
 # of it and put the value in place of the placeholder, `<` and `>` included.
 ";
 
-const KEYS: [&str; 7] = [
+const KEYS: [&str; 8] = [
     "name",
     "tsg_id",
     "client_id",
     "client_secret",
+    REGION,
     "scanner",
     "inference",
     "endpoints",
@@ -58,6 +61,10 @@ pub(super) fn parse(name: &Name, contents: &[u8]) -> Result<Tenant, String> {
         client_id: checked("client_id", client_id(string(&table, "client_id")?))?,
         client_secret: checked("client_secret", client_secret(secret))?,
         credentials,
+        region: match table.contains_key(REGION) {
+            true => Some(checked(REGION, region(string(&table, REGION)?))?),
+            false => None,
+        },
         endpoints: endpoints(&table)?,
     })
 }
@@ -152,6 +159,10 @@ pub(super) fn render(tenant: &Tenant) -> String {
     text.push_str(&line("tsg_id", &tenant.tsg_id));
     text.push_str(&line("client_id", &tenant.client_id));
     text.push_str(&line("client_secret", tenant.client_secret.expose()));
+    // Few people need one, so nothing stands for one that is not set.
+    if let Some(region) = &tenant.region {
+        text.push_str(&line(REGION, region));
+    }
     text.push_str(OPTIONAL);
     for which in Credential::ALL {
         text.push_str(&match tenant.credentials.get(&which) {
@@ -198,6 +209,7 @@ mod tests {
                 client_id: text.into(),
                 client_secret: Secret::new(format!(" {text} ")).unwrap(),
                 credentials: BTreeMap::new(),
+                region: Some("americas".into()),
                 endpoints: [(
                     EndpointKey::Service(Service::Dlp),
                     super::super::Url("https://a.example/é".into()),
@@ -208,6 +220,7 @@ mod tests {
             let read = parse(&name, saved.as_bytes()).unwrap_or_else(|why| panic!("{why}"));
             assert_eq!(read.tsg_id, "0012");
             assert_eq!(read.client_id, text);
+            assert_eq!(read.region.as_deref(), Some("americas"));
             assert_eq!(read.client_secret.expose(), format!(" {text} "));
             assert_eq!(read.url(Service::Dlp), "https://a.example/%C3%A9");
         }

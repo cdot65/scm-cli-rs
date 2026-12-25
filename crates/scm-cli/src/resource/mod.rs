@@ -133,6 +133,8 @@ struct Spec {
     containers: &'static [ContainerKind],
     /// The flags besides the containers that say where a command acts.
     scopes: Vec<Arg>,
+    /// `--region` has the region of the registered tenant as its default.
+    has_region_of_tenant: bool,
     /// What the calls take for `--workspace`, if it is one of them.
     workspace: Option<WorkspaceForm>,
     /// The item of another resource that the items belong to.
@@ -1127,6 +1129,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 fingerprints: Vec::new(),
                 containers: &[],
                 scopes: Vec::new(),
+                has_region_of_tenant: false,
                 workspace: None,
                 parent: None,
                 parent_at: None,
@@ -1497,6 +1500,17 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn region(self, need: Need, select: impl Fn(C, String) -> SdkResult<C> + 'static) -> Self {
         self.scope("region", flags::region(), need, select)
+    }
+
+    /// The same for a service that needs a region with each request. Without the flag, it is the `region` of the
+    /// registered tenant, and a tenant without one is an error before anything is sent.
+    #[must_use]
+    pub fn region_of_tenant(
+        mut self,
+        select: impl Fn(C, String) -> SdkResult<C> + 'static,
+    ) -> Self {
+        self.spec.has_region_of_tenant = true;
+        self.region(Need::Optional, select)
     }
 
     /// Adds a required `--rulebase pre|post` to every command, for rules. `select` makes the client

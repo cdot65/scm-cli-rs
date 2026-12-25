@@ -132,7 +132,8 @@ pub const REGISTERED: Registry = Registry {
         ("rotate-credentials", Item::Required),
         // Asks about an email address, which need not have an account.
         ("verify", Item::No),
-        // What the dashboard of runtime security says about one application, and about all of them.
+        // What the dashboard of runtime security says about one application, and about all of them. `trend` is also of the
+        // alerts of Prisma Access.
         ("violations", Item::Required),
         ("ranking", Item::No),
         ("trend", Item::No),
@@ -198,7 +199,7 @@ pub const REGISTERED: Registry = Registry {
         ("set-mcp-server", Item::Required),
         // Of an agreement: shows its text, asks, and accepts it for the tenant.
         ("accept", Item::No),
-        // Of red team channels: one summary of all. `stats` alone would look like a resource.
+        // Of red team channels, and of the alerts of Prisma Access: one summary of all. `stats` alone would look like a resource.
         ("show-stats", Item::No),
         // Take one item out of the everyday list, where nothing can delete it, and bring it back.
         ("archive", Item::Required),
@@ -249,6 +250,8 @@ pub const REGISTERED: Registry = Registry {
         // about a target that is there.
         "airs redteam targets metadata",
         "airs redteam targets starter-file",
+        // A query of the user's own, in a file.
+        "sase insights query",
     ],
     singletons: &[
         "iam user-info",

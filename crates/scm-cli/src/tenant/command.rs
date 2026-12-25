@@ -9,7 +9,8 @@ use serde_json::{Map, Value, json};
 use super::credential::Credential;
 use super::store::Store;
 use super::{
-    EndpointKey, Invalid, Name, Service, Tenant, client_id, client_secret, endpoint, tsg_id,
+    EndpointKey, Invalid, Name, REGION, Service, Tenant, client_id, client_secret, endpoint,
+    region, tsg_id,
 };
 use crate::cli::Globals;
 use crate::error::Error;
@@ -88,6 +89,7 @@ const LIST: &[Column] = &[
     Column::new("Selected", "/selected"),
     Column::new("TSG ID", "/tsg_id"),
     Column::new("Client ID", "/client_id"),
+    Column::new("Region", "/region"),
 ];
 
 const ITEM: &[Column] = &[
@@ -96,6 +98,7 @@ const ITEM: &[Column] = &[
     Column::new("TSG ID", "/tsg_id"),
     Column::new("Client ID", "/client_id"),
     Column::new("Client secret", "/client_secret"),
+    Column::new("Region", "/region"),
     Column::new("Scanner API key", "/scanner/api_key"),
     Column::new("Scanner API token", "/scanner/api_token"),
     Column::new("Inference API key", "/inference/api_key"),
@@ -151,6 +154,7 @@ pub(crate) fn command() -> Command {
             .args([
                 tsg_id_flag().required(true),
                 client_id_flag().required(true),
+                flags::own_region(),
             ])
             .args(secret_flags(false))
             .args(EndpointKey::ALL.map(|which| {
@@ -165,7 +169,7 @@ pub(crate) fn command() -> Command {
             leaf("update", "Change the given settings of a registered tenant")
                 .after_help(format!("{WHICH_ID}\n\n{COMMENTS}\n\n{OPTIONAL}"))
                 .arg(flags::item())
-                .args([tsg_id_flag(), client_id_flag()])
+                .args([tsg_id_flag(), client_id_flag(), flags::own_region()])
                 .args(secret_flags(true))
                 .args(EndpointKey::ALL.map(endpoint_flag))
                 .arg(
@@ -258,7 +262,8 @@ fn secret_flags(with_client_prompt: bool) -> Vec<Arg> {
 fn resettable() -> Vec<&'static str> {
     let endpoints = EndpointKey::ALL.map(endpoint_name);
     let credentials = Credential::ALL.map(Credential::flag);
-    endpoints.into_iter().chain(credentials).collect()
+    let all = endpoints.into_iter().chain(credentials);
+    all.chain([REGION]).collect()
 }
 
 /// The flag of an endpoint, and its name for `--reset`.
@@ -367,6 +372,7 @@ impl Call<'_> {
         })?;
         let tsg_id = self.setting(TSG_ID, tsg_id)?;
         let client_id = self.setting(CLIENT_ID, client_id)?;
+        let region = self.setting(REGION, region)?;
         let mut endpoints = BTreeMap::new();
         for which in EndpointKey::ALL {
             if let Some(url) = self.setting(endpoint_name(which), endpoint)? {
@@ -387,6 +393,7 @@ impl Call<'_> {
             client_id: client_id.unwrap_or_default(),
             client_secret: secret,
             credentials,
+            region,
             endpoints,
         };
 
@@ -423,6 +430,7 @@ impl Call<'_> {
         self.refuse_tenant_flag()?;
         let tsg_id = self.setting(TSG_ID, tsg_id)?;
         let client_id = self.setting(CLIENT_ID, client_id)?;
+        let region = self.setting(REGION, region)?;
         let reset: Vec<&String> = self
             .matches
             .get_many::<String>(RESET)
@@ -457,9 +465,11 @@ impl Call<'_> {
                 removed.push(which);
             }
         }
+        let changes_region = is_reset(REGION, region.is_some())? || region.is_some();
         let asks = self.matches.get_flag(CLIENT_SECRET.prompt);
         if tsg_id.is_none()
             && client_id.is_none()
+            && !changes_region
             && endpoints.is_empty()
             && secret.is_none()
             && credentials.is_empty()
@@ -494,6 +504,9 @@ impl Call<'_> {
         }
         if let Some(secret) = secret {
             tenant.client_secret = secret;
+        }
+        if changes_region {
+            tenant.region = region;
         }
         tenant.credentials.extend(credentials);
         for which in removed {
@@ -699,6 +712,7 @@ fn describe(tenant: &Tenant, selected: Option<&Name>) -> Value {
             "api_token": secret(Credential::ScannerApiToken),
         },
         "inference": { "api_key": secret(Credential::InferenceApiKey) },
+        "region": tenant.region,
         "endpoints": endpoints,
         "selected": selected == Some(&tenant.name),
     })

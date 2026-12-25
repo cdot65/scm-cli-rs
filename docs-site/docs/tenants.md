@@ -56,6 +56,17 @@ You need these only if your tenant does not use the default addresses. `add` and
 
 An endpoint must use `https`, unless it is on this machine, and has no user name, query or fragment.
 
+## The region
+
+[Alerts and reports of Prisma Access](insights.md) need a region with each request, such as `americas`. It is optional, and has no default:
+
+```sh
+scm tenant update lab --region americas
+scm tenant update lab --reset region        # removes it
+```
+
+`--region` of a command that needs one takes its place for that command. Without either, the command stops before it asks anything. scm never guesses a region, and does not check that it is the right one: a wrong region can look like a tenant without alerts. `scm tenant list` and `get` show it.
+
 ## Settings for scanning and inference
 
 The scanner settings are for [scans of a prompt or a response](runtime.md#scan-a-prompt-or-a-response), for [those of many prompts](runtime.md#scan-many-prompts), for [looking up](runtime.md#look-up-earlier-scans) and [searching for](runtime.md#search-for-scans) earlier ones and for [measuring a topic](runtime.md#measure-a-topic).
@@ -93,6 +104,7 @@ name = "lab"
 tsg_id = "1234567890"
 client_id = "example@1234567890.iam.panserviceaccount.com"
 client_secret = "..."
+region = "americas"                     # optional
 
 # Optional, for the AIRS runtime scanner and AI Gateway inference. To set one, remove the `#` in front
 # of it and put the value in place of the placeholder, `<` and `>` included.
@@ -109,6 +121,6 @@ sase = "https://api.example.com"
 - `scm` takes credentials and endpoints from these files only, never from environment variables.
 - You can edit a file yourself, but `scm` refuses one with a setting it does not know, or with a placeholder that was not replaced. The error names the setting, never its value.
 - **`scm tenant update` does not keep comments of yours.** It keeps every setting, but it writes the whole file again. A setting that you turned into a comment is lost too, with its value.
-- Files from before the settings for scanning and inference stay valid. The next `update` adds the lines that begin with `#`. An older `scm` refuses a file in which one of these settings is set.
+- Files from before the settings for scanning and inference stay valid. The next `update` adds the lines that begin with `#`. An older `scm` refuses a file in which one of these settings, or `region`, is set.
 - If `scm` says that it cannot read `selected-tenant`, run `scm tenant use <name>`, which writes it again.
 - The folders must have mode `0700` and the files `0600`, belong to you, and not be symbolic links. If `scm` refuses one, the error names it.

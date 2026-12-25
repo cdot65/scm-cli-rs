@@ -11,6 +11,7 @@ mod folders;
 mod groups;
 mod http_profiles;
 mod identity;
+mod insights;
 mod jobs;
 mod labels;
 mod log_forwarding_profiles;
