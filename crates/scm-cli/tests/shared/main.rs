@@ -13,11 +13,13 @@ mod http_profiles;
 mod identity;
 mod jobs;
 mod labels;
+mod log_forwarding_profiles;
 mod regions;
 mod schedules;
 mod services;
 mod snippets;
 mod spellings;
+mod syslog_profiles;
 mod tags;
 mod variables;
 

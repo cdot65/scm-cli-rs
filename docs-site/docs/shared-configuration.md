@@ -17,10 +17,12 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `objects dynamic-user-groups` | Groups of users, by their tags | the same |
 | `objects external-dynamic-lists`, or `edl` | Lists of addresses, domains or URLs that are read from a server | the same |
 | `objects http-profiles` | Servers that logs are sent to over HTTP | the same |
+| `objects log-forwarding-profiles` | Which logs go to which HTTP, syslog and other profiles | the same |
 | `objects service-groups` | Groups of services | the same |
 | `objects regions` | Regions for rules, with addresses and a place on the map | the same |
 | `objects schedules` | The times at which a rule applies | the same |
 | `objects services` | TCP and UDP ports, for rules and service groups | the same |
+| `objects syslog-profiles` | Syslog servers that logs are sent to | the same |
 | `objects tags` | Tags for other objects and rules | the same |
 | `identity auth-profiles` | Authentication profiles: who may sign in, and how | the same |
 | `identity kerberos-profiles` | Server profiles for Kerberos | the same |
@@ -33,7 +35,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Everything else in these two domains is planned. The lists of all of these but devices, groups, schedules, HTTP profiles and everything in `identity` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** No change was tried, and no push, so look at the result.
+Everything else in these two domains is planned. The lists of all of these but devices, groups, schedules, HTTP, syslog and log forwarding profiles and everything in `identity` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** No change was tried, and no push, so look at the result.
 
 :::
 
@@ -283,6 +285,45 @@ format:
 - **`username`, `password` and `description` have no flag,** because the vendor's documents do not have them. A file can have them, but nobody knows whether the service keeps them. If one server signs in, a change needs `password` for each server in the file, or null. A server that you leave out goes with its password. An `address` with a key in its path is hidden like the `url` of a list.
 - If a server signs in and the service shows neither its user name nor its password, `scm` cannot know that. A change can then lose them, so put them in the file.
 - **One profile without an ID makes the whole list fail,** because `scm` cannot read it yet. The vendor's own may be like that. The error names it as a known cause.
+
+## Syslog and log forwarding profiles
+
+They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too, also [files](#save-them-in-a-file) and `--retarget`. Nobody has tried them with a real tenant yet, neither to read nor to change something.
+
+```sh
+scm firewalls objects syslog-profiles create --file collectors.yaml --folder Texas
+scm firewalls objects log-forwarding-profiles create --file forwarding.yaml --folder Texas
+scm firewalls objects log-forwarding-profiles update to-collectors --description "All threats" --folder Texas
+```
+
+```yaml
+# collectors.yaml
+name: collectors
+server:
+  - name: one
+    server: 192.0.2.10
+    transport: UDP
+    port: 514
+    format: BSD
+    facility: LOG_USER
+```
+
+```yaml
+# forwarding.yaml
+name: to-collectors
+match_list:
+  - name: threats
+    log_type: threat
+    filter: All Logs
+    send_syslog: [collectors]
+```
+
+- **The servers and the matches come from a file,** which has the whole list, for `create`, `replace` and `import`. So does the `format` of a syslog profile, with a text for each type of log. `update` changes only the name, and the `--description` of a log forwarding profile.
+- **Import HTTP and syslog profiles before the log forwarding profiles** that name them in `send_http` and `send_syslog`. `scm` does not check whether they are there. It has no commands for the SNMP and email profiles in `send_snmptrap` and `send_email`.
+- **`enhanced_application_logging`, and `quarantine` and `send_to_panorama` of a match, have no flag,** because the vendor's documents do not have them. `scm` shows them if the service sends them, and sends them back. A file can have them, but nobody knows whether the service keeps them.
+- **Do not put a key in a `format`:** `scm` shows these texts. It hides only a field that is named like a secret, and a user name, a password and the values after a `?` in the address of a server.
+- **Each syslog server needs all six fields** of the example in a file: `name`, `server`, `transport`, `port`, `format` and `facility`. Without one, `scm` refuses the file and does not say which is missing.
+- **One syslog profile without an ID makes the whole list fail,** as for HTTP profiles. So does one with a server that lacks any of the six fields, which `get`, `update`, `replace` and `delete` cannot read either. The error of the list names both causes. Nobody knows whether the service ever sends such a profile. A log forwarding profile without one is the vendor's: `scm` only shows it.
 
 ## Save them in a file
 

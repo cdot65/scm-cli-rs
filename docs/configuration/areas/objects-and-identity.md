@@ -192,11 +192,14 @@ An unknown field survives in both directions, because the SDK keeps it as an ext
 | `services` | no `source_port` | `source_port` for both protocols (`O:7629`, `:7666`) |
 | `hip-objects` | no such fields | `data_loss_prevention`, `firewall`, `anti_malware`, `disk_backup` (`O:6151`, `:6188`, `:6225`, `:6470`) |
 | `http-profiles` | `username`, `password`, `description` | none of them (`O:7063`) |
-| `log-forwarding-profiles` | `enhanced_application_logging`, `quarantine`, `send_to_panorama` | none of them, but `send_snmptrap`, `send_email`, `action_desc` (`O:7193`-`7270`) |
+| `log-forwarding-profiles` | `enhanced_application_logging`, `quarantine`, `send_to_panorama` | none of them, but `send_snmptrap`, `send_email` (`O:7193`-`7270`). `action_desc` is in both |
 | `regions` | `description`, `tag` | none of them (`O:7381`) |
 | `saml-profiles` | no `slo_url` | `slo_url` (`I:4095`) |
+| `syslog-profiles` | each server needs `name`, `server`, `transport`, `port`, `format` and `facility` (`m/syslog_server_profiles.rs:520`) | none of the six is required (`O:7861`-`7899`) |
 
-Name the specification's fields with `.untyped`. For the fields that only the SDK has, no flag before a live check.
+A syslog profile with a server that lacks one of the six cannot be read, and makes its whole list an error. A file must have all six.
+
+The specification's fields need `.untyped` only where the description names their pointer, such as that of a flag. For the fields that only the SDK has, no flag before a live check.
 
 ### 5.5 Single resources
 
@@ -350,6 +353,7 @@ Issues for the SDK:
 - `auto-tag-actions`: the calls of the specification.
 - `device` for applications and application filters.
 - Missing fields: `slo_url`, `source_port`, the four HIP categories, `send_snmptrap`, `send_email`, and the application fields of the specification.
+- Syslog servers: read one that lacks a field, as the specification allows.
 - Clients for the resources of decision 6.
 
 ## 10. Live checks

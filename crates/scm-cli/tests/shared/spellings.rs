@@ -20,6 +20,11 @@ fn help_of_a_shared_command_ends_with_both_spellings() {
         ("objects edl", "objects external-dynamic-lists"),
         ("obj edl rm", "objects external-dynamic-lists delete"),
         ("objects http-profiles", "objects http-profiles"),
+        ("objects syslog-profiles", "objects syslog-profiles"),
+        (
+            "obj log-forwarding-profiles rm",
+            "objects log-forwarding-profiles delete",
+        ),
         ("setup", "setup"),
         ("setup folders rm", "setup folders delete"),
         ("setup snippets rm", "setup snippets delete"),

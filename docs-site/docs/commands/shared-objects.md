@@ -14,17 +14,19 @@ Objects that rules and other configuration use
 Usage: scm firewalls objects [OPTIONS] <COMMAND>
 
 Commands:
-  address-groups          Address groups for rules
-  addresses               Addresses for rules and address groups
-  application-groups      Application groups for rules
-  dynamic-user-groups     Dynamic user groups for rules
-  external-dynamic-lists  External dynamic lists for rules [alias: edl]
-  http-profiles           HTTP profiles for sending logs
-  regions                 Regions for rules
-  schedules               Schedules for rules
-  service-groups          Service groups for rules
-  services                Services for rules and service groups
-  tags                    Tags for other objects and rules
+  address-groups           Address groups for rules
+  addresses                Addresses for rules and address groups
+  application-groups       Application groups for rules
+  dynamic-user-groups      Dynamic user groups for rules
+  external-dynamic-lists   External dynamic lists for rules [alias: edl]
+  http-profiles            HTTP profiles for sending logs
+  log-forwarding-profiles  Log forwarding profiles for rules
+  regions                  Regions for rules
+  schedules                Schedules for rules
+  service-groups           Service groups for rules
+  services                 Services for rules and service groups
+  syslog-profiles          Syslog profiles for sending logs
+  tags                     Tags for other objects and rules
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1480,6 +1482,248 @@ The same command: `scm firewalls objects http-profiles import`, `scm sase object
 The folder decides what it touches, not the domain.
 ```
 
+## `scm firewalls objects log-forwarding-profiles`, `scm sase objects log-forwarding-profiles`
+
+```text
+Log forwarding profiles for rules
+
+Usage: scm firewalls objects log-forwarding-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List log forwarding profiles for rules [alias: ls]
+  get      Show one log forwarding profile
+  create   Create one log forwarding profile
+  update   Change the given fields of one log forwarding profile
+  replace  Replace one log forwarding profile with a whole new definition
+  delete   Delete one log forwarding profile [alias: rm]
+  export   Write log forwarding profiles for rules to a file; all of them unless one is named
+  import   Create and update log forwarding profiles for rules from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The same commands: `scm firewalls objects log-forwarding-profiles`, `scm sase objects log-forwarding-profiles`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects log-forwarding-profiles list`, `scm sase objects log-forwarding-profiles list`
+
+```text
+List log forwarding profiles for rules
+
+Usage: scm firewalls objects log-forwarding-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The same command: `scm firewalls objects log-forwarding-profiles list`, `scm sase objects log-forwarding-profiles list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects log-forwarding-profiles get`, `scm sase objects log-forwarding-profiles get`
+
+```text
+Show one log forwarding profile
+
+Usage: scm firewalls objects log-forwarding-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects log-forwarding-profiles get`, `scm sase objects log-forwarding-profiles get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects log-forwarding-profiles create`, `scm sase objects log-forwarding-profiles create`
+
+```text
+Create one log forwarding profile
+
+Usage: scm firewalls objects log-forwarding-profiles create [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A match names other profiles, such as HTTP and syslog profiles. scm does not check whether they are there: create or import them first.
+
+The same command: `scm firewalls objects log-forwarding-profiles create`, `scm sase objects log-forwarding-profiles create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects log-forwarding-profiles update`, `scm sase objects log-forwarding-profiles update`
+
+```text
+Change the given fields of one log forwarding profile
+
+Usage: scm firewalls objects log-forwarding-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --description <TEXT>  What it is for
+  -h, --help                Print help
+
+The matches come from a file, which has the whole list: use `replace` or `import`.
+
+A match names other profiles, such as HTTP and syslog profiles. scm does not check whether they are there: create or import them first.
+
+The same command: `scm firewalls objects log-forwarding-profiles update`, `scm sase objects log-forwarding-profiles update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects log-forwarding-profiles replace`, `scm sase objects log-forwarding-profiles replace`
+
+```text
+Replace one log forwarding profile with a whole new definition
+
+Usage: scm firewalls objects log-forwarding-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A match names other profiles, such as HTTP and syslog profiles. scm does not check whether they are there: create or import them first.
+
+The same command: `scm firewalls objects log-forwarding-profiles replace`, `scm sase objects log-forwarding-profiles replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects log-forwarding-profiles delete`, `scm sase objects log-forwarding-profiles delete`
+
+```text
+Delete one log forwarding profile
+
+Usage: scm firewalls objects log-forwarding-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects log-forwarding-profiles delete`, `scm sase objects log-forwarding-profiles delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects log-forwarding-profiles export`, `scm sase objects log-forwarding-profiles export`
+
+```text
+Write log forwarding profiles for rules to a file; all of them unless one is named
+
+Usage: scm firewalls objects log-forwarding-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects log-forwarding-profiles export`, `scm sase objects log-forwarding-profiles export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects log-forwarding-profiles import`, `scm sase objects log-forwarding-profiles import`
+
+```text
+Create and update log forwarding profiles for rules from a file
+
+Usage: scm firewalls objects log-forwarding-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+A match names other profiles, such as HTTP and syslog profiles. scm does not check whether they are there: create or import them first.
+
+The same command: `scm firewalls objects log-forwarding-profiles import`, `scm sase objects log-forwarding-profiles import`.
+The folder decides what it touches, not the domain.
+```
+
 ## `scm firewalls objects regions`, `scm sase objects regions`
 
 ```text
@@ -2428,6 +2672,239 @@ Options:
   -h, --help               Print help
 
 The same command: `scm firewalls objects services import`, `scm sase objects services import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects syslog-profiles`, `scm sase objects syslog-profiles`
+
+```text
+Syslog profiles for sending logs
+
+Usage: scm firewalls objects syslog-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List syslog profiles for sending logs [alias: ls]
+  get      Show one syslog profile
+  create   Create one syslog profile
+  update   Change the given fields of one syslog profile
+  replace  Replace one syslog profile with a whole new definition
+  delete   Delete one syslog profile [alias: rm]
+  export   Write syslog profiles for sending logs to a file; all of them unless one is named
+  import   Create and update syslog profiles for sending logs from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The same commands: `scm firewalls objects syslog-profiles`, `scm sase objects syslog-profiles`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects syslog-profiles list`, `scm sase objects syslog-profiles list`
+
+```text
+List syslog profiles for sending logs
+
+Usage: scm firewalls objects syslog-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The same command: `scm firewalls objects syslog-profiles list`, `scm sase objects syslog-profiles list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects syslog-profiles get`, `scm sase objects syslog-profiles get`
+
+```text
+Show one syslog profile
+
+Usage: scm firewalls objects syslog-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects syslog-profiles get`, `scm sase objects syslog-profiles get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects syslog-profiles create`, `scm sase objects syslog-profiles create`
+
+```text
+Create one syslog profile
+
+Usage: scm firewalls objects syslog-profiles create [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects syslog-profiles create`, `scm sase objects syslog-profiles create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects syslog-profiles update`, `scm sase objects syslog-profiles update`
+
+```text
+Change the given fields of one syslog profile
+
+Usage: scm firewalls objects syslog-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --dry-run            Show what would change without changing anything
+      --name <NAME>        Give the item this name
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The servers and the formats come from a file: use `replace` or `import`.
+
+The same command: `scm firewalls objects syslog-profiles update`, `scm sase objects syslog-profiles update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects syslog-profiles replace`, `scm sase objects syslog-profiles replace`
+
+```text
+Replace one syslog profile with a whole new definition
+
+Usage: scm firewalls objects syslog-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects syslog-profiles replace`, `scm sase objects syslog-profiles replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects syslog-profiles delete`, `scm sase objects syslog-profiles delete`
+
+```text
+Delete one syslog profile
+
+Usage: scm firewalls objects syslog-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects syslog-profiles delete`, `scm sase objects syslog-profiles delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects syslog-profiles export`, `scm sase objects syslog-profiles export`
+
+```text
+Write syslog profiles for sending logs to a file; all of them unless one is named
+
+Usage: scm firewalls objects syslog-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects syslog-profiles export`, `scm sase objects syslog-profiles export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects syslog-profiles import`, `scm sase objects syslog-profiles import`
+
+```text
+Create and update syslog profiles for sending logs from a file
+
+Usage: scm firewalls objects syslog-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls objects syslog-profiles import`, `scm sase objects syslog-profiles import`.
 The folder decides what it touches, not the domain.
 ```
 

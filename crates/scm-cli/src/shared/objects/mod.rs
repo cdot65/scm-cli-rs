@@ -6,10 +6,12 @@ mod application_groups;
 mod dynamic_user_groups;
 mod external_dynamic_lists;
 mod http_profiles;
+mod log_forwarding_profiles;
 mod regions;
 mod schedules;
 mod service_groups;
 mod services;
+mod syslog_profiles;
 mod tags;
 
 use crate::resource::Area;
@@ -27,9 +29,11 @@ pub(crate) fn area() -> Area {
         .resource(dynamic_user_groups::dynamic_user_groups())
         .resource(external_dynamic_lists::external_dynamic_lists())
         .resource(http_profiles::http_profiles())
+        .resource(log_forwarding_profiles::log_forwarding_profiles())
         .resource(regions::regions())
         .resource(schedules::schedules())
         .resource(service_groups::service_groups())
         .resource(services::services())
+        .resource(syslog_profiles::syslog_profiles())
         .resource(tags::tags())
 }
