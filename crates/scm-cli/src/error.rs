@@ -3,6 +3,7 @@
 use std::fmt;
 use std::io::{self, Write};
 
+use reqwest::StatusCode;
 use scm_sdk::error::DiagnosticPathSegment;
 use scm_sdk::{ErrorKind, RemoteOutcome};
 
@@ -201,6 +202,11 @@ impl Error {
         Self::of_request(&error, ZTNA)
     }
 
+    /// The same for Strata.
+    pub(crate) fn of_strata(error: scm_sdk::Error) -> Self {
+        Self::of_request(&error, STRATA)
+    }
+
     /// `operation` says what the request was for, and can be only the start of a name in the SDK.
     fn of_request(error: &scm_sdk::Error, operation: &str) -> Self {
         let mut message = explain_for(error, operation);
@@ -285,6 +291,8 @@ const UNKNOWN_PROVIDER: &str = "; its code AB01 most likely means that a target 
 /// What the names of requests to a service begin with in the SDK.
 const GATEWAY: &str = "airs.gateway.";
 const ZTNA: &str = "prisma_access.ztna.";
+const STRATA: &str = "strata.";
+const PRISMA_ACCESS: &str = "prisma_access.";
 
 /// The services that refuse a tenant without their license like one with wrong credentials, by how the SDK names their
 /// requests.
@@ -310,9 +318,6 @@ pub(crate) fn has_ungranted_code(error: &scm_sdk::Error) -> bool {
 /// What is known of the code that came with a refusal. In another service, or for another request, the same one could
 /// mean anything.
 fn meaning(error: &scm_sdk::Error, operation: &str) -> Option<String> {
-    if let Some(license) = missing_license(error, operation) {
-        return Some(license);
-    }
     if operation.starts_with(GATEWAY) && has_ungranted_code(error) {
         let is_new_provider = operation == "airs.gateway.providers.create";
         let more = if is_new_provider { NOT_ENABLED } else { "" };
@@ -329,6 +334,26 @@ fn meaning(error: &scm_sdk::Error, operation: &str) -> Option<String> {
         _ => return None,
     };
     Some(meaning.into())
+}
+
+/// The reason that Strata gives for a refusal, if it is one of the texts that the vendor documents. The SDK compares it
+/// with a fixed list and withholds every other text, which could quote a configuration.
+///
+/// Other services answer with other texts, in the form of RFC 7807. The SDK knows some of these too, but they say
+/// hardly more than the status does. One with a `detail` and nothing else looks the same here.
+fn reason(error: &scm_sdk::Error, operation: &str) -> Option<&'static str> {
+    let is_strata = operation.starts_with(STRATA) || operation.starts_with(PRISMA_ACCESS);
+    if error.kind() != ErrorKind::Http || !is_strata {
+        return None;
+    }
+    let problem = error.problem()?;
+    if problem.redacted() || problem.title().is_some() || problem.errors().is_some() {
+        return None;
+    }
+    let status = StatusCode::from_u16(error.status()?).ok()?;
+    let detail = problem.detail()?;
+    // One of them is a sentence with a full stop.
+    (status.canonical_reason() != Some(detail)).then(|| detail.trim_end_matches('.'))
 }
 
 /// Whether a code of a service, such as `AB01`, is up to four capital letters and then up to four digits. Any other
@@ -357,7 +382,8 @@ pub(crate) fn place_of(error: &scm_sdk::Error) -> Option<String> {
 }
 
 /// What went wrong with a request. Keeps only what is safe to show: the kind of failure, the HTTP status, the place
-/// in an answer that does not fit, and a code of the service if it has the form of one.
+/// in an answer that does not fit, the reason of Strata if the vendor documents it, and a code of the service if it has
+/// the form of one.
 ///
 /// The SDK reports every refusal of a token endpoint as a failed authentication. Only some of them
 /// are about the credentials.
@@ -403,10 +429,16 @@ fn explain_for(error: &scm_sdk::Error, operation: &str) -> String {
     {
         message.push_str(&format!(": `{place}` is missing or not what scm expects"));
     }
+    if let Some(reason) = reason(error, operation) {
+        message.push_str(&format!(": {reason}"));
+    }
     if let Some(meaning) = meaning(error, operation) {
         message.push_str(&meaning);
     } else if let Some(code) = error.service_code().filter(|code| is_plain_code(code)) {
         message.push_str(&format!("; its code is {code}"));
+    }
+    if let Some(license) = missing_license(error, operation) {
+        message.push_str(&license);
     }
     message
 }

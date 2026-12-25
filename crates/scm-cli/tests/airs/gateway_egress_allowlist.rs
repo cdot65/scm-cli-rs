@@ -467,3 +467,21 @@ fn a_lost_answer_to_a_change_is_not_read_as_done() {
     assert!(error.contains("may already have acted"), "{error}");
     world.done();
 }
+
+/// Only for shared configuration and Prisma Access does `scm` show the reason that a service gives.
+#[test]
+fn the_text_of_a_refusal_is_left_out() {
+    for text in ["Validation failed", "Object Not Present"] {
+        for refusal in [
+            json!({"title": text, "detail": text}),
+            json!({"detail": text}),
+            json!({"_errors": [{"message": text}]}),
+        ] {
+            let world = world(1);
+            world.expect(Expect::get(path(1)), 400, refusal);
+            let error = failure(&run(&world, &["get", &uuid(1)]), 1);
+            assert_eq!(error, "error: the service returned an error (HTTP 400)\n");
+            world.done();
+        }
+    }
+}

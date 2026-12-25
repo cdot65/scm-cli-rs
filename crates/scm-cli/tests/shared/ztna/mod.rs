@@ -205,6 +205,23 @@ fn an_error_says_that_the_license_can_be_missing() {
     }
 }
 
+/// `scm` asks for the subnets without the SDK's client.
+#[test]
+fn a_documented_reason_and_the_code_come_before_what_the_answer_can_mean() {
+    let license = "; a tenant without the license for ZTNA Connector gets this answer too";
+    for (status, more) in [(424, license), (400, "")] {
+        for resource in ["connector-groups", "subnets"] {
+            let world = World::ztna(1);
+            let answer = json!({"_errors": [{"code": "E016", "message": "Invalid Credential"}]});
+            world.expect_status(asks(resource, "100", "0"), status, answer);
+            let error = failure(&world.run(&format!("sase ztna {resource} list")), 1);
+            let says = format!("(HTTP {status}): Invalid Credential; its code is E016{more}\n");
+            assert!(error.ends_with(&says), "{error}");
+            world.done();
+        }
+    }
+}
+
 #[test]
 fn filter_values_works_for_what_belongs_to_a_group_too() {
     for kind in [

@@ -542,9 +542,11 @@ fn a_list_that_cannot_be_read_says_that_only_the_job_itself_is_known() {
 fn an_error_that_stays_ends_the_waiting_and_names_the_way_on() {
     let world = done(World::new(2));
     expect_job(&world, "ACT", "PEND");
-    world.expect_status(one("7").times(2), 403, json!({}));
+    let answer = json!({"_errors": [{"code": "E007", "message": "Invalid Command"}]});
+    world.expect_status(one("7").times(2), 403, answer);
     let error = error_of(&world.run("firewalls jobs wait 7"), 1);
-    assert_has(&error, &["HTTP 403", "does not mean that it failed", GO_ON]);
+    let reason = "(HTTP 403): Invalid Command; its code is E007";
+    assert_has(&error, &[reason, "does not mean that it failed", GO_ON]);
     world.done();
 }
 

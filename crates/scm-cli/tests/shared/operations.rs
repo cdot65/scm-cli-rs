@@ -178,6 +178,21 @@ fn an_answer_without_a_list_is_an_error() {
     world.done();
 }
 
+/// `scm` asks for the list without the SDK's client.
+#[test]
+fn a_refused_list_has_the_reason_that_the_vendor_documents() {
+    let world = done(World::new(1));
+    let answer = json!({"_errors": [{"code": "E005", "message": "Object Not Present"}]});
+    world.expect_status(versions(), 400, answer);
+    let list = format!("firewalls operations local-config list --device {FW}");
+    let error = failure(&world.run(&list), 1);
+    assert!(
+        error.contains("(HTTP 400): Object Not Present; its code is E005"),
+        "{error}"
+    );
+    world.done();
+}
+
 #[test]
 fn versions_of_another_firewall_are_an_error() {
     let world = done(World::new(2));

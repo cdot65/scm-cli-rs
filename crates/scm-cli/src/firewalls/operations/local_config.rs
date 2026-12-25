@@ -100,7 +100,8 @@ async fn versions(client: &Client, device: &str) -> Result<Vec<Version>, Failure
     check_serial(device)?;
     let request = RawRequest::read("/operations/v1/local-config/versions")
         .query([("device".into(), device.into())]);
-    let versions: Vec<Version> = client.send_json(request, None).await?;
+    let versions = client.send_json(request, None).await;
+    let versions: Vec<Version> = versions.map_err(Error::of_strata)?;
     if versions.iter().any(|version| version.0.serial != device) {
         return Err(Error::Operational(
             "the service answered with the saved configurations of another firewall".into(),

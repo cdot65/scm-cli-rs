@@ -381,7 +381,8 @@ fn the_first_file_with_a_failure_ends_it_and_nothing_is_pushed_or_repeated() {
         world.there(path, &[]);
     }
     world.there(TAGS, &[]);
-    world.expect_status(Expect::post(TAGS).json(sent(&tag())), 500, json!({}));
+    let answer = json!({"_errors": [{"code": "E016", "message": "Name Not Unique"}]});
+    world.expect_status(Expect::post(TAGS).json(sent(&tag())), 500, answer);
     let db = json!({"id": id(4), "name": "db", "folder": "Texas"});
     world.creates(TAGS, &db);
     let run = world.deploy(&format!("{COMMIT} --force --output json"));
@@ -405,7 +406,9 @@ fn the_first_file_with_a_failure_ends_it_and_nothing_is_pushed_or_repeated() {
         ],
     );
     let report = run.stdout_text();
-    assert!(report.contains("may already have acted"), "{report}");
+    let reason =
+        "(HTTP 500): Name Not Unique; its code is E016; the service may already have acted";
+    assert!(report.contains(reason), "{report}");
     world.done();
 }
 
@@ -562,9 +565,11 @@ fn a_push_that_is_refused_is_not_sent_again_and_the_report_is_there() {
     world.there(TAGS, &[]);
     world.creates(TAGS, &tag());
     world.reads_folders();
-    world.expect_status(Expect::post(PUSH).json(push_of(&world)), 400, json!({}));
+    let answer = json!({"_errors": [{"code": "E003", "message": "Invalid Object"}]});
+    world.expect_status(Expect::post(PUSH).json(push_of(&world)), 400, answer);
     let run = world.deploy(&format!("{COMMIT} --force --output json"));
-    assert_has(&last(&run, 1), &["400", NOTHING_PUSHED]);
+    let reason = "(HTTP 400): Invalid Object; its code is E003; ";
+    assert_has(&last(&run, 1), &[reason, NOTHING_PUSHED]);
     assert_eq!(rows(&run)[0][2], "created");
     world.done();
 }

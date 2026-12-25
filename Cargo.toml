@@ -16,7 +16,7 @@ base64 = "0.22.1"
 # Without `color`, so help and errors are plain text.
 clap = { version = "4.6", default-features = false, features = ["std", "help", "usage", "error-context", "string", "suggestions"] }
 # Exact pin (docs/DESIGN.md section 8). Each domain turns on only the SDK features it calls.
-scm-sdk = { version = "=0.13.0", default-features = false }
+scm-sdk = { version = "=0.13.1", default-features = false }
 # Only to ask whether a proxy applies to a URL, as the SDK's transport does with the same code.
 hyper-util = { version = "0.1.22", default-features = false, features = ["client-proxy", "client-proxy-system"] }
 futures-util = { version = "0.3.34", default-features = false }

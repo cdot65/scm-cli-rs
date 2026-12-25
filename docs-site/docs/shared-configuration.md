@@ -614,6 +614,16 @@ scm firewalls commit --folder Texas --description "ticket 4711" --no-wait
 - **It waits until the push has ended,** and shows the job. The exit code is 0 only if the job and all below it ended with `OK`, as with [`jobs wait`](#follow-a-configuration-job). `--wait-timeout` sets the limit. `--no-wait` only starts the push and prints the ID of its job: that does not mean that it worked.
 - **After an error, do not push again before you have looked.** The message says if nothing was pushed. If it says that the service may have pushed, look at `jobs list --all`: without `--all` the new job may be missing. If it names the job, use the command in it to wait for it. Ctrl-C stops only the waiting, not the push.
 
+## If the service refuses a request
+
+An error has the HTTP status. If the service also gives a reason that the vendor documents, or a code such as `E005`, they follow it:
+
+```text
+error: the service returned an error (HTTP 400): Object Not Present; its code is E005
+```
+
+`scm` leaves out any other text of the service, because it could quote your configuration. So an error without a reason does not mean that the service gave none. The form of these answers comes from the vendor's specification. Nobody has compared it with a real refusal yet, so do not count on a reason.
+
 ## Follow a configuration job
 
 A push starts a configuration job. You can look at the jobs and wait for one:
