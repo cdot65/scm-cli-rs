@@ -15,7 +15,7 @@ Commands:
   identity      Profiles for how users sign in
   network       VPN tunnels, bandwidth and zones [alias: net]
   objects       Objects that rules and other configuration use [alias: obj]
-  security      Security rules, their profiles and URL categories [alias: sec]
+  security      Security and other rules, security profiles and URL categories [alias: sec]
   setup         Folders, snippets, labels and variables
   adem          Reports on the digital experience of users (ADEM). Nobody has tried them with a real tenant yet
   deployment    Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing

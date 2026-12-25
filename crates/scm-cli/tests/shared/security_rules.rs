@@ -11,7 +11,7 @@ const RULES: &str = "/config/security/v1/security-rules";
 const ORDER: &str = "the list has the rulebase pre, in the order in which the service sent it\n";
 /// What `create` and `import` say of the order.
 const NOT_MOVED: &str = "the service chooses the place of a new rule, and neither `create` nor `import` moves one; the \
-                         order decides what a firewall lets pass, and `move` changes it\n";
+                         order decides which rule a firewall uses, and `move` changes it\n";
 
 /// A rule with every field that a flag sets, and at each level one that `scm` does not know.
 fn rule(number: usize, name: &str) -> Value {
@@ -804,6 +804,7 @@ fn the_help_says_what_nobody_knows() {
         assert!(help(verb).contains("Nobody has tried this with a real tenant"));
     }
     assert!(help("create").contains("internet rule"));
+    assert!(help("update").contains("The last change wins"));
     assert!(help("import").contains("neither `create` nor `import` moves one"));
     assert!(help("export").contains("not the whole policy"));
     assert!(help("move").contains("Move one security rule"));

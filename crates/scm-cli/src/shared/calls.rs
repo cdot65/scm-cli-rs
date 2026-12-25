@@ -142,7 +142,7 @@ pub(super) fn move_command(about: &'static str) -> Command {
         .arg(flags::dry_run())
         .after_help(
             "The other rule has to be in the same container and rulebase. This asks no question, because another \
-             `move` can undo it. What a firewall lets pass depends on the order, so look first with `--dry-run`.",
+             `move` can undo it. Which rule a firewall uses depends on the order, so look first with `--dry-run`.",
         )
 }
 

@@ -12,6 +12,7 @@ The area `security`, or `sec`, has the [security rules](security-rules.md), on a
 | Resource | What it is | Commands |
 |---|---|---|
 | [`security rules`](security-rules.md) | The rules that decide what traffic may pass | `list`, `get`, `create`, `update`, `replace`, `delete`, `move`, `export`, `import` |
+| [`security decryption-rules`, `security app-override-rules`, `security auth-rules`](security-rules.md#other-kinds-of-rules) | The rules for decryption, for the application of some traffic and for signing in | the same |
 | `security url-categories` | Your own URL categories | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `security url-access` | Profiles for which web sites may be opened | the same |
 | `security file-blocking` | Profiles for which files may pass | the same |
@@ -21,7 +22,7 @@ The area `security`, or `sec`, has the [security rules](security-rules.md), on a
 | `security wildfire-antivirus` | Profiles for files that WildFire checks for malware | the same |
 | `security decryption-profiles` | Profiles for decrypted and other TLS connections | the same |
 
-The other kinds of rules are planned. `scm` has no command for the profile groups that a rule can name. **Nobody has tried `security` with a real tenant yet,** neither to read nor to change something, so look at the result.
+[Rules](security-rules.md) have a page of their own. `scm` has no command for the profile groups that a rule can name. **Nobody has tried `security` with a real tenant yet,** neither to read nor to change something, so look at the result.
 
 :::
 

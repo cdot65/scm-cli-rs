@@ -32,8 +32,29 @@ const UNTYPED: &[&str] = &[
     "/default_profile_settings",
 ];
 
-const ORDER: &str = "the service chooses the place of a new rule, and neither `create` nor `import` moves one; the \
-                     order decides what a firewall lets pass, and `move` changes it";
+pub(super) const ORDER: &str = "the service chooses the place of a new rule, and neither `create` nor `import` moves \
+                                one; the order decides which rule a firewall uses, and `move` changes it";
+
+/// What a list says that the SDK cannot read, and what to do then.
+pub(super) const OTHER_CAUSE: &str = "one known cause is a rule without an ID, such as one of the vendor's, which scm \
+                                      cannot read here yet; look at it in the web interface; any other rule can still \
+                                      be given by its name";
+
+/// The help of `update`: what is said of the flags, and what holds for every kind of rule. A macro, because `concat!`
+/// takes no constant.
+macro_rules! update_note {
+    ($flags:literal) => {
+        concat!(
+            $flags,
+            " The last change wins: scm cannot notice that somebody else changed the rule in the meantime, and that \
+             change can be lost."
+        )
+    };
+}
+pub(super) use update_note;
+
+pub(super) const EXPORT_NOTE: &str = "The rules of one container and rulebase are not all that apply: those that the \
+                                      container inherits, and those of the other rulebase, apply as well.";
 
 pub(super) fn rules() -> Resource<(SecurityRuleClient, Rulebase)> {
     let names = |flag, help| Field::texts(flag, help).without_commas();
@@ -111,10 +132,10 @@ pub(super) fn rules() -> Resource<(SecurityRuleClient, Rulebase)> {
          `--source`, `--source-user`, `--destination`, `--application`, `--service` and `--category`. An internet rule \
          has fields of its own and `policy_type: Internet`, and comes from a file.",
     )
-    .update_note(
+    .update_note(update_note!(
         "Each flag for a list gives the whole list. No flag empties one, and that needs a file: use `replace` or \
-         `import`. So do the fields that only an internet rule has.",
-    )
+         `import`. So do the fields that only an internet rule has."
+    ))
     .export_note(
         "The rules of one container and rulebase are not the whole policy: those that the container inherits, and those \
          of the other rulebase, apply as well.",
@@ -127,7 +148,7 @@ pub(super) fn rules() -> Resource<(SecurityRuleClient, Rulebase)> {
 }
 
 /// The types of the SDK take a `device` that is no text in an answer, and not in a change. It names no device.
-fn drop_odd_device(rule: &mut Value) {
+pub(super) fn drop_odd_device(rule: &mut Value) {
     if let Some(fields) = rule.as_object_mut()
         && fields
             .get("device")

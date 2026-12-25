@@ -2,7 +2,10 @@
 //! the commands, such as `url-access-profiles`, because the commands keep those of prisma-airs-cli (ADR 0002).
 
 mod anti_spyware;
+mod app_override_rules;
+mod auth_rules;
 mod decryption_profiles;
+mod decryption_rules;
 mod dns_security;
 mod file_blocking;
 mod rules;
@@ -18,12 +21,15 @@ use crate::resource::Area;
 pub(crate) fn area() -> Area {
     Area::new(
         "security",
-        "Security rules, their profiles and URL categories",
+        "Security and other rules, security profiles and URL categories",
     )
     .short("sec")
     .help_note(NOT_TRIED)
     .resource(anti_spyware::anti_spyware())
     .resource(decryption_profiles::decryption_profiles())
+    .resource(app_override_rules::app_override_rules())
+    .resource(auth_rules::auth_rules())
+    .resource(decryption_rules::decryption_rules())
     .resource(dns_security::dns_security())
     .resource(file_blocking::file_blocking())
     .resource(rules::rules())

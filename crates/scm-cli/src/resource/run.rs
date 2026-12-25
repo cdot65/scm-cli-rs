@@ -1378,7 +1378,7 @@ impl<'a> Call<'a> {
                 item::set(&mut item, RULEBASE, rulebase.into());
             }
             let checked = self.check(&item, Needs::Nothing);
-            if let Err(why) = checked.and_then(|()| self.refuse_blank_if_new(&item)) {
+            if let Err(why) = checked.and_then(|()| self.refuse_if_new(&item)) {
                 problems.push(format!("{}: {why}", self.label(&item)));
             }
             output::hidden(&self.hide(&item))
@@ -3336,10 +3336,7 @@ impl<'a> Call<'a> {
                     return wrong(format!("`{}` must not be empty", spell(&field.pointer)));
                 }
             } else if is_needed
-                && match field.object {
-                    Some(object) => item::is_set(item, object),
-                    None => field.group.is_none(),
-                }
+                && self.is_missing(item, field)
                 // Some services keep a secret that is left out.
                 && (needs == Needs::Everything || !matches!(field.kind, Kind::Secret(_)))
             {
@@ -3368,19 +3365,44 @@ impl<'a> Call<'a> {
         self.refuse_blank(item, &Value::Null)
     }
 
-    /// Says what [`refuse_blank`](Self::refuse_blank) would refuse if `import` had to make `item`. A blank that
+    /// Says which required field `import` would miss, or find blank, if it had to make `item`. What
     /// [`Resource::check_among_all`](super::Resource::check_among_all) is about can be right, such as the parent of
-    /// the folder at the top.
-    fn refuse_blank_if_new(&self, item: &Value) -> Result<(), Error> {
+    /// the folder at the top. Secrets have messages of their own, and what the service never sends is missing in every
+    /// item.
+    fn refuse_if_new(&self, item: &Value) -> Result<(), Error> {
         if self.spec.identity.is_none() {
             return Ok(());
         }
+        let among_all = self.spec.check_among_all.map(|(at, _)| at);
+        let missing = self.spec.fields.iter().find(|field| {
+            field.required
+                && !field.never_returned
+                && !matches!(field.kind, Kind::Secret(_))
+                && among_all != Some(field.pointer.as_str())
+                && self.is_missing(item, field)
+        });
         let mut right = Value::Null;
-        if let Some((at, _)) = self.spec.check_among_all {
+        if let Some(at) = among_all {
             item::set(&mut right, at, item.pointer(at).cloned().into());
         }
-        self.refuse_blank(item, &right)
-            .map_err(|why| Error::Operational(format!("for a new item, {why}")))
+        let checked = match missing {
+            Some(field) => Err(Error::Operational(format!(
+                "`{}` is required",
+                spell(&field.pointer)
+            ))),
+            None => self.refuse_blank(item, &right),
+        };
+        checked.map_err(|why| Error::Operational(format!("for a new item, {why}")))
+    }
+
+    /// Whether `item` lacks a required field. One in an object is only needed with the object, and one of several is
+    /// counted with the others.
+    fn is_missing(&self, item: &Value, field: &Field) -> bool {
+        !item::is_set(item, &field.pointer)
+            && match field.object {
+                Some(object) => item::is_set(item, object),
+                None => field.group.is_none(),
+            }
     }
 
     /// Fails if a required text in `given` is blank, unless `current` has the same.

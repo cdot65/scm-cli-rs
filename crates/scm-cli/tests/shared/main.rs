@@ -22,6 +22,7 @@ mod log_forwarding_profiles;
 mod mobile_agent;
 mod network;
 mod operations;
+mod other_rules;
 mod quarantined_devices;
 mod regions;
 mod routing;

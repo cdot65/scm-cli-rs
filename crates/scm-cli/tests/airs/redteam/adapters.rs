@@ -841,6 +841,8 @@ fn an_export_holds_no_secret_and_comes_back_without_a_change() {
     let words = format!("adapters export --to-file {}", to.display());
     let said = shown(&run(&world, &words));
     assert!(said.contains("secret in the text of a script"), "{said}");
+    // The service never sends `prompt`, which says nothing about these adapters.
+    assert!(!said.contains("does not take this file"), "{said}");
     let text = fs::read_to_string(&to).unwrap();
     assert!(text.contains(&encoded(SCRIPT)), "{text}");
     expect();

@@ -403,7 +403,7 @@ fn only_what_works_is_there() {
     let world = done(World::new(0));
     for domain in DOMAINS {
         for words in [
-            "security decryption-rules list",
+            "security profile-groups list",
             "objects applications list",
             "objects tags move",
         ] {

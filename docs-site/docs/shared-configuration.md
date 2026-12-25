@@ -33,7 +33,7 @@ Locations, bandwidth, DNS servers and routing of Prisma Access are only in `scm 
 | `identity radius-profiles` | Server profiles for RADIUS | the same |
 | `identity saml-profiles` | Server profiles for SAML | the same |
 | `identity tacacs-profiles` | Server profiles for TACACS+ | the same |
-| [`security`](security.md), on a page of its own | [Security rules](security-rules.md), URL categories, and profiles for URL access, file blocking, DNS security, spyware, vulnerabilities, WildFire and decryption | the same, and `move` for rules |
+| [`security`](security.md), on a page of its own | [Security, decryption, application override and authentication rules](security-rules.md), URL categories, and profiles for URL access, file blocking, DNS security, spyware, vulnerabilities, WildFire and decryption | the same, and `move` for rules |
 | `network` | Crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and zones, and in `scm firewalls` BGP and OSPF authentication profiles and simple interfaces, on [a page of their own](network.md), with the [routing](network.md#routing-of-firewalls) that only `scm firewalls` has | the same |
 | `setup folders` | The folders that configuration lives in | the same |
 | `setup snippets` | Snippets, whose configuration folders can use | the same |
@@ -386,7 +386,7 @@ scm firewalls objects addresses import --file addresses.yaml --dry-run
 scm firewalls objects addresses import --file addresses.yaml
 ```
 
-- **`export` writes only what lives in the folder,** snippet or device that you name. It leaves out what the folder inherits, also from a snippet, and the vendor's own items. A message says how many. So the file is not everything that applies in that folder. Another message says if `import` would refuse the file as it is, such as for a tag whose `comments` are not text, or for a new variable whose `value` is empty, and names the first such item. Correct it in the file, or `import` refuses the whole file, or that item if it is new.
+- **`export` writes only what lives in the folder,** snippet or device that you name. It leaves out what the folder inherits, also from a snippet, and the vendor's own items. A message says how many. So the file is not everything that applies in that folder. Another message says if `import` would refuse the file as it is, such as for a tag whose `comments` are not text, for a new variable whose `value` is empty, or for a new item without a field that it needs, and names the first such item. Correct it in the file, or `import` refuses the whole file, or that item if it is new.
 - **`import` puts each item where the file says.** `--folder`, `--snippet` or `--device` is for items that say nothing. If an item names another place than the command, nothing is imported, unless you add [`--retarget`](#import-into-another-folder). The same goes for an item that names a snippet and a folder, as `list` shows some: give `--snippet` if you mean the snippet, or remove one of the two. `create --file` does the same.
 - **It creates what is missing and updates what differs,** by name, and deletes nothing. An inherited item of the same name does not count, and is not changed. Whether the service then takes a second item of that name is not known.
 - Import tags before the addresses and services that use them. Whether the service refuses one with an unknown tag is not known.

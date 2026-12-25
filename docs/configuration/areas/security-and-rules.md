@@ -318,7 +318,7 @@ Each adds its old wordings, grammar entries, docs page and tests: one list, one 
 3. **Shared: the rulebase** as part of finding, messages and export (section 7, point 2; decisions 5 and 6). Tested with the resource probe.
 4. **`security rules`** without `move`. Both kinds of rule. Round trip of unknown fields. `device` that is no text.
 5. **Shared: an action with a second item, and `move` for `rules`** (section 7, point 1). `move` in the list of actions of `registry.rs`.
-6. **`decryption-rules`, `app-override-rules` and `auth-rules`** with `move`. Inbound inspection from raw answers until the SDK has it.
+6. **`decryption-rules`, `app-override-rules` and `auth-rules`** with `move`. Done with D4. Inbound inspection is an error that says so, and not read from raw answers, as [ARCHITECTURE](../ARCHITECTURE.md), section 4, has it until a real tenant needs it.
 7. **Order at `import`:** the message after an import and in its dry run (section 7, point 4), and the help of `export` and `import` of all rules.
 8. **`url-access`, `file-blocking` and `dns-security`.**
 9. **`anti-spyware`, `vulnerability-protection` and `wildfire-antivirus`.** Lists of objects with a name inside.
