@@ -139,8 +139,8 @@ fn an_airs_command_is_the_scm_airs_command() {
 #[test]
 fn what_has_not_landed_is_spelled_as_airs_reaches_it() {
     assert_eq!(
-        usage_error(&["workflows", "deploy", "--dry-run"]),
-        "error: `airs workflows deploy` is not available yet\n"
+        usage_error(&["dlp"]),
+        "error: `airs dlp` is not available yet\n"
     );
 }
 
@@ -248,7 +248,10 @@ fn an_old_wording_names_a_form_that_works_from_airs() {
         (&["tenant", "switch", "s3cret"], &["`airs tenant use`"]),
         (
             &["workflows", "strata-deploy"],
-            &["`airs workflows deploy`, which is not available yet"],
+            &[
+                "`airs workflows deploy`; it does not take a folder of prisma-airs-cli, so export again with scm, \
+                 into files such as `objects/addresses.yaml`",
+            ],
         ),
         (
             &["strata", "s3cret"],

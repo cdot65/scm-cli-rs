@@ -26,6 +26,7 @@ export default {
     'security-rules',
     'mobile-agent',
     'ztna',
+    'deploy',
     // Written by `cargo run --package scm-cli-reference`.
     {
       type: 'category',

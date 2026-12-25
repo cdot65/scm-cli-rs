@@ -34,47 +34,46 @@ const RETARGETED: &[Column] = &[
     Column::new("Detail", "/detail"),
 ];
 
+pub(super) fn columns(is_retargeted: bool) -> &'static [Column] {
+    if is_retargeted { RETARGETED } else { REPORT }
+}
+
 const FAILED: &str = "failed";
 
 /// The items that are there already, by container.
 type Known = BTreeMap<Option<Container>, Vec<Value>>;
 
 pub(super) fn run(call: &Call<'_>) -> Result<(), Error> {
-    // Clap requires the file.
-    let path = call.path().map_or("-".as_ref(), |path| path.as_path());
-    if call.spec.identity.is_none() {
-        return change_the_one(call, file::read_one(path)?);
-    }
-    let items = file::read_all(path)?;
-    // What the file says, before the check puts the items into the target.
-    let origins: Vec<_> = items.iter().map(|item| call.homes(item)).collect();
-    let mut items = check_all(call, items)?;
-    call.settle_workspaces(&mut items)?;
-    let report = RefCell::new(Vec::new());
-    let result = call.online(async |link| import(call, link, &items, &report).await);
-
-    let mut report = report.into_inner();
-    let unfinished = items.len() - report.len();
-    let has_started = !report.is_empty() || unfinished == 0;
+    let items = read(call)?;
+    let mut file = check(call, items)?;
+    let result = if call.spec.identity.is_none() {
+        // The singleton can ask first, and then its change is made in a second try.
+        let item = &file.items[0];
+        file.report =
+            RefCell::new(vec![call.changing(async |link| {
+                Ok(change_the_one(call, link, item).await?)
+            })?]);
+        Ok(())
+    } else {
+        call.settle_workspaces(&mut file.items)?;
+        call.online(async |link| {
+            let there = look(call, link, &file).await?;
+            change(call, link, &file, &there).await;
+            Ok(())
+        })
+    };
+    let has_started = !file.report.borrow().is_empty() || file.items.is_empty();
     if !has_started {
         // Nothing was sent, and the error says why.
-        return result.map(drop);
+        return result;
     }
-    for item in &items[report.len()..] {
-        report.push(row(call, item, "not tried", None));
-    }
-    let failed = report.iter().filter(|row| row["result"] == FAILED).count();
+    let report = file.rows(call);
     // Also when something failed: only this says what was changed.
-    let mut columns = REPORT;
-    if let Some(target) = call.target() {
-        columns = RETARGETED;
-        for (row, origin) in report.iter_mut().zip(&origins) {
-            let origin: Vec<String> = origin.iter().map(Container::label).collect();
-            row["from"] = (!origin.is_empty()).then(|| origin.join(", ")).into();
-            row["to"] = target.label().into();
-        }
+    call.output
+        .list(columns(call.target().is_some()), &report)?;
+    if call.spec.identity.is_none() {
+        return result;
     }
-    call.output.list(columns, &report)?;
     if call.dry_run() {
         let place = call.whole_place("in");
         call.output
@@ -88,34 +87,124 @@ pub(super) fn run(call: &Call<'_>) -> Result<(), Error> {
     }
     call.tell_order();
     result?;
-    if failed == 0 && unfinished == 0 {
-        return Ok(());
+    match file.end().problem(file.items.len()) {
+        Some(problem) => Err(Error::Operational(problem)),
+        None => Ok(()),
     }
-    let mut message = format!("{failed} of {} items failed", items.len());
-    if unfinished > 0 {
-        message.push_str(&format!(", and {unfinished} were not tried after that"));
-    }
-    Err(Error::Operational(message))
 }
 
-/// A singleton is there already, so its file only changes it.
-fn change_the_one(call: &Call<'_>, item: Value) -> Result<(), Error> {
-    call.learn_given(&item)?;
-    call.check_file(&item, Needs::Nothing)?;
-    let (result, detail) = call.changing(async |link| {
-        let found = call.find(link).await?;
-        Ok(update(call, link, &found, &item).await?)
-    })?;
-    let row = json!({"item": call.spec.names.one, "result": result, "detail": detail});
-    call.output.list(REPORT, &[row])
+/// What [`look`] found.
+pub(super) struct Looked {
+    known: Known,
+    /// The items of the file, with an ID in the place of each name of another item.
+    items: Vec<Value>,
+}
+
+/// A file that was checked, and what became of its items so far.
+pub(super) struct File {
+    pub(super) items: Vec<Value>,
+    /// What the file says of where each lives, before the check puts it into the target.
+    origins: Vec<Vec<Container>>,
+    /// A row for each item that was tried.
+    report: RefCell<Vec<Value>>,
+}
+
+/// How many items of a file failed, and how many were not tried after that.
+#[derive(Clone, Copy)]
+pub(super) struct End {
+    failed: usize,
+    unfinished: usize,
+}
+
+impl End {
+    /// What to say if not all of the `count` items are as in the file.
+    pub(super) fn problem(self, count: usize) -> Option<String> {
+        let Self { failed, unfinished } = self;
+        if failed == 0 && unfinished == 0 {
+            return None;
+        }
+        let mut message = format!("{failed} of {count} items failed");
+        if unfinished > 0 {
+            message.push_str(&format!(", and {unfinished} were not tried after that"));
+        }
+        Some(message)
+    }
+}
+
+impl File {
+    pub(super) fn end(&self) -> End {
+        let report = self.report.borrow();
+        End {
+            failed: report.iter().filter(|row| row["result"] == FAILED).count(),
+            unfinished: self.items.len() - report.len(),
+        }
+    }
+
+    /// For another try.
+    pub(super) fn forget_report(&mut self) {
+        self.report.get_mut().clear();
+    }
+
+    /// The rows of the report, one for each item, also for those that were not tried.
+    pub(super) fn rows(&self, call: &Call<'_>) -> Vec<Value> {
+        let mut report = self.report.borrow().clone();
+        for item in &self.items[report.len()..] {
+            report.push(row(call, item, "not tried", None));
+        }
+        if let Some(target) = call.target() {
+            for (row, origin) in report.iter_mut().zip(&self.origins) {
+                let origin: Vec<String> = origin.iter().map(Container::label).collect();
+                row["from"] = (!origin.is_empty()).then(|| origin.join(", ")).into();
+                row["to"] = target.label().into();
+            }
+        }
+        report
+    }
+}
+
+/// Reads the file that the flag names. Its secrets are known from then on.
+pub(super) fn read(call: &Call<'_>) -> Result<Vec<Value>, Error> {
+    // Clap requires the file.
+    let path = call.path().map_or("-".as_ref(), |path| path.as_path());
+    let items = if call.spec.identity.is_none() {
+        vec![file::read_one(path)?]
+    } else {
+        file::read_all(path)?
+    };
+    // All of them before any check, because an error may be about another item.
+    for item in &items {
+        call.learn_given(item)?;
+    }
+    Ok(items)
+}
+
+/// Checks what can be checked without the service.
+pub(super) fn check(call: &Call<'_>, items: Vec<Value>) -> Result<File, Error> {
+    let origins = items.iter().map(|item| call.homes(item)).collect();
+    let items = if call.spec.identity.is_none() {
+        for item in &items {
+            call.check_file(item, Needs::Nothing)?;
+        }
+        items
+    } else {
+        check_all(call, items)?
+    };
+    Ok(File {
+        items,
+        origins,
+        report: RefCell::default(),
+    })
+}
+
+/// A singleton is there already, so its file only changes it. Returns the row of the report.
+async fn change_the_one(call: &Call<'_>, link: &Link, item: &Value) -> Result<Value, SendError> {
+    let found = call.find(link).await.map_err(this_one)?;
+    let (result, detail) = update(call, link, &found, item).await?;
+    Ok(json!({"item": call.spec.names.one, "result": result, "detail": detail}))
 }
 
 /// Prepares every item, or says what is wrong with each that cannot be imported.
 fn check_all(call: &Call<'_>, items: Vec<Value>) -> Result<Vec<Value>, Error> {
-    // All secrets first, because an error may be about another item.
-    for item in &items {
-        call.learn_given(item)?;
-    }
     let mut problems = Vec::new();
     let mut checked: Vec<Value> = Vec::new();
     let mut seen: BTreeMap<_, Vec<Option<String>>> = BTreeMap::new();
@@ -180,13 +269,17 @@ fn refuse_file(mut problems: Vec<String>) -> Result<(), Error> {
     )))
 }
 
-async fn import(
-    call: &Call<'_>,
-    link: &Link,
-    items: &[Value],
-    report: &RefCell<Vec<Value>>,
-) -> Result<(), Error> {
-    // Before the first change, so a list that cannot be read changes nothing.
+/// Reads each container that the items name, and checks them against what is there. This comes before the first
+/// change, so a list that cannot be read changes nothing.
+pub(super) async fn look(call: &Call<'_>, link: &Link, file: &File) -> Result<Looked, Error> {
+    let items = &file.items;
+    if call.spec.identity.is_none() {
+        // The change itself reads the one that is there.
+        return Ok(Looked {
+            known: Known::new(),
+            items: items.clone(),
+        });
+    }
     let mut known = Known::new();
     for item in items {
         let container = container(call, item);
@@ -210,24 +303,47 @@ async fn import(
         let new = new.map(|(index, _)| format!("item {}: it is new, and {why}", index + 1));
         refuse_file(new.collect())?;
     }
-    let items = &with_ids(call, link, items, &known).await?;
+    let items = with_ids(call, link, items, &known).await?;
+    let mut planned = all_there(call, &known);
+    let checked = items.iter().enumerate().filter_map(|(index, item)| {
+        let error = check_among(call, &mut planned, item).err()?;
+        Some(format!("item {}: {error}", index + 1))
+    });
+    refuse_file(checked.collect())?;
+    Ok(Looked { known, items })
+}
+
+/// Every item that is there, for the check among all.
+fn all_there(call: &Call<'_>, known: &Known) -> Vec<Value> {
+    match call.spec.check_among_all {
+        Some(_) => known.get(&None).cloned().unwrap_or_default(),
+        None => Vec::new(),
+    }
+}
+
+/// Creates and updates the items, or in a dry run finds out what it would do, and puts a row for each into the report.
+/// It stops after a failure that every other item would have too.
+pub(super) async fn change(call: &Call<'_>, link: &Link, file: &File, looked: &Looked) {
+    let Looked { known, items } = looked;
+    if call.spec.identity.is_none() {
+        for item in items {
+            let changed = change_the_one(call, link, item).await;
+            let row = changed.unwrap_or_else(|failed| {
+                let detail = failed.error.to_string();
+                json!({"item": call.spec.names.one, "result": FAILED, "detail": detail})
+            });
+            file.report.borrow_mut().push(row);
+        }
+        return;
+    }
     let mut names: BTreeMap<_, usize> = BTreeMap::new();
     for item in items {
         *names
             .entry((container(call, item), key(call, item)))
             .or_default() += 1;
     }
-    // Every item that is there, with what this import does to them.
-    let mut all = match call.spec.check_among_all {
-        Some(_) => known.get(&None).cloned().unwrap_or_default(),
-        None => Vec::new(),
-    };
-    let mut planned = all.clone();
-    let checked = items.iter().enumerate().filter_map(|(index, item)| {
-        let error = check_among(call, &mut planned, item).err()?;
-        Some(format!("item {}: {error}", index + 1))
-    });
-    refuse_file(checked.collect())?;
+    // With what this import does to them.
+    let mut all = all_there(call, known);
     for item in items {
         let container = container(call, item);
         let there = known.get(&container).map_or(&[][..], Vec::as_slice);
@@ -242,18 +358,21 @@ async fn import(
         match imported {
             Ok((result, detail)) => {
                 all = after;
-                report.borrow_mut().push(row(call, item, result, detail));
+                file.report
+                    .borrow_mut()
+                    .push(row(call, item, result, detail));
             }
             Err(failed) => {
                 let detail = Some(failed.error.to_string());
-                report.borrow_mut().push(row(call, item, FAILED, detail));
+                file.report
+                    .borrow_mut()
+                    .push(row(call, item, FAILED, detail));
                 if failed.is_general {
                     break;
                 }
             }
         }
     }
-    Ok(())
 }
 
 /// The items with an ID for each item of another resource that a list in them names.

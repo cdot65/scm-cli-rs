@@ -10,6 +10,7 @@ Early development. These commands work today:
 | `scm workflows migrate-to-scm-cli` | Copy them from prisma-airs-cli |
 | `scm workflows workspace-bootstrap` | Set up an AIRS workspace with its scope and roles |
 | `scm workflows gateway-provider-onboard` | Let workspaces use models of an AI provider through the AI Gateway |
+| `scm workflows deploy` | Import a folder of configuration files in the right order, and push the changes if asked |
 | `scm iam` | Roles, service accounts, access policies and scopes |
 | `scm airs workspaces` | The workspaces of Prisma AIRS |
 | `scm airs gateway` | The AI Gateway: how it reaches models and MCP servers, what it checks, who may use it, what it counted, and a request to a model through it |
@@ -33,7 +34,7 @@ Early development. These commands work today:
 | `scm sase adem` | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings. Nobody has tried them with a real tenant yet |
 | `scm firewalls jobs`, `scm sase jobs` | Configuration jobs: look at them, and wait until one has ended |
 
-The rest of `firewalls` and `sase` is planned, and its commands are unknown so far. The other domains and workflows are planned too: they stop with exit code 2 and say "not available yet". Much was never tried with a real tenant.
+The rest of `firewalls` and `sase` is planned, and its commands are unknown so far. The other domains are planned too: they stop with exit code 2 and say "not available yet". Much was never tried with a real tenant.
 
 This is a clean-room project: it starts with no code or history from prisma-airs-cli.
 

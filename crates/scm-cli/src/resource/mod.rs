@@ -41,6 +41,7 @@
 
 mod api;
 mod ask;
+mod bundle;
 mod check;
 mod command;
 mod describe;
@@ -74,6 +75,7 @@ use reference::Reference;
 use secrets::Rule;
 
 pub use api::{Failure, FirstPage, Found, Key, More, Query, Rulebase};
+pub(crate) use bundle::{Import, Importer, columns as import_columns};
 #[cfg(test)]
 pub(crate) use check::checked_by;
 pub use describe::{
@@ -2196,6 +2198,8 @@ trait Node {
     fn build(&self, check: Check) -> Command;
     /// `path` is the words of this node after `scm`.
     fn start(&self, program: Program, path: &str, matches: &ArgMatches) -> Result<(), Error>;
+    /// Adds every resource in it that has `import`. `path` is the words after the domain, up to and with this node.
+    fn add_importers<'a>(&'a self, _path: &str, _found: &mut Vec<Importer<'a>>) {}
 }
 
 type Run = Box<dyn Fn(Program, &ArgMatches) -> Result<(), Error>>;
@@ -2287,6 +2291,10 @@ impl<C: 'static, K: Key> Node for Resource<C, K> {
             return command.start(program, path, inner);
         }
         run::run(program, &self.spec, &self.calls, matches)
+    }
+
+    fn add_importers<'a>(&'a self, path: &str, found: &mut Vec<Importer<'a>>) {
+        found.extend(Importer::new(path.to_owned(), &self.spec, &self.calls));
     }
 }
 
@@ -2389,6 +2397,15 @@ impl Area {
         self.build(Check::All)
     }
 
+    /// Every resource with `import` in a domain, for a workflow that runs it for several.
+    pub(crate) fn importers(&self) -> Vec<Importer<'_>> {
+        let mut found = Vec::new();
+        for node in &self.nodes {
+            node.add_importers(node.name(), &mut found);
+        }
+        found
+    }
+
     /// Runs what was typed after the name of the area, which is directly under `scm`.
     pub fn run(&self, program: Program, matches: &ArgMatches) -> Result<(), Error> {
         self.start(program, self.name, matches)
@@ -2428,6 +2445,12 @@ impl Node for Area {
         match self.nodes.iter().find(|node| node.name() == name) {
             Some(node) => node.start(program, &format!("{path} {name}"), matches),
             None => Err(Error::Operational("this command cannot be run".into())),
+        }
+    }
+
+    fn add_importers<'a>(&'a self, path: &str, found: &mut Vec<Importer<'a>>) {
+        for node in &self.nodes {
+            node.add_importers(&format!("{path} {}", node.name()), found);
         }
     }
 }

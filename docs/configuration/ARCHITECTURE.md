@@ -86,7 +86,7 @@ What is there: containers, a required `--rulebase`, finding by name in a contain
 | Items that the SDK cannot read | decryption rules, perhaps others | Read once more without the SDK's types, as the gateway does. Only where a real item needs it |
 | `--folder` and `--device` more than once (done: `flags::folders`, `flags::devices`) | `commit`, the questions to firewalls | Two more definitions in `flags.rs`, with the same names. The checker allows them for the commands in a list. This is issue 8 of [setup-and-operations](areas/setup-and-operations.md), which needs nothing else |
 | A job of the configuration (done: `Follower::follow` in `shared/jobs.rs`) | `commit`, `jobs wait`, `workflows deploy` | One function on top of `wait::until_done`. It takes the entry with the right ID, wants `FIN` and `OK`, and then waits for the jobs below within the same limit. One that failed, one that still runs and a list that cannot be read are three different errors |
-| `import` that a workflow can call | `workflows deploy` | Split it: check a file, run it, give the rows of the report |
+| `import` that a workflow can call (done: `resource/bundle.rs`) | `workflows deploy` | `import` in parts: read and check a file, look, change, give the rows of the report |
 | A region from the tenant | Insights, ZTNA | `.region` with a default from the registered tenant |
 | A new item whose answer has no ID, and a deletion that leaves no mark | ZTNA | Done with H1: `.finds_new_by_name` compares the list before and after the request, and `.deletion_only_requested` has a message that says only that |
 | A window in whole seconds | alerts, ADEM | Beside `flags::in_utc` |

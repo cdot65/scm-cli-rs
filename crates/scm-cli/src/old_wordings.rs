@@ -23,8 +23,17 @@ struct Moved {
     new: &'static [&'static str],
 }
 
+const STRATA_DEPLOY: &[&str] = &["workflows", "strata-deploy"];
+const ONLY_WITHOUT_CONTAINER: &str =
+    "is only for items that name no container, unless `--retarget` is there too";
+
 /// What a command in [`MOVED`] did besides, and no command does now.
 const ALSO_DROPPED: &[(&[&str], &str)] = &[
+    (
+        STRATA_DEPLOY,
+        "it does not take a folder of prisma-airs-cli, so export again with scm, into files such as \
+         `objects/addresses.yaml`",
+    ),
     (
         &["redteam", "report"],
         "the HTML report of the whole environment, which it made without a job, was dropped",
@@ -38,6 +47,56 @@ const ALSO_DROPPED: &[(&[&str], &str)] = &[
 /// What became of a flag of a command in [`MOVED`], if the new command does not have it like that. The error says
 /// it for each one that was typed, after the command as it is there.
 const FLAGS_OF_MOVED: &[(&[&str], &str, &str)] = &[
+    (
+        STRATA_DEPLOY,
+        "--file",
+        "is gone: put the file into the folder of `--dir`, or use `import --file` of its resource",
+    ),
+    (STRATA_DEPLOY, "--folder", ONLY_WITHOUT_CONTAINER),
+    (STRATA_DEPLOY, "--snippet", ONLY_WITHOUT_CONTAINER),
+    (STRATA_DEPLOY, "--device", ONLY_WITHOUT_CONTAINER),
+    (
+        STRATA_DEPLOY,
+        "--position",
+        "is gone, because the name of the file says it, such as `security/rules.pre.yaml` or \
+         `security/rules.post.yaml`",
+    ),
+    (
+        STRATA_DEPLOY,
+        "--on-conflict",
+        "is gone, because what is there and differs is always updated; `--dry-run` shows it before",
+    ),
+    (
+        STRATA_DEPLOY,
+        "--commit",
+        "now also needs `--commit-folder` and `--description`",
+    ),
+    (
+        STRATA_DEPLOY,
+        "--commit-folder",
+        "takes one folder and can be repeated",
+    ),
+    (
+        STRATA_DEPLOY,
+        "--admin",
+        "takes one name and can be repeated",
+    ),
+    (
+        STRATA_DEPLOY,
+        "--wait",
+        "is gone, because it waits unless `--no-wait` is there",
+    ),
+    (STRATA_DEPLOY, "--timeout", "is now `--wait-timeout`"),
+    (
+        STRATA_DEPLOY,
+        "--poll-interval",
+        "is gone, because scm chooses how often it looks",
+    ),
+    (
+        STRATA_DEPLOY,
+        "--dry-run",
+        "now also reads what the tenant has",
+    ),
     (SCOPES, "--workspace", ONLY_UUID),
     (GATEWAY_SCOPES, "--workspace", ONLY_UUID),
     (POLICIES_LIST, "--scope", "is now `--search`"),
@@ -1060,7 +1119,7 @@ const MOVED: &[Moved] = &[
         new: &["airs supplychain agentguard-stats get"],
     },
     Moved {
-        old: &["workflows", "strata-deploy"],
+        old: STRATA_DEPLOY,
         new: &["workflows deploy"],
     },
     Moved {

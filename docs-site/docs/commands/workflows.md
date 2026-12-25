@@ -14,7 +14,7 @@ Usage: scm workflows [OPTIONS] <COMMAND>
 Commands:
   workspace-bootstrap       Set up a new AIRS workspace with its scope and the roles on it
   gateway-provider-onboard  Let workspaces use models of an AI provider through the AI Gateway
-  deploy                    Deploy configuration from files (not available yet)
+  deploy                    Import a folder of files in the right order, and push the changes if asked
   migrate-to-scm-cli        Copy the registered tenants of prisma-airs-cli
 
 Options:
@@ -119,7 +119,45 @@ No request goes to a model. The command for that comes at the end; it needs an A
 
 ## `scm workflows deploy`
 
-Not available yet.
+```text
+Import a folder of files in the right order, and push the changes if asked
+
+Usage: scm workflows deploy [OPTIONS] --dir <PATH>
+
+Options:
+      --dir <PATH>              The folder with a file for each resource, such as `objects/addresses.yaml`
+      --folder <FOLDER>         Act in this folder
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                   Print only data and errors, not status messages
+      --snippet <SNIPPET>       Act in this snippet
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --device <DEVICE>         Act on this device
+      --retarget                Put every item into the folder, snippet or device given, whatever the file says
+      --tenant <NAME>           Use this registered tenant for this command
+      --commit                  Push the changes after everything was imported
+      --commit-folder <FOLDER>  Push the changes in this folder; can be repeated, once for each
+      --description <TEXT>      What the push is for, in at most 255 characters
+      --admin <WHO>             Push the changes of this administrator and not those of the service account, or with `all` those of everybody; can be repeated, once for each
+      --no-wait                 Only start the push, and show the ID of its job
+      --wait-timeout <SECONDS>  Stop if the service has not finished after this many seconds; it goes on by itself [default: 600]
+      --dry-run                 Show what would change without changing anything
+      --force                   Do not ask for confirmation
+  -h, --help                    Print help
+
+A file is what `export` writes, and has the name of its command: `scm firewalls objects addresses export` goes to `objects/addresses.yaml`. Rules have one file for each rulebase, such as `security/rules.pre.yaml` and `security/rules.post.yaml`. JSON works too, with `.json`. The folder has nothing else in it. It can have what `scm firewalls` and `scm sase` can import from `objects`, `identity`, `network`, `security`, `deployment` and `mobile-agent`. Folders, snippets, variables and labels of `setup` and everything of `ztna` are not taken.
+
+The files go in the order in which one names the other: tags, addresses and services, groups, server profiles, authentication profiles, network profiles, interfaces, tunnels, zones, security profiles, rules, and then Prisma Access. Each file goes as `import` takes it: what is there and differs is updated, what is missing is created, and nothing is deleted. Rules are not put in order: `move` does that.
+
+Every item goes into the container that it names. `--folder`, `--snippet` or `--device` is for items that name none. An item that names another one is an error, unless `--retarget` puts all of them there. Settings of the whole tenant, and items with one fixed folder, stay out of that.
+
+Before the first change, all files are read and checked, and the service is looked at as in a dry run. If something is wrong, nothing changes. `--dry-run` stops there. It cannot know whether a name in one file is there or in another file. If a location of the mobile users goes away, or with `--commit`, the command asks before the first change.
+
+The first file with a failure ends it, and nothing is pushed. The report has every item, also those that were not tried. Run the same command again when the cause is gone: what is done is then `unchanged`, but an item with a secret can be updated again, because scm cannot always compare it.
+
+Without `--commit` nothing is pushed, and the last message has the command for it. With it, `--commit-folder` names the folders to push, each only once, and the push is that of `scm firewalls commit`, whose help says what it may reach.
+
+Nobody has tried this with a real tenant yet. What is known from single commands: a push was refused with HTTP 400, and a change of a folder directly below `All` with HTTP 500.
+```
 
 ## `scm workflows migrate-to-scm-cli`
 

@@ -152,6 +152,7 @@ Every list, get, create, update, replace, delete, export and import comes from a
 `crates/scm-cli/tests/grammar` walks the whole command tree and fails on any break of the common grammar (DESIGN section 3), naming each command. A domain that lands adds what it needs to `registry.rs` there, in the same pull request:
 
 - An action, such as `scan`, goes in `actions` with whether it acts on one existing item. If it does, `flags::item()` is its first argument.
+- A resource with `import` gets its place in `workflows/deploy/order.rs`, after everything that its items name, or its area a reason there why `workflows deploy` leaves it out. A test fails until then.
 - A command named after a task, such as a workflow, goes in `tasks` by its path. It has no commands under it.
 - A resource with exactly one item goes in `singletons` by its path, once for each domain that has it. Its commands take no item, actions included, and it has no `list`, `create` or `delete`.
 - A resource of which one item is selected on this machine goes in `selected` by its path. Its `get` may leave the item out.

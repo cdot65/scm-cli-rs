@@ -15,7 +15,7 @@ mod spellings;
 
 use serde_json::Value;
 
-pub(crate) use commit::{command as commit_command, run as commit};
+pub(crate) use commit::{Push, Typed, command as commit_command, push_flags, run as commit};
 pub(crate) use identity::area as identity;
 pub(crate) use jobs::{Follower, is_word, jobs, said};
 pub(crate) use network::area as network;

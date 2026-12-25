@@ -6,6 +6,7 @@ mod adem;
 mod applications;
 mod associate;
 mod commit;
+mod deploy;
 mod deployment;
 mod devices;
 mod empty_secrets;

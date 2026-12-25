@@ -51,29 +51,32 @@ No push with `scm` has gone through yet. One was tried twice, of a new folder wi
 refused with HTTP 400 both times. The reason is not known.";
 
 pub(crate) fn command() -> Command {
-    let text =
-        |name: &'static str, value: &'static str| Arg::new(name).long(name).value_name(value);
     Command::new("commit")
         .about("Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended")
-        .args([
-            flags::folders().required(true),
-            text("description", "TEXT")
-                .required(true)
-                .help("What the push is for, in at most 255 characters"),
-            text("admin", "WHO").action(ArgAction::Append).help(
-                "Push the changes of this administrator and not those of the service account, or with `all` those of \
-                 everybody; can be repeated, once for each",
-            ),
-            Arg::new("no-wait")
-                .long("no-wait")
-                .action(ArgAction::SetTrue)
-                .conflicts_with("wait-timeout")
-                .help("Only start the push, and show the ID of its job"),
-            flags::wait_timeout(),
-            flags::dry_run(),
-            flags::force(),
-        ])
+        .arg(flags::folders().required(true))
+        .args(push_flags())
+        .mut_arg("description", |flag| flag.required(true))
+        .args([flags::dry_run(), flags::force()])
         .after_help(NOTE)
+}
+
+/// The flags of a push, without the one for its folders.
+pub(crate) fn push_flags() -> [Arg; 4] {
+    let text =
+        |name: &'static str, value: &'static str| Arg::new(name).long(name).value_name(value);
+    [
+        text("description", "TEXT").help("What the push is for, in at most 255 characters"),
+        text("admin", "WHO").action(ArgAction::Append).help(
+            "Push the changes of this administrator and not those of the service account, or with `all` those of \
+             everybody; can be repeated, once for each",
+        ),
+        Arg::new("no-wait")
+            .long("no-wait")
+            .action(ArgAction::SetTrue)
+            .conflicts_with("wait-timeout")
+            .help("Only start the push, and show the ID of its job"),
+        flags::wait_timeout(),
+    ]
 }
 
 /// `domain` is the one that was typed, for the commands that a message names.
@@ -84,46 +87,26 @@ pub(crate) fn run(
 ) -> Result<(), Error> {
     let globals = Globals::from_matches(matches);
     let output = Output::new(&globals);
-    let folders = several(matches, "folder");
-    let description = matches.get_one::<String>("description");
-    let description = description.map(String::as_str).unwrap_or_default();
-    let named = several(matches, "admin");
-    check_flags(&folders, description, &named)?;
+    let typed = Typed::new(matches, "folder")?;
     // Once, because somebody may select another one while the question is open.
     let tenant = Tenant::for_command(program, &globals)?;
-    let push = Push {
-        matches,
-        folders,
-        description,
-        is_own: named.is_empty(),
-        admins: if named.is_empty() {
-            vec![tenant.client_id()]
-        } else {
-            named
-        },
-        follower: Follower {
-            program,
-            domain,
-            tenant: &tenant,
-            output: &output,
-            is_new: true,
-        },
+    let follower = Follower {
+        program,
+        domain,
+        tenant: &tenant,
+        output: &output,
+        is_new: true,
     };
-    if push.is_own && reads_like_all(tenant.client_id()) {
-        return Err(Error::Operational(format!(
-            "the client ID of the tenant reads like `all`, which stands for the changes of everybody; {NOTHING}"
-        )));
-    }
+    let mut push = Push::new(typed, follower)?;
 
     let is_dry = matches.get_flag("dry-run");
     let asks = !is_dry && !matches.get_flag("force");
-    let mut reach = Vec::new();
     let mut plan = Vec::new();
     runtime::block_on(|session| async {
         let connection = Connection::new(&tenant, session)?;
-        reach = push.reach(&connection).await?;
+        push.look(&connection).await?;
         if is_dry || asks {
-            plan = push.plan(&connection, &reach).await;
+            plan = push.plan(&connection).await;
         }
         Ok(())
     })
@@ -136,61 +119,11 @@ pub(crate) fn run(
         return Ok(());
     }
     confirm_after(&plan, "Push this now?", matches.get_flag("force"))?;
-
-    let is_waiting = !matches.get_flag("no-wait");
-    let mut id = None;
-    let mut shown = Value::Null;
-    let ended = runtime::block_on(|session| async {
-        let connection =
-            Connection::new(&tenant, session).map_err(|error| error.before_the_change(NOTHING))?;
-        if asks {
-            let now = push.reach(&connection).await;
-            if now.map_err(|error| error.before_the_change(NOTHING))? != reach {
-                return Err(Error::Operational(format!(
-                    "the folders, or what is below them, have changed since the question, so {NOTHING}; run the \
-                     command again"
-                )));
-            }
-        }
-        let client = OperationsClient::new(connection.client(Service::Strata)?)?;
-        let job = id.insert(push.send(&client).await?);
-        output.status(&format!(
-            "{}{}",
-            push.accepted(job),
-            if is_waiting {
-                ""
-            } else {
-                "; the push is not finished"
-            }
-        ));
-        if is_waiting {
-            let limit = matches.get_one::<u32>("wait-timeout").copied();
-            let limit = Duration::from_secs(limit.unwrap_or_default().into());
-            shown = push.follower.follow(&client, job, limit).await?;
-        }
-        Ok(())
-    });
-    let Some(id) = id else {
-        return ended;
-    };
-    let again = format!("do not push again; {}", push.accepted(&id));
-    ended.map_err(|error| match error {
-        // It came after the last request, so no other error names the job.
-        Error::Interrupted(signal, None) => {
-            Error::Interrupted(signal, Some(Box::new(Error::Operational(again.clone()))))
-        }
-        other => other,
-    })?;
-    let written = if is_waiting {
-        jobs(domain).show(program, matches, &shown)
-    } else {
+    push.start(asks, |id, job| match job {
+        Some(job) => jobs(domain).show(program, matches, job),
         // Also a closed pipe is a failure: nobody has the ID then.
-        write_part(&output.item_text(&[Column::new("ID", "/id")], &json!({ "id": id })))
-            .map_err(|error| Error::Operational(cannot_write(&error)))
-    };
-    written.map_err(|error| match error {
-        Error::Operational(why) => Error::Operational(format!("{why}; {again}")),
-        other => other,
+        None => write_part(&output.item_text(&[Column::new("ID", "/id")], &json!({ "id": id })))
+            .map_err(|error| Error::Operational(cannot_write(&error))),
     })
 }
 
@@ -203,14 +136,48 @@ fn text<'a>(item: &'a Value, field: &str) -> &'a str {
     item[field].as_str().unwrap_or_default()
 }
 
-/// What is wrong whatever the tenant has. The SDK would refuse some of it, but without a name for it.
-fn check_flags(folders: &[&str], description: &str, admins: &[&str]) -> Result<(), Error> {
+/// What the user typed for a push.
+pub(crate) struct Typed<'a> {
+    matches: &'a ArgMatches,
+    /// The flag that names the folders.
+    flag: &'static str,
+    folders: Vec<&'a str>,
+    description: &'a str,
+    /// Empty if none was named.
+    admins: Vec<&'a str>,
+}
+
+impl<'a> Typed<'a> {
+    /// Fails if something is wrong whatever the tenant has. `flag` is the one that names the folders.
+    pub(crate) fn new(matches: &'a ArgMatches, flag: &'static str) -> Result<Self, Error> {
+        let folders = several(matches, flag);
+        let description = matches.get_one::<String>("description");
+        let description = description.map(String::as_str).unwrap_or_default();
+        let admins = several(matches, "admin");
+        check_flags(flag, &folders, description, &admins)?;
+        Ok(Self {
+            matches,
+            flag,
+            folders,
+            description,
+            admins,
+        })
+    }
+}
+
+/// The SDK would refuse some of it, but without a name for it.
+fn check_flags(
+    flag: &str,
+    folders: &[&str],
+    description: &str,
+    admins: &[&str],
+) -> Result<(), Error> {
     let wrong = |why: &str| Err(Error::Usage(why.into()));
     if folders.iter().any(|name| name.contains(char::is_control)) {
-        return wrong("`--folder` must not have control characters");
+        return wrong(&format!("`--{flag}` must not have control characters"));
     }
     if has_twice(folders) {
-        return wrong("the same folder is given twice with `--folder`");
+        return wrong(&format!("the same folder is given twice with `--{flag}`"));
     }
     if description.trim().is_empty()
         || description.chars().count() > 255
@@ -263,17 +230,111 @@ fn reads_like_all(admin: &str) -> bool {
     word.to_lowercase() == ALL
 }
 
-struct Push<'a> {
+/// One push, for every command that makes one. First [`look`](Self::look), then the question with
+/// [`plan`](Self::plan), then [`start`](Self::start).
+pub(crate) struct Push<'a> {
     matches: &'a ArgMatches,
+    flag: &'static str,
     folders: Vec<&'a str>,
     description: &'a str,
     admins: Vec<&'a str>,
     /// Whether the only admin is the service account, because none was named.
     is_own: bool,
     follower: Follower<'a>,
+    /// What [`look`](Self::look) found.
+    reach: Vec<Reached>,
 }
 
-impl Push<'_> {
+impl<'a> Push<'a> {
+    pub(crate) fn new(typed: Typed<'a>, follower: Follower<'a>) -> Result<Self, Error> {
+        let own = follower.tenant.client_id();
+        let is_own = typed.admins.is_empty();
+        if is_own && reads_like_all(own) {
+            return Err(Error::Operational(format!(
+                "the client ID of the tenant reads like `all`, which stands for the changes of everybody; {NOTHING}"
+            )));
+        }
+        Ok(Self {
+            matches: typed.matches,
+            flag: typed.flag,
+            folders: typed.folders,
+            description: typed.description,
+            admins: if is_own { vec![own] } else { typed.admins },
+            is_own,
+            follower,
+            reach: Vec::new(),
+        })
+    }
+
+    pub(crate) fn takes_all(&self) -> bool {
+        self.admins == [ALL]
+    }
+
+    /// Finds the folders and what is below them, or fails.
+    pub(crate) async fn look(&mut self, connection: &Connection) -> Result<(), Error> {
+        self.reach = self.reach(connection).await?;
+        Ok(())
+    }
+
+    /// Sends the push, waits for its end unless the user does not want that, and gives `show` the ID of the job and,
+    /// after the waiting, the job. With `looks_again`, nothing is pushed if what is below the folders has changed
+    /// since [`look`](Self::look), so that the user agreed to what happens.
+    pub(crate) fn start(
+        &self,
+        looks_again: bool,
+        show: impl FnOnce(&str, Option<&Value>) -> Result<(), Error>,
+    ) -> Result<(), Error> {
+        let Follower { tenant, output, .. } = self.follower;
+        let is_waiting = !self.matches.get_flag("no-wait");
+        let mut id = None;
+        let mut shown = Value::Null;
+        let ended = runtime::block_on(|session| async {
+            let connection = Connection::new(tenant, session)
+                .map_err(|error| error.before_the_change(NOTHING))?;
+            if looks_again {
+                let now = self.reach(&connection).await;
+                if now.map_err(|error| error.before_the_change(NOTHING))? != self.reach {
+                    return Err(Error::Operational(format!(
+                        "the folders, or what is below them, have changed since scm looked at them, so {NOTHING}; run the \
+                         command again"
+                    )));
+                }
+            }
+            let client = OperationsClient::new(connection.client(Service::Strata)?)?;
+            let job = id.insert(self.send(&client).await?);
+            output.status(&format!(
+                "{}{}",
+                self.accepted(job),
+                if is_waiting {
+                    ""
+                } else {
+                    "; the push is not finished"
+                }
+            ));
+            if is_waiting {
+                let limit = self.matches.get_one::<u32>("wait-timeout").copied();
+                let limit = Duration::from_secs(limit.unwrap_or_default().into());
+                shown = self.follower.follow(&client, job, limit).await?;
+            }
+            Ok(())
+        });
+        let Some(id) = id else {
+            return ended;
+        };
+        let again = format!("do not push again; {}", self.accepted(&id));
+        ended.map_err(|error| match error {
+            // It came after the last request, so no other error names the job.
+            Error::Interrupted(signal, None) => {
+                Error::Interrupted(signal, Some(Box::new(Error::Operational(again.clone()))))
+            }
+            other => other,
+        })?;
+        show(&id, is_waiting.then_some(&shown)).map_err(|error| match error {
+            Error::Operational(why) => Error::Operational(format!("{why}; {again}")),
+            other => other,
+        })
+    }
+
     /// Each folder with what is below it. Fails unless each is exactly one folder in the list: nobody knows what
     /// the service does with another name.
     async fn reach(&self, connection: &Connection) -> Result<Vec<Reached>, Error> {
@@ -283,7 +344,7 @@ impl Push<'_> {
         let mut reached = Vec::new();
         for (index, name) in self.folders.iter().enumerate() {
             // An error never has what was typed.
-            let flag = format!("`--folder` number {}", index + 1);
+            let flag = format!("`--{}` number {}", self.flag, index + 1);
             let called: Vec<&Value> = all.iter().filter(|it| text(it, "name") == *name).collect();
             let why = match called[..] {
                 [entry] if is_firewall(entry) => {
@@ -311,14 +372,14 @@ impl Push<'_> {
     }
 
     /// All that is known of the push before it is sent, for the dry run and for the question.
-    async fn plan(&self, connection: &Connection, reach: &[Reached]) -> Vec<String> {
+    pub(crate) async fn plan(&self, connection: &Connection) -> Vec<String> {
         let tenant = self.follower.tenant;
         let whose = if self.is_own {
             format!(
                 "only those of the service account that scm signs in with, {}",
                 tenant.client_id()
             )
-        } else if self.admins == [ALL] {
+        } else if self.takes_all() {
             "those of EVERYBODY, also what others have not finished yet, which then goes live too"
                 .into()
         } else {
@@ -336,7 +397,7 @@ impl Push<'_> {
             tenant.name(),
             tenant.tsg_id()
         )];
-        plan.extend(reach.iter().map(Reached::line));
+        plan.extend(self.reach.iter().map(Reached::line));
         plan.extend([
             format!("changes: {whose}"),
             format!("description: {}", self.description),

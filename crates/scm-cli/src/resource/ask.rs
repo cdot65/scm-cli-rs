@@ -55,7 +55,8 @@ impl Call<'_> {
         let Some(ask) = &self.spec.asks else {
             return Ok(());
         };
-        if self.dry_run() || self.matches.get_flag("force") {
+        let only_looks = self.only_looks.get();
+        if self.dry_run() && !only_looks || self.matches.get_flag("force") {
             return Ok(());
         }
         let now = self.new_body(current);
@@ -70,12 +71,20 @@ impl Call<'_> {
                 current: now,
                 body: change.body.clone(),
             });
+            if only_looks {
+                return Ok(());
+            }
             return Err(Error::Operational("this change was not confirmed".into()));
         };
         if asked.current == now && asked.body == change.body {
             return Ok(());
         }
         Err(Error::Operational(format!("nothing changed: {CHANGED}")))
+    }
+
+    /// What was found that needs a yes.
+    pub(super) fn question(&self) -> Option<&str> {
+        self.asked.get().map(|asked| asked.question.as_str())
     }
 
     /// Whether the question said already what changes.

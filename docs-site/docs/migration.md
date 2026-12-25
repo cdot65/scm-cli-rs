@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap` and `scm workflows gateway-provider-onboard` work. In `scm firewalls` and `scm sase`, only [`objects addresses`, `objects address-groups`, `objects applications`, `objects application-filters`, `objects application-groups`, `objects dynamic-user-groups`, `objects external-dynamic-lists`, `objects hip-objects`, `objects hip-profiles`, `objects http-profiles`, `objects log-forwarding-profiles`, `objects quarantined-devices`, `objects service-groups`, `objects regions`, `objects schedules`, `objects services`, `objects syslog-profiles`, `objects tags`, `identity auth-profiles`, `identity kerberos-profiles`, `identity ldap-profiles`, `identity radius-profiles`, `identity saml-profiles`, `identity tacacs-profiles`, `setup folders`, `setup snippets`, `setup labels`, `setup variables`, `commit` and `jobs`](shared-configuration.md) and [`security anti-spyware`, `security decryption-profiles`, `security dns-security`, `security file-blocking`, `security url-access`, `security url-categories`, `security vulnerability-protection`, `security wildfire-antivirus`](security.md), [`security rules`, `security decryption-rules`, `security app-override-rules`, `security auth-rules`](security-rules.md), [`network qos-rules`](security-rules.md#qos-nat-and-pbf-rules) and [`network ike-crypto-profiles`, `network ike-gateways`, `network ipsec-crypto-profiles`, `network ipsec-tunnels`, `network qos-profiles`, `network zones`](network.md) work, and in `scm firewalls` also [`network nat-rules`, `network pbf-rules`](security-rules.md#qos-nat-and-pbf-rules), [`network bgp-auth-profiles`, `network ospf-auth-profiles`](network.md#bgp-and-ospf-authentication-profiles), [`network zone-protection-profiles`, `network layer2-subinterfaces`, `network layer3-subinterfaces`, `network loopback-interfaces`, `network tunnel-interfaces`, `network vlan-interfaces`, `network ethernet-interfaces`, `network aggregate-interfaces`, `network dhcp-interfaces`](network.md#zones-and-interfaces), [the routing part of `network`](network.md#routing-of-firewalls), and [`network interface-management-profiles`, `network dns-proxies`](network.md#interface-management-profiles-and-dns-proxies) with `list`, `get` and `delete`, [`operations`](firewall-operations.md) and, only to look at, [`setup devices`](shared-configuration.md#devices). In `scm sase`, [`insights`](insights.md), [`adem`](insights.md#digital-experience), [`deployment`](prisma-access.md), [`mobile-agent`](mobile-agent.md) and a part of [`ztna`](ztna.md) work too. Their other commands, those in `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
+`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap`, `scm workflows gateway-provider-onboard` and `scm workflows deploy` work. In `scm firewalls` and `scm sase`, only [`objects addresses`, `objects address-groups`, `objects applications`, `objects application-filters`, `objects application-groups`, `objects dynamic-user-groups`, `objects external-dynamic-lists`, `objects hip-objects`, `objects hip-profiles`, `objects http-profiles`, `objects log-forwarding-profiles`, `objects quarantined-devices`, `objects service-groups`, `objects regions`, `objects schedules`, `objects services`, `objects syslog-profiles`, `objects tags`, `identity auth-profiles`, `identity kerberos-profiles`, `identity ldap-profiles`, `identity radius-profiles`, `identity saml-profiles`, `identity tacacs-profiles`, `setup folders`, `setup snippets`, `setup labels`, `setup variables`, `commit` and `jobs`](shared-configuration.md) and [`security anti-spyware`, `security decryption-profiles`, `security dns-security`, `security file-blocking`, `security url-access`, `security url-categories`, `security vulnerability-protection`, `security wildfire-antivirus`](security.md), [`security rules`, `security decryption-rules`, `security app-override-rules`, `security auth-rules`](security-rules.md), [`network qos-rules`](security-rules.md#qos-nat-and-pbf-rules) and [`network ike-crypto-profiles`, `network ike-gateways`, `network ipsec-crypto-profiles`, `network ipsec-tunnels`, `network qos-profiles`, `network zones`](network.md) work, and in `scm firewalls` also [`network nat-rules`, `network pbf-rules`](security-rules.md#qos-nat-and-pbf-rules), [`network bgp-auth-profiles`, `network ospf-auth-profiles`](network.md#bgp-and-ospf-authentication-profiles), [`network zone-protection-profiles`, `network layer2-subinterfaces`, `network layer3-subinterfaces`, `network loopback-interfaces`, `network tunnel-interfaces`, `network vlan-interfaces`, `network ethernet-interfaces`, `network aggregate-interfaces`, `network dhcp-interfaces`](network.md#zones-and-interfaces), [the routing part of `network`](network.md#routing-of-firewalls), and [`network interface-management-profiles`, `network dns-proxies`](network.md#interface-management-profiles-and-dns-proxies) with `list`, `get` and `delete`, [`operations`](firewall-operations.md) and, only to look at, [`setup devices`](shared-configuration.md#devices). In `scm sase`, [`insights`](insights.md), [`adem`](insights.md#digital-experience), [`deployment`](prisma-access.md), [`mobile-agent`](mobile-agent.md) and a part of [`ztna`](ztna.md) work too. Their other commands, and those in `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, are planned.
 
 :::
 
@@ -157,7 +157,7 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs tenant switch` | `scm tenant use` |
 | `airs workflows workspace-bootstrap` | The same, with [other flags](#set-up-a-workspace) |
 | `airs workflows gateway-provider-onboard`, `gateway-model-onboard` | `scm workflows gateway-provider-onboard`, with [other flags](#onboard-an-ai-provider) |
-| `airs workflows strata-deploy` | `scm workflows deploy`, which is not available yet |
+| `airs workflows strata-deploy` | `scm workflows deploy`, with [other flags and other files](#deploy-a-folder-of-files) |
 
 The short names of groups are gone: `scope`, `workspace`, `workflow`, `scopes policies`, `gateway workspace` and `model-security scsg`. `ls` for `list` and `rm` for `delete` still work.
 
@@ -200,7 +200,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 - windows in hours for the dashboard, sessions and scan logs. The shortest is one day.
 - tenants in the cloud: scm does not list, create, change or delete them. `scm tenancy`, `scm tsg` and `scm tsgs`, which early builds of scm had, stop with an error too. [`scm tenant`](tenants.md) manages the registered tenants on this machine.
 - the default folder of a tenant, `strataDefaultFolder`: scm never assumes a folder
-- files that prisma-airs-cli wrote for `airs strata`: its backups, and the folders for `airs workflows strata-deploy`. When the new commands are there, export again with scm.
+- files that prisma-airs-cli wrote for `airs strata`: its backups, and the folders for `airs workflows strata-deploy`. Export again with scm.
 - flags of `airs strata` that add or remove a part of an item, such as `--add-tag`. Only the groups of addresses, applications and services have some: [`--add-member` and `--remove-member`](shared-configuration.md#groups).
 - the backups of devices and of quarantined devices, `airs strata setup devices backup` and `airs strata objects quarantined-devices backup`. `scm firewalls setup devices list --all --output json` has the data of devices, with the secrets hidden. For quarantined devices, it is `scm firewalls objects quarantined-devices list --all --output json`, or the same in `scm sase`.
 - the backup of the infrastructure settings of the mobile agent, `airs strata mobile-agent infrastructure-settings backup`, because the service shows them only by name. `scm sase mobile-agent infrastructure-settings get <name> --output json` shows one.
@@ -406,6 +406,26 @@ For [`ztna`](ztna.md):
 | `access-policies list --scope <scope>` | `access-policies list --search <scope>`, which looks for a part of any column of the table |
 | `access-policies create --scope <scope>` | `access-policies create --resource prn:<TSG ID>::::<scope>`, or `scopes assign <scope>` |
 | `access-policies create --tenant-root` | `access-policies create --resource prn:<TSG ID>::::` |
+
+### Deploy a folder of files
+
+[`scm workflows deploy`](deploy.md) runs `import` for each file of a folder. It does not take a folder of prisma-airs-cli: its files have other names, a key around the list, and maybe items that a folder only inherits. Export again with `scm`, into files such as `objects/addresses.yaml`.
+
+| prisma-airs-cli | scm |
+|---|---|
+| `--dir <folder>` | The same, with [other names of files](deploy.md#the-folder) |
+| `--file <resource>=<path>` | None: put the file into the folder. For a single file, use `import --file` of its resource |
+| `--folder`, `--snippet`, `--device` | The same, but only for items that name none. With `--retarget`, for all |
+| `--position pre` or `post` | None: the name of the file says it, such as `security/rules.pre.yaml` or `security/rules.post.yaml` |
+| `--on-conflict` | None: what is there and differs is always updated. `--dry-run` shows it before |
+| `--commit` | The same, and it now needs `--commit-folder` and `--description` |
+| `--commit-folder <a>,<b>` | `--commit-folder <a> --commit-folder <b>` |
+| `--description <text>` | The same, and needed with `--commit` |
+| `--admin <a>,<b>` | `--admin <a> --admin <b>` |
+| `--wait` | None: it waits, unless `--no-wait` is there |
+| `--timeout <seconds>` | `--wait-timeout <seconds>`, 600 if left out |
+| `--poll-interval` | None: `scm` chooses how often it looks |
+| `--dry-run` | The same, but it now also reads what the tenant has |
 
 ### Set up a workspace
 

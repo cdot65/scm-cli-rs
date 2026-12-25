@@ -121,36 +121,9 @@ fn help_marks_no_area_of_airs_as_not_available() {
 }
 
 #[test]
-fn a_workflow_that_has_not_landed_says_so() {
-    let workflow = "deploy";
-    for more in [
-        &[][..],
-        &["s3cret", "--dry-run"],
-        &["--dir", "s3cret"],
-        &["--name=s3cret", "--dry-run", "--output", "json"],
-        &["--quiet", "-x", "s3cret"],
-    ] {
-        let args = [&["workflows", workflow], more].concat();
-        assert_eq!(
-            usage_error(&args),
-            format!("error: `scm workflows {workflow}` is not available yet\n")
-        );
-    }
-    assert!(usage_error(&["workflows"]).contains("migrate-to-scm-cli"));
-    assert!(usage_error(&["workflows", "deploy", "--output", "yaml"]).contains("accepted values"));
-    let help = scm(&["workflows", "deploy", "--help"]).unwrap();
-    assert_eq!(help.code(), Some(0));
-    assert!(help.stdout_text().contains("not available yet"));
-}
-
-#[test]
 fn a_command_that_does_nothing_writes_no_debug_trace() {
     let sandbox = Sandbox::new().unwrap();
-    for args in [
-        &["--debug", "dlp"][..],
-        &["browser", "--debug"],
-        &["workflows", "deploy", "--debug"],
-    ] {
+    for args in [&["--debug", "dlp"][..], &["browser", "--debug"]] {
         let output = Runner::new(&sandbox, SCM).args(args).run().unwrap();
         assert_eq!(output.code(), Some(2));
         assert!(!output.stderr_text().contains("debug trace"));

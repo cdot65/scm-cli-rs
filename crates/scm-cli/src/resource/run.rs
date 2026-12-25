@@ -349,6 +349,8 @@ pub(super) struct Call<'a> {
     has_told_run: Cell<bool>,
     /// See [`agree`](Self::agree).
     pub(super) asked: OnceCell<Asked>,
+    /// As in a dry run nothing is changed, but a question is kept for later. See [`Import`](super::Import).
+    pub(super) only_looks: Cell<bool>,
     /// The service made a change, or a dry run found one to make.
     pub(super) has_changed: Cell<bool>,
     /// The command is known to change nothing.
@@ -362,6 +364,19 @@ pub(super) struct Call<'a> {
 impl<'a> Call<'a> {
     fn new(program: Program, spec: &'a Spec, api: &'a dyn Api, matches: &'a ArgMatches) -> Self {
         let globals = Globals::from_matches(matches);
+        let tenant = Tenant::for_command(program, &globals);
+        Self::for_tenant(program, spec, api, matches, globals, tenant)
+    }
+
+    /// The same if the tenant was read already.
+    pub(super) fn for_tenant(
+        program: Program,
+        spec: &'a Spec,
+        api: &'a dyn Api,
+        matches: &'a ArgMatches,
+        globals: Globals,
+        tenant: Result<Tenant, Error>,
+    ) -> Self {
         let is_typed = matches!(matches.try_get_one::<String>("workspace"), Ok(Some(_)));
         let form = spec.workspace.filter(|_| !is_typed);
         let workspace = form.and_then(Workspace::without_the_flag);
@@ -371,7 +386,7 @@ impl<'a> Call<'a> {
             api,
             matches,
             output: Output::new(&globals),
-            tenant: Tenant::for_command(program, &globals),
+            tenant,
             globals,
             workspace: workspace.map_or_else(OnceCell::new, OnceCell::from),
             unlisted: RefCell::default(),
@@ -380,6 +395,7 @@ impl<'a> Call<'a> {
             has_told_test: Cell::new(false),
             has_told_run: Cell::new(false),
             asked: OnceCell::new(),
+            only_looks: Cell::new(false),
             has_changed: Cell::new(false),
             only_reads: false,
             always_lists: false,
@@ -408,6 +424,7 @@ impl<'a> Call<'a> {
             has_told_test: Cell::new(false),
             has_told_run: Cell::new(false),
             asked: OnceCell::new(),
+            only_looks: Cell::new(false),
             has_changed: Cell::new(false),
             only_reads: self.only_reads,
             always_lists: self.always_lists,
@@ -1717,7 +1734,7 @@ impl<'a> Call<'a> {
     }
 
     pub(super) fn dry_run(&self) -> bool {
-        self.matches.get_flag("dry-run")
+        self.only_looks.get() || self.matches.get_flag("dry-run")
     }
 
     fn has_item(&self) -> bool {

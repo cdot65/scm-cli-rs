@@ -56,6 +56,8 @@ const DELETED_FROM_RULES: &str = "after which rules of forwarding profiles that 
 /// The only folder with these items. The SDK adds it to each request that needs one.
 const FOLDER: &str = "Mobile Users";
 
+pub(crate) use enablement::has_mobile_users;
+
 pub(crate) fn area() -> Area {
     Area::new(
         "mobile-agent",

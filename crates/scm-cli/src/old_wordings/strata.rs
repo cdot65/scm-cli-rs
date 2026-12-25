@@ -905,10 +905,7 @@ mod tests {
         for program in [Program::Scm, Program::Airs] {
             let deploy = error(program, &root, "workflows strata-deploy");
             let new = program.spell("workflows deploy");
-            assert!(
-                deploy.contains(&format!("is now `{new}`, which is not available yet")),
-                "{deploy}"
-            );
+            assert!(deploy.contains(&format!("is now `{new}`; ")), "{deploy}");
         }
     }
 

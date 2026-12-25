@@ -109,6 +109,12 @@ fn enable(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     show(is_on)
 }
 
+/// Whether mobile users are on, for a workflow that has settings for them.
+pub(crate) async fn has_mobile_users(connection: &Connection) -> Result<bool, Error> {
+    let client = MobileUsersEnableClient::new(connection.client(Service::Sase)?)?;
+    Ok(client.get(None).await?.enabled)
+}
+
 fn online<T>(
     tenant: &Tenant,
     work: impl AsyncFnOnce(MobileUsersEnableClient) -> Result<T, Error>,
