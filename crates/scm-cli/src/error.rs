@@ -234,6 +234,8 @@ fn only_reads(operation: &str) -> bool {
         "prisma_access.insights.query",
         "prisma_access.ztna.connectors.pcaps.download",
         "prisma_access.ztna.connectors.tsf.download",
+        "prisma_access.ztna.applications.filters",
+        "prisma_access.ztna.discovered.filters",
         "prisma_access.ztna.groups.applications",
         "prisma_access.ztna.groups.connectors",
         "prisma_access.ztna.groups.filters",
@@ -241,6 +243,8 @@ fn only_reads(operation: &str) -> bool {
         "prisma_access.ztna.groups.wildcards",
         "prisma_access.ztna.license",
         "prisma_access.ztna.tenant.status",
+        "prisma_access.ztna.subnets.filters",
+        "prisma_access.ztna.wildcards.filters",
         "red_team.custom_attacks.download_template",
         "strata.operations.local_config.download",
     ];
@@ -441,6 +445,7 @@ mod tests {
             "prisma_access.ztna.groups.list",
             "prisma_access.ztna.groups.wildcards",
             "prisma_access.ztna.tenant.status",
+            "prisma_access.ztna.wildcards.filters",
             "strata.operations.local_config.download",
         ] {
             assert!(only_reads(name), "{name}");
@@ -454,6 +459,7 @@ mod tests {
             "custom.request",
             "getter",
             "prisma_access.ztna.connectors.pcaps.stop",
+            "prisma_access.ztna.applications.create",
             "prisma_access.ztna.groups.create",
             "prisma_access.ztna.tenant.start_offboarding",
             "strata.operations.device_operations.route_table",

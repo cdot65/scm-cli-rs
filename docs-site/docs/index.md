@@ -34,7 +34,7 @@ These commands work:
 | [`scm firewalls setup devices`](shared-configuration.md#devices) | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |
 | [`scm sase deployment`](prisma-access.md) | Prisma Access itself: remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings. Nobody has tried it with a real tenant yet |
 | [`scm sase mobile-agent`](mobile-agent.md) | Mobile users: how they sign in and connect, what goes through the tunnel, their locations and settings. Nobody has tried it with a real tenant yet |
-| [`scm sase ztna`](ztna.md) | ZTNA Connector: groups of connectors and what belongs to them, packet captures and tech support files of a connector, the license and the onboarding. Nobody has tried it with a real tenant yet |
+| [`scm sase ztna`](ztna.md) | ZTNA Connector: groups of connectors and the applications, subnets and wildcards that they lead to, packet captures and tech support files of a connector, the license and the onboarding. Nobody has tried it with a real tenant yet |
 | [`scm firewalls operations`](firewall-operations.md) | Saved configurations of firewalls, and questions to live ones. Nobody has tried it with a real one yet |
 | [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes. No real push has gone through yet: one was tried twice and refused |
 | [`scm firewalls jobs`, `scm sase jobs`](shared-configuration.md#follow-a-configuration-job) | Configuration jobs: look at them, and wait until one has ended |

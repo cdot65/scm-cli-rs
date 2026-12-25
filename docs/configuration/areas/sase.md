@@ -77,7 +77,7 @@ All in the client of the region (decision 1). An item has a name and an ID at `/
 | `connector-groups` | same | list get create update delete | list 999, create 1014, get 1029, update 1043, delete 1061 | Only the description and `pba_project_name` can be changed (section 5) |
 | `connectors` | same | list get create update delete | list 1261, create 1276, get 1293, update 1303, delete 1321 | Only the description can be changed (section 5) |
 | `applications` | same | list get create update delete export import | macro 1587-1735: list 1596, create 1611, get 1627, update 1641, delete 1659 | The vendor calls them FQDNs |
-| `subnets` | same | the same | the same macro | SDK and vendor differ about `ip_subnets` (section 5) |
+| `subnets` | same | the same, but only list, get and delete so far | the same macro | SDK and vendor differ about `ip_subnets` (section 5) |
 | `wildcards` | same | the same | the same macro | |
 | `connector-images` | same | list | list 1578 | Answer without a type |
 | `discovered-applications` | same | list | list 1749 | An item is a tenant's count with a list of applications in it (`s-ztna:1307-1350`), not one application |
@@ -302,8 +302,8 @@ All old commands start with `airs strata` or `scm strata`, new ones with `scm sa
 | Old | New |
 |---|---|
 | `ztna --region <R>` before the command | `--region` after the whole command |
-| `<oid>` everywhere, `--group <oid>` | A name or an ID; the flag is `--connector-group` |
-| `applications\|subnets\|wildcards list\|get\|create\|update\|delete` | The same, and `replace`, `export`, `import` |
+| `<oid>` everywhere, `--group <oid>` | A name or an ID. The flag of `connectors` is `--connector-group`. Of applications and wildcards it stays `--group`, which can be repeated |
+| `applications\|subnets\|wildcards list\|get\|create\|update\|delete` | The same, and `replace`, `export`, `import`. Of subnets only `list`, `get` and `delete` (decision C8) |
 | `applications create --spec`, or `--fqdn` with `--tcp-port`, `--udp-port`, `--probe-type`, `--probe-port` | The flags for one FQDN stay on `create`. Several need the file. `--description`, `--app-enabled`, `--icmp-allowed` and `--use-dc-ip` stay, and `--enable-policy` of wildcards |
 | `subnets create --ip-subnet` | The same |
 | `… update --name` of applications, subnets and wildcards; `wildcards update --fqdn` | The first stays, the second is gone: the vendor calls it read-only |
@@ -353,7 +353,7 @@ All old commands start with `airs strata` or `scm strata`, new ones with `scm sa
 3. **A new item without an ID in the answer.** `.answers_with_receipt` takes the ID from the receipt. For ZTNA it has to find the item by its name, and to know that it is new. Done with H1: `.finds_new_by_name`.
 4. **A deletion that is only requested and leaves no mark.** `.deleted_softly` needs a field that says so. ZTNA needs an option that only changes the message. Done with H1: `.deletion_only_requested`.
 5. **A resource that can be read only by name.** `infrastructure-settings` has no list, but `get`, `update` and `delete` have to look. `.id_is_given` or a list that gets the typed name could do it. A singular `get` by a name that is found nowhere is an error as usual.
-6. **A filter that takes several IDs in one text** (`group` of ZTNA applications). `.refers_to` gives one ID. Join and split in `.prepare` and in the calls.
+6. **A filter that takes several IDs in one text** (`group` of ZTNA applications). `.refers_to` gives one ID. Join and split in `.prepare` and in the calls. Done with H3: `.refers_to_several` finds the names, and `WithGroups` in `sase/ztna/with_groups.rs` joins and splits.
 7. **A report with choices that depend on each other,** such as `--distribution-by` only with `distribution`. Hand-written, with one table for the 13 commands. The telemetry of the gateway shows how.
 8. **A binary file as an answer.** Done with H4, with 512 MiB. `NewFile` writes it, and `Connection::client_for_answers_of` allows more than the 8 MiB that are usual (`crates/scm-sdk/src/config.rs:290`). The SDK holds the whole file in memory.
 9. **A window in seconds.** `.start_and_end()` gives RFC 3339 texts in UTC. Alerts and ADEM need whole seconds.

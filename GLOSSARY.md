@@ -397,6 +397,17 @@ _Avoid_: Agent, gateway, node
 Connectors that lead to the same applications, subnets and wildcards.
 _Avoid_: Group (alone), pool
 
+**ZTNA application**:
+One or more FQDNs that connector groups lead to. The vendor also calls it an FQDN rule. In the area `ztna`, application alone means this one.
+_Avoid_: FQDN rule
+
+**Wildcard**:
+An FQDN with a `*` that connector groups lead to.
+_Avoid_: Wildcard application, wildcard rule
+
+**Discovered applications**:
+What the service of ZTNA Connector found by itself, listed for each tenant.
+
 ### Verbs
 
 **Create / Delete**:

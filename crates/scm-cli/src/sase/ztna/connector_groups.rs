@@ -181,18 +181,11 @@ pub(super) fn connector_groups() -> Resource<ZtnaClient> {
         |_, _| Ok(entries("/id", WILDCARDS)),
         async |groups, id, options| groups.list_wildcards(&id, &options, None).await,
     );
-    resource.hand_written(
-        filter_values_command("List the fields that `--filter` takes, or the values of one"),
-        |program, matches| {
-            filter_values(program, matches, async |client, options| {
-                let values = client.connector_groups().filters(&options, None).await?;
-                Ok(values
-                    .iter()
-                    .map(|value| value.as_value().clone())
-                    .collect())
-            })
-        },
-    )
+    resource.hand_written(filter_values_command(), |program, matches| {
+        filter_values(program, matches, async |client, options| {
+            client.connector_groups().filters(&options, None).await
+        })
+    })
 }
 
 const NAME: Column = Column::new("Name", "/name");

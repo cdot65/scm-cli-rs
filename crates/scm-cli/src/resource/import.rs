@@ -210,6 +210,7 @@ async fn import(
         let new = new.map(|(index, _)| format!("item {}: it is new, and {why}", index + 1));
         refuse_file(new.collect())?;
     }
+    let items = &with_ids(call, link, items, &known).await?;
     let mut names: BTreeMap<_, usize> = BTreeMap::new();
     for item in items {
         *names
@@ -253,6 +254,34 @@ async fn import(
         }
     }
     Ok(())
+}
+
+/// The items with an ID for each item of another resource that a list in them names.
+async fn with_ids(
+    call: &Call<'_>,
+    link: &Link,
+    items: &[Value],
+    known: &Known,
+) -> Result<Vec<Value>, Error> {
+    let mut items = items.to_vec();
+    for (index, item) in items.iter_mut().enumerate() {
+        let (name, id) = (key(call, item), call.id_of(item));
+        let there = known.get(&container(call, item));
+        let there = there.into_iter().flatten();
+        let mut same: Vec<&Value> = there.filter(|known| key(call, known) == name).collect();
+        if same.len() > 1 {
+            same.retain(|known| call.id_of(known) == id);
+        }
+        let before = same.first().map_or(&Value::Null, |before| *before);
+        let settled = call.settle_lists(link, before, item).await;
+        settled.map_err(|error| match error {
+            Error::Operational(why) => {
+                Error::Operational(format!("nothing was imported: item {}: {why}", index + 1))
+            }
+            other => other,
+        })?;
+    }
+    Ok(items)
 }
 
 /// Does the check of [`Resource::check_among_all`](super::Resource::check_among_all) for `item`, and puts the item

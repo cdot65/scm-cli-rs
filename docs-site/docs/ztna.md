@@ -1,6 +1,6 @@
 ---
 title: ZTNA Connector
-description: How to manage the connector groups of ZTNA Connector, get packet captures and tech support files of a connector, and see the license and the onboarding.
+description: How to manage the connector groups, applications, subnets and wildcards of ZTNA Connector, get packet captures and tech support files of a connector, and see the license and the onboarding.
 ---
 
 # ZTNA Connector
@@ -13,7 +13,7 @@ Nobody has tried any of these commands with a real tenant yet, neither to read n
 
 :::
 
-scm has no commands yet for connectors, applications, subnets and wildcards themselves, or for upgrades.
+scm has no commands yet for connectors themselves, or for upgrades.
 
 ## Set the region first
 
@@ -62,9 +62,53 @@ scm sase ztna connector-groups list-subnets Harbour
 scm sase ztna connector-groups list-wildcards Harbour --output json
 ```
 
+## Applications, subnets and wildcards
+
+An application is one or more FQDNs that a connector group leads to, a wildcard is an FQDN with a `*`, and a subnet is a range of IP addresses.
+
+```sh
+scm sase ztna applications create --name Crane --group Harbour --group Quay --fqdn crane.example.com --tcp-port 443 --app-enabled true
+scm sase ztna applications update Crane --group Harbour --dry-run
+scm sase ztna wildcards create --name Cranes --group Harbour --fqdn '*.example.com' --app-enabled true
+scm sase ztna wildcards export --to-file wildcards.yaml
+scm sase ztna wildcards import --file wildcards.yaml --dry-run
+scm sase ztna subnets list --all --output json
+```
+
+- **A new application or wildcard is off** unless you give `--app-enabled true`. ICMP is allowed unless you give `--icmp-allowed false`, and without a port the service takes TCP 443. The message of `create` says which of these it is. `update`, `replace` and `import` say it too, whatever you change, if the item is then off or lacks such a field.
+- **`--group` takes a name or an ID.** Repeat it for more groups. In `update` it is the whole list: a group that you do not name goes. If a group is not there, or two have the name, scm changes nothing. A file has them in the list `group`, also by name or ID.
+- **Several FQDNs** need a file for `create`, with an entry in `spec` for each. Ports are texts, so put them in quotes. An FQDN without a port is the same as one with `tcp_port: "443"`:
+
+  ```yaml
+  name: Crane
+  group: [Harbour]
+  app_enabled: true
+  spec:
+    - fqdn: crane.example.com
+      tcp_port: "443,8000-9000"
+    - fqdn: winch.example.com
+      udp_port: "53"
+      probe_type: icmp_ping
+  ```
+
+- **The FQDN cannot change later,** because the vendor calls it read-only. A file with another one is refused. The ports and the probe of an application change with `replace` or `import`, and those of a wildcard also with `update`.
+- **Create and delete** work as for [connector groups](#connector-groups): scm finds the new one by its name and never repeats the request, and a deletion is only requested. If two have the same name, use the ID.
+
+### Subnets are only to look at and delete
+
+`subnets` has `list`, `get`, `delete` and `filter-values`. The vendor's documents and the SDK of scm disagree about `ip_subnets`: one text or a list. scm shows it as it comes. `create`, `update`, `replace` and `import` are held back until somebody has seen a real subnet, because each of them would have to send this field. Use the web interface for them. `export` is held back too, because no command would take its file: `scm sase ztna subnets list --all --output json` has the data. scm cannot make a deleted subnet again.
+
+### Discovered applications
+
+```sh
+scm sase ztna discovered-applications list --all --output json
+```
+
+Each item is one tenant with the applications that the service found for it, and not one application. So `--limit` counts tenants.
+
 ## Filter a list
 
-`--filter` shows only what has exactly this value in a field. It works once in a command, for all lists of connector groups and of what belongs to one. `filter-values` shows the fields of the groups, and the values that one of them has:
+`--filter` shows only what has exactly this value in a field. It works once in a command, for all lists of connector groups and of what belongs to one. `filter-values` shows the fields that a resource can filter by, and the values that one of them has:
 
 ```sh
 scm sase ztna connector-groups filter-values

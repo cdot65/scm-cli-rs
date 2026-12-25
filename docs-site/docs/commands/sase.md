@@ -21,7 +21,7 @@ Commands:
   deployment    Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing
   insights      Alerts and reports of Prisma Access
   mobile-agent  Mobile users: how they sign in and connect, and which traffic goes through the tunnel
-  ztna          ZTNA Connector: groups of connectors, their captures and tech support files, license and onboarding
+  ztna          ZTNA Connector: groups of connectors, what they lead to, captures and tech support files, license and onboarding
   jobs          Configuration jobs, such as a push
   commit        Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
 
@@ -4402,16 +4402,20 @@ It decides which traffic of its mobile users goes through the tunnel. Nobody kno
 ## `scm sase ztna`
 
 ```text
-ZTNA Connector: groups of connectors, their captures and tech support files, license and onboarding
+ZTNA Connector: groups of connectors, what they lead to, captures and tech support files, license and onboarding
 
 Usage: scm sase ztna [OPTIONS] <COMMAND>
 
 Commands:
-  connector-groups    Connector groups
-  packet-captures     Packet captures of a connector
-  tech-support-files  Tech support files of a connector
-  license             The license for ZTNA Connector, and how much of it is used
-  onboarding          Whether the tenant is in ZTNA Connector
+  applications             Applications
+  connector-groups         Connector groups
+  discovered-applications  Applications that the service found by itself
+  subnets                  Subnets
+  wildcards                Wildcards
+  packet-captures          Packet captures of a connector
+  tech-support-files       Tech support files of a connector
+  license                  The license for ZTNA Connector, and how much of it is used
+  onboarding               Whether the tenant is in ZTNA Connector
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -4421,6 +4425,255 @@ Options:
   -h, --help             Print help
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase ztna applications`
+
+```text
+Applications
+
+Usage: scm sase ztna applications [OPTIONS] <COMMAND>
+
+Commands:
+  list           List applications [alias: ls]
+  get            Show one application
+  create         Create one application
+  update         Change the given fields of one application
+  replace        Replace one application with a whole new definition
+  delete         Delete one application [alias: rm]
+  export         Write applications to a file; all of them unless one is named
+  import         Create and update applications from a file
+  filter-values  List the fields that `--filter` takes, or the values of one
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+
+An application is one or more FQDNs that the connectors of its groups lead to. Each entry of `spec` in a file is one FQDN: `fqdn`, and if needed `tcp_port`, `udp_port`, `probe_type` and `probe_port`, all of them texts. `group` is a list of connector groups, by their names or IDs. `discovered-applications` has what the service found by itself, and `wildcards` is for FQDNs with a `*`.
+```
+
+## `scm sase ztna applications list`
+
+```text
+List applications
+
+Usage: scm sase ztna applications list [OPTIONS]
+
+Options:
+      --region <REGION>       Act in this region
+      --filter <FIELD=VALUE>  Show only those whose field has exactly this value; `filter-values` shows the fields
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>           Show only items with exactly this name
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --search <TEXT>         Show only items that partly match this text
+      --limit <N>             Show at most this many items in total [default: 100]
+      --tenant <NAME>         Use this registered tenant for this command
+      --all                   Show every item, however many there are
+      --offset <N>            Skip this many items first
+  -h, --help                  Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+
+An application is one or more FQDNs that the connectors of its groups lead to. Each entry of `spec` in a file is one FQDN: `fqdn`, and if needed `tcp_port`, `udp_port`, `probe_type` and `probe_port`, all of them texts. `group` is a list of connector groups, by their names or IDs. `discovered-applications` has what the service found by itself, and `wildcards` is for FQDNs with a `*`.
+```
+
+## `scm sase ztna applications get`
+
+```text
+Show one application
+
+Usage: scm sase ztna applications get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase ztna applications create`
+
+```text
+Create one application
+
+Usage: scm sase ztna applications create [OPTIONS] <--fqdn <TEXT>|--file <PATH>>
+
+Options:
+      --region <REGION>         Act in this region
+      --file <PATH>             Read the input from this file, or from standard input with `-`
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                 Show what would change without changing anything
+      --quiet                   Print only data and errors, not status messages
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --name <NAME>             Give the item this name
+      --description <TEXT>      What the application is, in at most 64 characters
+      --tenant <NAME>           Use this registered tenant for this command
+      --group <TEXT>            A connector group that leads to it, by its name or ID; give all of them; can be repeated
+      --fqdn <TEXT>             The FQDN; for several, use a file with `spec`
+      --tcp-port <TEXT>         The TCP ports of the FQDN, such as 443 or 443,8000-9000
+      --udp-port <TEXT>         The same for UDP
+      --probe-type <VALUE>      How the service probes the FQDN [possible values: tcp_ping, icmp_ping]
+      --probe-port <TEXT>       The port to probe with `tcp_ping`
+      --app-enabled <BOOLEAN>   Whether it is on; false for a new one if left out [possible values: true, false]
+      --icmp-allowed <BOOLEAN>  Whether ICMP is allowed; true for a new one if left out [possible values: true, false]
+      --use-dc-ip <BOOLEAN>     Whether to use the IP address of the data center; false for a new one if left out [possible values: true, false]
+  -h, --help                    Print help
+
+The service turns a new application off unless `--app-enabled true` is given, and allows ICMP unless `--icmp-allowed false` is. Without a TCP and a UDP port, the service takes TCP 443. The answer of the service has no ID, so scm looks for the new application by its name, and fails if it cannot tell which one is new.
+```
+
+## `scm sase ztna applications update`
+
+```text
+Change the given fields of one application
+
+Usage: scm sase ztna applications update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>         Act in this region
+      --dry-run                 Show what would change without changing anything
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>             Give the item this name
+      --quiet                   Print only data and errors, not status messages
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --description <TEXT>      What the application is, in at most 64 characters
+      --group <TEXT>            A connector group that leads to it, by its name or ID; give all of them; can be repeated
+      --tenant <NAME>           Use this registered tenant for this command
+      --app-enabled <BOOLEAN>   Whether it is on; false for a new one if left out [possible values: true, false]
+      --icmp-allowed <BOOLEAN>  Whether ICMP is allowed; true for a new one if left out [possible values: true, false]
+      --use-dc-ip <BOOLEAN>     Whether to use the IP address of the data center; false for a new one if left out [possible values: true, false]
+  -h, --help                    Print help
+
+The vendor calls the FQDN read-only, so a file has to have the same FQDNs in `spec` as the application. Their ports and probes can change, only in a file. `--group` and `group` are the whole list.
+```
+
+## `scm sase ztna applications replace`
+
+```text
+Replace one application with a whole new definition
+
+Usage: scm sase ztna applications replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The vendor calls the FQDN read-only, so a file has to have the same FQDNs in `spec` as the application. Their ports and probes can change, only in a file. `--group` and `group` are the whole list.
+```
+
+## `scm sase ztna applications delete`
+
+```text
+Delete one application
+
+Usage: scm sase ztna applications delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service only takes the request, so the application may be there for a while: `applications list` shows whether it is still there.
+```
+
+## `scm sase ztna applications export`
+
+```text
+Write applications to a file; all of them unless one is named
+
+Usage: scm sase ztna applications export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase ztna applications import`
+
+```text
+Create and update applications from a file
+
+Usage: scm sase ztna applications import [OPTIONS] --file <PATH>
+
+Options:
+      --region <REGION>  Act in this region
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The vendor calls the FQDN read-only, so a file has to have the same FQDNs in `spec` as the application. Their ports and probes can change, only in a file. `--group` and `group` are the whole list.
+```
+
+## `scm sase ztna applications filter-values`
+
+```text
+List the fields that `--filter` takes, or the values of one
+
+Usage: scm sase ztna applications filter-values [OPTIONS]
+
+Options:
+      --field <FIELD>    Show the values of this field, and not the fields
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --quiet            Print only data and errors, not status messages
+      --region <REGION>  Act in this region
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
 ```
 
 ## `scm sase ztna connector-groups`
@@ -4755,6 +5008,454 @@ The file has only what `create` takes, and the ID: nothing of the status, and no
 List the fields that `--filter` takes, or the values of one
 
 Usage: scm sase ztna connector-groups filter-values [OPTIONS]
+
+Options:
+      --field <FIELD>    Show the values of this field, and not the fields
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --quiet            Print only data and errors, not status messages
+      --region <REGION>  Act in this region
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+```
+
+## `scm sase ztna discovered-applications`
+
+```text
+Applications that the service found by itself
+
+Usage: scm sase ztna discovered-applications [OPTIONS] <COMMAND>
+
+Commands:
+  list           List applications that the service found by itself [alias: ls]
+  filter-values  List the fields that `--filter` takes, or the values of one
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+
+Each item is one tenant with the applications that the service found for it, and not one application. `applications` has their names, FQDNs, ports, protocols and providers, and `--output json` shows all of it. `--limit` and `--offset` count tenants.
+```
+
+## `scm sase ztna discovered-applications list`
+
+```text
+List applications that the service found by itself
+
+Usage: scm sase ztna discovered-applications list [OPTIONS]
+
+Options:
+      --region <REGION>       Act in this region
+      --filter <FIELD=VALUE>  Show only those whose field has exactly this value; `filter-values` shows the fields
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                 Print only data and errors, not status messages
+      --search <TEXT>         Show only items that partly match this text
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --limit <N>             Show at most this many items in total [default: 100]
+      --all                   Show every item, however many there are
+      --tenant <NAME>         Use this registered tenant for this command
+      --offset <N>            Skip this many items first
+  -h, --help                  Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+
+Each item is one tenant with the applications that the service found for it, and not one application. `applications` has their names, FQDNs, ports, protocols and providers, and `--output json` shows all of it. `--limit` and `--offset` count tenants.
+```
+
+## `scm sase ztna discovered-applications filter-values`
+
+```text
+List the fields that `--filter` takes, or the values of one
+
+Usage: scm sase ztna discovered-applications filter-values [OPTIONS]
+
+Options:
+      --field <FIELD>    Show the values of this field, and not the fields
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --quiet            Print only data and errors, not status messages
+      --region <REGION>  Act in this region
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+```
+
+## `scm sase ztna subnets`
+
+```text
+Subnets
+
+Usage: scm sase ztna subnets [OPTIONS] <COMMAND>
+
+Commands:
+  list           List subnets [alias: ls]
+  get            Show one subnet
+  delete         Delete one subnet [alias: rm]
+  filter-values  List the fields that `--filter` takes, or the values of one
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+
+A subnet has the IP addresses that the connectors of its groups lead to. The vendor's document has one text in `ip_subnets`, and the SDK a list. Nobody has seen a real one, so scm shows it as it comes and never sends it: `create`, `update`, `replace` and `import` are held back, because each of them would. Use the web interface for them. `export` is held back too, because no command would take its file. `subnets list --all --output json` has the data.
+```
+
+## `scm sase ztna subnets list`
+
+```text
+List subnets
+
+Usage: scm sase ztna subnets list [OPTIONS]
+
+Options:
+      --region <REGION>       Act in this region
+      --filter <FIELD=VALUE>  Show only those whose field has exactly this value; `filter-values` shows the fields
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>           Show only items with exactly this name
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --search <TEXT>         Show only items that partly match this text
+      --limit <N>             Show at most this many items in total [default: 100]
+      --tenant <NAME>         Use this registered tenant for this command
+      --all                   Show every item, however many there are
+      --offset <N>            Skip this many items first
+  -h, --help                  Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+
+A subnet has the IP addresses that the connectors of its groups lead to. The vendor's document has one text in `ip_subnets`, and the SDK a list. Nobody has seen a real one, so scm shows it as it comes and never sends it: `create`, `update`, `replace` and `import` are held back, because each of them would. Use the web interface for them. `export` is held back too, because no command would take its file. `subnets list --all --output json` has the data.
+```
+
+## `scm sase ztna subnets get`
+
+```text
+Show one subnet
+
+Usage: scm sase ztna subnets get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase ztna subnets delete`
+
+```text
+Delete one subnet
+
+Usage: scm sase ztna subnets delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service only takes the request, so the subnet may be there for a while: `subnets list` shows whether it is still there.
+```
+
+## `scm sase ztna subnets filter-values`
+
+```text
+List the fields that `--filter` takes, or the values of one
+
+Usage: scm sase ztna subnets filter-values [OPTIONS]
+
+Options:
+      --field <FIELD>    Show the values of this field, and not the fields
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --quiet            Print only data and errors, not status messages
+      --region <REGION>  Act in this region
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+```
+
+## `scm sase ztna wildcards`
+
+```text
+Wildcards
+
+Usage: scm sase ztna wildcards [OPTIONS] <COMMAND>
+
+Commands:
+  list           List wildcards [alias: ls]
+  get            Show one wildcard
+  create         Create one wildcard
+  update         Change the given fields of one wildcard
+  replace        Replace one wildcard with a whole new definition
+  delete         Delete one wildcard [alias: rm]
+  export         Write wildcards to a file; all of them unless one is named
+  import         Create and update wildcards from a file
+  filter-values  List the fields that `--filter` takes, or the values of one
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+
+A wildcard is an FQDN with a `*`, such as *.example.com, that the connectors of its groups lead to. In JSON, `applications` has what the service found below it, by ID and name. `group` in a file is a list of connector groups, by their names or IDs. An FQDN without a `*` is one of the `applications`.
+```
+
+## `scm sase ztna wildcards list`
+
+```text
+List wildcards
+
+Usage: scm sase ztna wildcards list [OPTIONS]
+
+Options:
+      --region <REGION>       Act in this region
+      --filter <FIELD=VALUE>  Show only those whose field has exactly this value; `filter-values` shows the fields
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>           Show only items with exactly this name
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --search <TEXT>         Show only items that partly match this text
+      --limit <N>             Show at most this many items in total [default: 100]
+      --tenant <NAME>         Use this registered tenant for this command
+      --all                   Show every item, however many there are
+      --offset <N>            Skip this many items first
+  -h, --help                  Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+
+A wildcard is an FQDN with a `*`, such as *.example.com, that the connectors of its groups lead to. In JSON, `applications` has what the service found below it, by ID and name. `group` in a file is a list of connector groups, by their names or IDs. An FQDN without a `*` is one of the `applications`.
+```
+
+## `scm sase ztna wildcards get`
+
+```text
+Show one wildcard
+
+Usage: scm sase ztna wildcards get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase ztna wildcards create`
+
+```text
+Create one wildcard
+
+Usage: scm sase ztna wildcards create [OPTIONS]
+
+Options:
+      --region <REGION>          Act in this region
+      --file <PATH>              Read the input from this file, or from standard input with `-`
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                  Show what would change without changing anything
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --name <NAME>              Give the item this name
+      --description <TEXT>       What the wildcard is for, in at most 64 characters
+      --tenant <NAME>            Use this registered tenant for this command
+      --group <TEXT>             A connector group that leads to it, by its name or ID; give all of them; can be repeated
+      --fqdn <TEXT>              The FQDN with a `*`, in quotes, so that the shell leaves it alone
+      --tcp-port <TEXT>          The TCP ports, such as 443 or 443,8000-9000
+      --udp-port <TEXT>          The same for UDP
+      --probe-type <VALUE>       How the service probes what it finds [possible values: tcp_ping, icmp_ping]
+      --probe-port <TEXT>        The port to probe with `tcp_ping`
+      --app-enabled <BOOLEAN>    Whether it is on; false for a new one if left out [possible values: true, false]
+      --icmp-allowed <BOOLEAN>   Whether ICMP is allowed; true for a new one if left out [possible values: true, false]
+      --enable-policy <BOOLEAN>  Whether policy is enabled for it; false for a new one if left out [possible values: true, false]
+      --use-dc-ip <BOOLEAN>      Whether to use the IP address of the data center; false for a new one if left out [possible values: true, false]
+  -h, --help                     Print help
+
+The service turns a new wildcard off unless `--app-enabled true` is given, and allows ICMP unless `--icmp-allowed false` is. Without a TCP and a UDP port, the service takes TCP 443. The answer of the service has no ID, so scm looks for the new wildcard by its name, and fails if it cannot tell which one is new.
+```
+
+## `scm sase ztna wildcards update`
+
+```text
+Change the given fields of one wildcard
+
+Usage: scm sase ztna wildcards update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>          Act in this region
+      --dry-run                  Show what would change without changing anything
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>              Give the item this name
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --description <TEXT>       What the wildcard is for, in at most 64 characters
+      --group <TEXT>             A connector group that leads to it, by its name or ID; give all of them; can be repeated
+      --tenant <NAME>            Use this registered tenant for this command
+      --tcp-port <TEXT>          The TCP ports, such as 443 or 443,8000-9000
+      --udp-port <TEXT>          The same for UDP
+      --probe-type <VALUE>       How the service probes what it finds [possible values: tcp_ping, icmp_ping]
+      --probe-port <TEXT>        The port to probe with `tcp_ping`
+      --app-enabled <BOOLEAN>    Whether it is on; false for a new one if left out [possible values: true, false]
+      --icmp-allowed <BOOLEAN>   Whether ICMP is allowed; true for a new one if left out [possible values: true, false]
+      --enable-policy <BOOLEAN>  Whether policy is enabled for it; false for a new one if left out [possible values: true, false]
+      --use-dc-ip <BOOLEAN>      Whether to use the IP address of the data center; false for a new one if left out [possible values: true, false]
+  -h, --help                     Print help
+
+The vendor calls the FQDN read-only, so only `create` sets it. `--group` and `group` are the whole list.
+```
+
+## `scm sase ztna wildcards replace`
+
+```text
+Replace one wildcard with a whole new definition
+
+Usage: scm sase ztna wildcards replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The vendor calls the FQDN read-only, so only `create` sets it. `--group` and `group` are the whole list.
+```
+
+## `scm sase ztna wildcards delete`
+
+```text
+Delete one wildcard
+
+Usage: scm sase ztna wildcards delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service only takes the request, so the wildcard may be there for a while: `wildcards list` shows whether it is still there.
+```
+
+## `scm sase ztna wildcards export`
+
+```text
+Write wildcards to a file; all of them unless one is named
+
+Usage: scm sase ztna wildcards export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase ztna wildcards import`
+
+```text
+Create and update wildcards from a file
+
+Usage: scm sase ztna wildcards import [OPTIONS] --file <PATH>
+
+Options:
+      --region <REGION>  Act in this region
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The vendor calls the FQDN read-only, so only `create` sets it. `--group` and `group` are the whole list.
+```
+
+## `scm sase ztna wildcards filter-values`
+
+```text
+List the fields that `--filter` takes, or the values of one
+
+Usage: scm sase ztna wildcards filter-values [OPTIONS]
 
 Options:
       --field <FIELD>    Show the values of this field, and not the fields

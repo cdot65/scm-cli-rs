@@ -50,9 +50,9 @@ mod tests {
     fn a_shared_description_is_checked_once_in_each_run() {
         let in_firewalls = checked_by(|| firewalls::area().command());
         let in_sase = checked_by(|| sase::area().command());
-        assert!(in_firewalls.contains(&"tags"));
-        for name in in_sase {
-            assert!(!in_firewalls.contains(&name), "{name}");
+        assert!(in_firewalls.iter().any(|(name, _)| *name == "tags"));
+        for resource in in_sase {
+            assert!(!in_firewalls.contains(&resource), "{resource:?}");
         }
     }
 

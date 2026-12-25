@@ -1,9 +1,13 @@
 //! `sase ztna`: ZTNA Connector. Only `sase` has it, and nobody has tried it with a real tenant. So the answers have the
 //! form of the vendor's document.
 
+mod applications;
 mod connector_groups;
 mod diagnostic_files;
+mod discovered_applications;
 mod onboarding;
+mod subnets;
+mod wildcards;
 
 use scm_cli_test_harness::{Expect, Reply};
 use serde_json::{Value, json};
@@ -81,6 +85,10 @@ fn only_sase_has_the_area_and_its_help_says_that_nobody_tried_it() {
         "license",
         "onboarding",
         "onboarding start-offboarding",
+        "applications",
+        "discovered-applications",
+        "subnets",
+        "wildcards",
     ] {
         let help = help(words);
         assert!(
@@ -171,5 +179,38 @@ fn an_error_says_that_the_license_can_be_missing() {
             assert!(!error.contains("may already have acted"), "{error}");
             world.done();
         }
+    }
+}
+
+#[test]
+fn filter_values_works_for_what_belongs_to_a_group_too() {
+    for kind in [
+        "applications",
+        "discovered-applications",
+        "subnets",
+        "wildcards",
+    ] {
+        let world = World::ztna(2);
+        let filters = || in_region(Expect::get(format!("{API}/{kind}/filters")));
+        let words =
+            format!("sase ztna {kind} filter-values --field name --search cra --output json");
+        world.expect(
+            filters().query("field", "name").query("search", "cra"),
+            json!(["crane"]),
+        );
+        let run = world.run(&words);
+        assert_eq!(crate::data(&run), json!([{"value": "crane"}]), "{kind}");
+        world.expect_status(filters(), 500, json!({}));
+        let error = failure(&world.run(&format!("sase ztna {kind} filter-values")), 1);
+        // It only reads.
+        assert!(!error.contains("may already have acted"), "{kind}: {error}");
+        for words in [
+            format!("sase ztna {kind} filter-values --field token_secret"),
+            format!("sase ztna {kind} list --filter token_active=a"),
+        ] {
+            let error = failure(&world.run(&words), 2);
+            assert!(error.contains("is a secret"), "{error}");
+        }
+        world.done();
     }
 }

@@ -355,6 +355,8 @@ pub(super) struct Call<'a> {
     pub(super) only_reads: bool,
     /// The command reads the list whatever the user gives it, so an ID is no way around it.
     always_lists: bool,
+    /// Where all items are kept after they were read once, if several are looked for.
+    pub(super) all: Option<&'a OnceCell<Vec<Value>>>,
 }
 
 impl<'a> Call<'a> {
@@ -381,6 +383,7 @@ impl<'a> Call<'a> {
             has_changed: Cell::new(false),
             only_reads: false,
             always_lists: false,
+            all: None,
         }
     }
 
@@ -408,6 +411,7 @@ impl<'a> Call<'a> {
             has_changed: Cell::new(false),
             only_reads: self.only_reads,
             always_lists: self.always_lists,
+            all: None,
         }
     }
 
@@ -900,8 +904,22 @@ impl<'a> Call<'a> {
 
     /// Finds the items of other resources that a new one names.
     async fn settle_references(&self, link: &Link, body: &mut Value) -> Result<(), Error> {
-        for reference in &self.spec.references {
+        for reference in self.spec.references.iter().filter(|one| !one.is_list) {
             reference.settle(self, link, body).await?;
+        }
+        self.settle_lists(link, &Value::Null, body).await
+    }
+
+    /// The same for the lists in `given`, what a user gave for an item that is `before` there. See
+    /// [`Resource::refers_to_several`](super::Resource::refers_to_several).
+    pub(super) async fn settle_lists(
+        &self,
+        link: &Link,
+        before: &Value,
+        given: &mut Value,
+    ) -> Result<(), Error> {
+        for reference in self.spec.references.iter().filter(|one| one.is_list) {
+            reference.settle_list(self, link, before, given).await?;
         }
         Ok(())
     }
@@ -993,6 +1011,7 @@ impl<'a> Call<'a> {
             if let Some(check) = self.spec.check_flags.filter(|_| path.is_none()) {
                 check(&found.item, &given)?;
             }
+            self.settle_lists(link, &found.item, &mut given).await?;
             let notes = self.settle_singles(&singles, &found.item, &mut given)?;
             let change = self.change(&found.item, &given)?;
             for note in notes {
@@ -1079,6 +1098,9 @@ impl<'a> Call<'a> {
             let found = self.find(link).await?;
             let found = self.whole(link, found).await?;
             let label = self.label(&found.item) + &self.place("in");
+            let mut definition = definition.clone();
+            self.settle_lists(link, &found.item, &mut definition)
+                .await?;
             let mut change = self.replacement(&found.item, &definition)?;
             self.api.prepare(link, &mut change.body, None)?;
             self.fit(Shape::Replace, &mut change.body, &change.result)?;
@@ -1983,6 +2005,30 @@ impl<'a> Call<'a> {
         })
     }
 
+    /// The same as [`read`](Self::read), from `all` if that has the list already.
+    async fn read_once(
+        &self,
+        link: &Link,
+        all: &OnceCell<Vec<Value>>,
+        want: Want<'_>,
+    ) -> Result<Vec<Value>, Error> {
+        let filter = want.filter;
+        let items = match all.get() {
+            Some(items) => items,
+            None => {
+                let want = Want {
+                    name: None,
+                    filter: None,
+                    ..want
+                };
+                let items = self.read(link, want).await?.items;
+                all.get_or_init(|| items)
+            }
+        };
+        let fits = |item: &&Value| filter.is_none_or(|filter| filter(item));
+        Ok(items.iter().filter(fits).cloned().collect())
+    }
+
     /// Reads a list and makes its secrets known.
     pub(super) async fn read(&self, link: &Link, want: Want<'_>) -> Result<Listed, Error> {
         let key = self.spec.identity.map(key_of);
@@ -2205,7 +2251,10 @@ impl<'a> Call<'a> {
             };
             let listed = match of_rulebase {
                 Some(listed) => listed,
-                None => self.read(link, want).await?.items,
+                None => match self.all {
+                    Some(all) => self.read_once(link, all, want).await?,
+                    None => self.read(link, want).await?.items,
+                },
             };
             for item in listed {
                 if !self.lives_in(&item, container.as_ref()) {

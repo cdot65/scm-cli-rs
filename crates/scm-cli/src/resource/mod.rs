@@ -58,6 +58,8 @@ mod run;
 mod secrets;
 mod workspace;
 
+use std::cell::OnceCell;
+
 use clap::{Arg, ArgMatches, Command};
 use scm_sdk::{Client, Result as SdkResult};
 use serde::Serialize;
@@ -126,7 +128,7 @@ struct Spec {
     if_lost: Vec<(&'static str, &'static str)>,
     /// Where `create` finds a secret that it was not given.
     lookup: Option<Box<Lookup>>,
-    /// Where `create` takes the ID of an item of another resource.
+    /// Where an item has the ID of an item of another resource.
     references: Vec<Reference>,
     /// Secrets that the service never shows, and where it shows what tells one from another.
     fingerprints: Vec<(&'static str, &'static str)>,
@@ -1433,8 +1435,22 @@ impl<C: 'static, K: Key> Resource<C, K> {
             api: Box::new(other.calls),
             takes: Vec::new(),
             is_id_enough: false,
+            is_list: false,
+            all: OnceCell::new(),
         });
         self
+    }
+
+    /// The same for a field that is a list of such IDs, which a change can set too. A flag and a file can have names and
+    /// IDs. `scm` finds each before the first change, also for a dry run and a whole `import`, and looks for none that
+    /// the item has already. The other resource can need the region of the tenant, if this one does.
+    #[must_use]
+    pub fn refers_to_several<P: 'static>(self, at: &'static str, other: Resource<P>) -> Self {
+        let mut resource = self.refers_to(at, other);
+        if let Some(reference) = resource.spec.references.last_mut() {
+            reference.is_list = true;
+        }
+        resource
     }
 
     /// If what was typed for `at`, or is there in a file, can be an ID, [`refers_to`](Self::refers_to) sends it as it

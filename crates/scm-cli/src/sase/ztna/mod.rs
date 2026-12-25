@@ -4,14 +4,20 @@
 //! support files: `diagnostic_files.rs`. A write of a connector group answers with nothing, not even an ID, and its
 //! deletion is only requested.
 
+mod applications;
 mod connector_groups;
 mod diagnostic_files;
+mod discovered_applications;
 mod license;
 mod onboarding;
 mod packet_captures;
+mod subnets;
 mod tech_support_files;
+mod wildcards;
+mod with_groups;
 
 use clap::{Arg, ArgMatches, Command};
+use scm_sdk::data::JsonValue;
 use scm_sdk::prisma_access::ztna::{
     ZtnaClient, ZtnaFilterOptions, ZtnaListOptions, ZtnaPage, ZtnaResource,
 };
@@ -59,10 +65,14 @@ const TOKENS: [&str; 2] = ["token_secret", "token_active"];
 pub(crate) fn area() -> Area {
     Area::new(
         "ztna",
-        "ZTNA Connector: groups of connectors, their captures and tech support files, license and onboarding",
+        "ZTNA Connector: groups of connectors, what they lead to, captures and tech support files, license and onboarding",
     )
     .help_note(NOT_TRIED)
+    .resource(applications::applications())
     .resource(connector_groups::connector_groups())
+    .resource(discovered_applications::discovered_applications())
+    .resource(subnets::subnets())
+    .resource(wildcards::wildcards())
     .resource(packet_captures::packet_captures())
     .resource(tech_support_files::tech_support_files())
     .resource(license::license())
@@ -178,24 +188,24 @@ fn hide_tokens(value: &mut Value) {
     }
 }
 
-/// The command `filter-values`. `about` names the items.
-fn filter_values_command(about: &'static str) -> Command {
+/// The command `filter-values`.
+fn filter_values_command() -> Command {
     let field = Arg::new("field")
         .long("field")
         .value_name("FIELD")
         .value_parser(clap::builder::NonEmptyStringValueParser::new())
         .help("Show the values of this field, and not the fields");
     Command::new("filter-values")
-        .about(about)
+        .about("List the fields that `--filter` takes, or the values of one")
         .args([field, flags::search(), flags::region()])
         .after_help(note!())
 }
 
 /// Shows what `call` answers with.
-fn filter_values<T: Into<Value>>(
+fn filter_values(
     program: Program,
     matches: &ArgMatches,
-    call: impl AsyncFnOnce(ZtnaClient, ZtnaFilterOptions) -> SdkResult<Vec<T>>,
+    call: impl AsyncFnOnce(ZtnaClient, ZtnaFilterOptions) -> SdkResult<Vec<JsonValue>>,
 ) -> Result<(), Error> {
     let text = |flag| matches.get_one::<String>(flag);
     for flag in ["field", "search"] {
@@ -228,8 +238,8 @@ fn filter_values<T: Into<Value>>(
 
     // Under the name of its field, so that a secret is known by that.
     let name = text("field").map_or("value", String::as_str);
-    let rows = values.into_iter().map(|value| {
-        let mut value = value.into();
+    let rows = values.iter().map(|value| {
+        let mut value = value.as_value().clone();
         hide_tokens(&mut value);
         let hidden = hide_suspects(&json!({name: value}));
         json!({"value": hidden[name]})

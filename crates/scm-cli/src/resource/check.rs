@@ -13,13 +13,13 @@ use super::{Spec, command, guess, item};
 #[cfg(test)]
 thread_local! {
     /// The resources whose descriptions this thread has checked.
-    static CHECKED: std::cell::RefCell<Vec<&'static str>> = const { std::cell::RefCell::new(Vec::new()) };
+    static CHECKED: std::cell::RefCell<Vec<(&'static str, &'static str)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
-/// The resources whose descriptions are checked while `build` makes commands. It has a thread of its
-/// own, so that no other test counts.
+/// The resources whose descriptions are checked while `build` makes commands: the name and what it is about, because
+/// two areas can have different resources with the same name. It has a thread of its own, so that no other test counts.
 #[cfg(test)]
-pub(crate) fn checked_by(build: fn() -> clap::Command) -> Vec<&'static str> {
+pub(crate) fn checked_by(build: fn() -> clap::Command) -> Vec<(&'static str, &'static str)> {
     let thread = std::thread::spawn(move || {
         build();
         CHECKED.take()
@@ -30,7 +30,7 @@ pub(crate) fn checked_by(build: fn() -> clap::Command) -> Vec<&'static str> {
 /// The mistakes in a description that the compiler cannot find.
 pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     #[cfg(test)]
-    CHECKED.with_borrow_mut(|checked| checked.push(spec.names.name));
+    CHECKED.with_borrow_mut(|checked| checked.push((spec.names.name, spec.names.about)));
     let offers = api.offers();
     let mut found = Vec::new();
     let mut check = |right: bool, problem: String| {
@@ -349,23 +349,31 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     for reference in &spec.references {
         let at = reference.at;
         let is_field = spec.fields.iter().any(|field| {
-            field.pointer == at && matches!(field.kind, Kind::Text) && field.only_on_create
+            field.pointer == at
+                && match reference.is_list {
+                    true => matches!(field.kind, Kind::Texts),
+                    false => matches!(field.kind, Kind::Text) && field.only_on_create,
+                }
         });
+        let kind = match reference.is_list {
+            true => "other items, so it must be a `Field::texts`",
+            false => "another item, so it must be a text field that only `create` sets",
+        };
         check(
             is_field && offers.create,
-            format!(
-                "`{at}` refers to another item, so it must be a text field that only `create` sets"
-            ),
+            format!("`{at}` refers to {kind}"),
         );
         check(
             !reference.is_id_enough || reference.takes.is_empty(),
             format!("without a look at what `{at}` refers to, nothing can be taken from it"),
         );
         let of = &reference.spec;
+        let is_same_region = of.has_region_of_tenant && spec.has_region_of_tenant;
+        let mut scopes = of.scopes.iter();
         check(
             of.service == spec.service
                 && of.identity.is_some_and(|identity| identity.form.is_some())
-                && of.scopes.is_empty()
+                && scopes.all(|flag| is_same_region && flag.get_id() == "region")
                 && of.containers.is_empty()
                 && of.parent.is_none()
                 && reference.api.offers().list.is_some(),
@@ -1843,6 +1851,12 @@ mod tests {
         assert_eq!(found(&unseen), "");
         let unseen = unseen.takes_from_reference("/kind_id", "/size");
         assert!(found(&unseen).contains("without a look"));
+        let several = |field, other| found(&creates(field).refers_to_several("/kind_id", other));
+        let kinds = || Field::texts("kind", "Kinds").at("/kind_id");
+        assert_eq!(several(kinds(), resource()), "");
+        assert!(several(field(), resource()).contains("must be a `Field::texts`"));
+        let elsewhere = resource().region_of_tenant(|client, _| Ok(client));
+        assert!(several(kinds(), elsewhere).contains("without another flag"));
     }
 
     #[test]

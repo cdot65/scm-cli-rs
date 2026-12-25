@@ -1,6 +1,6 @@
-//! A field of a new item that has the ID of an item of another resource, which `scm` finds by what was typed.
+//! A field that has the ID of an item of another resource, or a list of them, which `scm` finds by what was typed.
 
-use std::collections::HashMap;
+use std::cell::OnceCell;
 
 use serde_json::Value;
 
@@ -20,6 +20,10 @@ pub(super) struct Reference {
     pub(super) takes: Vec<&'static str>,
     /// An ID is not looked for.
     pub(super) is_id_enough: bool,
+    /// The field is a list of IDs, and a change can set it too.
+    pub(super) is_list: bool,
+    /// All items of the other resource, which are read once for all entries of the lists.
+    pub(super) all: OnceCell<Vec<Value>>,
 }
 
 impl Reference {
@@ -53,16 +57,11 @@ impl Reference {
             }
             return Ok(());
         }
-        let link = Link {
-            client: link.client.clone(),
-            scopes: HashMap::new(),
-        };
-        let found = others.find_item(&link, &typed).await;
+        let found = others.find_item(&self.link(link), &typed).await;
         let found = found.map_err(|error| match error {
             // It is not about the new item.
             Error::Operational(why) => {
-                let source = flag.map(|field| format!("--{}", field.flag));
-                let source = source.unwrap_or_else(|| spell(self.at));
+                let source = self.source(call);
                 let hint = if self.is_id_enough {
                     format!(
                         "; the ID works without a look at the {}",
@@ -96,5 +95,64 @@ impl Reference {
         }
         item::set(body, self.at, found.id.into());
         Ok(())
+    }
+
+    /// Puts an ID in the place of each entry of the list in `given`, which has what a user gave. Of what the item has
+    /// `before`, nothing is looked for, because it can stay.
+    pub(super) async fn settle_list(
+        &self,
+        call: &Call<'_>,
+        link: &Link,
+        before: &Value,
+        given: &mut Value,
+    ) -> Result<(), Error> {
+        let entries = |item: &Value| item.pointer(self.at).map(item::texts);
+        let Some(typed) = entries(given) else {
+            return Ok(());
+        };
+        let kept = entries(before).unwrap_or_default();
+        let mut others = call.of(&self.spec, &*self.api);
+        others.all = Some(&self.all);
+        let mut ids: Vec<String> = Vec::new();
+        for typed in typed {
+            let id = if kept.contains(&typed) {
+                typed
+            } else {
+                let found = others.find_item(&self.link(link), &typed).await;
+                let found = found.map_err(|error| match error {
+                    Error::Operational(why) => {
+                        Error::Operational(format!("`{}`: `{typed}`: {why}", self.source(call)))
+                    }
+                    other => other,
+                })?;
+                found.id
+            };
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+        }
+        if !ids.is_empty() {
+            item::set(given, self.at, ids.into());
+        }
+        Ok(())
+    }
+
+    /// The other items are in the same region.
+    fn link(&self, link: &Link) -> Link {
+        let region = link.scopes.get("region");
+        let region = region.filter(|_| self.spec.has_region_of_tenant);
+        let scopes = region.map(|region| ("region".to_owned(), region.clone()));
+        Link {
+            client: link.client.clone(),
+            scopes: scopes.into_iter().collect(),
+        }
+    }
+
+    /// Where the user gave it: the flag, or the field of a file.
+    fn source(&self, call: &Call<'_>) -> String {
+        let mut fields = call.spec.fields.iter();
+        let flag = fields.find(|field| field.pointer == self.at);
+        let flag = flag.filter(|_| call.path().is_none());
+        flag.map_or_else(|| spell(self.at), |field| format!("--{}", field.flag))
     }
 }
