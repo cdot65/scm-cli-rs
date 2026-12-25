@@ -165,9 +165,16 @@ pub(super) fn place(
 /// one where a real tenant had any.
 pub(crate) const NO_ID: &str = "one known cause is an item without an ID, such as one of the vendor's, which scm cannot read here yet";
 
+/// The text of [`NOT_TRIED`], for a note that goes on after it with `concat!`.
+macro_rules! not_tried {
+    () => {
+        "Nobody has tried this with a real tenant yet, neither to read nor to change something."
+    };
+}
+pub(crate) use not_tried;
+
 /// For help, until somebody has.
-pub(super) const NOT_TRIED: &str =
-    "Nobody has tried this with a real tenant yet, neither to read nor to change something.";
+pub(crate) const NOT_TRIED: &str = not_tried!();
 
 /// What every change of shared configuration ends with. A description does not know which domain was typed.
 pub(crate) const NOT_LIVE: &str = "a change is not live before it is pushed, with `scm firewalls commit` or `scm sase commit`, \

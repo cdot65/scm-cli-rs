@@ -32,6 +32,7 @@ mod spellings;
 mod syslog_profiles;
 mod tags;
 mod variables;
+mod zones_and_interfaces;
 
 use scm_cli_test_harness::{
     Expect, Fixture, HarnessError, Reply, Run, Runner, Sandbox, TestTenant,

@@ -76,7 +76,6 @@ pub const FIREWALLS_ONLY: &[&str] = &[
     "network tunnel-interfaces",
     "network vlan-interfaces",
     "network zone-protection-profiles",
-    "network zones",
 ];
 
 /// Parts of `sase` that are not shared configuration (DESIGN section 2). Everything else in `sase`

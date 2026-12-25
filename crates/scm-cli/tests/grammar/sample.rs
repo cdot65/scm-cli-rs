@@ -96,12 +96,12 @@ fn sase() -> Command {
 }
 
 fn firewalls() -> Command {
-    let zones = resource("zones", &[flags::folder()]);
+    let interfaces = resource("vlan-interfaces", &[flags::folder()]);
     let devices = group("devices", [leaf("list").args(list_flags()), get()]);
     group(
         "firewalls",
         [
-            group("network", [zones])
+            group("network", [interfaces])
                 .visible_alias("net")
                 .subcommands(shared_network()),
             group("setup", [devices]).subcommands(shared_setup()),

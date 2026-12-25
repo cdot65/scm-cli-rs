@@ -1,6 +1,7 @@
 //! `scm firewalls`: shared configuration, and what only firewalls have (DESIGN section 2).
 
 mod devices;
+mod network;
 mod operations;
 
 use crate::resource::Area;
@@ -14,7 +15,7 @@ pub(crate) fn area() -> Area {
         .short("ngfw")
         .areas([
             shared::identity(),
-            shared::network(),
+            network::area(),
             shared::objects(),
             shared::security(),
             setup,

@@ -13,7 +13,7 @@ Usage: scm firewalls [OPTIONS] <COMMAND>
 
 Commands:
   identity    Profiles for how users sign in
-  network     VPN tunnels and bandwidth [alias: net]
+  network     VPN tunnels, bandwidth, zones and interfaces [alias: net]
   objects     Objects that rules and other configuration use [alias: obj]
   security    Security rules, their profiles and URL categories [alias: sec]
   setup       Folders, snippets, labels, variables and devices
@@ -35,7 +35,1535 @@ The same in `scm firewalls` and `scm sase`: [Shared identity](shared-identity.md
 
 ## `scm firewalls network`
 
-The same in `scm firewalls` and `scm sase`: [Shared network](shared-network.md).
+What `scm firewalls` and `scm sase` share is in [Shared network](shared-network.md).
+
+```text
+VPN tunnels, bandwidth, zones and interfaces
+
+Usage: scm firewalls network [OPTIONS] <COMMAND>
+
+Commands:
+  ike-crypto-profiles       IKE crypto profiles for the first phase of a VPN tunnel
+  ipsec-crypto-profiles     IPsec crypto profiles for the second phase of a VPN tunnel
+  ipsec-tunnels             IPsec tunnels to other sites
+  qos-profiles              QoS profiles for sharing out bandwidth
+  zones                     Zones for rules
+  layer2-subinterfaces      Layer 2 subinterfaces
+  layer3-subinterfaces      Layer 3 subinterfaces
+  loopback-interfaces       Loopback interfaces
+  tunnel-interfaces         Tunnel interfaces for VPN tunnels
+  vlan-interfaces           VLAN interfaces
+  zone-protection-profiles  Zone protection profiles against floods and scans
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Only `scm firewalls network` has `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`. The other commands are the same: `scm firewalls network`, `scm sase network`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network layer2-subinterfaces`
+
+```text
+Layer 2 subinterfaces
+
+Usage: scm firewalls network layer2-subinterfaces [OPTIONS] <COMMAND>
+
+Commands:
+  list     List layer 2 subinterfaces [alias: ls]
+  get      Show one layer 2 subinterface
+  create   Create one layer 2 subinterface
+  update   Change the given fields of one layer 2 subinterface
+  replace  Replace one layer 2 subinterface with a whole new definition
+  delete   Delete one layer 2 subinterface [alias: rm]
+  export   Write layer 2 subinterfaces to a file; all of them unless one is named
+  import   Create and update layer 2 subinterfaces from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network layer2-subinterfaces list`
+
+```text
+List layer 2 subinterfaces
+
+Usage: scm firewalls network layer2-subinterfaces list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network layer2-subinterfaces get`
+
+```text
+Show one layer 2 subinterface
+
+Usage: scm firewalls network layer2-subinterfaces get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network layer2-subinterfaces create`
+
+```text
+Create one layer 2 subinterface
+
+Usage: scm firewalls network layer2-subinterfaces create [OPTIONS]
+
+Options:
+      --folder <FOLDER>          Act in this folder
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>        Act in this snippet
+      --device <DEVICE>          Act on this device
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --file <PATH>              Read the input from this file, or from standard input with `-`
+      --dry-run                  Show what would change without changing anything
+      --tenant <NAME>            Use this registered tenant for this command
+      --name <NAME>              Give the item this name
+      --vlan-tag <TEXT>          The VLAN tag, from 1 to 4096
+      --parent-interface <TEXT>  The name of the interface that it is a part of
+      --comment <TEXT>           What it is for
+  -h, --help                     Print help
+
+Put a name that begins with `$` in single quotes, as in `--name '$lan.100'`.
+```
+
+## `scm firewalls network layer2-subinterfaces update`
+
+```text
+Change the given fields of one layer 2 subinterface
+
+Usage: scm firewalls network layer2-subinterfaces update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>          Act in this folder
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>        Act in this snippet
+      --device <DEVICE>          Act on this device
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --dry-run                  Show what would change without changing anything
+      --name <NAME>              Give the item this name
+      --tenant <NAME>            Use this registered tenant for this command
+      --vlan-tag <TEXT>          The VLAN tag, from 1 to 4096
+      --parent-interface <TEXT>  The name of the interface that it is a part of
+      --comment <TEXT>           What it is for
+  -h, --help                     Print help
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network layer2-subinterfaces replace`
+
+```text
+Replace one layer 2 subinterface with a whole new definition
+
+Usage: scm firewalls network layer2-subinterfaces replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network layer2-subinterfaces delete`
+
+```text
+Delete one layer 2 subinterface
+
+Usage: scm firewalls network layer2-subinterfaces delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+This can cut off the traffic of the interface once it is pushed. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
+```
+
+## `scm firewalls network layer2-subinterfaces export`
+
+```text
+Write layer 2 subinterfaces to a file; all of them unless one is named
+
+Usage: scm firewalls network layer2-subinterfaces export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network layer2-subinterfaces import`
+
+```text
+Create and update layer 2 subinterfaces from a file
+
+Usage: scm firewalls network layer2-subinterfaces import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network layer3-subinterfaces`
+
+```text
+Layer 3 subinterfaces
+
+Usage: scm firewalls network layer3-subinterfaces [OPTIONS] <COMMAND>
+
+Commands:
+  list     List layer 3 subinterfaces [alias: ls]
+  get      Show one layer 3 subinterface
+  create   Create one layer 3 subinterface
+  update   Change the given fields of one layer 3 subinterface
+  replace  Replace one layer 3 subinterface with a whole new definition
+  delete   Delete one layer 3 subinterface [alias: rm]
+  export   Write layer 3 subinterfaces to a file; all of them unless one is named
+  import   Create and update layer 3 subinterfaces from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network layer3-subinterfaces list`
+
+```text
+List layer 3 subinterfaces
+
+Usage: scm firewalls network layer3-subinterfaces list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network layer3-subinterfaces get`
+
+```text
+Show one layer 3 subinterface
+
+Usage: scm firewalls network layer3-subinterfaces get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network layer3-subinterfaces create`
+
+```text
+Create one layer 3 subinterface
+
+Usage: scm firewalls network layer3-subinterfaces create [OPTIONS]
+
+Options:
+      --folder <FOLDER>            Act in this folder
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>          Act in this snippet
+      --device <DEVICE>            Act on this device
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --file <PATH>                Read the input from this file, or from standard input with `-`
+      --dry-run                    Show what would change without changing anything
+      --tenant <NAME>              Use this registered tenant for this command
+      --name <NAME>                Give the item this name
+      --tag <N>                    The VLAN tag, from 1 to 4096
+      --parent-interface <TEXT>    The name of the interface that it is a part of
+      --comment <TEXT>             What it is for
+      --mtu <N>                    The largest packet that goes through in one piece, from 576 to 9216 bytes
+      --management-profile <TEXT>  The name of the interface management profile
+  -h, --help                       Print help
+
+The addresses, DHCP, ARP entries and dynamic DNS come only from a file. Put a name that begins with `$` in single quotes, as in `--name '$lan.100'`.
+```
+
+## `scm firewalls network layer3-subinterfaces update`
+
+```text
+Change the given fields of one layer 3 subinterface
+
+Usage: scm firewalls network layer3-subinterfaces update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>            Act in this folder
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>          Act in this snippet
+      --device <DEVICE>            Act on this device
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --dry-run                    Show what would change without changing anything
+      --name <NAME>                Give the item this name
+      --tenant <NAME>              Use this registered tenant for this command
+      --tag <N>                    The VLAN tag, from 1 to 4096
+      --parent-interface <TEXT>    The name of the interface that it is a part of
+      --comment <TEXT>             What it is for
+      --mtu <N>                    The largest packet that goes through in one piece, from 576 to 9216 bytes
+      --management-profile <TEXT>  The name of the interface management profile
+  -h, --help                       Print help
+
+The addresses, DHCP, ARP entries and dynamic DNS come from a file, which has each whole list: use `replace` or `import`. `update` refuses an interface with dynamic DNS, because each change needs its secret again.
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network layer3-subinterfaces replace`
+
+```text
+Replace one layer 3 subinterface with a whole new definition
+
+Usage: scm firewalls network layer3-subinterfaces replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network layer3-subinterfaces delete`
+
+```text
+Delete one layer 3 subinterface
+
+Usage: scm firewalls network layer3-subinterfaces delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+This can cut off the traffic of the interface once it is pushed. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
+```
+
+## `scm firewalls network layer3-subinterfaces export`
+
+```text
+Write layer 3 subinterfaces to a file; all of them unless one is named
+
+Usage: scm firewalls network layer3-subinterfaces export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network layer3-subinterfaces import`
+
+```text
+Create and update layer 3 subinterfaces from a file
+
+Usage: scm firewalls network layer3-subinterfaces import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network loopback-interfaces`
+
+```text
+Loopback interfaces
+
+Usage: scm firewalls network loopback-interfaces [OPTIONS] <COMMAND>
+
+Commands:
+  list     List loopback interfaces [alias: ls]
+  get      Show one loopback interface
+  create   Create one loopback interface
+  update   Change the given fields of one loopback interface
+  replace  Replace one loopback interface with a whole new definition
+  delete   Delete one loopback interface [alias: rm]
+  export   Write loopback interfaces to a file; all of them unless one is named
+  import   Create and update loopback interfaces from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network loopback-interfaces list`
+
+```text
+List loopback interfaces
+
+Usage: scm firewalls network loopback-interfaces list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network loopback-interfaces get`
+
+```text
+Show one loopback interface
+
+Usage: scm firewalls network loopback-interfaces get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network loopback-interfaces create`
+
+```text
+Create one loopback interface
+
+Usage: scm firewalls network loopback-interfaces create [OPTIONS]
+
+Options:
+      --folder <FOLDER>            Act in this folder
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>          Act in this snippet
+      --device <DEVICE>            Act on this device
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --file <PATH>                Read the input from this file, or from standard input with `-`
+      --dry-run                    Show what would change without changing anything
+      --tenant <NAME>              Use this registered tenant for this command
+      --name <NAME>                Give the item this name
+      --default-value <TEXT>       The interface that the name stands for, such as loopback.123
+      --comment <TEXT>             What it is for
+      --ipv6-enabled <BOOLEAN>     Whether it has IPv6 [possible values: true, false]
+      --mtu <N>                    The largest packet that goes through in one piece, from 576 to 9216 bytes
+      --management-profile <TEXT>  The name of the interface management profile
+  -h, --help                       Print help
+
+The name begins with `$`: put it in single quotes, as in `--name '$loop'`. The addresses come only from a file.
+```
+
+## `scm firewalls network loopback-interfaces update`
+
+```text
+Change the given fields of one loopback interface
+
+Usage: scm firewalls network loopback-interfaces update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>            Act in this folder
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>          Act in this snippet
+      --device <DEVICE>            Act on this device
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --dry-run                    Show what would change without changing anything
+      --name <NAME>                Give the item this name
+      --tenant <NAME>              Use this registered tenant for this command
+      --default-value <TEXT>       The interface that the name stands for, such as loopback.123
+      --comment <TEXT>             What it is for
+      --ipv6-enabled <BOOLEAN>     Whether it has IPv6 [possible values: true, false]
+      --mtu <N>                    The largest packet that goes through in one piece, from 576 to 9216 bytes
+      --management-profile <TEXT>  The name of the interface management profile
+  -h, --help                       Print help
+
+The addresses come from a file, which has each whole list: use `replace` or `import`.
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network loopback-interfaces replace`
+
+```text
+Replace one loopback interface with a whole new definition
+
+Usage: scm firewalls network loopback-interfaces replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network loopback-interfaces delete`
+
+```text
+Delete one loopback interface
+
+Usage: scm firewalls network loopback-interfaces delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+This can cut off the traffic of the interface once it is pushed. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
+```
+
+## `scm firewalls network loopback-interfaces export`
+
+```text
+Write loopback interfaces to a file; all of them unless one is named
+
+Usage: scm firewalls network loopback-interfaces export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network loopback-interfaces import`
+
+```text
+Create and update loopback interfaces from a file
+
+Usage: scm firewalls network loopback-interfaces import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network tunnel-interfaces`
+
+```text
+Tunnel interfaces for VPN tunnels
+
+Usage: scm firewalls network tunnel-interfaces [OPTIONS] <COMMAND>
+
+Commands:
+  list     List tunnel interfaces for VPN tunnels [alias: ls]
+  get      Show one tunnel interface
+  create   Create one tunnel interface
+  update   Change the given fields of one tunnel interface
+  replace  Replace one tunnel interface with a whole new definition
+  delete   Delete one tunnel interface [alias: rm]
+  export   Write tunnel interfaces for VPN tunnels to a file; all of them unless one is named
+  import   Create and update tunnel interfaces for VPN tunnels from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network tunnel-interfaces list`
+
+```text
+List tunnel interfaces for VPN tunnels
+
+Usage: scm firewalls network tunnel-interfaces list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network tunnel-interfaces get`
+
+```text
+Show one tunnel interface
+
+Usage: scm firewalls network tunnel-interfaces get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network tunnel-interfaces create`
+
+```text
+Create one tunnel interface
+
+Usage: scm firewalls network tunnel-interfaces create [OPTIONS]
+
+Options:
+      --folder <FOLDER>            Act in this folder
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>          Act in this snippet
+      --device <DEVICE>            Act on this device
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --file <PATH>                Read the input from this file, or from standard input with `-`
+      --dry-run                    Show what would change without changing anything
+      --tenant <NAME>              Use this registered tenant for this command
+      --name <NAME>                Give the item this name
+      --default-value <TEXT>       The interface that the name stands for, such as tunnel.123
+      --comment <TEXT>             What it is for
+      --mtu <N>                    The largest packet that goes through in one piece, from 576 to 9216 bytes
+      --management-profile <TEXT>  The name of the interface management profile
+  -h, --help                       Print help
+
+The addresses come only from a file. Put a name that begins with `$` in single quotes, as in `--name '$branch'`.
+```
+
+## `scm firewalls network tunnel-interfaces update`
+
+```text
+Change the given fields of one tunnel interface
+
+Usage: scm firewalls network tunnel-interfaces update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>            Act in this folder
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>          Act in this snippet
+      --device <DEVICE>            Act on this device
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --dry-run                    Show what would change without changing anything
+      --name <NAME>                Give the item this name
+      --tenant <NAME>              Use this registered tenant for this command
+      --default-value <TEXT>       The interface that the name stands for, such as tunnel.123
+      --comment <TEXT>             What it is for
+      --mtu <N>                    The largest packet that goes through in one piece, from 576 to 9216 bytes
+      --management-profile <TEXT>  The name of the interface management profile
+  -h, --help                       Print help
+
+The addresses come from a file, which has each whole list: use `replace` or `import`.
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network tunnel-interfaces replace`
+
+```text
+Replace one tunnel interface with a whole new definition
+
+Usage: scm firewalls network tunnel-interfaces replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network tunnel-interfaces delete`
+
+```text
+Delete one tunnel interface
+
+Usage: scm firewalls network tunnel-interfaces delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+This can cut off the traffic of the interface once it is pushed. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
+```
+
+## `scm firewalls network tunnel-interfaces export`
+
+```text
+Write tunnel interfaces for VPN tunnels to a file; all of them unless one is named
+
+Usage: scm firewalls network tunnel-interfaces export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network tunnel-interfaces import`
+
+```text
+Create and update tunnel interfaces for VPN tunnels from a file
+
+Usage: scm firewalls network tunnel-interfaces import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network vlan-interfaces`
+
+```text
+VLAN interfaces
+
+Usage: scm firewalls network vlan-interfaces [OPTIONS] <COMMAND>
+
+Commands:
+  list     List VLAN interfaces [alias: ls]
+  get      Show one VLAN interface
+  create   Create one VLAN interface
+  update   Change the given fields of one VLAN interface
+  replace  Replace one VLAN interface with a whole new definition
+  delete   Delete one VLAN interface [alias: rm]
+  export   Write VLAN interfaces to a file; all of them unless one is named
+  import   Create and update VLAN interfaces from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network vlan-interfaces list`
+
+```text
+List VLAN interfaces
+
+Usage: scm firewalls network vlan-interfaces list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network vlan-interfaces get`
+
+```text
+Show one VLAN interface
+
+Usage: scm firewalls network vlan-interfaces get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network vlan-interfaces create`
+
+```text
+Create one VLAN interface
+
+Usage: scm firewalls network vlan-interfaces create [OPTIONS]
+
+Options:
+      --folder <FOLDER>            Act in this folder
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>          Act in this snippet
+      --device <DEVICE>            Act on this device
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --file <PATH>                Read the input from this file, or from standard input with `-`
+      --dry-run                    Show what would change without changing anything
+      --tenant <NAME>              Use this registered tenant for this command
+      --name <NAME>                Give the item this name
+      --default-value <TEXT>       The interface that the name stands for, such as vlan.123
+      --vlan-tag <TEXT>            The VLAN tag, from 1 to 4096
+      --comment <TEXT>             What it is for
+      --mtu <N>                    The largest packet that goes through in one piece, from 576 to 9216 bytes
+      --management-profile <TEXT>  The name of the interface management profile
+  -h, --help                       Print help
+
+The addresses, DHCP, ARP entries, dynamic DNS and `vlan_object` come only from a file. Put a name that begins with `$` in single quotes, as in `--name '$office'`.
+```
+
+## `scm firewalls network vlan-interfaces update`
+
+```text
+Change the given fields of one VLAN interface
+
+Usage: scm firewalls network vlan-interfaces update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>            Act in this folder
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>          Act in this snippet
+      --device <DEVICE>            Act on this device
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --dry-run                    Show what would change without changing anything
+      --name <NAME>                Give the item this name
+      --tenant <NAME>              Use this registered tenant for this command
+      --default-value <TEXT>       The interface that the name stands for, such as vlan.123
+      --vlan-tag <TEXT>            The VLAN tag, from 1 to 4096
+      --comment <TEXT>             What it is for
+      --mtu <N>                    The largest packet that goes through in one piece, from 576 to 9216 bytes
+      --management-profile <TEXT>  The name of the interface management profile
+  -h, --help                       Print help
+
+The addresses, DHCP, ARP entries, dynamic DNS and `vlan_object` come from a file, which has each whole list: use `replace` or `import`. `--vlan-tag` takes the place of `vlan_object`. `update` refuses an interface with dynamic DNS, because each change needs its secret again.
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network vlan-interfaces replace`
+
+```text
+Replace one VLAN interface with a whole new definition
+
+Usage: scm firewalls network vlan-interfaces replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network vlan-interfaces delete`
+
+```text
+Delete one VLAN interface
+
+Usage: scm firewalls network vlan-interfaces delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+This can cut off the traffic of the interface once it is pushed. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
+```
+
+## `scm firewalls network vlan-interfaces export`
+
+```text
+Write VLAN interfaces to a file; all of them unless one is named
+
+Usage: scm firewalls network vlan-interfaces export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network vlan-interfaces import`
+
+```text
+Create and update VLAN interfaces from a file
+
+Usage: scm firewalls network vlan-interfaces import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network zone-protection-profiles`
+
+```text
+Zone protection profiles against floods and scans
+
+Usage: scm firewalls network zone-protection-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List zone protection profiles against floods and scans [alias: ls]
+  get      Show one zone protection profile
+  create   Create one zone protection profile
+  update   Change the given fields of one zone protection profile
+  replace  Replace one zone protection profile with a whole new definition
+  delete   Delete one zone protection profile [alias: rm]
+  export   Write zone protection profiles against floods and scans to a file; all of them unless one is named
+  import   Create and update zone protection profiles against floods and scans from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network zone-protection-profiles list`
+
+```text
+List zone protection profiles against floods and scans
+
+Usage: scm firewalls network zone-protection-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network zone-protection-profiles get`
+
+```text
+Show one zone protection profile
+
+Usage: scm firewalls network zone-protection-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network zone-protection-profiles create`
+
+```text
+Create one zone protection profile
+
+Usage: scm firewalls network zone-protection-profiles create [OPTIONS]
+
+Options:
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --device <DEVICE>
+          Act on this device
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+      --dry-run
+          Show what would change without changing anything
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --name <NAME>
+          Give the item this name
+      --description <TEXT>
+          What it is for
+      --reject-non-syn-tcp <VALUE>
+          Whether a TCP session has to begin with a SYN packet; `global` is the setting of the firewall [possible values: global, yes, no]
+      --asymmetric-path <VALUE>
+          What happens to packets with an ACK or a sequence number that does not fit; `global` is the setting of the firewall [possible values: global, drop, bypass]
+      --mptcp-option-strip <VALUE>
+          Whether the MPTCP option is taken out; `global` is the setting of the firewall [possible values: global, yes, no]
+      --spoofed-ip-discard <BOOLEAN>
+          Whether packets are dropped whose source address belongs to another zone [possible values: true, false]
+      --strict-ip-check <BOOLEAN>
+          Whether packets are dropped whose source address is a broadcast address or belongs to another interface [possible values: true, false]
+      --fragmented-traffic-discard <BOOLEAN>
+          Whether IP fragments are dropped [possible values: true, false]
+      --strict-source-routing-discard <BOOLEAN>
+          Whether packets with the option for strict source routing are dropped [possible values: true, false]
+      --loose-source-routing-discard <BOOLEAN>
+          Whether packets with the option for loose source routing are dropped [possible values: true, false]
+      --timestamp-discard <BOOLEAN>
+          Whether packets with the IP option for a timestamp are dropped [possible values: true, false]
+      --record-route-discard <BOOLEAN>
+          Whether packets that record their route are dropped [possible values: true, false]
+      --security-discard <BOOLEAN>
+          Whether packets with the security option are dropped [possible values: true, false]
+      --stream-id-discard <BOOLEAN>
+          Whether packets with a stream ID are dropped [possible values: true, false]
+      --unknown-option-discard <BOOLEAN>
+          Whether packets with an unknown IP option are dropped [possible values: true, false]
+      --malformed-option-discard <BOOLEAN>
+          Whether packets with a malformed IP option are dropped [possible values: true, false]
+      --mismatched-overlapping-tcp-segment-discard <BOOLEAN>
+          Whether TCP segments that overlap and do not match are dropped [possible values: true, false]
+      --tcp-handshake-discard <BOOLEAN>
+          Whether a split TCP handshake is dropped [possible values: true, false]
+      --tcp-syn-with-data-discard <BOOLEAN>
+          Whether a SYN packet with data in it is dropped [possible values: true, false]
+      --tcp-synack-with-data-discard <BOOLEAN>
+          Whether a SYN-ACK packet with data in it is dropped [possible values: true, false]
+      --tcp-timestamp-strip <BOOLEAN>
+          Whether the TCP timestamp is taken out [possible values: true, false]
+      --tcp-fast-open-and-data-strip <BOOLEAN>
+          Whether TCP Fast Open and its data are taken out [possible values: true, false]
+      --icmp-ping-zero-id-discard <BOOLEAN>
+          Whether a ping with the ID 0 is dropped [possible values: true, false]
+      --icmp-frag-discard <BOOLEAN>
+          Whether ICMP fragments are dropped [possible values: true, false]
+      --icmp-large-packet-discard <BOOLEAN>
+          Whether ICMP packets larger than 1024 bytes are dropped [possible values: true, false]
+      --discard-icmp-embedded-error <BOOLEAN>
+          Whether ICMP packets with an error message in them are dropped [possible values: true, false]
+      --suppress-icmp-timeexceeded <BOOLEAN>
+          Whether no ICMP message says that the TTL of a packet has expired [possible values: true, false]
+      --suppress-icmp-needfrag <BOOLEAN>
+          Whether no ICMP message says that a packet is too large, which hosts need to find the right size [possible values: true, false]
+  -h, --help
+          Print help
+
+Flood and scan protection, the lists and IPv6 come only from a file. What you leave out is for the service to decide.
+```
+
+## `scm firewalls network zone-protection-profiles update`
+
+```text
+Change the given fields of one zone protection profile
+
+Usage: scm firewalls network zone-protection-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --device <DEVICE>
+          Act on this device
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --dry-run
+          Show what would change without changing anything
+      --name <NAME>
+          Give the item this name
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --description <TEXT>
+          What it is for
+      --reject-non-syn-tcp <VALUE>
+          Whether a TCP session has to begin with a SYN packet; `global` is the setting of the firewall [possible values: global, yes, no]
+      --asymmetric-path <VALUE>
+          What happens to packets with an ACK or a sequence number that does not fit; `global` is the setting of the firewall [possible values: global, drop, bypass]
+      --mptcp-option-strip <VALUE>
+          Whether the MPTCP option is taken out; `global` is the setting of the firewall [possible values: global, yes, no]
+      --spoofed-ip-discard <BOOLEAN>
+          Whether packets are dropped whose source address belongs to another zone [possible values: true, false]
+      --strict-ip-check <BOOLEAN>
+          Whether packets are dropped whose source address is a broadcast address or belongs to another interface [possible values: true, false]
+      --fragmented-traffic-discard <BOOLEAN>
+          Whether IP fragments are dropped [possible values: true, false]
+      --strict-source-routing-discard <BOOLEAN>
+          Whether packets with the option for strict source routing are dropped [possible values: true, false]
+      --loose-source-routing-discard <BOOLEAN>
+          Whether packets with the option for loose source routing are dropped [possible values: true, false]
+      --timestamp-discard <BOOLEAN>
+          Whether packets with the IP option for a timestamp are dropped [possible values: true, false]
+      --record-route-discard <BOOLEAN>
+          Whether packets that record their route are dropped [possible values: true, false]
+      --security-discard <BOOLEAN>
+          Whether packets with the security option are dropped [possible values: true, false]
+      --stream-id-discard <BOOLEAN>
+          Whether packets with a stream ID are dropped [possible values: true, false]
+      --unknown-option-discard <BOOLEAN>
+          Whether packets with an unknown IP option are dropped [possible values: true, false]
+      --malformed-option-discard <BOOLEAN>
+          Whether packets with a malformed IP option are dropped [possible values: true, false]
+      --mismatched-overlapping-tcp-segment-discard <BOOLEAN>
+          Whether TCP segments that overlap and do not match are dropped [possible values: true, false]
+      --tcp-handshake-discard <BOOLEAN>
+          Whether a split TCP handshake is dropped [possible values: true, false]
+      --tcp-syn-with-data-discard <BOOLEAN>
+          Whether a SYN packet with data in it is dropped [possible values: true, false]
+      --tcp-synack-with-data-discard <BOOLEAN>
+          Whether a SYN-ACK packet with data in it is dropped [possible values: true, false]
+      --tcp-timestamp-strip <BOOLEAN>
+          Whether the TCP timestamp is taken out [possible values: true, false]
+      --tcp-fast-open-and-data-strip <BOOLEAN>
+          Whether TCP Fast Open and its data are taken out [possible values: true, false]
+      --icmp-ping-zero-id-discard <BOOLEAN>
+          Whether a ping with the ID 0 is dropped [possible values: true, false]
+      --icmp-frag-discard <BOOLEAN>
+          Whether ICMP fragments are dropped [possible values: true, false]
+      --icmp-large-packet-discard <BOOLEAN>
+          Whether ICMP packets larger than 1024 bytes are dropped [possible values: true, false]
+      --discard-icmp-embedded-error <BOOLEAN>
+          Whether ICMP packets with an error message in them are dropped [possible values: true, false]
+      --suppress-icmp-timeexceeded <BOOLEAN>
+          Whether no ICMP message says that the TTL of a packet has expired [possible values: true, false]
+      --suppress-icmp-needfrag <BOOLEAN>
+          Whether no ICMP message says that a packet is too large, which hosts need to find the right size [possible values: true, false]
+  -h, --help
+          Print help
+
+Flood and scan protection, the lists and IPv6 come from a file, which has each whole list: use `replace` or `import`.
+
+It holds in every zone that names the profile, and can cut off good traffic there once it is pushed: look at the rates and at what is dropped.
+```
+
+## `scm firewalls network zone-protection-profiles replace`
+
+```text
+Replace one zone protection profile with a whole new definition
+
+Usage: scm firewalls network zone-protection-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+It holds in every zone that names the profile, and can cut off good traffic there once it is pushed: look at the rates and at what is dropped.
+```
+
+## `scm firewalls network zone-protection-profiles delete`
+
+```text
+Delete one zone protection profile
+
+Usage: scm firewalls network zone-protection-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm does not look for zones that still name the profile.
+```
+
+## `scm firewalls network zone-protection-profiles export`
+
+```text
+Write zone protection profiles against floods and scans to a file; all of them unless one is named
+
+Usage: scm firewalls network zone-protection-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network zone-protection-profiles import`
+
+```text
+Create and update zone protection profiles against floods and scans from a file
+
+Usage: scm firewalls network zone-protection-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+It holds in every zone that names the profile, and can cut off good traffic there once it is pushed: look at the rates and at what is dropped.
+```
 
 ## `scm firewalls objects`
 

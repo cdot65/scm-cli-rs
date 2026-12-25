@@ -1,23 +1,24 @@
 //! The area `network`: how traffic gets from one place to another. Here is what both domains have. What only
-//! firewalls have, such as interfaces and routing, goes in `firewalls/`, and `firewalls.rs` adds it to this area, as
-//! it does with the devices of `setup`.
+//! firewalls have, such as interfaces and routing, is in `firewalls/network/`, which adds it to this area.
 
 mod ike_crypto_profiles;
 mod ipsec_crypto_profiles;
 mod ipsec_tunnels;
 mod qos_profiles;
+mod zones;
 
 use crate::resource::{Area, Field};
 use crate::shared::calls::NOT_TRIED;
 
 pub(crate) fn area() -> Area {
-    Area::new("network", "VPN tunnels and bandwidth")
+    Area::new("network", "VPN tunnels, bandwidth and zones")
         .short("net")
         .help_note(NOT_TRIED)
         .resource(ike_crypto_profiles::ike_crypto_profiles())
         .resource(ipsec_crypto_profiles::ipsec_crypto_profiles())
         .resource(ipsec_tunnels::ipsec_tunnels())
         .resource(qos_profiles::qos_profiles())
+        .resource(zones::zones())
 }
 
 /// How long a key lasts. A profile has it in one unit at a time.

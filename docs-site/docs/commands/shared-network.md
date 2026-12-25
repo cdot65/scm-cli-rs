@@ -8,29 +8,7 @@ description: network in scm firewalls and scm sase, which are the same commands.
 
 Both domains have the same commands. The help here is that of `scm firewalls`.
 
-```text
-VPN tunnels and bandwidth
-
-Usage: scm firewalls network [OPTIONS] <COMMAND>
-
-Commands:
-  ike-crypto-profiles    IKE crypto profiles for the first phase of a VPN tunnel
-  ipsec-crypto-profiles  IPsec crypto profiles for the second phase of a VPN tunnel
-  ipsec-tunnels          IPsec tunnels to other sites
-  qos-profiles           QoS profiles for sharing out bandwidth
-
-Options:
-      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
-      --quiet            Print only data and errors, not status messages
-      --debug            Write a redacted debug trace to a private file and print its path
-      --tenant <NAME>    Use this registered tenant for this command
-  -h, --help             Print help
-
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
-
-The same commands: `scm firewalls network`, `scm sase network`.
-The folder decides what it touches, not the domain.
-```
+What only one of them has is on its page: [`scm firewalls`](firewalls.md), [`scm sase`](sase.md).
 
 ## `scm firewalls network ike-crypto-profiles`, `scm sase network ike-crypto-profiles`
 
@@ -1052,5 +1030,330 @@ Options:
   -h, --help               Print help
 
 The same command: `scm firewalls network qos-profiles import`, `scm sase network qos-profiles import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network zones`, `scm sase network zones`
+
+```text
+Zones for rules
+
+Usage: scm firewalls network zones [OPTIONS] <COMMAND>
+
+Commands:
+  list     List zones for rules [alias: ls]
+  get      Show one zone
+  create   Create one zone
+  update   Change the given fields of one zone
+  replace  Replace one zone with a whole new definition
+  delete   Delete one zone [alias: rm]
+  export   Write zones for rules to a file; all of them unless one is named
+  import   Create and update zones for rules from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same commands: `scm firewalls network zones`, `scm sase network zones`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network zones list`, `scm sase network zones list`
+
+```text
+List zones for rules
+
+Usage: scm firewalls network zones list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same command: `scm firewalls network zones list`, `scm sase network zones list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network zones get`, `scm sase network zones get`
+
+```text
+Show one zone
+
+Usage: scm firewalls network zones get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls network zones get`, `scm sase network zones get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network zones create`, `scm sase network zones create`
+
+```text
+Create one zone
+
+Usage: scm firewalls network zones create [OPTIONS]
+
+Options:
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --device <DEVICE>
+          Act on this device
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+      --dry-run
+          Show what would change without changing anything
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --name <NAME>
+          Give the item this name
+      --layer3 <TEXT>
+          The name of a layer 3 interface; can be repeated
+      --layer2 <TEXT>
+          The name of a layer 2 interface; can be repeated
+      --virtual-wire <TEXT>
+          The name of a virtual wire interface; can be repeated
+      --tap <TEXT>
+          The name of a tap interface; can be repeated
+      --external <TEXT>
+          What a zone of the kind `external` has in the place of interfaces; can be repeated
+      --zone-protection-profile <TEXT>
+          The name of the zone protection profile
+      --packet-buffer-protection <BOOLEAN>
+          Whether the zone has packet buffer protection [possible values: true, false]
+      --log-setting <TEXT>
+          The name of the log forwarding profile
+      --enable-user-identification <BOOLEAN>
+          Whether the firewall finds out which user the traffic is from [possible values: true, false]
+      --enable-device-identification <BOOLEAN>
+          Whether the firewall finds out which device the traffic is from [possible values: true, false]
+      --user-acl-include <TEXT>
+          Whose users are identified, such as a subnet; can be repeated
+      --user-acl-exclude <TEXT>
+          Whose users are not identified; can be repeated
+      --device-acl-include <TEXT>
+          What is identified as a device, such as a subnet; can be repeated
+      --device-acl-exclude <TEXT>
+          What is not identified as a device; can be repeated
+  -h, --help
+          Print help
+
+A zone has one kind of interfaces. The kind `tunnel` comes only from a file. Put a name that begins with `$` in single quotes, as in `--layer3 '$wan'`, or a shell takes a part of it away. scm does not check whether the interfaces and profiles are there.
+
+The same command: `scm firewalls network zones create`, `scm sase network zones create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network zones update`, `scm sase network zones update`
+
+```text
+Change the given fields of one zone
+
+Usage: scm firewalls network zones update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --device <DEVICE>
+          Act on this device
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --dry-run
+          Show what would change without changing anything
+      --name <NAME>
+          Give the item this name
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --layer3 <TEXT>
+          The name of a layer 3 interface; can be repeated
+      --layer2 <TEXT>
+          The name of a layer 2 interface; can be repeated
+      --virtual-wire <TEXT>
+          The name of a virtual wire interface; can be repeated
+      --tap <TEXT>
+          The name of a tap interface; can be repeated
+      --external <TEXT>
+          What a zone of the kind `external` has in the place of interfaces; can be repeated
+      --zone-protection-profile <TEXT>
+          The name of the zone protection profile
+      --packet-buffer-protection <BOOLEAN>
+          Whether the zone has packet buffer protection [possible values: true, false]
+      --log-setting <TEXT>
+          The name of the log forwarding profile
+      --enable-user-identification <BOOLEAN>
+          Whether the firewall finds out which user the traffic is from [possible values: true, false]
+      --enable-device-identification <BOOLEAN>
+          Whether the firewall finds out which device the traffic is from [possible values: true, false]
+      --user-acl-include <TEXT>
+          Whose users are identified, such as a subnet; can be repeated
+      --user-acl-exclude <TEXT>
+          Whose users are not identified; can be repeated
+      --device-acl-include <TEXT>
+          What is identified as a device, such as a subnet; can be repeated
+      --device-acl-exclude <TEXT>
+          What is not identified as a device; can be repeated
+  -h, --help
+          Print help
+
+A flag for interfaces has the whole list, and takes the place of every other kind. Put a name that begins with `$` in single quotes, as in `--layer3 '$wan'`.
+
+A change can cut off traffic once it is pushed: that of an interface that is no longer in the zone, and what rules let pass by a name that the zone no longer has. scm does not check whether the interfaces and profiles are there.
+
+The same command: `scm firewalls network zones update`, `scm sase network zones update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network zones replace`, `scm sase network zones replace`
+
+```text
+Replace one zone with a whole new definition
+
+Usage: scm firewalls network zones replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A change can cut off traffic once it is pushed: that of an interface that is no longer in the zone, and what rules let pass by a name that the zone no longer has. scm does not check whether the interfaces and profiles are there.
+
+The same command: `scm firewalls network zones replace`, `scm sase network zones replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network zones delete`, `scm sase network zones delete`
+
+```text
+Delete one zone
+
+Usage: scm firewalls network zones delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+This can cut off the traffic of its interfaces once it is pushed. scm does not look for rules that still name the zone.
+
+The same command: `scm firewalls network zones delete`, `scm sase network zones delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network zones export`, `scm sase network zones export`
+
+```text
+Write zones for rules to a file; all of them unless one is named
+
+Usage: scm firewalls network zones export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls network zones export`, `scm sase network zones export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network zones import`, `scm sase network zones import`
+
+```text
+Create and update zones for rules from a file
+
+Usage: scm firewalls network zones import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+A change can cut off traffic once it is pushed: that of an interface that is no longer in the zone, and what rules let pass by a name that the zone no longer has. scm does not check whether the interfaces and profiles are there.
+
+The same command: `scm firewalls network zones import`, `scm sase network zones import`.
 The folder decides what it touches, not the domain.
 ```

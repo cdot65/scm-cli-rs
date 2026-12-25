@@ -1,11 +1,11 @@
 ---
 title: Network
-description: How to manage crypto profiles, IPsec tunnels and QoS profiles of firewalls and Prisma Access with scm.
+description: How to manage crypto profiles, IPsec tunnels, QoS profiles, zones and simple interfaces of firewalls and Prisma Access with scm.
 ---
 
 # Network
 
-`network`, or `net`, has what a VPN tunnel is made of, and how bandwidth is shared out. It is [shared configuration](shared-configuration.md): `scm firewalls network` and `scm sase network` are the same commands, and the folder that you name decides what they touch. The [command reference](commands/shared-network.md) has every flag.
+`network`, or `net`, has what a VPN tunnel is made of, how bandwidth is shared out, zones and interfaces. All but the interfaces and the zone protection profiles is [shared configuration](shared-configuration.md): `scm firewalls network` and `scm sase network` are the same commands, and the folder that you name decides what they touch. The [command reference](commands/shared-network.md) has every flag, and [that of `scm firewalls`](commands/firewalls.md#scm-firewalls-network) those of the interfaces and zone protection profiles.
 
 :::note[What works today]
 
@@ -15,6 +15,9 @@ description: How to manage crypto profiles, IPsec tunnels and QoS profiles of fi
 | `network ipsec-crypto-profiles` | The algorithms for the second phase | the same |
 | `network ipsec-tunnels` | IPsec tunnels to other sites | the same |
 | `network qos-profiles` | How much bandwidth each class of traffic gets | the same |
+| `network zones` | Zones for rules | the same |
+| `network zone-protection-profiles` | Protection of a zone against floods and scans, only in `scm firewalls` | the same |
+| `network layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces` | Simple interfaces, only in `scm firewalls` | the same |
 
 Everything else in `network` is planned, also the IKE gateways that a tunnel names.
 
@@ -101,3 +104,83 @@ class_bandwidth_type:
 - **The bandwidths come from a file,** for `create`, `replace` or `import`. `update` changes only the name.
 - **The classes have their bandwidth in `mbps` or in `percentage`.** An `import` with the other one leaves nothing of the old one. The file has the whole list of classes.
 - **`scm` does not check what is inside,** because the SDK does not name those fields. A wrong word is found only by the service.
+
+## Zones and interfaces
+
+`zones` is in both domains. Zone protection profiles and interfaces are only in `scm firewalls`, and `scm sase` names the command there.
+
+:::warning[A change can cut off traffic]
+
+A change to a zone, an interface or a zone protection profile can cut off traffic as soon as it is pushed. Look first with `--dry-run`. `delete` asks, and nothing asks before a change.
+
+:::
+
+```sh
+scm firewalls network zones create --name office --layer3 ethernet1/1 --layer3 '$wan' --folder Texas
+scm firewalls network zones update office --zone-protection-profile strict --folder Texas
+scm firewalls network zone-protection-profiles create --name strict --spoofed-ip-discard true --folder Texas
+scm firewalls network layer2-subinterfaces create --name '$lan.100' --vlan-tag 100 --parent-interface '$lan' --folder Texas
+scm firewalls network loopback-interfaces update '$loop' --mtu 1400 --folder Texas --dry-run
+```
+
+- **Put a name with `$` in single quotes.** The name of an interface can begin with `$`, and a shell takes `$lan` for a variable: it makes `.100` of `$lan.100`, without a word. The name of a new loopback interface has to begin with `$`, so there `scm` notices.
+- **`scm` does not check names.** It does not look whether the interfaces and profiles that you name are there, or what still names an item that you rename or delete.
+
+### Zones
+
+- **A zone has one kind of interfaces:** `--layer3`, `--layer2`, `--virtual-wire`, `--tap` or `--external`, or `tunnel` in a file. Another kind takes the place of the old one.
+- **A flag has the whole list.** `--layer3 ethernet1/2` alone takes every other interface out of the zone. A message names what leaves it.
+- **A field in `network` that `scm` does not know is an error,** unless the service has it in the zone already.
+- **`dos_profile` and `dos_log_setting` have no flag,** only a place in a file, because the vendor's documents do not have them.
+
+A zone for VPN tunnels comes from a file:
+
+```yaml
+name: vpn
+folder: Texas
+network:
+  tunnel: {}
+```
+
+### Zone protection profiles
+
+```yaml
+name: strict
+folder: Texas
+mptcp_option_strip: "no"
+flood:
+  tcp_syn:
+    enable: true
+    syn_cookies:
+      alarm_rate: 10000
+      activate_rate: 0
+      maximal_rate: 1000000
+scan:
+  - name: "8001"
+    action:
+      alert: {}
+    interval: 2
+    threshold: 100
+```
+
+- **Every simple field has a flag.** `flood`, `scan`, `scan_white_list`, `ipv6`, `non_ip_protocol` and `l2_sec_group_tag_protection` come from a file, which has each whole list.
+- **One at a time:** `red` or `syn_cookies` against SYN floods, one action for a scan, and `ipv4` or `ipv6` in the white list. More than one is an error, and so is an action that `scm` does not know, unless the service has it in that entry. An `import` with `red` takes out `syn_cookies`, and the other way round, and the report says so.
+- **`scm` does not notice any other misspelled field** in what comes from a file, such as `tcp_sin` in `flood`. At best the service finds it, so look at the result.
+
+### Interfaces
+
+```yaml
+name: $lan.100
+folder: Texas
+tag: 100
+parent_interface: $lan
+ip:
+  - name: 192.0.2.1/24
+```
+
+- **Addresses come from a file,** as `ip`, a list of objects with a `name`, and so do `ipv6`, `arp`, `dhcp_client` and `ddns_config`. An `update` with flags keeps them, but refuses an interface with `ddns_config`.
+- **A layer 3 subinterface or a VLAN interface has `ip` or `dhcp_client`.** An `import` with the one takes out the other, and the report names the addresses that go.
+- **A VLAN tag is a text** in `vlan_tag` of layer 2 subinterfaces and VLAN interfaces, so write `"100"` in a file, and a number in `tag` of layer 3 subinterfaces. A VLAN interface has `vlan_tag` or `vlan_object`.
+- **`ddns_vendor_config` counts as a secret,** because nobody knows what is in it. It is never shown, and an export has `[redacted]` in its place. Each change of an interface with `ddns_config` needs it again, so `update` refuses such an interface. Use `replace` or `import` with a file that has it, or null where there is none. A file for `replace` without `ddns_config` is an error. `ddns_config: null` takes dynamic DNS out.
+- **`netflow_profile`, `vlan_object`, `ipv6` of a tunnel interface and `interface_id` in the `ipv6` of a loopback interface have no flag,** because the SDK does not name them.
+- **A layer 2 subinterface without `vlan_tag` makes its whole list an error,** as one without an ID does.

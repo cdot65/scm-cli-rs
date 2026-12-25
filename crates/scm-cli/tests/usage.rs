@@ -286,7 +286,7 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
         (
             "strata network security-zone ls",
             "strata network zones list` from prisma-airs-cli is now `scm firewalls network zones list` or `scm sase \
-             network zones list`, which is still to come",
+             network zones list`",
         ),
         (
             "strata net nat-rules update s3cret --position pre --add-source=s3cret",

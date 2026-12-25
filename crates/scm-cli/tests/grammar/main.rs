@@ -1001,7 +1001,7 @@ fn a_shared_command_names_both_spellings() {
 #[test]
 fn a_command_of_one_product_does_not_name_the_other() {
     for path in [
-        "firewalls network zones",
+        "firewalls network vlan-interfaces",
         "firewalls setup devices list",
         "sase deployment infrastructure get",
     ] {
@@ -1011,7 +1011,7 @@ fn a_command_of_one_product_does_not_name_the_other() {
         assert_breaks(&root, &[(&format!("scm {path}"), Rule::BothSpellings)]);
     }
     // It may name a shared command, or say where else to look.
-    let root = with("firewalls network zones", |c| {
+    let root = with("firewalls network vlan-interfaces", |c| {
         c.after_help("See `scm sase objects addresses`.")
     });
     assert_breaks(&root, &[]);

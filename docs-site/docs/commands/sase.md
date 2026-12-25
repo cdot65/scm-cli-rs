@@ -13,7 +13,7 @@ Usage: scm sase [OPTIONS] <COMMAND>
 
 Commands:
   identity      Profiles for how users sign in
-  network       VPN tunnels and bandwidth [alias: net]
+  network       VPN tunnels, bandwidth and zones [alias: net]
   objects       Objects that rules and other configuration use [alias: obj]
   security      Security rules, their profiles and URL categories [alias: sec]
   setup         Folders, snippets, labels and variables
@@ -38,7 +38,32 @@ The same in `scm firewalls` and `scm sase`: [Shared identity](shared-identity.md
 
 ## `scm sase network`
 
-The same in `scm firewalls` and `scm sase`: [Shared network](shared-network.md).
+What `scm firewalls` and `scm sase` share is in [Shared network](shared-network.md).
+
+```text
+VPN tunnels, bandwidth and zones
+
+Usage: scm sase network [OPTIONS] <COMMAND>
+
+Commands:
+  ike-crypto-profiles    IKE crypto profiles for the first phase of a VPN tunnel
+  ipsec-crypto-profiles  IPsec crypto profiles for the second phase of a VPN tunnel
+  ipsec-tunnels          IPsec tunnels to other sites
+  qos-profiles           QoS profiles for sharing out bandwidth
+  zones                  Zones for rules
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Only `scm firewalls network` has `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`. The other commands are the same: `scm firewalls network`, `scm sase network`.
+The folder decides what it touches, not the domain.
+```
 
 ## `scm sase objects`
 
