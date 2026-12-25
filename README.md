@@ -23,7 +23,7 @@ Early development. These commands work today:
 | `scm firewalls network`, `scm sase network` | VPN tunnels and bandwidth: IKE and IPsec crypto profiles, IPsec tunnels and QoS profiles. Nobody has tried them with a real tenant yet |
 | `scm firewalls setup`, `scm sase setup` | Their folders, snippets, labels and variables |
 | `scm firewalls setup devices` | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |
-| `scm sase deployment` | Prisma Access itself: locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings. Nobody has tried it with a real tenant yet |
+| `scm sase deployment` | Prisma Access itself: remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings. Nobody has tried it with a real tenant yet |
 | `scm firewalls operations` | Saved configurations of firewalls, and questions to live ones. Nobody has tried it with a real one yet |
 | `scm firewalls commit`, `scm sase commit` | Push their changes. No real push has gone through yet: one was tried twice and refused |
 | `scm sase insights` | Alerts of Prisma Access, and queries of your own. Nobody has tried them with a real tenant yet |

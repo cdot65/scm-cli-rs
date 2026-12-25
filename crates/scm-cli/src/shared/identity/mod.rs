@@ -73,13 +73,13 @@ fn refuse_new_without_secrets(before: &Value, given: &Value) -> Result<(), Error
 }
 
 /// Whether `holder` leaves the secret `name` out. Null says that there is none.
-fn is_untold(holder: &Value, name: &str) -> bool {
+pub(crate) fn is_untold(holder: &Value, name: &str) -> bool {
     holder.get(name).is_none_or(|secret| secret == "")
 }
 
 /// The service may leave secrets out of its answers, and then an export lacks them. A copy of it in another folder
 /// must not lose them without a word.
-fn refuse_untold(at: &str) -> Error {
+pub(crate) fn refuse_untold(at: &str) -> Error {
     Error::Operational(format!(
         "what is new here needs `{at}`, which an export can lack; put in the secret, or null where there is none"
     ))

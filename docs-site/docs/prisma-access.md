@@ -1,6 +1,6 @@
 ---
 title: Prisma Access
-description: How to look at and change the locations, bandwidth, DNS servers and routing of Prisma Access with scm sase deployment.
+description: How to look at and change the remote networks, service connections, locations, bandwidth, DNS servers and routing of Prisma Access with scm sase deployment.
 ---
 
 # Prisma Access
@@ -14,16 +14,18 @@ description: How to look at and change the locations, bandwidth, DNS servers and
 | `locations` | The locations of Prisma Access | `list`, `get` |
 | `bandwidth-allocations` | The bandwidth for remote networks in each compute region | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `internal-dns-servers` | DNS servers for your own domains | the same |
+| `remote-networks` | Sites that reach Prisma Access through a tunnel | the same |
+| `service-connections` | Tunnels from Prisma Access to your data centers | the same |
 | `bgp-routing` | The BGP routing settings of the tenant | `get`, `update`, `replace`, `reset`, `export`, `import` |
 | `shared-infrastructure-settings` | The subnets, the BGP number and other settings that Prisma Access uses for itself | `get`, `update`, `replace`, `export`, `import` |
 
-Remote networks, service connections and the settings for mobile users are planned. **Nobody has tried any of this with a real tenant,** neither to read nor to change something. Look at the result.
+The settings for mobile users are planned. **Nobody has tried any of this with a real tenant,** neither to read nor to change something. Look at the result.
 
 :::
 
 :::warning[A change can cut off sites and users]
 
-All of this is for the whole tenant, so no command takes a `--folder`. Look with `--dry-run` first. Only `delete` and `reset` ask before they act, and say what they may take away; `--force` leaves out the question.
+Most of this is for the whole tenant, so only `remote-networks` takes a `--folder`. Look with `--dry-run` first. Only `delete` and `reset` ask before they act, and say what they may take away; `--force` leaves out the question.
 
 What you change does nothing before it is pushed, with [`scm sase commit`](shared-configuration.md#push-the-changes). Each change says so.
 
@@ -62,6 +64,97 @@ scm sase deployment internal-dns-servers update branch --secondary 192.0.2.3
 ```
 
 `--domain-name` can be repeated, and `update` takes the whole list. One server without an ID would make the whole list fail. Nobody knows whether the service ever sends one.
+
+## Remote networks
+
+```sh
+scm sase deployment remote-networks list --folder "Remote Networks"
+scm sase deployment remote-networks create --folder "Remote Networks" --name austin --location-region us-west-1 \
+  --license-type FWAAS-AGGREGATE --spn-name us-sw-fig --ipsec-tunnel austin-1 --subnet 192.0.2.0/24 --dry-run
+scm sase deployment remote-networks update austin --folder "Remote Networks" --subnet 192.0.2.0/25 --dry-run
+```
+
+- **`--folder` is needed for a name.** The vendor documents only the folder `Remote Networks`.
+- **`--location-region` is the region of a location,** as `locations list` shows it. In a file it is `region`. Nobody knows yet what is right for a location whose ID is another text than its region.
+- **`--spn-name` is a termination node** of the [bandwidth allocation](#bandwidth) for the compute region of that location. The vendor needs it with the license type `FWAAS-AGGREGATE`.
+- **It needs an IPsec tunnel,** or `ecmp_tunnels` with ECMP load balancing. `scm` does not check that, and not whether a tunnel is there either.
+- **A change can cut off the site.** A message names what changes, also with `--dry-run`. `delete` asks, and names the subnets.
+- A tenant that is licensed by sites cannot use remote networks, by the guide of prisma-airs-cli. Nobody has tried that with `scm`.
+
+### Several tunnels
+
+With `ecmp_load_balancing: enable`, the tunnels come from a file, for `create`, `replace` or `import`. The file has the whole list:
+
+```yaml
+name: austin
+folder: Remote Networks
+region: us-west-1
+license_type: FWAAS-AGGREGATE
+spn_name: us-sw-fig
+ecmp_load_balancing: enable
+ecmp_tunnels:
+  - name: one
+    ipsec_tunnel: austin-1
+    protocol:
+      bgp:
+        enable: true
+        peer_as: "65001"
+        peer_ip_address: 198.51.100.1
+        secret: null
+```
+
+This is the form of the vendor's documents. The SDK that `scm` uses has the fields of `bgp` directly in the tunnel. **Nobody has tried a remote network with several tunnels,** and which form the service takes is not known. `scm` sends what the file has, and shows what the service has. Look at the result.
+
+## Service connections
+
+```sh
+scm sase deployment service-connections list
+scm sase deployment service-connections create --name dallas --location-region us-south-1 --ipsec-tunnel dallas-1 \
+  --subnet 198.51.100.0/24 --dry-run
+scm sase deployment service-connections update dallas --backup-sc houston --dry-run
+```
+
+- **There is no `--folder`.** All of them live in the folder `Service Connections`. A file can name it, and one with another folder is an error.
+- **`--location-region`** is the same as for remote networks.
+- **A change can cut off what is behind the service connection.** A message names what changes, and `delete` asks and names the subnets. `scm` does not look whether another one has it as its backup, `backup_SC` in a file.
+
+## BGP and its secrets
+
+BGP of a remote network or a service connection comes from a file, for `create`, `replace` or `import`:
+
+```yaml
+name: dallas
+region: us-south-1
+ipsec_tunnel: dallas-1
+protocol:
+  bgp:
+    enable: true
+    peer_as: "65001"
+    peer_ip_address: 198.51.100.1
+    local_ip_address: 198.51.100.2
+    secret: <the secret>
+bgp_peer:
+  peer_ip_address: 198.51.100.5
+  local_ip_address: 198.51.100.6
+  secret: null
+```
+
+In a remote network, `bgp_peer` is inside `protocol`.
+
+- **The secrets are never shown.** An export has the mark `[redacted]` in their place, or nothing if the service does not send them. `import` refuses the mark: put the secret in.
+- **Every change that keeps BGP needs each secret again,** also one that is about something else, because nobody knows in which form the service sends them. `secret: null` says that there is none. An empty text does not: the service may show one in place of a secret that it has, so a change with it is refused.
+- **`update` takes them from a file of their own:**
+
+  ```sh
+  scm sase deployment service-connections update dallas --subnet 198.51.100.0/25 \
+    --bgp-secret-file bgp-secret --bgp-peer-secret-file peer-secret --dry-run
+  ```
+
+  There is also `--bgp-secret-stdin` and `--bgp-peer-secret-stdin`. If there is no secret, use `import` with a file that has null for it. The secrets of `ecmp_tunnels` always need a file with the whole list.
+- **A new one needs a word on each secret,** also a copy in another folder: the secret, or null.
+- **`replace` with a file that has no `protocol` takes BGP out,** and its secrets with it. The message names `protocol`.
+
+One item without an ID would make the whole list of either fail. Nobody knows whether the service ever sends one.
 
 ## BGP routing
 

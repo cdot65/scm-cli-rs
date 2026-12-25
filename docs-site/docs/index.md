@@ -32,7 +32,7 @@ These commands work:
 | [`scm firewalls network`, `scm sase network`](network.md) | VPN tunnels and bandwidth: IKE and IPsec crypto profiles, IPsec tunnels and QoS profiles. Nobody has tried them with a real tenant yet |
 | [`scm firewalls setup`, `scm sase setup`](shared-configuration.md#folders-snippets-and-labels) | Their folders, snippets, labels and variables |
 | [`scm firewalls setup devices`](shared-configuration.md#devices) | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |
-| [`scm sase deployment`](prisma-access.md) | Prisma Access itself: locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings. Nobody has tried it with a real tenant yet |
+| [`scm sase deployment`](prisma-access.md) | Prisma Access itself: remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings. Nobody has tried it with a real tenant yet |
 | [`scm firewalls operations`](firewall-operations.md) | Saved configurations of firewalls, and questions to live ones. Nobody has tried it with a real one yet |
 | [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes. No real push has gone through yet: one was tried twice and refused |
 | [`scm firewalls jobs`, `scm sase jobs`](shared-configuration.md#follow-a-configuration-job) | Configuration jobs: look at them, and wait until one has ended |
@@ -81,7 +81,7 @@ target/release/scm --version
 - [Security rules](security-rules.md): the rules that decide what traffic may pass, their two rulebases and their order.
 - [Security profiles](security.md): the part of the shared configuration with URL categories and the profiles for URL access, file blocking and DNS security.
 - [Alerts and reports](insights.md): the alerts of Prisma Access, and queries of your own.
-- [Prisma Access](prisma-access.md): its locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings.
+- [Prisma Access](prisma-access.md): its remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings.
 - [Network](network.md): crypto profiles, IPsec tunnels and QoS profiles, which firewalls and Prisma Access share.
 - [Command reference](commands/index.md): every command there is, and which ones work.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.

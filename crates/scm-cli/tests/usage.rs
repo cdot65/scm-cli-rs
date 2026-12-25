@@ -297,7 +297,7 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
         (
             "strata dep remote-network get s3cret",
             "strata deployment remote-networks get` from prisma-airs-cli is now `scm sase deployment remote-networks \
-             get`, which is still to come",
+             get`",
         ),
         (
             "strata commit --folder s3cret --wait --timeout 60 --poll-interval 5",

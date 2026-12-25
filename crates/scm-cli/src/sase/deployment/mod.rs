@@ -2,8 +2,11 @@
 
 mod bandwidth_allocations;
 mod bgp_routing;
+mod connections;
 mod internal_dns_servers;
 mod locations;
+mod remote_networks;
+mod service_connections;
 mod shared_infrastructure_settings;
 
 use serde_json::Value;
@@ -20,13 +23,15 @@ const NOT_LIVE: &str = "a change is not live before it is pushed, with `scm sase
 pub(crate) fn area() -> Area {
     Area::new(
         "deployment",
-        "Prisma Access itself: locations, bandwidth, DNS and routing",
+        "Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing",
     )
     .help_note(NOT_TRIED)
     .resource(bandwidth_allocations::bandwidth_allocations())
     .resource(bgp_routing::bgp_routing())
     .resource(internal_dns_servers::internal_dns_servers())
     .resource(locations::locations())
+    .resource(remote_networks::remote_networks())
+    .resource(service_connections::service_connections())
     .resource(shared_infrastructure_settings::shared_infrastructure_settings())
 }
 

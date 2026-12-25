@@ -2,6 +2,7 @@
 
 mod bandwidth_allocations;
 mod bgp_routing;
+mod connections;
 mod shared_infrastructure_settings;
 
 use scm_cli_test_harness::Expect;
@@ -28,6 +29,8 @@ fn only_sase_has_the_area_and_its_help_says_that_nobody_tried_it() {
         "bgp-routing",
         "internal-dns-servers",
         "locations",
+        "remote-networks",
+        "service-connections",
         "shared-infrastructure-settings",
     ] {
         assert!(help.contains(text), "{text}: {help}");

@@ -17,7 +17,7 @@ Commands:
   objects     Objects that rules and other configuration use [alias: obj]
   security    Security rules, their profiles and URL categories [alias: sec]
   setup       Folders, snippets, labels and variables
-  deployment  Prisma Access itself: locations, bandwidth, DNS and routing
+  deployment  Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing
   insights    Alerts and reports of Prisma Access
   jobs        Configuration jobs, such as a push
   commit      Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
@@ -75,7 +75,7 @@ What it touches does not depend on the domain.
 ## `scm sase deployment`
 
 ```text
-Prisma Access itself: locations, bandwidth, DNS and routing
+Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing
 
 Usage: scm sase deployment [OPTIONS] <COMMAND>
 
@@ -84,6 +84,8 @@ Commands:
   bgp-routing                     BGP routing of Prisma Access, for the whole tenant
   internal-dns-servers            Internal DNS servers, for domains of your own
   locations                       Locations of Prisma Access
+  remote-networks                 Remote networks
+  service-connections             Service connections
   shared-infrastructure-settings  Addresses and BGP number that Prisma Access uses for itself
 
 Options:
@@ -693,6 +695,461 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm sase deployment remote-networks`
+
+```text
+Remote networks
+
+Usage: scm sase deployment remote-networks [OPTIONS] <COMMAND>
+
+Commands:
+  list     List remote networks [alias: ls]
+  get      Show one remote network
+  create   Create one remote network
+  update   Change the given fields of one remote network
+  replace  Replace one remote network with a whole new definition
+  delete   Delete one remote network [alias: rm]
+  export   Write remote networks to a file; all of them unless one is named
+  import   Create and update remote networks from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The vendor documents only the folder `Remote Networks`. A remote network needs a license type, and with FWAAS-AGGREGATE also a termination node, from `bandwidth-allocations list`. It needs an IPsec tunnel, or with ECMP load balancing `ecmp_tunnels` in a file. scm does not check this. `--location-region` is the region of a location, as `locations list` shows it. scm does not check either whether the tunnels are there.
+```
+
+## `scm sase deployment remote-networks list`
+
+```text
+List remote networks
+
+Usage: scm sase deployment remote-networks list [OPTIONS] <--folder <FOLDER>>
+
+Options:
+      --folder <FOLDER>  Act in this folder
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --search <TEXT>    Show only items that partly match this text
+      --debug            Write a redacted debug trace to a private file and print its path
+      --limit <N>        Show at most this many items in total [default: 100]
+      --all              Show every item, however many there are
+      --tenant <NAME>    Use this registered tenant for this command
+      --offset <N>       Skip this many items first
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The vendor documents only the folder `Remote Networks`. A remote network needs a license type, and with FWAAS-AGGREGATE also a termination node, from `bandwidth-allocations list`. It needs an IPsec tunnel, or with ECMP load balancing `ecmp_tunnels` in a file. scm does not check this. `--location-region` is the region of a location, as `locations list` shows it. scm does not check either whether the tunnels are there.
+```
+
+## `scm sase deployment remote-networks get`
+
+```text
+Show one remote network
+
+Usage: scm sase deployment remote-networks get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>  Act in this folder
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase deployment remote-networks create`
+
+```text
+Create one remote network
+
+Usage: scm sase deployment remote-networks create [OPTIONS]
+
+Options:
+      --folder <FOLDER>                Act in this folder
+      --file <PATH>                    Read the input from this file, or from standard input with `-`
+      --output <FORMAT>                How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                        Show what would change without changing anything
+      --quiet                          Print only data and errors, not status messages
+      --debug                          Write a redacted debug trace to a private file and print its path
+      --name <NAME>                    Give the item this name
+      --description <TEXT>             What the remote network is for
+      --tenant <NAME>                  Use this registered tenant for this command
+      --location-region <TEXT>         The region of a location, as `locations list` shows it
+      --license-type <TEXT>            The kind of license, such as FWAAS-AGGREGATE
+      --spn-name <TEXT>                The name of a termination node
+      --ipsec-tunnel <TEXT>            The name of the IPsec tunnel
+      --secondary-ipsec-tunnel <TEXT>  The name of the second IPsec tunnel
+      --subnet <TEXT>                  A subnet of the site; can be repeated
+      --ecmp-load-balancing <VALUE>    Whether several tunnels share the traffic [possible values: enable, disable]
+      --bgp-secret-stdin               Read the BGP secret from standard input
+      --bgp-secret-file <PATH>         Read the BGP secret from this file
+      --bgp-peer-secret-stdin          Read the secret of the second BGP peer from standard input
+      --bgp-peer-secret-file <PATH>    Read the secret of the second BGP peer from this file
+  -h, --help                           Print help
+
+BGP comes from a file, which needs its secrets, or null where there is none. So the flags for secrets are only of use for `update`.
+```
+
+## `scm sase deployment remote-networks update`
+
+```text
+Change the given fields of one remote network
+
+Usage: scm sase deployment remote-networks update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>                Act in this folder
+      --dry-run                        Show what would change without changing anything
+      --output <FORMAT>                How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>                    Give the item this name
+      --quiet                          Print only data and errors, not status messages
+      --debug                          Write a redacted debug trace to a private file and print its path
+      --description <TEXT>             What the remote network is for
+      --location-region <TEXT>         The region of a location, as `locations list` shows it
+      --tenant <NAME>                  Use this registered tenant for this command
+      --license-type <TEXT>            The kind of license, such as FWAAS-AGGREGATE
+      --spn-name <TEXT>                The name of a termination node
+      --ipsec-tunnel <TEXT>            The name of the IPsec tunnel
+      --secondary-ipsec-tunnel <TEXT>  The name of the second IPsec tunnel
+      --subnet <TEXT>                  A subnet of the site; can be repeated
+      --ecmp-load-balancing <VALUE>    Whether several tunnels share the traffic [possible values: enable, disable]
+      --bgp-secret-stdin               Read the BGP secret from standard input
+      --bgp-secret-file <PATH>         Read the BGP secret from this file
+      --bgp-peer-secret-stdin          Read the secret of the second BGP peer from standard input
+      --bgp-peer-secret-file <PATH>    Read the secret of the second BGP peer from this file
+  -h, --help                           Print help
+
+BGP and `ecmp_tunnels` come from a file: use `replace` or `import`. If it has BGP, each change needs every BGP secret again, or null in a file where there is none.
+
+A change can cut off the site. A message names what changes.
+```
+
+## `scm sase deployment remote-networks replace`
+
+```text
+Replace one remote network with a whole new definition
+
+Usage: scm sase deployment remote-networks replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>  Act in this folder
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A change can cut off the site. A message names what changes.
+```
+
+## `scm sase deployment remote-networks delete`
+
+```text
+Delete one remote network
+
+Usage: scm sase deployment remote-networks delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>  Act in this folder
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The site behind it loses its connection to Prisma Access.
+```
+
+## `scm sase deployment remote-networks export`
+
+```text
+Write remote networks to a file; all of them unless one is named
+
+Usage: scm sase deployment remote-networks export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>  Act in this folder
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase deployment remote-networks import`
+
+```text
+Create and update remote networks from a file
+
+Usage: scm sase deployment remote-networks import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>  Act in this folder
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --retarget         Put every item into the folder, snippet or device given, whatever the file says
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A change can cut off the site. A message names what changes.
+```
+
+## `scm sase deployment service-connections`
+
+```text
+Service connections
+
+Usage: scm sase deployment service-connections [OPTIONS] <COMMAND>
+
+Commands:
+  list     List service connections [alias: ls]
+  get      Show one service connection
+  create   Create one service connection
+  update   Change the given fields of one service connection
+  replace  Replace one service connection with a whole new definition
+  delete   Delete one service connection [alias: rm]
+  export   Write service connections to a file; all of them unless one is named
+  import   Create and update service connections from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. All of them live in the folder `Service Connections`, so there is no `--folder`. `--location-region` is the region of a location, as `locations list` shows it. scm does not check whether the tunnels, the backup and the QoS profile are there.
+```
+
+## `scm sase deployment service-connections list`
+
+```text
+List service connections
+
+Usage: scm sase deployment service-connections list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. All of them live in the folder `Service Connections`, so there is no `--folder`. `--location-region` is the region of a location, as `locations list` shows it. scm does not check whether the tunnels, the backup and the QoS profile are there.
+```
+
+## `scm sase deployment service-connections get`
+
+```text
+Show one service connection
+
+Usage: scm sase deployment service-connections get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase deployment service-connections create`
+
+```text
+Create one service connection
+
+Usage: scm sase deployment service-connections create [OPTIONS]
+
+Options:
+      --file <PATH>                    Read the input from this file, or from standard input with `-`
+      --dry-run                        Show what would change without changing anything
+      --output <FORMAT>                How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>                    Give the item this name
+      --quiet                          Print only data and errors, not status messages
+      --debug                          Write a redacted debug trace to a private file and print its path
+      --location-region <TEXT>         The region of a location, as `locations list` shows it
+      --ipsec-tunnel <TEXT>            The name of the IPsec tunnel
+      --tenant <NAME>                  Use this registered tenant for this command
+      --secondary-ipsec-tunnel <TEXT>  The name of the second IPsec tunnel
+      --subnet <TEXT>                  A subnet behind the service connection; can be repeated
+      --backup-sc <TEXT>               The name of the service connection that takes over
+      --onboarding-type <VALUE>        How the service connection is set up [possible values: classic]
+      --nat-pool <TEXT>                The addresses for NAT
+      --source-nat <BOOLEAN>           Whether to use source NAT [possible values: true, false]
+      --no-export-community <VALUE>    For which direction to use the BGP community no-export [possible values: Disabled, Enabled-In, Enabled-Out, Enabled-Both]
+      --qos-enable <BOOLEAN>           Whether to use QoS [possible values: true, false]
+      --qos-profile <TEXT>             The name of a QoS profile
+      --bgp-secret-stdin               Read the BGP secret from standard input
+      --bgp-secret-file <PATH>         Read the BGP secret from this file
+      --bgp-peer-secret-stdin          Read the secret of the second BGP peer from standard input
+      --bgp-peer-secret-file <PATH>    Read the secret of the second BGP peer from this file
+  -h, --help                           Print help
+
+BGP comes from a file, which needs its secrets, or null where there is none. So the flags for secrets are only of use for `update`.
+```
+
+## `scm sase deployment service-connections update`
+
+```text
+Change the given fields of one service connection
+
+Usage: scm sase deployment service-connections update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                        Show what would change without changing anything
+      --name <NAME>                    Give the item this name
+      --output <FORMAT>                How to print data [default: pretty] [possible values: pretty, table, json]
+      --location-region <TEXT>         The region of a location, as `locations list` shows it
+      --quiet                          Print only data and errors, not status messages
+      --debug                          Write a redacted debug trace to a private file and print its path
+      --ipsec-tunnel <TEXT>            The name of the IPsec tunnel
+      --secondary-ipsec-tunnel <TEXT>  The name of the second IPsec tunnel
+      --tenant <NAME>                  Use this registered tenant for this command
+      --subnet <TEXT>                  A subnet behind the service connection; can be repeated
+      --backup-sc <TEXT>               The name of the service connection that takes over
+      --onboarding-type <VALUE>        How the service connection is set up [possible values: classic]
+      --nat-pool <TEXT>                The addresses for NAT
+      --source-nat <BOOLEAN>           Whether to use source NAT [possible values: true, false]
+      --no-export-community <VALUE>    For which direction to use the BGP community no-export [possible values: Disabled, Enabled-In, Enabled-Out, Enabled-Both]
+      --qos-enable <BOOLEAN>           Whether to use QoS [possible values: true, false]
+      --qos-profile <TEXT>             The name of a QoS profile
+      --bgp-secret-stdin               Read the BGP secret from standard input
+      --bgp-secret-file <PATH>         Read the BGP secret from this file
+      --bgp-peer-secret-stdin          Read the secret of the second BGP peer from standard input
+      --bgp-peer-secret-file <PATH>    Read the secret of the second BGP peer from this file
+  -h, --help                           Print help
+
+BGP comes from a file: use `replace` or `import`. If it has BGP, each change needs every BGP secret again, or null in a file where there is none.
+
+A change can cut off what is behind the service connection. A message names what changes.
+```
+
+## `scm sase deployment service-connections replace`
+
+```text
+Replace one service connection with a whole new definition
+
+Usage: scm sase deployment service-connections replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A change can cut off what is behind the service connection. A message names what changes.
+```
+
+## `scm sase deployment service-connections delete`
+
+```text
+Delete one service connection
+
+Usage: scm sase deployment service-connections delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+What is behind it can no longer be reached. scm does not look whether another service connection has it as its backup.
+```
+
+## `scm sase deployment service-connections export`
+
+```text
+Write service connections to a file; all of them unless one is named
+
+Usage: scm sase deployment service-connections export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase deployment service-connections import`
+
+```text
+Create and update service connections from a file
+
+Usage: scm sase deployment service-connections import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A change can cut off what is behind the service connection. A message names what changes.
 ```
 
 ## `scm sase deployment shared-infrastructure-settings`

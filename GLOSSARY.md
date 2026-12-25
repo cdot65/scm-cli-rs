@@ -303,6 +303,14 @@ _Avoid_: Region (which is a field of a location, and an object for rules)
 The bandwidth that all remote networks of one compute region share. It is named after that compute region.
 _Avoid_: Aggregate region (the vendor's field for the compute region)
 
+**Remote network**:
+A site, such as a branch office, that reaches Prisma Access through an IPsec tunnel.
+_Avoid_: Branch, site (alone, as the name of the item)
+
+**Service connection**:
+A tunnel from Prisma Access to what users and sites need in a network of the customer, such as a data center.
+_Avoid_: Corporate access node, SC (except in `--backup-sc` and `backup_SC`, the vendor's names)
+
 **Termination node**:
 Where the remote networks of a compute region end in Prisma Access. A bandwidth allocation lists its nodes.
 _Avoid_: SPN (except in `--spn-name` and `spn_name_list`, the vendor's names)
