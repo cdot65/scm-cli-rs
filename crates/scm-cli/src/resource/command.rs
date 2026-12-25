@@ -269,6 +269,9 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
                      still shows it."
                 )
             }),
+            spec.deletion_requested.filter(|_| is_delete).map(|how_to_tell| {
+                format!("The service only takes the request, so the {one} may be there for a while: {how_to_tell}.")
+            }),
             item_note(spec).filter(|_| on_item),
             spec.change_help.filter(|_| is_change).map(str::to_owned),
             spec.change_note.filter(|_| sends_item).map(str::to_owned),

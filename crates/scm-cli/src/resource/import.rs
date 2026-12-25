@@ -331,7 +331,7 @@ async fn import_one(
             return Ok(("would create", call.saved_note(&body)));
         }
         call.tell_test();
-        return match call.api.create(link, body.clone()).await {
+        return match call.create_new(link, &body).await {
             Ok(created) => {
                 call.has_changed.set(true);
                 call.learn(&created);
@@ -341,7 +341,7 @@ async fn import_one(
             }
             Err(failure) => Err(SendError {
                 is_general: failure.is_general(),
-                error: failure.into(),
+                error: call.lost_new(failure),
             }),
         };
     };

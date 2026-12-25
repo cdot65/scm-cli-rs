@@ -1,0 +1,255 @@
+//! The area `ztna`: ZTNA Connector. Firewalls have none of it.
+//!
+//! Every request goes to the region of the registered tenant or to that of `--region`. A write answers with nothing, not
+//! even an ID, and a deletion is only requested.
+
+mod connector_groups;
+
+use clap::{Arg, ArgMatches, Command};
+use scm_sdk::prisma_access::ztna::{
+    ZtnaClient, ZtnaFilterOptions, ZtnaListOptions, ZtnaPage, ZtnaResource,
+};
+use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
+use serde_json::{Value, json};
+
+use super::deployment::NOT_TRIED;
+use crate::cli::Globals;
+use crate::connection::Connection;
+use crate::error::Error;
+use crate::flags;
+use crate::output::{Column, Output};
+use crate::redact::{self, HIDDEN};
+use crate::resource::{
+    Area, Field, Identity, More, Names, Query, Resource, WhenUnchanged, hide_suspects, is_mask,
+};
+use crate::runtime;
+use crate::shortcut::Program;
+use crate::tenant::{Service, Tenant};
+
+/// How many items to ask for at once. The vendor names no most.
+const PAGE: u32 = 100;
+
+/// The most characters of a name and of a description, by the vendor's document.
+const LONGEST: usize = 64;
+
+const LAST: &str =
+    "nobody has tried yet whether a change of ZTNA Connector acts at once or needs a push";
+
+/// What the help of each resource begins with. A macro, because `concat!` takes no constant.
+macro_rules! note {
+    () => {
+        "\
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` \
+sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is."
+    };
+}
+use note;
+
+/// Secrets in the status of a connector and of a group. Nobody says what they are for.
+const TOKENS: [&str; 2] = ["token_secret", "token_active"];
+
+pub(crate) fn area() -> Area {
+    Area::new("ztna", "ZTNA Connector: groups of connectors")
+        .help_note(NOT_TRIED)
+        .resource(connector_groups::connector_groups())
+}
+
+/// What all resources here have in common.
+fn resource(names: Names, identity: Identity) -> Resource<ZtnaClient> {
+    Resource::new(names, identity, Service::Sase, ZtnaClient::new)
+        .region_of_tenant(ZtnaClient::with_region)
+        .done_note(LAST)
+}
+
+/// Hides the tokens of a connector or a group, also in the lists of what belongs to it.
+fn with_tokens(resource: Resource<ZtnaClient>) -> Resource<ZtnaClient> {
+    resource
+        .fields([
+            Field::read_only("token-secret").only_in_json(),
+            Field::read_only("token-active").only_in_json(),
+        ])
+        .secret_at("/token_secret", WhenUnchanged::LeaveOut)
+        .secret_at("/token_active", WhenUnchanged::LeaveOut)
+        // The vendor's document has them at the top, and the SDK speaks of a status with them in it.
+        .secret_at("/status/token_secret", WhenUnchanged::LeaveOut)
+        .secret_at("/status/token_active", WhenUnchanged::LeaveOut)
+}
+
+/// The options of a page, with the `--filter` that was typed.
+fn options(query: &Query, offset: u64) -> Result<ZtnaListOptions, Error> {
+    let offset = u32::try_from(offset).map_err(|_| SdkError::new(ErrorKind::Validation))?;
+    let options = ZtnaListOptions::new()
+        .with_offset(offset)
+        .with_limit(query.size);
+    let Some(flags::Pair { key, value }) = query.filter("filter") else {
+        return Ok(options);
+    };
+    refuse_token("filter", &key)?;
+    let filter = json!({"field": key, "filter": value});
+    Ok(options.with_filters(filter.to_string()))
+}
+
+/// What came, and how many there are. The SDK takes an answer without `data` for an empty page, so one without a total
+/// could be anything.
+fn page<T>(page: ZtnaPage<T>, offset: u64) -> Result<(Vec<T>, More), Error> {
+    let total = page.total.into_option();
+    let total = total.and_then(|total| u64::try_from(total).ok());
+    let total = total.ok_or_else(|| {
+        Error::Operational(
+            "the service did not say how many items the list has, so some could be missing".into(),
+        )
+    })?;
+    // An offset past the end gives an empty page, which is no contradiction.
+    let is_past = !page.data.is_empty() && total < offset.saturating_add(page.data.len() as u64);
+    let more = if is_past {
+        More::Passed
+    } else {
+        More::Total(total)
+    };
+    Ok((page.data, more))
+}
+
+/// The same for a list in an answer that also has the group that it belongs to.
+fn page_in(answer: &ZtnaResource, list: &str, offset: u64) -> Result<(Vec<Value>, More), Error> {
+    let list_of = answer.as_value().get(list).cloned();
+    let list_of = list_of.and_then(|list| serde_json::from_value(list).ok());
+    let list_of: ZtnaPage<Value> = list_of.ok_or_else(|| {
+        Error::Operational(format!(
+            "the service sent an answer without the list `{list}`"
+        ))
+    })?;
+    page(list_of, offset)
+}
+
+/// Fails if `flag` asks for a token: its values are secrets, and a filter could be used to guess one.
+fn refuse_token(flag: &str, field: &str) -> Result<(), Error> {
+    if names_token(field) {
+        return Err(Error::Usage(format!(
+            "`--{flag}` does not take this field, because what it has is a secret"
+        )));
+    }
+    Ok(())
+}
+
+/// Whether `field` has the name of a token in it, however it is spelled, as in `status.tokenActive`. Nobody knows which
+/// spellings the service takes.
+fn names_token(field: &str) -> bool {
+    let plain = |name: &str| -> String {
+        let letters = name.chars().filter(|letter| letter.is_alphanumeric());
+        letters.flat_map(char::to_lowercase).collect()
+    };
+    let field = plain(field);
+    TOKENS.iter().any(|token| field.contains(&plain(token)))
+}
+
+/// Hides each token inside `value`. By its name alone, nobody would take `token_active` for a secret.
+fn hide_tokens(value: &mut Value) {
+    match value {
+        Value::Array(list) => list.iter_mut().for_each(hide_tokens),
+        Value::Object(fields) => {
+            for (name, value) in fields {
+                if !names_token(name) {
+                    hide_tokens(value);
+                    continue;
+                }
+                if let Some(text) = value.as_str().filter(|text| !is_mask(text)) {
+                    // One that is too short is hidden only here.
+                    let _ = redact::learn(text);
+                }
+                *value = HIDDEN.into();
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The command `filter-values`. `about` names the items.
+fn filter_values_command(about: &'static str) -> Command {
+    let field = Arg::new("field")
+        .long("field")
+        .value_name("FIELD")
+        .value_parser(clap::builder::NonEmptyStringValueParser::new())
+        .help("Show the values of this field, and not the fields");
+    Command::new("filter-values")
+        .about(about)
+        .args([field, flags::search(), flags::region()])
+        .after_help(note!())
+}
+
+/// Shows what `call` answers with.
+fn filter_values<T: Into<Value>>(
+    program: Program,
+    matches: &ArgMatches,
+    call: impl AsyncFnOnce(ZtnaClient, ZtnaFilterOptions) -> SdkResult<Vec<T>>,
+) -> Result<(), Error> {
+    let text = |flag| matches.get_one::<String>(flag);
+    for flag in ["field", "search"] {
+        let is_odd = |text: &String| text.trim() != text || text.contains(char::is_control);
+        if text(flag).is_some_and(is_odd) {
+            return Err(Error::Usage(format!(
+                "`--{flag}` takes no text with a space at its beginning or end, or with a control character"
+            )));
+        }
+    }
+    let mut options = ZtnaFilterOptions::new();
+    if let Some(field) = text("field") {
+        refuse_token("field", field)?;
+        options = options.with_field(field);
+    }
+    if let Some(search) = text("search") {
+        options = options.with_search(search);
+    }
+
+    let globals = Globals::from_matches(matches);
+    let tenant = Tenant::for_command(program, &globals)?;
+    let region = tenant.region(program, text("region").map(String::as_str))?;
+    let mut values = Vec::new();
+    runtime::block_on(|session| async {
+        let client = Connection::new(&tenant, session)?.client(Service::Sase)?;
+        let client = ZtnaClient::new(client)?.with_region(&region)?;
+        values = call(client, options).await?;
+        Ok(())
+    })?;
+
+    // Under the name of its field, so that a secret is known by that.
+    let name = text("field").map_or("value", String::as_str);
+    let rows = values.into_iter().map(|value| {
+        let mut value = value.into();
+        hide_tokens(&mut value);
+        let hidden = hide_suspects(&json!({name: value}));
+        json!({"value": hidden[name]})
+    });
+    let rows: Vec<Value> = rows.collect();
+    let heading = if text("field").is_some() {
+        "Value"
+    } else {
+        "Field"
+    };
+    let output = Output::new(&globals);
+    output.list(
+        &[Column::owned(heading.into(), "/value".into(), None)],
+        &rows,
+    )?;
+    if rows.is_empty() {
+        output.status(&format!(
+            "the service sent nothing for the region {region}; a wrong region can look like this"
+        ));
+    }
+    Ok(())
+}
+
+/// Fails if a name or a description is longer than the vendor takes.
+fn check_lengths(body: &Value) -> Result<(), Error> {
+    let is_long = |field: &&str| {
+        let text = body[*field].as_str().unwrap_or_default();
+        text.chars().count() > LONGEST
+    };
+    match ["name", "description"].iter().find(|field| is_long(field)) {
+        Some(field) => Err(Error::Operational(format!(
+            "`{field}` has more than {LONGEST} characters, which the service does not take"
+        ))),
+        None => Ok(()),
+    }
+}

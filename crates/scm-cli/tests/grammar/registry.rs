@@ -240,6 +240,13 @@ pub const REGISTERED: Registry = Registry {
         ("list-versions", Item::Required),
         // Of the saved configurations of a firewall: writes one to a new file.
         ("download", Item::Required),
+        // Of connector groups: what belongs to one.
+        ("list-connectors", Item::Required),
+        ("list-applications", Item::Required),
+        ("list-subnets", Item::Required),
+        ("list-wildcards", Item::Required),
+        // Of ZTNA Connector: the fields that `--filter` takes, or the values that one of them has.
+        ("filter-values", Item::No),
     ],
     tasks: &[
         "doctor",

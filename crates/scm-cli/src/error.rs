@@ -226,6 +226,11 @@ fn only_reads(operation: &str) -> bool {
         "airs.scan.reports",
         "airs.scan.results",
         "prisma_access.insights.query",
+        "prisma_access.ztna.groups.applications",
+        "prisma_access.ztna.groups.connectors",
+        "prisma_access.ztna.groups.filters",
+        "prisma_access.ztna.groups.subnets",
+        "prisma_access.ztna.groups.wildcards",
         "red_team.custom_attacks.download_template",
         "strata.operations.local_config.download",
     ];
@@ -260,6 +265,24 @@ const UNUSABLE_HOST: &str = "; its code AB01 has three known causes: the host is
 const UNKNOWN_PROVIDER: &str = "; its code AB01 most likely means that a target of the config names a provider which \
                                 is not in the workspace: `providers list` shows those that are";
 
+/// The services that refuse a tenant without their license like one with wrong credentials, by how the SDK names their
+/// requests.
+const LICENSED: [(&str, &str); 1] = [("prisma_access.ztna.", "ZTNA Connector")];
+
+/// What else a refusal by one of them can mean.
+fn missing_license(error: &scm_sdk::Error) -> Option<String> {
+    // A sign-in that failed is of another kind.
+    if error.kind() != ErrorKind::Http || !matches!(error.status(), Some(401 | 424)) {
+        return None;
+    }
+    let operation = error.operation()?;
+    let mut licensed = LICENSED.iter();
+    let (_, service) = licensed.find(|(prefix, _)| operation.starts_with(prefix))?;
+    Some(format!(
+        "; a tenant without the license for {service} gets this answer too"
+    ))
+}
+
 fn is_of_gateway(error: &scm_sdk::Error) -> bool {
     let name = error.operation();
     name.is_some_and(|name| name.starts_with("airs.gateway."))
@@ -272,6 +295,9 @@ pub(crate) fn has_ungranted_code(error: &scm_sdk::Error) -> bool {
 /// What is known of the code that came with a refusal. In another service, or for another request, the same one could
 /// mean anything.
 fn meaning(error: &scm_sdk::Error, is_of_gateway: bool) -> Option<String> {
+    if let Some(license) = missing_license(error) {
+        return Some(license);
+    }
     let operation = error.operation().unwrap_or_default();
     if is_of_gateway && has_ungranted_code(error) {
         let is_new_provider = operation == "airs.gateway.providers.create";
@@ -404,6 +430,9 @@ mod tests {
             "custom.read",
             "prisma_access.adem.zoom_qos",
             "prisma_access.insights.query",
+            "prisma_access.ztna.groups.filters",
+            "prisma_access.ztna.groups.list",
+            "prisma_access.ztna.groups.wildcards",
             "strata.operations.local_config.download",
         ] {
             assert!(only_reads(name), "{name}");
@@ -416,6 +445,7 @@ mod tests {
             "airs.scan.sync_scan",
             "custom.request",
             "getter",
+            "prisma_access.ztna.groups.create",
             "strata.operations.device_operations.route_table",
             "",
         ] {

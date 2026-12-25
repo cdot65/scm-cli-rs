@@ -39,6 +39,7 @@ mod tags;
 mod threat_profiles;
 mod variables;
 mod zones_and_interfaces;
+mod ztna;
 
 use scm_cli_test_harness::{
     Expect, Fixture, HarnessError, Reply, Run, Runner, Sandbox, TestTenant,

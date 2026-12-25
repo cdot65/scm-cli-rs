@@ -88,7 +88,7 @@ What is there: containers, a required `--rulebase`, finding by name in a contain
 | A job of the configuration (done: `Follower::follow` in `shared/jobs.rs`) | `commit`, `jobs wait`, `workflows deploy` | One function on top of `wait::until_done`. It takes the entry with the right ID, wants `FIN` and `OK`, and then waits for the jobs below within the same limit. One that failed, one that still runs and a list that cannot be read are three different errors |
 | `import` that a workflow can call | `workflows deploy` | Split it: check a file, run it, give the rows of the report |
 | A region from the tenant | Insights, ZTNA | `.region` with a default from the registered tenant |
-| A new item whose answer has no ID, and a deletion that leaves no mark | ZTNA | `.answers_with_receipt` that finds the item by its name, and a delete that only says "requested" |
+| A new item whose answer has no ID, and a deletion that leaves no mark | ZTNA | Done with H1: `.finds_new_by_name` compares the list before and after the request, and `.deletion_only_requested` has a message that says only that |
 | A window in whole seconds | alerts, ADEM | Beside `flags::in_utc` |
 | A question before a change that takes something away | locations of mobile users (C10) | Done: `.asks_if`, which asks only if a function finds a reason |
 | A list that can be cut and has no total | alerts | Ask for one more than the limit. If the most that the service gives comes back, `--all` is an error |

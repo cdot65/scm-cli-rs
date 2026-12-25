@@ -58,7 +58,7 @@ An endpoint must use `https`, unless it is on this machine, and has no user name
 
 ## The region
 
-[Alerts and reports of Prisma Access](insights.md) need a region with each request, such as `americas`. It is optional, and has no default:
+[Alerts and reports of Prisma Access](insights.md) and [ZTNA Connector](ztna.md) need a region with each request, such as `americas`. It is optional, and has no default:
 
 ```sh
 scm tenant update lab --region americas

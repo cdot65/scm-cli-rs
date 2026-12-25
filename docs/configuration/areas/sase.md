@@ -74,8 +74,8 @@ All in the client of the region (decision 1). An item has a name and an ID at `/
 
 | Old name | New name | Verbs that the API can do | SDK calls (`ztna`) | Notes |
 |---|---|---|---|---|
-| `connector-groups` | same | list get create update delete | list 999, create 1014, get 1029, update 1043, delete 1061 | Only the description can be changed (section 5) |
-| `connectors` | same | list get create update delete | list 1261, create 1276, get 1293, update 1303, delete 1321 | The same |
+| `connector-groups` | same | list get create update delete | list 999, create 1014, get 1029, update 1043, delete 1061 | Only the description and `pba_project_name` can be changed (section 5) |
+| `connectors` | same | list get create update delete | list 1261, create 1276, get 1293, update 1303, delete 1321 | Only the description can be changed (section 5) |
 | `applications` | same | list get create update delete export import | macro 1587-1735: list 1596, create 1611, get 1627, update 1641, delete 1659 | The vendor calls them FQDNs |
 | `subnets` | same | the same | the same macro | SDK and vendor differ about `ip_subnets` (section 5) |
 | `wildcards` | same | the same | the same macro | |
@@ -311,7 +311,7 @@ All old commands start with `airs strata` or `scm strata`, new ones with `scm sa
 | `connector-groups update --name\|--autoscale\|--preserve-user-id\|--ngfw`, `connectors update --name\|--group` | None: the vendor calls these read-only. `--autoscale`, `--preserve-user-id`, `--ngfw`, `--pba-project-name` stay on `create` |
 | `connector-groups connectors\|applications\|subnets\|wildcards <oid>` | `connector-groups list-connectors\|list-applications\|list-subnets\|list-wildcards <item>` |
 | `… filters --field --search` of the six resources | `… filter-values --field --search` |
-| `list --filters <JSON>`, `--sort` | `--filter <FIELD=VALUE>`, repeated. None for `--sort`: `scm` does not sort |
+| `list --filters <JSON>`, `--sort` | `--filter <FIELD=VALUE>`, only once, because the vendor does not say how several go into one request. None for `--sort`: `scm` does not sort |
 | `list --search` | The same word, applied by `scm` to the columns of the table and not by the service |
 | `connectors quiesce get\|set --mode` | `connectors show-state`, `quiesce`, `activate` |
 | `connectors\|connector-groups scheduled-upgrade create\|update` | `… schedule-upgrade`, with `--image-id` → `--image`, `--scheduled-download` → `--download-at`, `--scheduled-upgrade` → `--upgrade-at`, `--rolling-upgrade` → `--rolling`, `--drain-timeout` |
@@ -350,8 +350,8 @@ All old commands start with `airs strata` or `scm strata`, new ones with `scm sa
 
 1. **A region from the tenant.** `.region(need, …)` makes a flag (`crates/scm-cli/src/resource/mod.rs:1383`). Nothing gives it a default from the registered tenant.
 2. **A field called `region`.** `--region` is a common flag, so `Field::text("region", …)` is refused (`crates/scm-cli/src/resource/check.rs:166`). Rename the flag with `.at("/region")`. This works today.
-3. **A new item without an ID in the answer.** `.answers_with_receipt` takes the ID from the receipt. For ZTNA it has to find the item by its name, and to know that it is new.
-4. **A deletion that is only requested and leaves no mark.** `.deleted_softly` needs a field that says so. ZTNA needs an option that only changes the message.
+3. **A new item without an ID in the answer.** `.answers_with_receipt` takes the ID from the receipt. For ZTNA it has to find the item by its name, and to know that it is new. Done with H1: `.finds_new_by_name`.
+4. **A deletion that is only requested and leaves no mark.** `.deleted_softly` needs a field that says so. ZTNA needs an option that only changes the message. Done with H1: `.deletion_only_requested`.
 5. **A resource that can be read only by name.** `infrastructure-settings` has no list, but `get`, `update` and `delete` have to look. `.id_is_given` or a list that gets the typed name could do it. A singular `get` by a name that is found nowhere is an error as usual.
 6. **A filter that takes several IDs in one text** (`group` of ZTNA applications). `.refers_to` gives one ID. Join and split in `.prepare` and in the calls.
 7. **A report with choices that depend on each other,** such as `--distribution-by` only with `distribution`. Hand-written, with one table for the 13 commands. The telemetry of the gateway shows how.

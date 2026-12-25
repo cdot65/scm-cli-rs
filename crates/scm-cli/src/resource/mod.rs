@@ -194,6 +194,8 @@ struct Spec {
     action_notes: Vec<(&'static str, Note)>,
     /// The actions that list what belongs to one item.
     item_lists: Vec<ItemList>,
+    /// `scm` applies the `--offset` of these lists itself.
+    skips_in_item_lists: bool,
     /// The flags of `list` that the API filters by.
     filters: Vec<Arg>,
     /// The flag of a filter that `scm` applies itself, and where an item has its value.
@@ -219,6 +221,8 @@ struct Spec {
     deleted_by_name: bool,
     /// Where an item says that it is deleted, if `delete` only asks for that.
     deleted_mark: Option<&'static str>,
+    /// How to see whether an item is gone, if `delete` only asks for that and the item has no mark.
+    deletion_requested: Option<&'static str>,
     /// What to know of an item before its parts are listed.
     parent_note: Option<fn(&Value) -> Option<&'static str>>,
     settle: Option<Settle>,
@@ -246,6 +250,8 @@ struct Spec {
     known_later: &'static [&'static str],
     /// What the calls that write answer with is not the item.
     has_receipts: bool,
+    /// See [`Resource::finds_new_by_name`].
+    finds_new: bool,
 }
 
 /// See [`Resource::only_shows`].
@@ -967,6 +973,14 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// The same for a service that only takes the request, and whose items have no mark. `how_to_tell` ends the message,
+    /// as in "`lockers list` shows whether it is still there".
+    #[must_use]
+    pub fn deletion_only_requested(mut self, how_to_tell: &'static str) -> Self {
+        self.spec.deletion_requested = Some(how_to_tell);
+        self
+    }
+
     /// What the user should know after an item was deleted, such as what is there in its place, or nothing. If
     /// the call fails, `delete` says that nobody knows, and is still a success.
     #[must_use]
@@ -1077,6 +1091,14 @@ impl<C: 'static> Resource<C> {
             entries,
             paging: Paging::Offset { size: most },
         });
+        self
+    }
+
+    /// The vendor documents no offset for the lists of [`item_list_by_offset`](Self::item_list_by_offset), so the
+    /// service may ignore it. `scm` then reads them from their start and skips what `--offset` says itself.
+    #[must_use]
+    pub fn skips_in_item_lists(mut self) -> Self {
+        self.spec.skips_in_item_lists = true;
         self
     }
 
@@ -1191,6 +1213,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 order_note: None,
                 action_notes: Vec::new(),
                 item_lists: Vec::new(),
+                skips_in_item_lists: false,
                 filters: Vec::new(),
                 own_filters: Vec::new(),
                 days: None,
@@ -1203,6 +1226,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 updated_by: Vec::new(),
                 deleted_by_name: false,
                 deleted_mark: None,
+                deletion_requested: None,
                 parent_note: None,
                 settle: None,
                 test: None,
@@ -1212,6 +1236,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 plans: Vec::new(),
                 known_later: &[],
                 has_receipts: false,
+                finds_new: false,
             },
             calls: Calls::new(connect),
             hand_written: Vec::new(),
@@ -1911,6 +1936,15 @@ impl<C: 'static, K: Key> Resource<C, K> {
     pub fn answers_with_receipt(mut self) -> Self {
         self.spec.has_receipts = true;
         self
+    }
+
+    /// The same for a service whose answer to `create` does not even have an ID. `scm` reads the list before the
+    /// request and after it, and the new item is the one with that name and an ID that was not there before. If there
+    /// is none, or several, the command fails and says so, and never sends the request again.
+    #[must_use]
+    pub fn finds_new_by_name(mut self) -> Self {
+        self.spec.finds_new = true;
+        self.answers_with_receipt()
     }
 
     /// Where comparing the fields is not enough to see what changes, for example because the service has a value in

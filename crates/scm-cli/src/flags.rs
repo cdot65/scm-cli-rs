@@ -145,6 +145,13 @@ pub(crate) fn tag() -> Arg {
         .help("Show only those with this tag; can be repeated, once for each key")
 }
 
+/// The same for an API that takes a filter for one field, whose name `filter-values` shows.
+pub(crate) fn field_filter() -> Arg {
+    value("filter", "FIELD=VALUE").value_parser(pair).help(
+        "Show only those whose field has exactly this value; `filter-values` shows the fields",
+    )
+}
+
 /// Clap's text is never shown.
 fn pair(text: &str) -> Result<Pair, &'static str> {
     let parts = text.split_once('=').filter(|(key, _)| !key.is_empty());

@@ -21,6 +21,7 @@ Commands:
   deployment    Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing
   insights      Alerts and reports of Prisma Access
   mobile-agent  Mobile users: how they sign in and connect, and which traffic goes through the tunnel
+  ztna          ZTNA Connector: groups of connectors
   jobs          Configuration jobs, such as a push
   commit        Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
 
@@ -4395,6 +4396,374 @@ Options:
   -h, --help             Print help
 
 It decides which traffic of its mobile users goes through the tunnel. Nobody knows whether the order of the profiles counts, and no command can change it.
+```
+
+## `scm sase ztna`
+
+```text
+ZTNA Connector: groups of connectors
+
+Usage: scm sase ztna [OPTIONS] <COMMAND>
+
+Commands:
+  connector-groups  Connector groups
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase ztna connector-groups`
+
+```text
+Connector groups
+
+Usage: scm sase ztna connector-groups [OPTIONS] <COMMAND>
+
+Commands:
+  list               List connector groups [alias: ls]
+  get                Show one connector group
+  create             Create one connector group
+  update             Change the given fields of one connector group
+  replace            Replace one connector group with a whole new definition
+  delete             Delete one connector group [alias: rm]
+  list-connectors    List the connectors of one connector group
+  list-applications  List the applications of one connector group
+  list-subnets       List the subnets of one connector group
+  list-wildcards     List the wildcards of one connector group
+  export             Write connector groups to a file; all of them unless one is named
+  import             Create and update connector groups from a file
+  filter-values      List the fields that `--filter` takes, or the values of one
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+
+A connector group has the connectors that lead to the applications, subnets and wildcards in it. Only `list` shows how many of them there are, the region of Prisma Access and the version of the software. scm never shows `token_secret` and `token_active`: if a connector needs one of them to start, look for it in the web interface.
+```
+
+## `scm sase ztna connector-groups list`
+
+```text
+List connector groups
+
+Usage: scm sase ztna connector-groups list [OPTIONS]
+
+Options:
+      --region <REGION>       Act in this region
+      --filter <FIELD=VALUE>  Show only those whose field has exactly this value; `filter-values` shows the fields
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>           Show only items with exactly this name
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --search <TEXT>         Show only items that partly match this text
+      --limit <N>             Show at most this many items in total [default: 100]
+      --tenant <NAME>         Use this registered tenant for this command
+      --all                   Show every item, however many there are
+      --offset <N>            Skip this many items first
+  -h, --help                  Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+
+A connector group has the connectors that lead to the applications, subnets and wildcards in it. Only `list` shows how many of them there are, the region of Prisma Access and the version of the software. scm never shows `token_secret` and `token_active`: if a connector needs one of them to start, look for it in the web interface.
+```
+
+## `scm sase ztna connector-groups get`
+
+```text
+Show one connector group
+
+Usage: scm sase ztna connector-groups get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase ztna connector-groups create`
+
+```text
+Create one connector group
+
+Usage: scm sase ztna connector-groups create [OPTIONS]
+
+Options:
+      --region <REGION>             Act in this region
+      --file <PATH>                 Read the input from this file, or from standard input with `-`
+      --output <FORMAT>             How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                     Show what would change without changing anything
+      --quiet                       Print only data and errors, not status messages
+      --debug                       Write a redacted debug trace to a private file and print its path
+      --name <NAME>                 Give the item this name
+      --description <TEXT>          What the group is for, in at most 64 characters
+      --tenant <NAME>               Use this registered tenant for this command
+      --autoscale <BOOLEAN>         Whether the group is autoscaled; false if left out [possible values: true, false]
+      --preserve-user-id <BOOLEAN>  Whether to preserve the user ID; false if left out [possible values: true, false]
+      --ngfw <BOOLEAN>              Whether it is a group of NGFW connectors and not of ZTNA connectors; false if left out [possible values: true, false]
+      --pba-project-name <TEXT>     The DPA project of the group, which only a tenant with DPA takes, and needs
+  -h, --help                        Print help
+
+Only the description and the DPA project can change later. The answer of the service has no ID, so scm looks for the new group by its name, and fails if it cannot tell which one is new.
+```
+
+## `scm sase ztna connector-groups update`
+
+```text
+Change the given fields of one connector group
+
+Usage: scm sase ztna connector-groups update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>          Act in this region
+      --dry-run                  Show what would change without changing anything
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>       What the group is for, in at most 64 characters
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --pba-project-name <TEXT>  The DPA project of the group, which only a tenant with DPA takes, and needs
+      --tenant <NAME>            Use this registered tenant for this command
+  -h, --help                     Print help
+
+Only the description and the DPA project can change. The vendor calls the name and the other fields read-only.
+```
+
+## `scm sase ztna connector-groups replace`
+
+```text
+Replace one connector group with a whole new definition
+
+Usage: scm sase ztna connector-groups replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Only the description and the DPA project can change. The vendor calls the name and the other fields read-only.
+```
+
+## `scm sase ztna connector-groups delete`
+
+```text
+Delete one connector group
+
+Usage: scm sase ztna connector-groups delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service only takes the request, so the connector group may be there for a while: `connector-groups list` shows whether it is still there.
+```
+
+## `scm sase ztna connector-groups list-connectors`
+
+```text
+List the connectors of one connector group
+
+Usage: scm sase ztna connector-groups list-connectors [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --filter <FIELD=VALUE>  Show only those whose field has exactly this value
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --region <REGION>       Act in this region
+      --limit <N>             Show at most this many items in total [default: 100]
+      --quiet                 Print only data and errors, not status messages
+      --all                   Show every item, however many there are
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --offset <N>            Skip this many items first
+      --tenant <NAME>         Use this registered tenant for this command
+  -h, --help                  Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase ztna connector-groups list-applications`
+
+```text
+List the applications of one connector group
+
+Usage: scm sase ztna connector-groups list-applications [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --filter <FIELD=VALUE>  Show only those whose field has exactly this value
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --region <REGION>       Act in this region
+      --limit <N>             Show at most this many items in total [default: 100]
+      --quiet                 Print only data and errors, not status messages
+      --all                   Show every item, however many there are
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --offset <N>            Skip this many items first
+      --tenant <NAME>         Use this registered tenant for this command
+  -h, --help                  Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase ztna connector-groups list-subnets`
+
+```text
+List the subnets of one connector group
+
+Usage: scm sase ztna connector-groups list-subnets [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --filter <FIELD=VALUE>  Show only those whose field has exactly this value
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --region <REGION>       Act in this region
+      --limit <N>             Show at most this many items in total [default: 100]
+      --quiet                 Print only data and errors, not status messages
+      --all                   Show every item, however many there are
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --offset <N>            Skip this many items first
+      --tenant <NAME>         Use this registered tenant for this command
+  -h, --help                  Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase ztna connector-groups list-wildcards`
+
+```text
+List the wildcards of one connector group
+
+Usage: scm sase ztna connector-groups list-wildcards [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --filter <FIELD=VALUE>  Show only those whose field has exactly this value
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --region <REGION>       Act in this region
+      --limit <N>             Show at most this many items in total [default: 100]
+      --quiet                 Print only data and errors, not status messages
+      --all                   Show every item, however many there are
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --offset <N>            Skip this many items first
+      --tenant <NAME>         Use this registered tenant for this command
+  -h, --help                  Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase ztna connector-groups export`
+
+```text
+Write connector groups to a file; all of them unless one is named
+
+Usage: scm sase ztna connector-groups export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The file has only what `create` takes, and the ID: nothing of the status, and no token.
+```
+
+## `scm sase ztna connector-groups import`
+
+```text
+Create and update connector groups from a file
+
+Usage: scm sase ztna connector-groups import [OPTIONS] --file <PATH>
+
+Options:
+      --region <REGION>  Act in this region
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Only the description and the DPA project can change. The vendor calls the name and the other fields read-only.
+
+The file has only what `create` takes, and the ID: nothing of the status, and no token.
+```
+
+## `scm sase ztna connector-groups filter-values`
+
+```text
+List the fields that `--filter` takes, or the values of one
+
+Usage: scm sase ztna connector-groups filter-values [OPTIONS]
+
+Options:
+      --field <FIELD>    Show the values of this field, and not the fields
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --quiet            Print only data and errors, not status messages
+      --region <REGION>  Act in this region
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
 ```
 
 ## `scm sase jobs`

@@ -30,7 +30,7 @@ scm tenant update lab --region americas
 scm sase insights alerts list --region europe
 ```
 
-Without either, the command stops with exit code 1 before it asks anything. scm never guesses a region, and does not know which ones there are. A wrong one can look like a tenant without alerts.
+Without either, the command stops with exit code 1 before it asks anything. scm never guesses a region, and does not know which ones there are. A wrong one can look like a tenant without alerts, so the message for an empty list names it.
 
 ## Look at alerts
 

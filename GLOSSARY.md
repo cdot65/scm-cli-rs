@@ -389,6 +389,14 @@ _Avoid_: Speed limit, rate policy, throttle
 What a usage limit counts by itself, such as one API key or one person. Its value key says which one. Only this: whatever a domain manages is a resource, and one of these an item.
 _Avoid_: Counter, consumer, value key
 
+**Connector**:
+A machine of the customer that connects Prisma Access with private applications, by ZTNA Connector. The vendor's word.
+_Avoid_: Agent, gateway, node
+
+**Connector group**:
+Connectors that lead to the same applications, subnets and wildcards.
+_Avoid_: Group (alone), pool
+
 ### Verbs
 
 **Create / Delete**:

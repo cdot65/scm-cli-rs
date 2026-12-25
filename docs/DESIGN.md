@@ -125,7 +125,7 @@ A list that belongs to one item can also be a verb of its own, such as the attac
 - An API may return a secret in a list of servers. A file that leaves it out is refused, unless there is a server exactly like that already.
 - Where the SDK would leave out a field that a file or an existing item has, the command refuses the change, also with `--dry-run`, instead of losing the field.
 - A change is sent once. If the answer is lost, the error says that the service may have acted on it. The error of a request that only reads does not say so. `scm` knows which one that is by the name of the call in the SDK, and a call that it does not know counts as a change. So does a read that makes a secret, such as `pypi-auth`.
-- **Some services answer with a receipt,** such as an ID and a version, and not with the item. `scm` then reads the item again and shows that. After `create` it goes by the ID in the receipt, and after a change by the one that the item had.
+- **Some services answer with a receipt,** such as an ID and a version, and not with the item. `scm` then reads the item again and shows that. After `create` it goes by the ID in the receipt, and after a change by the one that the item had. If the answer to `create` does not even have an ID, as in `sase ztna`, `scm` finds the new item by its name.
   - If the item cannot be read, is not there or is another one, or if the receipt of `create` has no ID, the command exits 1. The error says first that the item was created or changed. Nothing goes to standard output. A secret that is shown once is in its file by then.
   - `scm` then compares the item with what was asked for, and after a change also with what it was. If a field is not what was asked for, or not what it was, although nobody named it, the command exits 1 and names the field. What only the service sets, such as a time, does not count. Nor does what it adds: to a new item, to a field that the change named, also inside an object that was sent, and to the item itself, if there was nothing before and no command could set it. What was there before and should have gone is no addition. Nor is a setting of a deployment or in the actions of a guardrail that `scm` knows and nobody named, such as `allow_all_workspaces`: if it comes with a value that is not off or empty, that is an error. Of a secret that the item had before, only whether there still is one counts. Of a new secret nothing is said, because the service may never return it. Null, an empty text and a field that is not there count as the same.
   - `import` does all this too. Such an item is `failed` in the report, and the detail says that it was created or changed. If a field was not right, it stops, because the next item could have the same problem.
@@ -198,7 +198,6 @@ Where the list of a resource leaves out fields, `export` reads each item by itse
 These rules are for commands of `firewalls` and `sase` that are still to come. What works there is in section 6, [Shared configuration](#shared-configuration). The change that brings the first command with a rule moves the rule to its place in this document. The [plan](configuration/PRD.md) has the reasons.
 
 - **The rulebase and `move`** of QoS rules will follow what section 6 says of `security rules`. `sase mobile-agent auth-settings` has `move` already. NAT rules will have the rulebase, but no command will change the order of NAT and PBF rules, because neither the SDK nor the vendor's specification has a call for it.
-- **A region** for `sase ztna` will come from the setting `region` of the [registered tenant](#files), or for one command from `--region`, as for [`sase insights`](#insights).
 
 ## 4. The `airs` shortcut
 
@@ -473,7 +472,7 @@ sase = "https://api.example.com"
 | `inference.api_key` | Optional. A secret as in section 7 of visible ASCII characters, without white space |
 | `endpoints` | Optional, and so is each endpoint in it. Only endpoints that were set are settings in the file |
 
-The **region** is for the services that need one with each request, which so far is only `sase insights`. `--region` takes its place for one command. With neither, the command stops before any request and names the setting: a region is never guessed, because a wrong one can look like a tenant without data. `scm` checks only its form, because the vendor has no list that `scm` could trust. A file without it says nothing about it, and an older `scm` refuses a file that has it.
+The **region** is for the services that need one with each request, which are `sase insights` and `sase ztna`. `--region` takes its place for one command. With neither, the command stops before any request and names the setting: a region is never guessed, because a wrong one can look like a tenant without data. `scm` checks only its form, because the vendor has no list that `scm` could trust. A file without it says nothing about it, and an older `scm` refuses a file that has it.
 
 The endpoints are what an SDK client needs, one for each host. Each service adds its own path to the host's endpoint. `token` is a whole URL.
 
@@ -1622,7 +1621,7 @@ If the waiting ends early and a job below is known to have failed, the error nam
 
 `scm sase insights` has `alerts` with `list`, `get`, `show-stats` and `trend`, and `query`. Each is a POST to `/insights/v3.0/resource/query/<resource>` on the `strata` endpoint that only reads. It is never sent again after an error, and an error does not say that something may have changed. **Nobody has tried any of it with a real tenant.** The help says so.
 
-- **The region** is that of the [registered tenant](#files) or `--region`, and goes in a header with the TSG ID. Without one nothing is sent.
+- **The region** is that of the [registered tenant](#files) or `--region`, and goes in a header with the TSG ID. Without one nothing is sent. A message names it if `list` or `query` shows nothing, because a wrong region can look the same.
 - **`list` goes by the last change of an alert** and shows the last 30 days unless `--days`, or `--start` and `--end`, say something else. Times are sent as whole seconds inside the window that was typed. The filters are sent as typed.
 - **The service gives no sign that a list was cut.** So `scm` asks for one alert more than `--limit`. `--all` and `--search` ask for 5000, the most that the SDK allows. Some may be missing if as many come as were asked for, or exactly 1000, which the vendor's own SDK has as its most, or fewer than the header counts. With `--all` and `--search` that is an error. A `--limit` is content with as many different alerts as it wants, and says that there may be more. With fewer, `scm` asks a second time, for 5000, and it is an error if some may still be missing.
 - **`get`** asks for the ID without a window.
@@ -1682,6 +1681,21 @@ If the waiting ends early and a job below is known to have failed, the error nam
 - **`enablement enable`** cannot be undone. It looks first and sends nothing if mobile users are on, asks, and looks once more after the question. If the service took the request and they are still off, it says "requested".
 - **Changes of the agent profiles, of all settings and of the locations can answer with nothing.** `scm` reads the item again, from the list where there is no other call, and fails if a field is not what was asked for.
 - **`agent-versions`** has only `list` and `get`. The service sends plain texts, and JSON has each as `version`. If it sent objects, as the SDK also describes them, the list would be an error. Nothing says whether the list is whole.
+
+### ZTNA Connector
+
+`scm sase ztna` has `connector-groups`, and calls `/sse/connector/v2.0/api/…` on the `sase` endpoint. `scm firewalls` does not have it. The connectors, applications, subnets and wildcards themselves are still to come, with the upgrades, the license and the onboarding. **Nobody has tried it with a real tenant.** The help says so.
+
+- **The region** is that of the [registered tenant](#files) or `--region`, and goes in a header. Without one nothing is sent. A message names it if a list without `--offset` is empty, and so does the error for a group that is not there, because a wrong region can look the same.
+- **HTTP 401 and 424** can mean that the tenant lacks the license, and the error says so.
+- **The answer to `create` has nothing, not even an ID,** and the vendor does not say that names are unique. So `scm` reads the list before the request and after it. The new group is the one with that name and an ID that was not there before. If there is none, or several, the command exits 1 and says how to look. The request is never sent again. If its answer is lost, the error says how to look too. `import` does the same for each new group.
+- **A deletion is only requested,** and the message says no more than that. The question says how many connectors, applications, subnets and wildcards the group has. What happens to them is not known.
+- **A change** is a PUT with the description and the DPA project, and nothing else. The vendor calls the name, `is_autoscale`, `preserve_user_id` and `is_ngfw` read-only, so only `create` sets them, and a file with another value is refused. `scm` reads the group again after a change, and fails if the service ignored it. A field in a file that `scm` does not know is refused, unless the group has it already.
+- **`token_secret` and `token_active`** come with the status of a group and of a connector. What they are for is not known. They are hidden everywhere, an export leaves them out, no request has them, and neither `--filter` nor `filter-values` takes them, also not in another spelling or as a part of another field, such as `status.tokenActive`. Whether a connector needs one to start is not known either; the help names the web interface.
+- **An export** has the ID and what `create` takes. The status is only in `list`, because the vendor has none in the answer for one group.
+- **`list-connectors`, `list-applications`, `list-subnets` and `list-wildcards`** show what belongs to a group. The vendor documents a total for them but no pages. `scm` asks for the next page if there is one, and it is an error if the same one comes again. It applies `--offset` itself, because the service may not know it.
+- **`--filter <field>=<value>`** finds the exact value of one field. It can be given only once, because the vendor does not say how several go into one request. `filter-values` shows the fields, and with `--field` the values of one. `--search` of a list is applied by `scm`, as everywhere, and that of `filter-values` by the service. `scm` does not sort.
+- **Whether a change needs a push** is not known, and each change ends with a message that says so.
 
 ## 7. Requirements carried over
 

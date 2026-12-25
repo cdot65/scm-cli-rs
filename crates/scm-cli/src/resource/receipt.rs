@@ -3,16 +3,65 @@
 //!
 //! Once the receipt is there, the write was made. So every error from here on says that first.
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use super::api::{Failure, Found, Link};
 use super::describe::{IdForm, Kind, spell};
 use super::item;
 use super::page::Want;
-use super::run::{Call, Change, SendError, answer_or};
+use super::run::{Call, Change, LOOK_FIRST, SendError, answer_or};
 use crate::error::{Error, explain};
 
 impl Call<'_> {
+    /// Makes a new item from `body`. If the answer has nothing, not even an ID, the one that is returned here has the
+    /// ID of the item that was not there before. See
+    /// [`Resource::finds_new_by_name`](super::Resource::finds_new_by_name).
+    pub(super) async fn create_new(&self, link: &Link, body: &Value) -> Result<Value, Failure> {
+        let identity = self.spec.identity.filter(|_| self.spec.finds_new);
+        let Some(identity) = identity else {
+            return self.api.create(link, body.clone()).await;
+        };
+        let before = self.ids_of_name(link, body).await;
+        let before = before.map_err(|error| error.before_the_change("nothing was created"))?;
+        self.api.create(link, body.clone()).await?;
+        self.has_changed.set(true);
+        let error = |why: &str| {
+            Failure::Own(Error::Operational(format!(
+                "the service took the request to create {}, but {why}; {LOOK_FIRST}",
+                self.label(body)
+            )))
+        };
+        let after = self.ids_of_name(link, body).await;
+        let mut new = after.map_err(|why| error(&format!("its list could not be read: {why}")))?;
+        new.retain(|id| !before.contains(id));
+        match new.as_slice() {
+            [id] => {
+                let mut answer = Value::Object(Map::new());
+                item::set(&mut answer, identity.key, id.as_str().into());
+                Ok(answer)
+            }
+            [] => Err(error("its list does not have a new one of that name")),
+            several => Err(error(&format!(
+                "its list has {} new ones of that name (IDs {}), so scm cannot tell which one it is",
+                several.len(),
+                several.join(", ")
+            ))),
+        }
+    }
+
+    /// The IDs of all items that have the name of `body`.
+    async fn ids_of_name(&self, link: &Link, body: &Value) -> Result<Vec<String>, Error> {
+        let name = self.name_of(body);
+        let is_same = |item: &Value| self.name_of(item) == name;
+        let want = Want {
+            name: name.clone(),
+            filter: Some(&is_same),
+            ..Want::all(None)
+        };
+        let items = self.read(link, want).await?.items;
+        Ok(items.iter().filter_map(|item| self.id_of(item)).collect())
+    }
+
     /// The item that `create` made from `body`.
     pub(super) async fn after_create(
         &self,

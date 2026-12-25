@@ -451,6 +451,15 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         "an item that is `deleted_softly` needs a `delete` call, and a `get` call that shows its mark".into(),
     );
     check(
+        spec.deletion_requested.is_none() || (offers.delete && spec.deleted_mark.is_none()),
+        "`deletion_only_requested` needs a `delete` call, and no mark of `deleted_softly`".into(),
+    );
+    check(
+        !spec.finds_new || (offers.create && offers.list.is_some() && has_name_and_id),
+        "to find a new item by its name, it needs a `create` call, a `list` call, a name and an ID"
+            .into(),
+    );
+    check(
         !spec.update_from_file || (offers.update && !offers.replace),
         "only an `update` call without a `replace` call can take its changes from a file".into(),
     );
@@ -1929,6 +1938,19 @@ mod tests {
         assert!(list(common).contains("`--limit` is a common flag"));
         let positional = attacks().arg(Arg::new("severity"));
         assert!(list(positional).contains("not a flag of that name"));
+    }
+
+    #[test]
+    fn only_items_that_a_list_shows_by_name_can_be_found_again() {
+        let new = |resource: Resource<Client>| resource.create(async |_, body: Value| Ok(body));
+        let without_a_list = unlisted(Identity::id(IdForm::Any, "/id").named("/name"));
+        let problem = found(&new(without_a_list).finds_new_by_name());
+        assert!(
+            problem.contains("to find a new item by its name"),
+            "{problem}"
+        );
+        let problem = found(&resource().deletion_only_requested("`list` shows it"));
+        assert!(problem.contains("needs a `delete` call"), "{problem}");
     }
 
     #[test]

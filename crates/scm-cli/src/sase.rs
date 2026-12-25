@@ -4,6 +4,7 @@ mod adem;
 mod deployment;
 mod insights;
 mod mobile_agent;
+mod ztna;
 
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -30,6 +31,7 @@ pub(crate) fn area() -> Area {
             deployment::area(),
             insights::area(),
             mobile_agent::area(),
+            ztna::area(),
         ])
         .resource(shared::jobs("sase").checked_elsewhere())
         .hand_written(shared::commit_command(), |program, matches| {

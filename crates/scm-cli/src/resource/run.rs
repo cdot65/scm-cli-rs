@@ -275,7 +275,7 @@ pub(super) async fn create_settled(
     let call = Call::new(program, spec, api, matches);
     let link = call.own_link(connection).await;
     let link = link.map_err(|error| (Undone::surely(error), None))?;
-    let created = call.api.create(&link, body.clone()).await;
+    let created = call.create_new(&link, &body).await;
     let created = created.map_err(|failure| {
         let may_have_acted = match &failure {
             Failure::Sdk(error) => !is_refused(error),
@@ -462,10 +462,25 @@ impl<'a> Call<'a> {
             is_no_id: false,
         };
         let listed = self.online(async |link| self.read(link, want()).await)?;
+        // After an offset, an empty list says nothing of the region.
+        let has_nothing = listed.items.is_empty()
+            && !listed.cut_off
+            && self.limit() != Some(0)
+            && offset.unwrap_or(0) == 0;
         let is_empty = listed.items.is_empty() && !filters && !listed.cut_off;
         self.show_list(&columns, listed)?;
         if let Some(note) = self.spec.empty_note.filter(|_| is_empty) {
             self.output.status(note);
+        }
+        if has_nothing && let Some(region) = self.region_of_tenant()? {
+            let many = self.spec.names.many();
+            let what = if filters {
+                format!("none of the {many} in the region {region} fits")
+            } else {
+                format!("the service sent no {many} for the region {region}")
+            };
+            self.output
+                .status(&format!("{what}; a wrong region can look like this"));
         }
         if let Some(rulebase) = self.rulebase() {
             self.output.status(&format!(
@@ -491,6 +506,8 @@ impl<'a> Call<'a> {
                 days: self.days(),
                 offset: self.matches.get_one("offset").copied().unwrap_or(0),
                 limit: self.limit(),
+                // With a filter, the offset counts what passes, from the first item on.
+                filter: self.spec.skips_in_item_lists.then_some(&|_: &Value| true),
                 ..Want::all(None)
             };
             let listed = page::read(list.paging, &call, Some(key), want).await?;
@@ -625,8 +642,9 @@ impl<'a> Call<'a> {
         // Not from the file, which may have the ID of the item that it was copied from.
         let what = self.planned("create", &body)?;
         if self.dry_run() {
-            // A command that would fail for want of a tenant should say so now.
+            // A command that would fail for want of a tenant or its region should say so now.
             self.tenant()?;
+            self.region_of_tenant()?;
             let checks = self.api.checks_new();
             let has_scope = self.text("workspace").is_some() || self.spec.parent.is_some();
             if checks || needs_link || has_scope || self.spec.check_among_all.is_some() {
@@ -664,12 +682,11 @@ impl<'a> Call<'a> {
             self.check_among_all(link, None, &body).await?;
             self.tell_test();
             self.tell_run();
-            let created = self.api.create(link, body.clone()).await;
-            let created =
-                created.map_err(|failure| match (&once, self.spec.if_lost("create")) {
-                    (None, Some(advice)) => Error::from(failure).with_advice(advice),
-                    _ => lost_with(&once, failure),
-                })?;
+            let created = self.create_new(link, &body).await;
+            let created = created.map_err(|failure| match &once {
+                None => self.lost_new(failure),
+                _ => lost_with(&once, failure),
+            })?;
             self.has_changed.set(true);
             self.learn(&created);
             if let Some(once) = once {
@@ -882,6 +899,17 @@ impl<'a> Call<'a> {
     fn given_id(&self) -> Option<&'static str> {
         let identity = self.spec.identity.filter(|identity| identity.id_is_given);
         identity.map(|identity| identity.key)
+    }
+
+    /// The error for a failed `create`, with how to look for what it may have made.
+    pub(super) fn lost_new(&self, failure: Failure) -> Error {
+        let own = self.spec.finds_new.then_some(LOOK_FIRST);
+        let advice = self.spec.if_lost("create").or(own);
+        let error = Error::from(failure);
+        match advice {
+            Some(advice) => error.with_advice(advice),
+            None => error,
+        }
     }
 
     /// Without a list and a `get`, nothing but the answer to `create` ever tells the ID, or that there is
@@ -1101,9 +1129,13 @@ impl<'a> Call<'a> {
         };
         let warned = warned + &in_name_of(&who);
         found.updated_by = who.unwrap_or_default();
-        let is_soft = self.spec.deleted_mark.is_some();
+        let requested = self.spec.deletion_requested;
+        let requested = requested.or(self
+            .spec
+            .deleted_mark
+            .map(|_| "the service may still show it by its ID"));
         if self.dry_run() {
-            let delete = if is_soft {
+            let delete = if requested.is_some() {
                 "request the deletion of"
             } else {
                 "delete"
@@ -1120,12 +1152,9 @@ impl<'a> Call<'a> {
         self.online(async |link| {
             self.api.delete(link, &found).await?;
             self.has_changed.set(true);
-            self.output.status(&if is_soft {
-                format!(
-                    "requested the deletion of {label}; the service may still show it by its ID"
-                )
-            } else {
-                format!("deleted {label}")
+            self.output.status(&match requested {
+                Some(how_to_tell) => format!("requested the deletion of {label}; {how_to_tell}"),
+                None => format!("deleted {label}"),
             });
             match self.api.delete_note(link, &found).await {
                 Ok(Value::String(note)) => self.output.status(&note),
@@ -1867,6 +1896,15 @@ impl<'a> Call<'a> {
         result.ok_or_else(|| Error::Operational("the command did not finish".into()))
     }
 
+    /// The region that was typed or that of the tenant, for a service that needs one with each request.
+    fn region_of_tenant(&self) -> Result<Option<String>, Error> {
+        if !self.spec.has_region_of_tenant {
+            return Ok(None);
+        }
+        let region = self.tenant()?.region(self.program, self.text("region"))?;
+        Ok(Some(region))
+    }
+
     async fn link(&self, connection: &Connection) -> Result<Link, Error> {
         let mut link = self.own_link(connection).await?;
         if let Some(parent) = &self.spec.parent
@@ -1895,8 +1933,7 @@ impl<'a> Call<'a> {
                 scopes.insert(id.to_owned(), value);
             }
         }
-        if self.spec.has_region_of_tenant {
-            let region = self.tenant()?.region(self.program, self.text("region"))?;
+        if let Some(region) = self.region_of_tenant()? {
             scopes.insert("region".into(), region);
         }
         if let Some(form) = self.spec.workspace {
@@ -2350,7 +2387,13 @@ impl<'a> Call<'a> {
             let more = limit.into_iter().chain(changes).chain(container);
             let more: String = more.map(|more| format!("; {more}")).collect();
             let place = self.rulebase_in("in").unwrap_or_default();
-            format!("there is no {one} with that {by}{place}{more}")
+            // Without a tenant or a region no request was made, and so nothing is missing.
+            let region = self.region_of_tenant().ok().flatten();
+            let region = region.map(|region| {
+                format!(" in the region {region}; a wrong region can look like this")
+            });
+            let region = region.unwrap_or_default();
+            format!("there is no {one} with that {by}{place}{region}{more}")
         })
     }
 
@@ -3846,6 +3889,9 @@ pub(super) fn several(by: &str, labels: impl ExactSizeIterator<Item = String>) -
         labels.join("; ")
     ))
 }
+
+/// For an item that may have been made. A second one could get the same name.
+pub(super) const LOOK_FIRST: &str = "look with `list --name` before you try again";
 
 pub(super) const CHANGED: &str =
     "somebody else changed the item in the meantime; look at it again first";

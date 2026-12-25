@@ -119,7 +119,7 @@ fn without_a_region_nothing_is_sent_and_the_error_names_the_setting() {
 
 #[test]
 fn list_and_get_show_alerts_of_the_region_of_the_tenant_or_the_one_typed() {
-    let world = world(6);
+    let world = world(7);
     let count = |region, count| asks(&world, ALERTS, region, wanted(count, &[last_days(30)]));
     world.expect(count("americas", 101), answer(&alerts(2)));
     let list = world.run("sase insights alerts list --output json");
@@ -138,6 +138,14 @@ fn list_and_get_show_alerts_of_the_region_of_the_tenant_or_the_one_typed() {
     ] {
         assert!(table.stdout_text().contains(text), "{text}: {table:?}");
     }
+
+    world.expect(count("americas", 101), answer(&[]));
+    let none = world.run("sase insights alerts list --output json");
+    assert_eq!(data(&none), json!([]));
+    assert_eq!(
+        none.stderr_text(),
+        "the service sent no alerts of Prisma Access for the region americas; a wrong region can look like this\n"
+    );
 
     // No window: an old alert is found by its ID too.
     let one = |id: &str| wanted(1, &[rule("alert_id", "equals", json!([id]))]);
