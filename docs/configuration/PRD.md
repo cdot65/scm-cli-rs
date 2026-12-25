@@ -111,7 +111,7 @@ A resource is one of the seven if the calls themselves are in dispute, or someth
 |---|---|---|
 | Automatic tag actions | Which calls there are, and whether an item has an ID | Not before the SDK is changed and check L9 is made ([objects-and-identity](areas/objects-and-identity.md), 5.3) |
 | The other six of C8 | Names or types of main fields | After a look at a real item, else `list`, `get` and `delete` ([network](areas/network.md), 5.1 and D3). Should the SDK not be able to read one, not even those |
-| Applications, application filters | Names of many fields | After check L6. Flags only for fields on which both agree. No `--device`, which the SDK refuses ([objects-and-identity](areas/objects-and-identity.md), 5.3 and 5.4) |
+| Applications, application filters | Names of many fields | The fields on which both agree before check L6, with flags. The others after it: until then `scm` refuses them in a file, and changes no item that has one. No `--device`, which the SDK refuses ([objects-and-identity](areas/objects-and-identity.md), 5.3 and 5.4) |
 | HIP objects | Whether a change names the container in the query or in the body. Four groups of fields are only in the specification | After check L7. Those fields only in a file |
 | Services, regions, SAML, HTTP and log forwarding profiles | Some fields that only one side has | With the rest. Those fields have no flag and go in a file |
 | Devices | `displayName` or `display_name`, and other names | After read 2 of [setup-and-operations](areas/setup-and-operations.md), section 10. Without a firewall at hand, only `list` and `get` |
@@ -121,7 +121,7 @@ A resource is one of the seven if the calls themselves are in dispute, or someth
 | Remote networks with several tunnels | Where BGP is in `ecmp_tunnels` | That part only in a file, after read 6 of [sase](areas/sase.md), section 10. Without such a network at hand, the site says that it was not tried |
 | ZTNA subnets and packet captures | The types of `ip_subnets`, `message` and `port` | After the SDK is changed, which milestone H starts with |
 
-Smaller differences are in section 5 of each area file. A field that `scm` does not know is kept and sent back.
+Smaller differences are in section 5 of each area file. A field that `scm` does not know is kept and sent back, except for applications and application filters, as the table says.
 
 ### Defaults
 
@@ -152,7 +152,7 @@ Each milestone leaves `main` releasable. Create Forgejo issues for one milestone
 |---|---|---|---|
 | **A. Groundwork** | See below | C1, C4, C12 | The reads of A6, for `export` and `import` |
 | **B. Setup and commit** | `setup-and-operations` issues 1 to 9: labels, folders, snippets, variables, devices, `jobs`, `commit`. From here on a change can be pushed with `scm` | A, C2, C3 | Read 2 for `devices` (issue 6), read 4 for `associate` (issue 4). For `commit` (issue 9) read 5, and **write**: the pushes 16 and 17 |
-| **C. Objects and identity** | `objects-and-identity` issues 1 to 11, without what A has. Automatic tag actions (issue 13) last | A, C7, C8. The SDK for issue 13 | **Write**: L7 for HIP objects (issue 5), L6 for applications and their filters (issue 6), L9 for issue 13 |
+| **C. Objects and identity** | `objects-and-identity` issues 1 to 11, without what A has. Automatic tag actions (issue 13) last | A, C7, C8. The SDK for issue 13 | **Write**: L7 for HIP objects (issue 5), L6 for the disputed fields of applications and their filters (issue 6, which ships before it without them), L9 for issue 13 |
 | **D. Security and rules** | `security-and-rules` issues 1 to 13. First the rulebase as a thing that the shared code knows, then `rules`, then `move`. Profiles can go beside it | A, C5 | None. Read 6 of foundation-changes with the first rule; it can make a request needless |
 | **E. Network** | `network` issues 3 to 12. Whichever of D and E comes first opens the area `network`, because QoS, NAT and PBF rules are in it, and only one of them makes `qos-profiles`. VPN first, then zones and interfaces, then routing. The disputed resources last | A, C8. The SDK (issue 2) for a disputed resource, if the service does as the specification says | Read 3 for the disputed ones (issues 9, 11 and 12), and read 4 for logical routers (issue 12) |
 | **F. Prisma Access** | `sase` issues 2 to 12: `deployment`, then `mobile-agent`. Service connections and remote networks name tunnels of E | B, E for tunnels, D for `move`, C10 | Read 6 for several tunnels of a remote network (issue 6) |

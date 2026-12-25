@@ -78,8 +78,8 @@ Everything has a place in a file (`docs/DESIGN.md`, "Everyday commands"). Flags 
 |---|---|
 | `addresses` | `--ip-netmask`, `--ip-range`, `--ip-wildcard`, `--fqdn` (one group, required), `--description`, `--tag` |
 | `address-groups` | `--member` and `--dynamic-filter` (one group, required), `--description`, `--tag` |
-| `applications` | `--category`, `--subcategory`, `--technology`, `--risk`, `--description`. The rest after check L6 |
-| `application-filters` | `--category`, `--technology`. `risk` is a list of numbers, so only in a file. The rest after check L6 |
+| `applications` | `--category`, `--subcategory`, `--technology`, `--risk`, `--description`, `--prone-to-misuse`, `--used-by-malware`. The rest after check L6, and until then not in a file either (5.4) |
+| `application-filters` | `--category`, `--technology`, `--exclude`, `--saas-certification`, `--saas-risk` and ten switches: `--evasive`, `--excessive-bandwidth-use`, `--has-known-vulnerabilities`, `--is-saas`, `--new-appid`, `--pervasive`, `--prone-to-misuse`, `--transfers-files`, `--tunnels-other-apps`, `--used-by-malware`. `risk` is a list of numbers, so only in a file. The subcategory and tags after check L6, and until then not in a file either (5.4) |
 | `application-groups` | `--member` |
 | `dynamic-user-groups` | `--filter`, `--description`, `--tag` |
 | `external-dynamic-lists` | none; `create` needs `--file` |
@@ -200,6 +200,8 @@ An unknown field survives in both directions, because the SDK keeps it as an ext
 | `saml-profiles` | no `slo_url` | `slo_url` (`I:4095`) |
 | `syslog-profiles` | each server needs `name`, `server`, `transport`, `port`, `format` and `facility` (`m/syslog_server_profiles.rs:520`) | none of the six is required (`O:7861`-`7899`) |
 
+Issue #228 ships `applications` and `application-filters` before check L6 with only the fields that both name in the same way, and refuses to change an item that has another one. After L6, `AGREED` in `crates/scm-cli/src/shared/objects/` gets what the service takes, and the ports, the subcategory and the tags their flags.
+
 A syslog profile with a server that lacks one of the six cannot be read, and makes its whole list an error. A file must have all six.
 
 The specification's fields need `.untyped` only where the description names their pointer, such as that of a flag. For the fields that only the SDK has, no flag before a live check.
@@ -278,8 +280,8 @@ The old CLI had 172 commands here: 24 times seven, and four for quarantined devi
 |---|---|---|---|
 | `addresses` | `--ip-netmask`, `--ip-range`, `--ip-wildcard`, `--fqdn`, `--description`, `--tag` | | |
 | `address-groups` | `--member`, `--dynamic-filter`, `--description`, `--tag` | | |
-| `applications` | `--category`, `--subcategory`, `--technology`, `--risk`, `--description` | `--port`, `--tag`, `--evasive`, `--excessive-bandwidth-use`, `--has-known-vulnerabilities`, `--no-certifications`, `--pervasive`, `--prone-to-misuse`, `--transfers-files`, `--tunnels-other-apps`, `--used-by-malware` | Until check L6 |
-| `application-filters` | `--category`, `--technology` | `--sub-category`, `--exclude`, `--risk`, `--saas-certification`, `--saas-risk`, `--tag`, `--is-saas`, `--new-appid` and the switches of `applications` | Until check L6 |
+| `applications` | `--category`, `--subcategory`, `--technology`, `--risk`, `--description`, `--prone-to-misuse`, `--used-by-malware` | | Gone until check L6, also as fields of a file: `--port`, `--tag`, `--evasive`, `--excessive-bandwidth-use`, `--has-known-vulnerabilities`, `--no-certifications`, `--pervasive`, `--transfers-files`, `--tunnels-other-apps` |
+| `application-filters` | `--category`, `--technology`, `--exclude`, `--saas-certification`, `--saas-risk` and the ten switches of section 2.3 | `--risk` | Gone until check L6, also as fields of a file: `--sub-category`, `--tag` |
 | `application-groups` | `--member` | | |
 | `auto-tag-actions` | | | All: `--log-type`, `--filter`, `--description`, `--quarantine`, `--send-to-panorama`, `--action` |
 | `dynamic-user-groups` | `--filter`, `--description`, `--tag` | | |
@@ -338,7 +340,7 @@ Each is about one pull request. All need the foundation: the two domains, the ar
 | 3 | `objects`: `address-groups`, `application-groups`, `service-groups`, `dynamic-user-groups`, with decision 3 | 2 |
 | 4 | `objects`: `services`, `schedules` and `regions` | 1, 2 |
 | 5 | `objects`: `hip-objects` and `hip-profiles` | 2, L7 |
-| 6 | `objects`: `applications` and `application-filters` | 2, L6 |
+| 6 | `objects`: `applications` and `application-filters` | 2. L6 only for the fields in dispute (5.4) |
 | 7 | `objects`: `syslog-profiles` and `log-forwarding-profiles` | 2 |
 | 8 | `objects`: `external-dynamic-lists` and `http-profiles`, with their secrets | 1 |
 | 9 | `objects`: `quarantined-devices` | foundation |

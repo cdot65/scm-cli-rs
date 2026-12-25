@@ -16,7 +16,9 @@ Usage: scm firewalls objects [OPTIONS] <COMMAND>
 Commands:
   address-groups           Address groups for rules
   addresses                Addresses for rules and address groups
+  application-filters      Application filters for rules
   application-groups       Application groups for rules
+  applications             Applications for rules
   dynamic-user-groups      Dynamic user groups for rules
   external-dynamic-lists   External dynamic lists for rules [alias: edl]
   hip-objects              HIP objects for HIP profiles
@@ -530,6 +532,321 @@ The same command: `scm firewalls objects addresses import`, `scm sase objects ad
 The folder decides what it touches, not the domain.
 ```
 
+## `scm firewalls objects application-filters`, `scm sase objects application-filters`
+
+```text
+Application filters for rules
+
+Usage: scm firewalls objects application-filters [OPTIONS] <COMMAND>
+
+Commands:
+  list     List application filters for rules [alias: ls]
+  get      Show one application filter
+  create   Create one application filter
+  update   Change the given fields of one application filter
+  replace  Replace one application filter with a whole new definition
+  delete   Delete one application filter [alias: rm]
+  export   Write application filters for rules to a file; all of them unless one is named
+  import   Create and update application filters for rules from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried application filters with a real tenant yet, neither to read nor to change something. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.
+
+The same commands: `scm firewalls objects application-filters`, `scm sase objects application-filters`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-filters list`, `scm sase objects application-filters list`
+
+```text
+List application filters for rules
+
+Usage: scm firewalls objects application-filters list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --name <NAME>        Show only items with exactly this name
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --search <TEXT>      Show only items that partly match this text
+      --limit <N>          Show at most this many items in total [default: 100]
+      --tenant <NAME>      Use this registered tenant for this command
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried application filters with a real tenant yet, neither to read nor to change something. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.
+
+The same command: `scm firewalls objects application-filters list`, `scm sase objects application-filters list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-filters get`, `scm sase objects application-filters get`
+
+```text
+Show one application filter
+
+Usage: scm firewalls objects application-filters get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects application-filters get`, `scm sase objects application-filters get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-filters create`, `scm sase objects application-filters create`
+
+```text
+Create one application filter
+
+Usage: scm firewalls objects application-filters create [OPTIONS]
+
+Options:
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --dry-run
+          Show what would change without changing anything
+      --name <NAME>
+          Give the item this name
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --category <TEXT>
+          A category, such as business-systems; can be repeated
+      --technology <TEXT>
+          A technology, such as browser-based; can be repeated
+      --exclude <TEXT>
+          The name of an application that is not to be in it; can be repeated
+      --saas-certification <TEXT>
+          A certification of SaaS applications; can be repeated
+      --saas-risk <TEXT>
+          A risk of SaaS applications; can be repeated
+      --evasive <BOOLEAN>
+          Only applications that are evasive [possible values: true, false]
+      --excessive-bandwidth-use <BOOLEAN>
+          Only applications that use much bandwidth [possible values: true, false]
+      --has-known-vulnerabilities <BOOLEAN>
+          Only applications with known vulnerabilities [possible values: true, false]
+      --is-saas <BOOLEAN>
+          Only SaaS applications [possible values: true, false]
+      --new-appid <BOOLEAN>
+          Only applications that are new [possible values: true, false]
+      --pervasive <BOOLEAN>
+          Only applications that are widely used [possible values: true, false]
+      --prone-to-misuse <BOOLEAN>
+          Only applications that are often misused [possible values: true, false]
+      --transfers-files <BOOLEAN>
+          Only applications that can transfer files [possible values: true, false]
+      --tunnels-other-apps <BOOLEAN>
+          Only applications that can carry others [possible values: true, false]
+      --used-by-malware <BOOLEAN>
+          Only applications that malware uses [possible values: true, false]
+  -h, --help
+          Print help
+
+scm sends only the fields that the SDK and the vendor's documents name in the same way. A subcategory and tags are not among them: `subcategory`, `sub_category`, `tag`, `tagging` and every field that scm does not know are an error in a file, because the service could ignore them without an error, and the filter would then have more applications in it than you want. A switch such as `--evasive` can only be true. `risk`, a list of numbers from 1 to 5, comes from a file.
+
+The same command: `scm firewalls objects application-filters create`, `scm sase objects application-filters create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-filters update`, `scm sase objects application-filters update`
+
+```text
+Change the given fields of one application filter
+
+Usage: scm firewalls objects application-filters update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --dry-run
+          Show what would change without changing anything
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --name <NAME>
+          Give the item this name
+      --category <TEXT>
+          A category, such as business-systems; can be repeated
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --technology <TEXT>
+          A technology, such as browser-based; can be repeated
+      --exclude <TEXT>
+          The name of an application that is not to be in it; can be repeated
+      --saas-certification <TEXT>
+          A certification of SaaS applications; can be repeated
+      --saas-risk <TEXT>
+          A risk of SaaS applications; can be repeated
+      --evasive <BOOLEAN>
+          Only applications that are evasive [possible values: true, false]
+      --excessive-bandwidth-use <BOOLEAN>
+          Only applications that use much bandwidth [possible values: true, false]
+      --has-known-vulnerabilities <BOOLEAN>
+          Only applications with known vulnerabilities [possible values: true, false]
+      --is-saas <BOOLEAN>
+          Only SaaS applications [possible values: true, false]
+      --new-appid <BOOLEAN>
+          Only applications that are new [possible values: true, false]
+      --pervasive <BOOLEAN>
+          Only applications that are widely used [possible values: true, false]
+      --prone-to-misuse <BOOLEAN>
+          Only applications that are often misused [possible values: true, false]
+      --transfers-files <BOOLEAN>
+          Only applications that can transfer files [possible values: true, false]
+      --tunnels-other-apps <BOOLEAN>
+          Only applications that can carry others [possible values: true, false]
+      --used-by-malware <BOOLEAN>
+          Only applications that malware uses [possible values: true, false]
+  -h, --help
+          Print help
+
+scm sends only the fields that the SDK and the vendor's documents name in the same way. A subcategory and tags are not among them: `subcategory`, `sub_category`, `tag`, `tagging` and every field that scm does not know are an error in a file, because the service could ignore them without an error, and the filter would then have more applications in it than you want. A filter that has such a field already cannot be changed. `import` takes it if the file has it unchanged. A switch such as `evasive` can only be true: to turn it off, use `replace` with a file without it.
+
+The same command: `scm firewalls objects application-filters update`, `scm sase objects application-filters update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-filters replace`, `scm sase objects application-filters replace`
+
+```text
+Replace one application filter with a whole new definition
+
+Usage: scm firewalls objects application-filters replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm sends only the fields that the SDK and the vendor's documents name in the same way. A subcategory and tags are not among them: `subcategory`, `sub_category`, `tag`, `tagging` and every field that scm does not know are an error in a file, because the service could ignore them without an error, and the filter would then have more applications in it than you want. A filter that has such a field already cannot be changed. `import` takes it if the file has it unchanged. A switch such as `evasive` can only be true: to turn it off, use `replace` with a file without it.
+
+The same command: `scm firewalls objects application-filters replace`, `scm sase objects application-filters replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-filters delete`, `scm sase objects application-filters delete`
+
+```text
+Delete one application filter
+
+Usage: scm firewalls objects application-filters delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --force              Do not ask for confirmation
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects application-filters delete`, `scm sase objects application-filters delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-filters export`, `scm sase objects application-filters export`
+
+```text
+Write application filters for rules to a file; all of them unless one is named
+
+Usage: scm firewalls objects application-filters export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --quiet              Print only data and errors, not status messages
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects application-filters export`, `scm sase objects application-filters export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects application-filters import`, `scm sase objects application-filters import`
+
+```text
+Create and update application filters for rules from a file
+
+Usage: scm firewalls objects application-filters import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --dry-run            Show what would change without changing anything
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm sends only the fields that the SDK and the vendor's documents name in the same way. A subcategory and tags are not among them: `subcategory`, `sub_category`, `tag`, `tagging` and every field that scm does not know are an error in a file, because the service could ignore them without an error, and the filter would then have more applications in it than you want. A filter that has such a field already cannot be changed. `import` takes it if the file has it unchanged. A switch such as `evasive` can only be true: to turn it off, use `replace` with a file without it.
+
+The same command: `scm firewalls objects application-filters import`, `scm sase objects application-filters import`.
+The folder decides what it touches, not the domain.
+```
+
 ## `scm firewalls objects application-groups`, `scm sase objects application-groups`
 
 ```text
@@ -765,6 +1082,256 @@ Options:
   -h, --help               Print help
 
 The same command: `scm firewalls objects application-groups import`, `scm sase objects application-groups import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects applications`, `scm sase objects applications`
+
+```text
+Applications for rules
+
+Usage: scm firewalls objects applications [OPTIONS] <COMMAND>
+
+Commands:
+  list     List applications for rules [alias: ls]
+  get      Show one application
+  create   Create one application
+  update   Change the given fields of one application
+  replace  Replace one application with a whole new definition
+  delete   Delete one application [alias: rm]
+  export   Write applications for rules to a file; all of them unless one is named
+  import   Create and update applications for rules from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried changes with a real tenant yet. On one, a list had more than 5000 applications, nearly all of the vendor. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one, with a request for each 200. `--name` asks for one application, and `--search` looks in what the table shows. `export` leaves out what the vendor made, so it shows only your own.
+
+The same commands: `scm firewalls objects applications`, `scm sase objects applications`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects applications list`, `scm sase objects applications list`
+
+```text
+List applications for rules
+
+Usage: scm firewalls objects applications list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --name <NAME>        Show only items with exactly this name
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --search <TEXT>      Show only items that partly match this text
+      --limit <N>          Show at most this many items in total [default: 100]
+      --tenant <NAME>      Use this registered tenant for this command
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried changes with a real tenant yet. On one, a list had more than 5000 applications, nearly all of the vendor. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one, with a request for each 200. `--name` asks for one application, and `--search` looks in what the table shows. `export` leaves out what the vendor made, so it shows only your own.
+
+The same command: `scm firewalls objects applications list`, `scm sase objects applications list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects applications get`, `scm sase objects applications get`
+
+```text
+Show one application
+
+Usage: scm firewalls objects applications get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects applications get`, `scm sase objects applications get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects applications create`, `scm sase objects applications create`
+
+```text
+Create one application
+
+Usage: scm firewalls objects applications create [OPTIONS]
+
+Options:
+      --folder <FOLDER>            Act in this folder
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>          Act in this snippet
+      --file <PATH>                Read the input from this file, or from standard input with `-`
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --dry-run                    Show what would change without changing anything
+      --name <NAME>                Give the item this name
+      --tenant <NAME>              Use this registered tenant for this command
+      --category <TEXT>            The category, such as business-systems
+      --subcategory <TEXT>         The subcategory, such as erp-crm
+      --technology <TEXT>          The technology, such as client-server
+      --risk <N>                   The risk, from 1 to 5
+      --description <TEXT>         What it is for
+      --prone-to-misuse <BOOLEAN>  Whether it is often misused [possible values: true, false]
+      --used-by-malware <BOOLEAN>  Whether malware uses it [possible values: true, false]
+  -h, --help                       Print help
+
+scm sends only the fields that the SDK and the vendor's documents name in the same way: `category`, `subcategory`, `technology`, `risk`, `description`, `prone_to_misuse` and `used_by_malware`. Any other field in a file is an error, such as `ports` or `default` for the ports, `tag`, `timeout`, `parent_app`, `signature` or `evasive`, because the service could ignore it without an error. So a new application has no ports and no signature.
+
+The same command: `scm firewalls objects applications create`, `scm sase objects applications create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects applications update`, `scm sase objects applications update`
+
+```text
+Change the given fields of one application
+
+Usage: scm firewalls objects applications update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>            Act in this folder
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>          Act in this snippet
+      --dry-run                    Show what would change without changing anything
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --name <NAME>                Give the item this name
+      --category <TEXT>            The category, such as business-systems
+      --tenant <NAME>              Use this registered tenant for this command
+      --subcategory <TEXT>         The subcategory, such as erp-crm
+      --technology <TEXT>          The technology, such as client-server
+      --risk <N>                   The risk, from 1 to 5
+      --description <TEXT>         What it is for
+      --prone-to-misuse <BOOLEAN>  Whether it is often misused [possible values: true, false]
+      --used-by-malware <BOOLEAN>  Whether malware uses it [possible values: true, false]
+  -h, --help                       Print help
+
+scm sends only the fields that the SDK and the vendor's documents name in the same way: `category`, `subcategory`, `technology`, `risk`, `description`, `prone_to_misuse` and `used_by_malware`. Any other field in a file is an error, such as `ports` or `default` for the ports, `tag`, `timeout`, `parent_app`, `signature` or `evasive`, because the service could ignore it without an error. An application that has such a field already cannot be changed. `import` takes it if the file has it unchanged.
+
+The same command: `scm firewalls objects applications update`, `scm sase objects applications update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects applications replace`, `scm sase objects applications replace`
+
+```text
+Replace one application with a whole new definition
+
+Usage: scm firewalls objects applications replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm sends only the fields that the SDK and the vendor's documents name in the same way: `category`, `subcategory`, `technology`, `risk`, `description`, `prone_to_misuse` and `used_by_malware`. Any other field in a file is an error, such as `ports` or `default` for the ports, `tag`, `timeout`, `parent_app`, `signature` or `evasive`, because the service could ignore it without an error. An application that has such a field already cannot be changed. `import` takes it if the file has it unchanged.
+
+The same command: `scm firewalls objects applications replace`, `scm sase objects applications replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects applications delete`, `scm sase objects applications delete`
+
+```text
+Delete one application
+
+Usage: scm firewalls objects applications delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --force              Do not ask for confirmation
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects applications delete`, `scm sase objects applications delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects applications export`, `scm sase objects applications export`
+
+```text
+Write applications for rules to a file; all of them unless one is named
+
+Usage: scm firewalls objects applications export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --quiet              Print only data and errors, not status messages
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects applications export`, `scm sase objects applications export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects applications import`, `scm sase objects applications import`
+
+```text
+Create and update applications for rules from a file
+
+Usage: scm firewalls objects applications import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --dry-run            Show what would change without changing anything
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm sends only the fields that the SDK and the vendor's documents name in the same way: `category`, `subcategory`, `technology`, `risk`, `description`, `prone_to_misuse` and `used_by_malware`. Any other field in a file is an error, such as `ports` or `default` for the ports, `tag`, `timeout`, `parent_app`, `signature` or `evasive`, because the service could ignore it without an error. An application that has such a field already cannot be changed. `import` takes it if the file has it unchanged.
+
+The same command: `scm firewalls objects applications import`, `scm sase objects applications import`.
 The folder decides what it touches, not the domain.
 ```
 

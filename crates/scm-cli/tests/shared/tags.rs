@@ -404,7 +404,7 @@ fn only_what_works_is_there() {
     for domain in DOMAINS {
         for words in [
             "security profile-groups list",
-            "objects applications list",
+            "objects auto-tag-actions list",
             "objects tags move",
         ] {
             let error = failure(&world.run(&format!("{domain} {words}")), 2);

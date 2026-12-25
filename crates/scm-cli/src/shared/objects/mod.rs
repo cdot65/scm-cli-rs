@@ -2,7 +2,10 @@
 
 mod address_groups;
 mod addresses;
+mod agreed;
+mod application_filters;
 mod application_groups;
+mod applications;
 mod dynamic_user_groups;
 mod external_dynamic_lists;
 mod hip_objects;
@@ -28,7 +31,9 @@ pub(crate) fn area() -> Area {
         .short("obj")
         .resource(address_groups::address_groups())
         .resource(addresses::addresses())
+        .resource(application_filters::application_filters())
         .resource(application_groups::application_groups())
+        .resource(applications::applications())
         .resource(dynamic_user_groups::dynamic_user_groups())
         .resource(external_dynamic_lists::external_dynamic_lists())
         .resource(hip_objects::hip_objects())

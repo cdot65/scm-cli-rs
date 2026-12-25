@@ -3,6 +3,7 @@
 
 mod addresses;
 mod adem;
+mod applications;
 mod associate;
 mod commit;
 mod deployment;

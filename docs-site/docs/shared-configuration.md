@@ -15,6 +15,8 @@ Locations, bandwidth, DNS servers and routing of Prisma Access are only in `scm 
 |---|---|---|
 | `objects addresses` | Addresses for rules and address groups | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `objects address-groups` | Groups of addresses, with members or a filter | the same |
+| [`objects applications`](#applications-and-application-filters) | Applications for rules, the vendor's and your own | the same |
+| [`objects application-filters`](#applications-and-application-filters) | Filters that choose applications by what they are | the same |
 | `objects application-groups` | Groups of applications | the same |
 | `objects dynamic-user-groups` | Groups of users, by their tags | the same |
 | `objects external-dynamic-lists`, or `edl` | Lists of addresses, domains or URLs that are read from a server | the same |
@@ -46,7 +48,7 @@ Locations, bandwidth, DNS servers and routing of Prisma Access are only in `scm 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Everything else in these two domains is planned. The lists of all of these but devices, groups, schedules, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity`, `network` and `security` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses. Nothing else was tried, also not in a folder, so look at the result. **No push has gone through yet.**
+Everything else in these two domains is planned. The lists of all of these but devices, application filters, groups, schedules, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity`, `network` and `security` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses. Nothing else was tried, also not in a folder, so look at the result. **No push has gone through yet.**
 
 :::
 
@@ -175,6 +177,49 @@ scm firewalls objects regions create --name dallas --address 192.0.2.0/24 --lati
 - **`--address` gives the whole list,** once for each address. A comma in it is an error.
 - **`--latitude` and `--longitude` go together.** `update` takes one alone if the region has a location already.
 - **`description` and `tag` have no flag,** because the vendor's documents do not have them. `scm` shows them if the service sends them, and sends them back. A file can have them, but nobody knows whether the service keeps them.
+
+## Applications and application filters
+
+:::caution[Not tried with a real tenant]
+
+Nobody has tried application filters with a real tenant yet, neither to read nor to change something. For applications, only the beginning of the list was read. Look at the result of a change.
+
+:::
+
+They live in a folder or a snippet, so everything about addresses and tags on this page holds for them too, also [files](#save-them-in-a-file) and `--retarget`. There is no `--device`, because the SDK does not take it here.
+
+```sh
+scm firewalls objects applications list --folder Texas --search payroll
+scm firewalls objects applications list --folder Texas --name ssl --output json
+scm firewalls objects applications create --name payroll --category business-systems --subcategory erp-crm \
+  --technology client-server --risk 2 --folder Texas --dry-run
+scm firewalls objects application-filters create --name risky-media --category media --evasive true --folder Texas --dry-run
+```
+
+### A long list
+
+The list of applications of a real tenant had more than 5000 entries, nearly all of the vendor.
+
+- **Without a flag, `list` shows the first 100** and says that there may be more. `--limit 500` shows more, and `--all` every one. `scm` asks for 200 at a time, so `--all` makes about 30 requests.
+- **`--name` is the quickest way to one application:** the service looks for it. It wants the whole name in the same capitals. If nothing has it, the list is empty. `list --name` also finds one that the folder inherits, such as the vendor's. `get` finds a name only where the item lives, and says so otherwise.
+- **`--search` finds a part of what the table shows,** such as the name, the category or the subcategory. `scm` reads the list until it has as many as `--limit` says, so that can take as long as `--all`.
+- **`export` leaves out what the vendor made,** so it is the way to see only your own. It reads the whole list too, and says how many it left out. The vendor's have no ID and live in the snippet `predefined-snippet` or `predefined`. `scm` only shows them, and refuses every change.
+- **If `scm` cannot read a list,** the error names what is known to cause it, such as an application without a `risk`. An item without an ID is no such cause here, as it is for [groups](#groups).
+
+### What scm does not send
+
+The SDK that `scm` uses and the vendor's documents name some fields in different ways. Nobody knows which name the service takes, and it could ignore the wrong one without an error. So `scm` sends only the fields that both name in the same way:
+
+| | Sent, from a flag or a file | Not sent |
+|---|---|---|
+| Applications | `category`, `subcategory`, `technology`, `risk`, which `create` needs, and `description`, `prone_to_misuse`, `used_by_malware` | Ports (`ports`, `default`), `tag`, timeouts, `parent_app`, `signature`, and the other switches, such as `evasive` or `evasive_behavior` |
+| Application filters | `category`, `technology`, `exclude`, `saas_certifications`, `saas_risk`, the ten switches such as `evasive`, and `risk`, a list of numbers that only a file has | The subcategory (`subcategory`, `sub_category`) and tags (`tag`, `tagging`) |
+
+- **`create` works, with what is in the middle column.** So a new application has no ports and no signature, and a new filter chooses by neither a subcategory nor a tag.
+- **Any other field in a file is an error that names it,** also one that is only misspelled. Nothing is sent for that item then.
+- **An item that has such a field already is not changed:** `update` and `replace` are refused, and so is `import` if something differs. `list`, `get` and `export` show the field with `--output json`, and an unchanged export is `unchanged` for `import`. `export` does not say that `import` refuses such an item in another folder.
+- **`delete` works,** but its question says which fields `scm` could not make again.
+- **A switch of a filter can only be true,** by the vendor's documents. `false` is an error, unless the service has it already. To turn a switch off, use `replace` with a file without it. Whether the service then forgets it is not known.
 
 ## Authentication and server profiles
 
