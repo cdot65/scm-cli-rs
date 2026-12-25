@@ -174,6 +174,8 @@ In `services`, `external-dynamic-lists`, `schedules`, `auth-profiles` and `radiu
 | `radius-profiles` | `protocol.CHAP`, `PAP`, `EAP_TTLS_with_PAP`, `PEAP_MSCHAPv2`, `PEAP_with_GTC` |
 | `addresses`, `address-groups` | at the top of the item, so `one_of` is enough |
 
+In all but the last row, a kind that no field names is refused, unless the service has it (issue #237). The shared implementation sees from the pointers of the group that it applies.
+
 ### 5.3 Where the SDK and the specification disagree about calls
 
 | Resource | Specification | SDK | What it means |

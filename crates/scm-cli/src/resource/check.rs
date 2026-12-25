@@ -925,6 +925,32 @@ mod tests {
     }
 
     #[test]
+    fn only_an_object_with_nothing_but_kinds_has_kinds_by_its_keys() {
+        let field = |at: &'static str| Field::only_in_file("a").at(at);
+        let one = |at| field(at).one_of("x");
+        let kinds = |fields: Vec<Field>| {
+            let resource = resource().fields(fields);
+            let groups = resource.spec.kind_groups();
+            groups.first().map(|(_, at)| at.to_string())
+        };
+        let found = Some("/kind".to_owned());
+        assert_eq!(kinds(vec![one("/kind/a"), one("/kind/b")]), found);
+        let port = one("/kind/a/port").in_object("/kind/a");
+        let inside = field("/kind/a/source");
+        assert_eq!(kinds(vec![port, one("/kind/b"), inside]), found);
+        let outer = field("/kind").one_of("y");
+        assert_eq!(kinds(vec![outer, one("/kind/a"), one("/kind/b")]), found);
+        for fields in [
+            vec![one("/a"), one("/b")],
+            vec![one("/kind/a"), one("/b")],
+            vec![one("/kind/a"), one("/other/b")],
+            vec![one("/kind/a"), one("/kind/b"), field("/kind/ordinary")],
+        ] {
+            assert_eq!(kinds(fields), None);
+        }
+    }
+
+    #[test]
     fn a_right_description_has_no_problems() {
         assert_eq!(mistakes([Field::integer("size", "Size")]), "");
     }

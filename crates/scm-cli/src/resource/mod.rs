@@ -281,6 +281,37 @@ impl Spec {
         self.create_needs_file || self.fields.iter().any(Field::needs_file)
     }
 
+    /// The groups of [`Field::one_of`] whose fields are the keys of one object, such as `/protocol/tcp` and
+    /// `/protocol/udp`, each with the pointer of that object. Any other key in it is then a kind that the description
+    /// does not name. Beside other fields, as at the top of an item, it could as well be an unknown field.
+    fn kind_groups(&self) -> Vec<(&'static str, &str)> {
+        let mut found: Vec<(&str, &str)> = Vec::new();
+        for field in &self.fields {
+            let Some(group) = field.group else { continue };
+            let Some((at, _)) = field.place().rsplit_once('/') else {
+                continue;
+            };
+            if at.is_empty() || found.contains(&(group, at)) {
+                continue;
+            }
+            let is_in = |pointer: &str, object: &str| {
+                let rest = pointer.strip_prefix(object);
+                rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+            };
+            let kinds = || self.fields.iter().filter(|one| one.group == Some(group));
+            let has_only_kinds = self.fields.iter().all(|other| {
+                !is_in(&other.pointer, at)
+                    || other.pointer == at
+                    || kinds().any(|kind| is_in(&other.pointer, kind.place()))
+            });
+            let is_key = |kind: &Field| kind.place().rsplit_once('/').map(|(at, _)| at) == Some(at);
+            if has_only_kinds && kinds().all(is_key) {
+                found.push((group, at));
+            }
+        }
+        found
+    }
+
     /// The limit of [`Resource::finds_only`] in a sentence. None where an ID finds every item.
     fn finding_limit(&self) -> Option<String> {
         let identity = self.identity?;

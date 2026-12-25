@@ -643,7 +643,8 @@ fn a_radius_profile_has_one_protocol_that_scm_knows() {
         }
         file.to_string()
     };
-    let needs = "`protocol` needs one of `CHAP`, `EAP_TTLS_with_PAP`, `PAP`, `PEAP_MSCHAPv2`, `PEAP_with_GTC`";
+    let needs = "it needs exactly one of `protocol.CHAP`, `protocol.EAP_TTLS_with_PAP`, `protocol.PAP`, \
+                 `protocol.PEAP_MSCHAPv2`, `protocol.PEAP_with_GTC`";
     for (protocol, why) in [
         (Value::Null, needs),
         (json!({}), needs),

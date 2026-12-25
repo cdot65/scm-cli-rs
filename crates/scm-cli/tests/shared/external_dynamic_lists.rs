@@ -428,3 +428,32 @@ fn what_lives_elsewhere_is_shown_and_not_changed() {
     );
     world.done();
 }
+
+#[test]
+fn a_kind_that_scm_does_not_know_is_refused_unless_the_service_has_it() {
+    let world = done(World::new(2 * 2 + 1));
+    let refused = "`type.asn` is not known; it needs exactly one of `type.predefined_ip`";
+    let plain = json!({"url": "https://feeds.example/a.txt", "recurring": {"hourly": {}}});
+    let (there, asn) = (list("ip", &plain), json!({"asn": plain}));
+    for more in ["", " --dry-run"] {
+        let mut file = there.clone();
+        file["type"] = asn.clone();
+        let words = format!("{LISTS} create --file -{more}");
+        let error = failure(&world.run_with(&words, &file.to_string()), 1);
+        assert!(error.contains(refused), "{more}: {error}");
+        world.expect(one(), there.clone());
+        let words = format!("{LISTS} replace {} --file -{more}", id(1));
+        let error = failure(&world.run_with(&words, &file.to_string()), 1);
+        assert!(error.contains(refused), "{more}: {error}");
+        listed(&world, &there);
+        let run = import(&world, &asn, more);
+        assert_eq!(run.code(), Some(1), "{more}");
+        let report = run.stdout_text();
+        assert!(report.contains(refused), "{more}: {report}");
+    }
+    let mut later = there;
+    later["type"] = asn.clone();
+    listed(&world, &later);
+    assert_eq!(data(&import(&world, &asn, ""))[0]["result"], "unchanged");
+    world.done();
+}

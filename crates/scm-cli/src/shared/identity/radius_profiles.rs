@@ -1,11 +1,6 @@
 use scm_sdk::strata::identity::RadiusServerProfileClient;
-use serde_json::Value;
 
-use super::{
-    NEEDS_SECRETS, NOT_TRIED, is_no_secret, kinds_of, needs_one, refuse_new_without_secrets,
-    settle_kind,
-};
-use crate::error::Error;
+use super::{NEEDS_SECRETS, NOT_TRIED, is_no_secret, refuse_new_without_secrets};
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
 use crate::tenant::Service;
@@ -26,7 +21,7 @@ const PROTOCOLS: [(&str, &str, &str); 5] = [
 pub(super) fn radius_profiles() -> Resource<RadiusServerProfileClient> {
     let protocols = PROTOCOLS.map(|(name, pointer, heading)| {
         let protocol = Field::only_in_file(name).at(pointer).heading(heading);
-        protocol.one_of("protocol").only_if_there()
+        protocol.one_of("protocol").required().only_if_there()
     });
     let resource = Resource::new(
         Names {
@@ -50,27 +45,8 @@ pub(super) fn radius_profiles() -> Resource<RadiusServerProfileClient> {
     ])
     .secret_at("/server/*/secret", WhenUnchanged::Refuse)
     .secret_unless("/**", WhenUnchanged::Refuse, is_no_secret)
-    .settle(settle)
-    .prepare(refuse_no_protocol)
+    .settle(|before, _, given| refuse_new_without_secrets(before, given))
     .help_note(NOT_TRIED)
     .update_note(NEEDS_SECRETS);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
-}
-
-fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Error> {
-    refuse_new_without_secrets(before, given)?;
-    settle_kind("protocol", &protocol_names(), before, after, given)
-}
-
-fn protocol_names() -> [&'static str; 5] {
-    PROTOCOLS.map(|(_, pointer, _)| pointer.trim_start_matches("/protocol/"))
-}
-
-/// Not `Field::required`, which would not name a protocol that `scm` does not know, and would refuse one that the
-/// service has.
-fn refuse_no_protocol(body: &mut Value, _: Option<&Value>) -> Result<(), Error> {
-    if kinds_of("protocol", body).is_empty() {
-        return Err(Error::Operational(needs_one("protocol", &protocol_names())));
-    }
-    Ok(())
 }

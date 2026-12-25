@@ -521,6 +521,9 @@ impl Field {
 
     /// An item has at most one of the fields of the same group, so setting one removes the others.
     /// If they are [`required`](Self::required), it has exactly one.
+    ///
+    /// If the fields are the keys of one object with nothing else in it, such as `/method/ldap` and
+    /// `/method/radius`, any other key there is a kind too: a file with one is refused, unless the service has it.
     #[must_use]
     pub fn one_of(mut self, group: &'static str) -> Self {
         self.group = Some(group);

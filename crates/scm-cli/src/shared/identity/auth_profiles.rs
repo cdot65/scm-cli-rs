@@ -1,13 +1,14 @@
 use scm_sdk::strata::identity::AuthenticationProfileClient;
 use serde_json::Value;
 
-use super::{NOT_TRIED, is_untold, kinds_of, needs_one, refuse_untold, settle_kind};
+use super::{NOT_TRIED, is_untold, refuse_untold};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
 use crate::tenant::Service;
 
-/// Each is an object of its own, and its key says how users sign in.
+/// Each is an object of its own, and its key says how users sign in. The vendor's specification also takes a profile
+/// without `method`, so none is required.
 const METHODS: [(&str, &str, &str); 7] = [
     ("local-database", "/method/local_database", "Local database"),
     ("saml-idp", "/method/saml_idp", "SAML"),
@@ -58,7 +59,6 @@ pub(super) fn auth_profiles() -> Resource<AuthenticationProfileClient> {
     // For the SDK, single sign-on is an object with anything in it.
     .untyped("/single_sign_on/kerberos_keytab")
     .settle(settle)
-    .prepare(refuse_no_method)
     .create_needs_file()
     .help_note(NOT_TRIED)
     .update_note(
@@ -69,25 +69,13 @@ pub(super) fn auth_profiles() -> Resource<AuthenticationProfileClient> {
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }
 
-fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Error> {
+fn settle(before: &mut Value, _: &mut Value, given: &Value) -> Result<(), Error> {
     // With single sign-on there already, the rule for its secret asks for the keytab.
     if before["single_sign_on"].is_null()
         && given["single_sign_on"].is_object()
         && is_untold(&given["single_sign_on"], "kerberos_keytab")
     {
         return Err(refuse_untold("single_sign_on.kerberos_keytab"));
-    }
-    settle_kind("method", &method_names(), before, after, given)
-}
-
-fn method_names() -> [&'static str; 7] {
-    METHODS.map(|(_, pointer, _)| pointer.trim_start_matches("/method/"))
-}
-
-/// The vendor's specification takes a profile without `method`, and one kind in it if it is there.
-fn refuse_no_method(body: &mut Value, _: Option<&Value>) -> Result<(), Error> {
-    if body["method"].is_object() && kinds_of("method", body).is_empty() {
-        return Err(Error::Operational(needs_one("method", &method_names())));
     }
     Ok(())
 }

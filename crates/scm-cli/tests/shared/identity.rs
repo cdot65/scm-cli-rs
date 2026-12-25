@@ -200,7 +200,10 @@ fn an_authentication_profile_has_one_method_and_comes_from_a_file() {
     let file = json!({"name": "staff", "method": {}}).to_string();
     let run = world.run_with(&format!("{create} --file -"), &file);
     let error = failure(&run, 1);
-    assert!(error.contains("`method` needs one of"), "{error}");
+    assert!(
+        error.contains("exactly one of `method.local_database`"),
+        "{error}"
+    );
     world.expect(
         texas(path("auth-profiles"), "200", "0"),
         page(0, &[there], 1),
@@ -211,37 +214,42 @@ fn an_authentication_profile_has_one_method_and_comes_from_a_file() {
     );
     assert_eq!(run.code(), Some(1));
     let report = run.stdout_text();
-    assert!(report.contains("`method` needs one of"), "{report}");
+    assert!(
+        report.contains("exactly one of `method.local_database`"),
+        "{report}"
+    );
     world.done();
 }
 
 /// A slip such as `tacacs` is refused before it is sent, and never goes beside the method that the service has.
 #[test]
 fn a_method_that_scm_does_not_know_is_refused_unless_the_service_has_it() {
-    let world = done(World::new(4));
+    let world = done(World::new(2 * 2 + 2));
     let auth_profiles = "firewalls identity auth-profiles";
     let path = path("auth-profiles");
     let tacacs = json!({"tacacs": {"server_profile": "ise"}});
     let file = json!({"name": "staff", "folder": "Texas", "method": tacacs}).to_string();
-    let refused = "`method.tacacs` is not known; `method` needs one of `local_database`";
-
-    let create = format!("{auth_profiles} create --file - --dry-run");
-    let error = failure(&world.run_with(&create, &file), 1);
-    assert!(error.contains(refused), "{error}");
+    let refused = "`method.tacacs` is not known; it needs exactly one of `method.local_database`";
 
     let ldap = auth(&methods()[2]);
-    world.expect(one("auth-profiles"), ldap.clone());
-    let replace = format!("{auth_profiles} replace {} --file - --dry-run", id(1));
-    let error = failure(&world.run_with(&replace, &file), 1);
-    assert!(error.contains(refused), "{error}");
-
     let import = format!("{auth_profiles} import --file - --output json");
     let all = |item: &Value| page(0, std::slice::from_ref(item), 1);
-    world.expect(texas(path, "200", "0"), all(&ldap));
-    let run = world.run_with(&import, &file);
-    assert_eq!(run.code(), Some(1));
-    let report = run.stdout_text();
-    assert!(report.contains(refused), "{report}");
+    for more in ["", " --dry-run"] {
+        let create = format!("{auth_profiles} create --file -{more}");
+        let error = failure(&world.run_with(&create, &file), 1);
+        assert!(error.contains(refused), "{more}: {error}");
+
+        world.expect(one("auth-profiles"), ldap.clone());
+        let replace = format!("{auth_profiles} replace {} --file -{more}", id(1));
+        let error = failure(&world.run_with(&replace, &file), 1);
+        assert!(error.contains(refused), "{more}: {error}");
+
+        world.expect(texas(path, "200", "0"), all(&ldap));
+        let run = world.run_with(&format!("{import}{more}"), &file);
+        assert_eq!(run.code(), Some(1), "{more}");
+        let report = run.stdout_text();
+        assert!(report.contains(refused), "{more}: {report}");
+    }
 
     // The service may have one that came later. It stays, and another one takes its place.
     let later = auth(&json!({"passkey": {"server_profile": "a"}}));
@@ -256,6 +264,34 @@ fn a_method_that_scm_does_not_know_is_refused_unless_the_service_has_it() {
         let file = json!({"name": "staff", "folder": "Texas", "method": method});
         let run = world.run_with(&import, &file.to_string());
         assert_eq!(data(&run)[0]["result"], "updated", "{method}");
+    }
+    world.done();
+}
+
+/// Such as `method: ldap`. A profile can be without a method, but not with one in a wrong form.
+#[test]
+fn a_method_that_is_no_object_is_refused_for_its_form() {
+    let world = done(World::new(2 * 2));
+    let auth_profiles = "firewalls identity auth-profiles";
+    let refused = "it needs exactly one of `method.local_database`";
+    let there = auth(&methods()[2]);
+    for method in [json!("ldap"), json!(["ldap"])] {
+        let file = json!({"name": "staff", "folder": "Texas", "method": method}).to_string();
+        let run = |words: &str| {
+            let words = format!("{auth_profiles} {words} --file - --output json --dry-run");
+            world.run_with(&words, &file)
+        };
+        let created = failure(&run("create"), 1);
+        world.expect(one("auth-profiles"), there.clone());
+        let replaced = failure(&run(&format!("replace {}", id(1))), 1);
+        let list = texas(path("auth-profiles"), "200", "0");
+        world.expect(list, page(0, std::slice::from_ref(&there), 1));
+        let imported = run("import");
+        assert_eq!(imported.code(), Some(1), "{method}");
+        for text in [created, replaced, imported.stdout_text().into()] {
+            assert!(text.contains(refused), "{method}: {text}");
+            assert!(!text.contains("not known"), "{method}: {text}");
+        }
     }
     world.done();
 }

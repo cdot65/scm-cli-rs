@@ -140,13 +140,82 @@ fn a_schedule_needs_a_file_with_exactly_one_kind() {
             "one of `schedule_type.recurring.daily`, `schedule_type.recurring.weekly`",
         ),
         (
+            json!({"recurring": "daily"}),
+            "exactly one of `schedule_type.recurring.daily`, `schedule_type.recurring.weekly`",
+        ),
+        (
             json!({"recurring": {}}),
-            "`schedule_type.recurring` needs `daily` or `weekly`",
+            "exactly one of `schedule_type.recurring.daily`, `schedule_type.recurring.weekly`",
         ),
     ] {
         let file = json!({"name": "hours", "schedule_type": kind}).to_string();
         let error = failure(&world.run_with(&format!("{create} --file -"), &file), 1);
         assert!(error.contains(expected), "{kind}: {error}");
+    }
+    world.done();
+}
+
+/// Of both groups, one of which is inside the other.
+#[test]
+fn a_kind_that_scm_does_not_know_is_refused_unless_the_service_has_it() {
+    let world = done(World::new(2 * 3 * 2 * 2 + 2 * 4));
+    let one = || Expect::get(format!("{PATH}/{}", id(1)));
+    let list = |item: &Value| {
+        world.expect(
+            texas(PATH, "200", "0"),
+            page(0, std::slice::from_ref(item), 1),
+        )
+    };
+    let run = |words: &str, file: &Value| {
+        let words = format!("firewalls objects schedules {words} --file - --output json");
+        world.run_with(&words, &file.to_string())
+    };
+    let replace = format!("replace {}", id(1));
+    for (unknown, refused) in [
+        (
+            json!({"lunar": ["full"]}),
+            "`schedule_type.lunar` is not known; it needs exactly one of `schedule_type.non_recurring`",
+        ),
+        (
+            json!({"recurring": {"monthly": ["1"]}}),
+            "`schedule_type.recurring.monthly` is not known; it needs exactly one of \
+             `schedule_type.recurring.daily`",
+        ),
+    ] {
+        let later = schedule(&unknown);
+        for more in ["", " --dry-run"] {
+            let error = failure(&run(&format!("create{more}"), &later), 1);
+            assert!(error.contains(refused), "{more}: {error}");
+            for old in kinds() {
+                let there = schedule(&old);
+                world.expect(one(), there.clone());
+                let error = failure(&run(&format!("{replace}{more}"), &later), 1);
+                assert!(error.contains(refused), "{old}{more}: {error}");
+                list(&there);
+                let import = run(&format!("import{more}"), &later);
+                assert_eq!(import.code(), Some(1), "{old}{more}");
+                let report = import.stdout_text();
+                assert!(report.contains(refused), "{old}{more}: {report}");
+            }
+        }
+
+        // It can be sent back, and another kind takes its place.
+        for kind in [unknown.clone(), kinds()[1].clone()] {
+            let mut changed = schedule(&kind);
+            changed["not_known_to_scm"] = json!([2]);
+            for verb in [replace.as_str(), "import"] {
+                if verb == "import" {
+                    list(&later);
+                }
+                world.expect(one(), later.clone());
+                world.expect(
+                    Expect::put(format!("{PATH}/{}", id(1))).json(sent(&changed)),
+                    changed.clone(),
+                );
+                let run = run(verb, &changed);
+                assert_eq!(run.code(), Some(0), "{verb} {kind}: {}", run.stderr_text());
+            }
+        }
     }
     world.done();
 }

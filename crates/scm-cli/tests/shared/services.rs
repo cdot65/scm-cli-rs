@@ -369,3 +369,175 @@ fn a_service_can_be_replaced_exported_and_deleted() {
     assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
     world.done();
 }
+
+/// It never goes beside the protocol that the service has.
+#[test]
+fn a_protocol_that_scm_does_not_know_is_refused_unless_the_service_has_it() {
+    let udp = service(json!({"udp": {"port": "53"}}));
+    let world = done(World::new(2 * 5 + 2));
+    let refused =
+        "`protocol.sctp` is not known; it needs exactly one of `protocol.tcp`, `protocol.udp`";
+    let all = |item: &Value| {
+        world.expect(
+            texas(PATH, "200", "0"),
+            page(0, std::slice::from_ref(item), 1),
+        );
+    };
+    for protocol in [
+        json!({"sctp": {"port": "1"}}),
+        json!({"udp": {"port": "53"}, "sctp": {"port": "1"}}),
+    ] {
+        let mut file = service(protocol.clone());
+        for more in ["", " --dry-run"] {
+            let run = |words: &str| {
+                let words = format!("{SERVICES} {words} --file - --output json{more}");
+                world.run_with(&words, &file.to_string())
+            };
+            let error = failure(&run("create"), 1);
+            assert!(error.contains(refused), "{protocol}{more}: {error}");
+            world.expect(one(), udp.clone());
+            let error = failure(&run(&format!("replace {}", id(1))), 1);
+            assert!(error.contains(refused), "{protocol}{more}: {error}");
+            all(&udp);
+            let import = run("import");
+            assert_eq!(import.code(), Some(1), "{protocol}{more}");
+            let detail = report(&import)[0]["detail"].to_string();
+            assert!(detail.contains(refused), "{protocol}{more}: {detail}");
+        }
+        file["name"] = "new".into();
+        file.as_object_mut().unwrap().remove("id");
+        all(&udp);
+        let words = format!("{SERVICES} import --file - --output json --dry-run");
+        let import = world.run_with(&words, &file.to_string());
+        let detail = report(&import)[0]["detail"].to_string();
+        assert!(detail.contains(refused), "{protocol}: {detail}");
+    }
+
+    // The only one goes neither with a null nor with a null for the whole object.
+    let sctp = service(json!({"sctp": {"port": "1"}}));
+    for protocol in [json!({"sctp": null}), Value::Null] {
+        all(&sctp);
+        let import = format!("{SERVICES} import --file - --output json");
+        let run = world.run_with(&import, &service(protocol.clone()).to_string());
+        let detail = report(&run)[0]["detail"].to_string();
+        assert!(detail.contains("exactly one of"), "{protocol}: {detail}");
+    }
+    world.done();
+}
+
+/// One that came later stays, can be sent back, and goes if another one takes its place.
+#[test]
+fn a_protocol_that_only_the_service_knows_stays_until_another_takes_its_place() {
+    let there = service(json!({"sctp": {"port": "1"}, "quic": null}));
+    let world = done(World::new(8));
+    let run = |words: &str, file: &Value| {
+        world.run_with(
+            &format!("{SERVICES} {words} --output json"),
+            &file.to_string(),
+        )
+    };
+    let all = || {
+        world.expect(
+            texas(PATH, "200", "0"),
+            page(0, std::slice::from_ref(&there), 1),
+        );
+    };
+    let import = "import --file -";
+    all();
+    let same = run(import, &there);
+    assert_eq!(data(&same)[0]["result"], "unchanged");
+
+    // The null is not sent back.
+    let mut described = service(json!({"sctp": {"port": "1"}}));
+    described["description"] = "Signals".into();
+    world.expect(one(), there.clone());
+    world.expect(put(&described), described.clone());
+    let update = format!("update {} --description Signals", id(1));
+    assert_eq!(data(&run(&update, &Value::Null)), described);
+
+    let moved = service(json!({"sctp": {"port": "2"}}));
+    world.expect(one(), there.clone());
+    world.expect(put(&moved), moved.clone());
+    let replace = format!("replace {} --file -", id(1));
+    assert_eq!(data(&run(&replace, &moved)), moved);
+    all();
+    world.expect(one(), there.clone());
+    world.expect(put(&moved), moved.clone());
+    assert_eq!(data(&run(import, &moved))[0]["result"], "updated");
+
+    let udp = service(json!({"udp": {"port": "53"}}));
+    let lost = "removes `protocol.sctp`, which scm does not know";
+    for dry in ["", " --dry-run"] {
+        world.expect(one(), there.clone());
+        if dry.is_empty() {
+            world.expect(put(&udp), udp.clone());
+        }
+        let update = format!("update {} --udp-port 53{dry}", id(1));
+        let updated = run(&update, &Value::Null);
+        assert_eq!(data(&updated)["protocol"]["udp"], udp["protocol"]["udp"]);
+        assert!(data(&updated)["protocol"].get("sctp").is_none(), "{dry}");
+        assert!(updated.stderr_text().contains(lost), "{dry}");
+
+        all();
+        world.expect(one(), there.clone());
+        if dry.is_empty() {
+            world.expect(put(&udp), udp.clone());
+        }
+        let row = data(&run(&format!("{import}{dry}"), &udp));
+        assert!(row[0]["detail"].to_string().contains(lost), "{dry}: {row}");
+    }
+    world.done();
+}
+
+/// The error names what is wrong in the file, not the protocol that the service has.
+#[test]
+fn an_error_about_a_protocol_does_not_blame_the_one_that_the_service_has() {
+    let there = service(json!({"aaa": {"port": "1"}}));
+    let world = done(World::new(2 * 2));
+    let unknown = "`protocol.bbb` is not known; it needs exactly one of `protocol.tcp`";
+    let two = "it has `protocol.aaa` and `protocol.udp`, but can have only one of them";
+    for (other, refused) in [("bbb", unknown), ("udp", two)] {
+        let file = service(json!({"aaa": {"port": "1"}, other: {"port": "2"}}));
+        world.expect(one(), there.clone());
+        let replaced = failure(&dry_run(&world, &format!("replace {}", id(1)), &file), 1);
+        assert!(replaced.contains(refused), "{other}: {replaced}");
+        let imported = refused_import(&world, &there, &file);
+        assert!(imported.contains(refused), "{other}: {imported}");
+    }
+    world.done();
+}
+
+/// Such as `protocol: tcp`: the field is known, and only its form is wrong.
+#[test]
+fn a_protocol_that_is_no_object_is_refused_for_its_form() {
+    let refused = "it needs exactly one of `protocol.tcp`, `protocol.udp`";
+    let values = [json!("tcp"), json!(5), json!(["tcp"]), json!([])];
+    let world = done(World::new(values.len()));
+    let there = service(json!({"udp": {"port": "53"}}));
+    for value in values {
+        let file = service(value);
+        // Neither has to ask the service for it.
+        let created = failure(&dry_run(&world, "create", &file), 1);
+        let replaced = failure(&dry_run(&world, &format!("replace {}", id(1)), &file), 1);
+        let imported = refused_import(&world, &there, &file);
+        for text in [created, replaced, imported] {
+            assert!(text.contains(refused), "{file}: {text}");
+            assert!(!text.contains("not known"), "{file}: {text}");
+        }
+    }
+    world.done();
+}
+
+fn dry_run(world: &World, words: &str, file: &Value) -> Run {
+    let words = format!("{SERVICES} {words} --file - --output json --dry-run");
+    world.run_with(&words, &file.to_string())
+}
+
+/// What the report says about `file`, which cannot be imported over `there`.
+fn refused_import(world: &World, there: &Value, file: &Value) -> String {
+    let all = page(0, std::slice::from_ref(there), 1);
+    world.expect(texas(PATH, "200", "0"), all);
+    let import = dry_run(world, "import", file);
+    assert_eq!(import.code(), Some(1), "{file}");
+    report(&import)[0]["detail"].to_string()
+}

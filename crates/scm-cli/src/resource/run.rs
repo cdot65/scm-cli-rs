@@ -769,7 +769,8 @@ impl<'a> Call<'a> {
         let own = self.spec.difference_note;
         let own = own.and_then(|note| note(current, &change.result));
         let lost = self.lost_with_kind(current, &change.result);
-        let notes: Vec<String> = own.into_iter().chain(lost).collect();
+        let unknown = self.lost_unknown_kinds(current, &change.result);
+        let notes: Vec<String> = own.into_iter().chain(lost).chain(unknown).collect();
         (!notes.is_empty()).then(|| notes.join("; "))
     }
 
@@ -794,6 +795,23 @@ impl<'a> Call<'a> {
                     spell_all(names, "and")
                 )
             })
+        })
+    }
+
+    /// Names the kinds that only the service knows and that another one takes the place of.
+    fn lost_unknown_kinds(&self, current: &Value, result: &Value) -> Option<String> {
+        let mut lost = Vec::new();
+        for (group, at) in self.spec.kind_groups() {
+            let mut kinds = kinds_of(current, at);
+            kinds.retain(|kind| !self.is_known_kind(group, kind) && !item::is_set(result, kind));
+            lost.extend(kinds.iter().map(|kind| spell(kind)));
+        }
+        let names: Vec<&str> = lost.iter().map(String::as_str).collect();
+        (!names.is_empty()).then(|| {
+            format!(
+                "the change removes {}, which scm does not know",
+                spell_all(names, "and")
+            )
         })
     }
 
@@ -2141,6 +2159,7 @@ impl<'a> Call<'a> {
             }
         }
         item::merge(&mut result, changes);
+        self.settle_kinds(current, &mut result, changes)?;
         for field in self.spec.fields.iter().filter(|field| field.required) {
             let is_missing = match field.object {
                 // The file may have only another part of the object, which was enough if the item had this one.
@@ -2249,6 +2268,7 @@ impl<'a> Call<'a> {
     /// What the description corrects in the body of a new item.
     pub(super) fn settle_new(&self, body: &mut Value, given: &Value) -> Result<(), Error> {
         self.refuse_unlisted(&Value::Null, given)?;
+        self.settle_kinds(&Value::Null, body, given)?;
         match self.spec.settle {
             Some(settle) => settle(&mut Value::Null, body, given),
             None => Ok(()),
@@ -2379,6 +2399,7 @@ impl<'a> Call<'a> {
                 item::set(&mut result, pointer, now.clone());
             }
         }
+        self.settle_kinds(current, &mut result, definition)?;
         if let Some(settle) = self.spec.settle {
             settle(&mut current.clone(), &mut result, definition)?;
         }
@@ -2633,6 +2654,74 @@ impl<'a> Call<'a> {
                 item::remove(item, field.place());
             }
         }
+        for (_, at) in self.spec.kind_groups() {
+            if kinds_of(item, at).is_empty() {
+                continue;
+            }
+            for kind in item::find(item, &format!("{at}/*")) {
+                if !item::is_set(item, &kind) {
+                    item::remove(item, &kind);
+                }
+            }
+        }
+    }
+
+    /// For each object whose key says what the item is, see [`Spec::kind_groups`]. A kind in `given` that the
+    /// description does not name is an error, unless `before` has it. If `given` has one, no other stays in `after`,
+    /// also none that only the service knows. An object without a kind, or
+    /// anything else in its place, is an error if the change makes it so.
+    fn settle_kinds(&self, before: &Value, after: &mut Value, given: &Value) -> Result<(), Error> {
+        for (group, at) in self.spec.kind_groups() {
+            let there = kinds_of(before, at);
+            let wanted = kinds_of(given, at);
+            let mut new = wanted.iter().filter(|kind| !there.contains(kind));
+            if let Some(unknown) = new.clone().find(|kind| !self.is_known_kind(group, kind)) {
+                let needs = self.needs_one_of(group, "exactly");
+                return Err(Error::Operational(format!(
+                    "`{}` is not known; {needs}",
+                    spell(unknown)
+                )));
+            }
+            // Beside one that only the service knows, or else the check of the form had refused it.
+            if wanted.len() > 1 && new.next().is_some() {
+                let kinds = spell_all(wanted.iter().map(String::as_str), "and");
+                return Err(Error::Operational(format!(
+                    "it has {kinds}, but can have only one of them"
+                )));
+            }
+            for kind in item::find(after, &format!("{at}/*")) {
+                let stays = if item::is_set(after, &kind) {
+                    wanted.is_empty() || wanted.contains(&kind)
+                } else {
+                    // A null that the service itself shows is no change.
+                    before.pointer(&kind).is_some_and(Value::is_null)
+                };
+                if !stays {
+                    item::remove(after, &kind);
+                }
+            }
+            let is_required = self.members(group).any(|field| field.required);
+            let is_lost = is_required && !there.is_empty();
+            let is_emptied = after
+                .pointer(at)
+                .is_some_and(|kinds| !kinds.is_null() && before.pointer(at) != Some(kinds));
+            if kinds_of(after, at).is_empty() && (is_lost || is_emptied) {
+                return Err(self.needs_one_of(group, "exactly"));
+            }
+        }
+        Ok(())
+    }
+
+    fn is_known_kind(&self, group: &str, kind: &str) -> bool {
+        self.members(group).any(|field| field.place() == kind)
+    }
+
+    /// Whether `item` has a kind of `group` that the description does not name.
+    fn has_unknown_kind(&self, item: &Value, group: &str) -> bool {
+        let mut groups = self.spec.kind_groups().into_iter();
+        let at = groups.find(|(name, _)| *name == group).map(|(_, at)| at);
+        let kinds = at.map(|at| kinds_of(item, at)).unwrap_or_default();
+        kinds.iter().any(|kind| !self.is_known_kind(group, kind))
     }
 
     fn members(&self, group: &str) -> impl Iterator<Item = &Field> {
@@ -2978,7 +3067,8 @@ impl<'a> Call<'a> {
             }
             if let Some(group) = field.group {
                 let set = self.count_set(item, group);
-                if set > 1 || (is_needed && set == 0) {
+                // One that is not known is refused later by its name, unless the service has it.
+                if set > 1 || (is_needed && set == 0 && !self.has_unknown_kind(item, group)) {
                     let how = if field.required { "exactly" } else { "at most" };
                     return Err(self.needs_one_of(group, how));
                 }
@@ -3662,6 +3752,16 @@ pub(super) fn answer_or<'a>(answer: &'a Value, sent: &'a Value) -> &'a Value {
         Value::Object(fields) if !fields.is_empty() => answer,
         _ => sent,
     }
+}
+
+/// The pointers of the kinds that `item` has in the object at `at`. A null is none, and only an object has any.
+fn kinds_of(item: &Value, at: &str) -> Vec<String> {
+    if !item.pointer(at).is_some_and(Value::is_object) {
+        return Vec::new();
+    }
+    let mut kinds = item::find(item, &format!("{at}/*"));
+    kinds.retain(|kind| item::is_set(item, kind));
+    kinds
 }
 
 /// The items in the answer to an action, which may be a list.

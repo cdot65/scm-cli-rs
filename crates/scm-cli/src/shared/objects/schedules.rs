@@ -1,7 +1,5 @@
 use scm_sdk::strata::objects::ScheduleClient;
-use serde_json::Value;
 
-use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{changing_calls, reading_calls};
 use crate::tenant::Service;
@@ -39,17 +37,6 @@ pub(super) fn schedules() -> Resource<ScheduleClient> {
             .one_of("recurring")
             .only_if_there(),
     ])
-    .prepare(refuse_no_times)
     .update_note("The times come from a file: use `replace` or `import`.");
     changing_calls!(reading_calls!(resource, ContainerKind::ALL))
-}
-
-fn refuse_no_times(body: &mut Value, _: Option<&Value>) -> Result<(), Error> {
-    let recurring = &body["schedule_type"]["recurring"];
-    if recurring.is_null() || !recurring["daily"].is_null() || !recurring["weekly"].is_null() {
-        return Ok(());
-    }
-    Err(Error::Operational(
-        "`schedule_type.recurring` needs `daily` or `weekly`".into(),
-    ))
 }

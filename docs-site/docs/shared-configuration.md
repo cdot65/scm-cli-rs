@@ -119,6 +119,7 @@ scm firewalls objects services update web --udp-port 443 --folder Texas --dry-ru
 
 - **A service has exactly one of** `--tcp-port` and `--udp-port`. Each takes one text, which can have several ports and ranges, such as `80,443` or `8000-8080`. In a YAML file, put a single port in quotes: `port: "443"`.
 - **If you give `update` the other one, everything about the old protocol goes,** also its source port, its timeouts and what `scm` does not know in it. A message names what goes with the old port, also with `--dry-run`. The report of `import` has it too. Nothing of it is taken over, so put it into a file for the new protocol if you still need it.
+- **A file with a protocol that `scm` does not know,** such as `sctp`, is an error, unless the service has it there already.
 - **The source port and the timeouts** have no flag. A file has them beside the port:
 
 ```yaml
@@ -154,7 +155,7 @@ The times come from a file, for `create`, `replace` and `import`. `update` can o
     non_recurring: ["2026/08/01@10:00-2026/08/02@06:00"]
 ```
 
-- **A schedule has exactly one of** `non_recurring` and `recurring`, and `recurring` exactly one of `daily` and `weekly`. If a file for `import` has another one than the service, it takes the place of the old one.
+- **A schedule has exactly one of** `non_recurring` and `recurring`, and `recurring` exactly one of `daily` and `weekly`. If a file for `import` has another one than the service, it takes the place of the old one. Any other word there is an error, unless the service has it already.
 - **A day that the file for `import` leaves out keeps its times** if both are `weekly`. Use `replace` with the whole schedule to take a day out.
 - `scm` does not check the form of the times.
 
@@ -281,7 +282,7 @@ type:
         at: "03"
 ```
 
-- **A list has exactly one kind** in `type`: `predefined_ip`, `predefined_url`, `ip`, `domain`, `url`, `imsi` or `imei`. If a file for `import` has another one than the service, it takes the place of the old one. If the old one had `auth`, the new one needs `auth` with a password, or `auth: null`.
+- **A list has exactly one kind** in `type`: `predefined_ip`, `predefined_url`, `ip`, `domain`, `url`, `imsi` or `imei`. Any other kind is an error, unless the service has it there already. If a file for `import` has another one than the service, it takes the place of the old one. If the old one had `auth`, the new one needs `auth` with a password, or `auth: null`.
 - **All but the two predefined kinds need one interval** in `recurring`: `five_minute`, `hourly`, `daily`, `weekly` or `monthly`. Another one in a file takes the place of the old one too. The first two have nothing in them: `hourly: {}`.
 - If a list signs in and the service does not show that at all, `scm` cannot know it. A change can then lose the password, so put `auth` in the file.
 - **`auth: null` says that the list signs in no more.** Null for the password alone is refused.
