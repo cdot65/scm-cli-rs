@@ -5,6 +5,8 @@ mod addresses;
 mod application_groups;
 mod dynamic_user_groups;
 mod external_dynamic_lists;
+mod hip_objects;
+mod hip_profiles;
 mod http_profiles;
 mod log_forwarding_profiles;
 mod quarantined_devices;
@@ -29,6 +31,8 @@ pub(crate) fn area() -> Area {
         .resource(application_groups::application_groups())
         .resource(dynamic_user_groups::dynamic_user_groups())
         .resource(external_dynamic_lists::external_dynamic_lists())
+        .resource(hip_objects::hip_objects())
+        .resource(hip_profiles::hip_profiles())
         .resource(http_profiles::http_profiles())
         .resource(log_forwarding_profiles::log_forwarding_profiles())
         .resource(quarantined_devices::quarantined_devices())

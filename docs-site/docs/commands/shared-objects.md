@@ -19,6 +19,8 @@ Commands:
   application-groups       Application groups for rules
   dynamic-user-groups      Dynamic user groups for rules
   external-dynamic-lists   External dynamic lists for rules [alias: edl]
+  hip-objects              HIP objects for HIP profiles
+  hip-profiles             HIP profiles for rules
   http-profiles            HTTP profiles for sending logs
   log-forwarding-profiles  Log forwarding profiles for rules
   quarantined-devices      Quarantined devices
@@ -1240,6 +1242,385 @@ Options:
 If the list signs in and the service does not show that at all, scm cannot know: a change without `auth` in the file can lose it.
 
 The same command: `scm firewalls objects external-dynamic-lists import`, `scm sase objects external-dynamic-lists import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-objects`, `scm sase objects hip-objects`
+
+```text
+HIP objects for HIP profiles
+
+Usage: scm firewalls objects hip-objects [OPTIONS] <COMMAND>
+
+Commands:
+  list    List HIP objects for HIP profiles [alias: ls]
+  get     Show one HIP object
+  create  Create one HIP object
+  delete  Delete one HIP object [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The vendor's documents and the SDK disagree about whether a change names the folder in the address of the request or in its body, so `update`, `replace`, `export` and `import` are held back until somebody has seen what the service takes: a change could fail or move the HIP object. `list --folder <folder> --all --output json` has the data. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same commands: `scm firewalls objects hip-objects`, `scm sase objects hip-objects`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-objects list`, `scm sase objects hip-objects list`
+
+```text
+List HIP objects for HIP profiles
+
+Usage: scm firewalls objects hip-objects list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The vendor's documents and the SDK disagree about whether a change names the folder in the address of the request or in its body, so `update`, `replace`, `export` and `import` are held back until somebody has seen what the service takes: a change could fail or move the HIP object. `list --folder <folder> --all --output json` has the data. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same command: `scm firewalls objects hip-objects list`, `scm sase objects hip-objects list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-objects get`, `scm sase objects hip-objects get`
+
+```text
+Show one HIP object
+
+Usage: scm firewalls objects hip-objects get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects hip-objects get`, `scm sase objects hip-objects get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-objects create`, `scm sase objects hip-objects create`
+
+```text
+Create one HIP object
+
+Usage: scm firewalls objects hip-objects create [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The criteria are only in the file. There is no command yet that changes a HIP object: save it with `get --output json`, edit the file and check it with `create --file <file> --dry-run`. Only if that works, delete the HIP object and create it again: `create` refuses some criteria that `get` shows.
+
+The same command: `scm firewalls objects hip-objects create`, `scm sase objects hip-objects create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-objects delete`, `scm sase objects hip-objects delete`
+
+```text
+Delete one HIP object
+
+Usage: scm firewalls objects hip-objects delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm does not check which HIP profiles still name it. The question and `--dry-run` warn of a HIP object that `create` would refuse, so that scm cannot make it again. `--force` leaves out the warning.
+
+The same command: `scm firewalls objects hip-objects delete`, `scm sase objects hip-objects delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-profiles`, `scm sase objects hip-profiles`
+
+```text
+HIP profiles for rules
+
+Usage: scm firewalls objects hip-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List HIP profiles for rules [alias: ls]
+  get      Show one HIP profile
+  create   Create one HIP profile
+  update   Change the given fields of one HIP profile
+  replace  Replace one HIP profile with a whole new definition
+  delete   Delete one HIP profile [alias: rm]
+  export   Write HIP profiles for rules to a file; all of them unless one is named
+  import   Create and update HIP profiles for rules from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same commands: `scm firewalls objects hip-profiles`, `scm sase objects hip-profiles`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-profiles list`, `scm sase objects hip-profiles list`
+
+```text
+List HIP profiles for rules
+
+Usage: scm firewalls objects hip-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same command: `scm firewalls objects hip-profiles list`, `scm sase objects hip-profiles list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-profiles get`, `scm sase objects hip-profiles get`
+
+```text
+Show one HIP profile
+
+Usage: scm firewalls objects hip-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects hip-profiles get`, `scm sase objects hip-profiles get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-profiles create`, `scm sase objects hip-profiles create`
+
+```text
+Create one HIP profile
+
+Usage: scm firewalls objects hip-profiles create [OPTIONS]
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --name <NAME>         Give the item this name
+      --match <TEXT>        Which HIP objects a device has to fit
+      --description <TEXT>  What it is for
+  -h, --help                Print help
+
+The match is one text with the names of HIP objects in double quotes, and `and`, `or` and `not`. Put single quotes around it, so that the shell keeps the double ones: `--match '"is-encrypted" and not "is-jailbroken"'`. In a YAML file it looks the same after `match: `. scm does not check the text, or whether the HIP objects are there: create them first.
+
+The same command: `scm firewalls objects hip-profiles create`, `scm sase objects hip-profiles create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-profiles update`, `scm sase objects hip-profiles update`
+
+```text
+Change the given fields of one HIP profile
+
+Usage: scm firewalls objects hip-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --match <TEXT>        Which HIP objects a device has to fit
+      --description <TEXT>  What it is for
+  -h, --help                Print help
+
+The match is one text with the names of HIP objects in double quotes, and `and`, `or` and `not`. Put single quotes around it, so that the shell keeps the double ones: `--match '"is-encrypted" and not "is-jailbroken"'`. In a YAML file it looks the same after `match: `. scm does not check the text, or whether the HIP objects are there: create them first.
+
+The same command: `scm firewalls objects hip-profiles update`, `scm sase objects hip-profiles update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-profiles replace`, `scm sase objects hip-profiles replace`
+
+```text
+Replace one HIP profile with a whole new definition
+
+Usage: scm firewalls objects hip-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The match is one text with the names of HIP objects in double quotes, and `and`, `or` and `not`. Put single quotes around it, so that the shell keeps the double ones: `--match '"is-encrypted" and not "is-jailbroken"'`. In a YAML file it looks the same after `match: `. scm does not check the text, or whether the HIP objects are there: create them first.
+
+The same command: `scm firewalls objects hip-profiles replace`, `scm sase objects hip-profiles replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-profiles delete`, `scm sase objects hip-profiles delete`
+
+```text
+Delete one HIP profile
+
+Usage: scm firewalls objects hip-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects hip-profiles delete`, `scm sase objects hip-profiles delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-profiles export`, `scm sase objects hip-profiles export`
+
+```text
+Write HIP profiles for rules to a file; all of them unless one is named
+
+Usage: scm firewalls objects hip-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects hip-profiles export`, `scm sase objects hip-profiles export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects hip-profiles import`, `scm sase objects hip-profiles import`
+
+```text
+Create and update HIP profiles for rules from a file
+
+Usage: scm firewalls objects hip-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The match is one text with the names of HIP objects in double quotes, and `and`, `or` and `not`. Put single quotes around it, so that the shell keeps the double ones: `--match '"is-encrypted" and not "is-jailbroken"'`. In a YAML file it looks the same after `match: `. scm does not check the text, or whether the HIP objects are there: create them first.
+
+The same command: `scm firewalls objects hip-profiles import`, `scm sase objects hip-profiles import`.
 The folder decides what it touches, not the domain.
 ```
 

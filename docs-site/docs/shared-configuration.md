@@ -18,6 +18,8 @@ Locations, bandwidth, DNS servers and routing of Prisma Access are only in `scm 
 | `objects application-groups` | Groups of applications | the same |
 | `objects dynamic-user-groups` | Groups of users, by their tags | the same |
 | `objects external-dynamic-lists`, or `edl` | Lists of addresses, domains or URLs that are read from a server | the same |
+| `objects hip-objects` | What a device has to be like, for HIP profiles | `list`, `get`, `create`, `delete` |
+| `objects hip-profiles` | Which HIP objects a device has to fit, for rules | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `objects http-profiles` | Servers that logs are sent to over HTTP | the same |
 | `objects log-forwarding-profiles` | Which logs go to which HTTP, syslog and other profiles | the same |
 | `objects quarantined-devices` | Devices in quarantine, by their host IDs | `list`, `create`, `delete` |
@@ -44,7 +46,7 @@ Locations, bandwidth, DNS servers and routing of Prisma Access are only in `scm 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Everything else in these two domains is planned. The lists of all of these but devices, groups, schedules, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity`, `network` and `security` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses. Nothing else was tried, also not in a folder, so look at the result. **No push has gone through yet.**
+Everything else in these two domains is planned. The lists of all of these but devices, groups, schedules, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity`, `network` and `security` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses. Nothing else was tried, also not in a folder, so look at the result. **No push has gone through yet.**
 
 :::
 
@@ -360,6 +362,60 @@ match_list:
 - **Do not put a key in a `format`:** `scm` shows these texts. It hides only a field that is named like a secret, and a user name, a password and the values after a `?` in the address of a server.
 - **Each syslog server needs all six fields** of the example in a file: `name`, `server`, `transport`, `port`, `format` and `facility`. Without one, `scm` refuses the file and does not say which is missing.
 - **One syslog profile without an ID makes the whole list fail,** as for HTTP profiles. So does one with a server that lacks any of the six fields, which `get`, `update`, `replace` and `delete` cannot read either. The error of the list names both causes. Nobody knows whether the service ever sends such a profile. A log forwarding profile without one is the vendor's: `scm` only shows it.
+
+## HIP objects and HIP profiles
+
+A HIP object says what a device has to be like, from the host information that its GlobalProtect app reports. A HIP profile combines HIP objects, and a [security rule](security-rules.md) can name it. They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too. For HIP profiles, that includes [files](#save-them-in-a-file) and `--retarget`.
+
+:::caution[Not tried with a real tenant]
+
+Nobody has tried these with a real tenant yet, neither to read nor to change something. Look at the result.
+
+:::
+
+### HIP objects
+
+```sh
+scm firewalls objects hip-objects create --file encrypted.yaml --folder Texas --dry-run
+scm firewalls objects hip-objects create --file encrypted.yaml --folder Texas
+scm firewalls objects hip-objects list --folder Texas --all --output json
+```
+
+```yaml
+# encrypted.yaml
+name: is-encrypted
+description: Laptops with an encrypted disk
+host_info:
+  criteria:
+    os:
+      contains:
+        Microsoft: All
+disk_encryption:
+  criteria:
+    is_installed: true
+    encrypted_locations:
+      - name: 'C:\'
+        encryption_state:
+          is: encrypted
+```
+
+- **There is no `update`, `replace`, `export` or `import` yet.** The vendor's documents and the SDK that `scm` is built on disagree about how a change names the folder, so a change could fail or move the HIP object. These commands come when somebody has seen what the service takes.
+- **To change one,** save it with `get <name> --folder <folder> --output json`, edit the file, and check it with `create --file <file> --dry-run`. Only if that works, delete the HIP object and create it again from the file. `create` refuses some criteria that `get` shows, see below. The question and `--dry-run` of `delete` warn of such a HIP object, but `--force` leaves out the warning. Nobody knows whether the service deletes one that a HIP profile still names. `scm` does not check that.
+- **The criteria come only from the file.** The categories are `host_info`, `network_info`, `patch_management`, `data_loss_prevention`, `firewall`, `anti_malware`, `disk_backup`, `disk_encryption`, `mobile_device`, `certificate` and `custom_checks`, each with its `criteria`.
+- **The SDK does not know** `data_loss_prevention`, `firewall`, `anti_malware` and `disk_backup`, nor `imei`, `model`, `phone_number` and `tag` of a mobile device. `scm` sends and shows them as they are. It does the same with a word that has a typo. The default output leaves out a misspelled category, so look at `create --dry-run --output json` before you create the object.
+- **Two criteria cannot be sent yet:** `severity` of missing patches, and `has_malware` of a mobile device. The vendor's documents and the SDK have different forms of them, so `scm` refuses a file with one. `last_checkin_time` needs `within` or `not_within`, such as `within: {days: 30}`.
+- **One that `scm` cannot read makes the whole list fail.** Known causes are one without an ID, as the vendor's own may be, and one with `severity` or `has_malware` in the form of the vendor's documents. The error names them all.
+
+### HIP profiles
+
+```sh
+scm firewalls objects hip-profiles create --name staff --match '"is-encrypted" and not "is-jailbroken"' --folder Texas
+scm firewalls objects hip-profiles update staff --match '"is-encrypted"' --folder Texas --dry-run
+```
+
+- **`--match` is one text** with the names of HIP objects in double quotes, and `and`, `or` and `not`. Put single quotes around all of it, so that the shell keeps the double ones. In a YAML file it looks the same: `match: '"is-encrypted" and not "is-jailbroken"'`.
+- **`scm` does not check the text,** or whether the HIP objects are there. Create them first.
+- **One HIP profile without an ID makes the whole list fail,** as for [groups](#groups).
 
 ## Quarantined devices
 

@@ -317,6 +317,12 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
              documents and the SDK disagree about it",
         ),
         (
+            "strata obj hip-object update s3cret",
+            "strata objects hip-objects update` from prisma-airs-cli is now `scm firewalls objects hip-objects update` \
+             or `scm sase objects hip-objects update`, which is still to come or may be left out, because the vendor's \
+             documents and the SDK disagree about it",
+        ),
+        (
             "strata network security-zone ls",
             "strata network zones list` from prisma-airs-cli is now `scm firewalls network zones list` or `scm sase \
              network zones list`",

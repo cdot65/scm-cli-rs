@@ -304,6 +304,7 @@ const DISPUTED: &[&str] = &[
     "network interface-management-profiles",
     "network logical-routers",
     "network route-prefix-lists",
+    "objects hip-objects",
 ];
 
 /// What became of a flag in all of `strata`: the flags, the new commands that it is about, divided by spaces, or none

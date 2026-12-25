@@ -13,6 +13,7 @@ mod external_dynamic_lists;
 mod files;
 mod folders;
 mod groups;
+mod hip;
 mod http_profiles;
 mod identity;
 mod ike_gateways;
