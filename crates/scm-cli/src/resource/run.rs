@@ -1258,7 +1258,8 @@ impl<'a> Call<'a> {
             let found = &found;
             let answer = self.api.act(link, action, found, self.matches).await;
             let answer = answer.map_err(|failure| lost_with(&once, failure))?;
-            self.has_changed.set(true);
+            // One without a dry run only reads.
+            self.has_changed.set(is_on("dry-run").is_some());
             for item in each(&answer) {
                 self.learn(item);
             }
@@ -1933,7 +1934,7 @@ impl<'a> Call<'a> {
     }
 
     /// The region that was typed or that of the tenant, for a service that needs one with each request.
-    fn region_of_tenant(&self) -> Result<Option<String>, Error> {
+    pub(super) fn region_of_tenant(&self) -> Result<Option<String>, Error> {
         if !self.spec.has_region_of_tenant {
             return Ok(None);
         }

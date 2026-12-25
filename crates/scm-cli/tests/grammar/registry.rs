@@ -252,6 +252,14 @@ pub const REGISTERED: Registry = Registry {
         ("stop", Item::Required),
         // Of the onboarding to ZTNA Connector: asks the service to remove the tenant from it.
         ("start-offboarding", Item::No),
+        // Of connectors: the mode of one.
+        ("quiesce", Item::Required),
+        ("activate", Item::Required),
+        ("show-state", Item::Required),
+        // Of connectors and connector groups: the planned upgrade of one.
+        ("schedule-upgrade", Item::Required),
+        ("show-upgrade", Item::Required),
+        ("cancel-upgrade", Item::Required),
     ],
     tasks: &[
         "doctor",

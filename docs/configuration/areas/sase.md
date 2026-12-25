@@ -79,7 +79,7 @@ All in the client of the region (decision 1). An item has a name and an ID at `/
 | `applications` | same | list get create update delete export import | macro 1587-1735: list 1596, create 1611, get 1627, update 1641, delete 1659 | The vendor calls them FQDNs |
 | `subnets` | same | the same, but only list, get and delete so far | the same macro | SDK and vendor differ about `ip_subnets` (section 5) |
 | `wildcards` | same | the same | the same macro | |
-| `connector-images` | same | list | list 1578 | Answer without a type |
+| `connector-images` | same | list | list 1578 | Answer without a type in the SDK, a list of texts for the vendor (`s-ztna:2438-2460`) |
 | `discovered-applications` | same | list | list 1749 | An item is a tenant's count with a list of applications in it (`s-ztna:1307-1350`), not one application |
 | `tenant license` | `license` | get | license 943 | Singleton |
 | `tenant status`, `start-onboarding`, `start-offboarding` | `onboarding` | get, and the actions `start` and `start-offboarding` | status 950, start_onboarding 959, start_offboarding 971 | Singleton. Status is `ok`, `not_found` or `delete_in_progress` (`s-ztna:200-208`) |
@@ -171,7 +171,7 @@ What the service sends back was never established for any configuration secret h
 | `agent_ui.passcode` (64 characters), `agent_ui.uninstall_password` (32) | `agent-profiles` | request, answer (`s-mob:1991-2002`) | UNKNOWN |
 | `token_secret` | the status of connectors and connector groups in their lists (`s-ztna:274`, `:446`) | answer only | UNKNOWN. The old CLI treats it as a secret in clear and hides it (`src/commands/strata/ztna.rs:4-6`). Its use is not described |
 | `token_active` | the same (`s-ztna:272`, `:444`) | answer only | The same. Its meaning is UNKNOWN, so it is hidden too |
-| what an image can say of itself | `connector-images` | answer without a type (`ztna:1578`) | UNKNOWN. Hidden unless its name is known to be harmless |
+| what an image can say of itself | `connector-images` | answer without a type (`ztna:1578`) | UNKNOWN. The vendor documents a list of texts. `scm` shows those, and refuses any other answer without showing it |
 | texts in packet captures and tech support files | `download` | a file | Private data and perhaps secrets. Only to a new private file |
 
 - `token_secret` ends in `secret`, so `scm` would hide it anyway, but `token_active` would not be found by its name: name both. `token_state` is public (`src/commands/strata/ztna.rs:5`).
@@ -319,7 +319,7 @@ All old commands start with `airs strata` or `scm strata`, new ones with `scm sa
 | `… scheduled-upgrade delete` | `… cancel-upgrade` |
 | `connectors pcaps list\|create\|stop\|download` | `packet-captures list\|start\|stop\|download --connector <ITEM>`, `--output-file` → `--to-file`. `--interface`, `--host` and `--protocol` stay. `--port` is held back (decision C8) |
 | `connectors tech-support list\|create\|stop\|download` | `tech-support-files list\|start\|stop\|download --connector <ITEM>`, the same |
-| `connector-images list` | The same |
+| `connector-images list` | The same, without `--region`: no request for it has one |
 | `discovered-applications list\|filters` | `list`, `filter-values` |
 | `tenant license` | `license get` |
 | `tenant status\|start-onboarding\|start-offboarding` | `onboarding get\|start\|start-offboarding` |

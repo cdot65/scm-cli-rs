@@ -1,11 +1,13 @@
 //! The area `ztna`: ZTNA Connector. Firewalls have none of it.
 //!
-//! Every request names the region of the registered tenant or that of `--region`, except those for captures and tech
-//! support files: `diagnostic_files.rs`. A write of a connector group answers with nothing, not even an ID, and its
-//! deletion is only requested.
+//! A request names the region of the registered tenant or that of `--region`, but those for captures and tech support
+//! files (`diagnostic_files.rs`), for the images, and for the plan of an upgrade name none. A write of a connector, a
+//! group or what a group leads to answers with nothing, not even an ID, and its deletion is only requested.
 
 mod applications;
 mod connector_groups;
+mod connector_images;
+mod connectors;
 mod diagnostic_files;
 mod discovered_applications;
 mod license;
@@ -13,6 +15,7 @@ mod onboarding;
 mod packet_captures;
 mod subnets;
 mod tech_support_files;
+mod upgrades;
 mod wildcards;
 mod with_groups;
 
@@ -38,6 +41,9 @@ use crate::runtime;
 use crate::shortcut::Program;
 use crate::tenant::{Service, Tenant};
 
+/// What a file can have as well, because `get` and an export show it.
+const ID: &str = "oid";
+
 /// How many items to ask for at once. The vendor names no most.
 const PAGE: u32 = 100;
 
@@ -47,14 +53,25 @@ const LONGEST: usize = 64;
 const LAST: &str =
     "nobody has tried yet whether a change of ZTNA Connector acts at once or needs a push";
 
-/// What the help of each resource begins with. A macro, because `concat!` takes no constant.
+/// A macro, because `concat!` takes no constant.
+macro_rules! not_tried {
+    () => {
+        "Nobody has tried this with a real tenant yet, neither to read nor to change something."
+    };
+}
+use not_tried;
+
+/// What the help begins with, but for the commands of an upgrade.
 macro_rules! note {
     () => {
-        "\
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+        concat!(
+            $crate::sase::ztna::not_tried!(),
+            "
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` \
-sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is."
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` \
+sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. \
+Only those for the plan of an upgrade name none."
+        )
     };
 }
 use note;
@@ -65,11 +82,14 @@ const TOKENS: [&str; 2] = ["token_secret", "token_active"];
 pub(crate) fn area() -> Area {
     Area::new(
         "ztna",
-        "ZTNA Connector: groups of connectors, what they lead to, captures and tech support files, license and onboarding",
+        "ZTNA Connector: connectors, their groups and upgrades, what they lead to, captures and tech support files, \
+         license and onboarding",
     )
     .help_note(NOT_TRIED)
     .resource(applications::applications())
     .resource(connector_groups::connector_groups())
+    .resource(connectors::connectors())
+    .resource(connector_images::connector_images())
     .resource(discovered_applications::discovered_applications())
     .resource(subnets::subnets())
     .resource(wildcards::wildcards())
@@ -98,6 +118,10 @@ fn with_tokens(resource: Resource<ZtnaClient>) -> Resource<ZtnaClient> {
         // The vendor's document has them at the top, and the SDK speaks of a status with them in it.
         .secret_at("/status/token_secret", WhenUnchanged::LeaveOut)
         .secret_at("/status/token_active", WhenUnchanged::LeaveOut)
+        // Neither describes all that the other fields have in them.
+        .secret_text_unless("/*/**", WhenUnchanged::LeaveOut, |_, place, _| {
+            !place.split('/').any(names_token)
+        })
 }
 
 /// The options of a page, with the `--filter` that was typed.
@@ -274,5 +298,33 @@ fn check_lengths(body: &Value) -> Result<(), Error> {
             "`{field}` has more than {LONGEST} characters, which the service does not take"
         ))),
         None => Ok(()),
+    }
+}
+
+/// Fails if a file has a field that is neither `taken` nor set by the service: it could be a misspelled one. What the
+/// service itself has in the item is none.
+fn refuse_unknown(
+    before: &Value,
+    given: &Value,
+    taken: &[&str],
+    set_by_service: &[&str],
+) -> Result<(), Error> {
+    let is_known = |name: &str| taken.contains(&name) || set_by_service.contains(&name);
+    let mut fields = given.as_object().into_iter().flatten();
+    if fields.all(|(name, value)| is_known(name) || before.get(name) == Some(value)) {
+        return Ok(());
+    }
+    let taken = taken.iter().filter(|name| **name != ID);
+    let taken: Vec<String> = taken.map(|name| format!("`{name}`")).collect();
+    Err(Error::Operational(format!(
+        "it has a field that scm does not know; it takes {}",
+        taken.join(", ")
+    )))
+}
+
+/// Leaves only the fields in `names`. The status moves on by itself, and has the tokens.
+fn keep_only(item: &mut Value, names: &[&str]) {
+    if let Some(fields) = item.as_object_mut() {
+        fields.retain(|name, _| names.contains(&name.as_str()));
     }
 }

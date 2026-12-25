@@ -11,7 +11,8 @@ use scm_sdk::{Client, Error as SdkError, ErrorKind, RawRequest, RequestOptions};
 use serde::de::IgnoredAny;
 use serde_json::Value;
 
-use super::{NOT_TRIED, PAGE, options, page, with_tokens};
+use super::NOT_TRIED;
+use super::connectors::connectors;
 use crate::cli::Globals;
 use crate::connection::Connection;
 use crate::error::Error;
@@ -63,27 +64,6 @@ pub(super) struct Kind {
     pub(super) help: &'static str,
     /// What is in a file, to say why it is private.
     pub(super) has: &'static str,
-}
-
-/// The connectors, only to find the one that is meant.
-pub(super) fn connectors() -> Resource<ZtnaClient> {
-    let connectors = Resource::new(
-        Names {
-            name: "connectors",
-            one: "connector",
-            about: "Connectors",
-        },
-        Identity::id(IdForm::Any, "/oid").named("/name"),
-        Service::Sase,
-        ZtnaClient::new,
-    )
-    .region_of_tenant(ZtnaClient::with_region)
-    .list_by_offset_checked(PAGE, async |client, query, offset| {
-        let options = options(&query, offset)?;
-        let connectors = client.connectors().list(&options, None).await?;
-        Ok::<_, Failure>(page(connectors, offset)?)
-    });
-    with_tokens(connectors)
 }
 
 /// The list, which has all that is known of a file.

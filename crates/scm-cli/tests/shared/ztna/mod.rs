@@ -3,10 +3,12 @@
 
 mod applications;
 mod connector_groups;
+mod connectors;
 mod diagnostic_files;
 mod discovered_applications;
 mod onboarding;
 mod subnets;
+mod upgrades;
 mod wildcards;
 
 use scm_cli_test_harness::{Expect, Reply};
@@ -89,6 +91,11 @@ fn only_sase_has_the_area_and_its_help_says_that_nobody_tried_it() {
         "discovered-applications",
         "subnets",
         "wildcards",
+        "connector-groups schedule-upgrade",
+        "connectors",
+        "connectors quiesce",
+        "connectors show-upgrade",
+        "connector-images",
     ] {
         let help = help(words);
         assert!(
@@ -96,6 +103,22 @@ fn only_sase_has_the_area_and_its_help_says_that_nobody_tried_it() {
             "{words}: {help}"
         );
         assert!(!help.contains("firewalls"), "{words}: {help}");
+    }
+    // Only the lookup of an upgrade has a region, and not the request that changes something.
+    for kind in ["connector-groups", "connectors"] {
+        let about = help(kind);
+        assert!(
+            about.contains("Only those for the plan of an upgrade name none"),
+            "{about}"
+        );
+        for command in ["show-upgrade", "schedule-upgrade", "cancel-upgrade"] {
+            let help = help(&format!("{kind} {command}"));
+            assert!(!help.contains("The requests go to one region"), "{help}");
+            assert!(
+                help.contains("The requests for the plan itself name no region"),
+                "{help}"
+            );
+        }
     }
     let error = failure(&world.run("firewalls ztna connector-groups list"), 2);
     assert!(

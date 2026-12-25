@@ -255,7 +255,8 @@ fn a_change_sends_neither_the_tokens_nor_what_cannot_change() {
         format!("updated the connector group lab (ID g1)\n{LAST}")
     );
 
-    // What `get` showed can go back, but for a token, which the vendor does not promise there. The service ignores this change, and nobody would notice.
+    // What `get` showed can go back, but for a token, which the vendor does not promise there. The service ignores
+    // this change, and nobody would notice.
     world.lists(std::slice::from_ref(&before));
     world.expect(read("g1"), before.clone());
     world.expect_nothing(put("Berth"), 200);

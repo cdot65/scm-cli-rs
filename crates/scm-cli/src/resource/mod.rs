@@ -1426,7 +1426,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
     /// for a dry run too. No match and several are errors. A file has the ID itself, which is looked for as well,
     /// also by `import`: a file from another tenant has an ID that this one may not know.
     ///
-    /// The other resource is on the same host and is found without a flag of its own.
+    /// The other resource is on the same host and is found without a flag of its own. If both have the
+    /// [`region_of_tenant`](Self::region_of_tenant), it is looked for in the region of the new item.
     #[must_use]
     pub fn refers_to<P: 'static>(mut self, at: &'static str, other: Resource<P>) -> Self {
         self.spec.references.push(Reference {

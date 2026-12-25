@@ -6,19 +6,18 @@ use scm_sdk::prisma_access::ztna::{
 use serde_json::Value;
 
 use super::{
-    NOT_TRIED, PAGE, check_lengths, filter_values, filter_values_command, options, page, page_in,
-    resource, with_tokens,
+    NOT_TRIED, PAGE, check_lengths, filter_values, filter_values_command, keep_only, options, page,
+    page_in, refuse_unknown, resource, upgrades, with_tokens,
 };
 use crate::error::Error;
 use crate::flags;
 use crate::output::Column;
 use crate::resource::{Entries, Failure, Field, IdForm, Identity, Names, Resource};
 
-/// What a file can have as well, because `get` and an export show it.
-const ID: &str = "oid";
-/// What a request takes, by the vendor's document. A change takes only what it does not call read-only: the description
-/// and the project.
-const TAKEN: [&str; 6] = [
+/// What a file can have: the ID, because `get` and an export show it, and what a request takes, by the vendor's
+/// document. A change takes only what it does not call read-only: the description and the project.
+const TAKEN: [&str; 7] = [
+    super::ID,
     "name",
     "description",
     "is_autoscale",
@@ -124,14 +123,14 @@ pub(super) fn connector_groups() -> Resource<ZtnaClient> {
         .finds_new_by_name()
         .deletion_only_requested("`connector-groups list` shows whether it is still there")
         .delete_warning(async |_, found| Ok(Some(what_goes(&found.item))))
-        .settle(refuse_unknown)
+        .settle(|before, _, given| refuse_unknown(before, given, &TAKEN, &SET_BY_SERVICE))
         .prepare(prepare)
         .settle_after(|before, result, now| {
             for group in [before, result, now] {
-                keep_known(group);
+                keep_only(group, &TAKEN);
             }
         })
-        .settle_export(keep_known)
+        .settle_export(|group| keep_only(group, &TAKEN))
         .create_note(
             "Only the description and the DPA project can change later. The answer of the service has no ID, so scm \
              looks for the new group by its name, and fails if it cannot tell which one is new.",
@@ -181,11 +180,14 @@ pub(super) fn connector_groups() -> Resource<ZtnaClient> {
         |_, _| Ok(entries("/id", WILDCARDS)),
         async |groups, id, options| groups.list_wildcards(&id, &options, None).await,
     );
-    resource.hand_written(filter_values_command(), |program, matches| {
-        filter_values(program, matches, async |client, options| {
-            client.connector_groups().filters(&options, None).await
-        })
-    })
+    upgrades::add(resource, upgrades::Kind::Group).hand_written(
+        filter_values_command(),
+        |program, matches| {
+            filter_values(program, matches, async |client, options| {
+                client.connector_groups().filters(&options, None).await
+            })
+        },
+    )
 }
 
 const NAME: Column = Column::new("Name", "/name");
@@ -283,24 +285,9 @@ fn what_goes(group: &Value) -> String {
     format!("which {has}; nobody has tried what happens to them")
 }
 
-/// A field that no request takes could be a misspelled one. What the service itself has in the group is none.
-fn refuse_unknown(before: &mut Value, _: &mut Value, given: &Value) -> Result<(), Error> {
-    let is_known =
-        |name: &str| name == ID || TAKEN.contains(&name) || SET_BY_SERVICE.contains(&name);
-    let mut fields = given.as_object().into_iter().flatten();
-    if fields.all(|(name, value)| is_known(name) || before.get(name) == Some(value)) {
-        return Ok(());
-    }
-    let taken = TAKEN.map(|name| format!("`{name}`"));
-    Err(Error::Operational(format!(
-        "it has a field that scm does not know; it takes {}",
-        taken.join(", ")
-    )))
-}
-
 /// Leaves only what a request takes. In a change, `scm` has taken the name and the rest of a new group out already.
 fn prepare(body: &mut Value, _: Option<&Value>) -> Result<(), Error> {
-    keep_known(body);
+    keep_only(body, &TAKEN);
     check_lengths(body)?;
     // The SDK takes null only in a change.
     if let Some(fields) = body.as_object_mut()
@@ -309,11 +296,4 @@ fn prepare(body: &mut Value, _: Option<&Value>) -> Result<(), Error> {
         fields.retain(|_, value| !value.is_null());
     }
     Ok(())
-}
-
-/// The status moves on by itself, and has the tokens.
-fn keep_known(group: &mut Value) {
-    if let Some(fields) = group.as_object_mut() {
-        fields.retain(|name, _| name == ID || TAKEN.contains(&name.as_str()));
-    }
 }

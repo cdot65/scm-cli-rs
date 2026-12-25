@@ -278,7 +278,7 @@ These flags changed for all of `airs strata`:
 
 The error for a command that had `--position` names `--rulebase` also if you did not type the flag.
 
-This table is not about `ztna connectors scheduled-upgrade`, `ztna connector-groups scheduled-upgrade`, `insights alerts query` (its flags are below) and `load` of `mobile-agent infrastructure-settings`, because their new forms work in another way. Their flags, and those of single resources, will be here when the commands are.
+This table is not about `ztna connectors scheduled-upgrade` and `ztna connector-groups scheduled-upgrade` (their flags are below, at `ztna`), `insights alerts query` (its flags are below) and `load` of `mobile-agent infrastructure-settings`, because their new forms work in another way. Their flags, and those of single resources, will be here when the commands are.
 
 For `setup folders`, these are gone too: `--type`, `--model`, `--serial-number` and `--device-only`, which describe a firewall, and `--snippet`, whose list only the file of `replace` or `import` can have. scm changes no entry that is a firewall, and `export` leaves it out.
 
@@ -365,13 +365,17 @@ For `mobile-agent`, the longer names such as `forwarding-profile-destinations` a
 
 For [`ztna`](ztna.md):
 
-- `airs strata ztna` also took `--region` before the command. It now goes after the whole command. A region is always needed: `--region`, or [`region` of the registered tenant](tenants.md#the-region).
+- `airs strata ztna` also took `--region` before the command. It now goes after the whole command. Every command but `connector-images list` needs a region: `--region`, or [`region` of the registered tenant](tenants.md#the-region).
 - `<oid>` is now the name or the ID.
 - `--filters '{"field":"pa_region","filter":"us-east-1"}'` is now `--filter pa_region=us-east-1`, only once. A filter with `search` has no new form: use `--search`, which scm applies to the columns of the table. `--sort` is gone.
 - `connector-groups`: `--autoscale`, `--preserve-user-id` and `--ngfw` take `true` or `false`, and only `create` has them. `--name` is gone from `update` too, because the vendor lets nobody change these. `--description` and `--pba-project-name` keep their names. `replace`, `export` and `import` are new.
 - `applications`: `--spec` is gone. For `create`, put several FQDNs into `spec` of a file. In the place of `update --spec`, use `replace` or `import` with a file, which can change the ports and probes but not the FQDNs, because the vendor lets nobody change them. `create` still has `--fqdn`, `--tcp-port`, `--udp-port`, `--probe-type` and `--probe-port` for one. `--group` takes names too and can be repeated. `--name`, `--description`, `--app-enabled`, `--icmp-allowed` and `--use-dc-ip` stay. `replace`, `export` and `import` are new.
 - `wildcards`: `--group` takes names too and can be repeated. `--name`, `--description`, `--app-enabled`, `--icmp-allowed`, `--use-dc-ip` and `--enable-policy` stay. `--fqdn` is only in `create`, because the vendor lets nobody change it. `--tcp-port`, `--udp-port`, `--probe-type` and `--probe-port` are new, and so are `replace`, `export` and `import`.
 - `subnets` has no `create` and no `update` yet, and so none of their flags, such as `--ip-subnet`. `list --all --output json` has the data.
+- `connectors`: `--group` is now `--connector-group`, which takes a name or an ID, and only `create` has it. `--name` is gone from `update`. `replace`, `export` and `import` are new.
+- `connectors quiesce set --mode QUIESCE` is now [`connectors quiesce`](ztna.md#quiesce-a-connector), which asks first, and `--mode ACTIVE` is `connectors activate`.
+- `scheduled-upgrade` of `connectors` and `connector-groups`: `--image-id` is now `--image`, `--scheduled-download` is `--download-at`, `--scheduled-upgrade` is `--upgrade-at` and `--rolling-upgrade` is `--rolling`, without a value. `--drain-timeout` keeps its name and needs `--rolling`. `--file`, `--set`, `--set-string` and `--clear` are gone. `update` changed a plan, and [`schedule-upgrade`](ztna.md#upgrade-a-connector-or-a-connector-group) replaces it as a whole.
+- `connector-images list` has no `--region`, because no request for it has one.
 - `filters` is now `filter-values`, whose `--field` and `--search` keep their names.
 - `connectors pcaps` and `connectors tech-support`: the connector now follows `--connector`, and `--output-file` is now `--to-file`, which takes only a new file. `--interface`, `--host` and `--protocol` keep their names. `--port` is gone, because the SDK and the vendor's document [describe it in different ways](ztna.md#packet-captures-and-tech-support-files).
 - `tenant start-offboarding` is now `onboarding start-offboarding`, which [asks first](ztna.md#onboarding) unless `--force` is given.

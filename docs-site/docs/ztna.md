@@ -1,6 +1,6 @@
 ---
 title: ZTNA Connector
-description: How to manage the connector groups, applications, subnets and wildcards of ZTNA Connector, get packet captures and tech support files of a connector, and see the license and the onboarding.
+description: How to manage the connector groups, connectors, applications, subnets and wildcards of ZTNA Connector, quiesce and upgrade a connector, get packet captures and tech support files of a connector, and see the license and the onboarding.
 ---
 
 # ZTNA Connector
@@ -13,18 +13,16 @@ Nobody has tried any of these commands with a real tenant yet, neither to read n
 
 :::
 
-scm has no commands yet for connectors themselves, or for upgrades.
-
 ## Set the region first
 
-Each request goes to one region, such as `americas`, except those for [captures and tech support files](#packet-captures-and-tech-support-files). Set it once for a tenant, or give it to one command:
+Almost every command needs a region, such as `americas`. Set it once for a tenant, or give it to one command:
 
 ```sh
 scm tenant update lab --region americas
 scm sase ztna connector-groups list --region europe
 ```
 
-Without either, the command stops with exit code 1 before it asks anything. scm never guesses a region. A wrong one can look like one where nothing is, so the message for an empty list names it.
+Without either, the command stops with exit code 1 before it asks anything. Only `connector-images list` needs no region. The requests for the [plan of an upgrade](#upgrade-a-connector-or-a-connector-group) and for [captures and tech support files](#packet-captures-and-tech-support-files) name none either, but scm needs one to find the connector or the group. scm never guesses a region. A wrong one can look like one where nothing is, so the message for an empty list names it.
 
 A tenant without the license for ZTNA Connector can get HTTP 401 or 424, as if the credentials were wrong.
 
@@ -52,6 +50,51 @@ scm sase ztna connector-groups delete Harbour
 Whether a change acts at once or needs a push is not known. Each change says so.
 
 `token_secret` and `token_active` are always hidden, and scm never sends them. Whether a connector needs one of them to start is not known. If it does, look for it in the web interface.
+
+## Connectors
+
+A connector is a machine of yours that connects Prisma Access with private applications. It belongs to one connector group.
+
+```sh
+scm sase ztna connectors list --all
+scm sase ztna connectors create --name Pier --connector-group Harbour --description "The east pier"
+scm sase ztna connectors update Pier --description "The west pier" --dry-run
+scm sase ztna connectors export --to-file connectors.yaml
+scm sase ztna connectors delete Pier
+```
+
+They work like connector groups: scm finds a new connector by its name, does nothing if two have the same name, and `delete` is only requested. Only the description can change. In a file, `group` is the ID of the connector group, which another tenant does not have.
+
+### Quiesce a connector
+
+```sh
+scm sase ztna connectors show-state Pier
+scm sase ztna connectors quiesce Pier
+scm sase ztna connectors activate Pier
+```
+
+`quiesce` takes traffic away from the connector, so it asks first. `--force` leaves out the question. Without a terminal and without `--force`, nothing is sent. What happens to open sessions is not known. `activate` lets the connector work again.
+
+The service only says that it took the request, so look with `show-state` afterwards. The vendor does not document which modes there are. scm sends the words that prisma-airs-cli names, `QUIESCE` and `ACTIVE`, and `show-state` shows what the service answers.
+
+### Upgrade a connector or a connector group
+
+```sh
+scm sase ztna connector-images list
+scm sase ztna connectors schedule-upgrade Pier --image <image> --download-at 2027-03-01T20:00:00Z --upgrade-at 2027-03-02T02:00:00+02:00
+scm sase ztna connectors show-upgrade Pier
+scm sase ztna connectors cancel-upgrade Pier
+```
+
+`connector-groups` has the same three commands. `schedule-upgrade` of a group also has `--rolling`, which needs version 6.1.0 or later on the connectors, and with it `--drain-timeout <seconds>`.
+
+- **Without a time, the service starts at once.** Without `--upgrade-at` it upgrades at once, and without `--download-at` it downloads the image at once. scm then asks first. With both times it does not ask, and says when, as you typed it and in UTC. `--force` leaves out the question.
+- **A time needs its time zone,** such as `Z` or `+02:00`. One that is over is an error, and so is `--download-at` without a later `--upgrade-at`.
+- **A plan that is there is replaced as a whole.** What you leave out is not taken from the old one. The message names the old plan, with its drain timeout if it has one.
+- **`cancel-upgrade`** asks first. It is only requested too, so look with `show-upgrade` afterwards.
+- **The region is not in every request.** The vendor documents none for the list of images and for the plan, so scm sends none there, and `connector-images` has no `--region`. Whether the service then acts in the right region is not known.
+
+scm never repeats one of these requests. If the answer is lost, look with `show-state` or `show-upgrade` before you try again.
 
 ## What belongs to a group
 
@@ -108,7 +151,7 @@ Each item is one tenant with the applications that the service found for it, and
 
 ## Filter a list
 
-`--filter` shows only what has exactly this value in a field. It works once in a command, for all lists of connector groups and of what belongs to one. `filter-values` shows the fields that a resource can filter by, and the values that one of them has:
+`--filter` shows only what has exactly this value in a field. It works once in a command, for all lists of connector groups, of connectors and of what belongs to a group. `filter-values` shows the fields that a resource can filter by, and the values that one of them has:
 
 ```sh
 scm sase ztna connector-groups filter-values

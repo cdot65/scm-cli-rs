@@ -21,7 +21,7 @@ Commands:
   deployment    Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing
   insights      Alerts and reports of Prisma Access
   mobile-agent  Mobile users: how they sign in and connect, and which traffic goes through the tunnel
-  ztna          ZTNA Connector: groups of connectors, what they lead to, captures and tech support files, license and onboarding
+  ztna          ZTNA Connector: connectors, their groups and upgrades, what they lead to, captures and tech support files, license and onboarding
   jobs          Configuration jobs, such as a push
   commit        Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
 
@@ -4402,13 +4402,15 @@ It decides which traffic of its mobile users goes through the tunnel. Nobody kno
 ## `scm sase ztna`
 
 ```text
-ZTNA Connector: groups of connectors, what they lead to, captures and tech support files, license and onboarding
+ZTNA Connector: connectors, their groups and upgrades, what they lead to, captures and tech support files, license and onboarding
 
 Usage: scm sase ztna [OPTIONS] <COMMAND>
 
 Commands:
   applications             Applications
   connector-groups         Connector groups
+  connectors               Connectors
+  connector-images         Versions of the software of connectors
   discovered-applications  Applications that the service found by itself
   subnets                  Subnets
   wildcards                Wildcards
@@ -4454,7 +4456,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
 An application is one or more FQDNs that the connectors of its groups lead to. Each entry of `spec` in a file is one FQDN: `fqdn`, and if needed `tcp_port`, `udp_port`, `probe_type` and `probe_port`, all of them texts. `group` is a list of connector groups, by their names or IDs. `discovered-applications` has what the service found by itself, and `wildcards` is for FQDNs with a `*`.
 ```
@@ -4482,7 +4484,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
 An application is one or more FQDNs that the connectors of its groups lead to. Each entry of `spec` in a file is one FQDN: `fqdn`, and if needed `tcp_port`, `udp_port`, `probe_type` and `probe_port`, all of them texts. `group` is a list of connector groups, by their names or IDs. `discovered-applications` has what the service found by itself, and `wildcards` is for FQDNs with a `*`.
 ```
@@ -4673,7 +4675,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
 
 ## `scm sase ztna connector-groups`
@@ -4690,12 +4692,15 @@ Commands:
   update             Change the given fields of one connector group
   replace            Replace one connector group with a whole new definition
   delete             Delete one connector group [alias: rm]
+  show-upgrade       Show the planned upgrade of one connector group and how far it is
   list-connectors    List the connectors of one connector group
   list-applications  List the applications of one connector group
   list-subnets       List the subnets of one connector group
   list-wildcards     List the wildcards of one connector group
   export             Write connector groups to a file; all of them unless one is named
   import             Create and update connector groups from a file
+  schedule-upgrade   Plan the upgrade of one connector group, or start it at once
+  cancel-upgrade     Cancel the planned upgrade of one connector group
   filter-values      List the fields that `--filter` takes, or the values of one
 
 Options:
@@ -4707,7 +4712,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
 A connector group has the connectors that lead to the applications, subnets and wildcards in it. Only `list` shows how many of them there are, the region of Prisma Access and the version of the software. scm never shows `token_secret` and `token_active`: if a connector needs one of them to start, look for it in the web interface.
 ```
@@ -4735,7 +4740,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
 A connector group has the connectors that lead to the applications, subnets and wildcards in it. Only `list` shows how many of them there are, the region of Prisma Access and the version of the software. scm never shows `token_secret` and `token_active`: if a connector needs one of them to start, look for it in the web interface.
 ```
@@ -4853,6 +4858,29 @@ Options:
   -h, --help             Print help
 
 The service only takes the request, so the connector group may be there for a while: `connector-groups list` shows whether it is still there.
+```
+
+## `scm sase ztna connector-groups show-upgrade`
+
+```text
+Show the planned upgrade of one connector group and how far it is
+
+Usage: scm sase ztna connector-groups show-upgrade [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The item and how far its upgrade is are looked up in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. The requests for the plan itself name no region, because the vendor documents none for them, and nobody has tried whether they act in the right one.
 ```
 
 ## `scm sase ztna connector-groups list-connectors`
@@ -5002,6 +5030,65 @@ Only the description and the DPA project can change. The vendor calls the name a
 The file has only what `create` takes, and the ID: nothing of the status, and no token.
 ```
 
+## `scm sase ztna connector-groups schedule-upgrade`
+
+```text
+Plan the upgrade of one connector group, or start it at once
+
+Usage: scm sase ztna connector-groups schedule-upgrade [OPTIONS] --image <IMAGE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --image <IMAGE>            The image to upgrade to, as `connector-images list` shows it
+      --download-at <TIME>       When to download the image, such as 2026-03-01T00:00:00Z; at once if left out
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                    Print only data and errors, not status messages
+      --upgrade-at <TIME>        When to upgrade, such as 2026-03-01T18:30:00+02:00; at once if left out
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --rolling                  Make it a rolling upgrade, which needs version 6.1.0 or later on the connectors
+      --drain-timeout <SECONDS>  How long a rolling upgrade waits for the sessions of a connector; 0 if left out
+      --tenant <NAME>            Use this registered tenant for this command
+      --force                    Do not ask for confirmation
+      --dry-run                  Show what would change without changing anything
+      --region <REGION>          Act in this region
+  -h, --help                     Print help
+
+Without `--upgrade-at` the service upgrades at once, and without `--download-at` it downloads the image at once. The command then asks first. With both times it does not ask, and says when. A time needs its offset from UTC, such as 2026-03-01T00:00:00Z.
+
+A plan that is there is replaced as a whole: what you leave out is not taken from it. The service only says that it took the request, so look with `show-upgrade` afterwards.
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Only the item is looked up in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. The requests for the plan itself name no region, because the vendor documents none for them, and nobody has tried whether they act in the right one.
+```
+
+## `scm sase ztna connector-groups cancel-upgrade`
+
+```text
+Cancel the planned upgrade of one connector group
+
+Usage: scm sase ztna connector-groups cancel-upgrade [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --region <REGION>  Act in this region
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Only the item is looked up in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. The requests for the plan itself name no region, because the vendor documents none for them, and nobody has tried whether they act in the right one.
+```
+
 ## `scm sase ztna connector-groups filter-values`
 
 ```text
@@ -5021,7 +5108,454 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
+```
+
+## `scm sase ztna connectors`
+
+```text
+Connectors
+
+Usage: scm sase ztna connectors [OPTIONS] <COMMAND>
+
+Commands:
+  list              List connectors [alias: ls]
+  get               Show one connector
+  create            Create one connector
+  update            Change the given fields of one connector
+  replace           Replace one connector with a whole new definition
+  delete            Delete one connector [alias: rm]
+  quiesce           Take traffic away from one connector
+  activate          Let one connector that was quiesced work again
+  show-state        Show the mode of one connector, such as whether it is quiesced
+  show-upgrade      Show the planned upgrade of one connector and how far it is
+  export            Write connectors to a file; all of them unless one is named
+  import            Create and update connectors from a file
+  schedule-upgrade  Plan the upgrade of one connector, or start it at once
+  cancel-upgrade    Cancel the planned upgrade of one connector
+  filter-values     List the fields that `--filter` takes, or the values of one
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
+
+A connector is a machine of yours that connects Prisma Access with private applications. By the vendor's document only `list` shows its status, such as whether its tunnel is up. scm never shows `token_secret` and `token_active`: if a connector needs one of them to start, look for it in the web interface.
+```
+
+## `scm sase ztna connectors list`
+
+```text
+List connectors
+
+Usage: scm sase ztna connectors list [OPTIONS]
+
+Options:
+      --region <REGION>       Act in this region
+      --filter <FIELD=VALUE>  Show only those whose field has exactly this value; `filter-values` shows the fields
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>           Show only items with exactly this name
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --search <TEXT>         Show only items that partly match this text
+      --limit <N>             Show at most this many items in total [default: 100]
+      --tenant <NAME>         Use this registered tenant for this command
+      --all                   Show every item, however many there are
+      --offset <N>            Skip this many items first
+  -h, --help                  Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
+
+A connector is a machine of yours that connects Prisma Access with private applications. By the vendor's document only `list` shows its status, such as whether its tunnel is up. scm never shows `token_secret` and `token_active`: if a connector needs one of them to start, look for it in the web interface.
+```
+
+## `scm sase ztna connectors get`
+
+```text
+Show one connector
+
+Usage: scm sase ztna connectors get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase ztna connectors create`
+
+```text
+Create one connector
+
+Usage: scm sase ztna connectors create [OPTIONS]
+
+Options:
+      --region <REGION>         Act in this region
+      --file <PATH>             Read the input from this file, or from standard input with `-`
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run                 Show what would change without changing anything
+      --quiet                   Print only data and errors, not status messages
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --name <NAME>             Give the item this name
+      --description <TEXT>      What the connector is for, in at most 64 characters
+      --tenant <NAME>           Use this registered tenant for this command
+      --connector-group <TEXT>  The connector group that it belongs to: its name or ID
+  -h, --help                    Print help
+
+Only the description can change later. The answer of the service has no ID, so scm looks for the new connector by its name, and fails if it cannot tell which one is new.
+```
+
+## `scm sase ztna connectors update`
+
+```text
+Change the given fields of one connector
+
+Usage: scm sase ztna connectors update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>     Act in this region
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>  What the connector is for, in at most 64 characters
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+Only the description can change. The vendor calls the name and the connector group read-only.
+```
+
+## `scm sase ztna connectors replace`
+
+```text
+Replace one connector with a whole new definition
+
+Usage: scm sase ztna connectors replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Only the description can change. The vendor calls the name and the connector group read-only.
+```
+
+## `scm sase ztna connectors delete`
+
+```text
+Delete one connector
+
+Usage: scm sase ztna connectors delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service only takes the request, so the connector may be there for a while: `connectors list` shows whether it is still there.
+```
+
+## `scm sase ztna connectors quiesce`
+
+```text
+Take traffic away from one connector
+
+Usage: scm sase ztna connectors quiesce [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --region <REGION>  Act in this region
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
+
+The service only says that it took the request, and the vendor's document does not say which modes there are. scm sends the words that prisma-airs-cli names, `QUIESCE` and `ACTIVE`. Look with `show-state` afterwards.
+```
+
+## `scm sase ztna connectors activate`
+
+```text
+Let one connector that was quiesced work again
+
+Usage: scm sase ztna connectors activate [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --region <REGION>  Act in this region
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
+
+The service only says that it took the request, and the vendor's document does not say which modes there are. scm sends the words that prisma-airs-cli names, `QUIESCE` and `ACTIVE`. Look with `show-state` afterwards.
+```
+
+## `scm sase ztna connectors show-state`
+
+```text
+Show the mode of one connector, such as whether it is quiesced
+
+Usage: scm sase ztna connectors show-state [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
+```
+
+## `scm sase ztna connectors show-upgrade`
+
+```text
+Show the planned upgrade of one connector and how far it is
+
+Usage: scm sase ztna connectors show-upgrade [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The item and how far its upgrade is are looked up in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. The requests for the plan itself name no region, because the vendor documents none for them, and nobody has tried whether they act in the right one.
+```
+
+## `scm sase ztna connectors export`
+
+```text
+Write connectors to a file; all of them unless one is named
+
+Usage: scm sase ztna connectors export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --region <REGION>  Act in this region
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The file has only what `create` takes, and the ID: nothing of the status, and no token. The connector group is there with its ID, which another tenant does not have.
+```
+
+## `scm sase ztna connectors import`
+
+```text
+Create and update connectors from a file
+
+Usage: scm sase ztna connectors import [OPTIONS] --file <PATH>
+
+Options:
+      --region <REGION>  Act in this region
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Only the description can change. The vendor calls the name and the connector group read-only.
+
+The file has only what `create` takes, and the ID: nothing of the status, and no token. The connector group is there with its ID, which another tenant does not have.
+```
+
+## `scm sase ztna connectors schedule-upgrade`
+
+```text
+Plan the upgrade of one connector, or start it at once
+
+Usage: scm sase ztna connectors schedule-upgrade [OPTIONS] --image <IMAGE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --image <IMAGE>       The image to upgrade to, as `connector-images list` shows it
+      --download-at <TIME>  When to download the image, such as 2026-03-01T00:00:00Z; at once if left out
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet               Print only data and errors, not status messages
+      --upgrade-at <TIME>   When to upgrade, such as 2026-03-01T18:30:00+02:00; at once if left out
+      --debug               Write a redacted debug trace to a private file and print its path
+      --force               Do not ask for confirmation
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --region <REGION>     Act in this region
+  -h, --help                Print help
+
+Without `--upgrade-at` the service upgrades at once, and without `--download-at` it downloads the image at once. The command then asks first. With both times it does not ask, and says when. A time needs its offset from UTC, such as 2026-03-01T00:00:00Z.
+
+A plan that is there is replaced as a whole: what you leave out is not taken from it. The service only says that it took the request, so look with `show-upgrade` afterwards.
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Only the item is looked up in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. The requests for the plan itself name no region, because the vendor documents none for them, and nobody has tried whether they act in the right one.
+```
+
+## `scm sase ztna connectors cancel-upgrade`
+
+```text
+Cancel the planned upgrade of one connector
+
+Usage: scm sase ztna connectors cancel-upgrade [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --region <REGION>  Act in this region
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+Only the item is looked up in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. The requests for the plan itself name no region, because the vendor documents none for them, and nobody has tried whether they act in the right one.
+```
+
+## `scm sase ztna connectors filter-values`
+
+```text
+List the fields that `--filter` takes, or the values of one
+
+Usage: scm sase ztna connectors filter-values [OPTIONS]
+
+Options:
+      --field <FIELD>    Show the values of this field, and not the fields
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --quiet            Print only data and errors, not status messages
+      --region <REGION>  Act in this region
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
+```
+
+## `scm sase ztna connector-images`
+
+```text
+Versions of the software of connectors
+
+Usage: scm sase ztna connector-images [OPTIONS] <COMMAND>
+
+Commands:
+  list  List versions of the software of connectors [alias: ls]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet.
+
+An image is what `--image` of `schedule-upgrade` takes, for a connector or a connector group. The request names no region, because the vendor documents none for it, so there is no `--region`. Nothing says whether the list is whole.
+```
+
+## `scm sase ztna connector-images list`
+
+```text
+List versions of the software of connectors
+
+Usage: scm sase ztna connector-images list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet.
+
+An image is what `--image` of `schedule-upgrade` takes, for a connector or a connector group. The request names no region, because the vendor documents none for it, so there is no `--region`. Nothing says whether the list is whole.
 ```
 
 ## `scm sase ztna discovered-applications`
@@ -5044,7 +5578,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
 Each item is one tenant with the applications that the service found for it, and not one application. `applications` has their names, FQDNs, ports, protocols and providers, and `--output json` shows all of it. `--limit` and `--offset` count tenants.
 ```
@@ -5071,7 +5605,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
 Each item is one tenant with the applications that the service found for it, and not one application. `applications` has their names, FQDNs, ports, protocols and providers, and `--output json` shows all of it. `--limit` and `--offset` count tenants.
 ```
@@ -5095,7 +5629,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
 
 ## `scm sase ztna subnets`
@@ -5120,7 +5654,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
 A subnet has the IP addresses that the connectors of its groups lead to. The vendor's document has one text in `ip_subnets`, and the SDK a list. Nobody has seen a real one, so scm shows it as it comes and never sends it: `create`, `update`, `replace` and `import` are held back, because each of them would. Use the web interface for them. `export` is held back too, because no command would take its file. `subnets list --all --output json` has the data.
 ```
@@ -5148,7 +5682,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
 A subnet has the IP addresses that the connectors of its groups lead to. The vendor's document has one text in `ip_subnets`, and the SDK a list. Nobody has seen a real one, so scm shows it as it comes and never sends it: `create`, `update`, `replace` and `import` are held back, because each of them would. Use the web interface for them. `export` is held back too, because no command would take its file. `subnets list --all --output json` has the data.
 ```
@@ -5214,7 +5748,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
 
 ## `scm sase ztna wildcards`
@@ -5244,7 +5778,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
 A wildcard is an FQDN with a `*`, such as *.example.com, that the connectors of its groups lead to. In JSON, `applications` has what the service found below it, by ID and name. `group` in a file is a list of connector groups, by their names or IDs. An FQDN without a `*` is one of the `applications`.
 ```
@@ -5272,7 +5806,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
 A wildcard is an FQDN with a `*`, such as *.example.com, that the connectors of its groups lead to. In JSON, `applications` has what the service found below it, by ID and name. `group` in a file is a list of connector groups, by their names or IDs. An FQDN without a `*` is one of the `applications`.
 ```
@@ -5469,7 +6003,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
 
 ## `scm sase ztna packet-captures`
@@ -5738,7 +6272,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
 
 ## `scm sase ztna license get`
@@ -5758,7 +6292,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
 
 ## `scm sase ztna onboarding`
@@ -5782,7 +6316,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
 The vendor has three states: `ok`, `not_found` and `delete_in_progress`.
 ```
@@ -5804,7 +6338,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Each request goes to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is.
+The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
 The vendor has three states: `ok`, `not_found` and `delete_in_progress`.
 ```

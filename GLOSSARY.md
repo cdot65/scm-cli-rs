@@ -408,6 +408,10 @@ _Avoid_: Wildcard application, wildcard rule
 **Discovered applications**:
 What the service of ZTNA Connector found by itself, listed for each tenant.
 
+**Quiesce**:
+Take traffic away from a connector, which stays there. `activate` lets it work again. The vendor's word.
+_Avoid_: Drain, pause, disable
+
 ### Verbs
 
 **Create / Delete**:
