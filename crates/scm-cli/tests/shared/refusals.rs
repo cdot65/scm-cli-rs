@@ -1,5 +1,5 @@
-//! What an error says of a refusal of Strata. Nobody has seen the body of a real one: the answers have the form of the
-//! vendor's specifications.
+//! What an error says of a refusal of Strata. The answers have the form of the vendor's specifications. One real refusal
+//! was seen, that of a push, which has the same form: [`invalid_push`].
 
 use std::fs;
 
@@ -20,6 +20,25 @@ fn refusal(code: &str, message: &str) -> Value {
             {"code": code, "message": message, "details": ["invented-detail"], "help": "invented-help"},
             {"code": "E003", "message": "Invalid Object"},
         ],
+        "_request_id": "invented-request",
+    })
+}
+
+/// What a real tenant answered to a push of a new folder without a firewall below it, but for the ID of the request.
+fn invalid_push(code: &str) -> Value {
+    json!({
+        "_errors": [{
+            "code": code,
+            "message": "Your configuration is not valid. Please review the error message for more details.",
+            "details": {
+                "errorType": "Invalid Command",
+                "message": [
+                    " push-config -> push-to unexpected node here",
+                    " push-config -> push-to is invalid",
+                ],
+                "errors": [],
+            },
+        }],
         "_request_id": "invented-request",
     })
 }
@@ -67,14 +86,14 @@ fn a_documented_reason_is_shown_with_its_code() {
 
 /// Everything that a run left where somebody else could read it.
 #[track_caller]
-fn left(run: &Run) -> String {
+fn left(run: &Run, path: &str) -> String {
     let stderr = run.stderr_text();
     let trace = stderr
         .lines()
         .find_map(|line| line.strip_prefix("debug trace: "))
         .unwrap_or_default();
     let trace = fs::read_to_string(trace).unwrap_or_default();
-    assert!(trace.contains(TAGS), "{trace}");
+    assert!(trace.contains(path), "{trace}");
     format!("{}{stderr}{trace}", run.stdout_text())
 }
 
@@ -94,7 +113,7 @@ fn no_other_text_of_a_refusal_is_anywhere() {
         );
         let run = world.run("firewalls objects tags create --name web --folder Texas --debug");
         assert_eq!(run.code(), Some(1));
-        let left = left(&run);
+        let left = left(&run, TAGS);
         assert!(
             left.contains(&format!("{SAYS}{says}; its code is E005\n")),
             "{left}"
@@ -187,4 +206,57 @@ fn a_refused_push_has_its_reason_before_what_scm_adds() {
         assert_eq!(error.matches("Invalid Object").count(), 1, "{error}");
         world.done();
     }
+}
+
+#[test]
+fn a_push_without_a_valid_target_says_what_it_most_likely_means() {
+    let meaning = "; its code API_I00013 means that the service found the configuration or the target of the push not \
+                   valid, most likely because a folder has no firewall and no Prisma Access below it: `--dry-run` \
+                   shows the folders and firewalls below each folder, but not which belong to Prisma Access";
+    for (domain, status, code, says) in [
+        ("firewalls", 400, "API_I00013", meaning),
+        ("sase", 400, "API_I00013", meaning),
+        // Nobody has seen what these mean.
+        ("sase", 409, "API_I00013", ""),
+        ("sase", 400, "API_I00014", ""),
+        ("sase", 400, "E003", "; its code is E003"),
+    ] {
+        let world = done(World::new(2));
+        let folders = tree();
+        world.expect(whole(FOLDERS, "200"), page(0, &folders, folders.len()));
+        let push = json!({
+            "folders": ["Texas"], "admin": [world.tenant.client_id], "description": "ticket",
+        });
+        world.expect_status(Expect::post(PUSH).json(push), status, invalid_push(code));
+        let run = world.run(&format!(
+            "{domain} commit --folder Texas --description ticket --force --debug"
+        ));
+        assert_eq!(run.code(), Some(1));
+        let left = left(&run, PUSH);
+        let error = format!(
+            "error: the service returned an error (HTTP {status}){says}; nothing was pushed\n"
+        );
+        assert!(left.contains(&error), "{left}");
+        for text in [
+            "Your configuration",
+            "review",
+            "errorType",
+            "Invalid Command",
+            "push-config",
+            "push-to",
+            "invented",
+        ] {
+            assert!(!left.contains(text), "{text}: {left}");
+        }
+        world.done();
+    }
+}
+
+/// The code is a general one, so for another request it could mean anything.
+#[test]
+fn the_code_of_a_refused_push_means_nothing_for_another_request() {
+    assert_eq!(
+        refused(400, invalid_push("API_I00013")),
+        format!("error: {SAYS}\n")
+    );
 }

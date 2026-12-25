@@ -594,7 +594,7 @@ Nobody has seen yet what the service sends for a device, and the vendor's own do
 
 :::danger[Nothing takes a push back]
 
-A push changes live firewalls and Prisma Access. **No push with `scm` has gone through yet.** One was tried twice, of a new folder without a firewall below it, and refused with HTTP 400 both times. The reason is not known. Try it first with a folder that has only a test firewall, and look at the result in Strata Cloud Manager.
+A push changes live firewalls and Prisma Access. **No push with `scm` has gone through yet.** That of a new folder without a firewall below it was tried on 2026-12-24 and 2026-12-25, and [refused with HTTP 400](#when-a-push-is-refused) each time. Try it first with a folder that has only a test firewall, and look at the result in Strata Cloud Manager.
 
 :::
 
@@ -614,6 +614,10 @@ scm firewalls commit --folder Texas --description "ticket 4711" --no-wait
 - **It waits until the push has ended,** and shows the job. The exit code is 0 only if the job and all below it ended with `OK`, as with [`jobs wait`](#follow-a-configuration-job). `--wait-timeout` sets the limit. `--no-wait` only starts the push and prints the ID of its job: that does not mean that it worked.
 - **After an error, do not push again before you have looked.** The message says if nothing was pushed. If it says that the service may have pushed, look at `jobs list --all`: without `--all` the new job may be missing. If it names the job, use the command in it to wait for it. Ctrl-C stops only the waiting, not the push.
 
+### When a push is refused
+
+HTTP 400 with the code `API_I00013` means that the service found the configuration or the target of the push not valid. Most likely a folder has no firewall and no Prisma Access below it, so there is nothing to push to. That is not proven: the code is a general one, and it was seen only once, for the push of one such folder. `--dry-run` shows the folders and firewalls below each folder, but not which belong to Prisma Access: `no folder and no firewall below it` can also be a folder of Prisma Access, which may be a valid target. Nothing was pushed.
+
 ## If the service refuses a request
 
 An error has the HTTP status. If the service also gives a reason that the vendor documents, or a code such as `E005`, they follow it:
@@ -622,7 +626,7 @@ An error has the HTTP status. If the service also gives a reason that the vendor
 error: the service returned an error (HTTP 400): Object Not Present; its code is E005
 ```
 
-`scm` leaves out any other text of the service, because it could quote your configuration. So an error without a reason does not mean that the service gave none. The form of these answers comes from the vendor's specification. Nobody has compared it with a real refusal yet, so do not count on a reason.
+`scm` leaves out any other text of the service, because it could quote your configuration. So an error without a reason does not mean that the service gave none. The form of these answers comes from the vendor's specification. The one real refusal that was looked at, [that of a push](#when-a-push-is-refused), has this form, but its text is not one that the vendor documents. So do not count on a reason.
 
 ## Follow a configuration job
 

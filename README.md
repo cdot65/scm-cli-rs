@@ -28,14 +28,14 @@ Early development. These commands work today:
 | `scm sase mobile-agent` | Mobile users: how they sign in and connect, what goes through the tunnel, their locations and settings |
 | `scm sase ztna` | ZTNA Connector: connectors and their groups, with upgrades, the applications, subnets and wildcards that they lead to, packet captures and tech support files of a connector, the license and the onboarding |
 | `scm firewalls operations` | Saved configurations of firewalls, and questions to live ones |
-| `scm firewalls commit`, `scm sase commit` | Push their changes. No real push has gone through yet: one was tried twice and refused |
+| `scm firewalls commit`, `scm sase commit` | Push their changes. No real push has gone through yet: that of a folder without a firewall was tried and refused |
 | `scm sase insights` | Alerts of Prisma Access, and queries of your own |
 | `scm sase adem` | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings |
 | `scm firewalls jobs`, `scm sase jobs` | Configuration jobs: look at them, and wait until one has ended |
 
 In `firewalls` and `sase`, [a few commands](docs/DESIGN.md#what-10-leaves-out) are held back, because the vendor's documents and the SDK disagree. The domains `dlp`, `browser`, `subscription` and `incidents` are planned: they stop with exit code 2 and say "not available yet".
 
-**Most of `firewalls` and `sase` was never tried with a real tenant.** On 2026-12-24, some commands for labels, snippets, variables, tags, addresses and folders below `ngfw-shared` worked with one tenant, and so did `commit --dry-run`. A new folder directly below `All` was refused with HTTP 500, and a push with HTTP 400. [Shared configuration](docs-site/docs/shared-configuration.md) has the exact list. Much of `airs` was not tried either.
+**Most of `firewalls` and `sase` was never tried with a real tenant.** On 2026-12-24, some commands for labels, snippets, variables, tags, addresses and folders below `ngfw-shared` worked with one tenant, and so did `commit --dry-run`. A new folder directly below `All` was refused with HTTP 500, and a push of a folder without a firewall with HTTP 400. [Shared configuration](docs-site/docs/shared-configuration.md) has the exact list. Much of `airs` was not tried either.
 
 This is a clean-room project: it starts with no code or history from prisma-airs-cli.
 

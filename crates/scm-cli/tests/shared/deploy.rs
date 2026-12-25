@@ -558,20 +558,34 @@ fn a_push_comes_after_the_import_and_goes_like_that_of_commit() {
 
 #[test]
 fn a_push_that_is_refused_is_not_sent_again_and_the_report_is_there() {
-    let world = done(World::new(3));
-    world.put_files(&[("objects/tags.yaml", TAG)]);
-    world.reads_folders();
-    world.there(TAGS, &[]);
-    world.there(TAGS, &[]);
-    world.creates(TAGS, &tag());
-    world.reads_folders();
-    let answer = json!({"_errors": [{"code": "E003", "message": "Invalid Object"}]});
-    world.expect_status(Expect::post(PUSH).json(push_of(&world)), 400, answer);
-    let run = world.deploy(&format!("{COMMIT} --force --output json"));
-    let reason = "(HTTP 400): Invalid Object; its code is E003; ";
-    assert_has(&last(&run, 1), &[reason, NOTHING_PUSHED]);
-    assert_eq!(rows(&run)[0][2], "created");
-    world.done();
+    for (answer, says) in [
+        (
+            json!({"code": "E003", "message": "Invalid Object"}),
+            "(HTTP 400): Invalid Object; its code is E003; ",
+        ),
+        (
+            json!({"code": "API_I00013", "message": "invented", "details": {"message": ["invented"]}}),
+            "(HTTP 400); its code API_I00013 means that the service found the configuration or the target",
+        ),
+    ] {
+        let world = done(World::new(3));
+        world.put_files(&[("objects/tags.yaml", TAG)]);
+        world.reads_folders();
+        world.there(TAGS, &[]);
+        world.there(TAGS, &[]);
+        world.creates(TAGS, &tag());
+        world.reads_folders();
+        world.expect_status(
+            Expect::post(PUSH).json(push_of(&world)),
+            400,
+            json!({"_errors": [answer]}),
+        );
+        let run = world.deploy(&format!("{COMMIT} --force --output json"));
+        assert_has(&last(&run, 1), &[says, NOTHING_PUSHED]);
+        assert!(!run.stderr_text().contains("invented"));
+        assert_eq!(rows(&run)[0][2], "created");
+        world.done();
+    }
 }
 
 #[test]

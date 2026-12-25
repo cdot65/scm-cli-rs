@@ -288,6 +288,12 @@ const UNUSABLE_HOST: &str = "; its code AB01 has three known causes: the host is
 const UNKNOWN_PROVIDER: &str = "; its code AB01 most likely means that a target of the config names a provider which \
                                 is not in the workspace: `providers list` shows those that are";
 
+/// The code is a general one, and only one refusal with it was seen: that of a new folder without a firewall below it.
+const INVALID_PUSH: &str = "; its code API_I00013 means that the service found the configuration or the target of the \
+                            push not valid, most likely because a folder has no firewall and no Prisma Access below \
+                            it: `--dry-run` shows the folders and firewalls below each folder, but not which \
+                            belong to Prisma Access";
+
 /// What the names of requests to a service begin with in the SDK.
 const GATEWAY: &str = "airs.gateway.";
 const ZTNA: &str = "prisma_access.ztna.";
@@ -323,14 +329,15 @@ fn meaning(error: &scm_sdk::Error, operation: &str) -> Option<String> {
         let more = if is_new_provider { NOT_ENABLED } else { "" };
         return Some(format!("{UNGRANTED}{more}"));
     }
-    if (error.status(), error.service_code()) != (Some(400), Some("AB01")) {
+    if error.status() != Some(400) {
         return None;
     }
-    let meaning = match operation {
-        "airs.gateway.integrations.create" | "airs.gateway.mcp_integrations.create" => {
+    let meaning = match (error.service_code()?, operation) {
+        ("AB01", "airs.gateway.integrations.create" | "airs.gateway.mcp_integrations.create") => {
             UNUSABLE_HOST
         }
-        "airs.gateway.configs.create" | "airs.gateway.configs.update" => UNKNOWN_PROVIDER,
+        ("AB01", "airs.gateway.configs.create" | "airs.gateway.configs.update") => UNKNOWN_PROVIDER,
+        ("API_I00013", "strata.operations.commit") => INVALID_PUSH,
         _ => return None,
     };
     Some(meaning.into())

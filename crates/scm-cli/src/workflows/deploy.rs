@@ -58,8 +58,8 @@ tried. Run the same command again when the cause is gone: what is done is then `
 can be updated again, because scm cannot always compare it.\n\n\
 Without `--commit` nothing is pushed, and the last message has the command for it. With it, `--commit-folder` names \
 the folders to push, each only once, and the push is that of `scm firewalls commit`, whose help says what it may reach.\n\n\
-Nobody has tried this with a real tenant yet. What is known from single commands: a push was refused with HTTP 400, \
-and a change of a folder directly below `All` with HTTP 500.";
+Nobody has tried this with a real tenant yet. What is known from single commands: a push of a folder without a \
+firewall was refused with HTTP 400, and a change of a folder directly below `All` with HTTP 500.";
 
 pub(super) fn command() -> Command {
     let of_push = push_flags().map(|flag| flag.requires("commit"));

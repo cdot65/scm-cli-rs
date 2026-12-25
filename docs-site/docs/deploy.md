@@ -9,7 +9,7 @@ description: How to import a folder of configuration files in the right order wi
 
 :::caution[Nobody has tried it with a real tenant]
 
-What is known comes from single commands on one tenant: a [push](shared-configuration.md#push-the-changes) was refused with HTTP 400, and a change of a folder directly below `All` with HTTP 500. Start with `--dry-run`, and with a folder that has only a test firewall.
+What is known comes from single commands on one tenant: a [push](shared-configuration.md#push-the-changes) of a folder without a firewall was refused with HTTP 400, and a change of a folder directly below `All` with HTTP 500. Start with `--dry-run`, and with a folder that has only a test firewall.
 
 :::
 

@@ -173,7 +173,7 @@ Everything in the table is built, but for the held-back resources. A live check 
 | Live checks of objects and identity (C) | #234, scm-sdk-rs #36 | The disputed fields of applications and their filters, and changes of HIP objects |
 | The rest of the shared configuration, Prisma Access and the reports (D to G, I) | #270 | Nothing in the code. All of it ships as not tried |
 | ZTNA Connector (H) | #273, scm-sdk-rs #41 | The same, and `create` and `update` of its subnets |
-| The first real push was refused with HTTP 400 | #240 | Nobody knows whether `commit` works, or why it was refused. No push has gone through. Since #278 an error has the reason of the service if the vendor documents it, but nobody has seen the body of a real refusal |
+| The first real push was refused with HTTP 400 | #240 | Nobody knows whether `commit` works. No push has gone through. It was tried again on 2026-12-25, and the answer was read: the code `API_I00013`, and that the target of the push is not valid. Most likely a folder without a firewall is no target, which is not proven. `scm` says so since #281. Needs a push of a folder with a real target |
 | Automatic tag actions | #235 | The whole resource. It waits for scm-sdk-rs #34 and check L9 |
 | The other resources of [C8](#what-c8-covers) | scm-sdk-rs #35 | `create`, `update`, `replace`, `export` and `import` of DNS proxies, interface management profiles, route prefix lists, BGP route maps, their redistributions and logical routers |
 
@@ -255,7 +255,7 @@ The gaps in the SDK, with their issues in cdot.io/scm-sdk-rs. None stops milesto
 | No clients for certificates and profile groups, which other items name | #43 | after 1.0 |
 | About 0.2 to 0.3 MB of program for each resource, most of it to read types | #44 | A |
 | One item without an ID makes the whole list fail | #45 | everything |
-| The error format of Strata was not read, so a refusal had no reason. Fixed in 0.13.1, which `scm` has since #278: the code and a documented message are read. Nobody has seen whether real refusals have this form | #46 | everything, above all the push in #240 |
+| The error format of Strata was not read, so a refusal had no reason. Fixed in 0.13.1, which `scm` has since #278: the code and a documented message are read. The one real refusal that was read, on 2026-12-25, has this form | #46 | everything, above all the push in #240 |
 | Listing saved configurations makes an empty list of an answer without content | #47 | nothing: `scm` asks without that client |
 | Applications, HIP objects and other objects: calls and fields that differ from the specification | #36 | C |
 
