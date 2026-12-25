@@ -5,7 +5,7 @@ description: How to look at and change the configuration that firewalls and Pris
 
 # Shared configuration
 
-Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects, profiles and variables, the folder that you name decides. Folders, snippets, labels and configuration jobs belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), [`identity`](commands/shared-identity.md), [`setup`](commands/shared-setup.md), [`commit`](commands/shared-commit.md) and [`jobs`](commands/shared-jobs.md), once for both. [Devices](#devices) are only in [`scm firewalls`](commands/firewalls.md#scm-firewalls-setup-devices).
+Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects, profiles and variables, the folder that you name decides. Folders, snippets, labels, quarantined devices and configuration jobs belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), [`identity`](commands/shared-identity.md), [`setup`](commands/shared-setup.md), [`commit`](commands/shared-commit.md) and [`jobs`](commands/shared-jobs.md), once for both. [Devices](#devices) are only in [`scm firewalls`](commands/firewalls.md#scm-firewalls-setup-devices).
 
 :::note[What works today]
 
@@ -18,6 +18,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `objects external-dynamic-lists`, or `edl` | Lists of addresses, domains or URLs that are read from a server | the same |
 | `objects http-profiles` | Servers that logs are sent to over HTTP | the same |
 | `objects log-forwarding-profiles` | Which logs go to which HTTP, syslog and other profiles | the same |
+| `objects quarantined-devices` | Devices in quarantine, by their host IDs | `list`, `create`, `delete` |
 | `objects service-groups` | Groups of services | the same |
 | `objects regions` | Regions for rules, with addresses and a place on the map | the same |
 | `objects schedules` | The times at which a rule applies | the same |
@@ -38,13 +39,13 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Everything else in these two domains is planned. The lists of all of these but devices, groups, schedules, HTTP, syslog and log forwarding profiles and everything in `identity` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** No change was tried, and no push, so look at the result.
+Everything else in these two domains is planned. The lists of all of these but devices, groups, schedules, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** No change was tried, and no push, so look at the result.
 
 :::
 
 :::warning[A change is not live yet]
 
-What you change here does nothing on a firewall or in Prisma Access before it is pushed. [`scm firewalls commit` and `scm sase commit`](#push-the-changes) do that. Each change says so.
+What you change here does nothing on a firewall or in Prisma Access before it is pushed. [`scm firewalls commit` and `scm sase commit`](#push-the-changes) do that. Each change says so. Only for [quarantined devices](#quarantined-devices) nobody knows whether they need a push.
 
 :::
 
@@ -80,7 +81,7 @@ scm firewalls objects addresses delete www --folder Texas
 - **`--color` takes the names that `--help` lists.** In a file you can write another one.
 - `--dry-run` shows what would change, and `delete` asks first unless you give `--force`.
 
-**What `scm` does not change:** an item that has no ID, or names no folder, snippet or device. It is taken for one that the service made itself, such as those of the snippet `predefined-snippet`. `list` and `get` show it, and every change is refused with that reason.
+**What `scm` does not change:** an item of a folder, snippet or device, such as an address or a tag, that comes without an ID or does not say where it lives. It is taken for one that the service made itself, such as those of the snippet `predefined-snippet`. `list` and `get` show it, and every change is refused with that reason. [Quarantined devices](#quarantined-devices) never have an ID or a folder, so this is not about them.
 
 To change an item of a snippet, name the snippet with `--snippet`. That changes it in every folder that uses the snippet, so `--folder` refuses it and says which snippet it is.
 
@@ -354,6 +355,23 @@ match_list:
 - **Each syslog server needs all six fields** of the example in a file: `name`, `server`, `transport`, `port`, `format` and `facility`. Without one, `scm` refuses the file and does not say which is missing.
 - **One syslog profile without an ID makes the whole list fail,** as for HTTP profiles. So does one with a server that lacks any of the six fields, which `get`, `update`, `replace` and `delete` cannot read either. The error of the list names both causes. Nobody knows whether the service ever sends such a profile. A log forwarding profile without one is the vendor's: `scm` only shows it.
 
+## Quarantined devices
+
+```sh
+scm firewalls objects quarantined-devices list --all --output json
+scm firewalls objects quarantined-devices list --serial-number 0123456789
+scm firewalls objects quarantined-devices create --name <host-id> --serial-number 0123456789 --dry-run
+scm firewalls objects quarantined-devices delete <host-id>
+```
+
+- **The name of an entry is the host ID of the device.** The entries belong to the tenant, so there is no `--folder`. What the quarantine does to the access of a device is up to the rules of the tenant.
+- **`delete` lets the device back in,** as far as those rules allow, and asks first. `--force` leaves out the question.
+- **If several entries have one host ID, `scm` deletes none of them.** `list --name <host-id>` shows them with their serial numbers. The service takes only the host ID, and the vendor's documents do not say whether it then deletes one of them or all.
+- **Whether a change is live at once or needs a [push](#push-the-changes) is not known.** Each change says so.
+- **There is no `get`, `update`, `replace`, `export` or `import`:** the service only lists, adds and deletes entries, and they are a state and not a definition. `list --all --output json` has them all.
+- **The service does not say how many entries there are,** so `scm` cannot notice if some are missing in its answer.
+- **Nobody has tried this with a real tenant.** Try it first with a made-up host ID, never with a real device.
+
 ## Save them in a file
 
 ```sh
@@ -515,4 +533,4 @@ Nobody has tried this with a real job. `scm` knows two words from the vendor's o
 
 A list is whole, or the command fails with exit code 1. It fails if the service does not say how many items there are, or sends fewer or more than it says. If only `--limit` ended the list, a message says so, and `--all` shows the rest.
 
-There is one gap: if the service sends only the items, without a number beside them, `scm` takes them for all there are.
+There is one gap: if the service sends only the items, without a number beside them, `scm` takes them for all there are. By the vendor's documents, the list of [quarantined devices](#quarantined-devices) always comes like that.

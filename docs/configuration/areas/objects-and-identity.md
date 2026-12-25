@@ -111,11 +111,12 @@ There are no actions and no hand-written commands here: no path of the two areas
 **`quarantined-devices`** fits the shared implementation as a resource without an ID:
 
 - `Identity::name("/host_id")`. `create --name <host ID>` with `--serial-number`, as `airs gateway egress-allowlist` has `--name` for a domain (`docs/DESIGN.md:284`). A field cannot have a flag for the name unless `create` is the only call (`res/mod.rs:1086`), so `--host-id` is not possible.
-- `list` has the API's filter `--serial-number`. `--name` finds the host ID.
+- `list` has `--name`, for the host ID, and `--serial-number`. `scm` sends neither to the API and compares by itself: asked for a name, the service answers for other objects with the item alone or with HTTP 404, and here the whole list comes at once anyway. It is a bare list without a total (`O:2390`), so nobody can tell whether it is whole.
 - No `get`: there is nothing but a list (`O:2378`).
-- No `export` and `import` (`.without_export`): nothing can change such an entry, and the list is a state, not a definition. `list --all --output json` replaces the old `backup`.
-- `delete` goes by the host ID alone (`O:2438`). Whether two entries can share a host ID, with different serial numbers, is **UNKNOWN**. If they do, the shared code already refuses to delete one, because it could be the wrong one.
-- The question of `delete` says that the device leaves the quarantine, and the message of `create` that it is in it. What that means for its access is up to the rules of the tenant, so the text claims no more.
+- No `export` and `import`: nothing can change such an entry, and the list is a state, not a definition. `list --all --output json` replaces the old `backup`.
+- `delete` goes by the host ID alone (`O:2438`). Whether two entries can share a host ID, with different serial numbers, is **UNKNOWN**. If they do, the shared code deletes none, because the specification does not say whether the call deletes one or all. `list --name <host ID>` shows their serial numbers.
+- The question of `delete` says that it lets the device back in, as far as the rules of the tenant allow, and the message of `create` that it is in it. What that means for its access is up to the rules of the tenant, so the text claims no more.
+- Whether a change needs a push is **UNKNOWN**: the specification has no word about it. The message after a change says so.
 
 ## 4. Secrets
 

@@ -25,6 +25,11 @@ fn help_of_a_shared_command_ends_with_both_spellings() {
             "obj log-forwarding-profiles rm",
             "objects log-forwarding-profiles delete",
         ),
+        ("objects quarantined-devices", "objects quarantined-devices"),
+        (
+            "obj quarantined-devices rm",
+            "objects quarantined-devices delete",
+        ),
         ("setup", "setup"),
         ("setup folders rm", "setup folders delete"),
         ("setup snippets rm", "setup snippets delete"),
@@ -32,8 +37,12 @@ fn help_of_a_shared_command_ends_with_both_spellings() {
         ("setup variables ls", "setup variables list"),
         ("commit", "commit"),
     ] {
-        // Of `setup`, only variables live in a folder. The others belong to the tenant and have no `--folder`.
-        let scope = if path.starts_with("setup") && !path.contains("variables") {
+        // Of `setup`, only variables live in a folder. The others belong to the tenant and have no `--folder`, and nor
+        // have the quarantined devices, so not all of `objects` does.
+        let has_no_folder = path == "objects"
+            || path.contains("quarantined-devices")
+            || path.starts_with("setup") && !path.contains("variables");
+        let scope = if has_no_folder {
             "What it touches does not depend on the domain."
         } else {
             "The folder decides what it touches, not the domain."

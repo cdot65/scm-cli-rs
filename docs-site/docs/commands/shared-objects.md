@@ -21,6 +21,7 @@ Commands:
   external-dynamic-lists   External dynamic lists for rules [alias: edl]
   http-profiles            HTTP profiles for sending logs
   log-forwarding-profiles  Log forwarding profiles for rules
+  quarantined-devices      Quarantined devices
   regions                  Regions for rules
   schedules                Schedules for rules
   service-groups           Service groups for rules
@@ -36,7 +37,7 @@ Options:
   -h, --help             Print help
 
 The same commands: `scm firewalls objects`, `scm sase objects`.
-The folder decides what it touches, not the domain.
+What it touches does not depend on the domain.
 ```
 
 ## `scm firewalls objects address-groups`, `scm sase objects address-groups`
@@ -1722,6 +1723,105 @@ A match names other profiles, such as HTTP and syslog profiles. scm does not che
 
 The same command: `scm firewalls objects log-forwarding-profiles import`, `scm sase objects log-forwarding-profiles import`.
 The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects quarantined-devices`, `scm sase objects quarantined-devices`
+
+```text
+Quarantined devices
+
+Usage: scm firewalls objects quarantined-devices [OPTIONS] <COMMAND>
+
+Commands:
+  list    List quarantined devices [alias: ls]
+  create  Create one quarantined device
+  delete  Delete one quarantined device [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The name of an entry is the host ID of the device. Nobody has tried this with a real tenant yet. The service does not say how many entries there are, so `scm` cannot notice if some are missing in its answer.
+
+The same commands: `scm firewalls objects quarantined-devices`, `scm sase objects quarantined-devices`.
+What it touches does not depend on the domain.
+```
+
+## `scm firewalls objects quarantined-devices list`, `scm sase objects quarantined-devices list`
+
+```text
+List quarantined devices
+
+Usage: scm firewalls objects quarantined-devices list [OPTIONS]
+
+Options:
+      --serial-number <SERIAL>  List only the entries with exactly this serial number
+      --name <NAME>             Show only items with exactly this name
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                   Print only data and errors, not status messages
+      --search <TEXT>           Show only items that partly match this text
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --limit <N>               Show at most this many items in total [default: 100]
+      --all                     Show every item, however many there are
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+The name of an entry is the host ID of the device. Nobody has tried this with a real tenant yet. The service does not say how many entries there are, so `scm` cannot notice if some are missing in its answer.
+
+The same command: `scm firewalls objects quarantined-devices list`, `scm sase objects quarantined-devices list`.
+What it touches does not depend on the domain.
+```
+
+## `scm firewalls objects quarantined-devices create`, `scm sase objects quarantined-devices create`
+
+```text
+Create one quarantined device
+
+Usage: scm firewalls objects quarantined-devices create [OPTIONS]
+
+Options:
+      --file <PATH>           Read the input from this file, or from standard input with `-`
+      --dry-run               Show what would change without changing anything
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>           Give the item this name
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --serial-number <TEXT>  The serial number of the device
+      --tenant <NAME>         Use this registered tenant for this command
+  -h, --help                  Print help
+
+`--name` is the host ID of the device. What the quarantine does to its access is up to the rules of the tenant. Nothing can change an entry afterwards.
+
+The same command: `scm firewalls objects quarantined-devices create`, `scm sase objects quarantined-devices create`.
+What it touches does not depend on the domain.
+```
+
+## `scm firewalls objects quarantined-devices delete`, `scm sase objects quarantined-devices delete`
+
+```text
+Delete one quarantined device
+
+Usage: scm firewalls objects quarantined-devices delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The name is the host ID of the device. Deleting its entry lets the device back in, as far as the rules of the tenant allow. The service takes only the host ID. If several entries with different serial numbers have it, the vendor's specification does not say whether that deletes one of them or all. So `scm` then deletes nothing. `list --name <host ID>` shows the entries with their serial numbers.
+
+The same command: `scm firewalls objects quarantined-devices delete`, `scm sase objects quarantined-devices delete`.
+What it touches does not depend on the domain.
 ```
 
 ## `scm firewalls objects regions`, `scm sase objects regions`

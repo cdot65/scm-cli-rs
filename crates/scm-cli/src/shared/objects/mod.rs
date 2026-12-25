@@ -7,6 +7,7 @@ mod dynamic_user_groups;
 mod external_dynamic_lists;
 mod http_profiles;
 mod log_forwarding_profiles;
+mod quarantined_devices;
 mod regions;
 mod schedules;
 mod service_groups;
@@ -30,6 +31,7 @@ pub(crate) fn area() -> Area {
         .resource(external_dynamic_lists::external_dynamic_lists())
         .resource(http_profiles::http_profiles())
         .resource(log_forwarding_profiles::log_forwarding_profiles())
+        .resource(quarantined_devices::quarantined_devices())
         .resource(regions::regions())
         .resource(schedules::schedules())
         .resource(service_groups::service_groups())

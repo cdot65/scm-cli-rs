@@ -282,7 +282,7 @@ const NO_NEW_FORM: &[(&str, &str, &str)] = &[
     (
         "objects quarantined-devices backup",
         "was dropped, because they are a state and not a definition",
-        "objects quarantined-devices list",
+        "objects quarantined-devices list --all --output json",
     ),
     (
         "objects auto-tag-actions",
@@ -326,6 +326,8 @@ const FLAGS: &[(&[&str], &str, &str)] = &[
         "update replace",
         "is now `--file` of `replace` or `import`, where the resource has them",
     ),
+    // Only quarantined devices had it.
+    (&["--host-id"], "create list", "is now `--name`"),
     (
         &["--on-conflict"],
         "import",
@@ -1209,8 +1211,8 @@ mod tests {
             (
                 "strata objects quarantined-devices backup",
                 "`strata objects quarantined-devices backup` was dropped, because they are a state and not a definition; \
-                 see `scm firewalls objects quarantined-devices list` or `scm sase objects quarantined-devices list`, \
-                 which is still to come",
+                 see `scm firewalls objects quarantined-devices list --all --output json` or `scm sase objects \
+                 quarantined-devices list --all --output json`, which is still to come",
             ),
             (
                 "strata objects auto-tag-action load",

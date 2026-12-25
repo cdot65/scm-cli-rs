@@ -14,6 +14,7 @@ mod identity;
 mod jobs;
 mod labels;
 mod log_forwarding_profiles;
+mod quarantined_devices;
 mod regions;
 mod schedules;
 mod server_profiles;

@@ -17,7 +17,7 @@ Early development. These commands work today:
 | `scm airs redteam` | AI Red Teaming: targets, prompt sets, scans and their reports |
 | `scm airs model-security` | AI model security: groups with their rules, and scans of models |
 | `scm airs supplychain` | Security of AI skills: scans, groups with the rules, and what may pass |
-| `scm firewalls objects`, `scm sase objects` | Addresses, services, schedules, regions, external dynamic lists, HTTP, syslog and log forwarding profiles, tags and groups of firewalls and Prisma Access. Nobody has tried the groups and the HTTP, syslog and log forwarding profiles with a real tenant yet |
+| `scm firewalls objects`, `scm sase objects` | Addresses, services, schedules, regions, external dynamic lists, HTTP, syslog and log forwarding profiles, quarantined devices, tags and groups of firewalls and Prisma Access. Nobody has tried the groups and the HTTP, syslog and log forwarding profiles and the quarantined devices with a real tenant yet |
 | `scm firewalls identity`, `scm sase identity` | How users sign in: authentication profiles, and server profiles for Kerberos, LDAP, RADIUS, SAML and TACACS+. Nobody has tried them with a real tenant yet |
 | `scm firewalls setup`, `scm sase setup` | Their folders, snippets, labels and variables |
 | `scm firewalls setup devices` | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |

@@ -309,6 +309,17 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
              setup devices list`",
         ),
         (
+            "strata objects quarantined-device backup --file s3cret",
+            "strata objects quarantined-devices backup` was dropped, because they are a state and not a definition; see \
+             `scm firewalls objects quarantined-devices list --all --output json` or `scm sase objects \
+             quarantined-devices list --all --output json`",
+        ),
+        (
+            "strata objects quarantined-devices create --host-id s3cret --serial-number s3cret",
+            "strata objects quarantined-devices create` from prisma-airs-cli is now `scm firewalls objects \
+             quarantined-devices create` or `scm sase objects quarantined-devices create`; `--host-id` is now `--name`",
+        ),
+        (
             "strata setup device ls --exact-match",
             "strata setup devices list` from prisma-airs-cli is now `scm firewalls setup devices list`; `--exact-match` \
              is gone, because it had no effect",
