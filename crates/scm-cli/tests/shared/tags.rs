@@ -402,7 +402,11 @@ fn comments_that_are_no_text_are_never_sent_back() {
 fn only_what_works_is_there() {
     let world = done(World::new(0));
     for domain in DOMAINS {
-        for words in ["security", "objects applications list", "objects tags move"] {
+        for words in [
+            "security rules list",
+            "objects applications list",
+            "objects tags move",
+        ] {
             let error = failure(&world.run(&format!("{domain} {words}")), 2);
             assert!(
                 error.contains("unknown command"),

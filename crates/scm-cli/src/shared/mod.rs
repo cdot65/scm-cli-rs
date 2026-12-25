@@ -7,16 +7,35 @@ mod commit;
 mod identity;
 mod jobs;
 mod objects;
+mod security;
 mod setup;
 mod spellings;
+
+use serde_json::Value;
 
 pub(crate) use commit::{command as commit_command, run as commit};
 pub(crate) use identity::area as identity;
 pub(crate) use jobs::jobs;
 pub(crate) use objects::area as objects;
+pub(crate) use security::area as security;
 pub(crate) use setup::area as setup;
 pub use spellings::name_both_spellings;
 pub(crate) use spellings::only_in_other_domain;
+
+/// For an object at the pointer `at` whose key says which of several it is, such as the kind of a profile. If the
+/// user gives one, nothing else stays, also nothing that only the service knows. A null gives none.
+fn keep_only_given(at: &str, after: &mut Value, given: &Value) {
+    let given = given.pointer(at);
+    let is_given = |name: &String| {
+        let value = given.and_then(|given| given.get(name));
+        value.is_some_and(|value| !value.is_null())
+    };
+    if let Some(all) = after.pointer_mut(at).and_then(Value::as_object_mut)
+        && all.keys().any(is_given)
+    {
+        all.retain(|name, _| is_given(name));
+    }
+}
 
 #[cfg(test)]
 mod tests {

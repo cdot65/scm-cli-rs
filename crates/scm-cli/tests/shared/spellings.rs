@@ -30,6 +30,8 @@ fn help_of_a_shared_command_ends_with_both_spellings() {
             "obj quarantined-devices rm",
             "objects quarantined-devices delete",
         ),
+        ("security", "security"),
+        ("sec url-access rm", "security url-access delete"),
         ("setup", "setup"),
         ("setup folders rm", "setup folders delete"),
         ("setup snippets rm", "setup snippets delete"),

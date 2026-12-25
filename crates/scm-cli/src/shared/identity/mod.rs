@@ -13,7 +13,8 @@ use serde_json::Value;
 use crate::error::Error;
 use crate::resource::Area;
 
-const NOT_TRIED: &str =
+/// The help of `security` says it too.
+pub(super) const NOT_TRIED: &str =
     "Nobody has tried this with a real tenant yet, neither to read nor to change something.";
 
 /// For profiles whose servers each have a secret.

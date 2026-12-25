@@ -172,6 +172,7 @@ The SDK reads a page as a whole. One item that does not fit its types makes the 
 | A vulnerability rule without `host`, `name` or `severity` | `…vulnerability_protection_profiles.rs:1035` | |
 | An exception for a threat without `packet_capture` | `m/strata_security/anti_spyware_profiles.rs:1645` | |
 | A sinkhole with only an IPv4 or only an IPv6 address | `m/strata_security/dns_security_profiles.rs:1207` | |
+| An entry in `lists` of a DNS security profile without `action` | `ListEntryBaseModel` in the same file | Requires only `name` (`S:5449`-`5486`) |
 | A NAT rule with a `dynamic_ip` or `static_ip` without `translated_address` | `m/strata_network/nat_rules.rs:451`, `:2204` | |
 | Null in `tag`, `from`, `disabled` and other fields of a rule | `crates/scm-sdk/src/data.rs:63`-`72` | Says nothing about null |
 

@@ -17,6 +17,7 @@ mod log_forwarding_profiles;
 mod quarantined_devices;
 mod regions;
 mod schedules;
+mod security;
 mod server_profiles;
 mod services;
 mod snippets;

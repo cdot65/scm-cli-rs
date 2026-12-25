@@ -14,6 +14,7 @@ Usage: scm firewalls [OPTIONS] <COMMAND>
 Commands:
   identity  Profiles for how users sign in
   objects   Objects that rules and other configuration use [alias: obj]
+  security  URL categories and security profiles for rules [alias: sec]
   setup     Folders, snippets, labels, variables and devices
   jobs      Configuration jobs, such as a push
   commit    Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
@@ -33,6 +34,10 @@ The same in `scm firewalls` and `scm sase`: [Shared identity](shared-identity.md
 ## `scm firewalls objects`
 
 The same in `scm firewalls` and `scm sase`: [Shared objects](shared-objects.md).
+
+## `scm firewalls security`
+
+The same in `scm firewalls` and `scm sase`: [Shared security](shared-security.md).
 
 ## `scm firewalls setup`
 

@@ -18,6 +18,7 @@ export default {
     'model-security',
     'supplychain',
     'shared-configuration',
+    'security',
     // Written by `cargo run --package scm-cli-reference`.
     {
       type: 'category',

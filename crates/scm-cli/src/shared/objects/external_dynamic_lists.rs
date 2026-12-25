@@ -5,6 +5,7 @@ use crate::error::Error;
 use crate::redact;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{changing_calls, reading_calls};
+use crate::shared::keep_only_given;
 use crate::tenant::Service;
 
 /// The kinds that `scm` reads from a server of the customer, at an interval.
@@ -64,17 +65,7 @@ pub(super) fn external_dynamic_lists() -> Resource<ExternalDynamicListsClient> {
 /// The interval that a file has takes the place of the old one. A password goes only if the file says so.
 fn settle(current: &mut Value, result: &mut Value, given: &Value) -> Result<(), Error> {
     for kind in WITH_INTERVAL {
-        let place = format!("/type/{kind}/recurring");
-        let given = given.pointer(&place).and_then(Value::as_object);
-        let is_given = |name: &String| {
-            let value = given.and_then(|given| given.get(name));
-            value.is_some_and(|value| !value.is_null())
-        };
-        if let Some(intervals) = result.pointer_mut(&place).and_then(Value::as_object_mut)
-            && given.is_some_and(|given| given.values().any(|value| !value.is_null()))
-        {
-            intervals.retain(|name, _| is_given(name));
-        }
+        keep_only_given(&format!("/type/{kind}/recurring"), result, given);
     }
     if result == current {
         return Ok(());
