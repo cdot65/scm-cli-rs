@@ -2142,12 +2142,18 @@ impl<'a> Call<'a> {
         }
         item::merge(&mut result, changes);
         for field in self.spec.fields.iter().filter(|field| field.required) {
-            // The file may have only another part of the object, which was enough if the item had this one.
-            if field
-                .object
-                .is_some_and(|object| item::is_set(changes, object))
-                && !item::is_set(&result, &field.pointer)
-            {
+            let is_missing = match field.object {
+                // The file may have only another part of the object, which was enough if the item had this one.
+                Some(object) => item::is_set(changes, object),
+                // A null in the file took out what the item had. As for `replace`, that can be right for a secret.
+                None => {
+                    field.group.is_none()
+                        && !field.only_on_create
+                        && !matches!(field.kind, Kind::Secret(_))
+                        && item::is_set(current, &field.pointer)
+                }
+            };
+            if is_missing && !item::is_set(&result, &field.pointer) {
                 return Err(Error::Operational(format!(
                     "`{}` is required",
                     spell(&field.pointer)

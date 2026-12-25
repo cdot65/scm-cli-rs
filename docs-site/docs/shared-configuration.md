@@ -26,7 +26,10 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `objects tags` | Tags for other objects and rules | the same |
 | `identity auth-profiles` | Authentication profiles: who may sign in, and how | the same |
 | `identity kerberos-profiles` | Server profiles for Kerberos | the same |
+| `identity ldap-profiles` | Server profiles for LDAP | the same |
+| `identity radius-profiles` | Server profiles for RADIUS | the same |
 | `identity saml-profiles` | Server profiles for SAML | the same |
+| `identity tacacs-profiles` | Server profiles for TACACS+ | the same |
 | `setup folders` | The folders that configuration lives in | the same |
 | `setup snippets` | Snippets, whose configuration folders can use | the same |
 | `setup labels` | Labels for folders, snippets and devices | the same |
@@ -172,7 +175,7 @@ Nobody has tried `identity` with a real tenant yet, neither to read nor to chang
 
 :::
 
-They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too, also [files](#save-them-in-a-file) and `--retarget`. Import the server profiles before the authentication profiles that name them, because `scm` does not check whether they are there. If one profile in a list has no ID, the whole list is an error, as for [groups](#groups). Profiles for LDAP, RADIUS and TACACS+ servers are still to come.
+They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too, also [files](#save-them-in-a-file) and `--retarget`. Import the server profiles before the authentication profiles that name them, because `scm` does not check whether they are there. If one profile in a list has no ID, the whole list is an error, as for [groups](#groups).
 
 ### Authentication profiles
 
@@ -196,7 +199,7 @@ lockout:
 - **`create` needs a file.** `update` has flags for `--allow-list`, `--user-domain`, `--failed-attempts` and `--lockout-time`. Everything else comes from a file, for `replace` or `import`.
 - **`method` has at most one of** `local_database`, `saml_idp`, `ldap`, `radius`, `tacplus`, `kerberos` and `cloud`. If a file for `import` has another one than the service, it takes the place of the old one, and nothing of that stays. Any other word, such as `tacacs`, is an error, unless the service has it there already.
 - **`--allow-list` gives the whole list,** once for each user or group. A comma in it is an error, so a name with one, such as `cn=staff,dc=example`, needs a file.
-- **The keytab, `single_sign_on.kerberos_keytab`, is a secret.** It comes only from a file and is never shown. Nobody knows whether the service gives it back, so `scm` never sends back what came: each change that keeps `single_sign_on` needs the keytab again, in the file of `import` or `replace`, or null if there is none. `update` refuses such a profile. A file for `replace` without `single_sign_on`, or one for `replace` or `import` with `single_sign_on: null`, takes all of it out, the keytab too, without an error.
+- **The keytab, `single_sign_on.kerberos_keytab`, is a secret.** It comes only from a file and is never shown. Nobody knows whether the service gives it back, so `scm` never sends back what came: each change that keeps `single_sign_on` needs the keytab again, in the file of `import` or `replace`, or null if there is none. `update` refuses such a profile. A file for `replace` without `single_sign_on`, or one for `replace` or `import` with `single_sign_on: null`, takes all of it out, the keytab too, without an error. Where single sign-on is new, also in a copy with `--retarget`, a file without the keytab is refused: an export can lack it. Put it in, or null if there is none.
 
 ### Kerberos and SAML
 
@@ -218,6 +221,32 @@ server:
 - **`--certificate` is the name of a certificate** that is there already, not the certificate itself.
 - **`slo_url` has no flag,** only a place in a file, because the SDK does not name it.
 - **What an address can hide is not shown:** a user name, a password and the values after a `?`, in `entity_id`, `sso_url` and `slo_url`. A flag refuses an address with them, so put it in a file. `update` keeps them. An export has a mark in their place, which `import` refuses until you put the values in. An entity ID that is no address, such as `staff@example.com`, is shown whole, and `--entity-id` takes it.
+
+### LDAP, RADIUS and TACACS+
+
+```sh
+scm firewalls identity radius-profiles create --file nps.yaml --folder Texas
+scm firewalls identity ldap-profiles update directory --timelimit 20 --bind-password-file bind.txt --folder Texas
+```
+
+```yaml
+name: nps
+protocol:
+  PEAP_MSCHAPv2:
+    radius_cert_profile: nps-ca
+server:
+  - name: nps-1
+    ip_address: 192.0.2.1
+    port: 1812
+    secret: <the secret of this server>
+```
+
+- **The servers come from a file,** which has the whole list, so `create` needs a file. The address of a server is `ip_address` for RADIUS and `address` for LDAP and TACACS+.
+- **The bind password and the secret of each server are never shown.** Nobody knows whether the service gives them back, so `scm` never sends back what came: **each change needs them again,** for every server that stays, also if only its order, name or address changes. Null says that there is none. An export has a mark in their place, which `import` refuses until you put the secrets in. Keep such a file private.
+- **A new profile needs them too,** or null where there is none: the secret of each server, and the bind password if there is a `bind_dn`. If the service leaves them out of its answers, an export has neither the secrets nor a mark, and `import --retarget` refuses to make a copy without them.
+- **`update` of an LDAP profile** needs `--bind-password-stdin` or `--bind-password-file` each time. For a profile without a password, use `import` with `bind_password: null`. `update` refuses a RADIUS or TACACS+ profile that has a server: use `import` or `replace`.
+- **`protocol` of RADIUS has exactly one of** `CHAP`, `EAP_TTLS_with_PAP`, `PAP`, `PEAP_MSCHAPv2` and `PEAP_with_GTC`, such as `PAP: {}`. If a file for `import` has another one than the service, nothing of the old one stays. For TACACS+ it is the text `CHAP` or `PAP`. `ldap_type` of LDAP is `active-directory`, `e-directory`, `sun` or `other`. Any other word is an error, unless the service has it there already.
+- **A text that `scm` does not know is hidden,** because it could be a password or a key under another name. A change needs it again too, or null to remove it.
 
 ## External dynamic lists and HTTP profiles
 

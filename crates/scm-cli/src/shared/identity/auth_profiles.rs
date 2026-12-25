@@ -1,7 +1,7 @@
 use scm_sdk::strata::identity::AuthenticationProfileClient;
 use serde_json::Value;
 
-use super::NOT_TRIED;
+use super::{NOT_TRIED, is_untold, kinds_of, needs_one, refuse_untold, settle_kind};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
@@ -57,7 +57,7 @@ pub(super) fn auth_profiles() -> Resource<AuthenticationProfileClient> {
     .secret_at("/single_sign_on/kerberos_keytab", WhenUnchanged::Refuse)
     // For the SDK, single sign-on is an object with anything in it.
     .untyped("/single_sign_on/kerberos_keytab")
-    .settle(settle_method)
+    .settle(settle)
     .prepare(refuse_no_method)
     .create_needs_file()
     .help_note(NOT_TRIED)
@@ -69,49 +69,25 @@ pub(super) fn auth_profiles() -> Resource<AuthenticationProfileClient> {
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }
 
-/// Refuses a method that is none of the seven, such as `tacacs`, unless the service has it there already. If the
-/// user gives one, nothing else stays, also no method that only the service knows.
-fn settle_method(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Error> {
-    let there = methods_of(before);
-    let wanted = methods_of(given);
-    if wanted.is_empty() {
-        return Ok(());
-    }
-    let is_known = |name: &str| METHODS.iter().any(|(_, at, _)| method_name(at) == name);
-    if let Some(unknown) = wanted.iter().find(|name| !is_known(name))
-        && !wanted.iter().all(|name| there.contains(name))
+fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Error> {
+    // With single sign-on there already, the rule for its secret asks for the keytab.
+    if before["single_sign_on"].is_null()
+        && given["single_sign_on"].is_object()
+        && is_untold(&given["single_sign_on"], "kerberos_keytab")
     {
-        return Err(Error::Operational(format!(
-            "`method.{unknown}` is not known; {}",
-            needs_one()
-        )));
+        return Err(refuse_untold("single_sign_on.kerberos_keytab"));
     }
-    if let Some(methods) = after.get_mut("method").and_then(Value::as_object_mut) {
-        methods.retain(|name, _| wanted.contains(&name.as_str()));
-    }
-    Ok(())
+    settle_kind("method", &method_names(), before, after, given)
 }
 
-/// The names of the methods that `item` has. A null is none.
-fn methods_of(item: &Value) -> Vec<&str> {
-    let methods = item["method"].as_object().into_iter().flatten();
-    let methods = methods.filter(|(_, method)| !method.is_null());
-    methods.map(|(name, _)| name.as_str()).collect()
-}
-
-fn method_name(pointer: &str) -> &str {
-    pointer.trim_start_matches("/method/")
-}
-
-fn needs_one() -> String {
-    let names = METHODS.map(|(_, pointer, _)| method_name(pointer));
-    format!("`method` needs one of `{}`", names.join("`, `"))
+fn method_names() -> [&'static str; 7] {
+    METHODS.map(|(_, pointer, _)| pointer.trim_start_matches("/method/"))
 }
 
 /// The vendor's specification takes a profile without `method`, and one kind in it if it is there.
 fn refuse_no_method(body: &mut Value, _: Option<&Value>) -> Result<(), Error> {
-    if body["method"].is_object() && methods_of(body).is_empty() {
-        return Err(Error::Operational(needs_one()));
+    if body["method"].is_object() && kinds_of("method", body).is_empty() {
+        return Err(Error::Operational(needs_one("method", &method_names())));
     }
     Ok(())
 }

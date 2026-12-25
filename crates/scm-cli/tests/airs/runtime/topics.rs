@@ -352,7 +352,11 @@ fn an_export_can_be_imported_again() {
 /// The SDK would only say that the request is not valid, and a dry run nothing at all.
 #[test]
 fn a_null_in_a_file_is_refused() {
-    for field in ["description", "examples", "active"] {
+    for (field, why) in [
+        ("description", "`description` is required"),
+        ("examples", "`examples` is required"),
+        ("active", "fields and types"),
+    ] {
         for more in [&[][..], &["--dry-run"]] {
             let world = world(1);
             listed(&world, &[topic(BEES, "Beekeeping", 1)], 1);
@@ -364,7 +368,7 @@ fn a_null_in_a_file_is_refused() {
             let report: Value = serde_json::from_slice(run.stdout()).unwrap();
             assert_eq!(report[0]["result"], "failed");
             let detail = report[0]["detail"].as_str().unwrap();
-            assert!(detail.contains("fields and types"), "{detail}");
+            assert!(detail.contains(why), "{detail}");
             world.done();
         }
     }

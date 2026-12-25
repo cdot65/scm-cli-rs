@@ -16,7 +16,10 @@ Usage: scm firewalls identity [OPTIONS] <COMMAND>
 Commands:
   auth-profiles      Authentication profiles for signing in users
   kerberos-profiles  Server profiles for Kerberos
+  ldap-profiles      Server profiles for LDAP
+  radius-profiles    Server profiles for RADIUS
   saml-profiles      Server profiles for SAML
+  tacacs-profiles    Server profiles for TACACS+
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -509,6 +512,512 @@ The same command: `scm firewalls identity kerberos-profiles import`, `scm sase i
 The folder decides what it touches, not the domain.
 ```
 
+## `scm firewalls identity ldap-profiles`, `scm sase identity ldap-profiles`
+
+```text
+Server profiles for LDAP
+
+Usage: scm firewalls identity ldap-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List server profiles for LDAP [alias: ls]
+  get      Show one LDAP server profile
+  create   Create one LDAP server profile
+  update   Change the given fields of one LDAP server profile
+  replace  Replace one LDAP server profile with a whole new definition
+  delete   Delete one LDAP server profile [alias: rm]
+  export   Write server profiles for LDAP to a file; all of them unless one is named
+  import   Create and update server profiles for LDAP from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same commands: `scm firewalls identity ldap-profiles`, `scm sase identity ldap-profiles`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity ldap-profiles list`, `scm sase identity ldap-profiles list`
+
+```text
+List server profiles for LDAP
+
+Usage: scm firewalls identity ldap-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same command: `scm firewalls identity ldap-profiles list`, `scm sase identity ldap-profiles list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity ldap-profiles get`, `scm sase identity ldap-profiles get`
+
+```text
+Show one LDAP server profile
+
+Usage: scm firewalls identity ldap-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls identity ldap-profiles get`, `scm sase identity ldap-profiles get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity ldap-profiles create`, `scm sase identity ldap-profiles create`
+
+```text
+Create one LDAP server profile
+
+Usage: scm firewalls identity ldap-profiles create [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls identity ldap-profiles create`, `scm sase identity ldap-profiles create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity ldap-profiles update`, `scm sase identity ldap-profiles update`
+
+```text
+Change the given fields of one LDAP server profile
+
+Usage: scm firewalls identity ldap-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --device <DEVICE>
+          Act on this device
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --dry-run
+          Show what would change without changing anything
+      --name <NAME>
+          Give the item this name
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --ldap-type <VALUE>
+          The kind of directory [possible values: active-directory, e-directory, sun, other]
+      --base <TEXT>
+          The DN below which users are looked for
+      --bind-dn <TEXT>
+          The DN with which the firewall signs in
+      --bind-password-stdin
+          Read the password for the bind DN from standard input
+      --bind-password-file <PATH>
+          Read the password for the bind DN from this file
+      --bind-timelimit <TEXT>
+          For how many seconds signing in may take, from 1 to 30
+      --timelimit <N>
+          For how many seconds a search may take, from 1 to 30
+      --retry-interval <N>
+          After how many seconds a server is tried again, from 60 to 3600
+      --ssl <BOOLEAN>
+          Whether the connection needs SSL/TLS [possible values: true, false]
+      --verify-server-certificate <BOOLEAN>
+          Whether the certificate of the server is checked [possible values: true, false]
+  -h, --help
+          Print help
+
+The servers come from a file, which has the whole list: use `replace` or `import`. Each change needs the bind password again. If there is none, use `import` with a file that has null for it.
+
+The same command: `scm firewalls identity ldap-profiles update`, `scm sase identity ldap-profiles update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity ldap-profiles replace`, `scm sase identity ldap-profiles replace`
+
+```text
+Replace one LDAP server profile with a whole new definition
+
+Usage: scm firewalls identity ldap-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls identity ldap-profiles replace`, `scm sase identity ldap-profiles replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity ldap-profiles delete`, `scm sase identity ldap-profiles delete`
+
+```text
+Delete one LDAP server profile
+
+Usage: scm firewalls identity ldap-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls identity ldap-profiles delete`, `scm sase identity ldap-profiles delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity ldap-profiles export`, `scm sase identity ldap-profiles export`
+
+```text
+Write server profiles for LDAP to a file; all of them unless one is named
+
+Usage: scm firewalls identity ldap-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls identity ldap-profiles export`, `scm sase identity ldap-profiles export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity ldap-profiles import`, `scm sase identity ldap-profiles import`
+
+```text
+Create and update server profiles for LDAP from a file
+
+Usage: scm firewalls identity ldap-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls identity ldap-profiles import`, `scm sase identity ldap-profiles import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity radius-profiles`, `scm sase identity radius-profiles`
+
+```text
+Server profiles for RADIUS
+
+Usage: scm firewalls identity radius-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List server profiles for RADIUS [alias: ls]
+  get      Show one RADIUS server profile
+  create   Create one RADIUS server profile
+  update   Change the given fields of one RADIUS server profile
+  replace  Replace one RADIUS server profile with a whole new definition
+  delete   Delete one RADIUS server profile [alias: rm]
+  export   Write server profiles for RADIUS to a file; all of them unless one is named
+  import   Create and update server profiles for RADIUS from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same commands: `scm firewalls identity radius-profiles`, `scm sase identity radius-profiles`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity radius-profiles list`, `scm sase identity radius-profiles list`
+
+```text
+List server profiles for RADIUS
+
+Usage: scm firewalls identity radius-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same command: `scm firewalls identity radius-profiles list`, `scm sase identity radius-profiles list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity radius-profiles get`, `scm sase identity radius-profiles get`
+
+```text
+Show one RADIUS server profile
+
+Usage: scm firewalls identity radius-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls identity radius-profiles get`, `scm sase identity radius-profiles get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity radius-profiles create`, `scm sase identity radius-profiles create`
+
+```text
+Create one RADIUS server profile
+
+Usage: scm firewalls identity radius-profiles create [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls identity radius-profiles create`, `scm sase identity radius-profiles create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity radius-profiles update`, `scm sase identity radius-profiles update`
+
+```text
+Change the given fields of one RADIUS server profile
+
+Usage: scm firewalls identity radius-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --server-timeout <N>  For how many seconds a server may take to answer, from 1 to 120
+      --retries <N>         How often a server is tried again, from 1 to 5
+  -h, --help                Print help
+
+The servers come from a file, which has the whole list with the secret of each: use `replace` or `import`. Each change needs these secrets again, so `update` refuses a profile that has a server.
+
+The same command: `scm firewalls identity radius-profiles update`, `scm sase identity radius-profiles update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity radius-profiles replace`, `scm sase identity radius-profiles replace`
+
+```text
+Replace one RADIUS server profile with a whole new definition
+
+Usage: scm firewalls identity radius-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls identity radius-profiles replace`, `scm sase identity radius-profiles replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity radius-profiles delete`, `scm sase identity radius-profiles delete`
+
+```text
+Delete one RADIUS server profile
+
+Usage: scm firewalls identity radius-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls identity radius-profiles delete`, `scm sase identity radius-profiles delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity radius-profiles export`, `scm sase identity radius-profiles export`
+
+```text
+Write server profiles for RADIUS to a file; all of them unless one is named
+
+Usage: scm firewalls identity radius-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls identity radius-profiles export`, `scm sase identity radius-profiles export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity radius-profiles import`, `scm sase identity radius-profiles import`
+
+```text
+Create and update server profiles for RADIUS from a file
+
+Usage: scm firewalls identity radius-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls identity radius-profiles import`, `scm sase identity radius-profiles import`.
+The folder decides what it touches, not the domain.
+```
+
 ## `scm firewalls identity saml-profiles`, `scm sase identity saml-profiles`
 
 ```text
@@ -795,5 +1304,258 @@ Options:
   -h, --help               Print help
 
 The same command: `scm firewalls identity saml-profiles import`, `scm sase identity saml-profiles import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity tacacs-profiles`, `scm sase identity tacacs-profiles`
+
+```text
+Server profiles for TACACS+
+
+Usage: scm firewalls identity tacacs-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List server profiles for TACACS+ [alias: ls]
+  get      Show one TACACS+ server profile
+  create   Create one TACACS+ server profile
+  update   Change the given fields of one TACACS+ server profile
+  replace  Replace one TACACS+ server profile with a whole new definition
+  delete   Delete one TACACS+ server profile [alias: rm]
+  export   Write server profiles for TACACS+ to a file; all of them unless one is named
+  import   Create and update server profiles for TACACS+ from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same commands: `scm firewalls identity tacacs-profiles`, `scm sase identity tacacs-profiles`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity tacacs-profiles list`, `scm sase identity tacacs-profiles list`
+
+```text
+List server profiles for TACACS+
+
+Usage: scm firewalls identity tacacs-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same command: `scm firewalls identity tacacs-profiles list`, `scm sase identity tacacs-profiles list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity tacacs-profiles get`, `scm sase identity tacacs-profiles get`
+
+```text
+Show one TACACS+ server profile
+
+Usage: scm firewalls identity tacacs-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls identity tacacs-profiles get`, `scm sase identity tacacs-profiles get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity tacacs-profiles create`, `scm sase identity tacacs-profiles create`
+
+```text
+Create one TACACS+ server profile
+
+Usage: scm firewalls identity tacacs-profiles create [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls identity tacacs-profiles create`, `scm sase identity tacacs-profiles create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity tacacs-profiles update`, `scm sase identity tacacs-profiles update`
+
+```text
+Change the given fields of one TACACS+ server profile
+
+Usage: scm firewalls identity tacacs-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>
+          Act in this folder
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>
+          Act in this snippet
+      --device <DEVICE>
+          Act on this device
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --dry-run
+          Show what would change without changing anything
+      --name <NAME>
+          Give the item this name
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --protocol <VALUE>
+          How the password of a user is sent [possible values: CHAP, PAP]
+      --server-timeout <N>
+          For how many seconds a server may take to answer, from 1 to 30
+      --use-single-connection <BOOLEAN>
+          Whether one connection is used for everything [possible values: true, false]
+  -h, --help
+          Print help
+
+The servers come from a file, which has the whole list with the secret of each: use `replace` or `import`. Each change needs these secrets again, so `update` refuses a profile that has a server.
+
+The same command: `scm firewalls identity tacacs-profiles update`, `scm sase identity tacacs-profiles update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity tacacs-profiles replace`, `scm sase identity tacacs-profiles replace`
+
+```text
+Replace one TACACS+ server profile with a whole new definition
+
+Usage: scm firewalls identity tacacs-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls identity tacacs-profiles replace`, `scm sase identity tacacs-profiles replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity tacacs-profiles delete`, `scm sase identity tacacs-profiles delete`
+
+```text
+Delete one TACACS+ server profile
+
+Usage: scm firewalls identity tacacs-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls identity tacacs-profiles delete`, `scm sase identity tacacs-profiles delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity tacacs-profiles export`, `scm sase identity tacacs-profiles export`
+
+```text
+Write server profiles for TACACS+ to a file; all of them unless one is named
+
+Usage: scm firewalls identity tacacs-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls identity tacacs-profiles export`, `scm sase identity tacacs-profiles export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls identity tacacs-profiles import`, `scm sase identity tacacs-profiles import`
+
+```text
+Create and update server profiles for TACACS+ from a file
+
+Usage: scm firewalls identity tacacs-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+The same command: `scm firewalls identity tacacs-profiles import`, `scm sase identity tacacs-profiles import`.
 The folder decides what it touches, not the domain.
 ```

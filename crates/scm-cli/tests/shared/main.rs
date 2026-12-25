@@ -16,6 +16,7 @@ mod labels;
 mod log_forwarding_profiles;
 mod regions;
 mod schedules;
+mod server_profiles;
 mod services;
 mod snippets;
 mod spellings;

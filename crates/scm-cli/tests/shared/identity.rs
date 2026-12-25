@@ -260,6 +260,22 @@ fn a_method_that_scm_does_not_know_is_refused_unless_the_service_has_it() {
     world.done();
 }
 
+/// `import` agrees with `replace`: null does not take the servers out.
+#[test]
+fn an_import_with_null_for_the_servers_of_a_kerberos_profile_is_refused() {
+    let world = done(World::new(1));
+    let mut file = kerberos();
+    file["server"] = Value::Null;
+    let list = texas(path("kerberos-profiles"), "200", "0");
+    world.expect(list, page(0, &[kerberos()], 1));
+    let import = "firewalls identity kerberos-profiles import --file - --output json";
+    let run = world.run_with(import, &file.to_string());
+    assert_eq!(run.code(), Some(1), "{}", run.stdout_text());
+    let report = run.stdout_text();
+    assert!(report.contains("`server` is required"), "{report}");
+    world.done();
+}
+
 #[test]
 fn a_kerberos_profile_needs_its_servers_from_a_file() {
     let world = done(World::new(0));
@@ -347,6 +363,44 @@ fn a_change_needs_the_keytab_again_or_null() {
         let run = world.run_with(&import, &file.to_string());
         assert_eq!(data(&run)[0]["result"], "updated", "{keytab}");
     }
+    world.done();
+}
+
+/// An export can lack the keytab, if the service leaves it out. A copy must not lose it without a word.
+#[test]
+fn new_single_sign_on_needs_a_word_on_its_keytab() {
+    let auth_profiles = "sase identity auth-profiles";
+    let world = done(World::new(1));
+    let mut bare = auth(&methods()[0]);
+    bare["single_sign_on"] = json!({"realm": "EXAMPLE"});
+    let mut empty = bare.clone();
+    empty["single_sign_on"]["kerberos_keytab"] = "".into();
+    let create = format!("{auth_profiles} create --file - --dry-run");
+    for file in [&bare, &empty] {
+        let error = failure(&world.run_with(&create, &file.to_string()), 1);
+        assert!(
+            error.contains("needs `single_sign_on.kerberos_keytab`"),
+            "{error}"
+        );
+    }
+    let mut told = bare.clone();
+    told["single_sign_on"]["kerberos_keytab"] = Value::Null;
+    let run = world.run_with(&create, &told.to_string());
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+
+    // The profile is there, and has no single sign-on yet.
+    let there = auth(&methods()[0]);
+    world.expect(
+        texas(path("auth-profiles"), "200", "0"),
+        page(0, std::slice::from_ref(&there), 1),
+    );
+    let run = world.run_with(
+        &format!("{auth_profiles} import --file - --output json"),
+        "{name: staff, folder: Texas, single_sign_on: {realm: EXAMPLE}}",
+    );
+    assert_eq!(run.code(), Some(1), "{}", run.stdout_text());
+    let report = run.stdout_text();
+    assert!(report.contains("kerberos_keytab"), "{report}");
     world.done();
 }
 
@@ -543,6 +597,9 @@ fn help_says_that_nobody_has_tried_it() {
         " auth-profiles",
         " kerberos-profiles list",
         " saml-profiles",
+        " ldap-profiles",
+        " radius-profiles",
+        " tacacs-profiles",
     ] {
         let help = world.run(&format!("sase identity{words} --help"));
         assert_eq!(help.code(), Some(0), "{}", help.stderr_text());
@@ -553,46 +610,36 @@ fn help_says_that_nobody_has_tried_it() {
     world.done();
 }
 
-/// Those that are still to come say so.
 #[test]
 fn an_old_wording_names_the_new_form() {
     let world = done(World::new(0));
-    for (old, new, is_there) in [
-        (
-            "identity auth-profiles list",
-            "identity auth-profiles list",
-            true,
-        ),
+    for (old, new) in [
+        ("identity auth-profiles list", "identity auth-profiles list"),
         (
             "id kerberos-server-profile backup",
             "identity kerberos-profiles export",
-            true,
         ),
         (
             "identity saml-server-profiles load",
             "identity saml-profiles import",
-            true,
         ),
         (
-            "identity ldap-profiles list",
-            "identity ldap-profiles list",
-            false,
+            "identity ldap-server-profile load",
+            "identity ldap-profiles import",
         ),
         (
-            "identity radius-profiles list",
-            "identity radius-profiles list",
-            false,
+            "identity radius-server-profile load",
+            "identity radius-profiles import",
         ),
         (
-            "identity tacacs-profiles list",
-            "identity tacacs-profiles list",
-            false,
+            "identity tacacs-server-profile load",
+            "identity tacacs-profiles import",
         ),
     ] {
         let error = failure(&world.run(&format!("strata {old}")), 2);
         let now = format!("is now `scm firewalls {new}` or `scm sase {new}`");
         assert!(error.contains(&now), "{old}: {error}");
-        assert_eq!(!error.contains("still to come"), is_there, "{old}: {error}");
+        assert!(!error.contains("still to come"), "{old}: {error}");
     }
     world.done();
 }
