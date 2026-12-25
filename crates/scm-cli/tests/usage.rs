@@ -284,6 +284,23 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
              field, or a file, has the whole list",
         ),
         (
+            "strata net bgp-filtering-profile update s3cret --clear-description",
+            "strata network bgp-filtering-profiles update` from prisma-airs-cli is now `scm firewalls network \
+             bgp-filtering-profiles update`; `--clear-…` is gone; leave the field out of the file of `replace`, where \
+             the resource has it",
+        ),
+        (
+            "strata net logical-router get s3cret",
+            "strata network logical-routers get` from prisma-airs-cli is now `scm firewalls network logical-routers \
+             get`",
+        ),
+        (
+            "strata network bgp-route-maps create --name s3cret",
+            "strata network bgp-route-maps create` from prisma-airs-cli is now `scm firewalls network bgp-route-maps \
+             create`, which is still to come or may be left out, because the vendor's documents and the SDK disagree \
+             about it",
+        ),
+        (
             "strata network security-zone ls",
             "strata network zones list` from prisma-airs-cli is now `scm firewalls network zones list` or `scm sase \
              network zones list`",

@@ -21,6 +21,7 @@ Early development. These commands work today:
 | `scm firewalls identity`, `scm sase identity` | How users sign in: authentication profiles, and server profiles for Kerberos, LDAP, RADIUS, SAML and TACACS+. Nobody has tried them with a real tenant yet |
 | `scm firewalls security`, `scm sase security` | Security rules and their order, URL categories, and profiles for URL access, file blocking and DNS security. Nobody has tried them with a real tenant yet |
 | `scm firewalls network`, `scm sase network` | VPN tunnels, bandwidth and zones: IKE and IPsec crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and zones, and in `scm firewalls` BGP and OSPF authentication profiles, zone protection profiles and simple interfaces. Nobody has tried them with a real tenant yet |
+| `scm firewalls network` | The routing of firewalls: BGP profiles, access lists, and only to look at and delete route maps, prefix lists and logical routers. Nobody has tried them with a real tenant yet |
 | `scm firewalls setup`, `scm sase setup` | Their folders, snippets, labels and variables |
 | `scm firewalls setup devices` | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |
 | `scm sase deployment` | Prisma Access itself: remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings. Nobody has tried it with a real tenant yet |

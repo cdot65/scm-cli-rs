@@ -24,6 +24,7 @@ mod network;
 mod operations;
 mod quarantined_devices;
 mod regions;
+mod routing;
 mod routing_auth;
 mod schedules;
 mod security;

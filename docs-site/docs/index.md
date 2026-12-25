@@ -84,7 +84,7 @@ target/release/scm --version
 - [Security profiles](security.md): the part of the shared configuration with URL categories and the profiles for URL access, file blocking and DNS security.
 - [Alerts and reports](insights.md): the alerts of Prisma Access, queries of your own, and reports on the digital experience.
 - [Prisma Access](prisma-access.md): its remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings.
-- [Network](network.md): crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and zones, which firewalls and Prisma Access share, and what only `scm firewalls` has: interfaces, and BGP and OSPF authentication profiles.
+- [Network](network.md): crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and zones, which firewalls and Prisma Access share, and what only `scm firewalls` has: interfaces, BGP and OSPF authentication profiles, and routing.
 - [Mobile users](mobile-agent.md): the profiles that decide which of their traffic goes through the tunnel.
 - [Command reference](commands/index.md): every command there is, and which ones work.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.

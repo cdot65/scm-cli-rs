@@ -3,6 +3,7 @@
 mod devices;
 mod network;
 mod operations;
+mod routing;
 
 use crate::resource::Area;
 use crate::shared;
@@ -15,7 +16,7 @@ pub(crate) fn area() -> Area {
         .short("ngfw")
         .areas([
             shared::identity(),
-            network::area(),
+            routing::add_to(network::area()),
             shared::objects(),
             shared::security(),
             setup,

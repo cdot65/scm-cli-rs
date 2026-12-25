@@ -1,5 +1,6 @@
 //! The area `network`: how traffic gets from one place to another. Here is what both domains have. What only
-//! firewalls have, such as interfaces and routing, is in `firewalls/network/`, which adds it to this area.
+//! firewalls have, such as interfaces and routing, is in `firewalls/network/` and `firewalls/routing/`, which add
+//! it to this area.
 
 mod ike_crypto_profiles;
 mod ike_gateways;

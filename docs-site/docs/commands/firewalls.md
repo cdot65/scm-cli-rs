@@ -13,7 +13,7 @@ Usage: scm firewalls [OPTIONS] <COMMAND>
 
 Commands:
   identity    Profiles for how users sign in
-  network     VPN tunnels, bandwidth, zones and interfaces [alias: net]
+  network     VPN tunnels, bandwidth, zones, interfaces and routing [alias: net]
   objects     Objects that rules and other configuration use [alias: obj]
   security    Security rules, their profiles and URL categories [alias: sec]
   setup       Folders, snippets, labels, variables and devices
@@ -38,25 +38,33 @@ The same in `scm firewalls` and `scm sase`: [Shared identity](shared-identity.md
 What `scm firewalls` and `scm sase` share is in [Shared network](shared-network.md).
 
 ```text
-VPN tunnels, bandwidth, zones and interfaces
+VPN tunnels, bandwidth, zones, interfaces and routing
 
 Usage: scm firewalls network [OPTIONS] <COMMAND>
 
 Commands:
-  ike-crypto-profiles       IKE crypto profiles for the first phase of a VPN tunnel
-  ike-gateways              IKE gateways for VPN tunnels
-  ipsec-crypto-profiles     IPsec crypto profiles for the second phase of a VPN tunnel
-  ipsec-tunnels             IPsec tunnels to other sites
-  qos-profiles              QoS profiles for sharing out bandwidth
-  zones                     Zones for rules
-  bgp-auth-profiles         BGP authentication profiles
-  ospf-auth-profiles        OSPF authentication profiles
-  layer2-subinterfaces      Layer 2 subinterfaces
-  layer3-subinterfaces      Layer 3 subinterfaces
-  loopback-interfaces       Loopback interfaces
-  tunnel-interfaces         Tunnel interfaces for VPN tunnels
-  vlan-interfaces           VLAN interfaces
-  zone-protection-profiles  Zone protection profiles against floods and scans
+  ike-crypto-profiles            IKE crypto profiles for the first phase of a VPN tunnel
+  ike-gateways                   IKE gateways for VPN tunnels
+  ipsec-crypto-profiles          IPsec crypto profiles for the second phase of a VPN tunnel
+  ipsec-tunnels                  IPsec tunnels to other sites
+  qos-profiles                   QoS profiles for sharing out bandwidth
+  zones                          Zones for rules
+  bgp-auth-profiles              BGP authentication profiles
+  ospf-auth-profiles             OSPF authentication profiles
+  layer2-subinterfaces           Layer 2 subinterfaces
+  layer3-subinterfaces           Layer 3 subinterfaces
+  loopback-interfaces            Loopback interfaces
+  tunnel-interfaces              Tunnel interfaces for VPN tunnels
+  vlan-interfaces                VLAN interfaces
+  zone-protection-profiles       Zone protection profiles against floods and scans
+  bgp-address-family-profiles    Profiles for what BGP peers tell each other
+  bgp-filtering-profiles         Profiles for which routes BGP takes and passes on
+  bgp-redistribution-profiles    Profiles for which static, OSPF and connected routes BGP passes on
+  bgp-route-map-redistributions  Maps for routes that go from one protocol to another
+  bgp-route-maps                 Maps that choose and change BGP routes
+  logical-routers                Logical routers with their routes, BGP and OSPF
+  route-access-lists             Lists of addresses whose routes are taken or refused
+  route-prefix-lists             Lists of networks that a route may lead to
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -67,7 +75,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Only `scm firewalls network` has `bgp-auth-profiles`, `ospf-auth-profiles`, `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`. The other commands are the same: `scm firewalls network`, `scm sase network`.
+Only `scm firewalls network` has `bgp-auth-profiles`, `ospf-auth-profiles`, `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`, `bgp-address-family-profiles`, `bgp-filtering-profiles`, `bgp-redistribution-profiles`, `bgp-route-map-redistributions`, `bgp-route-maps`, `logical-routers`, `route-access-lists`, `route-prefix-lists`. The other commands are the same: `scm firewalls network`, `scm sase network`.
 The folder decides what it touches, not the domain.
 ```
 
@@ -2000,6 +2008,1263 @@ Options:
   -h, --help               Print help
 
 It holds in every zone that names the profile, and can cut off good traffic there once it is pushed: look at the rates and at what is dropped.
+```
+
+## `scm firewalls network bgp-address-family-profiles`
+
+```text
+Profiles for what BGP peers tell each other
+
+Usage: scm firewalls network bgp-address-family-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List profiles for what BGP peers tell each other [alias: ls]
+  get      Show one BGP address family profile
+  create   Create one BGP address family profile
+  update   Change the given fields of one BGP address family profile
+  replace  Replace one BGP address family profile with a whole new definition
+  delete   Delete one BGP address family profile [alias: rm]
+  export   Write profiles for what BGP peers tell each other to a file; all of them unless one is named
+  import   Create and update profiles for what BGP peers tell each other from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network bgp-address-family-profiles list`
+
+```text
+List profiles for what BGP peers tell each other
+
+Usage: scm firewalls network bgp-address-family-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network bgp-address-family-profiles get`
+
+```text
+Show one BGP address family profile
+
+Usage: scm firewalls network bgp-address-family-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network bgp-address-family-profiles create`
+
+```text
+Create one BGP address family profile
+
+Usage: scm firewalls network bgp-address-family-profiles create [OPTIONS]
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --name <NAME>        Give the item this name
+  -h, --help               Print help
+
+The settings come only from a file. Without one, the profile has none. scm does not check whether a route map in `default_originate_map` is there.
+```
+
+## `scm firewalls network bgp-address-family-profiles update`
+
+```text
+Change the given fields of one BGP address family profile
+
+Usage: scm firewalls network bgp-address-family-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --dry-run            Show what would change without changing anything
+      --name <NAME>        Give the item this name
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The settings come from a file: use `replace` or `import`.
+
+scm does not check whether the route maps and lists that a profile names are there.
+```
+
+## `scm firewalls network bgp-address-family-profiles replace`
+
+```text
+Replace one BGP address family profile with a whole new definition
+
+Usage: scm firewalls network bgp-address-family-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm does not check whether the route maps and lists that a profile names are there.
+```
+
+## `scm firewalls network bgp-address-family-profiles delete`
+
+```text
+Delete one BGP address family profile
+
+Usage: scm firewalls network bgp-address-family-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network bgp-address-family-profiles export`
+
+```text
+Write profiles for what BGP peers tell each other to a file; all of them unless one is named
+
+Usage: scm firewalls network bgp-address-family-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network bgp-address-family-profiles import`
+
+```text
+Create and update profiles for what BGP peers tell each other from a file
+
+Usage: scm firewalls network bgp-address-family-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+scm does not check whether the route maps and lists that a profile names are there.
+```
+
+## `scm firewalls network bgp-filtering-profiles`
+
+```text
+Profiles for which routes BGP takes and passes on
+
+Usage: scm firewalls network bgp-filtering-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List profiles for which routes BGP takes and passes on [alias: ls]
+  get      Show one BGP filtering profile
+  create   Create one BGP filtering profile
+  update   Change the given fields of one BGP filtering profile
+  replace  Replace one BGP filtering profile with a whole new definition
+  delete   Delete one BGP filtering profile [alias: rm]
+  export   Write profiles for which routes BGP takes and passes on to a file; all of them unless one is named
+  import   Create and update profiles for which routes BGP takes and passes on from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network bgp-filtering-profiles list`
+
+```text
+List profiles for which routes BGP takes and passes on
+
+Usage: scm firewalls network bgp-filtering-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network bgp-filtering-profiles get`
+
+```text
+Show one BGP filtering profile
+
+Usage: scm firewalls network bgp-filtering-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network bgp-filtering-profiles create`
+
+```text
+Create one BGP filtering profile
+
+Usage: scm firewalls network bgp-filtering-profiles create [OPTIONS]
+
+Options:
+      --folder <FOLDER>              Act in this folder
+      --output <FORMAT>              How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>            Act in this snippet
+      --device <DEVICE>              Act on this device
+      --quiet                        Print only data and errors, not status messages
+      --debug                        Write a redacted debug trace to a private file and print its path
+      --file <PATH>                  Read the input from this file, or from standard input with `-`
+      --dry-run                      Show what would change without changing anything
+      --tenant <NAME>                Use this registered tenant for this command
+      --name <NAME>                  Give the item this name
+      --inbound-route-map <TEXT>     The name of the route map for routes that come in
+      --outbound-route-map <TEXT>    The name of the route map for routes that go out
+      --inbound-prefix-list <TEXT>   The name of the prefix list for routes that come in
+      --outbound-prefix-list <TEXT>  The name of the prefix list for routes that go out
+      --inbound-filter-list <TEXT>   The name of the filter list for routes that come in
+      --outbound-filter-list <TEXT>  The name of the filter list for routes that go out
+      --unsuppress-map <TEXT>        The name of the route map for routes that go out although an aggregate has them
+  -h, --help                         Print help
+
+The flags are only for IPv4 unicast. All else comes from a file. scm does not check whether the route maps and lists that a profile names are there.
+```
+
+## `scm firewalls network bgp-filtering-profiles update`
+
+```text
+Change the given fields of one BGP filtering profile
+
+Usage: scm firewalls network bgp-filtering-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>              Act in this folder
+      --output <FORMAT>              How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>            Act in this snippet
+      --device <DEVICE>              Act on this device
+      --quiet                        Print only data and errors, not status messages
+      --debug                        Write a redacted debug trace to a private file and print its path
+      --dry-run                      Show what would change without changing anything
+      --name <NAME>                  Give the item this name
+      --tenant <NAME>                Use this registered tenant for this command
+      --inbound-route-map <TEXT>     The name of the route map for routes that come in
+      --outbound-route-map <TEXT>    The name of the route map for routes that go out
+      --inbound-prefix-list <TEXT>   The name of the prefix list for routes that come in
+      --outbound-prefix-list <TEXT>  The name of the prefix list for routes that go out
+      --inbound-filter-list <TEXT>   The name of the filter list for routes that come in
+      --outbound-filter-list <TEXT>  The name of the filter list for routes that go out
+      --unsuppress-map <TEXT>        The name of the route map for routes that go out although an aggregate has them
+  -h, --help                         Print help
+
+The flags are only for IPv4 unicast. All else comes from a file: use `replace` or `import`.
+
+scm does not check whether the route maps and lists that a profile names are there.
+```
+
+## `scm firewalls network bgp-filtering-profiles replace`
+
+```text
+Replace one BGP filtering profile with a whole new definition
+
+Usage: scm firewalls network bgp-filtering-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm does not check whether the route maps and lists that a profile names are there.
+```
+
+## `scm firewalls network bgp-filtering-profiles delete`
+
+```text
+Delete one BGP filtering profile
+
+Usage: scm firewalls network bgp-filtering-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network bgp-filtering-profiles export`
+
+```text
+Write profiles for which routes BGP takes and passes on to a file; all of them unless one is named
+
+Usage: scm firewalls network bgp-filtering-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network bgp-filtering-profiles import`
+
+```text
+Create and update profiles for which routes BGP takes and passes on from a file
+
+Usage: scm firewalls network bgp-filtering-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+scm does not check whether the route maps and lists that a profile names are there.
+```
+
+## `scm firewalls network bgp-redistribution-profiles`
+
+```text
+Profiles for which static, OSPF and connected routes BGP passes on
+
+Usage: scm firewalls network bgp-redistribution-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List profiles for which static, OSPF and connected routes BGP passes on [alias: ls]
+  get      Show one BGP redistribution profile
+  create   Create one BGP redistribution profile
+  update   Change the given fields of one BGP redistribution profile
+  replace  Replace one BGP redistribution profile with a whole new definition
+  delete   Delete one BGP redistribution profile [alias: rm]
+  export   Write profiles for which static, OSPF and connected routes BGP passes on to a file; all of them unless one is named
+  import   Create and update profiles for which static, OSPF and connected routes BGP passes on from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network bgp-redistribution-profiles list`
+
+```text
+List profiles for which static, OSPF and connected routes BGP passes on
+
+Usage: scm firewalls network bgp-redistribution-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network bgp-redistribution-profiles get`
+
+```text
+Show one BGP redistribution profile
+
+Usage: scm firewalls network bgp-redistribution-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network bgp-redistribution-profiles create`
+
+```text
+Create one BGP redistribution profile
+
+Usage: scm firewalls network bgp-redistribution-profiles create [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm does not check whether the route maps and lists that a profile names are there.
+```
+
+## `scm firewalls network bgp-redistribution-profiles update`
+
+```text
+Change the given fields of one BGP redistribution profile
+
+Usage: scm firewalls network bgp-redistribution-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --dry-run            Show what would change without changing anything
+      --name <NAME>        Give the item this name
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+What is passed on comes from a file, in `ipv4`: use `replace` or `import`.
+
+scm does not check whether the route maps and lists that a profile names are there.
+```
+
+## `scm firewalls network bgp-redistribution-profiles replace`
+
+```text
+Replace one BGP redistribution profile with a whole new definition
+
+Usage: scm firewalls network bgp-redistribution-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm does not check whether the route maps and lists that a profile names are there.
+```
+
+## `scm firewalls network bgp-redistribution-profiles delete`
+
+```text
+Delete one BGP redistribution profile
+
+Usage: scm firewalls network bgp-redistribution-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network bgp-redistribution-profiles export`
+
+```text
+Write profiles for which static, OSPF and connected routes BGP passes on to a file; all of them unless one is named
+
+Usage: scm firewalls network bgp-redistribution-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network bgp-redistribution-profiles import`
+
+```text
+Create and update profiles for which static, OSPF and connected routes BGP passes on from a file
+
+Usage: scm firewalls network bgp-redistribution-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+scm does not check whether the route maps and lists that a profile names are there.
+```
+
+## `scm firewalls network bgp-route-map-redistributions`
+
+```text
+Maps for routes that go from one protocol to another
+
+Usage: scm firewalls network bgp-route-map-redistributions [OPTIONS] <COMMAND>
+
+Commands:
+  list    List maps for routes that go from one protocol to another [alias: ls]
+  get     Show one BGP route map redistribution
+  delete  Delete one BGP route map redistribution [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network bgp-route-map-redistributions list`
+
+```text
+List maps for routes that go from one protocol to another
+
+Usage: scm firewalls network bgp-route-map-redistributions list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network bgp-route-map-redistributions get`
+
+```text
+Show one BGP route map redistribution
+
+Usage: scm firewalls network bgp-route-map-redistributions get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network bgp-route-map-redistributions delete`
+
+```text
+Delete one BGP route map redistribution
+
+Usage: scm firewalls network bgp-route-map-redistributions delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm cannot make it again, and does not check what still names it.
+```
+
+## `scm firewalls network bgp-route-maps`
+
+```text
+Maps that choose and change BGP routes
+
+Usage: scm firewalls network bgp-route-maps [OPTIONS] <COMMAND>
+
+Commands:
+  list    List maps that choose and change BGP routes [alias: ls]
+  get     Show one BGP route map
+  delete  Delete one BGP route map [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network bgp-route-maps list`
+
+```text
+List maps that choose and change BGP routes
+
+Usage: scm firewalls network bgp-route-maps list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network bgp-route-maps get`
+
+```text
+Show one BGP route map
+
+Usage: scm firewalls network bgp-route-maps get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network bgp-route-maps delete`
+
+```text
+Delete one BGP route map
+
+Usage: scm firewalls network bgp-route-maps delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm cannot make it again, and does not check what still names it.
+```
+
+## `scm firewalls network logical-routers`
+
+```text
+Logical routers with their routes, BGP and OSPF
+
+Usage: scm firewalls network logical-routers [OPTIONS] <COMMAND>
+
+Commands:
+  list    List logical routers with their routes, BGP and OSPF [alias: ls]
+  get     Show one logical router
+  delete  Delete one logical router [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network logical-routers list`
+
+```text
+List logical routers with their routes, BGP and OSPF
+
+Usage: scm firewalls network logical-routers list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network logical-routers get`
+
+```text
+Show one logical router
+
+Usage: scm firewalls network logical-routers get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network logical-routers delete`
+
+```text
+Delete one logical router
+
+Usage: scm firewalls network logical-routers delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm cannot make it again, and does not check what still names it.
+```
+
+## `scm firewalls network route-access-lists`
+
+```text
+Lists of addresses whose routes are taken or refused
+
+Usage: scm firewalls network route-access-lists [OPTIONS] <COMMAND>
+
+Commands:
+  list     List lists of addresses whose routes are taken or refused [alias: ls]
+  get      Show one route access list
+  create   Create one route access list
+  update   Change the given fields of one route access list
+  replace  Replace one route access list with a whole new definition
+  delete   Delete one route access list [alias: rm]
+  export   Write lists of addresses whose routes are taken or refused to a file; all of them unless one is named
+  import   Create and update lists of addresses whose routes are taken or refused from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network route-access-lists list`
+
+```text
+List lists of addresses whose routes are taken or refused
+
+Usage: scm firewalls network route-access-lists list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network route-access-lists get`
+
+```text
+Show one route access list
+
+Usage: scm firewalls network route-access-lists get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network route-access-lists create`
+
+```text
+Create one route access list
+
+Usage: scm firewalls network route-access-lists create [OPTIONS]
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --name <NAME>         Give the item this name
+      --description <TEXT>  What it is for
+  -h, --help                Print help
+
+The entries come only from a file. Without one, the list has none.
+```
+
+## `scm firewalls network route-access-lists update`
+
+```text
+Change the given fields of one route access list
+
+Usage: scm firewalls network route-access-lists update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --description <TEXT>  What it is for
+  -h, --help                Print help
+
+The entries come from a file, which has the whole list: use `replace` or `import`.
+```
+
+## `scm firewalls network route-access-lists replace`
+
+```text
+Replace one route access list with a whole new definition
+
+Usage: scm firewalls network route-access-lists replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network route-access-lists delete`
+
+```text
+Delete one route access list
+
+Usage: scm firewalls network route-access-lists delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network route-access-lists export`
+
+```text
+Write lists of addresses whose routes are taken or refused to a file; all of them unless one is named
+
+Usage: scm firewalls network route-access-lists export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network route-access-lists import`
+
+```text
+Create and update lists of addresses whose routes are taken or refused from a file
+
+Usage: scm firewalls network route-access-lists import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+```
+
+## `scm firewalls network route-prefix-lists`
+
+```text
+Lists of networks that a route may lead to
+
+Usage: scm firewalls network route-prefix-lists [OPTIONS] <COMMAND>
+
+Commands:
+  list    List lists of networks that a route may lead to [alias: ls]
+  get     Show one route prefix list
+  delete  Delete one route prefix list [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network route-prefix-lists list`
+
+```text
+List lists of networks that a route may lead to
+
+Usage: scm firewalls network route-prefix-lists list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network route-prefix-lists get`
+
+```text
+Show one route prefix list
+
+Usage: scm firewalls network route-prefix-lists get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network route-prefix-lists delete`
+
+```text
+Delete one route prefix list
+
+Usage: scm firewalls network route-prefix-lists delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm cannot make it again, and does not check what still names it.
 ```
 
 ## `scm firewalls objects`

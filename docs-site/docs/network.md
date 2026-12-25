@@ -1,11 +1,11 @@
 ---
 title: Network
-description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS profiles, zones and simple interfaces of firewalls and Prisma Access, and BGP and OSPF authentication profiles, with scm.
+description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS profiles, zones and simple interfaces of firewalls and Prisma Access, and the routing of firewalls, with scm.
 ---
 
 # Network
 
-`network`, or `net`, has what a VPN tunnel is made of, how bandwidth is shared out, zones and interfaces. All but the interfaces and the zone protection profiles is [shared configuration](shared-configuration.md): `scm firewalls network` and `scm sase network` are the same commands, but for the two that only `scm firewalls` has, and the folder that you name decides what they touch. The [command reference](commands/shared-network.md) has every flag, and [that of `scm firewalls`](commands/firewalls.md#scm-firewalls-network) those of the interfaces and zone protection profiles.
+`network`, or `net`, has what a VPN tunnel is made of, how bandwidth is shared out, zones, interfaces and the routing of firewalls. All but the interfaces, zone protection profiles and [routing](#routing-of-firewalls) is [shared configuration](shared-configuration.md): `scm firewalls network` and `scm sase network` are the same commands, and the folder that you name decides what they touch. The [command reference](commands/shared-network.md) has every flag, and [that of `scm firewalls`](commands/firewalls.md#scm-firewalls-network) those of what only it has.
 
 :::note[What works today]
 
@@ -22,7 +22,7 @@ description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS pro
 | `network bgp-auth-profiles`, only in `scm firewalls` | The secret that BGP neighbours share | the same |
 | `network ospf-auth-profiles`, only in `scm firewalls` | The password or the MD5 keys for OSPF | the same |
 
-Everything else in `network` is planned.
+`scm firewalls network` also has [the routing of firewalls](#routing-of-firewalls). Everything else in `network` is planned.
 
 :::
 
@@ -247,3 +247,66 @@ scm firewalls network ospf-auth-profiles import --file ospf.yaml
 
 - **An OSPF profile has a password or MD5 keys.** The one takes the place of the other. MD5 keys come from a file, which has the whole list, and `name` is the number of the key.
 - **A profile without any secret** comes from a file with `secret: null` or `password: null`.
+
+## Routing of firewalls
+
+These are only in `scm firewalls`. `scm sase network bgp-filtering-profiles` and the like are errors that name the right command. Nobody has tried them with a real tenant either. The [command reference](commands/firewalls.md) has every flag.
+
+| Resource | What it is | Commands |
+|---|---|---|
+| `network bgp-address-family-profiles` | What BGP peers tell each other | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
+| `network bgp-filtering-profiles` | Which routes BGP takes and passes on | the same |
+| `network bgp-redistribution-profiles` | Which static, OSPF and connected routes BGP passes on | the same |
+| `network route-access-lists` | Addresses whose routes are taken or refused | the same |
+| `network bgp-route-maps` | Maps that choose and change BGP routes | `list`, `get`, `delete` |
+| `network bgp-route-map-redistributions` | Maps for routes that go from one protocol to another | the same |
+| `network route-prefix-lists` | Networks that a route may lead to | the same |
+| `network logical-routers` | Logical routers with their routes, BGP and OSPF | the same |
+
+```sh
+scm firewalls network bgp-filtering-profiles create --name edge --inbound-route-map from-peers --folder Texas
+scm firewalls network route-access-lists create --file offices.yaml --folder Texas
+scm firewalls network logical-routers get default --folder Texas --output json
+```
+
+### BGP profiles and access lists
+
+- **An address family profile comes from a file,** with its settings in `ipv4.unicast` and `ipv4.multicast`. Some are one of several objects, most of them empty, such as `next_hop: {self: {}}`. The new one takes the place of the old one, two at once are an error, and so is one that `scm` does not know, unless the profile has it already. These are `allowas_in`, `next_hop`, `remove_private_AS`, `send_community`, and `action` in `maximum_prefix`.
+- **The flags of a filtering profile are only for IPv4 unicast.** Its description, `distribute_list` and `conditional_advertisement`, and all of `ipv4.multicast` come from a file. Multicast has filters of its own or `inherit: true`, not both. An `import` with the one takes out the other, and a message says if filters are gone.
+- **A redistribution profile needs `ipv4`,** which comes from a file:
+
+  ```yaml
+  name: into-bgp
+  ipv4:
+    unicast:
+      static:
+        enable: true
+        metric: 10
+      connected:
+        enable: true
+  ```
+
+- **The entries of an access list** come from a file, which has the whole list. The name of an entry is its number:
+
+  ```yaml
+  name: offices
+  type:
+    ipv4:
+      ipv4_entry:
+        - name: 10
+          action: permit
+          source_address:
+            address: 192.0.2.0
+            wildcard: 0.0.0.255
+  ```
+
+  This is the form that the SDK has. The vendor's documents do not say clearly where a `wildcard` goes, and `scm` sends what the file has.
+- **`scm` does not check whether the route maps and lists that a profile names are there.** It has no command that makes a route map or a prefix list yet.
+
+### Only to look at and delete
+
+The vendor's documents and the SDK describe route maps, their redistributions, prefix lists and logical routers in different ways, in the names or the types of their fields. A change could write fields that the service does not know, without an error. So `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one. `list --folder <folder> --all --output json` has the data, with secrets hidden.
+
+- **`delete` asks first,** and `scm` cannot make the item again. It does not check what still names it.
+- **If a field has the form of the vendor's documents where the SDK has another one,** `scm` cannot read the item. The whole list is then an error that names this cause, and so is `get` with an ID. So is an item without an ID.
+- **A logical router can have secrets in many places,** such as the passwords and keys of its OSPF and OSPFv3 authentication profiles. Output has `[redacted]` for them. It also has that for whatever is called `key`, and for each text in settings for signing in that `scm` does not know to be harmless.

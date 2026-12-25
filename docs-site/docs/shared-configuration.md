@@ -34,7 +34,7 @@ Locations, bandwidth, DNS servers and routing of Prisma Access are only in `scm 
 | `identity saml-profiles` | Server profiles for SAML | the same |
 | `identity tacacs-profiles` | Server profiles for TACACS+ | the same |
 | [`security`](security.md), on a page of its own | [Security rules](security-rules.md), URL categories, and profiles for URL access, file blocking and DNS security | the same, and `move` for rules |
-| `network` | Crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and zones, and in `scm firewalls` BGP and OSPF authentication profiles and simple interfaces, on [a page of their own](network.md) | the same |
+| `network` | Crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and zones, and in `scm firewalls` BGP and OSPF authentication profiles and simple interfaces, on [a page of their own](network.md), with the [routing](network.md#routing-of-firewalls) that only `scm firewalls` has | the same |
 | `setup folders` | The folders that configuration lives in | the same |
 | `setup snippets` | Snippets, whose configuration folders can use | the same |
 | `setup labels` | Labels for folders, snippets and devices | the same |

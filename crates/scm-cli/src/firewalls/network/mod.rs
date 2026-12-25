@@ -17,7 +17,7 @@ use crate::shared;
 
 pub(super) fn area() -> Area {
     shared::network()
-        .about("VPN tunnels, bandwidth, zones and interfaces")
+        .about("VPN tunnels, bandwidth, zones, interfaces and routing")
         .resource(bgp_auth_profiles::bgp_auth_profiles())
         .resource(ospf_auth_profiles::ospf_auth_profiles())
         .resource(layer2_subinterfaces::layer2_subinterfaces())
