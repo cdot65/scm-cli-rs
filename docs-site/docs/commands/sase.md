@@ -15,7 +15,7 @@ Commands:
   identity    Profiles for how users sign in
   network     VPN tunnels and bandwidth [alias: net]
   objects     Objects that rules and other configuration use [alias: obj]
-  security    URL categories and security profiles for rules [alias: sec]
+  security    Security rules, their profiles and URL categories [alias: sec]
   setup       Folders, snippets, labels and variables
   deployment  Prisma Access itself: locations, bandwidth, DNS and routing
   insights    Alerts and reports of Prisma Access

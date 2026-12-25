@@ -271,6 +271,9 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             }),
             has_default.then(|| WITHOUT_THE_FLAG.to_owned()),
             spec.export_note.filter(|_| is_file).map(str::to_owned),
+            spec.order_note
+                .filter(|_| is_import || command.get_name() == "create")
+                .map(sentence),
             test.map(|test| {
                 format!(
                     "With `--validate` the service contacts {} and sends it {}. Without the flag, scm asks it not \
@@ -325,6 +328,13 @@ pub(super) fn with_item_note(spec: &Spec, command: Command) -> Command {
         Some(note) => with_note(command, &note),
         None => command,
     }
+}
+
+/// A note as a sentence of its own.
+fn sentence(note: &str) -> String {
+    let mut letters = note.chars();
+    let first = letters.next().map(|first| first.to_uppercase().to_string());
+    format!("{}{}.", first.unwrap_or_default(), letters.as_str())
 }
 
 /// Adds a paragraph to the end of the help.

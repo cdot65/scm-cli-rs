@@ -76,16 +76,17 @@ pub(super) fn run(call: &Call<'_>) -> Result<(), Error> {
     }
     call.output.list(columns, &report)?;
     if call.dry_run() {
-        let place = call.place("in");
+        let place = call.whole_place("in");
         call.output
             .status(&format!("dry run: nothing changed{place}"));
     } else {
         // Not that something went into it: the report may say that nothing did.
-        let place = call.place("for");
+        let place = call.whole_place("for");
         if !place.is_empty() {
             call.output.status(&format!("this import was{place}"));
         }
     }
+    call.tell_order();
     result?;
     if failed == 0 && unfinished == 0 {
         return Ok(());
@@ -120,6 +121,7 @@ fn check_all(call: &Call<'_>, items: Vec<Value>) -> Result<Vec<Value>, Error> {
     let mut seen: BTreeMap<_, Vec<Option<String>>> = BTreeMap::new();
     for (index, mut item) in items.into_iter().enumerate() {
         call.forget_old_id(&mut item);
+        call.leave_out_empty_containers(&mut item);
         let result = call.check_file(&item, Needs::Nothing).and_then(|()| {
             call.settle_container(&mut item)?;
             let has_name = call.name_of(&item).is_some_and(|name| !name.is_empty());
@@ -379,6 +381,7 @@ async fn import_one(
         id,
         item: current,
         updated_by: String::new(),
+        other_id: None,
         is_whole: true,
     };
     update(call, link, &found, item).await

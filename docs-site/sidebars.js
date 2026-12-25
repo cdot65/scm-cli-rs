@@ -23,6 +23,7 @@ export default {
     'prisma-access',
     'network',
     'firewall-operations',
+    'security-rules',
     // Written by `cargo run --package scm-cli-reference`.
     {
       type: 'category',

@@ -44,6 +44,9 @@ pub(super) fn key_of(identity: Identity) -> Key {
     }
 }
 
+/// Where an export has the rulebase of a rule. The vendor's specification has no such field.
+const RULEBASE: &str = "/rulebase";
+
 /// How many matches an error lists.
 const MOST_MATCHES: usize = 20;
 
@@ -80,7 +83,7 @@ pub(super) fn run(
     if let Some(note) = spec.done_note.filter(|_| call.has_changed.get()) {
         call.output.status(note);
     }
-    result.map_err(|error| error.in_place(&call.place("in")))
+    result.map_err(|error| error.in_place(&call.whole_place("in")))
 }
 
 /// See [`Resource::on_items`](super::Resource::on_items).
@@ -464,6 +467,11 @@ impl<'a> Call<'a> {
         if let Some(note) = self.spec.empty_note.filter(|_| is_empty) {
             self.output.status(note);
         }
+        if let Some(rulebase) = self.rulebase() {
+            self.output.status(&format!(
+                "the list has the rulebase {rulebase}, in the order in which the service sent it"
+            ));
+        }
         Ok(())
     }
 
@@ -583,7 +591,8 @@ impl<'a> Call<'a> {
         let who = self.who("create")?;
         let mut item = match self.matches.get_one::<PathBuf>("file") {
             Some(path) => {
-                let item = file::read_one(path)?;
+                let mut item = file::read_one(path)?;
+                self.leave_out_empty_containers(&mut item);
                 self.learn_given(&item)?;
                 self.check_file(&item, Needs::Everything)?;
                 item
@@ -642,6 +651,7 @@ impl<'a> Call<'a> {
                 "dry run: would create {what}{place}; nothing changed"
             ));
             self.tell_saved(&body);
+            self.tell_order();
             return self.show(&body);
         }
         let once = self.secret_file("create")?;
@@ -680,8 +690,16 @@ impl<'a> Call<'a> {
         self.output
             .status(&format!("created {what}{}", self.place("in")));
         self.tell_saved(&body);
+        self.tell_order();
         self.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
         self.show(&item)
+    }
+
+    /// Says what `create` or `import` did to the order. See [`Resource::order_note`](super::Resource::order_note).
+    pub(super) fn tell_order(&self) {
+        if let Some(note) = self.spec.order_note {
+            self.output.status(note);
+        }
     }
 
     /// Puts the form that [`Resource::workspaces_at`](super::Resource::workspaces_at) wants in the place of each
@@ -1011,6 +1029,7 @@ impl<'a> Call<'a> {
         let path = self.matches.get_one::<PathBuf>("file");
         let mut definition = file::read_one(path.map_or("-".as_ref(), PathBuf::as_path))?;
         self.forget_old_id(&mut definition);
+        self.leave_out_empty_containers(&mut definition);
         self.learn_given(&definition)?;
         self.check_file(&definition, Needs::WhatCanChange)?;
         self.check_item()?;
@@ -1196,13 +1215,33 @@ impl<'a> Call<'a> {
             }
             Ok(answer)
         };
+        let places = self.spec.places.iter();
+        let place =
+            places
+                .filter(|place| place.action == action)
+                .find(|place| match place.names_another {
+                    true => self.text(place.flag).is_some(),
+                    false => is_on(place.flag) == Some(true),
+                });
+        if let Some(place) = place.filter(|place| self.text(place.flag) == self.text("item")) {
+            return Err(self.names_itself(place.flag));
+        }
         let find = async |link: &Link| {
-            let found = self.find(link).await?;
+            let mut found = self.find(link).await?;
             self.refuse_made_by_service(&found.item)?;
-            if sends_item {
-                return self.sendable(link, found).await;
+            let mut to = String::new();
+            if let Some(place) = place {
+                to = place.words.to_owned();
+                if place.names_another {
+                    let other = self.find_another(link, place.flag, &found).await?;
+                    to = format!("{to} {}", self.label(&other.item));
+                    found.other_id = Some(other.id);
+                }
             }
-            Ok(found)
+            if sends_item {
+                found = self.sendable(link, found).await?;
+            }
+            Ok((found, to))
         };
         let words = action.replace('-', " ");
         let plan = |item: &Value| {
@@ -1214,9 +1253,10 @@ impl<'a> Call<'a> {
         };
         let is_dry = is_on("dry-run") == Some(true);
         let force = is_on("force");
-        let (found, answer) = if is_dry || force.is_some() {
-            let found = self.online(async |link| find(link).await)?;
-            let planned = plan(&found.item)? + &self.place_apart() + &in_name_of(&who);
+        let (found, to, answer) = if is_dry || force.is_some() {
+            let (found, to) = self.online(async |link| find(link).await)?;
+            let planned = plan(&found.item)? + &after(" ", &to) + &self.place_apart();
+            let planned = planned + &in_name_of(&who);
             if is_dry {
                 self.has_changed.set(true);
                 self.output.status(&format!(
@@ -1229,17 +1269,22 @@ impl<'a> Call<'a> {
             confirm(&question, force == Some(true))?;
             let once = self.secret_file(action)?;
             let answer = self.online(async |link| act(link, &found, once).await)?;
-            (found, answer)
+            (found, to, answer)
         } else {
             let once = self.secret_file(action)?;
             self.online(async |link| {
-                let found = find(link).await?;
-                plan(&found.item)?;
+                let (found, to) = find(link).await?;
+                let planned = plan(&found.item)?;
+                if !to.is_empty() {
+                    let place = self.place_apart();
+                    self.output
+                        .status(&format!("about to {words} {planned} {to}{place}"));
+                }
                 let answer = act(link, &found, once).await?;
-                Ok((found, answer))
+                Ok((found, to, answer))
             })?
         };
-        let done = self.done(action, &found.item);
+        let done = self.done(action, &found.item) + &after(", ", &to);
         let mut actions = self.spec.actions.iter();
         let shows = actions
             .find(|(command, _)| command.get_name() == action)
@@ -1329,6 +1374,9 @@ impl<'a> Call<'a> {
             if let Some(settle) = self.spec.settle_export {
                 settle(&mut item);
             }
+            if let Some(rulebase) = self.rulebase() {
+                item::set(&mut item, RULEBASE, rulebase.into());
+            }
             let checked = self.check(&item, Needs::Nothing);
             if let Err(why) = checked.and_then(|()| self.refuse_blank_if_new(&item)) {
                 problems.push(format!("{}: {why}", self.label(&item)));
@@ -1346,7 +1394,7 @@ impl<'a> Call<'a> {
             self.output.status(&format!(
                 "exported {}{}",
                 self.count(items.len()),
-                self.place("from")
+                self.whole_place("from")
             ));
         }
         if others > 0 {
@@ -1474,7 +1522,11 @@ impl<'a> Call<'a> {
         };
         Err(Error::Operational(format!(
             "{} {why}, so scm takes it for one that the service made itself, and only shows it",
-            self.label(item)
+            // Without a container nobody can look whether it is in the rulebase.
+            self.label_in(
+                item,
+                self.rulebase().filter(|_| !self.homes(item).is_empty())
+            )
         )))
     }
 
@@ -1610,6 +1662,11 @@ impl<'a> Call<'a> {
             let name = self.text(kind.key())?.to_owned();
             Some(Container { kind: *kind, name })
         })
+    }
+
+    /// The rulebase that was typed, if the items are rules that have one.
+    fn rulebase(&self) -> Option<&str> {
+        self.text("rulebase").filter(|_| self.spec.has_rulebase)
     }
 
     /// The container that every item of an `import` goes into, whatever the file says.
@@ -1910,6 +1967,19 @@ impl<'a> Call<'a> {
             }
             other => other,
         })?;
+        if let Some(rulebase) = self.rulebase() {
+            // Then nobody knows which rules the list has.
+            if listed
+                .items
+                .iter()
+                .any(|item| self.is_of_other_rulebase(item))
+            {
+                return Err(Error::Operational(format!(
+                    "the list of the rulebase {rulebase} has a rule that says that it is in another one, so scm \
+                     does nothing with it"
+                )));
+            }
+        }
         for item in &mut listed.items {
             self.learn(item);
             for pointer in &self.spec.not_in_list {
@@ -1919,11 +1989,26 @@ impl<'a> Call<'a> {
         Ok(listed)
     }
 
+    /// Whether `item` says itself that it is in another rulebase than the one that was typed.
+    fn is_of_other_rulebase(&self, item: &Value) -> bool {
+        match (self.rulebase(), item::text(item, RULEBASE)) {
+            (Some(rulebase), Some(own)) => !own.eq_ignore_ascii_case(rulebase),
+            _ => false,
+        }
+    }
+
     /// Reads one item by what the API's calls take, or returns nothing if there is none.
     pub(super) async fn read_one(&self, link: &Link, id: &str) -> Result<Option<Value>, Failure> {
         match self.api.get(link, id).await {
             Ok(item) => {
                 self.learn(&item);
+                if self.is_of_other_rulebase(&item) {
+                    let what = self.label_in(&item, None);
+                    let typed = self.rulebase().unwrap_or_default();
+                    return Err(Failure::Own(Error::Operational(format!(
+                        "{what} says that it is in another rulebase than {typed}, so nothing was done"
+                    ))));
+                }
                 // What is changed or deleted next is the item in the answer.
                 if let Some(identity) = self.spec.identity {
                     let form = identity.form.unwrap_or(IdForm::Any);
@@ -1969,9 +2054,52 @@ impl<'a> Call<'a> {
         self.find_item(link, typed).await
     }
 
+    /// Finds the second item of an action, which `flag` names, where the first one lives.
+    async fn find_another(&self, link: &Link, flag: &str, first: &Found) -> Result<Found, Error> {
+        let typed = self.text(flag).unwrap_or_default();
+        let home = || self.homes(&first.item).into_iter().next();
+        let container = self.container().or_else(home);
+        let other = self.find_in(link, typed, container, true).await;
+        let other = other.and_then(|other| {
+            self.refuse_made_by_service(&other.item)?;
+            Ok(other)
+        });
+        let other = other.map_err(|error| match error {
+            Error::Operational(why) => Error::Operational(format!("`--{flag}`: {why}")),
+            other => other,
+        })?;
+        let form = self.spec.identity.and_then(|identity| identity.form);
+        if form.unwrap_or(IdForm::Any).is_same(&other.id, &first.id) {
+            return Err(self.names_itself(flag));
+        }
+        Ok(other)
+    }
+
+    fn names_itself(&self, flag: &str) -> Error {
+        let one = self.spec.names.one;
+        Error::Usage(format!(
+            "`--{flag}` names the same {one} as the command; it takes another one"
+        ))
+    }
+
     /// Finds one item by its ID or name. Every page is read before a name counts as
     /// unique or missing, and a word that is the ID of one item and the name of another is an error.
     pub(super) async fn find_item(&self, link: &Link, typed: &str) -> Result<Found, Error> {
+        self.find_in(link, typed, self.container(), false).await
+    }
+
+    /// The same in `container`. `is_second` says that it is the second item of an action.
+    async fn find_in(
+        &self,
+        link: &Link,
+        typed: &str,
+        container: Option<Container>,
+        is_second: bool,
+    ) -> Result<Found, Error> {
+        let missing = |elsewhere: &[Container]| {
+            let container = container.as_ref();
+            self.missing_in(elsewhere, container, is_second)
+        };
         let Some(identity) = self.spec.identity else {
             let item = self.read_one(link, "").await?.ok_or_else(|| {
                 Error::Operational(format!("the tenant has no {}", self.spec.names.one))
@@ -1980,11 +2108,11 @@ impl<'a> Call<'a> {
                 id: String::new(),
                 item,
                 updated_by: String::new(),
+                other_id: None,
                 is_whole: true,
             });
         };
         let has_get = self.api.offers().get;
-        let container = self.container();
         let mut items = Vec::new();
         let mut is_whole = false;
         let mut elsewhere: Vec<Value> = Vec::new();
@@ -1993,13 +2121,23 @@ impl<'a> Call<'a> {
         let form = identity.form.unwrap_or(IdForm::Any);
         if is_key && identity.slug.is_none() && !form.fits(typed) {
             // The SDK would only say that the request is not valid.
-            return Err(self.missing(&[]));
+            return Err(missing(&[]));
         }
+        let fits = |item: &Value| {
+            item::text(item, identity.key).is_some_and(|id| form.is_same(&id, typed))
+                || self.is_called(item, typed)
+        };
+        let mut of_rulebase = None;
         let only_id = !self.spec.containers.is_empty() && container.is_none();
         // An ID of any form would mean a request for every name, so the list answers for both.
         let direct = has_get && (is_key || only_id || (form != IdForm::Any && form.fits(typed)));
         if direct && let Some(item) = self.read_one(link, typed).await? {
             if self.lives_in(&item, container.as_ref()) {
+                if let Some(rulebase) = self.rulebase() {
+                    of_rulebase = self
+                        .list_of_rulebase(link, rulebase, &item, container.as_ref(), &fits)
+                        .await?;
+                }
                 items.push(item);
                 is_whole = true;
             } else {
@@ -2009,10 +2147,6 @@ impl<'a> Call<'a> {
         let has_it = is_whole && self.spec.id_is_enough;
         if !(direct && (is_key || only_id || has_it)) {
             let list_has_id = !direct && form.fits(typed);
-            let fits = |item: &Value| {
-                item::text(item, identity.key).is_some_and(|id| form.is_same(&id, typed))
-                    || self.is_called(item, typed)
-            };
             let want = Want {
                 // A list of one name would not have the item with that ID or slug.
                 name: (!list_has_id && identity.slug.is_none()).then(|| typed.to_owned()),
@@ -2020,7 +2154,11 @@ impl<'a> Call<'a> {
                 is_no_id: direct && !is_whole && elsewhere.is_empty(),
                 ..Want::all(container.clone())
             };
-            for item in self.read(link, want).await?.items {
+            let listed = match of_rulebase {
+                Some(listed) => listed,
+                None => self.read(link, want).await?.items,
+            };
+            for item in listed {
                 if !self.lives_in(&item, container.as_ref()) {
                     elsewhere.push(item);
                 } else {
@@ -2052,7 +2190,7 @@ impl<'a> Call<'a> {
                 if let (true, Some(item)) = (homes.is_empty(), elsewhere.first()) {
                     self.refuse_made_by_service(item)?;
                 }
-                Err(self.missing(&homes))
+                Err(missing(&homes))
             }
             1 => {
                 let item = items.remove(0);
@@ -2065,6 +2203,7 @@ impl<'a> Call<'a> {
                         id: String::new(),
                         item,
                         updated_by: String::new(),
+                        other_id: None,
                         is_whole: true,
                     });
                 }
@@ -2078,6 +2217,7 @@ impl<'a> Call<'a> {
                     id,
                     item,
                     updated_by: String::new(),
+                    other_id: None,
                     is_whole,
                 })
             }
@@ -2114,13 +2254,65 @@ impl<'a> Call<'a> {
         }
     }
 
+    /// The list of the rulebase where `item` lives, of which only what `fits`, or nothing if the item lives nowhere,
+    /// which `get` says.
+    /// A service that finds a rule by its ID does not say in which rulebase it is. So this fails if the list does not
+    /// have it.
+    async fn list_of_rulebase(
+        &self,
+        link: &Link,
+        rulebase: &str,
+        item: &Value,
+        container: Option<&Container>,
+        fits: &dyn Fn(&Value) -> bool,
+    ) -> Result<Option<Vec<Value>>, Error> {
+        let home = || self.homes(item).into_iter().next();
+        let Some(container) = container.cloned().or_else(home) else {
+            // Every change is refused for the same reason.
+            if self.only_reads && item::text(item, RULEBASE).is_none() {
+                self.output.status(&format!(
+                    "{} names no folder, snippet or device, so scm could not check that it is in the rulebase \
+                     {rulebase}",
+                    self.label_in(item, None)
+                ));
+            }
+            return Ok(None);
+        };
+        let want = Want {
+            filter: Some(fits),
+            ..Want::all(Some(container))
+        };
+        let listed = self.read(link, want).await?.items;
+        let form = self.spec.identity.and_then(|identity| identity.form);
+        let form = form.unwrap_or(IdForm::Any);
+        let id = self.id_of(item).unwrap_or_default();
+        let is_it = |one: &Value| self.id_of(one).is_some_and(|own| form.is_same(&own, &id));
+        if listed.iter().any(is_it) {
+            return Ok(Some(listed));
+        }
+        Err(Error::Operational(format!(
+            "{} is not in the list of the rulebase {rulebase}, so nothing was done; look for it in the other rulebase",
+            self.label_in(item, None)
+        )))
+    }
+
     /// `elsewhere` is where the items live that would fit, but are not in the container given.
     pub(super) fn missing(&self, elsewhere: &[Container]) -> Error {
+        self.missing_in(elsewhere, self.container().as_ref(), false)
+    }
+
+    /// The same for one that was looked for in `container`.
+    fn missing_in(
+        &self,
+        elsewhere: &[Container],
+        container: Option<&Container>,
+        is_second: bool,
+    ) -> Error {
         let one = self.spec.names.one;
         let by = match self.spec.identity {
             Some(Identity { form: None, .. }) => "name",
             Some(Identity { name: None, .. }) => "ID",
-            _ if self.container().is_none() && !self.spec.containers.is_empty() => "ID",
+            _ if container.is_none() && !self.spec.containers.is_empty() => "ID",
             Some(Identity { slug: Some(_), .. }) => "name, ID or slug",
             _ => "name or ID",
         };
@@ -2133,8 +2325,18 @@ impl<'a> Call<'a> {
             } else {
                 format!("{} and {last}", others.join(", "))
             };
+            if is_second {
+                let place = self.whole_place("in");
+                return Error::Operational(format!(
+                    "no {one} with that {by} lives in the same container{place}; there is one in {places}"
+                ));
+            }
+            let within = self
+                .rulebase()
+                .map(|rulebase| format!("the rulebase {rulebase} of "));
+            let within = within.unwrap_or_default();
             format!(
-                "no {one} with that {by} lives in the container given; there is one in {places}, so name \
+                "no {one} with that {by} lives in {within}the container given; there is one in {places}, so name \
                  that container to act on it"
             )
         } else {
@@ -2149,7 +2351,8 @@ impl<'a> Call<'a> {
             });
             let more = limit.into_iter().chain(changes).chain(container);
             let more: String = more.map(|more| format!("; {more}")).collect();
-            format!("there is no {one} with that {by}{more}")
+            let place = self.rulebase_in("in").unwrap_or_default();
+            format!("there is no {one} with that {by}{place}{more}")
         })
     }
 
@@ -2766,6 +2969,9 @@ impl<'a> Call<'a> {
         {
             item::remove(body, key);
         }
+        if self.spec.has_rulebase {
+            item::remove(body, RULEBASE);
+        }
         for field in &self.spec.fields {
             if matches!(field.kind, Kind::ReadOnly) {
                 item::remove(body, &field.pointer);
@@ -3149,6 +3355,14 @@ impl<'a> Call<'a> {
     /// showed in place of a secret, and a name that YAML reads as a number, so that `1.10` is `1.1`.
     pub(super) fn check_file(&self, item: &Value, needs: Needs) -> Result<(), Error> {
         self.check(item, needs)?;
+        if let (Some(rulebase), Some(own)) = (self.rulebase(), item.pointer(RULEBASE))
+            && !own.is_null()
+            && own != rulebase
+        {
+            return Err(Error::Operational(format!(
+                "it names another rulebase than `--rulebase {rulebase}`; a rule in a file goes only into its own"
+            )));
+        }
         let wrong = |pointer: &str, what: &str| {
             let field = spell(&item::pattern(item, pointer));
             Err(Error::Operational(format!("`{field}` {what}")))
@@ -3188,6 +3402,16 @@ impl<'a> Call<'a> {
             return wrong(key, "must be text or a whole number; put it in quotes");
         }
         Ok(())
+    }
+
+    /// Takes `{}` out of the place of a container in a file. It names none, and the service may send a rule like that.
+    pub(super) fn leave_out_empty_containers(&self, item: &mut Value) {
+        for kind in self.spec.containers {
+            let place = item.pointer(kind.pointer()).and_then(Value::as_object);
+            if place.is_some_and(Map::is_empty) {
+                item::remove(item, kind.pointer());
+            }
+        }
     }
 
     /// Puts an item of a file into `target`. The ID in the file is that of the item in the old container, and so
@@ -3461,8 +3685,13 @@ impl<'a> Call<'a> {
         item::text(item, self.spec.identity?.key)
     }
 
-    /// An item in a sentence, such as `the address web-01 (ID 7) in the folder Texas`.
+    /// An item in a sentence, such as `the address web-01 (ID 7) in the folder Texas`, and for a rule also the
+    /// rulebase that was typed: `in the rulebase pre of the folder Texas`.
     pub(super) fn label(&self, item: &Value) -> String {
+        self.label_in(item, self.rulebase())
+    }
+
+    fn label_in(&self, item: &Value, rulebase: Option<&str>) -> String {
         let mut label = format!("the {}", self.spec.names.one);
         if let Some(name) = self.name_of(item) {
             label.push_str(&format!(" {name}"));
@@ -3477,10 +3706,25 @@ impl<'a> Call<'a> {
                 format!(" {id}")
             });
         }
+        if let Some(rulebase) = rulebase {
+            label.push_str(&format!(" in the rulebase {rulebase}"));
+        }
         for container in self.homes(item) {
-            label.push_str(&format!(" in {}", container.in_words()));
+            let word = if rulebase.is_some() { "of" } else { "in" };
+            label.push_str(&format!(" {word} {}", container.in_words()));
         }
         label
+    }
+
+    /// The rulebase for the end of a sentence without a [`label`](Self::label), such as ` in the rulebase pre`.
+    fn rulebase_in(&self, word: &str) -> Option<String> {
+        let rulebase = self.rulebase()?;
+        Some(format!(" {word} the rulebase {rulebase}"))
+    }
+
+    /// The workspace and the rulebase for the end of such a sentence.
+    pub(super) fn whole_place(&self, word: &str) -> String {
+        self.place(word) + &self.rulebase_in(word).unwrap_or_default()
     }
 
     /// The workspace that the command acts in, for the end of a sentence about a change, such as ` in the
@@ -3774,6 +4018,14 @@ fn kinds_of(item: &Value, at: &str) -> Vec<String> {
     let mut kinds = item::find(item, &format!("{at}/*"));
     kinds.retain(|kind| item::is_set(item, kind));
     kinds
+}
+
+/// `text` with `before` in front of it, or nothing if there is none.
+fn after(before: &str, text: &str) -> String {
+    if text.is_empty() {
+        return String::new();
+    }
+    format!("{before}{text}")
 }
 
 /// The items in the answer to an action, which may be a list.

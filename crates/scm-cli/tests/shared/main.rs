@@ -22,6 +22,7 @@ mod quarantined_devices;
 mod regions;
 mod schedules;
 mod security;
+mod security_rules;
 mod server_profiles;
 mod services;
 mod snippets;

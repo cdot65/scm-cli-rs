@@ -5,18 +5,19 @@ description: How to manage URL categories and the profiles for URL access, file 
 
 # Security profiles
 
-The area `security`, or `sec`, has what security rules use to check the traffic that they let pass. It is part of the [shared configuration](shared-configuration.md) of firewalls and Prisma Access, so `scm firewalls security` and `scm sase security` are the same commands. The [command reference](commands/shared-security.md) has every flag.
+The area `security`, or `sec`, has the [security rules](security-rules.md), on a page of their own, and what they use to check the traffic that they let pass. It is part of the [shared configuration](shared-configuration.md) of firewalls and Prisma Access, so `scm firewalls security` and `scm sase security` are the same commands. The [command reference](commands/shared-security.md) has every flag.
 
 :::note[What works today]
 
 | Resource | What it is | Commands |
 |---|---|---|
+| [`security rules`](security-rules.md) | The rules that decide what traffic may pass | `list`, `get`, `create`, `update`, `replace`, `delete`, `move`, `export`, `import` |
 | `security url-categories` | Your own URL categories | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `security url-access` | Profiles for which web sites may be opened | the same |
 | `security file-blocking` | Profiles for which files may pass | the same |
 | `security dns-security` | Profiles for DNS requests to malicious domains | the same |
 
-The rules themselves and the other profiles are planned. **Nobody has tried `security` with a real tenant yet,** neither to read nor to change something, so look at the result.
+The other kinds of rules and profiles are planned. **Nobody has tried `security` with a real tenant yet,** neither to read nor to change something, so look at the result.
 
 :::
 

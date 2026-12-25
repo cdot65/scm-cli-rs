@@ -357,7 +357,7 @@ Changes also have `--dry-run` now, which the old CLI had only for `load`.
 | References by name | 5.6 | Leave them to the service at first. A look-up needs the container and what it inherits |
 | Hiding what is under an open object | `ospfv3`, `pq_ppk` | `secret_at` with `*` and `**` may be enough, because it works on JSON. To be proven by a test |
 
-Nothing else needs a command written by hand. `resource-sketches.rs` in `crates/scm-cli-sdk-tests` already proves the shape of these calls for addresses and security rules.
+Nothing else needs a command written by hand. `shared/objects/addresses.rs` and `shared/security/rules.rs` in `crates/scm-cli/src` already have such calls, from the macros in `shared/calls.rs`, such as `rule_calls!` and `move_call!`.
 
 ## 8. Decisions needed
 

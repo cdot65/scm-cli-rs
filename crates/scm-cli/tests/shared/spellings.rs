@@ -31,6 +31,7 @@ fn help_of_a_shared_command_ends_with_both_spellings() {
             "objects quarantined-devices delete",
         ),
         ("security", "security"),
+        ("sec rules move", "security rules move"),
         ("sec url-access rm", "security url-access delete"),
         ("network", "network"),
         ("net ipsec-tunnels ls", "network ipsec-tunnels list"),

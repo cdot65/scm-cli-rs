@@ -15,7 +15,7 @@ Commands:
   identity    Profiles for how users sign in
   network     VPN tunnels and bandwidth [alias: net]
   objects     Objects that rules and other configuration use [alias: obj]
-  security    URL categories and security profiles for rules [alias: sec]
+  security    Security rules, their profiles and URL categories [alias: sec]
   setup       Folders, snippets, labels, variables and devices
   operations  Saved configurations of firewalls, and questions to live ones
   jobs        Configuration jobs, such as a push

@@ -9,13 +9,14 @@ description: security in scm firewalls and scm sase, which are the same commands
 Both domains have the same commands. The help here is that of `scm firewalls`.
 
 ```text
-URL categories and security profiles for rules
+Security rules, their profiles and URL categories
 
 Usage: scm firewalls security [OPTIONS] <COMMAND>
 
 Commands:
   dns-security    Profiles for DNS requests to malicious domains
   file-blocking   Profiles for which files may pass
+  rules           Security rules, which decide what traffic may pass
   url-access      Profiles for which web sites may be opened
   url-categories  Your own URL categories for rules and URL access profiles
 
@@ -515,6 +516,717 @@ Options:
   -h, --help               Print help
 
 The same command: `scm firewalls security file-blocking import`, `scm sase security file-blocking import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security rules`, `scm sase security rules`
+
+```text
+Security rules, which decide what traffic may pass
+
+Usage: scm firewalls security rules [OPTIONS] <COMMAND>
+
+Commands:
+  list     List security rules, which decide what traffic may pass [alias: ls]
+  get      Show one security rule
+  create   Create one security rule
+  update   Change the given fields of one security rule
+  replace  Replace one security rule with a whole new definition
+  delete   Delete one security rule [alias: rm]
+  move     Move one security rule to another place in its rulebase
+  export   Write security rules, which decide what traffic may pass to a file; all of them unless one is named
+  import   Create and update security rules, which decide what traffic may pass from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same commands: `scm firewalls security rules`, `scm sase security rules`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security rules list`, `scm sase security rules list`
+
+```text
+List security rules, which decide what traffic may pass
+
+Usage: scm firewalls security rules list [OPTIONS] --rulebase <RULEBASE> <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --name <NAME>
+          Show only items with exactly this name
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --search <TEXT>
+          Show only items that partly match this text
+
+      --limit <N>
+          Show at most this many items in total
+          
+          [default: 100]
+
+      --all
+          Show every item, however many there are
+
+      --offset <N>
+          Skip this many items first
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same command: `scm firewalls security rules list`, `scm sase security rules list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security rules get`, `scm sase security rules get`
+
+```text
+Show one security rule
+
+Usage: scm firewalls security rules get [OPTIONS] --rulebase <RULEBASE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The same command: `scm firewalls security rules get`, `scm sase security rules get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security rules create`, `scm sase security rules create`
+
+```text
+Create one security rule
+
+Usage: scm firewalls security rules create [OPTIONS] --rulebase <RULEBASE>
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --dry-run
+          Show what would change without changing anything
+
+      --name <NAME>
+          Give the item this name
+
+      --action <VALUE>
+          What to do with the traffic
+          
+          [possible values: allow, deny, drop, reset-client, reset-server, reset-both]
+
+      --disabled <BOOLEAN>
+          Whether the rule does nothing
+          
+          [possible values: true, false]
+
+      --description <TEXT>
+          What it is for
+
+      --from <TEXT>
+          A zone that the traffic comes from, or `any`; can be repeated
+
+      --to <TEXT>
+          A zone that the traffic goes to, or `any`; can be repeated
+
+      --source <TEXT>
+          An address that the traffic comes from, or `any`; can be repeated
+
+      --negate-source <BOOLEAN>
+          Whether it is for every address but those of `--source`
+          
+          [possible values: true, false]
+
+      --source-user <TEXT>
+          A user or a group that the traffic comes from, `any`, `pre-login`, `known-user` or `unknown`; can be repeated
+
+      --source-hip <TEXT>
+          A HIP profile of the source, or `any`; can be repeated
+
+      --destination <TEXT>
+          An address that the traffic goes to, or `any`; can be repeated
+
+      --negate-destination <BOOLEAN>
+          Whether it is for every address but those of `--destination`
+          
+          [possible values: true, false]
+
+      --destination-hip <TEXT>
+          A HIP profile of the destination, or `any`; can be repeated
+
+      --application <TEXT>
+          An application, or `any`; can be repeated
+
+      --service <TEXT>
+          A service, `application-default` or `any`; can be repeated
+
+      --category <TEXT>
+          A URL category, or `any`; can be repeated
+
+      --profile-group <TEXT>
+          A group of security profiles that check the traffic; can be repeated
+
+      --schedule <TEXT>
+          The schedule in which the rule applies
+
+      --log-setting <TEXT>
+          The log forwarding profile
+
+      --log-start <BOOLEAN>
+          Whether the start of a session is logged
+          
+          [possible values: true, false]
+
+      --log-end <BOOLEAN>
+          Whether the end of a session is logged
+          
+          [possible values: true, false]
+
+      --tag <TEXT>
+          A tag of the rule; can be repeated
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The flags make an ordinary rule. For one, the vendor's documents ask for `--action`, `--from`, `--to`, `--source`, `--source-user`, `--destination`, `--application`, `--service` and `--category`. An internet rule has fields of its own and `policy_type: Internet`, and comes from a file.
+
+The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides what a firewall lets pass, and `move` changes it.
+
+The same command: `scm firewalls security rules create`, `scm sase security rules create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security rules update`, `scm sase security rules update`
+
+```text
+Change the given fields of one security rule
+
+Usage: scm firewalls security rules update [OPTIONS] --rulebase <RULEBASE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --dry-run
+          Show what would change without changing anything
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --name <NAME>
+          Give the item this name
+
+      --action <VALUE>
+          What to do with the traffic
+          
+          [possible values: allow, deny, drop, reset-client, reset-server, reset-both]
+
+      --disabled <BOOLEAN>
+          Whether the rule does nothing
+          
+          [possible values: true, false]
+
+      --description <TEXT>
+          What it is for
+
+      --from <TEXT>
+          A zone that the traffic comes from, or `any`; can be repeated
+
+      --to <TEXT>
+          A zone that the traffic goes to, or `any`; can be repeated
+
+      --source <TEXT>
+          An address that the traffic comes from, or `any`; can be repeated
+
+      --negate-source <BOOLEAN>
+          Whether it is for every address but those of `--source`
+          
+          [possible values: true, false]
+
+      --source-user <TEXT>
+          A user or a group that the traffic comes from, `any`, `pre-login`, `known-user` or `unknown`; can be repeated
+
+      --source-hip <TEXT>
+          A HIP profile of the source, or `any`; can be repeated
+
+      --destination <TEXT>
+          An address that the traffic goes to, or `any`; can be repeated
+
+      --negate-destination <BOOLEAN>
+          Whether it is for every address but those of `--destination`
+          
+          [possible values: true, false]
+
+      --destination-hip <TEXT>
+          A HIP profile of the destination, or `any`; can be repeated
+
+      --application <TEXT>
+          An application, or `any`; can be repeated
+
+      --service <TEXT>
+          A service, `application-default` or `any`; can be repeated
+
+      --category <TEXT>
+          A URL category, or `any`; can be repeated
+
+      --profile-group <TEXT>
+          A group of security profiles that check the traffic; can be repeated
+
+      --schedule <TEXT>
+          The schedule in which the rule applies
+
+      --log-setting <TEXT>
+          The log forwarding profile
+
+      --log-start <BOOLEAN>
+          Whether the start of a session is logged
+          
+          [possible values: true, false]
+
+      --log-end <BOOLEAN>
+          Whether the end of a session is logged
+          
+          [possible values: true, false]
+
+      --tag <TEXT>
+          A tag of the rule; can be repeated
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Each flag for a list gives the whole list. No flag empties one, and that needs a file: use `replace` or `import`. So do the fields that only an internet rule has.
+
+The same command: `scm firewalls security rules update`, `scm sase security rules update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security rules replace`, `scm sase security rules replace`
+
+```text
+Replace one security rule with a whole new definition
+
+Usage: scm firewalls security rules replace [OPTIONS] --rulebase <RULEBASE> --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --dry-run
+          Show what would change without changing anything
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The same command: `scm firewalls security rules replace`, `scm sase security rules replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security rules delete`, `scm sase security rules delete`
+
+```text
+Delete one security rule
+
+Usage: scm firewalls security rules delete [OPTIONS] --rulebase <RULEBASE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --force
+          Do not ask for confirmation
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --dry-run
+          Show what would change without changing anything
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The same command: `scm firewalls security rules delete`, `scm sase security rules delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security rules move`, `scm sase security rules move`
+
+```text
+Move one security rule to another place in its rulebase
+
+Usage: scm firewalls security rules move [OPTIONS] --rulebase <RULEBASE> <--top|--bottom|--before <RULE>|--after <RULE>> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --top
+          Make it the first rule of its container and rulebase
+
+      --bottom
+          Make it the last rule of its container and rulebase
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --before <RULE>
+          Put it before this rule, given by its name or ID
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --after <RULE>
+          Put it after this rule, given by its name or ID
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --dry-run
+          Show what would change without changing anything
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --device <DEVICE>
+          Act on this device
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The other rule has to be in the same container and rulebase. This asks no question, because another `move` can undo it. What a firewall lets pass depends on the order, so look first with `--dry-run`.
+
+The same command: `scm firewalls security rules move`, `scm sase security rules move`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security rules export`, `scm sase security rules export`
+
+```text
+Write security rules, which decide what traffic may pass to a file; all of them unless one is named
+
+Usage: scm firewalls security rules export [OPTIONS] --rulebase <RULEBASE> [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --to-file <PATH>
+          Write to this file, which only you can read, instead of standard output
+
+      --force
+          Do not ask for confirmation
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The rules of one container and rulebase are not the whole policy: those that the container inherits, and those of the other rulebase, apply as well.
+
+The same command: `scm firewalls security rules export`, `scm sase security rules export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls security rules import`, `scm sase security rules import`
+
+```text
+Create and update security rules, which decide what traffic may pass from a file
+
+Usage: scm firewalls security rules import [OPTIONS] --rulebase <RULEBASE> --file <PATH>
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --dry-run
+          Show what would change without changing anything
+
+      --retarget
+          Put every item into the folder, snippet or device given, whatever the file says
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The rules of one container and rulebase are not the whole policy: those that the container inherits, and those of the other rulebase, apply as well.
+
+The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides what a firewall lets pass, and `move` changes it.
+
+The same command: `scm firewalls security rules import`, `scm sase security rules import`.
 The folder decides what it touches, not the domain.
 ```
 

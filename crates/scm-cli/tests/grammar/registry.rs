@@ -112,6 +112,8 @@ pub const REGISTERED: Registry = Registry {
         // Waits for one job.
         ("wait", Item::Required),
         ("use", Item::Required),
+        // Of rules, whose order decides what a firewall lets pass.
+        ("move", Item::Required),
         // Shows where the item is saved on this machine.
         ("path", Item::Optional),
         // Of IAM scopes.

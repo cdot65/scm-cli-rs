@@ -1,13 +1,15 @@
 //! The calls of shared configuration. Its SDK clients have the same methods and no trait in common, so a macro
 //! writes the calls of each, and the compiler checks their types.
 
-use scm_sdk::strata::{Container, ListOptions, ListPage};
+use clap::{Arg, ArgAction, ArgGroup, ArgMatches, Command};
+use scm_sdk::strata::{Container, ListOptions, ListPage, RuleMoveRequest, Rulebase as SdkRulebase};
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde::{Deserialize, Serialize, Serializer, ser};
 use serde_json::Value;
 
 use crate::error::{Error, explain};
-use crate::resource::{ContainerKind, Failure, More, Query, hide_in_addresses};
+use crate::flags;
+use crate::resource::{ContainerKind, Failure, Found, More, Query, Rulebase, hide_in_addresses};
 
 /// The most items that `scm` asks for at once. The vendor names no limit, only this default.
 pub(crate) const PAGE: u32 = 200;
@@ -43,8 +45,7 @@ macro_rules! reading_calls {
 pub(crate) use reading_calls;
 
 /// Adds the calls that write, and with them `export` and `import`. The clients take the container in the body, as
-/// the item has it, and a change is a PUT of the whole item. Rules need a form of their own, because their calls
-/// also take the rulebase.
+/// the item has it, and a change is a PUT of the whole item. Rules have a form of their own, [`rule_calls`].
 macro_rules! changing_calls {
     ($resource:expr) => {
         $resource
@@ -55,6 +56,110 @@ macro_rules! changing_calls {
     };
 }
 pub(crate) use changing_calls;
+
+/// Gives rules all the calls that read and write. Their client is a pair with the rulebase, which every call but that
+/// for one rule takes: without it, the SDK would list the rulebase `pre`. The order needs a note, because not all
+/// kinds of rule have a [`move_call`].
+macro_rules! rule_calls {
+    ($resource:expr, $containers:expr, cause: $cause:expr, order: $order:expr) => {
+        $resource
+            .containers($containers)
+            .rulebase(|(client, _), rulebase| {
+                Ok((client, $crate::shared::calls::sdk_rulebase(rulebase)))
+            })
+            .list_by_offset_checked(
+                $crate::shared::calls::PAGE,
+                async |(client, rulebase), query, offset| {
+                    let list = async |options: ::scm_sdk::strata::ListOptions| {
+                        client.list(&options.position(rulebase), None).await
+                    };
+                    let page = $crate::shared::calls::page(&query, offset, list).await;
+                    page.map_err(|failure| $crate::shared::calls::with_cause(failure, $cause))
+                },
+            )
+            .get(async |(client, _), id| client.get(&id, None).await)
+            .create(async |(client, rulebase), body| client.create(&body, rulebase, None).await)
+            .replace(async |(client, rulebase), found, body| {
+                client.update(&found.id, &body, rulebase, None).await
+            })
+            .delete(async |(client, rulebase), found| {
+                client.delete(&found.id, rulebase, None).await
+            })
+            .order_note($order)
+            .done_note($crate::shared::calls::NOT_LIVE)
+    };
+}
+pub(super) use rule_calls;
+
+/// Adds `move` to rules with [`rule_calls`]. It is one request, which the SDK does not repeat.
+macro_rules! move_call {
+    ($resource:expr, $one:literal) => {
+        $resource
+            .action(
+                $crate::shared::calls::move_command(concat!(
+                    "Move one ",
+                    $one,
+                    " to another place in its rulebase"
+                )),
+                $crate::resource::Shows::Item,
+                async |(client, rulebase), found, matches| {
+                    let place = $crate::shared::calls::place(&found, &matches, rulebase)?;
+                    Ok(client.move_rule(&found.id, &place, None).await?)
+                },
+            )
+            .says_where("move", "top", "to the top")
+            .says_where("move", "bottom", "to the bottom")
+            .names_another("move", "before", "to the place before")
+            .names_another("move", "after", "to the place after")
+    };
+}
+pub(super) use move_call;
+
+pub(super) fn sdk_rulebase(rulebase: Rulebase) -> SdkRulebase {
+    match rulebase {
+        Rulebase::Pre => SdkRulebase::Pre,
+        Rulebase::Post => SdkRulebase::Post,
+    }
+}
+
+pub(super) fn move_command(about: &'static str) -> Command {
+    let flag = |name: &'static str, help: &'static str| Arg::new(name).long(name).help(help);
+    let end = |name, help| flag(name, help).action(ArgAction::SetTrue);
+    let beside = |name, help| flag(name, help).value_name("RULE");
+    Command::new("move")
+        .about(about)
+        .args([
+            end("top", "Make it the first rule of its container and rulebase"),
+            end("bottom", "Make it the last rule of its container and rulebase"),
+            beside("before", "Put it before this rule, given by its name or ID"),
+            beside("after", "Put it after this rule, given by its name or ID"),
+        ])
+        .group(
+            ArgGroup::new("place")
+                .args(["top", "bottom", "before", "after"])
+                .required(true),
+        )
+        .arg(flags::dry_run())
+        .after_help(
+            "The other rule has to be in the same container and rulebase. This asks no question, because another \
+             `move` can undo it. What a firewall lets pass depends on the order, so look first with `--dry-run`.",
+        )
+}
+
+/// Where a rule goes. The rulebase is always said, because the SDK would leave it out.
+pub(super) fn place(
+    found: &Found,
+    matches: &ArgMatches,
+    rulebase: SdkRulebase,
+) -> Result<RuleMoveRequest, Error> {
+    let place = match &found.other_id {
+        Some(other) if matches.contains_id("before") => RuleMoveRequest::before(other)?,
+        Some(other) => RuleMoveRequest::after(other)?,
+        None if matches.get_flag("top") => RuleMoveRequest::top(),
+        None => RuleMoveRequest::bottom(),
+    };
+    Ok(place.with_rulebase(rulebase))
+}
 
 /// For the types of the SDK that need an ID in every item of a list (scm-sdk-rs 0.13.0). The vendor's own came without
 /// one where a real tenant had any.

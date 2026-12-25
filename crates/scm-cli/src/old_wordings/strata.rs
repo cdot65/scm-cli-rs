@@ -1068,8 +1068,8 @@ mod tests {
             ),
             ("strata security rule ls --folder s3cret", POSITION),
             (
-                "strata security rules",
-                "`scm firewalls security rules` or `scm sase security rules`, which is still to come",
+                "strata security decryption-rules",
+                "`scm firewalls security decryption-rules` or `scm sase security decryption-rules`, which is still to come",
             ),
         ] {
             let error = error(Program::Scm, &root, typed);

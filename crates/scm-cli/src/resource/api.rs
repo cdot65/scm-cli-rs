@@ -318,6 +318,9 @@ pub struct Found {
     /// Who makes the change, for a command named in
     /// [`Resource::updated_by`](super::Resource::updated_by). Empty for any other.
     pub updated_by: String,
+    /// The ID of the second item of an action, if a flag of
+    /// [`Resource::names_another`](super::Resource::names_another) was typed.
+    pub other_id: Option<String>,
     pub(super) is_whole: bool,
 }
 

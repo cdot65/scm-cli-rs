@@ -135,6 +135,10 @@ struct Spec {
     scopes: Vec<Arg>,
     /// `--region` has the region of the registered tenant as its default.
     has_region_of_tenant: bool,
+    /// The items are rules, which live in one of two rulebases. See [`Resource::rulebase`].
+    has_rulebase: bool,
+    /// See [`Resource::order_note`].
+    order_note: Option<&'static str>,
     /// What the calls take for `--workspace`, if it is one of them.
     workspace: Option<WorkspaceForm>,
     /// The item of another resource that the items belong to.
@@ -184,6 +188,8 @@ struct Spec {
     only_requested: Vec<(&'static str, &'static str)>,
     /// The actions that send the whole item again, as a change does.
     sends_item: Vec<&'static str>,
+    /// See [`Resource::says_where`] and [`Resource::names_another`].
+    places: Vec<PlaceFlag>,
     /// What to say after an action, from its answer.
     action_notes: Vec<(&'static str, Note)>,
     /// The actions that list what belongs to one item.
@@ -248,6 +254,15 @@ struct OnlyShown {
     one: &'static str,
     several: &'static str,
     is: fn(&Value) -> bool,
+}
+
+/// A flag of an action that says where the item goes.
+struct PlaceFlag {
+    action: &'static str,
+    flag: &'static str,
+    words: &'static str,
+    /// Its value is another item.
+    names_another: bool,
 }
 
 /// See [`Resource::validate`].
@@ -1171,6 +1186,9 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 actions: Vec::new(),
                 only_requested: Vec::new(),
                 sends_item: Vec::new(),
+                places: Vec::new(),
+                has_rulebase: false,
+                order_note: None,
                 action_notes: Vec::new(),
                 item_lists: Vec::new(),
                 filters: Vec::new(),
@@ -1533,8 +1551,13 @@ impl<C: 'static, K: Key> Resource<C, K> {
 
     /// Adds a required `--rulebase pre|post` to every command, for rules. `select` makes the client
     /// act on that rulebase, and `C` can be the SDK client together with its [`Rulebase`].
+    ///
+    /// The rulebase is then a part of where a rule lives, as its container is. Every message names it. A rule that was
+    /// read by its ID has to be in the list of the rulebase as well, which needs a `list` call and
+    /// [`containers`](Self::containers). An export has it in the field `rulebase` of each rule, a file with another one
+    /// is refused, and the field is never sent.
     #[must_use]
-    pub fn rulebase(self, select: impl Fn(C, Rulebase) -> SdkResult<C> + 'static) -> Self {
+    pub fn rulebase(mut self, select: impl Fn(C, Rulebase) -> SdkResult<C> + 'static) -> Self {
         let select = move |client, rulebase: String| {
             // Clap accepts only the two.
             let is_post = rulebase == "post";
@@ -1547,6 +1570,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 },
             )
         };
+        self.spec.has_rulebase = true;
         self.scope("rulebase", flags::rulebase(), Need::Required, select)
     }
 
@@ -1746,6 +1770,14 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// What `create` and `import` do to the order of the items, where the order means something, as with rules. It is
+    /// in the help of both, and a message of both, also of a dry run.
+    #[must_use]
+    pub fn order_note(mut self, note: &'static str) -> Self {
+        self.spec.order_note = Some(note);
+        self
+    }
+
     /// What the user should know of an item as it is after `create` or a change, such as what it still lacks to be
     /// of use. It is a message, also of a dry run, and in the report of `import`.
     #[must_use]
@@ -1916,6 +1948,42 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn only_requested(mut self, action: &'static str, how_to_tell: &'static str) -> Self {
         self.spec.only_requested.push((action, how_to_tell));
+        self
+    }
+
+    /// With `flag`, this [`action`](Self::action) puts the item somewhere, and `words` say where, such as `to the
+    /// top`. They follow the item in the dry run, in the question, and in the message before and after the request.
+    #[must_use]
+    pub fn says_where(self, action: &'static str, flag: &'static str, words: &'static str) -> Self {
+        self.place_flag(action, flag, words, false)
+    }
+
+    /// The same for a flag whose text names another item of this resource, by its name or ID, such as `--before` with
+    /// the words `to the place before`. `scm` finds that item in the same container and rulebase, also for a dry run,
+    /// and refuses the item itself and one that the service made. The call gets its ID in [`Found::other_id`].
+    #[must_use]
+    pub fn names_another(
+        self,
+        action: &'static str,
+        flag: &'static str,
+        words: &'static str,
+    ) -> Self {
+        self.place_flag(action, flag, words, true)
+    }
+
+    fn place_flag(
+        mut self,
+        action: &'static str,
+        flag: &'static str,
+        words: &'static str,
+        names_another: bool,
+    ) -> Self {
+        self.spec.places.push(PlaceFlag {
+            action,
+            flag,
+            words,
+            names_another,
+        });
         self
     }
 

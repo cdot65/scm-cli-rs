@@ -7,7 +7,7 @@ Citations:
 - `sc` is `scm-sdk-rs/crates/scm-sdk/src/scm_config.rs`, `sec` is `.../src/strata/security.rs`, `net` is `.../src/strata/network.rs`, `m/` is `.../src/models/`. All on `origin/main`, which is 0.12.0.
 - `S`, `N` and `I` are the vendor specifications `security-services.yaml`, `network-services.yaml` and `identity-services.yaml` under `scm-sdk-rs/contracts/vendor/pan-dev/fdd6556/openapi-specs/scm/config/sase/`.
 - `old/` is `prisma-airs-cli/`. `ref` is `old/docs-site/docs/reference/commands/strata.md`. **Old CLI only** means that nothing else says it.
-- `run.rs`, `import.rs`, `mod.rs` and `guess.rs` are in `crates/scm-cli/src/resource/`. `sketch` is `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs`.
+- `run.rs`, `import.rs`, `mod.rs` and `guess.rs` are in `crates/scm-cli/src/resource/`. `sketch` was `crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs`, until D3 brought `security rules`.
 
 Everything comes from reading code and specifications. Nothing was run for this document. **UNKNOWN** means that nobody established it. What a specification says is what the vendor promises, not what somebody saw.
 

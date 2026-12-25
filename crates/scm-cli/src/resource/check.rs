@@ -144,6 +144,30 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             ),
         );
     }
+    for place in &spec.places {
+        let mut actions = spec.actions.iter();
+        let action = actions.find(|(action, _)| action.get_name() == place.action);
+        let has_flag = action.is_some_and(|(action, _)| {
+            let mut flags = action.get_arguments();
+            flags.any(|flag| flag.get_id() == place.flag)
+        });
+        check(
+            has_flag && (!place.names_another || (has_name_and_id && offers.list.is_some())),
+            format!(
+                "`--{}` says where `{}` puts an item, so it has to be a flag of that action, and one that names \
+                 another item needs items with a name, an ID and a `list` call",
+                place.flag, place.action
+            ),
+        );
+    }
+    check(
+        !spec.has_rulebase || (offers.list.is_some() && !spec.containers.is_empty()),
+        "a rulebase needs containers and a `list` call, which tells whether a rule is in it".into(),
+    );
+    check(
+        spec.order_note.is_none() || offers.create,
+        "a note on the order needs a `create` call".into(),
+    );
     for (name, _) in &spec.action_notes {
         let mut actions = spec.actions.iter();
         check(
@@ -1928,6 +1952,31 @@ mod tests {
         for wrong in [sends(), with_calls(resource().sends_item("stop"))] {
             assert!(found(&wrong).contains("`stop` sends the item again"));
         }
+    }
+
+    #[test]
+    fn a_flag_that_names_another_item_is_one_of_its_action() {
+        let with = |flag: &'static str| {
+            let command = clap::Command::new("move").arg(Arg::new(flag).long(flag));
+            let call = async |_, _, _| Ok(());
+            let resource = resource().action(command, Shows::Item, call);
+            resource.names_another("move", "before", "to the place before")
+        };
+        assert_eq!(found(&with("before")), "");
+        let mut without_name = with("before");
+        without_name.spec.identity = Some(Identity::id(IdForm::Uuid, "/id"));
+        for wrong in [with("after"), without_name] {
+            assert!(found(&wrong).contains("`--before` says where `move` puts an item"));
+        }
+    }
+
+    #[test]
+    fn a_rulebase_needs_containers() {
+        let rules = || resource().rulebase(|client, _| Ok(client));
+        assert!(found(&rules()).contains("a rulebase needs containers"));
+        let rules = rules().containers(crate::resource::ContainerKind::ALL);
+        assert_eq!(found(&rules), "");
+        assert!(found(&resource().order_note("x")).contains("a note on the order needs"));
     }
 
     #[test]

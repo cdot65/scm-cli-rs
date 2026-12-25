@@ -1332,7 +1332,6 @@ dependencies = [
 name = "scm-cli-sdk-tests"
 version = "0.1.0"
 dependencies = [
- "clap",
  "scm-cli",
  "scm-cli-test-harness",
  "scm-sdk",
