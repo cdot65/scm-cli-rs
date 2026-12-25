@@ -54,6 +54,11 @@ Commands:
   nat-rules                      NAT rules, which translate addresses and ports
   ospf-auth-profiles             OSPF authentication profiles
   pbf-rules                      PBF rules, which forward traffic past the routing table
+  ethernet-interfaces            Ethernet interfaces
+  aggregate-interfaces           Aggregate interfaces, which join several Ethernet interfaces
+  dhcp-interfaces                DHCP servers and relays on interfaces
+  interface-management-profiles  Which services a firewall offers on an interface, and to whom
+  dns-proxies                    DNS proxies on the interfaces of a firewall
   layer2-subinterfaces           Layer 2 subinterfaces
   layer3-subinterfaces           Layer 3 subinterfaces
   loopback-interfaces            Loopback interfaces
@@ -78,7 +83,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Only `scm firewalls network` has `bgp-auth-profiles`, `nat-rules`, `ospf-auth-profiles`, `pbf-rules`, `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`, `bgp-address-family-profiles`, `bgp-filtering-profiles`, `bgp-redistribution-profiles`, `bgp-route-map-redistributions`, `bgp-route-maps`, `logical-routers`, `route-access-lists`, `route-prefix-lists`. The other commands are the same: `scm firewalls network`, `scm sase network`.
+Only `scm firewalls network` has `bgp-auth-profiles`, `nat-rules`, `ospf-auth-profiles`, `pbf-rules`, `ethernet-interfaces`, `aggregate-interfaces`, `dhcp-interfaces`, `interface-management-profiles`, `dns-proxies`, `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`, `bgp-address-family-profiles`, `bgp-filtering-profiles`, `bgp-redistribution-profiles`, `bgp-route-map-redistributions`, `bgp-route-maps`, `logical-routers`, `route-access-lists`, `route-prefix-lists`. The other commands are the same: `scm firewalls network`, `scm sase network`.
 The folder decides what it touches, not the domain.
 ```
 
@@ -1315,6 +1320,899 @@ The rules that the container inherits apply as well.
 The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule forwards the traffic, and only the web interface changes it.
 ```
 
+## `scm firewalls network ethernet-interfaces`
+
+```text
+Ethernet interfaces
+
+Usage: scm firewalls network ethernet-interfaces [OPTIONS] <COMMAND>
+
+Commands:
+  list     List ethernet interfaces [alias: ls]
+  get      Show one Ethernet interface
+  create   Create one Ethernet interface
+  update   Change the given fields of one Ethernet interface
+  replace  Replace one Ethernet interface with a whole new definition
+  delete   Delete one Ethernet interface [alias: rm]
+  export   Write ethernet interfaces to a file; all of them unless one is named
+  import   Create and update ethernet interfaces from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network ethernet-interfaces list`
+
+```text
+List ethernet interfaces
+
+Usage: scm firewalls network ethernet-interfaces list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network ethernet-interfaces get`
+
+```text
+Show one Ethernet interface
+
+Usage: scm firewalls network ethernet-interfaces get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network ethernet-interfaces create`
+
+```text
+Create one Ethernet interface
+
+Usage: scm firewalls network ethernet-interfaces create [OPTIONS]
+
+Options:
+      --folder <FOLDER>             Act in this folder
+      --output <FORMAT>             How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>           Act in this snippet
+      --device <DEVICE>             Act on this device
+      --quiet                       Print only data and errors, not status messages
+      --debug                       Write a redacted debug trace to a private file and print its path
+      --file <PATH>                 Read the input from this file, or from standard input with `-`
+      --dry-run                     Show what would change without changing anything
+      --tenant <NAME>               Use this registered tenant for this command
+      --name <NAME>                 Give the item this name
+      --default-value <TEXT>        The interface that the name stands for, such as ethernet1/1
+      --comment <TEXT>              What it is for
+      --link-speed <VALUE>          The speed in Mbit/s [possible values: auto, 10, 100, 1000, 10000, 40000, 100000]
+      --link-duplex <VALUE>         Whether both sides can send at once [possible values: auto, half, full]
+      --link-state <VALUE>          Whether the interface is up; `down` cuts off its traffic [possible values: auto, up, down]
+      --lldp-enable <BOOLEAN>       Whether layer 2 has LLDP [possible values: true, false]
+      --pppoe-username <TEXT>       The user name for PPPoE
+      --pppoe-password-stdin        Read the password for PPPoE from standard input
+      --pppoe-password-file <PATH>  Read the password for PPPoE from this file
+      --vlan-tag <TEXT>             The VLAN tag of layer 2, from 1 to 4096
+      --mtu <N>                     The largest packet that goes through in one piece, from 576 to 9216 bytes
+      --management-profile <TEXT>   The name of the interface management profile
+  -h, --help                        Print help
+
+`--vlan-tag` and `--lldp-enable` make an interface of layer 2, and `--mtu`, `--management-profile` and the flags for PPPoE one of layer 3. PPPoE needs a user name and a password. The addresses, DHCP, ARP entries, dynamic DNS, `tap`, `aggregate_group` and what else has no flag come only from a file. Put a name that begins with `$` in single quotes, as in `--name '$lan'`.
+```
+
+## `scm firewalls network ethernet-interfaces update`
+
+```text
+Change the given fields of one Ethernet interface
+
+Usage: scm firewalls network ethernet-interfaces update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>             Act in this folder
+      --output <FORMAT>             How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>           Act in this snippet
+      --device <DEVICE>             Act on this device
+      --quiet                       Print only data and errors, not status messages
+      --debug                       Write a redacted debug trace to a private file and print its path
+      --dry-run                     Show what would change without changing anything
+      --name <NAME>                 Give the item this name
+      --tenant <NAME>               Use this registered tenant for this command
+      --default-value <TEXT>        The interface that the name stands for, such as ethernet1/1
+      --comment <TEXT>              What it is for
+      --link-speed <VALUE>          The speed in Mbit/s [possible values: auto, 10, 100, 1000, 10000, 40000, 100000]
+      --link-duplex <VALUE>         Whether both sides can send at once [possible values: auto, half, full]
+      --link-state <VALUE>          Whether the interface is up; `down` cuts off its traffic [possible values: auto, up, down]
+      --lldp-enable <BOOLEAN>       Whether layer 2 has LLDP [possible values: true, false]
+      --pppoe-username <TEXT>       The user name for PPPoE
+      --pppoe-password-stdin        Read the password for PPPoE from standard input
+      --pppoe-password-file <PATH>  Read the password for PPPoE from this file
+      --vlan-tag <TEXT>             The VLAN tag of layer 2, from 1 to 4096
+      --mtu <N>                     The largest packet that goes through in one piece, from 576 to 9216 bytes
+      --management-profile <TEXT>   The name of the interface management profile
+  -h, --help                        Print help
+
+Each change of an interface with PPPoE needs the PPPoE password again, with `--pppoe-password-stdin` or `--pppoe-password-file`. The flags for PPPoE take the place of the addresses or DHCP. These, ARP entries, dynamic DNS and what else has no flag come from a file, which has each whole list: use `replace` or `import`. So does another layer: a flag for the layer that the interface does not have is refused. `update` also refuses an interface with dynamic DNS, because each change needs its secret again.
+
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network ethernet-interfaces replace`
+
+```text
+Replace one Ethernet interface with a whole new definition
+
+Usage: scm firewalls network ethernet-interfaces replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network ethernet-interfaces delete`
+
+```text
+Delete one Ethernet interface
+
+Usage: scm firewalls network ethernet-interfaces delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+This can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
+```
+
+## `scm firewalls network ethernet-interfaces export`
+
+```text
+Write ethernet interfaces to a file; all of them unless one is named
+
+Usage: scm firewalls network ethernet-interfaces export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network ethernet-interfaces import`
+
+```text
+Create and update ethernet interfaces from a file
+
+Usage: scm firewalls network ethernet-interfaces import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network aggregate-interfaces`
+
+```text
+Aggregate interfaces, which join several Ethernet interfaces
+
+Usage: scm firewalls network aggregate-interfaces [OPTIONS] <COMMAND>
+
+Commands:
+  list     List aggregate interfaces, which join several Ethernet interfaces [alias: ls]
+  get      Show one aggregate interface
+  create   Create one aggregate interface
+  update   Change the given fields of one aggregate interface
+  replace  Replace one aggregate interface with a whole new definition
+  delete   Delete one aggregate interface [alias: rm]
+  export   Write aggregate interfaces, which join several Ethernet interfaces to a file; all of them unless one is named
+  import   Create and update aggregate interfaces, which join several Ethernet interfaces from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network aggregate-interfaces list`
+
+```text
+List aggregate interfaces, which join several Ethernet interfaces
+
+Usage: scm firewalls network aggregate-interfaces list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network aggregate-interfaces get`
+
+```text
+Show one aggregate interface
+
+Usage: scm firewalls network aggregate-interfaces get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network aggregate-interfaces create`
+
+```text
+Create one aggregate interface
+
+Usage: scm firewalls network aggregate-interfaces create [OPTIONS]
+
+Options:
+      --folder <FOLDER>            Act in this folder
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>          Act in this snippet
+      --device <DEVICE>            Act on this device
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --file <PATH>                Read the input from this file, or from standard input with `-`
+      --dry-run                    Show what would change without changing anything
+      --tenant <NAME>              Use this registered tenant for this command
+      --name <NAME>                Give the item this name
+      --default-value <TEXT>       The interface that the name stands for, such as ae1
+      --comment <TEXT>             What it is for
+      --vlan-tag <TEXT>            The VLAN tag of layer 2, from 1 to 4096
+      --mtu <N>                    The largest packet that goes through in one piece, from 576 to 9216 bytes
+      --management-profile <TEXT>  The name of the interface management profile
+  -h, --help                       Print help
+
+`--vlan-tag` makes an interface of layer 2, and `--mtu` and `--management-profile` one of layer 3. The addresses, DHCP, LACP, ARP entries, dynamic DNS and `vlan_object` come only from a file. Put a name that begins with `$` in single quotes, as in `--name '$bundle'`.
+```
+
+## `scm firewalls network aggregate-interfaces update`
+
+```text
+Change the given fields of one aggregate interface
+
+Usage: scm firewalls network aggregate-interfaces update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>            Act in this folder
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>          Act in this snippet
+      --device <DEVICE>            Act on this device
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --dry-run                    Show what would change without changing anything
+      --name <NAME>                Give the item this name
+      --tenant <NAME>              Use this registered tenant for this command
+      --default-value <TEXT>       The interface that the name stands for, such as ae1
+      --comment <TEXT>             What it is for
+      --vlan-tag <TEXT>            The VLAN tag of layer 2, from 1 to 4096
+      --mtu <N>                    The largest packet that goes through in one piece, from 576 to 9216 bytes
+      --management-profile <TEXT>  The name of the interface management profile
+  -h, --help                       Print help
+
+The addresses, DHCP, LACP, ARP entries, dynamic DNS and `vlan_object` come from a file, which has each whole list: use `replace` or `import`. So does another layer: a flag for the layer that the interface does not have is refused. `update` also refuses an interface with dynamic DNS, because each change needs its secret again.
+
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network aggregate-interfaces replace`
+
+```text
+Replace one aggregate interface with a whole new definition
+
+Usage: scm firewalls network aggregate-interfaces replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network aggregate-interfaces delete`
+
+```text
+Delete one aggregate interface
+
+Usage: scm firewalls network aggregate-interfaces delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+This can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
+```
+
+## `scm firewalls network aggregate-interfaces export`
+
+```text
+Write aggregate interfaces, which join several Ethernet interfaces to a file; all of them unless one is named
+
+Usage: scm firewalls network aggregate-interfaces export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network aggregate-interfaces import`
+
+```text
+Create and update aggregate interfaces, which join several Ethernet interfaces from a file
+
+Usage: scm firewalls network aggregate-interfaces import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network dhcp-interfaces`
+
+```text
+DHCP servers and relays on interfaces
+
+Usage: scm firewalls network dhcp-interfaces [OPTIONS] <COMMAND>
+
+Commands:
+  list     List DHCP servers and relays on interfaces [alias: ls]
+  get      Show one DHCP interface
+  create   Create one DHCP interface
+  update   Change the given fields of one DHCP interface
+  replace  Replace one DHCP interface with a whole new definition
+  delete   Delete one DHCP interface [alias: rm]
+  export   Write DHCP servers and relays on interfaces to a file; all of them unless one is named
+  import   Create and update DHCP servers and relays on interfaces from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network dhcp-interfaces list`
+
+```text
+List DHCP servers and relays on interfaces
+
+Usage: scm firewalls network dhcp-interfaces list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+```
+
+## `scm firewalls network dhcp-interfaces get`
+
+```text
+Show one DHCP interface
+
+Usage: scm firewalls network dhcp-interfaces get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network dhcp-interfaces create`
+
+```text
+Create one DHCP interface
+
+Usage: scm firewalls network dhcp-interfaces create [OPTIONS]
+
+Options:
+      --folder <FOLDER>          Act in this folder
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>        Act in this snippet
+      --device <DEVICE>          Act on this device
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --file <PATH>              Read the input from this file, or from standard input with `-`
+      --dry-run                  Show what would change without changing anything
+      --tenant <NAME>            Use this registered tenant for this command
+      --name <NAME>              Give the item this name
+      --server-mode <VALUE>      Whether the DHCP server runs [possible values: auto, enabled, disabled]
+      --ip-pool <TEXT>           Addresses that the server gives out, as a range or a subnet; can be repeated
+      --probe-ip <BOOLEAN>       Whether the server pings an address before it gives it out [possible values: true, false]
+      --relay-server <TEXT>      The address of a DHCP server that gets the requests; can be repeated
+      --relay-enabled <BOOLEAN>  Whether the relay runs [possible values: true, false]
+  -h, --help                     Print help
+
+The name is that of the interface, and scm does not check whether it is there. It is a server or a relay. A relay needs `--relay-server`, and the vendor's documents ask for `--relay-enabled` too. Reserved addresses and the options of the server, such as the lease, come only from a file. Put a name that begins with `$` in single quotes, as in `--name '$lan'`.
+```
+
+## `scm firewalls network dhcp-interfaces update`
+
+```text
+Change the given fields of one DHCP interface
+
+Usage: scm firewalls network dhcp-interfaces update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>          Act in this folder
+      --output <FORMAT>          How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>        Act in this snippet
+      --device <DEVICE>          Act on this device
+      --quiet                    Print only data and errors, not status messages
+      --debug                    Write a redacted debug trace to a private file and print its path
+      --dry-run                  Show what would change without changing anything
+      --name <NAME>              Give the item this name
+      --tenant <NAME>            Use this registered tenant for this command
+      --server-mode <VALUE>      Whether the DHCP server runs [possible values: auto, enabled, disabled]
+      --ip-pool <TEXT>           Addresses that the server gives out, as a range or a subnet; can be repeated
+      --probe-ip <BOOLEAN>       Whether the server pings an address before it gives it out [possible values: true, false]
+      --relay-server <TEXT>      The address of a DHCP server that gets the requests; can be repeated
+      --relay-enabled <BOOLEAN>  Whether the relay runs [possible values: true, false]
+  -h, --help                     Print help
+
+A flag for a list has the whole list. Reserved addresses and the options of the server come from a file: use `replace` or `import`. So does a relay in the place of a server, or the other way round: a flag for that is refused.
+
+A change can cut off the devices on the interface, which then get no address, once it is pushed. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network dhcp-interfaces replace`
+
+```text
+Replace one DHCP interface with a whole new definition
+
+Usage: scm firewalls network dhcp-interfaces replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A change can cut off the devices on the interface, which then get no address, once it is pushed. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network dhcp-interfaces delete`
+
+```text
+Delete one DHCP interface
+
+Usage: scm firewalls network dhcp-interfaces delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+This can cut off the devices on the interface, which then get no address, once it is pushed. The interface itself stays. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
+```
+
+## `scm firewalls network dhcp-interfaces export`
+
+```text
+Write DHCP servers and relays on interfaces to a file; all of them unless one is named
+
+Usage: scm firewalls network dhcp-interfaces export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm firewalls network dhcp-interfaces import`
+
+```text
+Create and update DHCP servers and relays on interfaces from a file
+
+Usage: scm firewalls network dhcp-interfaces import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+A change can cut off the devices on the interface, which then get no address, once it is pushed. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+```
+
+## `scm firewalls network interface-management-profiles`
+
+```text
+Which services a firewall offers on an interface, and to whom
+
+Usage: scm firewalls network interface-management-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list    List which services a firewall offers on an interface, and to whom [alias: ls]
+  get     Show one interface management profile
+  delete  Delete one interface management profile [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network interface-management-profiles list`
+
+```text
+List which services a firewall offers on an interface, and to whom
+
+Usage: scm firewalls network interface-management-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network interface-management-profiles get`
+
+```text
+Show one interface management profile
+
+Usage: scm firewalls network interface-management-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network interface-management-profiles delete`
+
+```text
+Delete one interface management profile
+
+Usage: scm firewalls network interface-management-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm cannot make it again, and does not check which interfaces still name it. An interface without its profile may no longer answer to HTTPS, SSH or ping, which can be the way to the firewall itself.
+```
+
+## `scm firewalls network dns-proxies`
+
+```text
+DNS proxies on the interfaces of a firewall
+
+Usage: scm firewalls network dns-proxies [OPTIONS] <COMMAND>
+
+Commands:
+  list    List DNS proxies on the interfaces of a firewall [alias: ls]
+  get     Show one DNS proxy
+  delete  Delete one DNS proxy [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network dns-proxies list`
+
+```text
+List DNS proxies on the interfaces of a firewall
+
+Usage: scm firewalls network dns-proxies list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network dns-proxies get`
+
+```text
+Show one DNS proxy
+
+Usage: scm firewalls network dns-proxies get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network dns-proxies delete`
+
+```text
+Delete one DNS proxy
+
+Usage: scm firewalls network dns-proxies delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+scm cannot make it again, and does not check what still names it.
+```
+
 ## `scm firewalls network layer2-subinterfaces`
 
 ```text
@@ -1439,7 +2337,7 @@ Options:
       --comment <TEXT>           What it is for
   -h, --help                     Print help
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network layer2-subinterfaces replace`
@@ -1464,7 +2362,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network layer2-subinterfaces delete`
@@ -1489,7 +2387,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-This can cut off the traffic of the interface once it is pushed. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
+This can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
 ```
 
 ## `scm firewalls network layer2-subinterfaces export`
@@ -1537,7 +2435,7 @@ Options:
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network layer3-subinterfaces`
@@ -1670,7 +2568,7 @@ Options:
 
 The addresses, DHCP, ARP entries and dynamic DNS come from a file, which has each whole list: use `replace` or `import`. `update` refuses an interface with dynamic DNS, because each change needs its secret again.
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network layer3-subinterfaces replace`
@@ -1695,7 +2593,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network layer3-subinterfaces delete`
@@ -1720,7 +2618,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-This can cut off the traffic of the interface once it is pushed. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
+This can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
 ```
 
 ## `scm firewalls network layer3-subinterfaces export`
@@ -1768,7 +2666,7 @@ Options:
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network loopback-interfaces`
@@ -1901,7 +2799,7 @@ Options:
 
 The addresses come from a file, which has each whole list: use `replace` or `import`.
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network loopback-interfaces replace`
@@ -1926,7 +2824,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network loopback-interfaces delete`
@@ -1951,7 +2849,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-This can cut off the traffic of the interface once it is pushed. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
+This can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
 ```
 
 ## `scm firewalls network loopback-interfaces export`
@@ -1999,7 +2897,7 @@ Options:
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network tunnel-interfaces`
@@ -2130,7 +3028,7 @@ Options:
 
 The addresses come from a file, which has each whole list: use `replace` or `import`.
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network tunnel-interfaces replace`
@@ -2155,7 +3053,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network tunnel-interfaces delete`
@@ -2180,7 +3078,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-This can cut off the traffic of the interface once it is pushed. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
+This can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
 ```
 
 ## `scm firewalls network tunnel-interfaces export`
@@ -2228,7 +3126,7 @@ Options:
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network vlan-interfaces`
@@ -2361,7 +3259,7 @@ Options:
 
 The addresses, DHCP, ARP entries, dynamic DNS and `vlan_object` come from a file, which has each whole list: use `replace` or `import`. `--vlan-tag` takes the place of `vlan_object`. `update` refuses an interface with dynamic DNS, because each change needs its secret again.
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network vlan-interfaces replace`
@@ -2386,7 +3284,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network vlan-interfaces delete`
@@ -2411,7 +3309,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-This can cut off the traffic of the interface once it is pushed. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
+This can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. scm does not look for zones and other items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.
 ```
 
 ## `scm firewalls network vlan-interfaces export`
@@ -2459,7 +3357,7 @@ Options:
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
-A change can cut off the traffic of the interface once it is pushed. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
+A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the management service. Zones and other items name an interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
 
 ## `scm firewalls network zone-protection-profiles`

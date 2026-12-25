@@ -8,6 +8,7 @@ mod commit;
 mod deployment;
 mod devices;
 mod empty_secrets;
+mod ethernet_interfaces;
 mod external_dynamic_lists;
 mod files;
 mod folders;

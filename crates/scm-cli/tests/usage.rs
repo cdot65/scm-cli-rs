@@ -301,6 +301,22 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
              about it",
         ),
         (
+            "strata net ethernet-interface update s3cret --clear-pppoe",
+            "strata network ethernet-interfaces update` from prisma-airs-cli is now `scm firewalls network \
+             ethernet-interfaces update`; `--clear-…` is gone; leave the field out of the file of `replace`, where the \
+             resource has it",
+        ),
+        (
+            "strata net dns-proxy get s3cret",
+            "strata network dns-proxies get` from prisma-airs-cli is now `scm firewalls network dns-proxies get`",
+        ),
+        (
+            "strata network interface-management-profiles create --name s3cret",
+            "strata network interface-management-profiles create` from prisma-airs-cli is now `scm firewalls network \
+             interface-management-profiles create`, which is still to come or may be left out, because the vendor's \
+             documents and the SDK disagree about it",
+        ),
+        (
             "strata network security-zone ls",
             "strata network zones list` from prisma-airs-cli is now `scm firewalls network zones list` or `scm sase \
              network zones list`",

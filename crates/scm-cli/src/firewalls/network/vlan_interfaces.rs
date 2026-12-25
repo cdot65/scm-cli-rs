@@ -1,7 +1,7 @@
 use scm_sdk::strata::network::VlanInterfaceClient;
 
 use super::interfaces::{
-    addresses, arp, comment, interface, settings, what_is_replaced, with_ddns,
+    addresses, arp, comment, interface, settings, what_is_taken_out, with_ddns,
 };
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
@@ -40,7 +40,7 @@ pub(super) fn vlan_interfaces() -> Resource<VlanInterfaceClient> {
     .untyped("/vlan_object")
     .untyped("/netflow_profile")
     .fields([arp()])
-    .difference_note(what_is_replaced)
+    .difference_note(what_is_taken_out)
     .create_note(
         "The addresses, DHCP, ARP entries, dynamic DNS and `vlan_object` come only from a file. Put a name that begins \
          with `$` in single quotes, as in `--name '$office'`.",

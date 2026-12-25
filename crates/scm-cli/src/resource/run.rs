@@ -990,6 +990,9 @@ impl<'a> Call<'a> {
             let mut given = given.clone();
             // First, because the advice of the next error is of no use for such an item.
             self.refuse_made_by_service(&found.item)?;
+            if let Some(check) = self.spec.check_flags.filter(|_| path.is_none()) {
+                check(&found.item, &given)?;
+            }
             let notes = self.settle_singles(&singles, &found.item, &mut given)?;
             let change = self.change(&found.item, &given)?;
             for note in notes {

@@ -468,6 +468,13 @@ impl Field {
         self
     }
 
+    /// Puts the field into the object at `pointer`, for one that several resources have in different places.
+    #[must_use]
+    pub fn inside(mut self, pointer: &'static str) -> Self {
+        self.pointer.insert_str(0, pointer);
+        self
+    }
+
     /// Where a [`read_only`](Self::read_only) field is in an item that has nothing at its own place, such as
     /// the name of the one or the other object that it can be about. `pretty`, `table` and `--search` look at
     /// both.

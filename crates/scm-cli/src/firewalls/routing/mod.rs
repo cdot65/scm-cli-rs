@@ -27,38 +27,3 @@ pub(super) fn add_to(network: Area) -> Area {
 /// For the help of the profiles that name route maps and lists.
 const NOT_CHECKED: &str =
     "scm does not check whether the route maps and lists that a profile names are there.";
-
-const HELD_BACK: &str = "\
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and \
-`import` are held back until somebody has seen a real one: a change could write fields that the service does not know. \
-`list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real \
-tenant yet, neither to read nor to change something.";
-
-const DELETE: &str = "scm cannot make it again, and does not check what still names it.";
-
-const CAUSE: &str = "known causes are an item without an ID, such as one of the vendor's, and a field in the form of the \
-                     vendor's documents where the SDK has another one, which scm cannot read here yet";
-
-/// The calls of what the vendor and the SDK describe in different ways (decision C8 of the PRD): nothing that could
-/// lose or misspell a field.
-macro_rules! held_back_calls {
-    ($resource:expr) => {
-        $crate::shared::calls::reading_calls!(
-            $resource,
-            $crate::resource::ContainerKind::ALL,
-            cause: $crate::firewalls::routing::CAUSE
-        )
-        .get_checked(async |client, id| {
-            let read = client.get(&id, None).await;
-            read.map_err(|error| {
-                $crate::shared::calls::with_cause(error.into(), $crate::firewalls::routing::CAUSE)
-            })
-        })
-        .delete(async |client, found| client.delete(&found.id, None).await)
-        .delete_help($crate::firewalls::routing::DELETE)
-        .delete_warning(async |_, _| Ok(Some("which scm cannot make again".into())))
-        .done_note($crate::shared::calls::NOT_LIVE)
-        .help_note($crate::firewalls::routing::HELD_BACK)
-    };
-}
-use held_back_calls;

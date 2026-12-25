@@ -228,6 +228,8 @@ struct Spec {
     /// What to know of an item before its parts are listed.
     parent_note: Option<fn(&Value) -> Option<&'static str>>,
     settle: Option<Settle>,
+    /// See [`Resource::check_flags`].
+    check_flags: Option<CheckFlags>,
     prepare: Option<Prepare>,
     /// What the service does with `--validate`.
     test: Option<Test>,
@@ -367,6 +369,8 @@ type CheckAmongAll = fn(&[Value], Option<&Value>, &Value) -> Result<(), Error>;
 type WarnAmongAll = fn(&[Value], &Value) -> Result<Option<String>, Error>;
 /// Gets the item before a change, as it should be, and as it is now.
 type SettleAfter = fn(&mut Value, &mut Value, &mut Value);
+
+type CheckFlags = fn(&Value, &Value) -> Result<(), Error>;
 
 /// Finishes the body of a request, or refuses it.
 type Prepare = fn(&mut Value, Option<&Value>) -> Result<(), Error>;
@@ -1232,6 +1236,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 deletion_requested: None,
                 parent_note: None,
                 settle: None,
+                check_flags: None,
                 test: None,
                 saved_note: None,
                 draft: None,
@@ -1970,6 +1975,14 @@ impl<C: 'static, K: Key> Resource<C, K> {
         settle: fn(&mut Value, &mut Value, &Value) -> Result<(), Error>,
     ) -> Self {
         self.spec.settle = Some(settle);
+        self
+    }
+
+    /// Refuses what the flags of `update` must not do, although a file can. It gets the item as it is and what the
+    /// flags say. [`settle`](Self::settle) cannot tell flags from a file.
+    #[must_use]
+    pub fn check_flags(mut self, check: fn(&Value, &Value) -> Result<(), Error>) -> Self {
+        self.spec.check_flags = Some(check);
         self
     }
 

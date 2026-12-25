@@ -1,6 +1,6 @@
 use scm_sdk::strata::network::BgpRouteMapClient;
 
-use super::held_back_calls;
+use crate::firewalls::held_back::held_back_calls;
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
 use crate::tenant::Service;
 

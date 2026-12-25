@@ -1,5 +1,5 @@
-//! `network`: zones, which both domains have, and what only `firewalls` has: zone protection profiles and simple
-//! interfaces.
+//! `network`: zones, which both domains have, and what only `firewalls` has: zone protection profiles and
+//! interfaces. What only Ethernet, aggregate and DHCP interfaces do is in `ethernet_interfaces.rs`.
 
 use scm_cli_test_harness::{Expect, Run};
 use serde_json::{Value, json};
@@ -13,32 +13,39 @@ const LAYER3: &str = "layer3-subinterfaces";
 const LOOPBACK: &str = "loopback-interfaces";
 const TUNNEL: &str = "tunnel-interfaces";
 const VLAN: &str = "vlan-interfaces";
-const INTERFACES: [&str; 5] = [LAYER2, LAYER3, LOOPBACK, TUNNEL, VLAN];
-const ALL: [&str; 7] = [ZONES, PROTECTION, LAYER2, LAYER3, LOOPBACK, TUNNEL, VLAN];
+pub(crate) const ETHERNET: &str = "ethernet-interfaces";
+pub(crate) const AGGREGATE: &str = "aggregate-interfaces";
+pub(crate) const DHCP: &str = "dhcp-interfaces";
+const INTERFACES: [&str; 8] = [
+    LAYER2, LAYER3, LOOPBACK, TUNNEL, VLAN, ETHERNET, AGGREGATE, DHCP,
+];
+const ALL: [&str; 10] = [
+    ZONES, PROTECTION, LAYER2, LAYER3, LOOPBACK, TUNNEL, VLAN, ETHERNET, AGGREGATE, DHCP,
+];
 
-const NOT_TRIED: &str =
+pub(crate) const NOT_TRIED: &str =
     "Nobody has tried this with a real tenant yet, neither to read nor to change something.";
 const SECRET: &str = "invented-ddns-1";
 
-fn path(resource: &str) -> String {
+pub(crate) fn path(resource: &str) -> String {
     format!("/config/network/v1/{resource}")
 }
 
-fn one(resource: &str) -> Expect {
+pub(crate) fn one(resource: &str) -> Expect {
     Expect::get(format!("{}/{}", path(resource), id(1)))
 }
 
-fn put(resource: &str, item: &Value) -> Expect {
+pub(crate) fn put(resource: &str, item: &Value) -> Expect {
     Expect::put(format!("{}/{}", path(resource), id(1))).json(sent(item))
 }
 
-fn all(item: &Value) -> Value {
+pub(crate) fn all(item: &Value) -> Value {
     page(0, std::slice::from_ref(item), 1)
 }
 
 /// An item of each with everything that the vendor's specification or the SDK has, but for dynamic DNS and one of two
 /// forms, and something that nobody knows.
-fn item(resource: &str) -> Value {
+pub(crate) fn item(resource: &str) -> Value {
     let mut item = match resource {
         ZONES => json!({
             "enable_user_identification": true, "enable_device_identification": false,
@@ -65,6 +72,43 @@ fn item(resource: &str) -> Value {
             "ip": [{"name": "192.0.2.1/24"}],
             "arp": [{"name": "192.0.2.9", "hw_address": "00:00:5e:00:53:01", "interface": "ethernet1/2"}],
             "interface_management_profile": "ping", "netflow_profile": "flows",
+        }),
+        ETHERNET => json!({
+            "default_value": "ethernet1/1", "comment": "Office", "link_speed": "1000", "link_duplex": "full",
+            "link_state": "auto", "slot": 1, "poe": {"poe_enabled": true, "poe_rsvd_pwr": 30},
+            "layer3": {
+                "ip": [{"name": "192.0.2.1/24"}, {"name": "$office"}], "mtu": 1500,
+                "arp": [{"name": "192.0.2.9", "hw_address": "00:00:5e:00:53:01"}],
+                "interface_management_profile": "ping", "netflow_profile": "flows",
+                "adjust_tcp_mss": {"enable": true, "ipv4_mss_adjustment": 40}, "bonjour": {"enable": true},
+                "ipv6": {"enabled": true, "address": [{"name": "2001:db8::1/64"}]}, "lldp": {"enable": true},
+                "ndp_proxy": {"enabled": false}, "untagged_sub_interface": true, "later": {"deep": [1]},
+            },
+        }),
+        AGGREGATE => json!({
+            "default_value": "ae1", "comment": "Office",
+            "layer3": {
+                "ip": [{"name": "192.0.2.1/24"}, {"name": "$office"}], "mtu": 1500,
+                "arp": [{"name": "192.0.2.9", "hw_address": "00:00:5e:00:53:01"}],
+                "interface_management_profile": "ping", "netflow_profile": "flows", "later": {"deep": [1]},
+                "lacp": {
+                    "enable": true, "fast_failover": false, "mode": "active", "transmission_rate": "fast",
+                    "system_priority": 32768, "max_ports": 8,
+                },
+            },
+        }),
+        DHCP => json!({
+            "server": {
+                "mode": "auto", "probe_ip": true, "ip_pool": ["192.0.2.10-192.0.2.20", "192.0.2.128/25"],
+                "reserved": [{"name": "192.0.2.30", "mac": "00:00:5e:00:53:01", "description": "Printer"}],
+                "option": {
+                    "lease": {"timeout": 60}, "inheritance": {"source": "ethernet1/1"}, "gateway": "192.0.2.1",
+                    "subnet_mask": "255.255.255.0", "dns": {"primary": "inherited", "secondary": "192.0.2.3"},
+                    "wins": {"primary": "192.0.2.3"}, "nis": {"primary": "192.0.2.3"}, "ntp": {"primary": "192.0.2.3"},
+                    "pop3_server": "192.0.2.3", "smtp_server": "inherited", "dns_suffix": "example.com",
+                    "user_defined": [{"name": "phones", "code": 150, "inherited": false, "ip": ["192.0.2.4"]}],
+                },
+            },
         }),
         _ => json!({
             "default_value": format!("{}.123", resource.split('-').next().unwrap_or_default()),
@@ -236,7 +280,7 @@ fn both_domains_manage_zones() {
 
 #[test]
 fn firewalls_manage_zone_protection_profiles_and_interfaces() {
-    let world = done(World::new(6 * 8));
+    let world = done(World::new((ALL.len() - 1) * 8));
     for resource in &ALL[1..] {
         everyday(&world, "firewalls", resource);
     }
@@ -276,7 +320,7 @@ fn sase_names_the_command_of_firewalls() {
 /// In YAML, which `export` writes unless told otherwise.
 #[test]
 fn an_export_that_is_imported_changes_nothing() {
-    let world = done(World::new(2 * 11));
+    let world = done(World::new(2 * (ALL.len() + 4)));
     let mut others = vec![item(ZONES), item(LAYER3), item(VLAN), item(PROTECTION)];
     others[0]["network"] = json!({"tunnel": {}});
     for interface in &mut others[1..3] {
@@ -557,7 +601,7 @@ fn a_zone_has_one_kind_and_says_which_interfaces_leave_it() {
 
 #[test]
 fn one_form_of_an_interface_takes_the_place_of_the_other() {
-    let world = done(World::new(7));
+    let world = done(World::new(11));
     let mut there = item(VLAN);
     there.as_object_mut().unwrap().remove("vlan_tag");
     there["vlan_object"] = "office".into();
@@ -603,6 +647,16 @@ fn one_form_of_an_interface_takes_the_place_of_the_other() {
         changed.as_object_mut().unwrap().remove("ip");
         changed["dhcp_client"] = json!({"enable": true});
         let file = json!([{"name": "$office", "folder": "Texas", "dhcp_client": {"enable": true}}]);
+        import(resource, there, changed, file, detail);
+    }
+    for (resource, detail) in [
+        (LAYER3, "this takes `192.0.2.1/24`, `$office` out of `ip`"),
+        (VLAN, "this takes `192.0.2.1/24` out of `ip`"),
+    ] {
+        let there = item(resource);
+        let mut changed = there.clone();
+        changed["ip"] = json!([{"name": "192.0.2.2/24"}]);
+        let file = json!([{"name": "$office", "folder": "Texas", "ip": changed["ip"]}]);
         import(resource, there, changed, file, detail);
     }
 
@@ -892,8 +946,8 @@ fn an_item_that_the_sdk_cannot_read_makes_the_list_fail_with_the_cause() {
 
 #[test]
 fn a_deletion_says_that_traffic_can_be_cut_off() {
-    let world = done(World::new(6));
-    for resource in [ZONES, LAYER2, LAYER3, LOOPBACK, TUNNEL, VLAN] {
+    let world = done(World::new(ALL.len() - 1));
+    for resource in ALL.into_iter().filter(|resource| *resource != PROTECTION) {
         world.expect(one(resource), item(resource));
         let words = format!("firewalls network {resource} delete {} --dry-run", id(1));
         let run = world.run(&words);

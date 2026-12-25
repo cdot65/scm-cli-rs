@@ -390,6 +390,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         "a note on what a change does needs an `update` or a `replace` call".into(),
     );
     check(
+        spec.check_flags.is_none() || offers.update || offers.replace,
+        "a check of the flags of `update` needs an `update` or a `replace` call".into(),
+    );
+    check(
         (spec.check_among_all.is_none() && spec.delete_warning_among_all.is_none())
             || (offers.list.is_some() && spec.containers.is_empty()),
         "a look at all items needs a `list` call, and items that live in no container".into(),
@@ -1864,6 +1868,10 @@ mod tests {
         assert_eq!(noted(changes), "");
         let changes = resource().replace(async |_, _, body: Value| Ok(body));
         assert_eq!(noted(changes), "");
+        let checked = |resource: Resource<Client>| found(&resource.check_flags(|_, _| Ok(())));
+        assert!(checked(resource()).contains("needs an `update` or a `replace` call"));
+        let changes = resource().replace(async |_, _, body: Value| Ok(body));
+        assert_eq!(checked(changes), "");
     }
 
     #[test]

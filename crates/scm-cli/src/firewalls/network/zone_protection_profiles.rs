@@ -66,8 +66,8 @@ pub(super) fn zone_protection_profiles() -> Resource<ZoneProtectionProfileClient
     .fields(switches())
     .settle(settle)
     .difference_note(|before, after| {
-        let forms = [["/flood/tcp_syn/red", "/flood/tcp_syn/syn_cookies"]];
-        super::what_is_replaced(before, after, &forms)
+        let syn: &[&str] = &["/flood/tcp_syn/red", "/flood/tcp_syn/syn_cookies"];
+        super::what_is_taken_out(before, after, &[syn], &[])
     })
     .create_note(
         "Flood and scan protection, the lists and IPv6 come only from a file. What you leave out is for the service to \

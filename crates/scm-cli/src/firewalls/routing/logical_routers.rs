@@ -1,7 +1,7 @@
 use scm_sdk::strata::network::LogicalRouterClient;
 use serde_json::Value;
 
-use super::held_back_calls;
+use crate::firewalls::held_back::held_back_calls;
 use crate::resource::{Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::tenant::Service;
 

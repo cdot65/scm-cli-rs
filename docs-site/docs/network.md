@@ -1,11 +1,11 @@
 ---
 title: Network
-description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS profiles, zones and simple interfaces of firewalls and Prisma Access, and the routing of firewalls, with scm.
+description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS profiles, zones and interfaces of firewalls and Prisma Access, and the routing of firewalls, with scm.
 ---
 
 # Network
 
-`network`, or `net`, has what a VPN tunnel is made of, how bandwidth is shared out, zones, interfaces and the routing of firewalls. All but the interfaces, zone protection profiles and [routing](#routing-of-firewalls) is [shared configuration](shared-configuration.md): `scm firewalls network` and `scm sase network` are the same commands, and the folder that you name decides what they touch. The [command reference](commands/shared-network.md) has every flag, and [that of `scm firewalls`](commands/firewalls.md#scm-firewalls-network) those of what only it has.
+`network`, or `net`, has what a VPN tunnel is made of, how bandwidth is shared out, zones, interfaces and the routing of firewalls. All but the interfaces, what belongs to them, zone protection profiles and [routing](#routing-of-firewalls) is [shared configuration](shared-configuration.md): `scm firewalls network` and `scm sase network` are the same commands, and the folder that you name decides what they touch. The [command reference](commands/shared-network.md) has every flag, and [that of `scm firewalls`](commands/firewalls.md#scm-firewalls-network) those of what only it has.
 
 :::note[What works today]
 
@@ -19,6 +19,8 @@ description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS pro
 | `network zones` | Zones for rules | the same |
 | `network zone-protection-profiles` | Protection of a zone against floods and scans, only in `scm firewalls` | the same |
 | `network layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces` | Simple interfaces, only in `scm firewalls` | the same |
+| `network ethernet-interfaces`, `aggregate-interfaces`, `dhcp-interfaces` | Ethernet interfaces, several of them joined, and DHCP on an interface, only in `scm firewalls` | the same |
+| `network interface-management-profiles`, `dns-proxies` | Only in `scm firewalls` | [`list`, `get`, `delete`](#interface-management-profiles-and-dns-proxies) |
 | `network bgp-auth-profiles`, only in `scm firewalls` | The secret that BGP neighbours share | the same |
 | `network ospf-auth-profiles`, only in `scm firewalls` | The password or the MD5 keys for OSPF | the same |
 
@@ -152,7 +154,7 @@ class_bandwidth_type:
 
 :::warning[A change can cut off traffic]
 
-A change to a zone, an interface or a zone protection profile can cut off traffic as soon as it is pushed. Look first with `--dry-run`. `delete` asks, and nothing asks before a change.
+A change to a zone, an interface or a zone protection profile can cut off traffic as soon as it is pushed, also the firewall's own way to the management service. Nobody has tried these commands with a firewall. Look first with `--dry-run`. `delete` asks, and nothing asks before a change.
 
 :::
 
@@ -210,6 +212,8 @@ scan:
 
 ### Interfaces
 
+These rules are about the subinterfaces and the loopback, tunnel and VLAN interfaces.
+
 ```yaml
 name: $lan.100
 folder: Texas
@@ -220,11 +224,90 @@ ip:
 ```
 
 - **Addresses come from a file,** as `ip`, a list of objects with a `name`, and so do `ipv6`, `arp`, `dhcp_client` and `ddns_config`. An `update` with flags keeps them, but refuses an interface with `ddns_config`.
-- **A layer 3 subinterface or a VLAN interface has `ip` or `dhcp_client`.** An `import` with the one takes out the other, and the report names the addresses that go.
+- **A layer 3 subinterface or a VLAN interface has `ip` or `dhcp_client`.** An `import` with the one takes out the other. A message names the addresses that go, also if a new `ip` leaves out only some. The report of `import` has it as `detail`.
 - **A VLAN tag is a text** in `vlan_tag` of layer 2 subinterfaces and VLAN interfaces, so write `"100"` in a file, and a number in `tag` of layer 3 subinterfaces. A VLAN interface has `vlan_tag` or `vlan_object`.
 - **`ddns_vendor_config` counts as a secret,** because nobody knows what is in it. It is never shown, and an export has `[redacted]` in its place. Each change of an interface with `ddns_config` needs it again, so `update` refuses such an interface. Use `replace` or `import` with a file that has it, or null where there is none. A file for `replace` without `ddns_config` is an error. `ddns_config: null` takes dynamic DNS out.
 - **`netflow_profile`, `vlan_object`, `ipv6` of a tunnel interface and `interface_id` in the `ipv6` of a loopback interface have no flag,** because the SDK does not name them.
 - **A layer 2 subinterface without `vlan_tag` makes its whole list an error,** as one without an ID does.
+
+### Ethernet and aggregate interfaces
+
+```sh
+scm firewalls network ethernet-interfaces create --name '$lan' --default-value ethernet1/2 --mtu 1500 --folder Texas
+scm firewalls network ethernet-interfaces update '$wan' --pppoe-username office --pppoe-password-file password.txt --folder Texas
+scm firewalls network aggregate-interfaces import --file bundles.yaml --dry-run
+```
+
+```yaml
+- name: $bundle
+  folder: Texas
+  default_value: ae1
+  layer3:
+    ip:
+      - name: 192.0.2.1/24
+    lacp:
+      enable: true
+      mode: active
+- name: $trunk
+  folder: Texas
+  layer2:
+    vlan_tag: "100"
+```
+
+- **An interface has one kind:** `layer2` or `layer3`, and an Ethernet interface also `tap` or `aggregate_group`, the name of the aggregate interface that it is a part of. `--vlan-tag` and `--lldp-enable` belong to layer 2, and `--mtu`, `--management-profile` and the flags for PPPoE to layer 3.
+- **Only a file changes the kind.** `update` refuses a flag for a layer that the interface does not have, because everything in the old one would go. `import` and `replace` do it, and a message says what goes.
+- **Layer 3 has one of `ip`, `dhcp_client` and, for an Ethernet interface, `pppoe`.** The one takes the place of the other.
+- **A message says what a change takes out:** an address, DHCP, PPPoE or a whole layer, with the addresses in it. The report of `import` and its `--dry-run` have it as `detail`.
+- **The rules for `$`, `arp`, `vlan_object` and `ddns_config` are those of the other [interfaces](#interfaces).** Here they are inside `layer2` or `layer3`.
+- **What has no flag comes from a file:** the addresses, DHCP, LACP, ARP entries, `poe`, `netflow_profile`, and `slot`, `adjust_tcp_mss`, `bonjour`, `ipv6`, `ndp_proxy`, `untagged_sub_interface` and the `lldp` of layer 3, which the vendor's documents do not have. `scm` does not notice a misspelled field there.
+
+**The password for PPPoE is a secret,** and the rules for [keys](#keys) hold for it:
+
+- It never shows, also not under a name that `scm` does not know in `pppoe`, and an export has `[redacted]` in its place. Put it in before an import.
+- Each change of the interface needs it again, also one of the comment, with `--pppoe-password-stdin` or `--pppoe-password-file`, or in the file. It cannot be null.
+- If the service leaves it out, `scm` cannot read the interface yet, nor a list that has it. The error says so. After a change it also says that the interface may be saved all the same: look in the web interface.
+
+### DHCP interfaces
+
+```sh
+scm firewalls network dhcp-interfaces create --name '$lan' --server-mode auto --ip-pool 192.0.2.10-192.0.2.99 --folder Texas
+scm firewalls network dhcp-interfaces create --name '$branch' --relay-server 192.0.2.3 --relay-enabled true --folder Texas
+```
+
+```yaml
+- name: $lan
+  folder: Texas
+  server:
+    mode: auto
+    ip_pool:
+      - 192.0.2.10-192.0.2.99
+    reserved:
+      - name: 192.0.2.20
+        mac: 00:00:5e:00:53:01
+    option:
+      gateway: 192.0.2.1
+      lease:
+        timeout: 720
+```
+
+- **The name is that of the interface.** `scm` does not check whether it is there.
+- **It is a server or a relay.** Only a file puts the one in the place of the other, and a message says what goes. A lease is `unlimited: {}` or a `timeout` in minutes.
+- **`--ip-pool` and `--relay-server` have the whole list.** Give the flag once for each. A message names what a change takes out, also if a file for `replace` leaves out the whole pool or all reserved addresses.
+- **Reserved addresses and the options of the server come from a file.** `scm` does not check what is in them, such as `user_defined`, which the SDK does not name.
+- **A relay needs at least one server.** The vendor's documents ask for `enabled` too, and `scm` does not.
+
+### Interface management profiles and DNS proxies
+
+```sh
+scm firewalls network interface-management-profiles list --folder Texas
+scm firewalls network dns-proxies get office --folder Texas
+```
+
+Both have only `list`, `get` and `delete`. The vendor's documents and the SDK describe them in different ways, such as `permitted_ip` and `permitted-ip`, and nobody has seen a real one. A change could write fields that the service does not know, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has.
+
+- **`list` and `get` show either form,** as the service sends it. `list --folder <folder> --all --output json` has all the data.
+- **`delete` asks, and `scm` cannot make a deleted one again.** It does not check which interfaces still name it. An interface without its management profile may no longer answer to HTTPS, SSH or ping.
+- **If the service has another form than the SDK for a field that both name alike,** `scm` cannot read the item, nor a list that has it. The error names that cause.
 
 ## BGP and OSPF authentication profiles
 

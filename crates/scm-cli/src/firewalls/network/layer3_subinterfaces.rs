@@ -1,7 +1,7 @@
 use scm_sdk::strata::network::Layer3SubinterfaceClient;
 
 use super::interfaces::{
-    addresses, arp, comment, interface, settings, what_is_replaced, with_ddns,
+    addresses, arp, comment, interface, settings, what_is_taken_out, with_ddns,
 };
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
@@ -33,7 +33,7 @@ pub(super) fn layer3_subinterfaces() -> Resource<Layer3SubinterfaceClient> {
     .fields(settings())
     .untyped("/netflow_profile")
     .fields([arp()])
-    .difference_note(what_is_replaced)
+    .difference_note(what_is_taken_out)
     .create_note(
         "The addresses, DHCP, ARP entries and dynamic DNS come only from a file. Put a name that begins with `$` in \
          single quotes, as in `--name '$lan.100'`.",

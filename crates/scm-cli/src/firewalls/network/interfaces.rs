@@ -7,28 +7,29 @@ use crate::resource::{Field, Resource, WhenUnchanged};
 use crate::shared::calls::not_tried;
 
 /// The end of the help of each kind.
-const NOTE: &str = concat!(
+pub(super) const NOTE: &str = concat!(
     not_tried!(),
     " The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in \
      `get '$lan'`."
 );
-
-const VENDOR_CONFIG: &str = "/ddns_config/ddns_vendor_config";
 
 /// Adds what holds for every kind to its description.
 pub(super) fn interface<C: 'static>(resource: Resource<C>) -> Resource<C> {
     resource
         .help_note(NOTE)
         .change_help(
-            "A change can cut off the traffic of the interface once it is pushed. Zones and other items name an \
-             interface by its name, and nobody knows whether they follow a new one. Put a name that begins with `$` \
-             in single quotes, as in `'$lan'`.",
+            "A change can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to \
+             the management service. Zones and other items name an interface by its name, and nobody knows whether \
+             they follow a new one. Put a name that begins with `$` in single quotes, as in `'$lan'`.",
         )
         .delete_help(
-            "This can cut off the traffic of the interface once it is pushed. scm does not look for zones and other \
-             items that still name it. Put a name that begins with `$` in single quotes, as in `delete '$lan'`.",
+            "This can cut off the traffic of the interface once it is pushed, and with it the firewall's own way to the \
+             management service. scm does not look for zones and other items that still name it. Put a name that \
+             begins with `$` in single quotes, as in `delete '$lan'`.",
         )
-        .delete_warning(async |_, _| Ok(Some("which can cut off its traffic".into())))
+        .delete_warning(async |_, _| Ok(Some(
+                "which can cut off its traffic, and with it the firewall's own way to the management service".into(),
+            )))
 }
 
 pub(super) fn comment() -> Field {
@@ -50,9 +51,9 @@ pub(super) fn addresses() -> [Field; 2] {
 }
 
 /// What a change takes out of a kind that has [`addresses`], or one of the two forms of a VLAN.
-pub(super) fn what_is_replaced(before: &Value, after: &Value) -> Option<String> {
-    let forms = [["/ip", "/dhcp_client"], ["/vlan_tag", "/vlan_object"]];
-    super::what_is_replaced(before, after, &forms)
+pub(super) fn what_is_taken_out(before: &Value, after: &Value) -> Option<String> {
+    let groups: [&[&str]; 2] = [&["/ip", "/dhcp_client"], &["/vlan_tag", "/vlan_object"]];
+    super::what_is_taken_out(before, after, &groups, &["/ip"])
 }
 
 pub(super) fn arp() -> Field {
@@ -85,35 +86,45 @@ pub(super) fn settings() -> [Field; 3] {
 /// token. Nobody knows what the service shows in its place.
 pub(super) fn with_ddns<C: 'static>(resource: Resource<C>) -> Resource<C> {
     resource
-        .fields([Field::only_in_file("ddns-config")
-            .heading("Dynamic DNS")
-            .only_if_there()])
-        .secret_at(VENDOR_CONFIG, WhenUnchanged::Refuse)
-        .settle(refuse_untold)
+        .fields([ddns()])
+        .secret_at("/ddns_config/ddns_vendor_config", WhenUnchanged::Refuse)
+        .settle(|before, after, given| refuse_untold_ddns("", before, after, given))
 }
 
-/// The specification requires it, so the service hides it if it is not there. A change would then lose it.
-fn refuse_untold(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Error> {
+pub(super) fn ddns() -> Field {
+    Field::only_in_file("ddns-config")
+        .heading("Dynamic DNS")
+        .only_if_there()
+}
+
+/// The specification requires `ddns_vendor_config`, so the service hides it if it is not there. A change would then
+/// lose it. `holder` is the pointer of the object that has `ddns_config`, or nothing for the item itself.
+pub(super) fn refuse_untold_ddns(
+    holder: &str,
+    before: &Value,
+    after: &Value,
+    given: &Value,
+) -> Result<(), Error> {
+    let at = format!("{holder}/ddns_config");
+    let secret = format!("{at}/ddns_vendor_config");
+    let spell = |at: &str| at.trim_start_matches('/').replace('/', ".");
+    let is_object = |item: &Value| item.pointer(&at).is_some_and(Value::is_object);
     // Null says that it is to go.
-    if before["ddns_config"].is_object()
-        && after["ddns_config"].is_null()
-        && given.get("ddns_config").is_none()
-    {
-        return Err(Error::Operational(
-            "this change would lose `ddns_config`, which the file leaves out, and with it a secret that the service \
-             does not give back; use a file that has it, or has null for `ddns_config` if dynamic DNS is to go"
-                .into(),
-        ));
+    if is_object(before) && !super::is_set(after, &at) && given.pointer(&at).is_none() {
+        let at = spell(&at);
+        return Err(Error::Operational(format!(
+            "this change would lose `{at}`, which the file leaves out, and with it a secret that the service does not \
+             give back; use a file that has it, or has null for `{at}` if dynamic DNS is to go"
+        )));
     }
-    let is_untold = after["ddns_config"].is_object()
-        && after.pointer(VENDOR_CONFIG).is_none()
-        && given.pointer(VENDOR_CONFIG).is_none();
+    let is_untold =
+        is_object(after) && after.pointer(&secret).is_none() && given.pointer(&secret).is_none();
     if before != after && is_untold {
-        return Err(Error::Operational(
-            "this change would lose `ddns_config.ddns_vendor_config`, which the service does not show or the file \
-             leaves out; use a file that has it, or has null where there is none"
-                .into(),
-        ));
+        return Err(Error::Operational(format!(
+            "this change would lose `{}`, which the service does not show or the file leaves out; use a file that has \
+             it, or has null where there is none",
+            spell(&secret)
+        )));
     }
     Ok(())
 }
