@@ -12,10 +12,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::Area;
-
-/// The help of `security` says it too.
-pub(super) const NOT_TRIED: &str =
-    "Nobody has tried this with a real tenant yet, neither to read nor to change something.";
+use crate::shared::calls::NOT_TRIED;
 
 /// For profiles whose servers each have a secret.
 const NEEDS_SECRETS: &str = "The servers come from a file, which has the whole list with the secret of each: use \

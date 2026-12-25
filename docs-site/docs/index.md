@@ -29,6 +29,7 @@ These commands work:
 | [`scm firewalls objects`, `scm sase objects`](shared-configuration.md) | Addresses, services, schedules, regions, external dynamic lists, HTTP, syslog and log forwarding profiles, quarantined devices, tags and groups of firewalls and Prisma Access |
 | [`scm firewalls identity`, `scm sase identity`](shared-configuration.md#authentication-and-server-profiles) | How users sign in: authentication profiles, and server profiles for Kerberos, LDAP, RADIUS, SAML and TACACS+. Nobody has tried them with a real tenant yet |
 | [`scm firewalls security`, `scm sase security`](security.md) | URL categories, and profiles for URL access, file blocking and DNS security. Nobody has tried them with a real tenant yet |
+| [`scm firewalls network`, `scm sase network`](network.md) | VPN tunnels and bandwidth: IKE and IPsec crypto profiles, IPsec tunnels and QoS profiles. Nobody has tried them with a real tenant yet |
 | [`scm firewalls setup`, `scm sase setup`](shared-configuration.md#folders-snippets-and-labels) | Their folders, snippets, labels and variables |
 | [`scm firewalls setup devices`](shared-configuration.md#devices) | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |
 | [`scm sase deployment`](prisma-access.md) | Prisma Access itself: locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings. Nobody has tried it with a real tenant yet |
@@ -75,10 +76,11 @@ target/release/scm --version
 - [AI Red Teaming](redteam.md): scans with their attacks and reports, channels of the network broker, prompt sets with their prompts and properties, targets, adapters, attack categories, languages, instances with their devices, and the agreement.
 - [AI model security](model-security.md): security groups, their rules and the settings of each, scans of models, models that were scanned, and the vendor's package index.
 - [Supply chain](supplychain.md): scans of AI skills, what they found, the supply chain groups with the rules, overrides that let a skill pass, and what AgentGuard has.
-- [Shared configuration](shared-configuration.md): what firewalls and Prisma Access share, which so far is only addresses, services, schedules, regions, external dynamic lists, HTTP, syslog and log forwarding profiles, quarantined devices, tags, groups, authentication profiles, server profiles for signing in, folders, snippets, labels, variables, pushes and configuration jobs. Also the devices, which only `scm firewalls` has.
+- [Shared configuration](shared-configuration.md): what firewalls and Prisma Access share, which so far is only addresses, services, schedules, regions, external dynamic lists, HTTP, syslog and log forwarding profiles, quarantined devices, tags, groups, authentication profiles, server profiles for signing in, crypto profiles, IPsec tunnels, QoS profiles, folders, snippets, labels, variables, pushes and configuration jobs. Also the devices, which only `scm firewalls` has.
 - [Security profiles](security.md): the part of the shared configuration with URL categories and the profiles for URL access, file blocking and DNS security.
 - [Alerts and reports](insights.md): the alerts of Prisma Access, and queries of your own.
 - [Prisma Access](prisma-access.md): its locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings.
+- [Network](network.md): crypto profiles, IPsec tunnels and QoS profiles, which firewalls and Prisma Access share.
 - [Command reference](commands/index.md): every command there is, and which ones work.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
 - [Contributing](contributing.md): where to start in the repository.

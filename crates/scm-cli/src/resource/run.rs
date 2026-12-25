@@ -780,7 +780,7 @@ impl<'a> Call<'a> {
     /// Names what the object of another kind had beside its own field. See [`Field::in_object`].
     fn lost_with_kind(&self, current: &Value, result: &Value) -> Option<String> {
         self.spec.fields.iter().find_map(|field| {
-            let object = field.object?;
+            let object = field.group.and(field.object)?;
             if item::is_set(result, object) {
                 return None;
             }

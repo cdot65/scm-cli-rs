@@ -16,6 +16,7 @@ mod insights;
 mod jobs;
 mod labels;
 mod log_forwarding_profiles;
+mod network;
 mod quarantined_devices;
 mod regions;
 mod schedules;

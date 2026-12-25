@@ -12,6 +12,7 @@ pub(crate) fn area() -> Area {
         .areas(
             [
                 shared::identity(),
+                shared::network(),
                 shared::objects(),
                 shared::security(),
                 shared::setup(),

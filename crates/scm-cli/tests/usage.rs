@@ -277,6 +277,13 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
              now `--output json`, or nothing for YAML",
         ),
         (
+            "strata net ike-crypto-profile update s3cret --add-hash s3cret --clear-lifetime",
+            "strata network ike-crypto-profiles update` from prisma-airs-cli is now `scm firewalls network \
+             ike-crypto-profiles update` or `scm sase network ike-crypto-profiles update`; `--clear-…` is gone; leave \
+             the field out of the file of `replace`, where the resource has it; `--add-…` is gone; the flag of the \
+             field, or a file, has the whole list",
+        ),
+        (
             "strata network security-zone ls",
             "strata network zones list` from prisma-airs-cli is now `scm firewalls network zones list` or `scm sase \
              network zones list`, which is still to come",

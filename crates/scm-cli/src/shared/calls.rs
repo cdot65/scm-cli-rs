@@ -60,6 +60,10 @@ pub(crate) use changing_calls;
 /// one where a real tenant had any.
 pub(crate) const NO_ID: &str = "one known cause is an item without an ID, such as one of the vendor's, which scm cannot read here yet";
 
+/// For help, until somebody has.
+pub(super) const NOT_TRIED: &str =
+    "Nobody has tried this with a real tenant yet, neither to read nor to change something.";
+
 /// What every change of shared configuration ends with. A description does not know which domain was typed.
 pub(crate) const NOT_LIVE: &str = "a change is not live before it is pushed, with `scm firewalls commit` or `scm sase commit`, \
                                    which do the same";

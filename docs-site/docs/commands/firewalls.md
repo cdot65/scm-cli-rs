@@ -13,6 +13,7 @@ Usage: scm firewalls [OPTIONS] <COMMAND>
 
 Commands:
   identity  Profiles for how users sign in
+  network   VPN tunnels and bandwidth [alias: net]
   objects   Objects that rules and other configuration use [alias: obj]
   security  URL categories and security profiles for rules [alias: sec]
   setup     Folders, snippets, labels, variables and devices
@@ -30,6 +31,10 @@ Options:
 ## `scm firewalls identity`
 
 The same in `scm firewalls` and `scm sase`: [Shared identity](shared-identity.md).
+
+## `scm firewalls network`
+
+The same in `scm firewalls` and `scm sase`: [Shared network](shared-network.md).
 
 ## `scm firewalls objects`
 

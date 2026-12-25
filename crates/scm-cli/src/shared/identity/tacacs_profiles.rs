@@ -1,10 +1,10 @@
 use scm_sdk::strata::identity::TacacsServerProfileClient;
 use serde_json::Value;
 
-use super::{NEEDS_SECRETS, NOT_TRIED, is_no_secret, refuse_new_without_secrets, settle_choice};
+use super::{NEEDS_SECRETS, is_no_secret, refuse_new_without_secrets, settle_choice};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
-use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, NOT_TRIED, changing_calls, reading_calls};
 use crate::tenant::Service;
 
 const PROTOCOLS: &[&str] = &["CHAP", "PAP"];

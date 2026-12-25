@@ -34,6 +34,7 @@ Locations, bandwidth, DNS servers and routing of Prisma Access are only in `scm 
 | `identity saml-profiles` | Server profiles for SAML | the same |
 | `identity tacacs-profiles` | Server profiles for TACACS+ | the same |
 | [`security`](security.md), on a page of its own | URL categories, and profiles for URL access, file blocking and DNS security | the same |
+| `network` | Crypto profiles, IPsec tunnels and QoS profiles, on [a page of their own](network.md) | the same |
 | `setup folders` | The folders that configuration lives in | the same |
 | `setup snippets` | Snippets, whose configuration folders can use | the same |
 | `setup labels` | Labels for folders, snippets and devices | the same |
@@ -42,7 +43,7 @@ Locations, bandwidth, DNS servers and routing of Prisma Access are only in `scm 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Everything else in these two domains is planned. The lists of all of these but devices, groups, schedules, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity` and `security` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses. Nothing else was tried, also not in a folder, so look at the result. **No push has gone through yet.**
+Everything else in these two domains is planned. The lists of all of these but devices, groups, schedules, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity`, `network` and `security` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses. Nothing else was tried, also not in a folder, so look at the result. **No push has gone through yet.**
 
 :::
 

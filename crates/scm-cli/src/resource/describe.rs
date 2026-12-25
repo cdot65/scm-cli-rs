@@ -22,12 +22,14 @@ pub struct Names {
 
 impl Names {
     /// Several items in the middle of a sentence, such as `address groups`. An abbreviation at the start, as
-    /// in `API keys`, stays as it is.
+    /// in `API keys` or `QoS profiles`, stays as it is.
     pub(super) fn many(&self) -> String {
         let (first, rest) = self.about.split_at(self.about.len().min(1));
-        match rest.chars().next() {
-            Some(second) if second.is_uppercase() => self.about.into(),
-            _ => first.to_lowercase() + rest,
+        let mut word = rest.chars().take_while(|letter| !letter.is_whitespace());
+        if word.any(char::is_uppercase) {
+            self.about.into()
+        } else {
+            first.to_lowercase() + rest
         }
     }
 }
@@ -534,6 +536,9 @@ impl Field {
     /// object says what the item is. So an item has the objects of a group one at a time: another one takes the place
     /// of the whole object, also of what `scm` does not know in it, and a message says if that loses more than this
     /// field. A [`required`](Self::required) field is then needed in the object that is there.
+    ///
+    /// Also for another `required` field in the same object, without `one_of`. `create` asks for its flag, so the
+    /// object has to be the only one of its group that flags can give.
     #[must_use]
     pub fn in_object(mut self, pointer: &'static str) -> Self {
         self.object = Some(pointer);
@@ -600,7 +605,7 @@ impl Field {
         self.object.unwrap_or(&self.pointer)
     }
 
-    /// Only a file can give it, and every item needs it.
+    /// Only a file can give it, and every item needs it, or another one of its group.
     pub(super) fn needs_file(&self) -> bool {
         self.required && matches!(self.kind, Kind::InFile)
     }
@@ -842,6 +847,7 @@ mod tests {
         for (about, many) in [
             ("Address groups", "address groups"),
             ("API keys", "API keys"),
+            ("QoS profiles", "QoS profiles"),
             ("", ""),
         ] {
             let (name, one) = ("things", "thing");

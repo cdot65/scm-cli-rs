@@ -280,7 +280,14 @@ impl Spec {
     }
 
     fn takes_a_file_to_create(&self) -> bool {
-        self.create_needs_file || self.fields.iter().any(Field::needs_file)
+        // A flag can say another one of its group.
+        let has_other = |field: &Field| {
+            let mut others = self.fields.iter();
+            field.group.is_some()
+                && others.any(|other| other.group == field.group && !other.flag_ids().is_empty())
+        };
+        let mut fields = self.fields.iter();
+        self.create_needs_file || fields.any(|field| field.needs_file() && !has_other(field))
     }
 
     /// The groups of [`Field::one_of`] whose fields are the keys of one object, such as `/protocol/tcp` and

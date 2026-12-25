@@ -544,17 +544,33 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             continue;
         };
         let inside = |pointer: &str| format!("{pointer}/").starts_with(&format!("{object}/"));
-        let mut others = spec.fields.iter().filter(|other| {
-            field.group.is_some() && other.group == field.group && other.flag != field.flag
-        });
+        // Without a group, it goes with the field of a group that has the same object.
+        let mut owners = spec.fields.iter().filter(|owner| owner.group.is_some());
+        let owner = match field.group {
+            Some(_) => Some(field),
+            None => owners.find(|owner| field.required && owner.object == Some(object)),
+        };
+        let others = || {
+            let fields = spec.fields.iter();
+            fields.filter(|other| {
+                owner.is_some_and(|owner| other.group == owner.group && other.flag != owner.flag)
+            })
+        };
         check(
             object.starts_with('/')
                 && field.pointer != object
                 && inside(&field.pointer)
-                && field.group.is_some()
-                && !others.any(|other| inside(other.place())),
+                && owner.is_some()
+                && !others().any(|other| inside(other.place())),
             format!(
                 "`{object}` has to be an object around `{}` that no other field of its group is in",
+                field.pointer
+            ),
+        );
+        check(
+            field.group.is_some() || others().all(|other| other.flag_ids().is_empty()),
+            format!(
+                "`create` would always ask for `{}`, although a flag can give another object than `{object}`",
                 field.pointer
             ),
         );
@@ -1147,9 +1163,32 @@ mod tests {
                 ],
                 "`/c` has to be an object",
             ),
+            (
+                vec![
+                    Field::text("a", "A").at("/c/a").one_of("x").in_object("/c"),
+                    Field::text("b", "B").at("/c/b").in_object("/c"),
+                ],
+                "`/c` has to be an object",
+            ),
+            (
+                vec![
+                    Field::text("a", "A").at("/c/a").one_of("x").in_object("/c"),
+                    Field::text("d", "D").one_of("x"),
+                    Field::text("b", "B").at("/c/b").in_object("/c").required(),
+                ],
+                "`create` would always ask for `/c/b`",
+            ),
         ] {
             let found = mistakes(fields);
             assert!(found.contains(problem), "{problem}: {found}");
+        }
+        let right = mistakes(vec![
+            Field::text("a", "A").at("/c/a").one_of("x").in_object("/c"),
+            Field::only_in_file("d").one_of("x"),
+            Field::text("b", "B").at("/c/b").in_object("/c").required(),
+        ]);
+        for problem in ["has to be an object", "would always ask"] {
+            assert!(!right.contains(problem), "{right}");
         }
     }
 

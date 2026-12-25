@@ -6,7 +6,7 @@ mod file_blocking;
 mod url_access;
 mod url_categories;
 
-use super::identity::NOT_TRIED;
+use super::calls::NOT_TRIED;
 use crate::resource::Area;
 
 pub(crate) fn area() -> Area {

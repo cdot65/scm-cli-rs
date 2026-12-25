@@ -1,0 +1,49 @@
+//! The area `network`: how traffic gets from one place to another. Here is what both domains have. What only
+//! firewalls have, such as interfaces and routing, goes in `firewalls/`, and `firewalls.rs` adds it to this area, as
+//! it does with the devices of `setup`.
+
+mod ike_crypto_profiles;
+mod ipsec_crypto_profiles;
+mod ipsec_tunnels;
+mod qos_profiles;
+
+use crate::resource::{Area, Field};
+use crate::shared::calls::NOT_TRIED;
+
+pub(crate) fn area() -> Area {
+    Area::new("network", "VPN tunnels and bandwidth")
+        .short("net")
+        .help_note(NOT_TRIED)
+        .resource(ike_crypto_profiles::ike_crypto_profiles())
+        .resource(ipsec_crypto_profiles::ipsec_crypto_profiles())
+        .resource(ipsec_tunnels::ipsec_tunnels())
+        .resource(qos_profiles::qos_profiles())
+}
+
+/// How long a key lasts. A profile has it in one unit at a time.
+fn lifetime() -> [Field; 4] {
+    let unit = |flag, pointer, help| Field::integer(flag, help).at(pointer).one_of("lifetime");
+    [
+        unit(
+            "lifetime-seconds",
+            "/lifetime/seconds",
+            "How long a key lasts in seconds, from 180 to 65535",
+        ),
+        unit(
+            "lifetime-minutes",
+            "/lifetime/minutes",
+            "How long a key lasts in minutes, from 3 to 65535",
+        ),
+        unit(
+            "lifetime-hours",
+            "/lifetime/hours",
+            "How long a key lasts in hours, from 1 to 65535",
+        ),
+        unit(
+            "lifetime-days",
+            "/lifetime/days",
+            "How long a key lasts in days, from 1 to 365",
+        ),
+    ]
+    .map(Field::only_if_there)
+}

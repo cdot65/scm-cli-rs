@@ -13,6 +13,7 @@ pub(crate) fn area() -> Area {
         .short("ngfw")
         .areas([
             shared::identity(),
+            shared::network(),
             shared::objects(),
             shared::security(),
             setup,
