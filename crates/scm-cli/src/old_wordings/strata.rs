@@ -362,6 +362,12 @@ const FLAGS: &[(&[&str], &str, &str)] = &[
         "update replace",
         "is gone; the flag of the field, or a file, has the whole list",
     ),
+    (&["--timeout"], "wait", "is now `--wait-timeout`"),
+    (
+        &["--poll-interval"],
+        "wait",
+        "is gone, because the pauses grow from 1 to 30 seconds",
+    ),
 ];
 
 /// The groups and commands that had `--position`. It was `pre` if nobody typed it, so the error always names it.

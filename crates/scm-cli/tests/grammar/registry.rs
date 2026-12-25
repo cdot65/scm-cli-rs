@@ -95,6 +95,9 @@ pub struct Registry {
     /// Paths of resources of which one item is selected on this machine. Their `get` acts on that one
     /// if it is given no item.
     pub selected: &'static [&'static str],
+    /// The path of a command, and `folder` or `device`, which it takes more than once. There the flag says what the
+    /// command acts on, such as the folders of a push. Everywhere else it says where one item lives.
+    pub repeated: &'static [(&'static str, &'static str)],
     /// The name of a command and the short name it may also answer to.
     pub short_names: &'static [(&'static str, &'static str)],
     /// The name of a flag and its letter. No flag has a second long name.
@@ -273,6 +276,8 @@ pub const REGISTERED: Registry = Registry {
         "airs gateway telemetry filter-boundaries",
     ],
     selected: &["tenant"],
+    // Nothing yet: `commit` and the questions to firewalls will need it.
+    repeated: &[],
     short_names: &[
         ("list", "ls"),
         ("delete", "rm"),

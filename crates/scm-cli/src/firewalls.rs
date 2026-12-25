@@ -7,4 +7,5 @@ pub(crate) fn area() -> Area {
     Area::new("firewalls", "Firewalls")
         .short("ngfw")
         .areas([shared::objects(), shared::setup()])
+        .resource(shared::jobs("firewalls"))
 }

@@ -300,7 +300,7 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
         (
             "strata operations jobs wait s3cret",
             "strata operations jobs wait` from prisma-airs-cli is now `scm firewalls jobs wait` or `scm sase jobs \
-             wait`, which is still to come",
+             wait`",
         ),
         (
             "strata setup devices backup --file s3cret",

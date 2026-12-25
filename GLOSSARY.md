@@ -63,7 +63,7 @@ The configuration of the firewalls and Prisma Access of a tenant with every chan
 _Avoid_: Draft, staged changes, running configuration (which is what works now)
 
 **Configuration job**:
-What a commit starts in Strata Cloud Manager. It has ended well only if the jobs below it have too.
+What a commit starts in Strata Cloud Manager. It has an ID and no name, and can have jobs below it, most likely one for each firewall. It has ended well only if those have too.
 _Avoid_: Commit job, push job, task. "Job" alone only where the command says it, because a device job is something else.
 
 **Device job**:

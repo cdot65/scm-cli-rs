@@ -22,7 +22,6 @@ use super::scan_batch_state::{Batch, MOST_IN_REQUEST, State, VERSION, batch_ids,
 use super::scan_lookup::{conceal, results_from};
 use super::sessions::text;
 use super::topic_rows::prompts;
-use crate::airs::may_pass;
 use crate::cli::Globals;
 use crate::connection::{self, SCAN_BYTES};
 use crate::error::Error;
@@ -30,7 +29,7 @@ use crate::output::{self, Column, Output};
 use crate::resource::{Area, IdForm, NewFile, read_input};
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
-use crate::wait::{Look, until_done};
+use crate::wait::{Look, may_pass, until_done};
 use crate::{flags, runtime, shell};
 
 /// The state is written anew for each request, so it must not become too large.

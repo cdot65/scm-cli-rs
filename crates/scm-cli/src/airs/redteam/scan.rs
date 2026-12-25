@@ -17,7 +17,7 @@ use super::prompt_sets::prompt_sets;
 use super::scans::{has_ended, scans, what_is_missing};
 use super::targets::targets;
 use super::{HOST, connect, to_json};
-use crate::airs::{is_refused, may_pass, refuse_wrong};
+use crate::airs::{is_refused, refuse_wrong};
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
 use crate::error::{Error, explain};
@@ -25,7 +25,7 @@ use crate::output::{self, Output, write_data};
 use crate::resource::{IdForm, is_plain};
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
-use crate::wait::{Look, until_done};
+use crate::wait::{Look, may_pass, until_done};
 use crate::{flags, runtime};
 
 const WAIT: &str = "airs redteam scans wait";

@@ -4,6 +4,7 @@
 mod addresses;
 mod files;
 mod folders;
+mod jobs;
 mod labels;
 mod spellings;
 mod tags;

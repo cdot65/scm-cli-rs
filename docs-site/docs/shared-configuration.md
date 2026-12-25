@@ -5,7 +5,7 @@ description: How to look at and change the configuration that firewalls and Pris
 
 # Shared configuration
 
-Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects, the folder that you name decides. Folders and labels belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md) and [`setup`](commands/shared-setup.md), once for both.
+Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects, the folder that you name decides. Folders, labels and configuration jobs belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), [`setup`](commands/shared-setup.md) and [`jobs`](commands/shared-jobs.md), once for both.
 
 :::note[What works today]
 
@@ -15,8 +15,9 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `objects tags` | Tags for other objects and rules | the same |
 | `setup folders` | The folders that configuration lives in | the same |
 | `setup labels` | Labels for folders, snippets and devices | the same |
+| `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Everything else in these two domains is planned. Reading was tried with a real tenant. No change was, so look at the result.
+Everything else in these two domains is planned. The lists of all of these were read from a real tenant, and that of the jobs was empty. No change was tried, so look at the result.
 
 :::
 
@@ -109,6 +110,29 @@ scm firewalls setup folders delete Dallas --dry-run
 - **`--label` gives the whole list,** once for each label.
 - **The snippets of a folder** have no flag. `update` keeps them, and a file for `replace` or `import` can have the whole list.
 - **In a file for `import`,** a new folder has to come before those in it. If a `parent` is not right, or a new folder has none, nothing is imported. Only the folder at the top has an empty `parent`, and its file keeps it.
+
+## Follow a configuration job
+
+A push starts a configuration job. `scm` cannot push yet, but it can look at the jobs and wait for one:
+
+```sh
+scm firewalls jobs list
+scm firewalls jobs get 1234
+scm firewalls jobs list --parent-id 1234       # the jobs directly below it
+scm firewalls jobs wait 1234 --wait-timeout 1800
+```
+
+- **Both domains show the same jobs,** because a job does not say for which product it is. It has no name, only an ID.
+- `get` shows the `details`, where the reason of a failure should be. `scm` hides in them what looks like a secret by its name.
+- **`wait` succeeds only if the job and all jobs below it ended with `OK`.** It then shows the job. If one ended with anything else, the exit code is 1, and the message names it with its device and its result.
+- **Exit code 1 can also mean that a job still runs,** or that the jobs below it could not be read. The message then says that this is no failure, or names the jobs below it that have failed already. Do not push again: it names the command that waits again. The same goes for Ctrl-C, which stops only the waiting, with exit code 130. Only if `scm` had not found the job yet, the message does not name that command.
+- A read that fails for a moment does not end the waiting. The limit is 600 seconds in all unless you give `--wait-timeout`.
+
+:::note[What is not known]
+
+Nobody has tried this with a real job. `scm` knows two words from the vendor's own tools: `FIN`, a job has ended, and `OK`, it ended well. It shows every other word as it came and reads nothing into it. The form of the times and the order of the list are not known. If the service adds a job below another one only after all others have ended, `wait` misses it.
+
+:::
 
 ## If a list fails
 

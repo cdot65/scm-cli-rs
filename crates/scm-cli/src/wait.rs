@@ -5,7 +5,7 @@
 
 use std::time::Duration;
 
-use scm_sdk::Session;
+use scm_sdk::{Error as SdkError, ErrorKind, Session};
 use tokio::time::{Instant, sleep};
 
 use crate::error::Error;
@@ -50,6 +50,19 @@ pub(crate) async fn until_done<T>(
             () = sleep(pause.min(left)) => {}
         }
         pause = longer(pause);
+    }
+}
+
+/// Whether asking again later may help. An answer that the SDK cannot read counts too: nobody knows what a
+/// service sends for a job that is not finished.
+pub(crate) fn may_pass(error: &SdkError) -> bool {
+    match error.status() {
+        Some(408 | 429 | 500..=599) => true,
+        Some(300..=499) => false,
+        _ => matches!(
+            error.kind(),
+            ErrorKind::Decode | ErrorKind::Protocol | ErrorKind::Transport | ErrorKind::Deadline
+        ),
     }
 }
 

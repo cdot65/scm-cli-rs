@@ -15,6 +15,7 @@ pub const REGISTRY: Registry = Registry {
         ("ancestors", Item::Required),
     ],
     singletons: &["sase deployment infrastructure"],
+    repeated: &[("firewalls commit", "folder"), ("sase commit", "folder")],
     ..REGISTERED
 };
 
@@ -117,7 +118,7 @@ fn shared() -> [Command; 4] {
     [
         group("objects", [resource("addresses", &scope)]).visible_alias("obj"),
         group("security", [resource("rules", &scope)]).alias("sec"),
-        leaf("commit").args([flags::folder(), flags::force()]),
+        leaf("commit").args([flags::folders(), flags::force()]),
         group(
             "jobs",
             [

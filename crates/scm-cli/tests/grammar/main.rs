@@ -597,6 +597,71 @@ fn only_the_days_and_their_default_differ_between_commands() {
     }
 }
 
+/// Only what the registry names takes `--folder` or `--device` more than once, and then it has to.
+#[test]
+fn only_a_registered_command_takes_several_folders_or_devices() {
+    let elsewhere = with("iam roles list", |c| c.arg(flags::folders()));
+    assert_breaks(&elsewhere, &[("scm iam roles list", Rule::CommonFlag)]);
+
+    let registry = Registry {
+        repeated: &[
+            ("iam roles list", "device"),
+            ("firewalls commit", "folder"),
+            ("sase commit", "folder"),
+        ],
+        ..sample::REGISTRY
+    };
+    let list = |flags: &[Arg]| with("iam roles list", |c| c.args(flags));
+    let broken = [("scm iam roles list", Rule::CommonFlag)];
+    assert_breaks_with(&list(&[flags::devices()]), &registry, &[]);
+    assert_breaks_with(&list(&[flags::folder(), flags::devices()]), &registry, &[]);
+    assert_breaks_with(
+        &list(&[flags::folders(), flags::devices()]),
+        &registry,
+        &broken,
+    );
+    for wrong in [
+        flags::device(),
+        flags::devices().value_delimiter(','),
+        flags::devices().value_name("SERIAL"),
+        flags::devices().help("Ask this device"),
+        flags::devices().num_args(1..),
+    ] {
+        assert_breaks_with(&list(&[wrong]), &registry, &broken);
+    }
+}
+
+/// An entry that nothing uses would let a later command in without a look.
+#[test]
+fn a_command_that_is_registered_to_repeat_a_flag_has_it() {
+    for (entry, path) in [
+        (("iam roles list", "device"), "scm iam roles list"),
+        (("iam rolls", "folder"), "scm iam rolls"),
+    ] {
+        let repeated = [
+            entry,
+            ("firewalls commit", "folder"),
+            ("sase commit", "folder"),
+        ];
+        let registry = Registry {
+            repeated: Box::leak(Box::new(repeated)),
+            ..sample::REGISTRY
+        };
+        assert_breaks_with(&sample::tree(), &registry, &[(path, Rule::Registration)]);
+    }
+}
+
+#[test]
+fn a_repeated_flag_gives_every_value_in_order() {
+    let command = || Command::new("push").args([flags::folders(), flags::devices()]);
+    let typed = ["push", "--folder", "Texas", "--device", "1", "--folder=a,b"];
+    let matches = command().try_get_matches_from(typed).unwrap();
+    let folders: Vec<&String> = matches.get_many("folder").unwrap().collect();
+    assert_eq!(folders, ["Texas", "a,b"]);
+    let blank = command().try_get_matches_from(["push", "--folder", "Texas", "--folder", " "]);
+    assert!(blank.is_err());
+}
+
 /// `checker::common_flags` lists them by hand, so a new definition could be left out.
 #[test]
 fn every_flag_in_the_library_is_a_common_flag() {
@@ -612,7 +677,8 @@ fn every_flag_in_the_library_is_a_common_flag() {
 
     let missing: Vec<String> = defined
         .filter(|name| {
-            !["item", "new-name", "any-days"].contains(&name.as_str()) && !known.contains(name)
+            let others = ["item", "new-name", "any-days", "folders", "devices"];
+            !others.contains(&name.as_str()) && !known.contains(name)
         })
         .collect();
 

@@ -185,6 +185,8 @@ struct Spec {
     item_lists: Vec<ItemList>,
     /// The flags of `list` that the API filters by.
     filters: Vec<Arg>,
+    /// The flag of a filter that `scm` applies itself, and where an item has its value.
+    own_filters: Vec<(&'static str, &'static str)>,
     /// The flag `--days` of `list`.
     days: Option<Arg>,
     /// `list` has `--start` and `--end`.
@@ -415,6 +417,7 @@ pub struct Resource<C, K: Key = String> {
     spec: Spec,
     calls: Calls<C, K>,
     hand_written: Vec<HandWritten>,
+    is_checked_elsewhere: bool,
 }
 
 impl<C: 'static> Resource<C> {
@@ -575,6 +578,15 @@ impl<C: 'static> Resource<C> {
     pub fn filters(mut self, flags: impl IntoIterator<Item = Arg>) -> Self {
         self.spec.filters.extend(flags);
         self
+    }
+
+    /// A flag that only `list` has, for a filter that `scm` applies itself, because the API has none that can be
+    /// trusted. An item passes if it has exactly the given text at `pointer`. Every page is read until there are
+    /// enough, and `--offset` counts the items that pass.
+    #[must_use]
+    pub fn own_filter(mut self, name: &'static str, flag: Arg, pointer: &'static str) -> Self {
+        self.spec.own_filters.push((name, pointer));
+        self.filters([flag.id(name).long(name)])
     }
 
     /// The API lists what is in a window of days. `flag` is [`flags::days`] or [`flags::any_days`], and only
@@ -1115,6 +1127,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 action_notes: Vec::new(),
                 item_lists: Vec::new(),
                 filters: Vec::new(),
+                own_filters: Vec::new(),
                 days: None,
                 has_start_and_end: false,
                 short_list: false,
@@ -1137,6 +1150,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
             },
             calls: Calls::new(connect),
             hand_written: Vec::new(),
+            is_checked_elsewhere: false,
         }
     }
 
@@ -1914,6 +1928,13 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// The same as [`Area::checked_elsewhere`].
+    #[must_use]
+    pub(crate) fn checked_elsewhere(mut self) -> Self {
+        self.is_checked_elsewhere = true;
+        self
+    }
+
     /// The resource with its verbs, as [`Area::resource`] adds it.
     #[must_use]
     pub fn command(&self) -> Command {
@@ -1924,7 +1945,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
 /// Which descriptions a debug build checks while it makes the commands. That takes most of its time.
 #[derive(Clone, Copy, PartialEq)]
 enum Check {
-    /// All but those in an [`Area::checked_elsewhere`].
+    /// All but those that are [`checked_elsewhere`](Area::checked_elsewhere).
     Once,
     #[cfg(test)]
     All,
@@ -1997,7 +2018,13 @@ impl<C: 'static, K: Key> Node for Resource<C, K> {
     fn build(&self, check: Check) -> Command {
         // Like clap's own check of a command: a mistake in a description fails every test that
         // builds the tree, and costs a release nothing.
-        if cfg!(debug_assertions) && check != Check::Nothing {
+        let is_due = match check {
+            Check::Once => !self.is_checked_elsewhere,
+            #[cfg(test)]
+            Check::All => true,
+            Check::Nothing => false,
+        };
+        if cfg!(debug_assertions) && is_due {
             let problems = check::problems(&self.spec, &self.calls);
             assert!(
                 problems.is_empty(),

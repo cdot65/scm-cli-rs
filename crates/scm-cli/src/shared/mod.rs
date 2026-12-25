@@ -2,10 +2,12 @@
 //! both domains call it. `sase` marks it as checked elsewhere, so that a debug build looks for mistakes only once.
 
 mod calls;
+mod jobs;
 mod objects;
 mod setup;
 mod spellings;
 
+pub(crate) use jobs::jobs;
 pub(crate) use objects::area as objects;
 pub(crate) use setup::area as setup;
 pub use spellings::name_both_spellings;

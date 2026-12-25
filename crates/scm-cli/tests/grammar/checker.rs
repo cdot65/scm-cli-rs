@@ -219,6 +219,13 @@ impl Checker<'_> {
         };
         let common_name = common.get_id().to_string();
         let mut common = common.clone();
+        if self.registry.repeated.contains(&(path, &common_name)) {
+            common = match common_name.as_str() {
+                "folder" => flags::folders(),
+                "device" => flags::devices(),
+                _ => common,
+            };
+        }
         let mut is_right = true;
         if common_name == "days" {
             // Each API takes other numbers, and each command has a default of its own.
@@ -354,6 +361,20 @@ impl Checker<'_> {
     }
 
     fn registered_resources(&mut self, root: &Command) {
+        for (path, flag) in self.registry.repeated {
+            let found = path
+                .split(' ')
+                .try_fold(root, |command, name| child(command, name));
+            let mut flags = found.into_iter().flat_map(Command::get_arguments);
+            let can_repeat = ["folder", "device"].contains(flag);
+            if !can_repeat || !flags.any(|own| own.get_long() == Some(*flag)) {
+                self.report(
+                    path,
+                    Rule::Registration,
+                    format!("it is registered to repeat `--{flag}`, but it has no such flag"),
+                );
+            }
+        }
         let singletons = self
             .registry
             .singletons

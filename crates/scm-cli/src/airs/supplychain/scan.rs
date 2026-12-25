@@ -25,7 +25,7 @@ use super::skill_scans::{NOT_ALL_REPORTED, skill_scans};
 use super::skills::SKILL;
 use super::upload_url::learn;
 use super::{HOST, connect};
-use crate::airs::{is_refused, may_pass};
+use crate::airs::is_refused;
 use crate::cli::Globals;
 use crate::connection::{Connection, without_response_defaults};
 use crate::error::{Error, explain};
@@ -34,7 +34,7 @@ use crate::resource::{IdForm, WITHOUT_THE_FLAG, Workspace, is_plain};
 use crate::shortcut::Program;
 use crate::tenant::Tenant;
 use crate::upload::{Slot, UPLOAD_TIME};
-use crate::wait::{Look, until_done};
+use crate::wait::{Look, may_pass, until_done};
 use crate::{flags, redact, runtime, shell};
 
 /// The most bytes that the storage takes, as the headers for an upload say.

@@ -49,9 +49,10 @@ pub(super) use changing_calls;
 pub(super) const NOT_LIVE: &str = "a change is not live before it is pushed; scm cannot push yet, so do that in the web \
                                    interface of Strata Cloud Manager";
 
-/// Reads one page. Every list of shared configuration goes through here, because the SDK does not say what was
-/// missing in an answer: one without `data` is an empty list there. So an answer without a total is an error, or a
-/// part of a list, or nothing at all, could look like the whole. So is a total lower than what came already.
+/// Reads one page. Every list whose client answers with a [`ListPage`] goes through here, because the SDK does not say
+/// what was missing in an answer: one without `data` is an empty list there. So an answer without a total is an
+/// error, or a part of a list, or nothing at all, could look like the whole. So is a total lower than what came
+/// already.
 ///
 /// Asked for a name, the service answers with a list of one item, or with the item alone, of which the SDK makes a
 /// page of one. If nothing has the name, it answers HTTP 404. Without a name, that stays an error.
@@ -75,14 +76,19 @@ pub(super) async fn page<T>(
         )
         .into());
     };
+    let more = more(offset, page.data.len(), total);
+    Ok((page.data, more))
+}
+
+/// What follows on a page of `count` items from `offset`. A total lower than what came already is
+/// [`More::Passed`].
+pub(super) fn more(offset: u64, count: usize, total: u64) -> More {
     // An offset past the end gives an empty page, which is no contradiction.
-    let seen = offset.saturating_add(page.data.len() as u64);
-    let more = if !page.data.is_empty() && total < seen {
+    if count > 0 && total < offset.saturating_add(count as u64) {
         More::Passed
     } else {
         More::Total(total)
-    };
-    Ok((page.data, more))
+    }
 }
 
 fn options(query: &Query, offset: u64) -> SdkResult<ListOptions> {

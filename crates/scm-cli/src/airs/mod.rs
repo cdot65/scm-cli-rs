@@ -97,19 +97,6 @@ pub(crate) fn is_refused(error: &SdkError) -> bool {
         && error.status() != Some(408)
 }
 
-/// Whether asking again later may help. An answer that the SDK cannot read counts too: nobody knows what the
-/// scanner sends for a scan that is not finished.
-fn may_pass(error: &SdkError) -> bool {
-    match error.status() {
-        Some(408 | 429 | 500..=599) => true,
-        Some(300..=499) => false,
-        _ => matches!(
-            error.kind(),
-            ErrorKind::Decode | ErrorKind::Protocol | ErrorKind::Transport | ErrorKind::Deadline
-        ),
-    }
-}
-
 /// Shows an answer that has a list in it, at the pointer `rows`: first the answer itself, then a row for each. As
 /// JSON it is the answer.
 fn show_with_rows(

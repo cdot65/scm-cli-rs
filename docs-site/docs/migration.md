@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap` and `scm workflows gateway-provider-onboard` work. In `scm firewalls` and `scm sase`, only [`objects addresses`, `objects tags`, `setup folders` and `setup labels`](shared-configuration.md) work. Their other commands, those in `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
+`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap` and `scm workflows gateway-provider-onboard` work. In `scm firewalls` and `scm sase`, only [`objects addresses`, `objects tags`, `setup folders`, `setup labels` and `jobs`](shared-configuration.md) work. Their other commands, those in `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
 
 :::
 
@@ -179,6 +179,8 @@ Look for these in your scripts. They are not always an error:
 | `airs workspaces create`, which also made the scope and bound the workspace | [Only the workspace](#workspaces) |
 | `airs workflows workspace-bootstrap`, which gave the service account a role by itself | [Only with `--assign-self`](#set-up-a-workspace) |
 | `airs gateway configs update --workspace`, which moved the config | [Where the config is](#configs-of-the-ai-gateway) |
+| `airs strata jobs wait`, which looked at one job only | `scm firewalls jobs wait` also waits for [the jobs below it](shared-configuration.md#follow-a-configuration-job), and exits 1 if one of them failed |
+| `airs strata jobs list --parent-id`, which filtered one page only | Looks at the whole list |
 | `airs runtime topics delete --force`, which also took the topic out of the profiles | Only leaves out the question |
 | `airs runtime topics create --name <name>`, which also changed a topic that was there | [Always asks for a new topic](#runtime-security) |
 | `airs runtime profiles delete --force`, which also took the profile out of the policies that used it | Only leaves out the question |
@@ -204,7 +206,7 @@ Some resources of `airs strata` may get fewer commands than they had, or none, b
 
 ### Firewalls and Prisma Access
 
-`airs strata` is now two domains: `scm firewalls` and `scm sase`. What both need is in both, and it is the same command there. Only [`objects addresses`, `objects tags`, `setup folders` and `setup labels`](shared-configuration.md) work yet. Give `--tag` once for each tag, and `--label` once for each label: a comma no longer divides them. The error for an old command names the new form and says if it is still to come, or it says why there is none.
+`airs strata` is now two domains: `scm firewalls` and `scm sase`. What both need is in both, and it is the same command there. Only [`objects addresses`, `objects tags`, `setup folders`, `setup labels`](shared-configuration.md) and [`jobs`](shared-configuration.md#follow-a-configuration-job) work yet. Give `--tag` once for each tag, and `--label` once for each label: a comma no longer divides them. The error for an old command names the new form and says if it is still to come, or it says why there is none.
 
 `backup` is now `export`, and `load` is now `import`. All other commands keep their names, unless the table says something else. The other names of a group, such as `obj`, `address` or `security-zones`, stop with the same error. Only the [short names of `scm`](command-grammar.md) stay.
 
@@ -256,6 +258,8 @@ These flags changed for all of `airs strata`:
 | `--clear` | `create` | None: leave the field out |
 | `--clear`, `--clear-…` | `update` | None: leave the field out of the file of `replace`, where the resource has it |
 | `--add-…`, `--remove-…` | `update` | None: the flag of the field, or a file, has the whole list. `--add-member` and `--remove-member` will stay |
+| `--timeout` | `wait` | `--wait-timeout`, 600 seconds unless given |
+| `--poll-interval` | `wait` | None: the pauses grow from 1 to 30 seconds |
 
 `--folder`, `--snippet` and `--device` of `load` took the place of what the file said. With `import`, that needs [`--retarget`](shared-configuration.md#import-into-another-folder) beside them.
 

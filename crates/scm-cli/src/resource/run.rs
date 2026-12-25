@@ -414,7 +414,13 @@ impl<'a> Call<'a> {
         let columns = self.columns(false);
         let passes = |found: &Value| {
             let named = name.is_none_or(|name| self.name_of(found).as_deref() == Some(name));
+            let mut own = self.spec.own_filters.iter();
+            let fits = own.all(|(flag, pointer)| {
+                let wanted = self.text(flag);
+                wanted.is_none_or(|wanted| item::text(found, pointer).as_deref() == Some(wanted))
+            });
             named
+                && fits
                 && search.as_ref().is_none_or(|text| {
                     // What the user sees. A secret must not be found by guessing at it.
                     self.learn(found);
@@ -425,7 +431,9 @@ impl<'a> Call<'a> {
                     })
                 })
         };
-        let filters = name.is_some() || search.is_some();
+        let mut own = self.spec.own_filters.iter();
+        let filters =
+            name.is_some() || search.is_some() || own.any(|(flag, _)| self.text(flag).is_some());
         // Clap knows only the flags that the command has.
         let paging = self.api.offers().list;
         let offset = match paging {

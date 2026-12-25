@@ -244,6 +244,23 @@ pub fn device() -> Arg {
     container("device", "DEVICE").help("Act on this device")
 }
 
+/// [`folder`] for a command that acts in several, such as a push. The grammar test lists these commands.
+#[must_use]
+pub fn folders() -> Arg {
+    repeated(folder(), "Act in this folder")
+}
+
+/// The same for [`device`].
+#[must_use]
+pub fn devices() -> Arg {
+    repeated(device(), "Act on this device")
+}
+
+fn repeated(flag: Arg, help: &str) -> Arg {
+    flag.action(ArgAction::Append)
+        .help(format!("{help}; can be repeated, once for each"))
+}
+
 /// Only `import` has it, where items live in a container.
 #[must_use]
 pub fn retarget() -> Arg {

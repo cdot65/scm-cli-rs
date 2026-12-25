@@ -47,6 +47,7 @@ One grammar for every product ([ADR 0003](adr/0003-one-command-grammar-across-pr
   - A flag that is named after a parent item, such as `--prompt-set`, says which one the items belong to. It is not a common flag: each resource that needs one has its own.
   - `--all-in-tenant` looks at the whole tenant, where a service otherwise answers with what the service account may use. It needs more access.
   - `--to-file <path>` is the file that `export` writes, standard output unless given. For private data, such as the content of a scan, it has to be a new file.
+  - `--folder` and `--device` say where one item lives, so they are given once. A command that acts in several places at once can take one of them repeatedly, once for each. The grammar test has a list of these commands, and there are none yet.
   - `--wait-timeout <seconds>` is how long a command waits for the service to finish what it does in the background.
   - `--timeout <seconds>` is how long one request may take, where it can take longer than the 60 seconds that others have. Only `airs gateway inference` has it.
   - `--secret-output <path>` is the new file for a secret that the service makes and shows only once. Each command that gets such a secret requires it.
@@ -102,7 +103,7 @@ A list that belongs to one item can also be a verb of its own, such as the attac
 
 **`list`**
 
-- It asks for no more than the limit needs. Filters are applied by `scm`, so `--name` and `--search` may read many pages. `--search` ignores case and looks at the fields that `table` shows, never at a secret. `--offset` counts the items that pass the filter. An API's own filters, such as the service of a permission or the role of an access policy, are flags of that `list` only, with names that are not those of common flags. The service applies them, and an empty value is an error. Where the service takes several values, the flag can be repeated, once for each, and its help says so. It never takes a list with commas. The service also applies `--days`, on every page, and the other flags count and filter what is in that window. No other command uses these filters, so a filter never makes a name look unique or missing.
+- It asks for no more than the limit needs. Filters are applied by `scm`, so `--name` and `--search` may read many pages. `--search` ignores case and looks at the fields that `table` shows, never at a secret. `--offset` counts the items that pass the filter. An API's own filters, such as the service of a permission or the role of an access policy, are flags of that `list` only, with names that are not those of common flags. The service applies them, and an empty value is an error. `--parent-id` of `jobs` is the only one that `scm` applies itself, to the whole list. Where the service takes several values, the flag can be repeated, once for each, and its help says so. It never takes a list with commas. The service also applies `--days`, on every page, and the other flags count and filter what is in that window. No other command uses these filters, so a filter never makes a name look unique or missing.
 - If the limit ended the list, a status message says so, with the next `--cursor` if there is one.
 - A service that sends the same page or cursor twice, or fewer items than it announced on any page, is an error. So is a list whose total becomes smaller while it is read, because an item may then be missing. An item that comes twice counts once. Without an ID, only an item that is exactly like one of an earlier page came twice: others that share a name may be different items, and `list` shows each. One whose name was on an earlier page may also be the same item, changed in the meantime, so it does not count towards the number that the service announced: the list then fails rather than hide that an item may be missing. A part of a list is never shown as the whole. The groups of [telemetry](#ai-gateway) are an exception: they are shown with a message and exit 0, because nothing can ask for the others.
 - If the service says at which offset the next page starts, `scm` goes on there. An offset of 0, or none, ends the list, and one that does not advance is an error.
@@ -1427,7 +1428,7 @@ The vendor's documents have none of these calls. What `scm` knows of them comes 
 
 ### Shared configuration
 
-`firewalls` and `sase` have the same areas: `objects` with `addresses` and `tags`, and `setup` with `folders` and `labels`. Each resource has `list`, `get`, `create`, `update`, `replace`, `delete`, `export` and `import`. They call `/config/objects/v1/…` and `/config/setup/v1/…` on the `strata` endpoint. The rules of section 3 for items in a container apply to `objects`. What is in `setup` belongs to the tenant, so it takes no `--folder`, `--snippet` or `--device`. Reading the addresses, the tags and both lists of `setup` was tried with a real tenant (one development tenant, 2026-12-24). No change was.
+`firewalls` and `sase` have the same areas: `objects` with `addresses` and `tags`, and `setup` with `folders` and `labels`. They also have the same [`jobs`](#configuration-jobs). Each resource of the areas has `list`, `get`, `create`, `update`, `replace`, `delete`, `export` and `import`. They call `/config/objects/v1/…` and `/config/setup/v1/…` on the `strata` endpoint. The rules of section 3 for items in a container apply to `objects`. What is in `setup` belongs to the tenant, so it takes no `--folder`, `--snippet` or `--device`. Reading the addresses, the tags and both lists of `setup` was tried with a real tenant (one development tenant, 2026-12-24). No change was.
 
 - **Every change ends with the same message,** also a dry run that found something to change: that a change is not live before it is pushed, and that `scm` cannot push yet, so it is done in the web interface. It does not come if nothing was to change.
 - **A change sends the whole item,** with every field that the service sent, also those that `scm` does not know. What the service does with a field that is left out is not known, so whether `replace` removes one is not either.
@@ -1449,6 +1450,35 @@ The vendor's documents have none of these calls. What `scm` knows of them comes 
 - **An item is shown as the service sends it,** in JSON with every field. A colour that is not in the vendor's list is no error, and nor is a tag without an ID or without a container. An address without an ID would be one, for the whole list, because the SDK cannot read it. None was seen.
 - **The list of a folder has what the folder inherits,** and each item says where it is from. Some items below Prisma Access name the folder `Shared`, which is not in the list of folders. All of them came with a snippet.
 - **Not known:** whether the service takes a new item with the name of an inherited one, whether one that is made in `Prisma Access` comes back with the folder `Shared`, whether `--device` takes a name or a serial number, whether the items of the snippet `default`, which have an ID, can be changed, and what a new name does to what refers to the old one.
+
+#### Configuration jobs
+
+`jobs` has `list`, `get` and `wait`, and calls `/config/operations/v1/jobs` on the `strata` endpoint. A job does not say for which product it is, so both domains show the same jobs. It has no name, only an ID, and nothing can cancel it.
+
+**Nobody has seen a real job yet.** The list of the dev tenant was empty (2026-12-24). The fields, and what `FIN` and `OK` mean, are from the vendor's Python SDK, the SDK and prisma-airs-cli.
+
+- **`list --parent-id <ID>`** shows the jobs directly below one. `scm` filters the whole list itself, because the filter of the SDK looks at one page and changes the total. The rules for a list without a total and for one that is too low are those above.
+- **An answer for one job is a list.** Only the entry with the ID that was asked for counts. Without one, the command fails.
+- **`details` is a text with JSON in it.** `scm` shows it as data, so that a field that is named like a secret is hidden (section 3), and does the same with `opaque_str`. A text that is no JSON object or list is shown as it is. Secrets in addresses are hidden in every field, and so is `session_id`, which may be the session of an administrator. Who started a job is shown.
+- **`wait`** looks for the job, waits until it has ended, and then for all jobs below it, at any depth. The whole waiting has one `--wait-timeout`, and pauses that grow from 1 to 30 seconds. `commit` will wait with the same code.
+
+| What `wait` finds | Exit | What it says |
+|---|---|---|
+| `status_str` is `FIN` and `result_str` is `OK`, for the job and all below it | 0 | How many there were, and it shows the job as `get` does |
+| The job ended with another result, or none | 1 | The result, and `jobs get` |
+| A job below it did | 1, once all have ended | The ID, the device and the result of each |
+| One still runs at the limit | 1 | Which ones, that this is no failure, not to push again, and the `jobs wait` to go on |
+| The list cannot be read | 1 | That the job itself ended with `OK`, that those below it were not checked, `jobs list --parent-id` and `jobs wait` |
+| The list does not have the job itself, up to the limit | 1 | The same. It is not the whole list then, so jobs below could be missing too |
+| A job below it that was in an earlier list is gone | As it was the last time | A failure stays one, and one that still ran counts as still running |
+| A signal, once the job was found | 130 or 143 | That what still runs goes on, not to push again, and `jobs wait` |
+
+If the waiting ends early and a job below is known to have failed, the error names that one too, whatever ended it.
+
+- **One failed read does not end the waiting.** An error that may pass, such as a 5xx, a lost connection or an answer that cannot be read, is said, and `scm` looks again until the limit. Another one, such as HTTP 403, ends it, and so does an answer without the job. Neither says that the job failed. The first look, which finds the job, is an ordinary read: if it fails or a signal stops it, the error says nothing about a job.
+- **The words of the service** are matched exactly, capitals included, and nothing is read into any other. An error or status message has one only if it is a single word. It has no other text of a job but the name of the device, because the rest can be private.
+- **The whole list is read** at each look after the job itself has ended, because its order is not known.
+- **Not known:** the other words for a status or a result, the form of the times and of `percent`, the order of the list, whether a job that ended with `OK` can have one below it that did not, whether the list always has every job, and whether one can be added below it only after it has ended. `scm` would miss that one.
 
 ## 7. Requirements carried over
 
