@@ -15,6 +15,8 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `objects address-groups` | Groups of addresses, with members or a filter | the same |
 | `objects application-groups` | Groups of applications | the same |
 | `objects dynamic-user-groups` | Groups of users, by their tags | the same |
+| `objects external-dynamic-lists`, or `edl` | Lists of addresses, domains or URLs that are read from a server | the same |
+| `objects http-profiles` | Servers that logs are sent to over HTTP | the same |
 | `objects service-groups` | Groups of services | the same |
 | `objects regions` | Regions for rules, with addresses and a place on the map | the same |
 | `objects schedules` | The times at which a rule applies | the same |
@@ -31,7 +33,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Everything else in these two domains is planned. The lists of all of these but devices, groups, schedules and everything in `identity` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** No change was tried, and no push, so look at the result.
+Everything else in these two domains is planned. The lists of all of these but devices, groups, schedules, HTTP profiles and everything in `identity` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** No change was tried, and no push, so look at the result.
 
 :::
 
@@ -214,6 +216,73 @@ server:
 - **`--certificate` is the name of a certificate** that is there already, not the certificate itself.
 - **`slo_url` has no flag,** only a place in a file, because the SDK does not name it.
 - **What an address can hide is not shown:** a user name, a password and the values after a `?`, in `entity_id`, `sso_url` and `slo_url`. A flag refuses an address with them, so put it in a file. `update` keeps them. An export has a mark in their place, which `import` refuses until you put the values in. An entity ID that is no address, such as `staff@example.com`, is shown whole, and `--entity-id` takes it.
+
+## External dynamic lists and HTTP profiles
+
+They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too, also [files](#save-them-in-a-file) and `--retarget`. Both come from a file, for `create`, `replace` and `import`, and both can have secrets in it. Keep such a file private, or send it with `--file -`.
+
+`scm` shows `[redacted]` in the place of each secret, also in an export. It never sends that back.
+
+:::warning[A change needs every secret again]
+
+Nobody knows whether the service gives a secret back as it is. So `scm` refuses every change of an item with a secret, unless the file for `replace` or `import` has all of them, or null for one that is to go. It is not enough to leave out the secret, or what holds it, such as `auth` or `format`. `update` is then refused too, also for a new name. This also keeps a password from going to another server than the one it was for.
+
+:::
+
+### External dynamic lists
+
+```sh
+scm firewalls objects edl create --file feed.yaml --folder Texas
+scm firewalls objects edl get feed --folder Texas
+```
+
+```yaml
+name: feed
+type:
+  ip:
+    url: https://feeds.example.com/bad.txt
+    auth:
+      username: reader
+      password: <password>
+    recurring:
+      daily:
+        at: "03"
+```
+
+- **A list has exactly one kind** in `type`: `predefined_ip`, `predefined_url`, `ip`, `domain`, `url`, `imsi` or `imei`. If a file for `import` has another one than the service, it takes the place of the old one. If the old one had `auth`, the new one needs `auth` with a password, or `auth: null`.
+- **All but the two predefined kinds need one interval** in `recurring`: `five_minute`, `hourly`, `daily`, `weekly` or `monthly`. Another one in a file takes the place of the old one too. The first two have nothing in them: `hourly: {}`.
+- If a list signs in and the service does not show that at all, `scm` cannot know it. A change can then lose the password, so put `auth` in the file.
+- **`auth: null` says that the list signs in no more.** Null for the password alone is refused.
+- **The password is always hidden.** Of the address in `url`, the user name, the password and the values after a `?` are. If its path has a part that looks like a key, all of it is hidden, which can also happen to a long name. If you repeat that part elsewhere, such as in `description`, it is shown there. Such an address goes back to the service as it is, and only a file can change it.
+- **The vendor's own lists** have no ID. `scm` only shows them: `export` leaves them out, and every change is refused.
+
+### HTTP profiles
+
+```sh
+scm firewalls objects http-profiles create --file logs.yaml --folder Texas
+scm firewalls objects http-profiles replace logs --file logs.yaml --folder Texas
+```
+
+```yaml
+name: logs
+tag_registration: true
+server:
+  - name: collector
+    address: logs.example.com
+    protocol: HTTPS
+    port: 443
+format:
+  traffic:
+    headers:
+      - name: Authorization
+        value: <key>
+```
+
+- **Everything in `format` is hidden** but names and the value of the headers `Accept` and `Content-Type`: other headers, parameters, `payload` and `url_format`. Each can have the key of the service that takes the logs, and `scm` cannot tell. So all of them count as secrets, and a change of such a profile needs them again, with `replace` or `import`. `update logs --tag-registration true` works only for a profile without any.
+- **To remove one,** put null in its place, or in that of the whole `format`. A header or a parameter with null as its `value` goes out of the list, and one with an empty text stays without a value. Leaving out a header that has a value is refused.
+- **`username`, `password` and `description` have no flag,** because the vendor's documents do not have them. A file can have them, but nobody knows whether the service keeps them. If one server signs in, a change needs `password` for each server in the file, or null. A server that you leave out goes with its password. An `address` with a key in its path is hidden like the `url` of a list.
+- If a server signs in and the service shows neither its user name nor its password, `scm` cannot know that. A change can then lose them, so put them in the file.
+- **One profile without an ID makes the whole list fail,** because `scm` cannot read it yet. The vendor's own may be like that. The error names it as a known cause.
 
 ## Save them in a file
 

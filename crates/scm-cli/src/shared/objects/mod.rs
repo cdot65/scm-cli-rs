@@ -4,6 +4,8 @@ mod address_groups;
 mod addresses;
 mod application_groups;
 mod dynamic_user_groups;
+mod external_dynamic_lists;
+mod http_profiles;
 mod regions;
 mod schedules;
 mod service_groups;
@@ -23,6 +25,8 @@ pub(crate) fn area() -> Area {
         .resource(addresses::addresses())
         .resource(application_groups::application_groups())
         .resource(dynamic_user_groups::dynamic_user_groups())
+        .resource(external_dynamic_lists::external_dynamic_lists())
+        .resource(http_profiles::http_profiles())
         .resource(regions::regions())
         .resource(schedules::schedules())
         .resource(service_groups::service_groups())

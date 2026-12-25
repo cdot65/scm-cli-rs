@@ -14,15 +14,17 @@ Objects that rules and other configuration use
 Usage: scm firewalls objects [OPTIONS] <COMMAND>
 
 Commands:
-  address-groups       Address groups for rules
-  addresses            Addresses for rules and address groups
-  application-groups   Application groups for rules
-  dynamic-user-groups  Dynamic user groups for rules
-  regions              Regions for rules
-  schedules            Schedules for rules
-  service-groups       Service groups for rules
-  services             Services for rules and service groups
-  tags                 Tags for other objects and rules
+  address-groups          Address groups for rules
+  addresses               Addresses for rules and address groups
+  application-groups      Application groups for rules
+  dynamic-user-groups     Dynamic user groups for rules
+  external-dynamic-lists  External dynamic lists for rules [alias: edl]
+  http-profiles           HTTP profiles for sending logs
+  regions                 Regions for rules
+  schedules               Schedules for rules
+  service-groups          Service groups for rules
+  services                Services for rules and service groups
+  tags                    Tags for other objects and rules
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -996,6 +998,485 @@ Options:
   -h, --help               Print help
 
 The same command: `scm firewalls objects dynamic-user-groups import`, `scm sase objects dynamic-user-groups import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects external-dynamic-lists`, `scm sase objects external-dynamic-lists`
+
+```text
+External dynamic lists for rules
+
+Usage: scm firewalls objects external-dynamic-lists [OPTIONS] <COMMAND>
+
+Commands:
+  list     List external dynamic lists for rules [alias: ls]
+  get      Show one external dynamic list
+  create   Create one external dynamic list
+  update   Change the given fields of one external dynamic list
+  replace  Replace one external dynamic list with a whole new definition
+  delete   Delete one external dynamic list [alias: rm]
+  export   Write external dynamic lists for rules to a file; all of them unless one is named
+  import   Create and update external dynamic lists for rules from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The same commands: `scm firewalls objects external-dynamic-lists`, `scm sase objects external-dynamic-lists`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects external-dynamic-lists list`, `scm sase objects external-dynamic-lists list`
+
+```text
+List external dynamic lists for rules
+
+Usage: scm firewalls objects external-dynamic-lists list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The same command: `scm firewalls objects external-dynamic-lists list`, `scm sase objects external-dynamic-lists list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects external-dynamic-lists get`, `scm sase objects external-dynamic-lists get`
+
+```text
+Show one external dynamic list
+
+Usage: scm firewalls objects external-dynamic-lists get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects external-dynamic-lists get`, `scm sase objects external-dynamic-lists get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects external-dynamic-lists create`, `scm sase objects external-dynamic-lists create`
+
+```text
+Create one external dynamic list
+
+Usage: scm firewalls objects external-dynamic-lists create [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects external-dynamic-lists create`, `scm sase objects external-dynamic-lists create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects external-dynamic-lists update`, `scm sase objects external-dynamic-lists update`
+
+```text
+Change the given fields of one external dynamic list
+
+Usage: scm firewalls objects external-dynamic-lists update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --dry-run            Show what would change without changing anything
+      --name <NAME>        Give the item this name
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+Everything else comes from a file: use `replace` or `import`. If the list has a password, `update` is refused, and the file needs the password for every change, or null for `auth` if the list is to sign in no more.
+
+If the list signs in and the service does not show that at all, scm cannot know: a change without `auth` in the file can lose it.
+
+The same command: `scm firewalls objects external-dynamic-lists update`, `scm sase objects external-dynamic-lists update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects external-dynamic-lists replace`, `scm sase objects external-dynamic-lists replace`
+
+```text
+Replace one external dynamic list with a whole new definition
+
+Usage: scm firewalls objects external-dynamic-lists replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+If the list signs in and the service does not show that at all, scm cannot know: a change without `auth` in the file can lose it.
+
+The same command: `scm firewalls objects external-dynamic-lists replace`, `scm sase objects external-dynamic-lists replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects external-dynamic-lists delete`, `scm sase objects external-dynamic-lists delete`
+
+```text
+Delete one external dynamic list
+
+Usage: scm firewalls objects external-dynamic-lists delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects external-dynamic-lists delete`, `scm sase objects external-dynamic-lists delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects external-dynamic-lists export`, `scm sase objects external-dynamic-lists export`
+
+```text
+Write external dynamic lists for rules to a file; all of them unless one is named
+
+Usage: scm firewalls objects external-dynamic-lists export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects external-dynamic-lists export`, `scm sase objects external-dynamic-lists export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects external-dynamic-lists import`, `scm sase objects external-dynamic-lists import`
+
+```text
+Create and update external dynamic lists for rules from a file
+
+Usage: scm firewalls objects external-dynamic-lists import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+If the list signs in and the service does not show that at all, scm cannot know: a change without `auth` in the file can lose it.
+
+The same command: `scm firewalls objects external-dynamic-lists import`, `scm sase objects external-dynamic-lists import`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects http-profiles`, `scm sase objects http-profiles`
+
+```text
+HTTP profiles for sending logs
+
+Usage: scm firewalls objects http-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List HTTP profiles for sending logs [alias: ls]
+  get      Show one HTTP profile
+  create   Create one HTTP profile
+  update   Change the given fields of one HTTP profile
+  replace  Replace one HTTP profile with a whole new definition
+  delete   Delete one HTTP profile [alias: rm]
+  export   Write HTTP profiles for sending logs to a file; all of them unless one is named
+  import   Create and update HTTP profiles for sending logs from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The same commands: `scm firewalls objects http-profiles`, `scm sase objects http-profiles`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects http-profiles list`, `scm sase objects http-profiles list`
+
+```text
+List HTTP profiles for sending logs
+
+Usage: scm firewalls objects http-profiles list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+The same command: `scm firewalls objects http-profiles list`, `scm sase objects http-profiles list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects http-profiles get`, `scm sase objects http-profiles get`
+
+```text
+Show one HTTP profile
+
+Usage: scm firewalls objects http-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects http-profiles get`, `scm sase objects http-profiles get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects http-profiles create`, `scm sase objects http-profiles create`
+
+```text
+Create one HTTP profile
+
+Usage: scm firewalls objects http-profiles create [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects http-profiles create`, `scm sase objects http-profiles create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects http-profiles update`, `scm sase objects http-profiles update`
+
+```text
+Change the given fields of one HTTP profile
+
+Usage: scm firewalls objects http-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>             Act in this folder
+      --output <FORMAT>             How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>           Act in this snippet
+      --device <DEVICE>             Act on this device
+      --quiet                       Print only data and errors, not status messages
+      --debug                       Write a redacted debug trace to a private file and print its path
+      --dry-run                     Show what would change without changing anything
+      --name <NAME>                 Give the item this name
+      --tenant <NAME>               Use this registered tenant for this command
+      --tag-registration <BOOLEAN>  Whether to register tags on a match [possible values: true, false]
+  -h, --help                        Print help
+
+The servers and the formats come from a file: use `replace` or `import`. If the profile has a secret, `update` is refused, and the file needs every secret for every change. What scm hides counts as one, such as a payload. Null for one says that it is to go, and null as the `value` of a header or a parameter takes out the whole entry.
+
+If a server signs in and the service shows neither its user name nor its password, scm cannot know: a change without them in the file can lose them.
+
+The same command: `scm firewalls objects http-profiles update`, `scm sase objects http-profiles update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects http-profiles replace`, `scm sase objects http-profiles replace`
+
+```text
+Replace one HTTP profile with a whole new definition
+
+Usage: scm firewalls objects http-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+If a server signs in and the service shows neither its user name nor its password, scm cannot know: a change without them in the file can lose them.
+
+The same command: `scm firewalls objects http-profiles replace`, `scm sase objects http-profiles replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects http-profiles delete`, `scm sase objects http-profiles delete`
+
+```text
+Delete one HTTP profile
+
+Usage: scm firewalls objects http-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The same command: `scm firewalls objects http-profiles delete`, `scm sase objects http-profiles delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects http-profiles export`, `scm sase objects http-profiles export`
+
+```text
+Write HTTP profiles for sending logs to a file; all of them unless one is named
+
+Usage: scm firewalls objects http-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The same command: `scm firewalls objects http-profiles export`, `scm sase objects http-profiles export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls objects http-profiles import`, `scm sase objects http-profiles import`
+
+```text
+Create and update HTTP profiles for sending logs from a file
+
+Usage: scm firewalls objects http-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+If a server signs in and the service shows neither its user name nor its password, scm cannot know: a change without them in the file can lose them.
+
+The same command: `scm firewalls objects http-profiles import`, `scm sase objects http-profiles import`.
 The folder decides what it touches, not the domain.
 ```
 

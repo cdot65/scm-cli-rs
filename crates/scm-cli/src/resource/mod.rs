@@ -418,6 +418,7 @@ pub struct Resource<C, K: Key = String> {
     spec: Spec,
     calls: Calls<C, K>,
     hand_written: Vec<HandWritten>,
+    short: Option<&'static str>,
     is_checked_elsewhere: bool,
 }
 
@@ -1152,6 +1153,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
             },
             calls: Calls::new(connect),
             hand_written: Vec::new(),
+            short: None,
             is_checked_elsewhere: false,
         }
     }
@@ -1929,6 +1931,13 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// The same as [`Area::short`].
+    #[must_use]
+    pub fn short(mut self, short: &'static str) -> Self {
+        self.short = Some(short);
+        self
+    }
+
     /// The same as [`Area::checked_elsewhere`].
     #[must_use]
     pub(crate) fn checked_elsewhere(mut self) -> Self {
@@ -2034,12 +2043,13 @@ impl<C: 'static, K: Key> Node for Resource<C, K> {
                 problems.join("; ")
             );
         }
-        command::build(&self.spec, self.calls.offers()).subcommands(self.hand_written.iter().map(
-            |node| {
-                // It finds an item as the others do.
-                command::with_item_note(&self.spec, node.build(check))
-            },
-        ))
+        let hand_written = self.hand_written.iter().map(|node| {
+            // It finds an item as the others do.
+            command::with_item_note(&self.spec, node.build(check))
+        });
+        command::build(&self.spec, self.calls.offers())
+            .visible_aliases(self.short)
+            .subcommands(hand_written)
     }
 
     fn start(&self, program: Program, path: &str, matches: &ArgMatches) -> Result<(), Error> {

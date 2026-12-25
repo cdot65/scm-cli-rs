@@ -286,6 +286,7 @@ pub const REGISTERED: Registry = Registry {
         ("delete", "rm"),
         ("remove", "rm"),
         ("objects", "obj"),
+        ("external-dynamic-lists", "edl"),
         ("security", "sec"),
         ("network", "net"),
         ("browser", "seb"),
