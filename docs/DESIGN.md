@@ -1587,7 +1587,16 @@ The vendor's documents have none of these calls. What `scm` knows of them comes 
 
 `jobs` has `list`, `get` and `wait`, and calls `/config/operations/v1/jobs` on the `strata` endpoint. A job does not say for which product it is, so both domains show the same jobs. It has no name, only an ID, and nothing can cancel it.
 
-**Nobody has seen a real job yet.** The list of the dev tenant was empty (2026-12-24). The fields, and what `FIN` and `OK` mean, are from the vendor's Python SDK, the SDK and prisma-airs-cli.
+What is known of real jobs (one development tenant, 2026-12-25):
+
+| Job | Status | Result |
+|---|---|---|
+| Waiting, running | `PEND`, `ACT` | Not seen |
+| A push that was committed, or a delivery that worked | `FIN` | `OK` |
+| A delivery to Prisma Access that failed | `PUSHFAIL` | `FAIL` |
+| `NGFW-Bootstrap-Push`, ended | `FIN` | Empty |
+
+**A job has failed** if its status is `PUSHFAIL`, if its result is `FAIL`, or if it is `FIN` with anything but `OK`. **Only `FIN` with `OK` is a good end.** With any other words a job is not known to have ended, whatever its `end_ts` or `percent` says.
 
 - **`list --parent-id <ID>`** shows the jobs directly below one. `scm` filters the whole list itself, because the filter of the SDK looks at one page and changes the total. The rules for a list without a total and for one that is too low are those above.
 - **An answer for one job is a list.** Only the entry with the ID that was asked for counts. Without one, the command fails.
@@ -1597,8 +1606,8 @@ The vendor's documents have none of these calls. What `scm` knows of them comes 
 | What `wait` finds | Exit | What it says |
 |---|---|---|
 | `status_str` is `FIN` and `result_str` is `OK`, for the job and all below it | 0 | How many there were, and it shows the job as `get` does |
-| The job ended with another result, or none | 1 | The result, and `jobs get` |
-| A job below it did | 1, once all have ended | The ID, the device and the result of each |
+| The job failed | 1 | The result, the status too if it is not `FIN`, and `jobs get` |
+| A job below it failed | 1, once all have ended | That the job was committed but not delivered by all, the ID, the device and the words of each that failed, and `jobs get`, with the ID if one failed. Not that something still runs |
 | One still runs at the limit | 1 | Which ones, that this is no failure, not to push again, and the `jobs wait` to go on |
 | The list cannot be read | 1 | That the job itself ended with `OK`, that those below it were not checked, `jobs list --parent-id` and `jobs wait` |
 | The list does not have the job itself, up to the limit | 1 | The same. It is not the whole list then, so jobs below could be missing too |
@@ -1610,15 +1619,15 @@ If the waiting ends early and a job below is known to have failed, the error nam
 - **One failed read does not end the waiting.** An error that may pass, such as a 5xx, a lost connection or an answer that cannot be read, is said, and `scm` looks again until the limit. Another one, such as HTTP 403, ends it, and so does an answer without the job. Neither says that the job failed. The first look, which finds the job, is an ordinary read: if it fails or a signal stops it, the error says nothing about a job.
 - **The words of the service** are matched exactly, capitals included, and nothing is read into any other. An error or status message has one only if it is a single word. It has no other text of a job but the name of the device, because the rest can be private.
 - **The whole list is read** at each look after the job itself has ended, because its order is not known.
-- **Not known:** the other words for a status or a result, the form of the times and of `percent`, the order of the list, whether a job that ended with `OK` can have one below it that did not, whether the list always has every job, and whether one can be added below it only after it has ended. `scm` would miss that one.
+- **Not known:** the other words for a status or a result, the time zone of the times, the order of the list, whether the list always has every job, and whether one can be added below it only after it has ended. `scm` would miss that one.
 
 #### Commit
 
-`scm firewalls commit` and `scm sase commit` are the same command. It pushes the changes in the named folders to live firewalls and to Prisma Access, with `POST /config/operations/v1/config-versions/candidate:push` on the `strata` endpoint. **No push with `scm` has gone through yet.** That of a new folder without a firewall below it was tried on 2026-12-24 and 2026-12-25 on one development tenant, and refused with HTTP 400 each time. Only the second answer was read: it had the code `API_I00013` and said that the target of the push is not valid. Most likely a folder without a firewall or Prisma Access below it is no target, but that is not proven. The dry run worked. Nothing can take a push back, so in doubt it stops with an error.
+`scm firewalls commit` and `scm sase commit` are the same command. It pushes the changes in the named folders to live firewalls and to Prisma Access, with `POST /config/operations/v1/config-versions/candidate:push` on the `strata` endpoint. **No push with `scm` has been delivered yet.** On one development tenant, that of the folder `Service Connections` was accepted and committed on 2026-12-25, with the client ID of the service account as administrator. Its delivery to Prisma Access failed, because the tenant has no service connection. That of a new folder without a firewall below it was refused with HTTP 400 on 2026-12-24 and 2026-12-25. The second answer had the code `API_I00013` and said that the target of the push is not valid. Most likely a folder without a firewall or Prisma Access below it is no target, but that is not proven. Nothing can take a push back, so in doubt it stops with an error.
 
 - **`--folder` is required and says what is pushed,** once for each folder. None is ever assumed. The request can name folders, administrators and a description, and nothing else: no item, snippet or firewall.
 - **Every folder is looked up in the whole list first,** also with `--force`, because nobody knows what the service does with a name that it does not have. Each has to be the exact name of exactly one entry, and that entry no firewall. Otherwise nothing is sent and the exit code is 1. `Shared` was not in the list of the real tenant, so the error names it. The other errors say which `--folder` is wrong by its number, not by its text. The same folder twice is a usage error.
-- **Whose changes:** without `--admin` only those of the service account, so the request has the client ID of the tenant as its only administrator. `--admin <WHO>` takes its place, once for each. Everybody's changes go only with `--admin all`, typed each time. `all` together with another one is a usage error, and so are a word that differs from `all` only in capitals or spaces, a comma, and the same administrator twice. A client ID that reads like `all` is refused too. If the service turns out not to take a service account there, `--admin` becomes required.
+- **Whose changes:** without `--admin` only those of the service account, so the request has the client ID of the tenant as its only administrator. `--admin <WHO>` takes its place, once for each. Everybody's changes go only with `--admin all`, typed each time. `all` together with another one is a usage error, and so are a word that differs from `all` only in capitals or spaces, a comma, and the same administrator twice. A client ID that reads like `all` is refused too.
 - **A push of Prisma Access may need more.** By the guide of prisma-airs-cli, which nobody has tried, the first one, and each that brings in mobile users or remote networks, needs the folders `Mobile Users`, `Remote Networks` and `Service Connections` together and `--admin all`. That also pushes what others have not finished yet, so help says both, and `scm` never adds any of it by itself.
 - **`--description` is required,** with 1 to 255 characters.
 - **The question and the dry run have the same text:** the tenant, the folders, for each the names of the folders below it (at most 20, then how many more) and the number of firewalls, whose changes, the description, and the configuration jobs that have not ended. If the jobs cannot be read, it says so and goes on. It says that the push may reach everything below, and users of Prisma Access, and that `scm` cannot show the changes themselves: no API for that is known, so they are only in the web interface. It never says that there are no changes. The question shows this text on the terminal itself, so `--quiet` does not hide it.
@@ -1638,11 +1647,11 @@ If the waiting ends early and a job below is known to have failed, the error nam
 - **A new job may not be there at once.** HTTP 404 for it counts as not finished until the service has shown the job for the first time, within `--wait-timeout`. Only `commit` does this, and it never becomes a success.
 - **Every error after the push names the job** and says not to push again, or what failed. So with `--quiet`, which hides the message with the ID, an error still has it. Only a program that is killed then loses it.
 - **No status message, error or trace** has the description, an administrator or a text of the service, but for the text of the question and the dry run, and a documented reason in an error ([section 6](#reaching-the-services)).
-- **Not known:** whether the service takes a client ID as an administrator, whether it pushes changes in folders below the named one, what a second push does while one runs, and whether a job has the description of its push.
+- **Not known:** whether a second push delivers what is committed already, whether the service pushes changes in folders below the named one, what a second push does while one runs, and whether a job has the description of its push.
 
 ### Deploying a folder of files
 
-`scm workflows deploy --dir <PATH>` is `import` for every file of a folder, and with `--commit` a [push](#commit) after it. Each file goes through the code of `import` (`resource/bundle.rs`), and the push through that of `commit`, so the checks, the words of the report and the questions are the same. Nobody has tried it with a real tenant. From single commands it is known that a push of a folder without a firewall was refused with HTTP 400, most likely because it had [no valid target](#commit), and a change of a folder directly below `All` with HTTP 500 for an unknown reason.
+`scm workflows deploy --dir <PATH>` is `import` for every file of a folder, and with `--commit` a [push](#commit) after it. Each file goes through the code of `import` (`resource/bundle.rs`), and the push through that of `commit`, so the checks, the words of the report and the questions are the same. Nobody has tried it with a real tenant. From single commands it is known that no push was delivered yet, that of a folder without a firewall was refused with HTTP 400, most likely because it had [no valid target](#commit), and a change of a folder directly below `All` with HTTP 500 for an unknown reason.
 
 - **A file has the name of its command:** `objects/addresses.yaml`, also `.yml` or `.json`. Rules have one for each rulebase, `security/rules.pre.yaml` and `security/rules.post.yaml`. Everything in the folder has to be such a file. A name for no resource with `import`, two files for one resource, a link that leads out of the folder, and a file of prisma-airs-cli, by its name or by the key around its list, are errors that say what to change.
 - **The order** is a table in `workflows/deploy/order.rs`: what others name comes first. A test wants every resource with `import` in it, or its area left out with a reason. `setup` is left out because everything else is in its folders and snippets, and a mistake there can move firewalls. `sase ztna` is left out because nobody knows whether it needs a push, and it needs a region. Whether the service looks for a name when an item is saved is not known.

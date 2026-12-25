@@ -1,5 +1,5 @@
 //! `commit`: what it refuses, what it says before the push, the one request, and what follows. No real
-//! push has gone through yet, so the answers have the form that the SDK documents.
+//! push has been delivered yet, so the answers have the form that the SDK documents.
 
 use std::fs::File;
 use std::os::fd::OwnedFd;
@@ -262,7 +262,11 @@ fn dry_run(world: &World, more: &str) -> Run {
 #[test]
 fn a_dry_run_says_what_a_push_may_reach_and_only_reads() {
     let world = done(World::new(1));
-    world.expect_reads(&[job("5", "0", "FIN", "FAIL"), job("6", "0", "ACT", "PEND")]);
+    world.expect_reads(&[
+        job("4", "0", "PUSHFAIL", "FAIL"),
+        job("5", "0", "FIN", "FAIL"),
+        job("6", "0", "ACT", "PEND"),
+    ]);
     let run = dry_run(&world, "--output json");
     assert_eq!((run.code(), run.stdout()), (Some(0), &b""[..]));
     let told = run.stderr_text();
@@ -530,12 +534,17 @@ fn a_push_that_failed_or_failed_below_its_job_is_a_failure() {
     let world = done(World::new(2));
     world.expect_push(200, accepted("7"));
     expect_job(&world, "FIN", "OK");
-    expect_list(&world, &[job("8", "7", "FIN", "FAIL")]);
+    expect_list(&world, &[job("8", "7", "PUSHFAIL", "FAIL")]);
     let error = error_of(&world.run(ONE), 1);
     assert_has(
         &error,
-        &["not every job below it", "8 (fw-8) with the result FAIL"],
+        &[
+            "the job 7 was committed, but not delivered",
+            "8 (fw-8) with the status PUSHFAIL and the result FAIL",
+            "`scm firewalls jobs get 8 --tenant lab` shows why",
+        ],
     );
+    assert!(!error.contains("push again"), "{error}");
     world.done();
 }
 

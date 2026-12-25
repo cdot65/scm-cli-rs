@@ -1,5 +1,5 @@
-//! `jobs`: the configuration jobs, and the waiting for one and for those below it. Nobody has seen a real job, so
-//! these have the form that the SDK documents.
+//! `jobs`: the configuration jobs, and the waiting for one and for those below it. The words of the service are those
+//! of real jobs. All else is invented.
 
 use std::time::Duration;
 
@@ -276,7 +276,7 @@ fn only_a_job_that_ended_with_ok_with_all_below_it_is_a_success() {
     }
 }
 
-/// Only `FIN` and `OK`, written like that, mean anything.
+/// Only `FIN` with `OK`, written like that, is a good end.
 #[test]
 fn any_other_result_is_a_failure_that_shows_the_word() {
     for (result, says) in [
@@ -352,9 +352,9 @@ fn a_job_below_that_failed_is_another_error_than_one_that_still_runs() {
     assert_has(
         &error,
         &[
-            "not every job below it",
+            "not delivered by every job below it",
             "8 (fw-8) with the result FAIL",
-            "jobs get",
+            "`scm firewalls jobs get 8 --tenant lab`",
         ],
     );
     for other in ["fw-9", "still run", "jobs wait"] {
@@ -372,6 +372,151 @@ fn a_job_below_that_failed_is_another_error_than_one_that_still_runs() {
     );
     assert_eq!(error.matches("fw-8").count(), 1, "{error}");
     assert!(!error.contains("does not mean that it failed"), "{error}");
+}
+
+/// A real delivery ended like the first of these. The others are what is left if one of the two words is another.
+const FAILED: [(&str, &str, &str); 4] = [
+    (
+        "PUSHFAIL",
+        "FAIL",
+        "the status PUSHFAIL and the result FAIL",
+    ),
+    ("PUSHFAIL", "OK", "the status PUSHFAIL and the result OK"),
+    ("PUSHFAIL", "", "the status PUSHFAIL and no result"),
+    ("ACT", "FAIL", "the status ACT and the result FAIL"),
+];
+
+/// Without `--wait-timeout 0`: that it ends at all shows that nothing waits for the job.
+#[test]
+fn a_job_that_failed_without_fin_has_ended_too() {
+    for (status, result, says) in FAILED {
+        let world = done(World::new(1));
+        expect_job(&world, status, result);
+        expect_job(&world, status, result);
+        let error = error_of(&world.run("firewalls jobs wait 7"), 1);
+        assert_has(
+            &error,
+            &[
+                &format!("the job 7 has ended with {says}"),
+                "`scm firewalls jobs get 7 --tenant lab`",
+            ],
+        );
+        for other in ["push again", "still run", "jobs wait"] {
+            assert!(!error.contains(other), "{error}");
+        }
+        world.done();
+    }
+}
+
+#[test]
+fn a_delivery_that_failed_ends_the_waiting_and_names_the_command_that_shows_why() {
+    for (status, result, says) in FAILED {
+        let world = done(World::new(1));
+        expect_job(&world, "FIN", "OK");
+        expect_job(&world, "FIN", "OK");
+        let jobs = [job("8", "7", status, result), job("9", "7", "FIN", "OK")];
+        expect_list(&world, &jobs);
+        let error = error_of(&world.run("sase jobs wait 7"), 1);
+        assert_has(
+            &error,
+            &[
+                "the job 7 was committed, but not delivered by every job below it",
+                &format!("8 (fw-8) with {says}"),
+                "`scm sase jobs get 8 --tenant lab` shows why",
+            ],
+        );
+        for other in ["fw-9", "push again", "still run", "jobs wait"] {
+            assert!(!error.contains(other), "{error}");
+        }
+        world.done();
+    }
+}
+
+/// The ID would be typed into a shell, and one command cannot name several.
+#[test]
+fn the_command_names_a_failed_job_only_if_there_is_one_with_a_plain_id() {
+    let failed = |id: &str| job(id, "7", "PUSHFAIL", "FAIL");
+    for jobs in [
+        vec![failed("8"), failed("9")],
+        vec![failed("$(gulls)")],
+        vec![failed("-gulls")],
+    ] {
+        let world = done(World::new(1));
+        expect_job(&world, "FIN", "OK");
+        expect_job(&world, "FIN", "OK");
+        expect_list(&world, &jobs);
+        let error = error_of(&world.run("firewalls jobs wait 7"), 1);
+        assert_has(&error, &["`scm firewalls jobs get <ID> --tenant lab`"]);
+        world.done();
+    }
+}
+
+/// Neither hides the other, and the failure stays known if a later list lacks the job.
+#[test]
+fn a_failed_delivery_does_not_hide_one_that_still_runs() {
+    let world = done(World::new(1));
+    expect_job(&world, "FIN", "OK");
+    expect_job(&world, "FIN", "OK");
+    let failed = job("8", "7", "PUSHFAIL", "FAIL");
+    expect_list(&world, &[failed, job("9", "7", "ACT", "")]);
+    expect_list(&world, &[job("9", "7", "FIN", "OK")]);
+    let run = world.run("firewalls jobs wait 7");
+    let error = error_of(&run, 1);
+    assert_has(
+        &run.stderr_text(),
+        &["still run: 9 (fw-9) with the status ACT; these have failed already: 8 (fw-8) with"],
+    );
+    assert_has(&error, &["not delivered", "8 (fw-8) with", "jobs get 8"]);
+    assert!(!error.contains("fw-9"), "{error}");
+    world.done();
+
+    let world = done(World::new(1));
+    expect_job(&world, "FIN", "OK");
+    expect_job(&world, "FIN", "OK");
+    let failed = job("8", "7", "PUSHFAIL", "FAIL");
+    expect_list(&world, &[failed, job("9", "7", "PEND", "")]);
+    let error = error_of(&world.run("firewalls jobs wait 7 --wait-timeout 0"), 1);
+    assert_has(
+        &error,
+        &[
+            "still run: 9 (fw-9) with the status PEND",
+            "failed already: 8 (fw-8) with the status PUSHFAIL",
+            "do not push again",
+            GO_ON,
+        ],
+    );
+    world.done();
+}
+
+/// Such a job is not known to have ended, whatever else it says, such as the time of its end.
+#[test]
+fn a_job_below_with_unknown_words_is_waited_for() {
+    for (status, result) in [
+        ("PUSHOK", "OK"),
+        ("PUSHFAILED", ""),
+        ("pushfail", "fail"),
+        ("ACT", "OK"),
+        ("", ""),
+    ] {
+        let world = done(World::new(1));
+        expect_job(&world, "FIN", "OK");
+        expect_job(&world, "FIN", "OK");
+        let mut below = job("8", "7", status, result);
+        below["end_ts"] = "2026-03-01 10:01:00".into();
+        below["percent"] = "100".into();
+        expect_list(&world, &[below]);
+        let error = error_of(&world.run("firewalls jobs wait 7 --wait-timeout 0"), 1);
+        assert_has(
+            &error,
+            &[
+                "still run: 8 (fw-8) with",
+                status,
+                "does not mean that it failed",
+                GO_ON,
+            ],
+        );
+        world.done();
+    }
 }
 
 /// The end of the others is worth waiting for: only then is it known which ones failed.

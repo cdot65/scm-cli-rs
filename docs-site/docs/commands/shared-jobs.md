@@ -27,7 +27,7 @@ Options:
 
 A job does not say for which product it is, so both domains show the same jobs. It has no name, only an ID.
 
-FIN means that a job has ended, and OK that it ended well. What the other words of the service mean is not known, so `scm` shows them as they came.
+The status FIN means that a job has ended, and only with the result OK that it ended well. The status PUSHFAIL and the result FAIL mean that it has failed. A push has a job of its own, which commits, and jobs below it, which deliver: if one of those has failed, `details` of `jobs get` should have the reason. What any other word means is not known, so `scm` shows it as it came.
 
 The same commands: `scm firewalls jobs`, `scm sase jobs`.
 What it touches does not depend on the domain.
@@ -54,7 +54,7 @@ Options:
 
 A job does not say for which product it is, so both domains show the same jobs. It has no name, only an ID.
 
-FIN means that a job has ended, and OK that it ended well. What the other words of the service mean is not known, so `scm` shows them as they came.
+The status FIN means that a job has ended, and only with the result OK that it ended well. The status PUSHFAIL and the result FAIL mean that it has failed. A push has a job of its own, which commits, and jobs below it, which deliver: if one of those has failed, `details` of `jobs get` should have the reason. What any other word means is not known, so `scm` shows it as it came.
 
 The same command: `scm firewalls jobs list`, `scm sase jobs list`.
 What it touches does not depend on the domain.
@@ -99,7 +99,7 @@ Options:
       --tenant <NAME>           Use this registered tenant for this command
   -h, --help                    Print help
 
-The job is shown as `get` does once it has ended with OK, and all the jobs below it too, such as those for single firewalls. If one of them ended with anything else, the exit code is 1, and the message names it. A job that the service adds below it only after all others have ended is missed.
+The job is shown as `get` does once it has ended with OK, and all the jobs below it too, such as those for single firewalls. If one of them failed, or ended with anything else, the exit code is 1, and the message names it. A job that the service adds below it only after all others have ended is missed.
 
 A job goes on if the waiting ends or is stopped with Ctrl-C. Then the exit code is not 0 either, but the job has not failed: do not push again. Once `scm` has found the job, the message names the command that waits for it again.
 

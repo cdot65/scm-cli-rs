@@ -46,7 +46,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-The lists of all of these but devices, application filters, groups, schedules, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity`, `network` and `security` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses. Nothing else was tried, also not in a folder, so look at the result. **No push has gone through yet.**
+The lists of all of these but devices, application filters, groups, schedules, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity`, `network` and `security` were read from a real tenant, and so were the jobs of a push. **Nobody has tried `setup devices` with a real device.** Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses. Nothing else was tried, also not in a folder, so look at the result. **No push with `scm` has been [delivered](#when-the-delivery-fails) yet.**
 
 `scm sase` also has [Prisma Access](prisma-access.md), [mobile users](mobile-agent.md), [ZTNA Connector](ztna.md) and [alerts and reports](insights.md).
 
@@ -594,7 +594,7 @@ Nobody has seen yet what the service sends for a device, and the vendor's own do
 
 :::danger[Nothing takes a push back]
 
-A push changes live firewalls and Prisma Access. **No push with `scm` has gone through yet.** That of a new folder without a firewall below it was tried on 2026-12-24 and 2026-12-25, and [refused with HTTP 400](#when-a-push-is-refused) each time. Try it first with a folder that has only a test firewall, and look at the result in Strata Cloud Manager.
+A push changes live firewalls and Prisma Access. **No push with `scm` has been delivered yet.** On one tenant, that of the folder `Service Connections` was accepted and committed on 2026-12-25, but [its delivery to Prisma Access failed](#when-the-delivery-fails). That of a new folder without a firewall below it was [refused with HTTP 400](#when-a-push-is-refused). Try it first with a folder that has only a test firewall, and look at the result in Strata Cloud Manager.
 
 :::
 
@@ -608,7 +608,7 @@ scm firewalls commit --folder Texas --description "ticket 4711" --no-wait
 - **`scm` cannot show the changes themselves.** Look at them in the web interface of Strata Cloud Manager first.
 - **The push may reach everything below the folder,** and for a folder of Prisma Access the users there. It cannot be for one item, one snippet or one firewall.
 - **`--folder` is the exact name of a folder in `setup folders list`.** Repeat it for each, but give none twice. `scm` looks before it sends anything, also with `--force`. `Shared` was not in the list of the one tenant that was looked at, so it cannot be pushed there.
-- **Only your own changes go,** those of the service account that `scm` signs in with. `--admin <who>` pushes those of somebody else instead; repeat it for each. `--admin all` pushes those of everybody, also what a colleague has not finished yet. Whether the service takes a service account here is not known.
+- **Only your own changes go,** those of the service account that `scm` signs in with. `--admin <who>` pushes those of somebody else instead; repeat it for each. `--admin all` pushes those of everybody, also what a colleague has not finished yet. The service took a service account here on the one tenant where it was tried.
 - **A push of Prisma Access may need three folders and everybody's changes.** By the guide of prisma-airs-cli, which nobody has tried, the first push of Prisma Access, and each that brings in mobile users or remote networks, needs the folders `Mobile Users`, `Remote Networks` and `Service Connections` together and `--admin all`. Beware: `--admin all` also pushes what others have not finished yet, so ask them first.
 - **Without a terminal it stops,** unless you give `--force`, which leaves out the question.
 - **It waits until the push has ended,** and shows the job. The exit code is 0 only if the job and all below it ended with `OK`, as with [`jobs wait`](#follow-a-configuration-job). `--wait-timeout` sets the limit. `--no-wait` only starts the push and prints the ID of its job: that does not mean that it worked.
@@ -616,7 +616,19 @@ scm firewalls commit --folder Texas --description "ticket 4711" --no-wait
 
 ### When a push is refused
 
-HTTP 400 with the code `API_I00013` means that the service found the configuration or the target of the push not valid. Most likely a folder has no firewall and no Prisma Access below it, so there is nothing to push to. That is not proven: the code is a general one, and it was seen only once, for the push of one such folder. `--dry-run` shows the folders and firewalls below each folder, but not which belong to Prisma Access: `no folder and no firewall below it` can also be a folder of Prisma Access, which may be a valid target. Nothing was pushed.
+HTTP 400 with the code `API_I00013` means that the service found the configuration or the target of the push not valid. Most likely a folder has no firewall and no Prisma Access below it, so there is nothing to push to. That is not proven: the code is a general one, and it was seen only once, for the push of one such folder. `--dry-run` shows the folders and firewalls below each folder, but not which belong to Prisma Access: `no folder and no firewall below it` can also be a folder of Prisma Access, which is a valid target: a push of `Service Connections` was accepted. Nothing was pushed.
+
+### When the delivery fails
+
+A push has a job that commits the changes, and jobs below it that deliver them to the firewalls and to Prisma Access. If one of those fails, the changes are committed, but not live everywhere. The error names each job that failed, and the command that shows why:
+
+```text
+error: the job 1234 was committed, but not delivered by every job below it: 1235 (Service Connections) with the status PUSHFAIL and the result FAIL; `scm sase jobs get 1235 --tenant lab` shows why
+```
+
+1. Run that command. The reason should be in `errors` of the `details`. It is not in the error, because it can quote your configuration.
+2. Remove the cause. On the one tenant where this was seen, there was no service connection, so there was nothing to deliver to.
+3. Look at the result in Strata Cloud Manager before you push again. Whether a second push delivers what is committed already is not known.
 
 ## If the service refuses a request
 
@@ -640,14 +652,14 @@ scm firewalls jobs wait 1234 --wait-timeout 1800
 ```
 
 - **Both domains show the same jobs,** because a job does not say for which product it is. It has no name, only an ID.
-- `get` shows the `details`, where the reason of a failure should be. `scm` hides in them what looks like a secret by its name.
+- `get` shows the `details`, where the reason of a failure should be, in `errors`. `scm` hides in them what looks like a secret by its name.
 - **`wait` succeeds only if the job and all jobs below it ended with `OK`.** It then shows the job. If one ended with anything else, the exit code is 1, and the message names it with its device and its result.
 - **Exit code 1 can also mean that a job still runs,** or that the jobs below it could not be read. The message then says that this is no failure, or names the jobs below it that have failed already. Do not push again: it names the command that waits again. The same goes for Ctrl-C, which stops only the waiting, with exit code 130. Only if `scm` had not found the job yet, the message does not name that command.
 - A read that fails for a moment does not end the waiting. The limit is 600 seconds in all unless you give `--wait-timeout`.
 
 :::note[What is not known]
 
-Nobody has tried this with a real job. `scm` knows two words from the vendor's own tools: `FIN`, a job has ended, and `OK`, it ended well. It shows every other word as it came and reads nothing into it. The form of the times and the order of the list are not known. If the service adds a job below another one only after all others have ended, `wait` misses it.
+`scm` knows these words of the service: the status `FIN`, a job has ended, and only with the result `OK` that it ended well; the status `PUSHFAIL` and the result `FAIL`, it has failed. It shows every other word as it came, such as `PEND` and `ACT`, and goes on waiting. The time zone of the times and the order of the list are not known. If the service adds a job below another one only after all others have ended, `wait` misses it.
 
 :::
 

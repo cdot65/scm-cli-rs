@@ -1,7 +1,7 @@
 //! `jobs`: what the service does with the configuration in the background, such as a push, and the waiting for it.
 //!
-//! Nobody has seen a real job yet. Only two words are known, from the vendor's Python SDK and the old CLI:
-//! [`ENDED`] and [`OK`]. Every other one is shown as it came, and nothing is read into it.
+//! Only the words below are known, from real jobs and the vendor's Python SDK. [`ENDED`] with [`OK`] is the one good
+//! end. Every other word is shown as it came, and nothing is read into it: such a job is not known to have ended.
 
 use std::cell::Cell;
 use std::collections::BTreeSet;
@@ -31,19 +31,25 @@ use crate::{flags, runtime};
 const ENDED: &str = "FIN";
 /// The `result_str` of a job that has ended well.
 const OK: &str = "OK";
+/// The `status_str` of a job that has ended because its delivery failed. It never becomes [`ENDED`].
+const NOT_DELIVERED: &str = "PUSHFAIL";
+/// The `result_str` of a job that has failed, whatever its status is.
+const FAILED: &str = "FAIL";
 
 /// How many jobs, or folders, one message names.
 pub(super) const MOST_NAMED: usize = 20;
 
 const NOTE: &str = "\
 A job does not say for which product it is, so both domains show the same jobs. It has no name, only an ID.\n\n\
-FIN means that a job has ended, and OK that it ended well. What the other words of the service mean is not known, so \
-`scm` shows them as they came.";
+The status FIN means that a job has ended, and only with the result OK that it ended well. The status PUSHFAIL and the \
+result FAIL mean that it has failed. A push has a job of its own, which commits, and jobs below it, which deliver: if \
+one of those has failed, `details` of `jobs get` should have the reason. What any other word means is not known, so \
+`scm` shows it as it came.";
 
 const WAIT_NOTE: &str = "\
 The job is shown as `get` does once it has ended with OK, and all the jobs below it too, such as those for single \
-firewalls. If one of them ended with anything else, the exit code is 1, and the message names it. A job that the \
-service adds below it only after all others have ended is missed.\n\n\
+firewalls. If one of them failed, or ended with anything else, the exit code is 1, and the message names it. A job \
+that the service adds below it only after all others have ended is missed.\n\n\
 A job goes on if the waiting ends or is stopped with Ctrl-C. Then the exit code is not 0 either, but the job has not \
 failed: do not push again. Once `scm` has found the job, the message names the command that waits for it again.";
 
@@ -233,11 +239,30 @@ impl Below {
     }
 
     fn has_ended(&self) -> bool {
-        self.status == ENDED
+        has_ended(&self.status, &self.result)
     }
 
     fn has_failed(&self) -> bool {
-        self.has_ended() && self.result != OK
+        has_failed(&self.status, &self.result)
+    }
+}
+
+fn has_ended(status: &str, result: &str) -> bool {
+    status == ENDED || has_failed(status, result)
+}
+
+/// Whether a job has ended, and not well.
+fn has_failed(status: &str, result: &str) -> bool {
+    status == NOT_DELIVERED || result == FAILED || (status == ENDED && result != OK)
+}
+
+/// How a failed job ended, for a message.
+fn failure(status: &str, result: &str) -> String {
+    let result = said("result", result);
+    if status == ENDED {
+        result
+    } else {
+        format!("{} and {result}", said("status", status))
     }
 }
 
@@ -325,16 +350,17 @@ impl Follower<'_> {
                     }
                 };
                 known.is_seen = true;
-                if job.status_str != ENDED {
-                    let status = said("status", &job.status_str);
-                    return Ok(Look::NotYet(format!("the job {id} has {status}")));
-                }
-                if job.result_str != OK {
+                let (status, result) = (&job.status_str, &job.result_str);
+                if has_failed(status, result) {
                     return Ok(Look::Done(Err(Error::Operational(format!(
                         "the job {id} has ended with {}; `{}` shows more",
-                        said("result", &job.result_str),
+                        failure(status, result),
                         self.spell(&format!("jobs get {id}"))
                     )))));
+                }
+                if !has_ended(status, result) {
+                    let status = said("status", status);
+                    return Ok(Look::NotYet(format!("the job {id} has {status}")));
                 }
                 let job = serde_json::to_value(Shown(job))
                     .map_err(|_| SdkError::new(ErrorKind::Decode))?;
@@ -348,7 +374,7 @@ impl Follower<'_> {
         let below = &known.below;
         let failed: Vec<&Below> = below.iter().filter(|job| job.has_failed()).collect();
         let running: Vec<&Below> = below.iter().filter(|job| !job.has_ended()).collect();
-        known.failed = named(&failed, |job| said("result", &job.result));
+        known.failed = named(&failed, |job| failure(&job.status, &job.result));
         if !running.is_empty() {
             let statuses = named(&running, |job| said("status", &job.status));
             return Ok(Look::NotYet(format!(
@@ -357,10 +383,15 @@ impl Follower<'_> {
             )));
         }
         if !failed.is_empty() {
+            let one = match failed[..] {
+                // Anything else would be typed into a shell.
+                [job] if is_word(&job.id) && !job.id.starts_with('-') => &job.id,
+                _ => "<ID>",
+            };
             return Ok(Look::Done(Err(Error::Operational(format!(
-                "the job {id} has ended with OK, but not every job below it: {}; `{}` shows more about one",
+                "the job {id} was committed, but not delivered by every job below it: {}; `{}` shows why",
                 known.failed,
-                self.spell("jobs get <ID>")
+                self.spell(&format!("jobs get {one}"))
             )))));
         }
         self.output.status(&if below.is_empty() {

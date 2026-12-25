@@ -158,20 +158,20 @@ Never use `commit_and_wait` of the SDK: if the waiting fails, it returns only th
 **How a job is followed.** `wait::until_done` (`scm:wait.rs:26`) with `get_job_status`:
 
 - The answer is `{"data": [...]}` with one entry. `scm` takes the entry whose `id` is the one asked for. No such entry is an error. The SDK takes the first entry, whatever it is, and goes on asking if there is none (`operations.rs:163-168`).
-- `status_str` is `FIN` when the job is finished (`operations.rs:165`). `result_str` then has to be `OK`; anything else is exit 1 (Old CLI, `guide:196-198`, `old:src/commands/strata/push.rs:218-233`). A missing result is exit 1 too. The other words that the service uses are UNKNOWN, so `scm` never reads a meaning into one: it shows the word.
+- `status_str` is `FIN` when the job is finished (`operations.rs:165`). `result_str` then has to be `OK`; anything else is exit 1 (Old CLI, `guide:196-198`, `old:src/commands/strata/push.rs:218-233`). A missing result is exit 1 too. A delivery that failed never becomes `FIN`: it has the status `PUSHFAIL` and the result `FAIL` (seen on the dev tenant, 2026-12-25), and either of the two is a failure. `PEND` and `ACT` were seen before the end. All other words are UNKNOWN, so `scm` never reads a meaning into one: it shows the word.
 - The old CLI counted a finished answer without an entry as a success (`push.rs:224-231`). `scm` must not.
 - One read that fails must not end the waiting for a job that runs for minutes. The SDK tries a read again by itself; after that, `scm` ends with exit 1 and names the job and the command to go on.
-- A commit has child jobs: a job has `parent_id` and `device_name` (`sdk:models/strata_operations/jobs.rs:117-145`). They are most likely one for each firewall or service. Whether a parent that is `OK` can have a child that failed, or one that still runs, is UNKNOWN. So after the parent has ended with `OK`, `scm` reads the list of jobs, takes those with its `parent_id`, and waits for them too, within what is left of the same `--wait-timeout`:
+- A commit has child jobs: a job has `parent_id` and `device_name` (`sdk:models/strata_operations/jobs.rs:117-145`). They are most likely one for each firewall or service. A parent that is `OK` can have a child that failed or still runs (seen 2026-12-25): the parent commits, and the child delivers. So after the parent has ended with `OK`, `scm` reads the list of jobs, takes those with its `parent_id`, and waits for them too, within what is left of the same `--wait-timeout`:
 
   | What it finds | Exit | What it says |
   |---|---|---|
   | No child, or all ended with `OK` | 0 | The push is finished |
-  | A child ended with something else | 1, when all have ended or the time is over | The ID, the device and the result of each that failed |
+  | A child failed | 1, when all have ended or the time is over | The ID, the device and the result of each that failed |
   | A child still runs when the time is over | 1, as for the job itself | That the push has **not** failed, which children still run, and `jobs wait` to go on. Do not push again |
   | The list cannot be read | 1 | That the job itself ended with `OK` and the children were not checked, and `jobs list --parent-id` |
 
   A child that appears only after the parent has ended would be missed. Whether that happens is UNKNOWN; read 5 and push 17 look at the times.
-- **How far back the list is read:** a child should not be older than its parent, but nobody has shown that. If it holds, jobs that started before the parent are of no interest. Both have `start_ts` (`sdk:models/strata_operations/jobs.rs:137`, `:504`), a text whose form is UNKNOWN, and so is the order of the list. Until read 5 has settled all three, `scm` reads all pages. After that, if the newest come first, it stops at the first job that is older than the parent.
+- **How far back the list is read:** a child should not be older than its parent, but nobody has shown that. If it holds, jobs that started before the parent are of no interest. Both have `start_ts` (`sdk:models/strata_operations/jobs.rs:137`, `:504`), a text in the form `YYYY-MM-DD HH:MM:SS` without a time zone (seen 2026-12-25). Which time zone it is, and the order of the list, are UNKNOWN. Until read 5 has settled the rest, `scm` reads all pages. After that, if the newest come first, it stops at the first job that is older than the parent.
 
 **How a lost answer is recognised.** It cannot be, with certainty:
 
@@ -299,7 +299,7 @@ Folders, snippets and labels have no secret.
 
 **Jobs**
 
-- `FIN` is not success. `OK` is.
+- `FIN` is not success. `FIN` with `OK` is. A job that failed need not become `FIN`: `PUSHFAIL`.
 - `total` of a list that the SDK filtered by parent is wrong (section 3).
 - Every field of a job in a list is required in the SDK, also `uname` and `start_ts` (`jobs.rs:115-147`). One job without one of them makes the list unreadable, and with it the only way to find a lost commit.
 
@@ -453,7 +453,7 @@ Ask the maintainer before each, with the exact commands. Start with a tenant tha
 - **Snippets:** all have an ID, also those of the vendor. Their `type` is `predefined` or `readonly`. One snippet had no `type`, so a missing one counts as the customer's own. With `name`, the answer is the item alone, or HTTP 404.
 - **Labels:** with `name`, the answer is HTTP 200 and no list, also if none has the name. So `scm` does not ask for one.
 - **Variables:** inherited ones are in the list, with the folder and the snippet that they are from. They have a field `used_in`, which the SDK may not know. The only value seen is a text. One folder answered HTTP 400, and nobody knows why.
-- **Jobs:** the list is empty. What a job looks like can only be seen after the first push.
+- **Jobs:** the list was empty then. The first jobs were seen on 2026-12-25 (read 5, in part): section 3 has their words. `details` of a failed delivery has the reason in `errors`.
 - **Part of a `name`** finds nothing (read 6).
 
 Reads 2, 5, 7 and 8 are open.
@@ -464,7 +464,7 @@ Reads 2, 5, 7 and 8 are open.
 2. `setup devices list --output json`: is it `display_name` or `displayName`? Is `id` a UUID or the serial? Is the auth code in clear? What do limit 1 and offset 1 do?
 3. `setup variables list --folder` for a folder with a parent that has variables: are they shown, and with which `folder` and `overridden`? Is there a `value` that is no text?
 4. `setup folders get` for one with a snippet: names or IDs in `snippets`?
-5. `jobs list`, then `get` for a push that worked, and for one that failed: the words in `status_str` and `result_str`, what `details` has, whether `description` and `uname` are those of the push, and whether there are children. Do they end before their parent? Which form has `start_ts`, and do the newest jobs come first?
+5. `jobs list`, then `get` for a push that worked, and for one that failed: the words in `status_str` and `result_str`, what `details` has, whether `description` and `uname` are those of the push, and whether there are children. Do they end before their parent? Which time zone has `start_ts`, and do the newest jobs come first?
 6. Can one ask for a `name` that is only a part?
 7. `operations local-config list` for a firewall, and for a serial that does not exist.
 8. `operations local-config download` to a file. Look at it on the machine only: its size, and in which form it has passwords and keys.

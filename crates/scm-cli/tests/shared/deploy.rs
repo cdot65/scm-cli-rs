@@ -8,7 +8,7 @@ use scm_cli_test_harness::{Expect, Run, Runner};
 use serde_json::{Value, json};
 
 use crate::folders::{PATH as FOLDERS, tree};
-use crate::jobs::{assert_has, expect_job, expect_list, listed};
+use crate::jobs::{assert_has, expect_job, expect_list, job, listed};
 use crate::{SCM, World, data, done, failure, id, page, sent, texas, whole};
 
 const TAGS: &str = "/config/objects/v1/tags";
@@ -553,6 +553,26 @@ fn a_push_comes_after_the_import_and_goes_like_that_of_commit() {
         ],
     );
     assert!(!told.contains(NOTHING_PUSHED), "{told}");
+    world.done();
+}
+
+#[test]
+fn a_push_that_is_not_delivered_is_a_failure_and_the_report_is_there() {
+    let world = done(World::new(3));
+    world.put_files(&[("objects/tags.yaml", TAG)]);
+    world.reads_folders();
+    world.there(TAGS, &[tag()]);
+    world.there(TAGS, &[tag()]);
+    world.reads_folders();
+    let answer = json!({"success": true, "job_id": "7", "message": ""});
+    world.expect(Expect::post(PUSH).json(push_of(&world)), answer);
+    expect_job(&world, "FIN", "OK");
+    expect_list(&world, &[job("8", "7", "PUSHFAIL", "FAIL")]);
+    let run = world.deploy(&format!("{COMMIT} --force --output json"));
+    let error = last(&run, 1);
+    assert_has(&error, &["committed, but not delivered", "jobs get 8"]);
+    assert!(!error.contains("push again"), "{error}");
+    assert_eq!(rows(&run)[0][2], "unchanged");
     world.done();
 }
 

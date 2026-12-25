@@ -2,8 +2,8 @@
 //!
 //! Nothing takes a push back, and nobody can say beforehand what it will change. So everything that can be checked is
 //! checked first, the request is sent once, and what is known of the push is said at once: the ID of its job, or how
-//! to look for one if nobody knows whether anything was pushed. No push with `scm` has gone through yet: that of
-//! a folder without a firewall was tried, and refused with HTTP 400.
+//! to look for one if nobody knows whether anything was pushed. No push with `scm` has been delivered yet:
+//! one was accepted and committed, but its delivery failed.
 
 use std::time::Duration;
 
@@ -44,12 +44,13 @@ By the guide of prisma-airs-cli, which nobody has tried, the first push of Prism
 mobile users or remote networks, needs the folders `Mobile Users`, `Remote Networks` and `Service Connections` \
 together and `--admin all`. Beware: `--admin all` also pushes what others have not finished yet.\n\n\
 The request is sent once. The command then waits until the push and all jobs below it have ended with OK, and shows \
-the job as `jobs get` does. The push goes on if the waiting ends or is stopped with Ctrl-C. After an error do not push \
+the job as `jobs get` does. If the delivery fails, the changes are committed all the same, and the error names the \
+command that shows why. The push goes on if the waiting ends or is stopped with Ctrl-C. After an error do not push \
 again before you have looked at `jobs list --all`: without `--all`, a new job may be missing. A \
 description of its own, such as the number of a ticket, may help to find the job there.\n\n\
-No push with `scm` has gone through yet. That of a new folder without a firewall below it was tried on 2026-12-24 and \
-2026-12-25, and refused with HTTP 400 each time. Only the second answer was read: it said that the target of the \
-push is not valid. Most likely such a folder cannot be pushed, but that is not proven.";
+No push with `scm` has been delivered yet. On one tenant, that of the folder `Service Connections` was accepted and \
+committed on 2026-12-25, but its delivery to Prisma Access failed, because the tenant has no service connection. That \
+of a new folder without a firewall below it was refused with HTTP 400, most likely because it is no valid target.";
 
 pub(crate) fn command() -> Command {
     Command::new("commit")
