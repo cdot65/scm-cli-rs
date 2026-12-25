@@ -1,11 +1,11 @@
 ---
 title: Alerts and reports
-description: How to look at the alerts of Prisma Access, count them, and send a query of your own to Prisma Access Insights.
+description: How to look at the alerts of Prisma Access, count them, and send a query of your own to Prisma Access Insights, and how to get the reports on the digital experience of users (ADEM).
 ---
 
 # Alerts and reports
 
-`scm sase insights` reads what Prisma Access Insights knows about a tenant. It changes nothing. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. Every flag is in the [command reference](commands/sase.md#scm-sase-insights).
+`scm sase insights` reads what Prisma Access Insights knows about a tenant, and [`scm sase adem`](#digital-experience) what Autonomous Digital Experience Management (ADEM) measured. They change nothing. They use the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. Every flag is in the [command reference](commands/sase.md#scm-sase-insights).
 
 :::warning[Not tried yet]
 
@@ -76,3 +76,45 @@ scm sase insights query --resource sites/site_count --file query.json --output j
 - `--output json` has the whole answer, with `header` and `data`. The other formats show the rows of `data`.
 - If as many rows come as `count` allows, a message says that there may be more.
 - A text whose name looks like that of a secret is `[redacted]`, also inside a text that is whole JSON. The rows can name people.
+
+## Digital experience
+
+`scm sase adem` has 13 reports of ADEM, each with `get`. It needs no region. Nobody has tried it with a real tenant yet.
+
+```sh
+scm sase adem agent-score get --endpoint-type muAgent --response-type summary          # the last day
+scm sase adem application-score get --endpoint-type muAgent --response-type grouped-summary --group-by Entity.user --days 7
+scm sase adem agent-properties get --endpoint-type muAgent --response-type summary --filter <filter> --output json
+scm sase adem route-hops get --endpoint-type rnAgent --start 2026-03-01T00:00:00Z --end 2026-03-01T06:00:00Z
+```
+
+| Report | What it shows | It needs |
+|---|---|---|
+| `agent-properties` | Devices with an agent, and who uses them | `--endpoint-type`, `--response-type`, `--filter` |
+| `agent-metric`, `agent-score` | Measurements and scores of agents | `--endpoint-type`, `--response-type` |
+| `application-metric`, `application-score` | Measurements and scores of applications | `--endpoint-type`, `--response-type` |
+| `internet-metric` | Measurements of the way through the internet | `--endpoint-type`, `--response-type` |
+| `route-hops` | Hops on the way to a target, inside and outside the tunnel | `--endpoint-type` |
+| `nav-traffic` | Bytes and packets that were sent and received | `--response-type` |
+| `rum-metric`, `rum-score` | Measurements and scores of what real users did | `--response-type` |
+| `zoom-participant` | Who took part in Zoom meetings | |
+| `zoom-participant-score`, `zoom-qos` | Scores of those who took part, and the quality of the meetings | `--response-type` |
+
+- **The window** is the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`. Without `--end`, the window ends now. scm sends whole seconds.
+- **`--endpoint-type`** says what measured it: agents or probes, of mobile users (`muAgent`, `muProbe`) or of remote networks (`rnAgent`, `rnProbe`).
+- **`--response-type`** is the form of the report: `summary`, `timeseries` or `distribution`, or one of these after `grouped-` for groups. Not every report has all six. `--help` shows which it has.
+- **`--filter`, `--result-filter`, `--group-by` and `--include`** are sent as you type them. The [vendor's documents](https://pan.dev/access/api/adem/adem-data-api/) have examples. Put a filter in quotes if it has a space.
+- **`--output json`** has the whole answer. The other formats have a row for each point in time, group or hop, and their columns have the names of the service. What `--include` adds to a time series has no row, and neither have counts for all groups together. A message says so if the answer has such counts.
+- **There may be more.** Seven reports have pages: `--page-limit` with `--page`, whose first page is 0. The vendor does not say how an answer tells that there is more. A message says so if you asked for a page, or if the numbers in the answer look like it. An empty page does not mean that the window has no data.
+- **People:** `agent-properties` has the name of the user, that of the computer, its public address and its place. `zoom-participant` has names, email addresses, network addresses and the subjects of meetings. Other reports can name people too, for example with `--group-by Entity.user`. Take care who gets the output. None of it is in an error or a debug trace.
+- **HTTP 401 or 424** can mean that the tenant has no license for ADEM.
+
+### A tenant below yours
+
+`--sub-tenant <TSG ID>` shows the report of a tenant below the registered one. Only these reports have the flag, because they only read. Every other command acts on the registered tenant alone.
+
+```sh
+scm sase adem agent-score get --endpoint-type muAgent --response-type summary --sub-tenant <TSG ID>
+```
+
+A message says which tenant was asked for, and so do errors and the debug trace. scm cannot see whether that tenant is below yours, or whether the service heeded the flag: `tenantServiceGroup` in the JSON says whose report it is.

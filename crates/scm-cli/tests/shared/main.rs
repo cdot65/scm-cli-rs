@@ -2,6 +2,7 @@
 //! same. What the shared resource commands do is tested in `crates/scm-cli-probe/tests/resource`.
 
 mod addresses;
+mod adem;
 mod associate;
 mod commit;
 mod deployment;

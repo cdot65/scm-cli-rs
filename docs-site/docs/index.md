@@ -38,6 +38,7 @@ These commands work:
 | [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes. No real push has gone through yet: one was tried twice and refused |
 | [`scm firewalls jobs`, `scm sase jobs`](shared-configuration.md#follow-a-configuration-job) | Configuration jobs: look at them, and wait until one has ended |
 | [`scm sase insights`](insights.md) | Alerts of Prisma Access, and queries of your own. Nobody has tried them with a real tenant yet |
+| [`scm sase adem`](insights.md#digital-experience) | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings. Nobody has tried them with a real tenant yet |
 
 Nothing else works yet, and no packages are available. Much was never tried with a real tenant. If you type an old wording, `scm` names the new form, or says why there is none.
 
@@ -81,7 +82,7 @@ target/release/scm --version
 - [Shared configuration](shared-configuration.md): what firewalls and Prisma Access share, which so far is only addresses, services, schedules, regions, external dynamic lists, HTTP, syslog and log forwarding profiles, quarantined devices, tags, groups, authentication profiles, server profiles for signing in, crypto profiles, IPsec tunnels, QoS profiles, folders, snippets, labels, variables, pushes and configuration jobs. Also the devices, which only `scm firewalls` has.
 - [Security rules](security-rules.md): the rules that decide what traffic may pass, their two rulebases and their order.
 - [Security profiles](security.md): the part of the shared configuration with URL categories and the profiles for URL access, file blocking and DNS security.
-- [Alerts and reports](insights.md): the alerts of Prisma Access, and queries of your own.
+- [Alerts and reports](insights.md): the alerts of Prisma Access, queries of your own, and reports on the digital experience.
 - [Prisma Access](prisma-access.md): its remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings.
 - [Network](network.md): crypto profiles, IPsec tunnels and QoS profiles, which firewalls and Prisma Access share.
 - [Mobile users](mobile-agent.md): the profiles that decide which of their traffic goes through the tunnel.

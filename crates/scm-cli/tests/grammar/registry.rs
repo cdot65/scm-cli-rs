@@ -296,6 +296,20 @@ pub const REGISTERED: Registry = Registry {
         // How Prisma Access is set up.
         "sase deployment bgp-routing",
         "sase deployment shared-infrastructure-settings",
+        // Reports on the digital experience: one answer for a tenant and a window.
+        "sase adem agent-properties",
+        "sase adem agent-metric",
+        "sase adem agent-score",
+        "sase adem application-metric",
+        "sase adem application-score",
+        "sase adem internet-metric",
+        "sase adem nav-traffic",
+        "sase adem route-hops",
+        "sase adem rum-metric",
+        "sase adem rum-score",
+        "sase adem zoom-participant",
+        "sase adem zoom-participant-score",
+        "sase adem zoom-qos",
     ],
     selected: &["tenant"],
     repeated: &[

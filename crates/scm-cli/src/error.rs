@@ -229,7 +229,11 @@ fn only_reads(operation: &str) -> bool {
         "red_team.custom_attacks.download_template",
         "strata.operations.local_config.download",
     ];
-    const READ_ONLY_AREAS: [&str; 2] = ["airs.gateway.telemetry.", "airs.management.dashboard."];
+    const READ_ONLY_AREAS: [&str; 3] = [
+        "airs.gateway.telemetry.",
+        "airs.management.dashboard.",
+        "prisma_access.adem.",
+    ];
     let call = operation.rsplit('.').next().unwrap_or_default();
     let is_named_so =
         ["get", "list"].contains(&call) || call.starts_with("get_") || call.starts_with("list_");
@@ -398,6 +402,7 @@ mod tests {
             "airs.gateway.telemetry.cost",
             "airs.red_team.get_quota",
             "custom.read",
+            "prisma_access.adem.zoom_qos",
             "prisma_access.insights.query",
             "strata.operations.local_config.download",
         ] {

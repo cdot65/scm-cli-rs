@@ -28,7 +28,7 @@ Started under the name `airs`, the program is already inside the `airs` domain, 
 
 ## Tenants
 
-**Tenant**: one Strata Cloud Manager tenant, which is one tenant service group (TSG). Every command acts on exactly one tenant.
+**Tenant**: one Strata Cloud Manager tenant, which is one tenant service group (TSG). Every command acts on exactly one tenant. Only the reports of [`scm sase adem`](insights.md#a-tenant-below-yours) can look at a tenant below it.
 
 **Registered tenant**: the credentials and settings saved on this machine for reaching one tenant. Adding or removing one never changes the tenant itself. [Registered tenants](tenants.md) shows how. `scm` manages only these, not the tenants in the cloud.
 

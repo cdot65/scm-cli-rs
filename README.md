@@ -28,6 +28,7 @@ Early development. These commands work today:
 | `scm firewalls operations` | Saved configurations of firewalls, and questions to live ones. Nobody has tried it with a real one yet |
 | `scm firewalls commit`, `scm sase commit` | Push their changes. No real push has gone through yet: one was tried twice and refused |
 | `scm sase insights` | Alerts of Prisma Access, and queries of your own. Nobody has tried them with a real tenant yet |
+| `scm sase adem` | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings. Nobody has tried them with a real tenant yet |
 | `scm firewalls jobs`, `scm sase jobs` | Configuration jobs: look at them, and wait until one has ended |
 
 The rest of `firewalls` and `sase` is planned, and its commands are unknown so far. The other domains and workflows are planned too: they stop with exit code 2 and say "not available yet". Much was never tried with a real tenant.

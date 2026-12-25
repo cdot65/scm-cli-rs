@@ -304,7 +304,7 @@ fn read(answer: InsightsResponse) -> SdkResult<Vec<Value>> {
 }
 
 /// `value` without what looks like a secret by its name, also inside texts of JSON.
-fn hide(value: &Value) -> Value {
+pub(super) fn hide(value: &Value) -> Value {
     let mut hidden = hide_suspects(value);
     hide_in_texts(&mut hidden);
     hidden
@@ -563,16 +563,8 @@ fn show(
 ) -> Result<(), Error> {
     let output = Output::new(&Globals::from_matches(matches));
     let rows: Vec<Value> = rows.iter().map(hide).collect();
-    let names = rows.iter().filter_map(Value::as_object).flat_map(Map::keys);
     // The number is what the rest is about, so it comes last.
-    let names: BTreeSet<_> = names.map(|name| (name == "count", name.as_str())).collect();
-    let own: Vec<Column> = names
-        .into_iter()
-        .map(|(_, name)| {
-            let pointer = name.replace('~', "~0").replace('/', "~1");
-            Column::owned(name.to_owned(), format!("/{pointer}"), None)
-        })
-        .collect();
+    let own = own_columns(&rows, |name| usize::from(name == "count"));
     let columns = columns.unwrap_or(&own);
     // A table without a column would be an empty line.
     if !columns.is_empty() || Globals::from_matches(matches).format == Format::Json {
@@ -580,6 +572,19 @@ fn show(
     }
     note_no_rows(&output, region, &rows);
     Ok(())
+}
+
+/// A column for each field of the rows, with the name that the service gave it, by `rank` and then by name.
+pub(super) fn own_columns(rows: &[Value], rank: impl Fn(&str) -> usize) -> Vec<Column> {
+    let names = rows.iter().filter_map(Value::as_object).flat_map(Map::keys);
+    let names: BTreeSet<_> = names.map(|name| (rank(name), name.as_str())).collect();
+    names
+        .into_iter()
+        .map(|(_, name)| {
+            let pointer = name.replace('~', "~0").replace('/', "~1");
+            Column::owned(name.to_owned(), format!("/{pointer}"), None)
+        })
+        .collect()
 }
 
 fn note_no_rows(output: &Output, region: &str, rows: &[Value]) {

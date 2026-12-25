@@ -338,7 +338,7 @@ _Avoid_: Recipe, playbook, wizard
 ### Tenants
 
 **Tenant**:
-One Strata Cloud Manager tenant, which is one tenant service group (TSG). Every command acts on exactly one tenant, whichever domain it belongs to. Only the reports of `sase adem`, which are not available yet, will have a filter for a tenant below it.
+One Strata Cloud Manager tenant, which is one tenant service group (TSG). Every command acts on exactly one tenant, whichever domain it belongs to. Only the reports of `sase adem`, which read and change nothing, have a filter for a tenant below it.
 _Avoid_: Account, organization, environment, context, profile
 
 **Registered tenant**:

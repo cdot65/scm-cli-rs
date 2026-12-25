@@ -17,6 +17,7 @@ Commands:
   objects       Objects that rules and other configuration use [alias: obj]
   security      Security rules, their profiles and URL categories [alias: sec]
   setup         Folders, snippets, labels and variables
+  adem          Reports on the digital experience of users (ADEM). Nobody has tried them with a real tenant yet
   deployment    Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing
   insights      Alerts and reports of Prisma Access
   mobile-agent  Mobile users: which traffic goes through the tunnel
@@ -71,6 +72,744 @@ Options:
 
 Only `scm firewalls setup` has `devices`. The other commands are the same: `scm firewalls setup`, `scm sase setup`.
 What it touches does not depend on the domain.
+```
+
+## `scm sase adem`
+
+```text
+Reports on the digital experience of users (ADEM). Nobody has tried them with a real tenant yet
+
+Usage: scm sase adem [OPTIONS] <COMMAND>
+
+Commands:
+  agent-properties        Devices with an agent, and who uses them
+  agent-metric            Measurements of agents
+  agent-score             Scores of agents
+  application-metric      Measurements of applications
+  application-score       Scores of applications
+  internet-metric         Measurements of the way through the internet
+  nav-traffic             Bytes and packets that were sent and received
+  route-hops              Hops on the way to a target, inside and outside the tunnel
+  rum-metric              Measurements of what real users did (RUM)
+  rum-score               Scores of what real users did (RUM)
+  zoom-participant        Who took part in Zoom meetings
+  zoom-participant-score  Scores of those who took part in Zoom meetings
+  zoom-qos                Quality of Zoom meetings
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase adem agent-properties`
+
+```text
+Devices with an agent, and who uses them
+
+Usage: scm sase adem agent-properties [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show this report: Devices with an agent, and who uses them
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase adem agent-properties get`
+
+```text
+Show this report: Devices with an agent, and who uses them
+
+Usage: scm sase adem agent-properties get [OPTIONS] --endpoint-type <TYPE> --response-type <TYPE> --filter <FILTER>
+
+Options:
+      --endpoint-type <TYPE>          What measured it: agents or probes, of mobile users (mu) or remote networks (rn) [possible values: muAgent, rnAgent]
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --response-type <TYPE>          Form of the report [possible values: summary, timeseries]
+      --filter <FILTER>               Show only what fits, such as application==zoom-meeting
+      --quiet                         Print only data and errors, not status messages
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --include <FIELD>               Add this to the report, such as EntityCounts.user, or AgentProperties.disks for `agent-properties`; can be repeated
+      --days <N>                      Look back this many days, any whole number from 1 [default: 1]
+      --tenant <NAME>                 Use this registered tenant for this command
+      --start <TIME>                  Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>                    Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --truncate-timerange <BOOLEAN>  Whether the service rounds times to its sample period, which it does without this flag [possible values: true, false]
+      --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
+  -h, --help                          Print help
+
+Nobody has tried this with a real tenant yet.
+
+The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
+
+A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
+
+What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+
+A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden. It has the name of the user, that of the computer, its public address and its place.
+```
+
+## `scm sase adem agent-metric`
+
+```text
+Measurements of agents
+
+Usage: scm sase adem agent-metric [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show this report: Measurements of agents
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase adem agent-metric get`
+
+```text
+Show this report: Measurements of agents
+
+Usage: scm sase adem agent-metric get [OPTIONS] --endpoint-type <TYPE> --response-type <TYPE>
+
+Options:
+      --endpoint-type <TYPE>          What measured it: agents or probes, of mobile users (mu) or remote networks (rn) [possible values: muAgent, rnAgent]
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --response-type <TYPE>          Form of the report [possible values: timeseries, grouped-summary]
+      --filter <FILTER>               Show only what fits, such as application==zoom-meeting
+      --quiet                         Print only data and errors, not status messages
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --group-by <ENTITY>             Group the report by this, such as Entity.user; can be repeated
+      --days <N>                      Look back this many days, any whole number from 1 [default: 1]
+      --tenant <NAME>                 Use this registered tenant for this command
+      --start <TIME>                  Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>                    Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --truncate-timerange <BOOLEAN>  Whether the service rounds times to its sample period, which it does without this flag [possible values: true, false]
+      --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
+  -h, --help                          Print help
+
+Nobody has tried this with a real tenant yet.
+
+The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
+
+A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
+
+What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+
+A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
+```
+
+## `scm sase adem agent-score`
+
+```text
+Scores of agents
+
+Usage: scm sase adem agent-score [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show this report: Scores of agents
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase adem agent-score get`
+
+```text
+Show this report: Scores of agents
+
+Usage: scm sase adem agent-score get [OPTIONS] --endpoint-type <TYPE> --response-type <TYPE>
+
+Options:
+      --endpoint-type <TYPE>          What measured it: agents or probes, of mobile users (mu) or remote networks (rn) [possible values: muAgent, rnAgent]
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --response-type <TYPE>          Form of the report [possible values: summary, timeseries, distribution, grouped-summary, grouped-timeseries]
+      --filter <FILTER>               Show only what fits, such as application==zoom-meeting
+      --quiet                         Print only data and errors, not status messages
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --include <FIELD>               Add this to the report, such as EntityCounts.user, or AgentProperties.disks for `agent-properties`; can be repeated
+      --group-by <ENTITY>             Group the report by this, such as Entity.user; can be repeated
+      --tenant <NAME>                 Use this registered tenant for this command
+      --result-filter <FILTER>        Show only results that fit, such as Score.application==poor,fair
+      --distribution-by <ENTITY>      Count this in a distribution, such as Entity.user
+      --days <N>                      Look back this many days, any whole number from 1 [default: 1]
+      --start <TIME>                  Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>                    Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --truncate-timerange <BOOLEAN>  Whether the service rounds times to its sample period, which it does without this flag [possible values: true, false]
+      --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
+      --page <N>                      Show only this page of the report; the first one is 0
+      --page-limit <N>                Show at most this much on one page
+      --sort-by <FIELD>               Sort the report by this field
+      --descending                    Sort from high to low
+  -h, --help                          Print help
+
+Nobody has tried this with a real tenant yet.
+
+The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
+
+A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
+
+What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+
+A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
+```
+
+## `scm sase adem application-metric`
+
+```text
+Measurements of applications
+
+Usage: scm sase adem application-metric [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show this report: Measurements of applications
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase adem application-metric get`
+
+```text
+Show this report: Measurements of applications
+
+Usage: scm sase adem application-metric get [OPTIONS] --endpoint-type <TYPE> --response-type <TYPE>
+
+Options:
+      --endpoint-type <TYPE>          What measured it: agents or probes, of mobile users (mu) or remote networks (rn) [possible values: muAgent, rnAgent, muProbe, rnProbe]
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --response-type <TYPE>          Form of the report [possible values: summary, timeseries, grouped-summary, grouped-timeseries]
+      --filter <FILTER>               Show only what fits, such as application==zoom-meeting
+      --quiet                         Print only data and errors, not status messages
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --group-by <ENTITY>             Group the report by this, such as Entity.user; can be repeated
+      --days <N>                      Look back this many days, any whole number from 1 [default: 1]
+      --tenant <NAME>                 Use this registered tenant for this command
+      --start <TIME>                  Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>                    Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --truncate-timerange <BOOLEAN>  Whether the service rounds times to its sample period, which it does without this flag [possible values: true, false]
+      --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
+      --page <N>                      Show only this page of the report; the first one is 0
+      --page-limit <N>                Show at most this much on one page
+      --sort-by <FIELD>               Sort the report by this field
+      --descending                    Sort from high to low
+  -h, --help                          Print help
+
+Nobody has tried this with a real tenant yet.
+
+The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
+
+A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
+
+What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+
+A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
+```
+
+## `scm sase adem application-score`
+
+```text
+Scores of applications
+
+Usage: scm sase adem application-score [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show this report: Scores of applications
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase adem application-score get`
+
+```text
+Show this report: Scores of applications
+
+Usage: scm sase adem application-score get [OPTIONS] --endpoint-type <TYPE> --response-type <TYPE>
+
+Options:
+      --endpoint-type <TYPE>          What measured it: agents or probes, of mobile users (mu) or remote networks (rn) [possible values: muAgent, rnAgent, muProbe, rnProbe]
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --response-type <TYPE>          Form of the report [possible values: summary, timeseries, distribution, grouped-summary, grouped-timeseries, grouped-distribution]
+      --filter <FILTER>               Show only what fits, such as application==zoom-meeting
+      --quiet                         Print only data and errors, not status messages
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --include <FIELD>               Add this to the report, such as EntityCounts.user, or AgentProperties.disks for `agent-properties`; can be repeated
+      --group-by <ENTITY>             Group the report by this, such as Entity.user; can be repeated
+      --tenant <NAME>                 Use this registered tenant for this command
+      --result-filter <FILTER>        Show only results that fit, such as Score.application==poor,fair
+      --days <N>                      Look back this many days, any whole number from 1 [default: 1]
+      --start <TIME>                  Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>                    Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --truncate-timerange <BOOLEAN>  Whether the service rounds times to its sample period, which it does without this flag [possible values: true, false]
+      --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
+      --page <N>                      Show only this page of the report; the first one is 0
+      --page-limit <N>                Show at most this much on one page
+      --sort-by <FIELD>               Sort the report by this field
+      --descending                    Sort from high to low
+  -h, --help                          Print help
+
+Nobody has tried this with a real tenant yet.
+
+The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
+
+A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
+
+What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+
+A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
+```
+
+## `scm sase adem internet-metric`
+
+```text
+Measurements of the way through the internet
+
+Usage: scm sase adem internet-metric [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show this report: Measurements of the way through the internet
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase adem internet-metric get`
+
+```text
+Show this report: Measurements of the way through the internet
+
+Usage: scm sase adem internet-metric get [OPTIONS] --endpoint-type <TYPE> --response-type <TYPE>
+
+Options:
+      --endpoint-type <TYPE>          What measured it: agents or probes, of mobile users (mu) or remote networks (rn) [possible values: muAgent, rnAgent, muProbe, rnProbe]
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --response-type <TYPE>          Form of the report [possible values: summary, timeseries, grouped-summary, grouped-timeseries]
+      --filter <FILTER>               Show only what fits, such as application==zoom-meeting
+      --quiet                         Print only data and errors, not status messages
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --group-by <ENTITY>             Group the report by this, such as Entity.user; can be repeated
+      --days <N>                      Look back this many days, any whole number from 1 [default: 1]
+      --tenant <NAME>                 Use this registered tenant for this command
+      --start <TIME>                  Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>                    Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --truncate-timerange <BOOLEAN>  Whether the service rounds times to its sample period, which it does without this flag [possible values: true, false]
+      --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
+      --page <N>                      Show only this page of the report; the first one is 0
+      --page-limit <N>                Show at most this much on one page
+      --sort-by <FIELD>               Sort the report by this field
+      --descending                    Sort from high to low
+  -h, --help                          Print help
+
+Nobody has tried this with a real tenant yet.
+
+The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
+
+A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
+
+What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+
+A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
+```
+
+## `scm sase adem nav-traffic`
+
+```text
+Bytes and packets that were sent and received
+
+Usage: scm sase adem nav-traffic [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show this report: Bytes and packets that were sent and received
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase adem nav-traffic get`
+
+```text
+Show this report: Bytes and packets that were sent and received
+
+Usage: scm sase adem nav-traffic get [OPTIONS] --response-type <TYPE>
+
+Options:
+      --response-type <TYPE>          Form of the report [possible values: summary, timeseries, grouped-summary, grouped-timeseries]
+      --filter <FILTER>               Show only what fits, such as application==zoom-meeting
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --group-by <ENTITY>             Group the report by this, such as Entity.user; can be repeated
+      --quiet                         Print only data and errors, not status messages
+      --days <N>                      Look back this many days, any whole number from 1 [default: 1]
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --start <TIME>                  Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --tenant <NAME>                 Use this registered tenant for this command
+      --end <TIME>                    Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --truncate-timerange <BOOLEAN>  Whether the service rounds times to its sample period, which it does without this flag [possible values: true, false]
+      --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
+  -h, --help                          Print help
+
+Nobody has tried this with a real tenant yet.
+
+The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
+
+A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
+
+What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+
+A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
+```
+
+## `scm sase adem route-hops`
+
+```text
+Hops on the way to a target, inside and outside the tunnel
+
+Usage: scm sase adem route-hops [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show this report: Hops on the way to a target, inside and outside the tunnel
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase adem route-hops get`
+
+```text
+Show this report: Hops on the way to a target, inside and outside the tunnel
+
+Usage: scm sase adem route-hops get [OPTIONS] --endpoint-type <TYPE>
+
+Options:
+      --endpoint-type <TYPE>          What measured it: agents or probes, of mobile users (mu) or remote networks (rn) [possible values: muAgent, rnAgent, muProbe, rnProbe]
+      --filter <FILTER>               Show only what fits, such as application==zoom-meeting
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --days <N>                      Look back this many days, any whole number from 1 [default: 1]
+      --quiet                         Print only data and errors, not status messages
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --start <TIME>                  Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>                    Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>                 Use this registered tenant for this command
+      --truncate-timerange <BOOLEAN>  Whether the service rounds times to its sample period, which it does without this flag [possible values: true, false]
+      --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
+  -h, --help                          Print help
+
+Nobody has tried this with a real tenant yet.
+
+The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
+
+A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
+
+What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+
+A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden. It has the network addresses and the places of the hops.
+```
+
+## `scm sase adem rum-metric`
+
+```text
+Measurements of what real users did (RUM)
+
+Usage: scm sase adem rum-metric [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show this report: Measurements of what real users did (RUM)
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase adem rum-metric get`
+
+```text
+Show this report: Measurements of what real users did (RUM)
+
+Usage: scm sase adem rum-metric get [OPTIONS] --response-type <TYPE>
+
+Options:
+      --response-type <TYPE>          Form of the report [possible values: summary, timeseries, distribution, grouped-summary, grouped-timeseries, grouped-distribution]
+      --filter <FILTER>               Show only what fits, such as application==zoom-meeting
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --include <FIELD>               Add this to the report, such as EntityCounts.user, or AgentProperties.disks for `agent-properties`; can be repeated
+      --quiet                         Print only data and errors, not status messages
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --group-by <ENTITY>             Group the report by this, such as Entity.user; can be repeated
+      --result-filter <FILTER>        Show only results that fit, such as Score.application==poor,fair
+      --tenant <NAME>                 Use this registered tenant for this command
+      --days <N>                      Look back this many days, any whole number from 1 [default: 1]
+      --start <TIME>                  Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>                    Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --truncate-timerange <BOOLEAN>  Whether the service rounds times to its sample period, which it does without this flag [possible values: true, false]
+      --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
+      --page <N>                      Show only this page of the report; the first one is 0
+      --page-limit <N>                Show at most this much on one page
+      --sort-by <FIELD>               Sort the report by this field
+      --descending                    Sort from high to low
+  -h, --help                          Print help
+
+Nobody has tried this with a real tenant yet.
+
+The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
+
+A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
+
+What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+
+A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
+```
+
+## `scm sase adem rum-score`
+
+```text
+Scores of what real users did (RUM)
+
+Usage: scm sase adem rum-score [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show this report: Scores of what real users did (RUM)
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase adem rum-score get`
+
+```text
+Show this report: Scores of what real users did (RUM)
+
+Usage: scm sase adem rum-score get [OPTIONS] --response-type <TYPE>
+
+Options:
+      --response-type <TYPE>          Form of the report [possible values: summary, timeseries, distribution, grouped-summary, grouped-timeseries, grouped-distribution]
+      --filter <FILTER>               Show only what fits, such as application==zoom-meeting
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --include <FIELD>               Add this to the report, such as EntityCounts.user, or AgentProperties.disks for `agent-properties`; can be repeated
+      --quiet                         Print only data and errors, not status messages
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --group-by <ENTITY>             Group the report by this, such as Entity.user; can be repeated
+      --result-filter <FILTER>        Show only results that fit, such as Score.application==poor,fair
+      --tenant <NAME>                 Use this registered tenant for this command
+      --distribution-by <ENTITY>      Count this in a distribution, such as Entity.user
+      --distribution-score <SCORE>    Use this score for a distribution, such as endpointScore
+      --days <N>                      Look back this many days, any whole number from 1 [default: 1]
+      --start <TIME>                  Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>                    Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --truncate-timerange <BOOLEAN>  Whether the service rounds times to its sample period, which it does without this flag [possible values: true, false]
+      --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
+      --page <N>                      Show only this page of the report; the first one is 0
+      --page-limit <N>                Show at most this much on one page
+      --sort-by <FIELD>               Sort the report by this field
+      --descending                    Sort from high to low
+  -h, --help                          Print help
+
+Nobody has tried this with a real tenant yet.
+
+The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
+
+A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
+
+What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+
+A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
+```
+
+## `scm sase adem zoom-participant`
+
+```text
+Who took part in Zoom meetings
+
+Usage: scm sase adem zoom-participant [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show this report: Who took part in Zoom meetings
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase adem zoom-participant get`
+
+```text
+Show this report: Who took part in Zoom meetings
+
+Usage: scm sase adem zoom-participant get [OPTIONS]
+
+Options:
+      --filter <FILTER>               Show only what fits, such as application==zoom-meeting
+      --days <N>                      Look back this many days, any whole number from 1 [default: 1]
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                         Print only data and errors, not status messages
+      --start <TIME>                  Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --end <TIME>                    Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --tenant <NAME>                 Use this registered tenant for this command
+      --truncate-timerange <BOOLEAN>  Whether the service rounds times to its sample period, which it does without this flag [possible values: true, false]
+      --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
+  -h, --help                          Print help
+
+Nobody has tried this with a real tenant yet.
+
+The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
+
+A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
+
+What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+
+A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden. It has the names and email addresses of people, the addresses of their computers and the subjects of the meetings.
+```
+
+## `scm sase adem zoom-participant-score`
+
+```text
+Scores of those who took part in Zoom meetings
+
+Usage: scm sase adem zoom-participant-score [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show this report: Scores of those who took part in Zoom meetings
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase adem zoom-participant-score get`
+
+```text
+Show this report: Scores of those who took part in Zoom meetings
+
+Usage: scm sase adem zoom-participant-score get [OPTIONS] --response-type <TYPE>
+
+Options:
+      --response-type <TYPE>          Form of the report [possible values: summary, timeseries, distribution, grouped-summary, grouped-timeseries]
+      --filter <FILTER>               Show only what fits, such as application==zoom-meeting
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --include <FIELD>               Add this to the report, such as EntityCounts.user, or AgentProperties.disks for `agent-properties`; can be repeated
+      --quiet                         Print only data and errors, not status messages
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --group-by <ENTITY>             Group the report by this, such as Entity.user; can be repeated
+      --days <N>                      Look back this many days, any whole number from 1 [default: 1]
+      --tenant <NAME>                 Use this registered tenant for this command
+      --start <TIME>                  Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>                    Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --truncate-timerange <BOOLEAN>  Whether the service rounds times to its sample period, which it does without this flag [possible values: true, false]
+      --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
+  -h, --help                          Print help
+
+Nobody has tried this with a real tenant yet.
+
+The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
+
+A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
+
+What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+
+A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
+```
+
+## `scm sase adem zoom-qos`
+
+```text
+Quality of Zoom meetings
+
+Usage: scm sase adem zoom-qos [OPTIONS] <COMMAND>
+
+Commands:
+  get  Show this report: Quality of Zoom meetings
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase adem zoom-qos get`
+
+```text
+Show this report: Quality of Zoom meetings
+
+Usage: scm sase adem zoom-qos get [OPTIONS] --response-type <TYPE>
+
+Options:
+      --response-type <TYPE>          Form of the report [possible values: summary, timeseries, distribution, grouped-summary, grouped-timeseries, grouped-distribution]
+      --filter <FILTER>               Show only what fits, such as application==zoom-meeting
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --include <FIELD>               Add this to the report, such as EntityCounts.user, or AgentProperties.disks for `agent-properties`; can be repeated
+      --quiet                         Print only data and errors, not status messages
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --group-by <ENTITY>             Group the report by this, such as Entity.user; can be repeated
+      --result-filter <FILTER>        Show only results that fit, such as Score.application==poor,fair
+      --tenant <NAME>                 Use this registered tenant for this command
+      --days <N>                      Look back this many days, any whole number from 1 [default: 1]
+      --start <TIME>                  Show only what is from this time on, such as 2026-03-01T00:00:00Z
+      --end <TIME>                    Show only what is up to this time, such as 2026-03-31T18:30:00+02:00
+      --truncate-timerange <BOOLEAN>  Whether the service rounds times to its sample period, which it does without this flag [possible values: true, false]
+      --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
+      --page <N>                      Show only this page of the report; the first one is 0
+      --page-limit <N>                Show at most this much on one page
+      --sort-by <FIELD>               Sort the report by this field
+      --descending                    Sort from high to low
+  -h, --help                          Print help
+
+Nobody has tried this with a real tenant yet.
+
+The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
+
+A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
+
+What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+
+A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
 ```
 
 ## `scm sase deployment`
