@@ -28,25 +28,29 @@ These commands work:
 | [`scm airs model-security`](model-security.md) | AI model security |
 | [`scm airs supplychain`](supplychain.md) | Security of AI skills: scans, groups with the rules, overrides, and the scans by AgentGuard |
 | [`scm firewalls objects`, `scm sase objects`](shared-configuration.md) | Addresses, services, applications and filters for them, schedules, regions, external dynamic lists, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices, tags and groups of firewalls and Prisma Access |
-| [`scm firewalls identity`, `scm sase identity`](shared-configuration.md#authentication-and-server-profiles) | How users sign in: authentication profiles, and server profiles for Kerberos, LDAP, RADIUS, SAML and TACACS+. Nobody has tried them with a real tenant yet |
-| [`scm firewalls security`, `scm sase security`](security.md) | Security, decryption, application override and authentication rules and their order, URL categories, and profiles for URL access, file blocking, DNS security, spyware, vulnerabilities, WildFire and decryption. Nobody has tried them with a real tenant yet |
-| [`scm firewalls network`, `scm sase network`](network.md) | VPN tunnels, bandwidth and zones: IKE and IPsec crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and rules, and zones, and in `scm firewalls` NAT and PBF rules, BGP and OSPF authentication profiles, zone protection profiles and interfaces, and interface management profiles and DNS proxies only to look at and delete. Nobody has tried them with a real tenant yet |
+| [`scm firewalls identity`, `scm sase identity`](shared-configuration.md#authentication-and-server-profiles) | How users sign in: authentication profiles, and server profiles for Kerberos, LDAP, RADIUS, SAML and TACACS+ |
+| [`scm firewalls security`, `scm sase security`](security.md) | Security, decryption, application override and authentication rules and their order, URL categories, and profiles for URL access, file blocking, DNS security, spyware, vulnerabilities, WildFire and decryption |
+| [`scm firewalls network`, `scm sase network`](network.md) | VPN tunnels, bandwidth and zones: IKE and IPsec crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and rules, and zones, and in `scm firewalls` also NAT and PBF rules, interfaces, zone protection and routing. DNS proxies, interface management profiles, route maps, prefix lists and logical routers are only to look at and delete |
 | [`scm firewalls setup`, `scm sase setup`](shared-configuration.md#folders-snippets-and-labels) | Their folders, snippets, labels and variables |
-| [`scm firewalls setup devices`](shared-configuration.md#devices) | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |
-| [`scm sase deployment`](prisma-access.md) | Prisma Access itself: remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings. Nobody has tried it with a real tenant yet |
-| [`scm sase mobile-agent`](mobile-agent.md) | Mobile users: how they sign in and connect, what goes through the tunnel, their locations and settings. Nobody has tried it with a real tenant yet |
-| [`scm sase ztna`](ztna.md) | ZTNA Connector: connectors and their groups, with upgrades, the applications, subnets and wildcards that they lead to, packet captures and tech support files of a connector, the license and the onboarding. Nobody has tried it with a real tenant yet |
-| [`scm firewalls operations`](firewall-operations.md) | Saved configurations of firewalls, and questions to live ones. Nobody has tried it with a real one yet |
+| [`scm firewalls setup devices`](shared-configuration.md#devices) | The firewalls themselves, only to look at |
+| [`scm sase deployment`](prisma-access.md) | Prisma Access itself: remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings |
+| [`scm sase mobile-agent`](mobile-agent.md) | Mobile users: how they sign in and connect, what goes through the tunnel, their locations and settings |
+| [`scm sase ztna`](ztna.md) | ZTNA Connector: connectors and their groups, with upgrades, the applications, subnets and wildcards that they lead to, packet captures and tech support files of a connector, the license and the onboarding |
+| [`scm firewalls operations`](firewall-operations.md) | Saved configurations of firewalls, and questions to live ones |
 | [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes. No real push has gone through yet: one was tried twice and refused |
 | [`scm firewalls jobs`, `scm sase jobs`](shared-configuration.md#follow-a-configuration-job) | Configuration jobs: look at them, and wait until one has ended |
-| [`scm sase insights`](insights.md) | Alerts of Prisma Access, and queries of your own. Nobody has tried them with a real tenant yet |
-| [`scm sase adem`](insights.md#digital-experience) | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings. Nobody has tried them with a real tenant yet |
+| [`scm sase insights`](insights.md) | Alerts of Prisma Access, and queries of your own |
+| [`scm sase adem`](insights.md#digital-experience) | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings |
 
-Nothing else works yet, and no packages are available. Much was never tried with a real tenant. If you type an old wording, `scm` names the new form, or says why there is none.
+Nothing else works yet, and no packages are available.
+
+**Most of `scm firewalls` and `scm sase` was never tried with a real tenant.** On 2026-12-24, some commands for labels, snippets, variables, tags, addresses and folders below `ngfw-shared` worked with one tenant, and so did `commit --dry-run`. A new folder directly below `All` was refused with HTTP 500, and a push with HTTP 400. [Shared configuration](shared-configuration.md) has the exact list. Much of `scm airs` was not tried either, and its pages say so.
+
+If you type an old wording, `scm` names the new form, or says why there is none.
 
 :::
 
-The rest of this site describes the design the work follows. Each page says what works and what is planned, and a plan can still change.
+Each page of this site says what works, what is held back, and what nobody has tried.
 
 Domains arrive one group at a time, in 0.x previews:
 
@@ -81,14 +85,16 @@ target/release/scm --version
 - [AI Red Teaming](redteam.md): scans with their attacks and reports, channels of the network broker, prompt sets with their prompts and properties, targets, adapters, attack categories, languages, instances with their devices, and the agreement.
 - [AI model security](model-security.md): security groups, their rules and the settings of each, scans of models, models that were scanned, and the vendor's package index.
 - [Supply chain](supplychain.md): scans of AI skills, what they found, the supply chain groups with the rules, overrides that let a skill pass, and what AgentGuard has.
-- [Shared configuration](shared-configuration.md): what firewalls and Prisma Access share, which so far is only addresses, services, schedules, regions, external dynamic lists, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices, tags, groups, authentication profiles, server profiles for signing in, crypto profiles, IKE gateways, IPsec tunnels, QoS profiles, zones, folders, snippets, labels, variables, pushes and configuration jobs. Also the devices and the BGP and OSPF authentication profiles, which only `scm firewalls` has.
+- [Shared configuration](shared-configuration.md): what firewalls and Prisma Access share: objects, how users sign in, folders, snippets, labels, variables, pushes and configuration jobs. Also the devices, which only `scm firewalls` has.
 - [Security rules](security-rules.md): the rules that decide what traffic may pass, their two rulebases and their order, and the rules for decryption, application override and authentication. Also QoS, NAT and PBF rules.
 - [Security profiles](security.md): the part of the shared configuration with URL categories and the profiles for URL access, file blocking, DNS security, spyware, vulnerabilities, WildFire and decryption.
 - [Alerts and reports](insights.md): the alerts of Prisma Access, queries of your own, and reports on the digital experience.
 - [Prisma Access](prisma-access.md): its remote networks, service connections, locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings.
-- [Network](network.md): crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and zones, which firewalls and Prisma Access share, and what only `scm firewalls` has: interfaces, BGP and OSPF authentication profiles, and routing.
+- [Network](network.md): crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and zones, which firewalls and Prisma Access share, and what only `scm firewalls` has: interfaces, protection of zones, DNS proxies, BGP and OSPF authentication profiles, and routing.
 - [Mobile users](mobile-agent.md): how they sign in and connect, and which of their traffic goes through the tunnel.
 - [ZTNA Connector](ztna.md): connectors and their groups, with upgrades, what belongs to them, packet captures and tech support files of a connector, the license and the onboarding.
-- [Command reference](commands/index.md): every command there is, and which ones work.
+- [Command reference](commands/index.md): every command there is.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
+- [Firewall operations](firewall-operations.md): saved configurations of firewalls, and questions to live ones.
+- [Deploy a folder of files](deploy.md): many imports in the right order, and a push after them.
 - [Contributing](contributing.md): where to start in the repository.

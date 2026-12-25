@@ -345,7 +345,7 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
         (
             "strata setup devices update s3cret --folder s3cret",
             "strata setup devices update` from prisma-airs-cli is now `scm firewalls setup devices update`, which is \
-             still to come",
+             still to come or may be left out, because the vendor's documents and the SDK disagree about it",
         ),
     ];
     for (typed, says) in cases {

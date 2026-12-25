@@ -5,7 +5,7 @@ description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS pro
 
 # Network
 
-`network`, or `net`, has what a VPN tunnel is made of, how bandwidth is shared out, zones, interfaces and the routing of firewalls. All but the interfaces, what belongs to them, zone protection profiles and [routing](#routing-of-firewalls) is [shared configuration](shared-configuration.md): `scm firewalls network` and `scm sase network` are the same commands, and the folder that you name decides what they touch. The [command reference](commands/shared-network.md) has every flag, and [that of `scm firewalls`](commands/firewalls.md#scm-firewalls-network) those of what only it has.
+`network`, or `net`, has what a VPN tunnel is made of, how bandwidth is shared out, zones, interfaces and the routing of firewalls. All but the interfaces, what belongs to them, zone protection profiles, DNS proxies and [routing](#routing-of-firewalls) is [shared configuration](shared-configuration.md): `scm firewalls network` and `scm sase network` are the same commands, and the folder that you name decides what they touch. The [command reference](commands/shared-network.md) has every flag, and [that of `scm firewalls`](commands/firewalls.md#scm-firewalls-network) those of what only it has.
 
 :::note[What works today]
 
@@ -20,11 +20,11 @@ description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS pro
 | `network zone-protection-profiles` | Protection of a zone against floods and scans, only in `scm firewalls` | the same |
 | `network layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces` | Simple interfaces, only in `scm firewalls` | the same |
 | `network ethernet-interfaces`, `aggregate-interfaces`, `dhcp-interfaces` | Ethernet interfaces, several of them joined, and DHCP on an interface, only in `scm firewalls` | the same |
-| `network interface-management-profiles`, `dns-proxies` | Only in `scm firewalls` | [`list`, `get`, `delete`](#interface-management-profiles-and-dns-proxies) |
 | `network bgp-auth-profiles`, only in `scm firewalls` | The secret that BGP neighbours share | the same |
 | `network ospf-auth-profiles`, only in `scm firewalls` | The password or the MD5 keys for OSPF | the same |
+| `network interface-management-profiles`, `dns-proxies` | Only in `scm firewalls` | [`list`, `get`, `delete`](#interface-management-profiles-and-dns-proxies) |
 
-`scm firewalls network` also has [the routing of firewalls](#routing-of-firewalls). QoS rules, and in `scm firewalls` NAT and PBF rules, are on the page about [rules](security-rules.md#qos-nat-and-pbf-rules). Everything else in `network` is planned.
+`scm firewalls network` also has [the routing of firewalls](#routing-of-firewalls). QoS rules, and in `scm firewalls` NAT and PBF rules, are on the page about [rules](security-rules.md#qos-nat-and-pbf-rules).
 
 :::
 

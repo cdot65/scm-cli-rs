@@ -1,6 +1,6 @@
 # PRD: shared configuration, `firewalls` and `sase`
 
-Release step 3 in [DESIGN section 9](../DESIGN.md). Written 2026-12-24. The maintainer decided C1 to C12 in section 7 on the same day. Everything else is a default that holds unless the maintainer objects.
+Release step 3 in [DESIGN section 9](../DESIGN.md). Written 2026-12-24. The maintainer decided C1 to C12 in section 7 on the same day. Everything else is a default that holds unless the maintainer objects. All milestones are built (2026-12-25); [what is open](#what-is-open) is in section 8.
 
 Read with [ARCHITECTURE.md](ARCHITECTURE.md) (what changes in the code) and [areas/](areas/) (the facts for each area, with their sources). The area files came from reading only. Since then, issue A6 has read lists and items of a real tenant: [foundation-changes](areas/foundation-changes.md), section 10. No change was tried.
 
@@ -12,7 +12,7 @@ People who run firewalls and Prisma Access with Strata Cloud Manager use the com
 - **They say less than they should.** `commit` neither asks nor waits. Four flags on 83 list commands have never done anything. A list without `--all` ends after one page and does not say so.
 - **Firewalls and Prisma Access are mixed in one tree,** although most people have only one of the two.
 
-`scm` has the grammar, the shared implementation and the rules for folders, but `firewalls` and `sase` are only placeholders.
+`scm` had the grammar, the shared implementation and the rules for folders, but `firewalls` and `sase` were only placeholders when this was written.
 
 ## 2. Goal
 
@@ -83,7 +83,7 @@ DESIGN sections 3, 6 and 7 apply to every command. On top of them:
 
 **All twelve are decided as recommended, on 2026-12-24.** Two answers add something:
 
-- **C8:** what the SDK and the specification disagree about is written down as issues in scm-sdk-rs, to be looked at again: #34 to #44, listed in section 9.
+- **C8:** what the SDK and the specification disagree about is written down as issues in scm-sdk-rs, to be looked at again: #34 to #47, listed in section 9.
 - **C12:** the dev tenant has Prisma Access and no firewall yet. So devices, the questions to live firewalls and a push to a firewall ship as not tried. Prisma Access, and a push to its folders, can be tried. Each check still needs the maintainer's yes to the exact commands.
 
 "Shared" means that a command is there under `scm firewalls` and under `scm sase`.
@@ -163,6 +163,23 @@ Each milestone leaves `main` releasable. Create Forgejo issues for one milestone
 
 C, D, E and G do not depend on each other, with two exceptions: D and E share the area `network`, and whichever of them first needs a gap of [ARCHITECTURE](ARCHITECTURE.md), section 4, builds it. If the maintainer needs one sooner, change the order. If G goes before B, build issue 8 of `setup-and-operations` first: the questions to firewalls take `--device` more than once, and that issue needs nothing else of B. An area adds its rows to the table of old wordings and its tests when it lands, as in step 2.
 
+### What is open
+
+Everything in the table is built, but for the held-back resources. A live check has not stopped a milestone: what waits for one ships as not tried, or is held back.
+
+| Open | Issue | What it holds up |
+|---|---|---|
+| Live checks of `setup`, `jobs` and a push (B) | #220, scm-sdk-rs #40 | `update` of devices, which also needs a tenant with a firewall |
+| Live checks of objects and identity (C) | #234, scm-sdk-rs #36 | The disputed fields of applications and their filters, and changes of HIP objects |
+| The rest of the shared configuration, Prisma Access and the reports (D to G, I) | #270 | Nothing in the code. All of it ships as not tried |
+| ZTNA Connector (H) | #273, scm-sdk-rs #41 | The same, and `create` and `update` of its subnets |
+| The first real push was refused with HTTP 400 | #240 | Nobody knows whether `commit` works. No push has gone through |
+| `--search` in the lists of what belongs to a ZTNA connector group | #276 | Nothing. `--filter` has the same data |
+| Automatic tag actions | #235 | The whole resource. It waits for scm-sdk-rs #34 and check L9 |
+| The other resources of [C8](#what-c8-covers) | scm-sdk-rs #35 | `create`, `update`, `replace`, `export` and `import` of DNS proxies, interface management profiles, route prefix lists, BGP route maps, their redistributions and logical routers |
+
+What was tried on 2026-12-24, on one tenant without a firewall: labels, snippets, variables, tags, addresses, folders below `ngfw-shared`, `commit --dry-run` and `jobs list`. A folder directly below `All` was refused with HTTP 500, and `commit` with HTTP 400.
+
 ### Milestone A
 
 When it is finished, `scm firewalls objects` and `scm sase objects` have tags and addresses with every everyday command, and every old `strata` wording gets the right error. The issues, in order:
@@ -238,29 +255,32 @@ The gaps in the SDK, with their issues in cdot.io/scm-sdk-rs. None stops milesto
 | BGP of remote networks with several tunnels is in another place than in the specification | #41 | F |
 | No clients for certificates and profile groups, which other items name | #43 | after 1.0 |
 | About 0.2 to 0.3 MB of program for each resource, most of it to read types | #44 | A |
+| One item without an ID makes the whole list fail | #45 | everything |
+| The error format of Strata is not read, so a refusal has no reason | #46 | everything, above all the push in #240 |
+| Listing saved configurations makes an empty list of an answer without content | #47 | nothing: `scm` asks without that client |
 | Applications, HIP objects and other objects: calls and fields that differ from the specification | #36 | C |
 
 ## 10. What has to change in DESIGN, the ADRs and other documents
 
-A1 (#199) wrote what is decided and hangs on no live check. The rest goes with the behaviour, and the last column says with which. What DESIGN has of commands to come is in its section 3, under "Decided, and not available yet". Whoever builds such a command moves the rule to its place.
+A1 (#199) wrote what is decided and hangs on no live check. The rest goes with the behaviour, and the last column says with which. All of these commands are built now, and their rules are in their sections of DESIGN.
 
 | Where | Today | What it has to say | State |
 |---|---|---|---|
 | ADR 0002, last consequence | Only `strata` is replaced, "the rest of the command stays the same" | The names of areas and resources stay. Verbs and flags follow the common grammar, and not every resource is in both domains | Done |
 | DESIGN 2, tree and shared configuration | Zones only in `firewalls`; zone protection, interface management and DHCP are not named | C1, and the three under `firewalls` | Done |
 | DESIGN 3, common flags | "Rules also need `--rulebase`" | Not PBF rules, which have none | Done |
-| DESIGN 3, common flags | `--folder` and `--device` say where a command acts, and take one value | In `commit` a folder is what is pushed, and in the questions to firewalls a device is whom to ask. Both can be repeated there | Done, as to come |
+| DESIGN 3, common flags | `--folder` and `--device` say where a command acts, and take one value | In `commit` a folder is what is pushed, and in the questions to firewalls a device is whom to ask. Both can be repeated there | Done |
 | DESIGN 3, `commit` | Nothing about whose changes go | C2 | Done with B6, in section 10 |
 | DESIGN 3, short names | No `edl` | Add it | Done |
 | DESIGN 3, finding an item | An item without a container is not mentioned, and the code counts it as living where one looks | It is the service's own (requirement 1) | Done with A7: an item without a container, or without an ID |
-| DESIGN 3, "A name needs one of those flags" | Holds for every item with a container | Not where the service has one fixed folder, as for service connections and the mobile agent | With F |
+| DESIGN 3, "A name needs one of those flags" | Holds for every item with a container | Not where the service has one fixed folder, as for service connections and the mobile agent | Done with F, in the sections of Prisma Access and of mobile users |
 | DESIGN 3, `--start` and `--end` | Sent in UTC as RFC 3339 | ADEM and alerts take whole seconds. What the user types stays the same | Done with G1 and G3 |
 | DESIGN 3, export and import | Nothing about order, rulebase or another container | C4, C5 and the rulebase in an export | C4 done with A8, order and rulebase with D3 |
 | DESIGN 3, "A change that asks" | The auth settings of the gateway are the only exception | C10. `commit`, an action, asks as well (C3) | Done, `commit` with B6 and the rest with F4 |
-| DESIGN 5 | Names `commit` and `jobs` in one row, without the short forms and without the new form of `jobs`. Says that `workflows deploy` is not available yet | The table of groups, the flags of `workflows deploy`, and what no error can tell: `commit` waits and asks, `--limit` is a total, a list flag of `update` gives the whole list | Done: the table of groups, on the migration page, and the flags that all of `strata` had. The flags of `workflows deploy` with I, on the migration page. What no error can tell with B and the areas |
+| DESIGN 5 | Names `commit` and `jobs` in one row, without the short forms and without the new form of `jobs`. Says that `workflows deploy` is not available yet | The table of groups, the flags of `workflows deploy`, and what no error can tell: `commit` waits and asks, `--limit` is a total, a list flag of `update` gives the whole list | Done: the table of groups, on the migration page, and the flags that all of `strata` had. The flags of `workflows deploy` and of single resources, and what no error can tell, are on the migration page too |
 | DESIGN 5, what 1.0 leaves out | Nothing of `strata` | Section 5 above, and the files of C6 | Done: what 9.x has, also the two backups that get no `export`. The rest of section 5 was never in it |
-| DESIGN 6 | No region. A command acts on exactly one tenant | C9 and C11. GLOSSARY says the same of a tenant | Done, as to come |
-| DESIGN 7 | A list of the commands that print a report and then fail | Those of this step that do, such as `jobs wait` for a job that failed | With B |
+| DESIGN 6 | No region. A command acts on exactly one tenant | C9 and C11. GLOSSARY says the same of a tenant | Done with G |
+| DESIGN 7 | A list of the commands that print a report and then fail | Those of this step that do, such as `jobs wait` for a job that failed | Done. `commit` and `jobs wait` print nothing then. `workflows deploy` and the captures of ZTNA print a report |
 | GLOSSARY, container | An item lives in exactly one | One that names a snippet and a folder lives in the snippet alone, as A6 showed | Done with A7. A1 had written that it lives in both |
-| GLOSSARY | No words for this domain. "Deployment" is a gateway of a customer, "Location" a word to avoid for a container | The words of A1. With their areas: remote network, service connection, bandwidth allocation, compute region, termination node, location, connector, connector group, local configuration. `sase deployment` is only the name of an area | Done: the words of A1. The others with their areas |
-| `tests/grammar/registry.rs` | `network zones` only in `firewalls` | C1 | With the area `network`, in D or E. The old wording of zones names both domains since A9 |
+| GLOSSARY | No words for this domain. "Deployment" is a gateway of a customer, "Location" a word to avoid for a container | The words of A1. With their areas: remote network, service connection, bandwidth allocation, compute region, termination node, location, connector, connector group, local configuration. `sase deployment` is only the name of an area | Done. A local configuration is there as saved configuration, and a compute region in the entry of the bandwidth allocation |
+| `tests/grammar/registry.rs` | `network zones` only in `firewalls` | C1 | Done with E. The old wording of zones names both domains since A9 |

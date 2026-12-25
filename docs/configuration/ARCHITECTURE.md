@@ -2,7 +2,7 @@
 
 How the domains in [PRD.md](PRD.md) fit the code that exists. [AGENTS.md](../../AGENTS.md) and [DESIGN.md](../DESIGN.md) stay the authority on rules and behaviour; [ADR 0006](../adr/0006-a-resource-is-described-by-its-sdk-calls.md) describes the shared resource implementation. Line numbers here and in the area files were right on 2026-12-24, at scm-cli-rs `4d6da41` and scm-sdk-rs 0.12.0 (`2ac17b4`). Look at the code before relying on one.
 
-Settled decisions belong in DESIGN or a new ADR, not here. A test will read `old-commands.txt` and `old-flags.txt`, so move them before anybody deletes this folder.
+Settled decisions belong in DESIGN or a new ADR, not here. The tests in `old_wordings/strata.rs` read `old-commands.txt` and `old-flags.txt`, so move them before anybody deletes this folder.
 
 ## 1. Where things go
 
@@ -25,7 +25,7 @@ scm (cli.rs)
     └── push.rs              commit, jobs, and following a job
 ```
 
-This layout is a proposal. `iam.rs` is the pattern for a file: resource descriptions first, then an `Area`, then the hand-written commands.
+This layout was the proposal. AGENTS.md says where things are now. `iam.rs` is the pattern for a file: resource descriptions first, then an `Area`, then the hand-written commands.
 
 - **One function for each shared area** returns an `Area`, and both domains call it. An `Area` cannot be cloned. `firewalls` adds its own resources to `shared::network()` and `shared::setup()` with `.resource(…)`, and names them with `.about(…)`. Done for `setup devices` (B4).
 - **Both domains get a shared command in the same pull request.** The grammar test compares the two trees, with the help (`tests/grammar/checker.rs:396-463`). What only one has is in `FIREWALLS_ONLY` or `SASE_ONLY` (`registry.rs:53-84`).
@@ -111,7 +111,8 @@ Measured with 64 real clients, without the symbols, on Linux with glibc ([founda
 [old-commands.txt](old-commands.txt) has the 716 commands: 715 under `strata` in 114 groups, and `workflows strata-deploy`. [old-flags.txt](old-flags.txt) has their 6401 flags, for the 690 commands that had any of their own. Both were written by a script from the names in the generated reference of prisma-airs-cli 9.10.0, with descriptions of ours.
 
 - **A rule and a short table** instead of an entry for each. A row has the old group, its other names, the new resource and the domains that have it. One list turns the verbs. What does not fit, such as `ztna connectors pcaps`, `insights alerts timeline` or `operations device job-status`, has a row of its own.
-- The table can have every group from the start (A9), but an error that names a form that is still to come has to say so.
+- The table has every group from the start (A9), and an error that names a form that is still to come says so.
+- Two tests hold the lists against the real command tree: each command has a working new form or is an exception with its reason in DESIGN and on the migration page, and each flag is one of the new command, or in the table of common flags on that page, or in `old_wordings/lost_flags.txt` with the new flag, and named on the page.
 - `find` in `old_wordings.rs` takes the first entry that fits, from the words before the first flag of the command.
 
 ## 7. What every pull request touches

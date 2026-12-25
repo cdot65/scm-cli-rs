@@ -1,0 +1,140 @@
+# The flags that the new form of an old command of `strata` does not have, but for those in the table of common flags on the
+# migration page: the group, its old commands, and the flags, where `--old=--new` names the one that took its place. The
+# page names all of them where it is about the group. If it has only a few as examples, the last column has its words.
+# A test compares every line with the command tree and with the page.
+setup folders | create update | --device-only --model --serial-number --snippet --type
+objects application-filters | backup create delete get list load update | --device
+objects application-filters | create update | --risk --sub-category --tag
+objects applications | backup create delete get list load update | --device
+objects applications | create update | --evasive --excessive-bandwidth-use --has-known-vulnerabilities --no-certifications --pervasive --port --tag --transfers-files --tunnels-other-apps
+objects external-dynamic-lists | create update | --at --auth-password-file --auth-password-stdin --auth-username --certificate-profile --day-of-month --day-of-week --description --exception --expand-domain --recurring --type --url | have no flags for their fields any more
+objects external-dynamic-lists | create update | --auth-password
+objects external-dynamic-lists | create | --name | have no flags for their fields any more
+objects hip-objects | create | --certificate --custom-checks --mobile-device --name --network-info --patch-management | so its flags such as
+objects hip-objects | create | --description --disk-encryption --host-info
+objects http-profiles | create update | --description --format-spec --server --server-password-file --server-password-stdin | have no flags for their fields any more
+objects http-profiles | create | --name | have no flags for their fields any more
+objects http-profiles | create update | --server-password
+objects http-profiles | create | --tag-registration
+objects log-forwarding-profiles | create | --description
+objects log-forwarding-profiles | create update | --enhanced-application-logging | have no flags for their fields any more
+objects log-forwarding-profiles | create update | --match-list
+objects log-forwarding-profiles | create | --name | have no flags for their fields any more
+objects regions | create update | --description --tag
+objects schedules | create update | --daily --monday --non-recurring
+objects schedules | create update | --friday --saturday --sunday --thursday --tuesday --wednesday | those for the days, such as
+objects schedules | create | --name | `create` takes only a file
+objects services | create update | --halfclose-timeout --port=--tcp-port --protocol=--tcp-port --timeout --timewait-timeout
+objects syslog-profiles | create update | --escape-character --escaped-characters --format-auth --format-config --format-correlation --format-data --format-decryption --format-globalprotect --format-gtp --format-hip-match --format-iptag --format-sctp --format-system --format-threat --format-tunnel --format-url --format-userid --format-wildfire | have no flags for their fields any more
+objects syslog-profiles | create update | --format-traffic --server
+objects syslog-profiles | create | --name | have no flags for their fields any more
+security anti-spyware | create update | --mica-engine --rule --threat-exception
+security auth-rules | create update | --timeout=--auth-timeout
+security decryption-profiles | create update | --ssl-forward-proxy --ssl-inbound-proxy --ssl-no-proxy --ssl-protocol-settings
+security decryption-rules | create update | --ssl-inbound-certificate --type
+security dns-security | create update | --botnet-domains --dns-security-category --list --whitelist
+security file-blocking | create update | --rule
+security url-access | create update | --credential-enforcement
+security vulnerability-protection | create | --description --name | `create` takes only a file
+security vulnerability-protection | create update | --rule --threat-exception
+security wildfire-antivirus | create | --description --name --packet-capture | `create` takes only a file
+security wildfire-antivirus | create update | --mlav-exception --rule --threat-exception
+identity auth-profiles | create | --allow-list --failed-attempts --lockout-time --user-domain
+identity auth-profiles | create update | --attribute-name-usergroup --attribute-name-username --certificate-profile --checkgroup --enable-single-logout --login-attribute --method-spec --multi-factor-auth --passwd-exp-days --realm --request-signing-certificate --username-modifier | All others, such as
+identity auth-profiles | create update | --method --server-profile --single-sign-on
+identity auth-profiles | create | --name | `create` takes only a file
+identity kerberos-profiles | create | --name | `create` takes only a file
+identity kerberos-profiles | create update | --server
+identity ldap-profiles | create | --base --bind-dn --bind-timelimit --ldap-type --name --retry-interval --ssl --timelimit --verify-server-certificate | `create` takes only a file
+identity ldap-profiles | create | --bind-password --bind-password-file --bind-password-prompt --bind-password-stdin
+identity ldap-profiles | create update | --server
+identity ldap-profiles | update | --bind-password-prompt=--bind-password-stdin --bind-password=--bind-password-stdin
+identity radius-profiles | create | --name --retries | `create` takes only a file
+identity radius-profiles | create update | --protocol --protocol-spec --server --server-secret --server-secret-file --server-secret-prompt --server-secret-stdin
+identity radius-profiles | create | --timeout
+identity radius-profiles | update | --timeout=--server-timeout
+identity tacacs-profiles | create | --name --use-single-connection | `create` takes only a file
+identity tacacs-profiles | create | --protocol --timeout
+identity tacacs-profiles | create update | --server --server-secret --server-secret-file --server-secret-prompt --server-secret-stdin
+identity tacacs-profiles | update | --timeout=--server-timeout
+insights alerts | list | --end-time=--end --folder=--in-folder --max-results=--limit --start-time=--start
+insights alerts | query | --clear --count --filter --histogram --property --set --set-string
+insights alerts | stats timeline | --exclude-notifications=--with-notifications --time-range=--days
+insights alerts | timeline | --all-statuses=--state --status=--state
+deployment bandwidth-allocations | delete | --name --spn-name
+deployment bgp-routing | update | --routing-preference
+deployment locations | list | --aggregate-region=--search --continent=--search --region=--search
+deployment remote-networks | backup create delete get list load update | --device --snippet
+deployment remote-networks | create update | --bgp --bgp-peer --ecmp-tunnel --region=--location-region --subnets=--subnet
+deployment remote-networks | create | --bgp-peer-secret --bgp-peer-secret-prompt --bgp-secret --bgp-secret-prompt
+deployment remote-networks | update | --bgp-peer-secret-prompt=--bgp-peer-secret-stdin --bgp-peer-secret=--bgp-peer-secret-stdin --bgp-secret-prompt=--bgp-secret-stdin --bgp-secret=--bgp-secret-stdin
+deployment service-connections | create update | --bgp --bgp-peer --region=--location-region --subnets=--subnet
+deployment service-connections | create | --bgp-peer-secret --bgp-peer-secret-prompt --bgp-secret --bgp-secret-prompt
+deployment service-connections | update | --bgp-peer-secret-prompt=--bgp-peer-secret-stdin --bgp-peer-secret=--bgp-peer-secret-stdin --bgp-secret-prompt=--bgp-secret-stdin --bgp-secret=--bgp-secret-stdin
+mobile-agent agent-profiles | create update | --agent-ui --authentication-override --custom-checks --gateways --gp-app-config --hip-collection --internal-host-detection --internal-host-detection-v6 --machine-account-exists-with-serialno --passcode-prompt=--passcode-stdin --passcode=--passcode-stdin --uninstall-password-prompt=--uninstall-password-stdin --uninstall-password=--uninstall-password-stdin
+mobile-agent forwarding-destinations | create update | --fqdn --ip-address
+mobile-agent forwarding-profiles | create update | --block-rule --forwarding-rule --pac-upload --type --type-config
+mobile-agent forwarding-proxies | create update | --connectivity-preference --prisma-access-location --proxy-1 --proxy-2
+mobile-agent forwarding-user-locations | create | --description --name | `create` takes only a file
+mobile-agent forwarding-user-locations | create update | --internal-host-detection --ip-address
+mobile-agent global-settings | update | --manual-gateway-region
+mobile-agent infrastructure-settings | create update | --dns-server --enable-wins --ip-pool --static-ip-pool --wins-server
+mobile-agent infrastructure-settings | create | --ipv6 --portal-custom-domain --portal-default-domain --udp-attempts --udp-interval | `create` takes only a file
+mobile-agent infrastructure-settings | create list | --name
+mobile-agent infrastructure-settings | load | --on-conflict
+mobile-agent locations | update | --region
+mobile-agent tunnel-profiles | create update | --authentication-override --exclude-domain --include-domain --split-tunneling
+network aggregate-interfaces | create update | --arp --ddns-config --dhcp-client --ip --lacp --mode
+network bgp-address-family-profiles | create update | --as-override --default-originate --default-originate-map --enable --ipv4-multicast --ipv4-unicast --maximum-prefix-num --maximum-prefix-threshold --remove-private-as --route-reflector-client --send-community --soft-reconfig | have no flags for their fields any more
+network bgp-address-family-profiles | create update | --next-hop
+network bgp-auth-profiles | create update | --secret-prompt=--secret-stdin --secret=--secret-stdin
+network bgp-filtering-profiles | create update | --ipv4-multicast --ipv4-unicast --multicast-inherit
+network bgp-redistribution-profiles | create update | --connected
+network bgp-redistribution-profiles | create | --name | have no flags for their fields any more
+network bgp-redistribution-profiles | create update | --ospf --static-routes | have no flags for their fields any more
+network dhcp-interfaces | create update | --reserved --server-option
+network ethernet-interfaces | create update | --adjust-tcp-mss --arp --bonjour-enable --ddns-config --dhcp-client --ip --ipv6 --mode --ndp-proxy-enabled --poe --pppoe --pppoe-password-prompt=--pppoe-password-stdin --pppoe-password=--pppoe-password-stdin --slot --untagged-sub-interface
+network ike-gateways | create update | --certificate-auth --ikev1-dpd --ikev2-dpd --peer-dynamic --pre-shared-key-prompt=--pre-shared-key-stdin --pre-shared-key=--pre-shared-key-stdin
+network ipsec-crypto-profiles | create update | --ah-authentication
+network ipsec-tunnels | create | --anti-replay --copy-tos --enable-gre-encapsulation --ipsec-crypto-profile --monitor-destination-ip --monitor-enable --monitor-proxy-id --name | `create` takes only a file
+network ipsec-tunnels | create update | --ike-gateway --proxy-id --proxy-id-v6
+network layer3-subinterfaces | create update | --arp --ddns-config --dhcp-client --ip
+network loopback-interfaces | create update | --ip --ipv6-address
+network nat-rules | create update | --bi-directional --destination-translated-address --destination-translated-port --destination-translation --dns-rewrite-direction --source-interface --source-interface-ip --source-translated-address --source-translation --source-translation-type
+network ospf-auth-profiles | create update | --md5 --md5-key --md5-key-file --md5-key-prompt --md5-key-stdin --password-prompt=--password-stdin --password=--password-stdin
+network pbf-rules | create update | --action --destination-application --egress-interface --from-interface --from-zone --monitor --nexthop-fqdn --nexthop-ip --symmetric-return --symmetric-return-nexthop
+network qos-profiles | create update | --aggregate-bandwidth --class-bandwidth-type
+network qos-rules | create update | --action --action-class=--class --dscp-tos
+network route-access-lists | create update | --entry
+network tunnel-interfaces | create update | --ip
+network vlan-interfaces | create update | --arp --ddns-config --dhcp-client --ip
+network zone-protection-profiles | create update | --flood --ipv6 --l2-sec-group-tag-protection --non-ip-protocol --scan --scan-white-list
+network zones | create update | --dos-log-setting --dos-profile --tunnel
+ztna applications | create update | --spec
+ztna applications | list | --filters=--filter --sort
+ztna connector-groups | applications connectors list subnets wildcards | --filters=--filter --sort
+ztna connector-groups | applications connectors subnets wildcards | --search | have no `--search`
+ztna connector-groups scheduled-upgrade | create update | --clear --file --image-id=--image --rolling-upgrade=--rolling --scheduled-download=--download-at --scheduled-upgrade=--upgrade-at --set --set-string
+ztna connector-groups | update | --autoscale --name --ngfw --preserve-user-id
+ztna connector-images | list | --region
+ztna connectors | create | --group=--connector-group
+ztna connectors | list | --filters=--filter --sort
+ztna connectors pcaps | create | --port
+ztna connectors quiesce | set | --mode
+ztna connectors scheduled-upgrade | create update | --clear --file --image-id=--image --scheduled-download=--download-at --scheduled-upgrade=--upgrade-at --set --set-string
+ztna connectors | update | --group --name
+ztna discovered-applications | list | --filters=--filter --sort
+ztna subnets | list | --filters=--filter --sort
+ztna wildcards | list | --filters=--filter --sort
+ztna wildcards | update | --fqdn
+adem | agent-metric agent-properties application-metric application-score internet-metric nav-traffic route-hops rum-metric zoom-participant zoom-participant-score zoom-qos | --distribution-by
+adem | agent-metric agent-properties agent-score application-metric application-score internet-metric nav-traffic route-hops rum-metric zoom-participant zoom-participant-score zoom-qos | --distribution-score
+adem | agent-metric agent-score application-metric application-score internet-metric nav-traffic rum-metric rum-score zoom-participant-score zoom-qos | --group=--group-by
+adem | agent-metric application-metric internet-metric nav-traffic route-hops zoom-participant | --include
+adem | agent-metric agent-properties nav-traffic route-hops zoom-participant zoom-participant-score | --pagination
+adem | agent-metric agent-properties agent-score application-metric application-score internet-metric nav-traffic route-hops rum-metric rum-score zoom-participant zoom-participant-score zoom-qos | --request-id --tenant-id --timerange=--days
+adem | agent-metric agent-properties application-metric internet-metric nav-traffic route-hops zoom-participant zoom-participant-score | --result-filter
+adem | agent-properties route-hops zoom-participant | --group
+adem | agent-score application-metric application-score internet-metric rum-metric rum-score zoom-qos | --pagination=--page
+adem | nav-traffic rum-metric rum-score zoom-participant zoom-participant-score zoom-qos | --endpoint-type
+adem | route-hops zoom-participant | --response-type

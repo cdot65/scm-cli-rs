@@ -305,6 +305,7 @@ const DISPUTED: &[&str] = &[
     "network logical-routers",
     "network route-prefix-lists",
     "objects hip-objects",
+    "setup devices",
     "ztna subnets",
 ];
 
@@ -950,6 +951,22 @@ mod tests {
         }
     }
 
+    /// Whether a row of the table of common flags is about this flag of an old command.
+    fn is_about(row: &[String], command: &str, flag: &str) -> bool {
+        // Their new form is none of the common commands, so the common rows are not about them.
+        let is_other = command.contains(" scheduled-upgrade ")
+            || command == "strata insights alerts query"
+            || command == "strata mobile-agent infrastructure-settings load";
+        let verb = command.rsplit(' ').next().unwrap_or_default();
+        let is_flag = code(&row[0]).iter().any(|old| match old.strip_suffix('…') {
+            Some(start) => flag.starts_with(start) && !NO_PART.contains(&flag),
+            None => *old == flag,
+        });
+        is_flag
+            && !is_other
+            && (row[1] == "Every command that had it" || code(&row[1]).contains(&verb))
+    }
+
     /// Each flag that changed for all of `strata` says what the page says, and no other flag is named.
     #[test]
     fn every_common_flag_says_what_the_migration_page_says() {
@@ -967,23 +984,10 @@ mod tests {
             }
         }
         for (command, flags) in &old_flags() {
-            let (_, verb) = command.rsplit_once(' ').unwrap();
-            // Their new form is none of the common commands, so the common rows are not about them.
-            let is_other = command.contains(" scheduled-upgrade ")
-                || command == "strata insights alerts query"
-                || command == "strata mobile-agent infrastructure-settings load";
             let had_position = flags.iter().any(|flag| flag == "--position");
             for flag in flags {
                 let flag = flag.as_str();
-                let found = rows.iter().position(|row| {
-                    let is_flag = code(&row[0]).iter().any(|old| match old.strip_suffix('…') {
-                        Some(start) => flag.starts_with(start) && !NO_PART.contains(&flag),
-                        None => *old == flag,
-                    });
-                    is_flag
-                        && !is_other
-                        && (row[1] == "Every command that had it" || code(&row[1]).contains(&verb))
-                });
+                let found = rows.iter().position(|row| is_about(row, command, flag));
                 let error = error(Program::Scm, &root, &format!("{command} {flag}=s3cret"));
                 // A command without a new form says only that.
                 if !error.contains("is now") {
@@ -1037,6 +1041,410 @@ mod tests {
             assert_eq!(error.matches(flag).count(), times, "{error}");
         }
         assert!(!error.contains("s3cret"), "{error}");
+    }
+
+    /// Old commands without a working new form: the group, its commands, or none for the whole group, and the reason,
+    /// which DESIGN and the migration page both give in these words.
+    const EXCEPTIONS: &[(&str, &str, &str)] = &[
+        (
+            "setup devices",
+            "backup",
+            "an import could not create a device",
+        ),
+        (
+            "setup devices",
+            "update",
+            "the vendor and the SDK name fields of a device in different ways",
+        ),
+        (
+            "objects quarantined-devices",
+            "backup",
+            "they are a state and not a definition",
+        ),
+        (
+            "mobile-agent infrastructure-settings",
+            "backup",
+            "the service shows these settings only one at a time, by name",
+        ),
+        (
+            "objects auto-tag-actions",
+            "",
+            "the vendor documents other calls for them than the SDK has",
+        ),
+        (
+            "objects hip-objects",
+            "update backup load",
+            "nobody has seen how the service takes a change of one",
+        ),
+        ("network dns-proxies", "create update backup load", DISAGREE),
+        (
+            "network interface-management-profiles",
+            "create update backup load",
+            DISAGREE,
+        ),
+        (
+            "network route-prefix-lists",
+            "create update backup load",
+            DISAGREE,
+        ),
+        (
+            "network bgp-route-maps",
+            "create update backup load",
+            DISAGREE,
+        ),
+        (
+            "network bgp-route-map-redistributions",
+            "create update backup load",
+            DISAGREE,
+        ),
+        (
+            "network logical-routers",
+            "create update backup load",
+            DISAGREE,
+        ),
+        ("ztna subnets", "create update", DISAGREE),
+        ("incidents", "", "`scm incidents` is not available yet"),
+    ];
+    const DISAGREE: &str = "the vendor's documents and the SDK disagree about their fields";
+
+    /// What `text` has between this heading and the next one.
+    fn section<'a>(text: &'a str, heading: &str) -> &'a str {
+        let after = text.split_once(&format!("\n{heading}\n"));
+        let (_, after) = after.unwrap_or_else(|| panic!("no section `{heading}`"));
+        let ends = ["\n## ", "\n### "].map(|next| after.find(next).unwrap_or(after.len()));
+        &after[..ends[0].min(ends[1])]
+    }
+
+    /// Whether every one of `domains` has this flag in one of `forms`, or in all of its commands below them.
+    fn in_each_domain(root: &Command, domains: &[String], forms: &[String], flag: &str) -> bool {
+        fn has(command: &Command, name: &str) -> bool {
+            let mut args = command.get_arguments();
+            args.any(|arg| arg.get_long() == Some(name))
+                || command.get_subcommands().any(|command| has(command, name))
+        }
+        let name = flag.trim_start_matches("--");
+        let is_global = root
+            .get_arguments()
+            .any(|arg| arg.is_global_set() && arg.get_long() == Some(name));
+        is_global
+            || domains.iter().all(|domain| {
+                let mut forms = forms.iter().filter(|form| form.starts_with(&**domain));
+                forms.any(|form| {
+                    let form = form.strip_prefix("scm ").unwrap_or(form);
+                    super::command_of(root, form).is_some_and(|command| has(command, name))
+                })
+            })
+    }
+
+    /// The flags that a text names, without their values.
+    fn flags_in(text: &str) -> Vec<&str> {
+        let words = code(text).into_iter().flat_map(|code| code.split(' '));
+        let flags = words.filter(|word| word.starts_with("--") && !word.ends_with('…'));
+        flags.filter(|flag| *flag != "--help").collect()
+    }
+
+    /// A paragraph of the migration page, or one entry of a list, and the groups of `strata` that it is about.
+    struct Part<'a> {
+        text: &'a str,
+        about: Vec<&'a str>,
+    }
+
+    /// The name of an area alone stands for all groups in it, and an entry that names no group is about those that the
+    /// line above its list names.
+    fn parts<'a>(page: &'a str, groups: &BTreeSet<&'a str>) -> Vec<Part<'a>> {
+        let named = |text: &str, area: Option<&str>| -> Vec<&'a str> {
+            let codes = code(text);
+            let is_named = |group: &&'a str| {
+                let (of, own) = group.split_once(' ').unwrap_or((group, ""));
+                let is_own = !own.is_empty() && area.is_none_or(|area| area == of);
+                codes.iter().any(|code| {
+                    *code == of || is_own && super::is_in(code, own) || super::is_in(code, group)
+                })
+            };
+            groups.iter().copied().filter(is_named).collect()
+        };
+        let mut all = Vec::new();
+        let mut above = Vec::new();
+        for text in page
+            .lines()
+            .filter(|line| !line.is_empty() && !line.starts_with('|'))
+        {
+            let about = if text.starts_with("- ") {
+                let area = above
+                    .first()
+                    .and_then(|group: &&str| group.split(' ').next());
+                let own = named(text, area);
+                if own.is_empty() { above.clone() } else { own }
+            } else {
+                above = named(text, None);
+                above.clone()
+            };
+            all.push(Part { text, about });
+        }
+        all
+    }
+
+    /// A line of `lost_flags.txt`.
+    struct Lost {
+        group: String,
+        commands: Vec<String>,
+        /// The old flags, and the new one that took the place of each.
+        flags: Vec<(String, Option<String>)>,
+        /// The words of the page, if it does not name the flags.
+        words: Option<String>,
+    }
+
+    fn lost_flags() -> Vec<Lost> {
+        let text = include_str!("lost_flags.txt");
+        let lines = text.lines().filter(|line| !line.starts_with('#'));
+        let owned = |text: &str| text.split(' ').map(str::to_owned).collect();
+        lines
+            .map(|line| {
+                let cells: Vec<&str> = line.split(" | ").collect();
+                let flags = cells[2].split(' ').map(|flag| match flag.split_once('=') {
+                    Some((old, new)) => (old.to_owned(), Some(new.to_owned())),
+                    None => (flag.to_owned(), None),
+                });
+                Lost {
+                    group: cells[0].to_owned(),
+                    commands: owned(cells[1]),
+                    flags: flags.collect(),
+                    words: cells.get(3).map(|words| (*words).to_owned()),
+                }
+            })
+            .collect()
+    }
+
+    /// Each old command has a new form in the tree, in each domain that the migration page names, or it is one of the
+    /// exceptions, whose reason DESIGN and the page have, and whose error does not promise the command.
+    #[test]
+    fn every_old_command_has_a_working_new_form_or_a_reason() {
+        let root = crate::command();
+        let rows = groups();
+        let mut seen = BTreeSet::new();
+        let mut wrong = Vec::new();
+        for old in old_commands().0 {
+            let (row, group) = row_of(&rows, &old);
+            let forms = row.new_forms(group, &old.name);
+            let works = !forms.is_empty()
+                && forms.iter().all(|form| {
+                    let form = form.strip_prefix("scm ").unwrap_or(form);
+                    let command = super::command_of(&root, form);
+                    command.is_some_and(|command| {
+                        !command.has_subcommands() && crate::is_available(command)
+                    })
+                });
+            let is_exception = EXCEPTIONS.iter().any(|(group, names, _)| {
+                *group == old.group
+                    && (names.is_empty() || names.split(' ').any(|name| name == old.name))
+            });
+            if is_exception {
+                let error = error(
+                    Program::Scm,
+                    &root,
+                    &format!("strata {} {}", old.group, old.name),
+                );
+                if error.contains(super::LATER) && !error.contains("may be left out, because ") {
+                    wrong.push(format!("the error promises it: {error}"));
+                }
+                seen.insert((old.group.clone(), old.name.clone()));
+            }
+            match (works, is_exception) {
+                (false, false) => wrong.push(format!("{} {}: no {forms:?}", old.group, old.name)),
+                (true, true) => {
+                    wrong.push(format!("{} {}: no exception any more", old.group, old.name))
+                }
+                _ => {}
+            }
+        }
+        for (group, names, _) in EXCEPTIONS {
+            for name in names.split(' ').filter(|name| !name.is_empty()) {
+                if !seen.contains(&((*group).to_owned(), name.to_owned())) {
+                    wrong.push(format!("{group} {name}: no old command"));
+                }
+            }
+        }
+        let design = read("docs/DESIGN.md");
+        let page = read("docs-site/docs/migration.md");
+        for (text, heading) in [
+            (&design, "### What 1.0 leaves out"),
+            (&page, "### What scm leaves out"),
+        ] {
+            let text = section(text, heading);
+            for (group, _, why) in EXCEPTIONS {
+                let mut lines = text.lines();
+                let is_there =
+                    lines.any(|line| line.contains(&format!("{group}`")) && line.contains(why));
+                if !is_there {
+                    wrong.push(format!("{heading}: not that {group}: {why}"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// Each old flag is one of the new command, or in the table of common flags, or in `lost_flags.txt`. A flag that took
+    /// its place is there, and the migration page names both where it is about that group. It cannot tell whether the
+    /// page says the right thing about them.
+    #[test]
+    fn every_old_flag_is_still_there_or_on_the_migration_page() {
+        let root = crate::command();
+        let rows = groups();
+        let common = table("| Old flag | Of | Now |");
+        let (commands, _) = old_commands();
+        let flags = old_flags();
+        let page = read("docs-site/docs/migration.md");
+        let page = section(&page, "### Firewalls and Prisma Access");
+        let names = commands.iter().filter(|old| !old.group.is_empty());
+        let parts = parts(page, &names.map(|old| old.group.as_str()).collect());
+        let mut listed = BTreeMap::new();
+        let mut wrong = Vec::new();
+        for lost in lost_flags() {
+            let mut about = parts
+                .iter()
+                .filter(|part| part.about.contains(&&*lost.group));
+            for (flag, new) in &lost.flags {
+                let is_on_page = about.clone().any(|part| {
+                    let named = flags_in(part.text);
+                    let is_named = |flag: &str| {
+                        // The page has these as "`--password`, also with `-prompt`".
+                        let ending = ["-prompt", "-stdin", "-file"].iter().find_map(|ending| {
+                            Some((flag.strip_suffix(ending)?, format!("`{ending}`")))
+                        });
+                        named.contains(&flag)
+                            || ending.is_some_and(|(start, ending)| {
+                                named.contains(&start) && part.text.contains(&ending)
+                            })
+                    };
+                    is_named(flag) && new.as_deref().is_none_or(is_named)
+                });
+                if lost.words.is_none() && !is_on_page {
+                    wrong.push(format!("{} {flag}: not on the page", lost.group));
+                }
+                for command in &lost.commands {
+                    let key = (lost.group.clone(), command.clone(), flag.clone());
+                    let twice = listed.insert(key, new.clone());
+                    assert!(twice.is_none(), "{} {command} {flag} twice", lost.group);
+                }
+            }
+            if let Some(words) = &lost.words
+                && !about.any(|part| part.text.contains(&**words))
+            {
+                wrong.push(format!("{}: `{words}` is not on the page", lost.group));
+            }
+        }
+        // What the page can name for a group: what its commands have now, and what is lost or changed.
+        let mut known: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+        let mut new_groups: BTreeMap<&str, (&[String], Vec<String>)> = BTreeMap::new();
+        for old in &commands {
+            let (row, group) = row_of(&rows, old);
+            let forms = row.new_forms(group, &old.name);
+            let whole = format!("strata {} {}", old.group, old.name).replace("  ", " ");
+            let new_group = code(row.now.split("; ").next().unwrap_or_default());
+            let new_group = new_group.first().copied().unwrap_or(group);
+            let domains = row.domains.iter();
+            let whole_group: Vec<String> = domains
+                .map(|domain| format!("{domain} {new_group}"))
+                .collect();
+            let there =
+                |forms: &[String], flag: &str| in_each_domain(&root, &row.domains, forms, flag);
+            let known = known.entry(&old.group).or_default();
+            // The other test is about those that are missing.
+            let is_new = forms.iter().any(|form| is_there(&root, form));
+            for flag in flags.get(&whole).into_iter().flatten() {
+                let in_common = common.iter().find(|cells| is_about(cells, &whole, flag));
+                if !is_new || in_common.is_some() {
+                    known.insert(flag);
+                }
+                if !is_new {
+                    continue;
+                }
+                if let Some(cells) = in_common {
+                    let now = cells[2].split(". ").next().unwrap_or_default();
+                    // Some are flags of another command, which the cell names too.
+                    let is_other = code(now).iter().any(|code| !code.starts_with("--"));
+                    let forms = if is_other { &whole_group } else { &forms };
+                    for new in flags_in(now) {
+                        if !there(forms, new) {
+                            wrong.push(format!("{whole} {flag}: no {new}, which the table names"));
+                        }
+                    }
+                    continue;
+                }
+                let key = (old.group.clone(), old.name.clone(), flag.clone());
+                match (there(&forms, flag), listed.remove(&key)) {
+                    (true, None) => {}
+                    (true, Some(_)) => wrong.push(format!("{whole} {flag}: is still there")),
+                    (false, None) => wrong.push(format!("{whole} {flag}: lost")),
+                    (false, Some(new)) => {
+                        known.insert(flag);
+                        if let Some(new) = new.filter(|new| !there(&forms, new)) {
+                            wrong.push(format!("{whole} {flag}: no {new}"));
+                        }
+                    }
+                }
+            }
+            new_groups.insert(&old.group, (&row.domains, whole_group));
+        }
+        for (group, command, flag) in listed.keys() {
+            wrong.push(format!("{group} {command} {flag}: no such old flag"));
+        }
+        // A part can be about several groups, so one of them has to have the flag.
+        for part in &parts {
+            for flag in flags_in(part.text) {
+                let mut about = part.about.iter();
+                let is_right = part.about.is_empty()
+                    || about.any(|group| {
+                        let (domains, whole_group) = &new_groups[group];
+                        known[group].contains(flag)
+                            || in_each_domain(&root, domains, whole_group, flag)
+                    });
+                if !is_right {
+                    wrong.push(format!("no {flag}: {}", part.text));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    }
+
+    /// The one old command that is not in `strata`. Its flags have a table of their own on the page.
+    #[test]
+    fn every_old_flag_of_strata_deploy_is_still_there_or_on_the_migration_page() {
+        let root = crate::command();
+        let text = read("docs/configuration/old-flags.txt");
+        let had = text
+            .lines()
+            .find_map(|line| line.strip_prefix("workflows strata-deploy: "));
+        let had: Vec<&str> = had.unwrap_or_default().split(' ').collect();
+        let page = read("docs-site/docs/migration.md");
+        let page = section(&page, "### Deploy a folder of files");
+        let rows = page.lines().filter(|line| line.starts_with("| `"));
+        let rows: Vec<(&str, &str)> = rows.filter_map(|line| line.split_once(" | ")).collect();
+        let forms = ["scm workflows deploy".to_owned()];
+        let there = |flag: &str| in_each_domain(&root, &["scm".to_owned()], &forms, flag);
+        let mut wrong = Vec::new();
+        for flag in had {
+            let row = rows.iter().find(|(old, _)| flags_in(old).contains(&flag));
+            let Some((_, now)) = row else {
+                wrong.push(format!("{flag}: not on the page"));
+                continue;
+            };
+            if now.starts_with("The same") && !there(flag) {
+                wrong.push(format!("{flag}: not the same"));
+            }
+            let named = code(now).into_iter().filter(|code| code.starts_with("--"));
+            for new in named.filter_map(|code| code.split(' ').next()) {
+                if !there(new) {
+                    wrong.push(format!("{flag}: no {new}"));
+                }
+            }
+            let line = format!("workflows strata-deploy {flag}");
+            let error = error(Program::Scm, &root, &line);
+            if !there(flag) && !error.contains(&format!("`{flag}` is ")) {
+                wrong.push(format!("{flag}: {error}"));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     /// What the user has to do instead is not the same for every command that had such a flag.

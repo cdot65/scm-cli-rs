@@ -7,8 +7,6 @@ description: How to look at and change the configuration that firewalls and Pris
 
 Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects, profiles and variables, the folder that you name decides. Folders, snippets, labels, quarantined devices and configuration jobs belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), [`identity`](commands/shared-identity.md), [`setup`](commands/shared-setup.md), [`commit`](commands/shared-commit.md) and [`jobs`](commands/shared-jobs.md), once for both. [Devices](#devices) are only in [`scm firewalls`](commands/firewalls.md#scm-firewalls-setup-devices).
 
-Locations, bandwidth, DNS servers and routing of Prisma Access are only in `scm sase`: see [Prisma Access](prisma-access.md). So are the profiles and settings for [mobile users](mobile-agent.md) and [ZTNA Connector](ztna.md).
-
 :::note[What works today]
 
 | Resource | What it is | Commands |
@@ -20,11 +18,9 @@ Locations, bandwidth, DNS servers and routing of Prisma Access are only in `scm 
 | `objects application-groups` | Groups of applications | the same |
 | `objects dynamic-user-groups` | Groups of users, by their tags | the same |
 | `objects external-dynamic-lists`, or `edl` | Lists of addresses, domains or URLs that are read from a server | the same |
-| `objects hip-objects` | What a device has to be like, for HIP profiles | `list`, `get`, `create`, `delete` |
-| `objects hip-profiles` | Which HIP objects a device has to fit, for rules | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
+| `objects hip-profiles` | Which HIP objects a device has to fit, for rules | the same |
 | `objects http-profiles` | Servers that logs are sent to over HTTP | the same |
 | `objects log-forwarding-profiles` | Which logs go to which HTTP, syslog and other profiles | the same |
-| `objects quarantined-devices` | Devices in quarantine, by their host IDs | `list`, `create`, `delete` |
 | `objects service-groups` | Groups of services | the same |
 | `objects regions` | Regions for rules, with addresses and a place on the map | the same |
 | `objects schedules` | The times at which a rule applies | the same |
@@ -38,17 +34,21 @@ Locations, bandwidth, DNS servers and routing of Prisma Access are only in `scm 
 | `identity saml-profiles` | Server profiles for SAML | the same |
 | `identity tacacs-profiles` | Server profiles for TACACS+ | the same |
 | [`security`](security.md), on a page of its own | [Security, decryption, application override and authentication rules](security-rules.md), URL categories, and profiles for URL access, file blocking, DNS security, spyware, vulnerabilities, WildFire and decryption | the same, and `move` for rules |
-| `network` | Crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and zones, and in `scm firewalls` BGP and OSPF authentication profiles and interfaces, on [a page of their own](network.md), with the [routing](network.md#routing-of-firewalls) that only `scm firewalls` has. [QoS rules, and in `scm firewalls` NAT and PBF rules](security-rules.md#qos-nat-and-pbf-rules) | the same, and `move` for QoS rules |
+| `network` | Crypto profiles, IKE gateways, IPsec tunnels, QoS profiles and zones, on [a page of their own](network.md), with the interfaces and the [routing](network.md#routing-of-firewalls) that only `scm firewalls` has. [QoS rules, and in `scm firewalls` NAT and PBF rules](security-rules.md#qos-nat-and-pbf-rules) | the same, and `move` for QoS rules |
 | `setup folders` | The folders that configuration lives in | the same |
-| `setup snippets` | Snippets, whose configuration folders can use | the same |
 | `setup labels` | Labels for folders, snippets and devices | the same |
 | `setup variables` | Values with a name, for other configuration | the same |
+| `setup snippets` | Snippets, whose configuration folders can use | the same, and `associate` and `disassociate` |
+| `objects hip-objects` | What a device has to be like, for HIP profiles | `list`, `get`, `create`, `delete` |
+| `objects quarantined-devices` | Devices in quarantine, by their host IDs | `list`, `create`, `delete` |
 | `setup devices`, only in `scm firewalls` | The firewalls themselves | `list`, `get` |
 | `operations`, only in `scm firewalls` | Saved configurations of firewalls, and questions to live ones | [a page of their own](firewall-operations.md) |
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-Everything else in these two domains is planned. The lists of all of these but devices, application filters, groups, schedules, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity`, `network` and `security` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses. Nothing else was tried, also not in a folder, so look at the result. **No push has gone through yet.**
+The lists of all of these but devices, application filters, groups, schedules, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity`, `network` and `security` were read from a real tenant, and that of the jobs was empty. **Nobody has tried `setup devices` with a real device.** Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses. Nothing else was tried, also not in a folder, so look at the result. **No push has gone through yet.**
+
+`scm sase` also has [Prisma Access](prisma-access.md), [mobile users](mobile-agent.md), [ZTNA Connector](ztna.md) and [alerts and reports](insights.md).
 
 :::
 
@@ -586,7 +586,7 @@ Nobody has seen yet what the service sends for a device, and the vendor's own do
 
 :::
 
-- **You can only look.** `update` and `replace` are planned, for when somebody has seen a real device. Nothing here can create or delete one, so there is no `export` and no `import`.
+- **You can only look.** `update` and `replace` are held back until somebody has seen a real device. Nothing here can create or delete one, so there is no `export` and no `import`.
 - **An auth code is never shown.** Of a licence you see the feature and the dates, with `--output json`. A field that `scm` does not know has `[redacted]` in its place, because it could be a secret.
 - **`get` takes the name or the ID.** By one document of the vendor the ID is the serial number, and by another a UUID. `list` shows both the ID and the serial number.
 
