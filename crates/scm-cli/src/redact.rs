@@ -1245,11 +1245,18 @@ mod tests {
         );
     }
 
+    /// What this thread has used of a processor. A clock on the wall also counts the time in which other programs had
+    /// it, so on a busy machine a limit fails for code that is fast enough.
+    pub(super) fn cpu_time() -> std::time::Duration {
+        let used = rustix::time::clock_gettime(rustix::time::ClockId::ThreadCPUTime);
+        used.try_into().unwrap()
+    }
+
     /// Each took many seconds when the time grew with the square of the size.
     #[test]
     fn an_answer_that_repeats_a_secret_is_handled_in_time() {
         let redactor = knowing(&["s3cret-value"]);
-        let start = std::time::Instant::now();
+        let start = cpu_time();
 
         let encoded = STANDARD_NO_PAD.encode("s3cret-value".repeat(60_000));
         assert_eq!(redactor.text(&encoded), "[redacted]");
@@ -1263,14 +1270,14 @@ mod tests {
         assert_eq!(shown.as_object().unwrap().len(), 20_000);
         assert!(shown["[redacted] 20000"].is_number());
 
-        let taken = start.elapsed();
+        let taken = cpu_time() - start;
         assert!(taken.as_secs() < 10, "{taken:?}");
     }
 
     /// As a long list of addresses has, each with a signed query of its own.
     #[test]
     fn many_secrets_are_looked_for_in_time() {
-        let start = std::time::Instant::now();
+        let start = cpu_time();
         let secret = |index: u64| {
             let mixed = (index + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15);
             format!("{mixed:016x}{:016x}", mixed.rotate_left(23))
@@ -1291,7 +1298,7 @@ mod tests {
             8_000
         );
 
-        let taken = start.elapsed();
+        let taken = cpu_time() - start;
         assert!(taken.as_secs() < 10, "{taken:?}");
     }
 

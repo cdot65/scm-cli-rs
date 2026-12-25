@@ -268,11 +268,10 @@ fn is_start_of_escape(text: &[u8], escape: fn(&[u8]) -> Escape) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use std::time::{Duration, Instant};
-
     use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
     use serde_json::json;
 
+    use super::super::tests::cpu_time;
     use super::super::*;
     use super::Parts;
 
@@ -469,7 +468,7 @@ mod tests {
     #[test]
     fn a_long_text_in_small_parts_is_handled_in_time() {
         let known = knowing(&[SECRET, "hun\"ter2"]);
-        let started = Instant::now();
+        let started = cpu_time();
         for text in [
             "un or some words ".repeat(5_000),
             "abcd".repeat(100_000),
@@ -484,6 +483,7 @@ mod tests {
             }
             assert!(shown(&known, parts) == text);
         }
-        assert!(started.elapsed() < Duration::from_secs(20));
+        let taken = cpu_time() - started;
+        assert!(taken.as_secs() < 20, "{taken:?}");
     }
 }
