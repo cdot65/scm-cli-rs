@@ -10,8 +10,12 @@ use crate::resource::{ContainerKind, Failure, More, Query};
 /// The most items that `scm` asks for at once. The vendor names no limit, only this default.
 pub(super) const PAGE: u32 = 200;
 
-/// Gives a resource the calls that read, and the kinds of container that its client takes.
+/// Gives a resource the calls that read, and the kinds of container that its client takes. Without these, its items
+/// live in none.
 macro_rules! reading_calls {
+    ($resource:expr) => {
+        $crate::shared::calls::reading_calls!($resource, &[])
+    };
     ($resource:expr, $containers:expr) => {
         $resource
             .containers($containers)
@@ -49,8 +53,8 @@ pub(super) const NOT_LIVE: &str = "a change is not live before it is pushed; scm
 /// missing in an answer: one without `data` is an empty list there. So an answer without a total is an error, or a
 /// part of a list, or nothing at all, could look like the whole. So is a total lower than what came already.
 ///
-/// Asked for a name, the service answers with the item alone, of which the SDK makes a page of one, or with HTTP 404
-/// if nothing has the name. Without a name, HTTP 404 stays an error.
+/// Asked for a name, the service answers with a list of one item, or with the item alone, of which the SDK makes a
+/// page of one. If nothing has the name, it answers HTTP 404. Without a name, that stays an error.
 ///
 /// This does not notice an answer that is a bare list: the SDK then gives the number of items that came as the
 /// total. Nor does it notice that `data` is missing beside a total of 0.

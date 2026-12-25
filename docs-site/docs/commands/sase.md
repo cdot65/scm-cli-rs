@@ -13,6 +13,7 @@ Usage: scm sase [OPTIONS] <COMMAND>
 
 Commands:
   objects  Objects that rules and other configuration use [alias: obj]
+  setup    Folders, and labels for them
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -25,3 +26,7 @@ Options:
 ## `scm sase objects`
 
 The same in `scm firewalls` and `scm sase`: [Shared objects](shared-objects.md).
+
+## `scm sase setup`
+
+The same in `scm firewalls` and `scm sase`: [Shared setup](shared-setup.md).

@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap` and `scm workflows gateway-provider-onboard` work. In `scm firewalls` and `scm sase`, only [`objects addresses` and `objects tags`](shared-configuration.md) work. Their other commands, those in `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
+`scm iam`, every area of `scm airs`, `scm tenant`, `scm workflows migrate-to-scm-cli`, `scm workflows workspace-bootstrap` and `scm workflows gateway-provider-onboard` work. In `scm firewalls` and `scm sase`, only [`objects addresses`, `objects tags`, `setup folders` and `setup labels`](shared-configuration.md) work. Their other commands, those in `scm dlp`, `scm browser`, `scm subscription` and `scm incidents`, and `scm workflows deploy`, are planned.
 
 :::
 
@@ -204,7 +204,7 @@ Some resources of `airs strata` may get fewer commands than they had, or none, b
 
 ### Firewalls and Prisma Access
 
-`airs strata` is now two domains: `scm firewalls` and `scm sase`. What both need is in both, and it is the same command there. Only [`objects addresses` and `objects tags`](shared-configuration.md) work yet. Give `--tag` once for each tag: a comma no longer divides them. The error for an old command names the new form and says if it is still to come, or it says why there is none.
+`airs strata` is now two domains: `scm firewalls` and `scm sase`. What both need is in both, and it is the same command there. Only [`objects addresses`, `objects tags`, `setup folders` and `setup labels`](shared-configuration.md) work yet. Give `--tag` once for each tag, and `--label` once for each label: a comma no longer divides them. The error for an old command names the new form and says if it is still to come, or it says why there is none.
 
 `backup` is now `export`, and `load` is now `import`. All other commands keep their names, unless the table says something else. The other names of a group, such as `obj`, `address` or `security-zones`, stop with the same error. Only the [short names of `scm`](command-grammar.md) stay.
 
@@ -262,6 +262,8 @@ These flags changed for all of `airs strata`:
 The error for a command that had `--position` names `--rulebase` also if you did not type the flag.
 
 This table is not about `ztna connectors scheduled-upgrade`, `ztna connector-groups scheduled-upgrade`, `insights alerts query` and `load` of `mobile-agent infrastructure-settings`, because their new forms work in another way. Their flags, and those of single resources, will be here when the commands are.
+
+For `setup folders`, these are gone too: `--type`, `--model`, `--serial-number` and `--device-only`, which describe a firewall, and `--snippet`. The file of `replace` has the snippets. scm changes no entry that is a firewall, and `export` leaves it out.
 
 `airs strata ztna` also took `--region` before the command. It now goes after the whole command.
 

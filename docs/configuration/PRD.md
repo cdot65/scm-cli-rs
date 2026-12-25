@@ -180,7 +180,7 @@ Add the module `shared/` with a function that returns the area `objects`, and `f
 *Done when* `tags list` and `get` give the same answer under both domains, tests cover a list in pages, one without a total, one that is cut off, a name that lives in another folder and a name that two items have, and the site, DESIGN and the skill have the first commands.
 
 **A4. Show both spellings of a shared command.** *Needs A3.*
-Help of each shared command and group ends with the same text in both domains: both spellings, and that the folder decides what it touches. A pass over the finished tree adds it, not each description. The reference generator writes each shared area once, as `shared-objects.md` and so on, and the pages of the two domains link to it. It finds out what is shared from the tree or the mark, not from a list of its own.
+Help of each shared command and group ends with the same text in both domains: both spellings, and that the folder decides what it touches, or only that the domain does not where not every command takes a folder. A pass over the finished tree adds it, not each description. The reference generator writes each shared area once, as `shared-objects.md` and so on, and the pages of the two domains link to it. It finds out what is shared from the tree or the mark, not from a list of its own.
 *Done when* the grammar test fails for a shared command that does not name both, and for a command of one product that does, and no help text is in the reference twice.
 
 **A5. Check a shared description once in each run.** *Needs A3.*

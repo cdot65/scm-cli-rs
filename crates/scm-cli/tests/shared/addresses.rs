@@ -3,7 +3,7 @@
 use scm_cli_test_harness::Expect;
 use serde_json::{Value, json};
 
-use crate::{DOMAINS, NOT_LIVE, World, data, done, failure, id, named, page};
+use crate::{DOMAINS, NOT_LIVE, World, data, done, failure, id, named, page, sent};
 
 const PATH: &str = "/config/objects/v1/addresses";
 const KINDS: [(&str, &str, &str); 4] = [
@@ -19,13 +19,6 @@ fn one() -> Expect {
 
 fn put(body: Value) -> Expect {
     Expect::put(format!("{PATH}/{}", id(1))).json(body)
-}
-
-/// The same item without its ID, as a change sends it.
-fn sent(item: &Value) -> Value {
-    let mut body = item.clone();
-    body.as_object_mut().map(|fields| fields.remove("id"));
-    body
 }
 
 #[test]

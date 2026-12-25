@@ -158,8 +158,14 @@ fn check_all(call: &Call<'_>, items: Vec<Value>) -> Result<Vec<Value>, Error> {
             Err(error) => problems.push(format!("item {}: {error}", index + 1)),
         }
     }
+    refuse_file(problems)?;
+    Ok(checked)
+}
+
+/// Fails if there are `problems`, each about one item, before anything is sent.
+fn refuse_file(mut problems: Vec<String>) -> Result<(), Error> {
     if problems.is_empty() {
-        return Ok(checked);
+        return Ok(());
     }
     let count = problems.len();
     problems.truncate(20);
@@ -195,13 +201,33 @@ async fn import(
             .entry((container(call, item), key(call, item)))
             .or_default() += 1;
     }
+    // Every item that is there, with what this import does to them.
+    let mut all = match call.spec.check_among_all {
+        Some(_) => known.get(&None).cloned().unwrap_or_default(),
+        None => Vec::new(),
+    };
+    let mut planned = all.clone();
+    let checked = items.iter().enumerate().filter_map(|(index, item)| {
+        let error = check_among(call, &mut planned, item).err()?;
+        Some(format!("item {}: {error}", index + 1))
+    });
+    refuse_file(checked.collect())?;
     for item in items {
         let container = container(call, item);
         let there = known.get(&container).map_or(&[][..], Vec::as_slice);
         let key = key(call, item);
         let is_shared = key.is_some() && names.get(&(container, key)).is_some_and(|n| *n > 1);
-        match import_one(call, link, item, there, is_shared).await {
-            Ok((result, detail)) => report.borrow_mut().push(row(call, item, result, detail)),
+        // Again, because one that this item needs may have failed.
+        let mut after = all.clone();
+        let imported = match check_among(call, &mut after, item) {
+            Ok(()) => import_one(call, link, item, there, is_shared).await,
+            Err(error) => Err(this_one(error)),
+        };
+        match imported {
+            Ok((result, detail)) => {
+                all = after;
+                report.borrow_mut().push(row(call, item, result, detail));
+            }
             Err(failed) => {
                 let detail = Some(failed.error.to_string());
                 report.borrow_mut().push(row(call, item, FAILED, detail));
@@ -210,6 +236,34 @@ async fn import(
                 }
             }
         }
+    }
+    Ok(())
+}
+
+/// Does the check of [`Resource::check_among_all`](super::Resource::check_among_all) for `item`, and puts the item
+/// into `all` as it is after the import. [`import_one`] refuses one that is only shown.
+fn check_among(call: &Call<'_>, all: &mut Vec<Value>, item: &Value) -> Result<(), Error> {
+    let Some((at, check)) = call.spec.check_among_all else {
+        return Ok(());
+    };
+    let (name, id) = (key(call, item), call.id_of(item));
+    let same = |known: &&Value| key(call, known) == name;
+    let is_shared = all.iter().filter(same).count() > 1;
+    let place = all
+        .iter()
+        .position(|known| same(&known) && (!is_shared || call.id_of(known) == id));
+    let before = place.map(|place| &all[place]);
+    if before.is_some_and(|before| call.only_shown(before).is_some()) {
+        return Ok(());
+    }
+    let mut after = before.cloned().unwrap_or_else(|| json!({}));
+    item::merge(&mut after, item);
+    if before.is_none_or(|before| before.pointer(at) != after.pointer(at)) {
+        check(all, before, &after)?;
+    }
+    match place {
+        Some(place) => all[place] = after,
+        None => all.push(after),
     }
     Ok(())
 }

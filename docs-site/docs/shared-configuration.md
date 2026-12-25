@@ -5,7 +5,7 @@ description: How to look at and change the configuration that firewalls and Pris
 
 # Shared configuration
 
-Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and the folder that you name decides what it touches, not the domain. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), once for both.
+Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects, the folder that you name decides. Folders and labels belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md) and [`setup`](commands/shared-setup.md), once for both.
 
 :::note[What works today]
 
@@ -13,6 +13,8 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 |---|---|---|
 | `objects addresses` | Addresses for rules and address groups | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 | `objects tags` | Tags for other objects and rules | the same |
+| `setup folders` | The folders that configuration lives in | the same |
+| `setup labels` | Labels for folders, snippets and devices | the same |
 
 Everything else in these two domains is planned. Reading was tried with a real tenant. No change was, so look at the result.
 
@@ -87,6 +89,26 @@ scm firewalls objects tags import --file tags.yaml --folder Ohio --retarget
 - **Nothing changes in the old folder.** The IDs in the file do not count. An item of the same name that lives in the new folder is updated. If the folder only inherits one, that one stays as it is, and a new one is made.
 - **Two items of one name,** such as from two folders, would be the same item in the new one. Nothing is imported then: rename one or remove it from the file.
 - **`scm` does not check whether a tag is there.** An address keeps the names of its tags, so import the tags into the new folder first, unless it inherits them.
+
+## Folders and labels
+
+They belong to the tenant, so these commands take no `--folder`, `--snippet` or `--device`:
+
+```sh
+scm firewalls setup folders list --all
+scm firewalls setup labels create --name branch --description "Branch offices"
+scm firewalls setup folders create --name Dallas --parent Texas --label branch
+scm firewalls setup folders update Dallas --parent Ohio --dry-run
+scm firewalls setup folders delete Dallas --dry-run
+```
+
+- **`--parent` is the exact name of a folder that is there.** `scm` looks before it sends anything, also with `--dry-run`. A folder cannot go into itself or into one below it. The folder `Shared`, which some items name, was not in the list of the one tenant that was looked at, so `scm` puts no folder there.
+- **A new `--parent` moves the folder with everything below it,** folders and firewalls. They then inherit from the new place and no longer from the old one, which can change the rules that apply to them. A message says so.
+- **Before a folder is deleted,** the question and `--dry-run` say how many folders and firewalls are right below it. With `--force`, `scm` does not look. Nobody has seen yet what the service does with them, or with what lives in the folder.
+- **Firewalls are in the list too,** with the type `on-prem`, a serial number or a model. No command here changes one, and `export` leaves them out, also out of the `children` of a folder. A folder of the type `cloud` is a part of Prisma Access, and `scm` never deletes it.
+- **`--label` gives the whole list,** once for each label.
+- **The snippets of a folder** have no flag. `update` keeps them, and a file for `replace` or `import` can have the whole list.
+- **In a file for `import`,** a new folder has to come before those in it. If a `parent` is not right, or a new folder has none, nothing is imported. Only the folder at the top has an empty `parent`, and its file keeps it.
 
 ## If a list fails
 

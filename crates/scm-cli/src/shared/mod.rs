@@ -3,9 +3,11 @@
 
 mod calls;
 mod objects;
+mod setup;
 mod spellings;
 
 pub(crate) use objects::area as objects;
+pub(crate) use setup::area as setup;
 pub use spellings::name_both_spellings;
 
 #[cfg(test)]

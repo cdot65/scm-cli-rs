@@ -6,6 +6,6 @@ use crate::shared;
 pub(crate) fn area() -> Area {
     Area::new("sase", "Prisma Access").areas(
         // `firewalls` has them too.
-        [shared::objects()].map(Area::checked_elsewhere),
+        [shared::objects(), shared::setup()].map(Area::checked_elsewhere),
     )
 }

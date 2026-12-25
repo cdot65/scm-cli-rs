@@ -346,8 +346,13 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         );
     }
     check(
-        spec.difference_note.is_none() || offers.update,
-        "a note on what a change does needs an `update` call".into(),
+        spec.difference_note.is_none() || offers.update || offers.replace,
+        "a note on what a change does needs an `update` or a `replace` call".into(),
+    );
+    check(
+        (spec.check_among_all.is_none() && spec.delete_warning_among_all.is_none())
+            || (offers.list.is_some() && spec.containers.is_empty()),
+        "a look at all items needs a `list` call, and items that live in no container".into(),
     );
     check(
         spec.asks.is_none() || (offers.update && spec.identity.is_none()),
@@ -1692,9 +1697,22 @@ mod tests {
             assert!(named(wrong).contains("must be a `Field::texts`"));
         }
         let noted = |resource: Resource<Client>| found(&resource.difference_note(|_, _| None));
-        assert!(noted(resource()).contains("needs an `update` call"));
+        assert!(noted(resource()).contains("needs an `update` or a `replace` call"));
         let changes = resource().update(async |_, _, body: Value| Ok(body));
         assert_eq!(noted(changes), "");
+        let changes = resource().replace(async |_, _, body: Value| Ok(body));
+        assert_eq!(noted(changes), "");
+    }
+
+    #[test]
+    fn a_look_at_all_items_needs_one_list() {
+        let looks = |resource: Resource<Client>| {
+            let checked = resource.check_among_all("/name", |_, _, _| Ok(()));
+            found(&checked.delete_warning_among_all(|_, _| Ok(None)))
+        };
+        assert_eq!(looks(resource()), "");
+        let in_containers = resource().containers(crate::resource::ContainerKind::ALL);
+        assert!(looks(in_containers).contains("live in no container"));
     }
 
     #[test]

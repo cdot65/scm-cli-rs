@@ -460,7 +460,7 @@ impl Checker<'_> {
             );
         } else {
             for (domain, command) in [("firewalls", firewalls), ("sase", sase)] {
-                self.both_spellings(domain, command, path);
+                self.both_spellings(domain, command, path, takes_folder(firewalls, sase));
             }
         }
         if firewalls.has_subcommands() && sase.has_subcommands() {
@@ -469,11 +469,13 @@ impl Checker<'_> {
     }
 
     /// Help of a shared command or group ends with how to type it in each domain.
-    fn both_spellings(&mut self, domain: &str, command: &Command, path: &str) {
-        let end = format!(
-            "`scm firewalls {path}`, `scm sase {path}`.\n\
-             The folder decides what it touches, not the domain."
-        );
+    fn both_spellings(&mut self, domain: &str, command: &Command, path: &str, by_folder: bool) {
+        let scope = if by_folder {
+            "The folder decides what it touches, not the domain."
+        } else {
+            "What it touches does not depend on the domain."
+        };
+        let end = format!("`scm firewalls {path}`, `scm sase {path}`.\n{scope}");
         if !end_of_help(command).ends_with(&end) {
             self.report(
                 &join(domain, path),
@@ -498,6 +500,18 @@ impl Checker<'_> {
             self.own_command(domain, other, command, &path);
         }
     }
+}
+
+/// Whether a shared command, or each one in a group, has `--folder`.
+fn takes_folder(firewalls: &Command, sase: &Command) -> bool {
+    if !firewalls.has_subcommands() {
+        return firewalls
+            .get_arguments()
+            .any(|arg| arg.get_long() == Some("folder"));
+    }
+    firewalls.get_subcommands().all(|command| {
+        child(sase, command.get_name()).is_none_or(|shared| takes_folder(command, shared))
+    })
 }
 
 /// What `--help` prints after the flags.

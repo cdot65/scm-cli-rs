@@ -3,16 +3,10 @@
 use scm_cli_test_harness::Expect;
 use serde_json::{Value, json};
 
-use crate::{DOMAINS, NOT_LIVE, World, data, done, failure, id, named, page, texas};
+use crate::{DOMAINS, NOT_LIVE, World, data, done, failure, id, named, page, sent, texas};
 
 const TAGS: &str = "/config/objects/v1/tags";
 const ADDRESSES: &str = "/config/objects/v1/addresses";
-
-fn without_id(item: &Value) -> Value {
-    let mut item = item.clone();
-    item.as_object_mut().map(|fields| fields.remove("id"));
-    item
-}
 
 /// The error of the service for a name that it does not have.
 fn nothing() -> Value {
@@ -37,7 +31,7 @@ fn an_export_can_be_imported_and_then_changes_nothing() {
         (inherited["id"], inherited["folder"]) = (id(3).into(), "All".into());
         let mut attached = own[0].clone();
         (attached["id"], attached["snippet"]) = (id(4).into(), "default".into());
-        let mut of_vendor = without_id(&own[0]);
+        let mut of_vendor = sent(&own[0]);
         (of_vendor["folder"], of_vendor["snippet"]) = ("All".into(), "predefined-snippet".into());
         if resource == "addresses" {
             // The SDK reads no address without an ID.
@@ -68,7 +62,7 @@ fn an_export_can_be_imported_and_then_changes_nothing() {
             };
             world.expect(texas(path, "200", "0"), page(0, &[], 0));
             for item in &own {
-                world.expect(Expect::post(path).json(without_id(item)), item.clone());
+                world.expect(Expect::post(path).json(sent(item)), item.clone());
             }
             let run = world.run_with(&import, &file);
             assert_eq!(results(&run), ["created", "created"], "{words}");
@@ -125,7 +119,7 @@ fn an_import_updates_what_differs_and_refuses_another_folder() {
     world.expect(Expect::get(&one), there.clone());
     let mut blue = there;
     blue["color"] = "Blue".into();
-    world.expect(Expect::put(&one).json(without_id(&blue)), blue);
+    world.expect(Expect::put(&one).json(sent(&blue)), blue);
     assert_eq!(data(&world.run_with(import, file))[0]["result"], "updated");
     world.done();
 }
@@ -149,7 +143,7 @@ fn an_export_can_be_imported_into_another_folder() {
         .query("offset", "0");
     world.expect(ohio, page(0, &[], 0));
     for (item, number) in addresses.iter().zip([3, 4]) {
-        let mut new = without_id(item);
+        let mut new = sent(item);
         new["folder"] = "Ohio".into();
         let request = Expect::post(ADDRESSES).json(new.clone());
         new["id"] = id(number).into();

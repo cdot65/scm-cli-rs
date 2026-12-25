@@ -3,6 +3,8 @@
 
 mod addresses;
 mod files;
+mod folders;
+mod labels;
 mod spellings;
 mod tags;
 
@@ -134,4 +136,16 @@ fn texas(path: &str, limit: &str, offset: &str) -> Expect {
 
 fn named(path: &str, name: &str) -> Expect {
     texas(path, "200", "0").query("name", name)
+}
+
+/// The request for a page of a list whose items live in no container.
+fn whole(path: &str, limit: &str) -> Expect {
+    Expect::get(path).query("limit", limit).query("offset", "0")
+}
+
+/// An item without its ID, as a change sends it.
+fn sent(item: &Value) -> Value {
+    let mut body = item.clone();
+    body.as_object_mut().map(|fields| fields.remove("id"));
+    body
 }

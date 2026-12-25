@@ -153,6 +153,8 @@ struct Spec {
     delete_help: Option<&'static str>,
     /// What the user should know before a change.
     change_note: Option<&'static str>,
+    /// See [`Resource::change_help`].
+    change_help: Option<&'static str>,
     /// See [`Resource::done_note`].
     done_note: Option<&'static str>,
     export_note: Option<&'static str>,
@@ -215,6 +217,12 @@ struct Spec {
     draft: Option<Draft>,
     /// See [`Resource::difference_note`].
     difference_note: Option<fn(&Value, &Value) -> Option<String>>,
+    /// See [`Resource::only_shows`].
+    only_shows: Option<OnlyShown>,
+    /// See [`Resource::check_among_all`].
+    check_among_all: Option<(&'static str, CheckAmongAll)>,
+    /// See [`Resource::delete_warning_among_all`].
+    delete_warning_among_all: Option<WarnAmongAll>,
     /// See [`Resource::asks_before_change`].
     asks: Option<Ask>,
     /// See [`Resource::workspaces_at`].
@@ -225,6 +233,14 @@ struct Spec {
     known_later: &'static [&'static str],
     /// What the calls that write answer with is not the item.
     has_receipts: bool,
+}
+
+/// See [`Resource::only_shows`].
+#[derive(Clone, Copy)]
+struct OnlyShown {
+    one: &'static str,
+    several: &'static str,
+    is: fn(&Value) -> bool,
 }
 
 /// See [`Resource::validate`].
@@ -277,6 +293,10 @@ impl Spec {
 }
 
 type CheckItem = fn(&Value) -> Result<(), Error>;
+/// Gets every item that is there, the item before a change, and the item as it should be.
+type CheckAmongAll = fn(&[Value], Option<&Value>, &Value) -> Result<(), Error>;
+/// Gets every item that is there, and the item to delete.
+type WarnAmongAll = fn(&[Value], &Value) -> Result<Option<String>, Error>;
 /// Gets the item before a change, as it should be, and as it is now.
 type SettleAfter = fn(&mut Value, &mut Value, &mut Value);
 
@@ -821,6 +841,41 @@ impl<C: 'static> Resource<C> {
         self
     }
 
+    /// The same as [`delete_warning_checked`](Self::delete_warning_checked) for a warning that comes from the other
+    /// items, such as those below a folder. It gets every item of the list, and then the one to delete.
+    #[must_use]
+    pub fn delete_warning_among_all(mut self, warning: WarnAmongAll) -> Self {
+        self.spec.delete_warning_among_all = Some(warning);
+        self
+    }
+
+    /// Refuses a new or changed item whose value at `at` does not fit the other items, such as a parent that is not
+    /// there. `check` gets every item of the list, the item before the change if there is one, and the item as it
+    /// should be. It runs before anything is sent, for a dry run too. For an item that is there it runs only if the
+    /// value at `at` is another one than before.
+    ///
+    /// `import` checks the whole file first. An item can name one that comes before it in the file. Not for items
+    /// that live in a container.
+    #[must_use]
+    pub fn check_among_all(mut self, at: &'static str, check: CheckAmongAll) -> Self {
+        self.spec.check_among_all = Some((at, check));
+        self
+    }
+
+    /// Some entries of the list are something else, such as a firewall among the folders. `list` and `get` show
+    /// them, every change refuses them, and an export of all items leaves them out. `one` says what such an entry
+    /// is, and `several` the same of more.
+    #[must_use]
+    pub fn only_shows(
+        mut self,
+        one: &'static str,
+        several: &'static str,
+        is: fn(&Value) -> bool,
+    ) -> Self {
+        self.spec.only_shows = Some(OnlyShown { one, several, is });
+        self
+    }
+
     /// The call of `delete` takes the name of the item and not its ID. An item that shares its name with
     /// another is then not deleted, because the service could delete the other one.
     #[must_use]
@@ -1031,6 +1086,9 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 parent_at: None,
                 version: None,
                 difference_note: None,
+                only_shows: None,
+                check_among_all: None,
+                delete_warning_among_all: None,
                 asks: None,
                 workspaces_at: None,
                 help_note: None,
@@ -1040,6 +1098,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 update_from_file: false,
                 delete_help: None,
                 change_note: None,
+                change_help: None,
                 done_note: None,
                 export_note: None,
                 check_export: None,
@@ -1580,6 +1639,15 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// What a change can do that its flags do not say, such as that a new parent moves everything below. It is a
+    /// sentence in the help of `update`, `replace` and `import`, and no message. What one change does is for
+    /// [`difference_note`](Self::difference_note).
+    #[must_use]
+    pub fn change_help(mut self, note: &'static str) -> Self {
+        self.spec.change_help = Some(note);
+        self
+    }
+
     /// What is still to do after any change, such as to push it. It is the last message of each command that changed
     /// something, actions included, also if something else failed after that, and of a dry run that found something
     /// to change.
@@ -1643,9 +1711,9 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
-    /// Takes out of an item in an export what no call takes and `import` would refuse, such as a secret that only
-    /// the service sets, or what `import` would take for the word of the user, such as null for a secret that may be
-    /// there. What the user has to put in again stays: that is hidden, and a message says so.
+    /// Takes out of an item in an export what no call takes, such as a secret that only the service sets or what the
+    /// service finds below a folder, or what `import` would take for the word of the user, such as null for a secret
+    /// that may be there. What the user has to put in again stays: that is hidden, and a message says so.
     #[must_use]
     pub fn settle_export(mut self, settle: fn(&mut Value)) -> Self {
         self.spec.settle_export = Some(settle);

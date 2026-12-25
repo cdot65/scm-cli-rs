@@ -12,11 +12,16 @@ fn help_of_a_shared_command_ends_with_both_spellings() {
         ("obj tags ls", "objects tags list"),
         ("objects tags get", "objects tags get"),
         ("obj addresses rm", "objects addresses delete"),
+        ("setup", "setup"),
+        ("setup folders rm", "setup folders delete"),
     ] {
-        let end = format!(
-            "`scm firewalls {path}`, `scm sase {path}`.\n\
-             The folder decides what it touches, not the domain.\n"
-        );
+        // Folders and labels belong to the tenant, so there is no `--folder` to speak of.
+        let scope = if path.starts_with("setup") {
+            "What it touches does not depend on the domain."
+        } else {
+            "The folder decides what it touches, not the domain."
+        };
+        let end = format!("`scm firewalls {path}`, `scm sase {path}`.\n{scope}\n");
         for domain in ["firewalls", "ngfw", "sase"] {
             let help = world.run(&format!("{domain} {typed} --help"));
             let help = help.stdout_text();

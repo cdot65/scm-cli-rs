@@ -7,7 +7,7 @@ description: The one grammar of every scm command.
 
 :::note[What works today]
 
-[`scm iam`](iam.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md), [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants), [`scm workflows workspace-bootstrap`](workspaces.md#set-one-up-in-one-go), [`scm workflows gateway-provider-onboard`](gateway.md#onboard-an-ai-provider-in-one-go) and every area of `scm airs` work: [`workspaces`](workspaces.md), [`gateway`](gateway.md), [`runtime`](runtime.md), [`redteam`](redteam.md), [`model-security`](model-security.md) and [`supplychain`](supplychain.md). In `scm firewalls` and `scm sase`, only [`objects addresses` and `objects tags`](shared-configuration.md) work. The other domains and workflows on this page are planned. `--help` marks them as not available yet.
+[`scm iam`](iam.md), [`scm tenant`](tenants.md), [`scm doctor`](doctor.md), [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants), [`scm workflows workspace-bootstrap`](workspaces.md#set-one-up-in-one-go), [`scm workflows gateway-provider-onboard`](gateway.md#onboard-an-ai-provider-in-one-go) and every area of `scm airs` work: [`workspaces`](workspaces.md), [`gateway`](gateway.md), [`runtime`](runtime.md), [`redteam`](redteam.md), [`model-security`](model-security.md) and [`supplychain`](supplychain.md). In `scm firewalls` and `scm sase`, only [`objects addresses`, `objects tags`, `setup folders` and `setup labels`](shared-configuration.md) work. The other domains and workflows on this page are planned. `--help` marks them as not available yet.
 
 :::
 

@@ -6,5 +6,5 @@ use crate::shared;
 pub(crate) fn area() -> Area {
     Area::new("firewalls", "Firewalls")
         .short("ngfw")
-        .areas([shared::objects()])
+        .areas([shared::objects(), shared::setup()])
 }

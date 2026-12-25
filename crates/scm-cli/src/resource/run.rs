@@ -604,7 +604,7 @@ impl<'a> Call<'a> {
             self.tenant()?;
             let checks = self.api.checks_new();
             let has_scope = self.text("workspace").is_some() || self.spec.parent.is_some();
-            if checks || needs_link || has_scope {
+            if checks || needs_link || has_scope || self.spec.check_among_all.is_some() {
                 // The same for a workspace or a parent that is not there.
                 self.online(async |link| {
                     self.settle_references(link, &mut body).await?;
@@ -615,7 +615,7 @@ impl<'a> Call<'a> {
                     if checks {
                         self.api.check_new(link, body.clone()).await?;
                     }
-                    Ok(())
+                    self.check_among_all(link, None, &body).await
                 })?;
             }
             let place = self.place("in");
@@ -635,6 +635,7 @@ impl<'a> Call<'a> {
                 self.api.prepare(link, &mut body, None)?;
                 self.fit(Shape::Create, &mut body, &Value::Null)?;
             }
+            self.check_among_all(link, None, &body).await?;
             self.tell_test();
             self.tell_run();
             let created = self.api.create(link, body.clone()).await;
@@ -760,6 +761,23 @@ impl<'a> Call<'a> {
         self.spec.difference_note?(current, &change.result)
     }
 
+    /// See [`Resource::check_among_all`](super::Resource::check_among_all).
+    async fn check_among_all(
+        &self,
+        link: &Link,
+        before: Option<&Value>,
+        after: &Value,
+    ) -> Result<(), Error> {
+        let Some((at, check)) = self.spec.check_among_all else {
+            return Ok(());
+        };
+        if before.is_some_and(|before| before.pointer(at) == after.pointer(at)) {
+            return Ok(());
+        }
+        let all = self.read(link, Want::all(None)).await?.items;
+        check(&all, before, after)
+    }
+
     /// The body that creates `item`, completed and checked.
     pub(super) async fn settled_new(&self, link: &Link, item: &Value) -> Result<Value, Error> {
         self.check(item, Needs::Everything)?;
@@ -857,6 +875,8 @@ impl<'a> Call<'a> {
             self.sign("update", &who, &mut change.result);
             self.prepare_change(link, &found.item, &mut change)?;
             self.fit_change(&mut change)?;
+            self.check_among_all(link, Some(&found.item), &change.result)
+                .await?;
             self.note_change();
             let note = self.difference_note(&found.item, &change);
             self.agree(&found.item, &change, note.as_deref())?;
@@ -929,7 +949,12 @@ impl<'a> Call<'a> {
             let mut change = self.replacement(&found.item, &definition)?;
             self.api.prepare(link, &mut change.body, None)?;
             self.fit(Shape::Replace, &mut change.body, &change.result)?;
+            self.check_among_all(link, Some(&found.item), &change.result)
+                .await?;
             self.note_change();
+            if let Some(note) = self.difference_note(&found.item, &change) {
+                self.output.status(&note);
+            }
             if self.dry_run() {
                 self.has_changed.set(true);
                 return Ok((label, change.result));
@@ -961,6 +986,9 @@ impl<'a> Call<'a> {
             }
             let warning = if force && !self.dry_run() {
                 Value::Null
+            } else if let Some(warning) = self.spec.delete_warning_among_all {
+                let all = self.read(link, Want::all(None)).await?.items;
+                warning(&all, &found.item)?.into()
             } else {
                 self.api.delete_warning(link, &found).await?
             };
@@ -1179,22 +1207,25 @@ impl<'a> Call<'a> {
         }
         let to = self.matches.get_one::<PathBuf>("to-file");
         let target = file::Target::new(to.map(PathBuf::as_path), self.matches.get_flag("force"))?;
-        let (items, others, of_service) = self.online(async |link| {
+        let (items, others, of_service, only_shown) = self.online(async |link| {
             if one {
                 let found = self.find(link).await?;
                 let found = self.whole(link, found).await?;
                 self.refuse_made_by_service(&found.item)?;
-                return Ok((vec![found.item], 0, 0));
+                return Ok((vec![found.item], 0, 0, 0));
             }
             let container = self.container();
             let mut own = self.read(link, Want::all(container.clone())).await?.items;
+            let count = own.len();
+            own.retain(|item| self.only_shown(item).is_none());
+            let only_shown = count - own.len();
             let count = own.len();
             own.retain(|item| self.made_by_service(item).is_none());
             let of_service = count - own.len();
             own.retain(|item| self.lives_in(item, container.as_ref()));
             let others = count - of_service - own.len();
             if !self.spec.short_list {
-                return Ok((own, others, of_service));
+                return Ok((own, others, of_service, only_shown));
             }
             let mut whole = Vec::new();
             for item in own {
@@ -1209,7 +1240,7 @@ impl<'a> Call<'a> {
                 })?;
                 whole.push(read);
             }
-            Ok((whole, others, of_service))
+            Ok((whole, others, of_service, only_shown))
         })?;
         if let Some(check) = self.spec.check_export {
             items.iter().try_for_each(check)?;
@@ -1265,6 +1296,16 @@ impl<'a> Call<'a> {
                 } else {
                     "them for ones that the service made itself"
                 }
+            ));
+        }
+        if let Some(what) = self.spec.only_shows.filter(|_| only_shown > 0) {
+            let what = match only_shown {
+                1 => format!("is {}", what.one),
+                _ => format!("are {}", what.several),
+            };
+            let count = self.count(only_shown);
+            self.output.status(&format!(
+                "left out {count} that {what}: scm only shows it here"
             ));
         }
         if secrets > 0 {
@@ -1341,8 +1382,20 @@ impl<'a> Call<'a> {
         has_ids && self.id_of(item).is_none_or(|id| id.trim().is_empty())
     }
 
-    /// Nobody can say what a change to such an item would reach.
+    /// What `item` is, if it is one that is [only shown](super::Resource::only_shows).
+    pub(super) fn only_shown(&self, item: &Value) -> Option<&'static str> {
+        let what = self.spec.only_shows.filter(|what| (what.is)(item));
+        what.map(|what| what.one)
+    }
+
+    /// Nobody can say what a change to such an item would reach. The same goes for one that is only shown.
     pub(super) fn refuse_made_by_service(&self, item: &Value) -> Result<(), Error> {
+        if let Some(what) = self.only_shown(item) {
+            return Err(Error::Operational(format!(
+                "{} is {what}, and scm only shows it here",
+                self.label(item)
+            )));
+        }
         let Some(why) = self.made_by_service(item) else {
             return Ok(());
         };
@@ -2219,6 +2272,7 @@ impl<'a> Call<'a> {
         self.refuse_deleted(current)?;
         self.refuse_made_by_service(current)?;
         self.refuse_fixed(current, definition)?;
+        self.refuse_blank(definition, current)?;
         let mut result = definition.clone();
         for pointer in self.kept() {
             if let Some(now) = current.pointer(pointer) {
@@ -2816,8 +2870,8 @@ impl<'a> Call<'a> {
             let pointer = self.spec.identity.and_then(|id| id.name_pointer());
             return wrong(format!("`{}` {PLAIN}", spell(pointer.unwrap_or_default())));
         }
-        if needs == Needs::Nothing {
-            // The item may have the same already, which `change` knows.
+        if needs != Needs::Everything {
+            // The item may have the same already, which `change` and `replacement` know.
             return Ok(());
         }
         self.refuse_blank(item, &Value::Null)

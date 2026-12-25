@@ -446,6 +446,18 @@ Issues for scm-sdk-rs: the list below.
 
 Ask the maintainer before each, with the exact commands. Start with a tenant that has at least one firewall and one snippet, and keep all names and serials out of the notes.
 
+**What the dev tenant answered** (2026-12-24, only reading; it has Prisma Access and no firewall):
+
+- **Folders:** the types are `container` and `cloud`. So `on-prem` is still only from the specification. With `name`, the answer is a list of one item, and HTTP 404 if none has the name.
+- **`snippets` of a folder has the names** of snippets, not their IDs (read 4).
+- **Snippets:** all have an ID, also those of the vendor. Their `type` is `predefined` or `readonly`. One snippet had no `type`, so a missing one counts as the customer's own. With `name`, the answer is the item alone, or HTTP 404.
+- **Labels:** with `name`, the answer is HTTP 200 and no list, also if none has the name. So `scm` does not ask for one.
+- **Variables:** inherited ones are in the list, with the folder and the snippet that they are from. They have a field `used_in`, which the SDK may not know. The only value seen is a text. One folder answered HTTP 400, and nobody knows why.
+- **Jobs:** the list is empty. What a job looks like can only be seen after the first push.
+- **Part of a `name`** finds nothing (read 6).
+
+Reads 2, 5, 7 and 8 are open.
+
 **Only reading**
 
 1. `setup folders list --all`, `labels`, `snippets`: are there entries of type `on-prem` and `cloud`? Are predefined snippets in the list? Does `total` fit?
