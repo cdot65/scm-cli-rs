@@ -244,6 +244,13 @@ pub fn device() -> Arg {
     container("device", "DEVICE").help("Act on this device")
 }
 
+/// Only `import` has it, where items live in a container.
+#[must_use]
+pub fn retarget() -> Arg {
+    switch("retarget")
+        .help("Put every item into the folder, snippet or device given, whatever the file says")
+}
+
 /// The SDK refuses a blank name too, but its error does not say which value is wrong.
 fn container(name: &'static str, value_name: &'static str) -> Arg {
     value(name, value_name).value_parser(|text: &str| {

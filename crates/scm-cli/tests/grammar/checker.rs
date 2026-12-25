@@ -678,6 +678,7 @@ pub fn common_flags() -> Vec<Arg> {
         flags::folder(),
         flags::snippet(),
         flags::device(),
+        flags::retarget(),
         flags::region(),
         flags::rulebase(),
         flags::validate(),

@@ -130,6 +130,42 @@ fn an_import_updates_what_differs_and_refuses_another_folder() {
     world.done();
 }
 
+/// The tag that the address names is not looked up in the other folder.
+#[test]
+fn an_export_can_be_imported_into_another_folder() {
+    let addresses = [
+        json!({"id": id(1), "name": "www", "folder": "Texas", "fqdn": "www.example", "tag": ["web"]}),
+        json!({"id": id(2), "name": "net", "folder": "Texas", "ip_netmask": "192.0.2.0/24"}),
+    ];
+    let world = done(World::new(2));
+    world.expect(texas(ADDRESSES, "200", "0"), page(0, &addresses, 2));
+    let words = "firewalls objects addresses";
+    let exported = world.run(&format!("{words} export --folder Texas"));
+    assert_eq!(exported.code(), Some(0), "{}", exported.stderr_text());
+
+    let ohio = Expect::get(ADDRESSES)
+        .query("folder", "Ohio")
+        .query("limit", "200")
+        .query("offset", "0");
+    world.expect(ohio, page(0, &[], 0));
+    for (item, number) in addresses.iter().zip([3, 4]) {
+        let mut new = without_id(item);
+        new["folder"] = "Ohio".into();
+        let request = Expect::post(ADDRESSES).json(new.clone());
+        new["id"] = id(number).into();
+        world.expect(request, new);
+    }
+    let import = format!("{words} import --folder Ohio --retarget --file - --output json");
+    let run = world.run_with(&import, &exported.stdout_text());
+    let row = |name: &str| {
+        json!({
+            "item": name, "from": "folder Texas", "to": "folder Ohio", "result": "created", "detail": null,
+        })
+    };
+    assert_eq!(data(&run), json!([row("www"), row("net")]));
+    world.done();
+}
+
 /// The list then answers with the item alone, or with HTTP 404.
 #[test]
 fn a_list_that_is_asked_for_a_name_need_not_answer_with_a_list() {

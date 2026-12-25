@@ -265,6 +265,7 @@ Options:
       --file <PATH>        Read the input from this file, or from standard input with `-`
       --dry-run            Show what would change without changing anything
       --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
 The same command: `scm firewalls objects addresses import`, `scm sase objects addresses import`.
@@ -500,6 +501,7 @@ Options:
       --file <PATH>        Read the input from this file, or from standard input with `-`
       --dry-run            Show what would change without changing anything
       --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
 The same command: `scm firewalls objects tags import`, `scm sase objects tags import`.

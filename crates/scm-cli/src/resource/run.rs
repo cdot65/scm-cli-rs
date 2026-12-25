@@ -1486,6 +1486,12 @@ impl<'a> Call<'a> {
         })
     }
 
+    /// The container that every item of an `import` goes into, whatever the file says.
+    pub(super) fn target(&self) -> Option<Container> {
+        let is_on = matches!(self.matches.try_get_one("retarget"), Ok(Some(true)));
+        is_on.then(|| self.container()).flatten()
+    }
+
     pub(super) fn require_container(&self) -> Result<(), Error> {
         if self.spec.containers.is_empty() || self.container().is_some() {
             return Ok(());
@@ -2892,9 +2898,32 @@ impl<'a> Call<'a> {
         Ok(())
     }
 
+    /// Puts an item of a file into `target`. The ID in the file is that of the item in the old container, and so
+    /// is the version if the file names another one.
+    fn retarget(&self, item: &mut Value, target: Container) {
+        let is_moved = self.homes(item).iter().any(|home| *home != target);
+        for kind in self.spec.containers {
+            item::remove(item, kind.pointer());
+        }
+        item::set(item, target.kind.pointer(), target.name.into());
+        if let Some(Identity {
+            key, form: Some(_), ..
+        }) = self.spec.identity
+        {
+            item::remove(item, key);
+        }
+        if let Some(version) = self.spec.version.filter(|_| is_moved) {
+            item::remove(item, version);
+        }
+    }
+
     /// Makes sure that `item` names its container, and the same one as the flags.
     pub(super) fn settle_container(&self, item: &mut Value) -> Result<(), Error> {
         if self.spec.containers.is_empty() {
+            return Ok(());
+        }
+        if let Some(target) = self.target() {
+            self.retarget(item, target);
             return Ok(());
         }
         let set: Vec<Container> = self.containers_of(item);
@@ -2915,14 +2944,18 @@ impl<'a> Call<'a> {
                 item::set(item, given.kind.pointer(), given.name.into());
                 Ok(())
             }
-            ([], None) => wrong(format!(
+            ([] | [_], None) => wrong(format!(
                 "it does not say where it lives; give {}",
                 command::container_flags(self.spec)
             )),
-            ([_], _) => wrong(
-                "it names another container than the command; remove that field to use the one given"
-                    .into(),
-            ),
+            (_, Some(_)) => wrong(format!(
+                "it names another container than the command; {} to use the one given",
+                if self.matches.try_contains_id("retarget").is_ok() {
+                    "add `--retarget`"
+                } else {
+                    "remove that field"
+                }
+            )),
             _ => wrong(format!(
                 "it names more than one container; say which with {}",
                 command::container_flags(self.spec)
@@ -2963,7 +2996,7 @@ impl<'a> Call<'a> {
     }
 
     /// The containers that an item lives in. A blank one is none.
-    fn homes(&self, item: &Value) -> Vec<Container> {
+    pub(super) fn homes(&self, item: &Value) -> Vec<Container> {
         let mut homes = self.containers_of(item);
         homes.retain(|home| !home.name.trim().is_empty());
         homes

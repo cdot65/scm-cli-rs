@@ -25,6 +25,15 @@ const REPORT: &[Column] = &[
     Column::new("Detail", "/detail"),
 ];
 
+/// The same with `--retarget`.
+const RETARGETED: &[Column] = &[
+    Column::new("Item", "/item"),
+    Column::new("From", "/from"),
+    Column::new("To", "/to"),
+    Column::new("Result", "/result"),
+    Column::new("Detail", "/detail"),
+];
+
 const FAILED: &str = "failed";
 
 /// The items that are there already, by container.
@@ -36,7 +45,10 @@ pub(super) fn run(call: &Call<'_>) -> Result<(), Error> {
     if call.spec.identity.is_none() {
         return change_the_one(call, file::read_one(path)?);
     }
-    let mut items = check_all(call, file::read_all(path)?)?;
+    let items = file::read_all(path)?;
+    // What the file says, before the check puts the items into the target.
+    let origins: Vec<_> = items.iter().map(|item| call.homes(item)).collect();
+    let mut items = check_all(call, items)?;
     call.settle_workspaces(&mut items)?;
     let report = RefCell::new(Vec::new());
     let result = call.online(async |link| import(call, link, &items, &report).await);
@@ -53,7 +65,16 @@ pub(super) fn run(call: &Call<'_>) -> Result<(), Error> {
     }
     let failed = report.iter().filter(|row| row["result"] == FAILED).count();
     // Also when something failed: only this says what was changed.
-    call.output.list(REPORT, &report)?;
+    let mut columns = REPORT;
+    if let Some(target) = call.target() {
+        columns = RETARGETED;
+        for (row, origin) in report.iter_mut().zip(&origins) {
+            let origin: Vec<String> = origin.iter().map(Container::label).collect();
+            row["from"] = (!origin.is_empty()).then(|| origin.join(", ")).into();
+            row["to"] = target.label().into();
+        }
+    }
+    call.output.list(columns, &report)?;
     if call.dry_run() {
         let place = call.place("in");
         call.output
@@ -114,7 +135,9 @@ fn check_all(call: &Call<'_>, items: Vec<Value>) -> Result<Vec<Value>, Error> {
                 let id = call.id_of(&item);
                 let others = seen.entry((container(call, &item), key)).or_default();
                 if !others.is_empty() && (id.is_none() || others.contains(&None)) {
-                    let why = if call.spec.id_changes() {
+                    let why = if call.target().is_some() {
+                        "with `--retarget` both would be the same item"
+                    } else if call.spec.id_changes() {
                         "an ID in a file does not tell them apart, because it changes"
                     } else {
                         "not both have an ID"
@@ -212,7 +235,9 @@ async fn import_one(
     if same.len() > 1 || is_shared {
         same.retain(|known| id.is_some() && call.id_of(known) == id);
         if same.is_empty() {
-            return Err(refuse(if call.spec.id_changes() {
+            return Err(refuse(if call.target().is_some() {
+                "several items there have this name, and with `--retarget` the ID in the file does not count"
+            } else if call.spec.id_changes() {
                 "several items have this name, and its ID in a file does not say which, because it changes"
             } else {
                 "several items have this name, and none of those that are there has the ID in the file"

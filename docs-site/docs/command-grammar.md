@@ -45,6 +45,7 @@ Every resource uses the same verbs: `list`, `get`, `create`, `update`, `replace`
 | `--secret-output <path>` | Write a secret that the service makes and shows only once to this new file; commands that get one require it |
 | `--updated-by <who>` | Tell the service who makes the change, where it asks; the client ID of the tenant unless given |
 | `--workspace`, `--folder`, `--snippet`, `--device`, `--region` | Choose the scope. `--workspace` takes a [name, a UUID or a slug](#workspaces) |
+| `--retarget` | Let `import` put every item into the `--folder`, `--snippet` or `--device` given, [whatever the file says](shared-configuration.md#import-into-another-folder) |
 | `--all-in-tenant` | Look at the whole tenant, not only at what the service account may use |
 | `--rulebase pre` or `post` | Choose the rulebase; every command for rules that have one needs it |
 | `--validate` | Let the service test what it saves, where it can. The help of the command says what it contacts and sends |

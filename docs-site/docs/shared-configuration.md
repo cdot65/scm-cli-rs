@@ -69,10 +69,24 @@ scm firewalls objects addresses import --file addresses.yaml
 ```
 
 - **`export` writes only what lives in the folder,** snippet or device that you name. It leaves out what the folder inherits, also from a snippet, and the vendor's own items. A message says how many. So the file is not everything that applies in that folder. Another message says if `import` would refuse the file as it is, such as for a tag whose `comments` are not text, and names the first such item. Correct it in the file, or nothing is imported.
-- **`import` puts each item where the file says.** `--folder`, `--snippet` or `--device` is for items that say nothing. If an item names another place than the command, nothing is imported. The same goes for an item that names a snippet and a folder, as `list` shows some: give `--snippet` if you mean the snippet, or remove one of the two. `create --file` does the same.
+- **`import` puts each item where the file says.** `--folder`, `--snippet` or `--device` is for items that say nothing. If an item names another place than the command, nothing is imported, unless you add [`--retarget`](#import-into-another-folder). The same goes for an item that names a snippet and a folder, as `list` shows some: give `--snippet` if you mean the snippet, or remove one of the two. `create --file` does the same.
 - **It creates what is missing and updates what differs,** by name, and deletes nothing. An inherited item of the same name does not count, and is not changed. Whether the service then takes a second item of that name is not known.
 - Import tags before the addresses that use them. Whether the service refuses an address with an unknown tag is not known.
 - Backup files of prisma-airs-cli do not work. Make a new export.
+
+### Import into another folder
+
+An export says in each item where it is from. `--retarget` puts every item into the folder, snippet or device that you name instead, whatever the file says:
+
+```sh
+scm firewalls objects tags import --file tags.yaml --folder Ohio --retarget --dry-run
+scm firewalls objects tags import --file tags.yaml --folder Ohio --retarget
+```
+
+- **The report says for each item** where the file has it from (`From`) and where it goes (`To`). With `--output json` these are `from` and `to`.
+- **Nothing changes in the old folder.** The IDs in the file do not count. An item of the same name that lives in the new folder is updated. If the folder only inherits one, that one stays as it is, and a new one is made.
+- **Two items of one name,** such as from two folders, would be the same item in the new one. Nothing is imported then: rename one or remove it from the file.
+- **`scm` does not check whether a tag is there.** An address keeps the names of its tags, so import the tags into the new folder first, unless it inherits them.
 
 ## If a list fails
 

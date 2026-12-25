@@ -33,6 +33,7 @@ pub(super) fn common_flags() -> Vec<Arg> {
         flags::folder(),
         flags::snippet(),
         flags::device(),
+        flags::retarget(),
         flags::region(),
         flags::rulebase(),
         flags::validate(),
@@ -212,6 +213,9 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             .args([flags::file().required(true), flags::dry_run()]);
         if spec.asks.is_some() {
             command = command.arg(flags::force());
+        }
+        if !is_singleton && !spec.containers.is_empty() {
+            command = command.arg(flags::retarget().requires(CONTAINER));
         }
         commands.push(command);
     }

@@ -257,6 +257,8 @@ These flags changed for all of `airs strata`:
 | `--clear`, `--clear-…` | `update` | None: leave the field out of the file of `replace`, where the resource has it |
 | `--add-…`, `--remove-…` | `update` | None: the flag of the field, or a file, has the whole list. `--add-member` and `--remove-member` will stay |
 
+`--folder`, `--snippet` and `--device` of `load` took the place of what the file said. With `import`, that needs [`--retarget`](shared-configuration.md#import-into-another-folder) beside them.
+
 The error for a command that had `--position` names `--rulebase` also if you did not type the flag.
 
 This table is not about `ztna connectors scheduled-upgrade`, `ztna connector-groups scheduled-upgrade`, `insights alerts query` and `load` of `mobile-agent infrastructure-settings`, because their new forms work in another way. Their flags, and those of single resources, will be here when the commands are.

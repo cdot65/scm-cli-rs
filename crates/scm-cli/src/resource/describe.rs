@@ -244,9 +244,14 @@ impl Container {
         &self.name
     }
 
+    /// Such as `folder Texas`.
+    pub(super) fn label(&self) -> String {
+        format!("{} {}", self.kind.key(), self.name)
+    }
+
     /// Such as `the folder Texas`.
     pub(super) fn in_words(&self) -> String {
-        format!("the {} {}", self.kind.key(), self.name)
+        format!("the {}", self.label())
     }
 }
 

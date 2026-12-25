@@ -10,7 +10,7 @@ Path shorthand: `scm:` = `crates/scm-cli/src/`, `tests:` = `crates/scm-cli/tests
 
 - **Most of it is there.** Containers, `--rulebase`, finding by name, export without inherited items and import by container are in the shared implementation. Sketches with the real SDK clients prove addresses and security rules (`crates/scm-cli-sdk-tests/src/bin/resource-sketches.rs:49-166`).
 - **One tree in two domains needs no new idea.** A function returns the areas, and both domains call it. The grammar test already compares the two. Help and the reference show both spellings since issue A4 (section 2).
-- **Four things are missing:** `move` with a second rule, an import into another container, a rulebase that is checked like a container, and a guard for list answers that hide something.
+- **Four things were missing:** `move` with a second rule, an import into another container (done with A8), a rulebase that is checked like a container, and a guard for list answers that hide something.
 - **100 more resources make the program about 32 MB bigger,** from 57 to 89 MB without symbols. Other build settings bring that to 53 to 67 MB (section 6). About 60 % of the growth is code that reads the SDK's types, so shorter descriptions do not help.
 - **The old CLI has 715 commands under `strata`,** almost twice as many as the 401 in `docs/airs/old-commands.txt`. Most follow one rule, so the table for them should be made from a rule and not written by hand (section 7).
 - **What the service does with inherited items** was an assumption, which no specification backs. A live read has shown it (section 10): it is as DESIGN and the code count on, but an item of a snippet names the folder too and does not live there.
@@ -119,14 +119,14 @@ The command is in [security-and-rules.md](security-and-rules.md) section 3: `mov
 | Part of the item | What `import` does |
 |---|---|
 | ID | Matches by name. The ID in the file only counts if several items share the name, and it is never sent for a new item (`import.rs:206-245`, `run.rs:2342-2376`). An ID that belongs to an item of another name in that container is an error (`import.rs:234-238`) |
-| Container | The one in the item. A flag that says another one is an error for the whole file: "remove that field to use the one given" (`run.rs:2777-2780`) |
+| Container | The one in the item. A flag that says another one is an error for the whole file: "remove that field to use the one given" (`run.rs:2777-2780`). Since A8 it names `--retarget` |
 | References | Sent as they are. Rules, groups and profiles name each other by **name**, so they need no translation. A search of the SDK's models of objects, security, identity and network for fields that end in `_id` found none that holds the UUID of another item. The request that moves a rule needs one. The area files have the details; the snippets of a folder may be an exception ([setup-and-operations.md](setup-and-operations.md)) |
 | Rulebase | From the flag. The file does not say which one it was |
 | Secrets | `[redacted]` in the file, which is refused (DESIGN section 3) |
 
 **Between tenants** this works as it is, if the folders have the same names. A container that the target does not have is only found by the service, item by item. Whether the service refuses a name that it does not have, or a reference to an item that is not there, before the commit is UNKNOWN.
 
-**Between folders** it does not work: `export` always writes the `folder`, and `import --folder Other` then refuses every item. The user has to edit each one. In the old CLI the flag won and the field in the file was replaced (old CLI only, `old:src/strata/container.rs`, `apply_container_to_object`), so this is something that 9.x can do and `scm` cannot.
+**Between folders** it did not work before A8, which added `--retarget`: `export` always writes the `folder`, and `import --folder Other` then refuses every item. The user has to edit each one. In the old CLI the flag won and the field in the file was replaced (old CLI only, `old:src/strata/container.rs`, `apply_container_to_object`), so this was something that 9.x could do and `scm` could not.
 
 **Decision F1:** `import --folder Other --retarget` puts every item into the container given, whatever the file says. Without `--retarget` the error stays, and names the flag. The dry run shows the container of each item before and after. The ID in the file is dropped as well, because it is that of the item in the old folder.
 
@@ -383,7 +383,7 @@ Each is about one pull request. The first five come before any area.
 3. **Both spellings** in help, in the grammar test and in the reference with its shared pages. Together with 2 if it stays small.
 4. **Check a shared description once in each process.**
 5. **Live reads 1 to 6** of section 10, then the option for items that belong to the service, and the error that names the container.
-6. **`--retarget`** for `import` (F1).
+6. **`--retarget`** for `import` (F1). Done with A8.
 7. **The rulebase as a thing that the shared code knows,** and an action that names a second item, then `move`. Before the first rules.
 8. **`commit` and `jobs`** ([setup-and-operations.md](setup-and-operations.md)).
 9. **Old wordings of `strata` by rule,** with the lists and the test. The table of groups grows with each area.
