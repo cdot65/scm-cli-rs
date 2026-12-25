@@ -21,6 +21,7 @@ mod labels;
 mod log_forwarding_profiles;
 mod mobile_agent;
 mod network;
+mod network_rules;
 mod operations;
 mod other_rules;
 mod quarantined_devices;

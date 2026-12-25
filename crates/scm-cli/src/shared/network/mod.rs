@@ -7,6 +7,7 @@ mod ike_gateways;
 mod ipsec_crypto_profiles;
 mod ipsec_tunnels;
 mod qos_profiles;
+mod qos_rules;
 mod zones;
 
 use crate::resource::{Area, Field};
@@ -21,6 +22,7 @@ pub(crate) fn area() -> Area {
         .resource(ipsec_crypto_profiles::ipsec_crypto_profiles())
         .resource(ipsec_tunnels::ipsec_tunnels())
         .resource(qos_profiles::qos_profiles())
+        .resource(qos_rules::qos_rules())
         .resource(zones::zones())
 }
 

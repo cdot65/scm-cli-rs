@@ -283,6 +283,9 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             spec.order_note
                 .filter(|_| is_import || command.get_name() == "create")
                 .map(sentence),
+            spec.no_new_in_post
+                .filter(|_| is_import || command.get_name() == "create")
+                .map(sentence),
             test.map(|test| {
                 format!(
                     "With `--validate` the service contacts {} and sends it {}. Without the flag, scm asks it not \

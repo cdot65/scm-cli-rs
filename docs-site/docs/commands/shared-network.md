@@ -1307,6 +1307,605 @@ The same command: `scm firewalls network qos-profiles import`, `scm sase network
 The folder decides what it touches, not the domain.
 ```
 
+## `scm firewalls network qos-rules`, `scm sase network qos-rules`
+
+```text
+QoS rules, which put traffic into classes
+
+Usage: scm firewalls network qos-rules [OPTIONS] <COMMAND>
+
+Commands:
+  list     List QoS rules, which put traffic into classes [alias: ls]
+  get      Show one QoS rule
+  create   Create one QoS rule
+  update   Change the given fields of one QoS rule
+  replace  Replace one QoS rule with a whole new definition
+  delete   Delete one QoS rule [alias: rm]
+  move     Move one QoS rule to another place in its rulebase
+  export   Write QoS rules, which put traffic into classes to a file; all of them unless one is named
+  import   Create and update QoS rules, which put traffic into classes from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same commands: `scm firewalls network qos-rules`, `scm sase network qos-rules`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network qos-rules list`, `scm sase network qos-rules list`
+
+```text
+List QoS rules, which put traffic into classes
+
+Usage: scm firewalls network qos-rules list [OPTIONS] --rulebase <RULEBASE> <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --name <NAME>
+          Show only items with exactly this name
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --search <TEXT>
+          Show only items that partly match this text
+
+      --limit <N>
+          Show at most this many items in total
+          
+          [default: 100]
+
+      --all
+          Show every item, however many there are
+
+      --offset <N>
+          Skip this many items first
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+
+The same command: `scm firewalls network qos-rules list`, `scm sase network qos-rules list`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network qos-rules get`, `scm sase network qos-rules get`
+
+```text
+Show one QoS rule
+
+Usage: scm firewalls network qos-rules get [OPTIONS] --rulebase <RULEBASE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The same command: `scm firewalls network qos-rules get`, `scm sase network qos-rules get`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network qos-rules create`, `scm sase network qos-rules create`
+
+```text
+Create one QoS rule
+
+Usage: scm firewalls network qos-rules create [OPTIONS] --rulebase <RULEBASE>
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --dry-run
+          Show what would change without changing anything
+
+      --name <NAME>
+          Give the item this name
+
+      --class <TEXT>
+          The class that the traffic gets, such as 4
+
+      --disabled <BOOLEAN>
+          Whether the rule does nothing
+          
+          [possible values: true, false]
+
+      --description <TEXT>
+          What it is for
+
+      --schedule <TEXT>
+          The schedule in which the rule applies
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The vendor's documents ask for `--class`. `dscp_tos` and `enabled_devices` come only from a file.
+
+The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which class the traffic gets, and `move` changes it.
+
+A QoS rule cannot be created in the rulebase post yet, because the SDK cannot tell the service the rulebase of a new one, which would go into pre; create it in the web interface.
+
+The same command: `scm firewalls network qos-rules create`, `scm sase network qos-rules create`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network qos-rules update`, `scm sase network qos-rules update`
+
+```text
+Change the given fields of one QoS rule
+
+Usage: scm firewalls network qos-rules update [OPTIONS] --rulebase <RULEBASE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --dry-run
+          Show what would change without changing anything
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --name <NAME>
+          Give the item this name
+
+      --class <TEXT>
+          The class that the traffic gets, such as 4
+
+      --disabled <BOOLEAN>
+          Whether the rule does nothing
+          
+          [possible values: true, false]
+
+      --description <TEXT>
+          What it is for
+
+      --schedule <TEXT>
+          The schedule in which the rule applies
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+`dscp_tos` and `enabled_devices` come from a file: use `replace` or `import`.
+
+A change can give traffic more or less bandwidth once it is pushed.
+
+The same command: `scm firewalls network qos-rules update`, `scm sase network qos-rules update`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network qos-rules replace`, `scm sase network qos-rules replace`
+
+```text
+Replace one QoS rule with a whole new definition
+
+Usage: scm firewalls network qos-rules replace [OPTIONS] --rulebase <RULEBASE> --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --dry-run
+          Show what would change without changing anything
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+A change can give traffic more or less bandwidth once it is pushed.
+
+The same command: `scm firewalls network qos-rules replace`, `scm sase network qos-rules replace`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network qos-rules delete`, `scm sase network qos-rules delete`
+
+```text
+Delete one QoS rule
+
+Usage: scm firewalls network qos-rules delete [OPTIONS] --rulebase <RULEBASE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --force
+          Do not ask for confirmation
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --dry-run
+          Show what would change without changing anything
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The same command: `scm firewalls network qos-rules delete`, `scm sase network qos-rules delete`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network qos-rules move`, `scm sase network qos-rules move`
+
+```text
+Move one QoS rule to another place in its rulebase
+
+Usage: scm firewalls network qos-rules move [OPTIONS] --rulebase <RULEBASE> <--top|--bottom|--before <RULE>|--after <RULE>> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --top
+          Make it the first rule of its container and rulebase
+
+      --bottom
+          Make it the last rule of its container and rulebase
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --before <RULE>
+          Put it before this rule, given by its name or ID
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --after <RULE>
+          Put it after this rule, given by its name or ID
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --dry-run
+          Show what would change without changing anything
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --device <DEVICE>
+          Act on this device
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The other rule has to be in the same container and rulebase. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`.
+
+The same command: `scm firewalls network qos-rules move`, `scm sase network qos-rules move`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network qos-rules export`, `scm sase network qos-rules export`
+
+```text
+Write QoS rules, which put traffic into classes to a file; all of them unless one is named
+
+Usage: scm firewalls network qos-rules export [OPTIONS] --rulebase <RULEBASE> [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --to-file <PATH>
+          Write to this file, which only you can read, instead of standard output
+
+      --force
+          Do not ask for confirmation
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The rules of one container and rulebase are not all of them: those that the container inherits, and those of the other rulebase, apply as well.
+
+The same command: `scm firewalls network qos-rules export`, `scm sase network qos-rules export`.
+The folder decides what it touches, not the domain.
+```
+
+## `scm firewalls network qos-rules import`, `scm sase network qos-rules import`
+
+```text
+Create and update QoS rules, which put traffic into classes from a file
+
+Usage: scm firewalls network qos-rules import [OPTIONS] --rulebase <RULEBASE> --file <PATH>
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --dry-run
+          Show what would change without changing anything
+
+      --retarget
+          Put every item into the folder, snippet or device given, whatever the file says
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+A change can give traffic more or less bandwidth once it is pushed.
+
+The rules of one container and rulebase are not all of them: those that the container inherits, and those of the other rulebase, apply as well.
+
+The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which class the traffic gets, and `move` changes it.
+
+A QoS rule cannot be created in the rulebase post yet, because the SDK cannot tell the service the rulebase of a new one, which would go into pre; create it in the web interface.
+
+The same command: `scm firewalls network qos-rules import`, `scm sase network qos-rules import`.
+The folder decides what it touches, not the domain.
+```
+
 ## `scm firewalls network zones`, `scm sase network zones`
 
 ```text

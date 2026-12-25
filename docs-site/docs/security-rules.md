@@ -1,6 +1,6 @@
 ---
 title: Security rules
-description: How to look at security, decryption, application override and authentication rules, change them and move them, in scm firewalls and scm sase.
+description: How to look at security, decryption, application override and authentication rules, change them and move them, in scm firewalls and scm sase, and QoS, NAT and PBF rules.
 ---
 
 # Security rules
@@ -134,3 +134,106 @@ type:
 ### The time of an authentication rule
 
 `--auth-timeout` is the field `timeout`, from 1 to 1440. The vendor's documents say that these are seconds, and prisma-airs-cli said minutes. Nobody has checked, so look in the web interface what the service made of it.
+
+## QoS, NAT and PBF rules
+
+| Resource | What it decides | Where | Rulebase | `move` |
+|---|---|---|---|---|
+| `network qos-rules` | Which class the traffic gets, whose bandwidth is in a [QoS profile](network.md#qos-profiles) | `scm firewalls`, `scm sase` | Yes, but a new rule only in `pre` | Yes |
+| `network nat-rules` | Which addresses and ports are translated | `scm firewalls` | Yes | No |
+| `network pbf-rules` | Which traffic goes past the routing table, and where to | `scm firewalls` | None | No |
+
+They have the same everyday commands as security rules, and what this page says of those holds for them too, but for these differences. The reference has their flags: [QoS rules](commands/shared-network.md), [NAT and PBF rules](commands/firewalls.md#scm-firewalls-network).
+
+:::warning[Not tried yet]
+
+**Nobody has tried these rules with a real tenant,** neither to read nor to change something. A change of a NAT or PBF rule can cut off or misdirect traffic once it is pushed. Only `delete` asks, so look with `--dry-run` first.
+
+:::
+
+```sh
+scm firewalls network qos-rules create --name voice --class 1 --folder Texas --rulebase pre
+scm firewalls network qos-rules move voice --top --folder Texas --rulebase pre
+scm firewalls network nat-rules create --file nat.yaml --folder Texas --rulebase pre --dry-run
+scm firewalls network nat-rules update out --disabled true --folder Texas --rulebase pre
+scm firewalls network pbf-rules create --file pbf.yaml --folder Texas --dry-run
+```
+
+- **`scm` cannot create a QoS rule in the rulebase `post` yet.** The service would put it into `pre`, so `create --rulebase post` is an error. An `import` into `post` changes the rules that are there, but if the file has a new one, it changes nothing at all. Create such a rule in the web interface.
+- **The order of NAT and PBF rules can only be changed in the web interface.** There is no call for it. `import` moves no rule here either, and says so.
+- **`dscp_tos` of a QoS rule comes only from a file.** Each code point has one type: `ef`, `af`, `cs`, `tos` or `custom`.
+- **`enabled_devices`** of all three comes only from a file too. By the vendor's documents it can only be set while the rule is disabled, and for QoS and PBF rules not in the folder `Prisma Access`, for NAT rules only in that one and a few like it. `scm` leaves that to the service.
+
+### Translations of a NAT rule
+
+They come from a file, for `create`, `replace` or `import`. A rule for traffic to the internet, which gets the address of an interface:
+
+```yaml
+name: out
+from: [trust]
+to: [untrust]
+source: [any]
+destination: [any]
+service: any
+source_translation:
+  dynamic_ip_and_port:
+    interface_address:
+      interface: ethernet1/1
+```
+
+`source_translation` has one of these three:
+
+```yaml
+source_translation:
+  dynamic_ip_and_port:
+    translated_address: [192.0.2.10]
+# or
+source_translation:
+  dynamic_ip:
+    translated_address: [192.0.2.0/28]
+# or
+source_translation:
+  static_ip:
+    translated_address: 192.0.2.20
+    bi_directional: "yes"
+```
+
+`interface_address` can also have `ip` or `floating_ip`. For the destination there is one of these two:
+
+```yaml
+destination_translation:
+  translated_address: web-01
+  translated_port: 8443
+  dns_rewrite:
+    direction: reverse
+# or
+dynamic_destination_translation:
+  translated_address: web.example.com
+  translated_port: 8443
+  distribution: round-robin
+```
+
+- **One kind takes the place of the other.** Give only the new one in the file for `import`. A message says what goes, also with `--dry-run`: `` `source_translation.static_ip` takes the place of `source_translation.dynamic_ip` ``. Two at once are an error, and so is one that `scm` does not know.
+- **`scm` cannot set the fallback of `dynamic_ip` yet,** because the vendor's documents and the SDK have different names for it. If a rule has one, `scm` shows it, and `update` and an `import` that leaves it out keep it. `scm` does not change it or make a new rule with it. Use the web interface. The same holds for `type` in `dynamic_ip_and_port`. **Three things remove it:** null in a file, a file for `replace` without it, and another kind of translation. `scm` cannot put it back then. A message says so, also with `--dry-run`.
+- **One rule that the SDK cannot read makes the whole list an error,** such as one with a translation without its `translated_address`. The error names the known causes.
+
+### Where a PBF rule sends traffic
+
+`from` and `action` come from a file as well:
+
+```yaml
+name: backup
+from:
+  zone: [trust]
+source: [any]
+destination: [any]
+application: [any]
+service: [any]
+action:
+  forward:
+    egress_interface: ethernet1/2
+    nexthop:
+      ip_address: 192.0.2.1
+```
+
+`from` has `zone` or `interface`, `action` has `forward`, `discard: {}` or `no_pbf: {}`, and `nexthop` has `ip_address` or `fqdn`. Here too one takes the place of the other, and a message says so. `forward` can also have `monitor`, and the rule `enforce_symmetric_return`. `scm` does not set `destination_application`, which the vendor's documents do not have. If a rule has it, `update` and an `import` that leaves it out keep it. Null in a file, or a file for `replace` without it, removes it, and `scm` cannot put it back. A message says so, also with `--dry-run`.

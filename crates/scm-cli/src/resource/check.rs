@@ -166,6 +166,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         "a rulebase needs containers and a `list` call, which tells whether a rule is in it".into(),
     );
     check(
+        spec.no_new_in_post.is_none() || (spec.has_rulebase && offers.create),
+        "only a rulebase can take no new rule, and that needs a `create` call".into(),
+    );
+    check(
         spec.order_note.is_none() || offers.create,
         "a note on the order needs a `create` call".into(),
     );
@@ -2016,6 +2020,7 @@ mod tests {
         let rules = rules().containers(crate::resource::ContainerKind::ALL);
         assert_eq!(found(&rules), "");
         assert!(found(&resource().order_note("x")).contains("a note on the order needs"));
+        assert!(found(&resource().no_new_in_post("x")).contains("only a rulebase can take no"));
     }
 
     #[test]

@@ -57,10 +57,9 @@ macro_rules! changing_calls {
 }
 pub(crate) use changing_calls;
 
-/// Gives rules all the calls that read and write. Their client is a pair with the rulebase, which every call but that
-/// for one rule takes: without it, the SDK would list the rulebase `pre`. The order needs a note, because not all
-/// kinds of rule have a [`move_call`].
-macro_rules! rule_calls {
+/// Gives rules the calls that read. Their client is a pair with the rulebase: without it, the SDK would list `pre`.
+/// The order needs a note, because not all kinds of rule have a [`move_call`].
+macro_rules! rule_reading_calls {
     ($resource:expr, $containers:expr, cause: $cause:expr, order: $order:expr) => {
         $resource
             .containers($containers)
@@ -78,6 +77,16 @@ macro_rules! rule_calls {
                 },
             )
             .get(async |(client, _), id| client.get(&id, None).await)
+            .order_note($order)
+            .done_note($crate::shared::calls::NOT_LIVE)
+    };
+}
+pub(crate) use rule_reading_calls;
+
+/// Adds the calls that write to [`rule_reading_calls`], for a client that takes the rulebase in each of them.
+macro_rules! rule_calls {
+    ($resource:expr, $containers:expr, cause: $cause:expr, order: $order:expr) => {
+        $crate::shared::calls::rule_reading_calls!($resource, $containers, cause: $cause, order: $order)
             .create(async |(client, rulebase), body| client.create(&body, rulebase, None).await)
             .replace(async |(client, rulebase), found, body| {
                 client.update(&found.id, &body, rulebase, None).await
@@ -85,8 +94,6 @@ macro_rules! rule_calls {
             .delete(async |(client, rulebase), found| {
                 client.delete(&found.id, rulebase, None).await
             })
-            .order_note($order)
-            .done_note($crate::shared::calls::NOT_LIVE)
     };
 }
 pub(super) use rule_calls;
@@ -115,7 +122,7 @@ macro_rules! move_call {
 }
 pub(super) use move_call;
 
-pub(super) fn sdk_rulebase(rulebase: Rulebase) -> SdkRulebase {
+pub(crate) fn sdk_rulebase(rulebase: Rulebase) -> SdkRulebase {
     match rulebase {
         Rulebase::Pre => SdkRulebase::Pre,
         Rulebase::Post => SdkRulebase::Post,
@@ -131,7 +138,7 @@ pub(super) fn move_command(about: &'static str) -> Command {
     ];
     move_to_place(about, "RULE", help).after_help(
         "The other rule has to be in the same container and rulebase. This asks no question, because another \
-         `move` can undo it. Which rule a firewall uses depends on the order, so look first with `--dry-run`.",
+         `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`.",
     )
 }
 

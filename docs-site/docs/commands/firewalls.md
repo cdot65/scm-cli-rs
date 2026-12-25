@@ -13,7 +13,7 @@ Usage: scm firewalls [OPTIONS] <COMMAND>
 
 Commands:
   identity    Profiles for how users sign in
-  network     VPN tunnels, bandwidth, zones, interfaces and routing [alias: net]
+  network     VPN tunnels, bandwidth, zones, interfaces, routing, and NAT and PBF rules [alias: net]
   objects     Objects that rules and other configuration use [alias: obj]
   security    Security and other rules, security profiles and URL categories [alias: sec]
   setup       Folders, snippets, labels, variables and devices
@@ -38,7 +38,7 @@ The same in `scm firewalls` and `scm sase`: [Shared identity](shared-identity.md
 What `scm firewalls` and `scm sase` share is in [Shared network](shared-network.md).
 
 ```text
-VPN tunnels, bandwidth, zones, interfaces and routing
+VPN tunnels, bandwidth, zones, interfaces, routing, and NAT and PBF rules
 
 Usage: scm firewalls network [OPTIONS] <COMMAND>
 
@@ -48,9 +48,12 @@ Commands:
   ipsec-crypto-profiles          IPsec crypto profiles for the second phase of a VPN tunnel
   ipsec-tunnels                  IPsec tunnels to other sites
   qos-profiles                   QoS profiles for sharing out bandwidth
+  qos-rules                      QoS rules, which put traffic into classes
   zones                          Zones for rules
   bgp-auth-profiles              BGP authentication profiles
+  nat-rules                      NAT rules, which translate addresses and ports
   ospf-auth-profiles             OSPF authentication profiles
+  pbf-rules                      PBF rules, which forward traffic past the routing table
   layer2-subinterfaces           Layer 2 subinterfaces
   layer3-subinterfaces           Layer 3 subinterfaces
   loopback-interfaces            Loopback interfaces
@@ -75,7 +78,7 @@ Options:
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
 
-Only `scm firewalls network` has `bgp-auth-profiles`, `ospf-auth-profiles`, `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`, `bgp-address-family-profiles`, `bgp-filtering-profiles`, `bgp-redistribution-profiles`, `bgp-route-map-redistributions`, `bgp-route-maps`, `logical-routers`, `route-access-lists`, `route-prefix-lists`. The other commands are the same: `scm firewalls network`, `scm sase network`.
+Only `scm firewalls network` has `bgp-auth-profiles`, `nat-rules`, `ospf-auth-profiles`, `pbf-rules`, `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`, `bgp-address-family-profiles`, `bgp-filtering-profiles`, `bgp-redistribution-profiles`, `bgp-route-map-redistributions`, `bgp-route-maps`, `logical-routers`, `route-access-lists`, `route-prefix-lists`. The other commands are the same: `scm firewalls network`, `scm sase network`.
 The folder decides what it touches, not the domain.
 ```
 
@@ -296,6 +299,558 @@ Options:
   -h, --help               Print help
 ```
 
+## `scm firewalls network nat-rules`
+
+```text
+NAT rules, which translate addresses and ports
+
+Usage: scm firewalls network nat-rules [OPTIONS] <COMMAND>
+
+Commands:
+  list     List NAT rules, which translate addresses and ports [alias: ls]
+  get      Show one NAT rule
+  create   Create one NAT rule
+  update   Change the given fields of one NAT rule
+  replace  Replace one NAT rule with a whole new definition
+  delete   Delete one NAT rule [alias: rm]
+  export   Write NAT rules, which translate addresses and ports to a file; all of them unless one is named
+  import   Create and update NAT rules, which translate addresses and ports from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network nat-rules list`
+
+```text
+List NAT rules, which translate addresses and ports
+
+Usage: scm firewalls network nat-rules list [OPTIONS] --rulebase <RULEBASE> <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --name <NAME>
+          Show only items with exactly this name
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --search <TEXT>
+          Show only items that partly match this text
+
+      --limit <N>
+          Show at most this many items in total
+          
+          [default: 100]
+
+      --all
+          Show every item, however many there are
+
+      --offset <N>
+          Skip this many items first
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network nat-rules get`
+
+```text
+Show one NAT rule
+
+Usage: scm firewalls network nat-rules get [OPTIONS] --rulebase <RULEBASE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+  -h, --help
+          Print help (see a summary with '-h')
+```
+
+## `scm firewalls network nat-rules create`
+
+```text
+Create one NAT rule
+
+Usage: scm firewalls network nat-rules create [OPTIONS] --rulebase <RULEBASE>
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --dry-run
+          Show what would change without changing anything
+
+      --name <NAME>
+          Give the item this name
+
+      --nat-type <VALUE>
+          What kind of address becomes which
+          
+          [possible values: ipv4, nat64, nptv6]
+
+      --disabled <BOOLEAN>
+          Whether the rule does nothing
+          
+          [possible values: true, false]
+
+      --description <TEXT>
+          What it is for
+
+      --from <TEXT>
+          A zone that the traffic comes from, or `any`; can be repeated
+
+      --to <TEXT>
+          The zone that the traffic goes to, or `any`; can be repeated
+
+      --to-interface <TEXT>
+          The interface that the traffic goes to, or `any`
+
+      --source <TEXT>
+          An address that the traffic comes from, or `any`; can be repeated
+
+      --destination <TEXT>
+          An address that the traffic goes to, or `any`; can be repeated
+
+      --service <TEXT>
+          The one service of the traffic, or `any`
+
+      --active-active-device-binding <VALUE>
+          Which firewall of an active/active pair has the rule
+          
+          [possible values: primary, both, 0, 1]
+
+      --tag <TEXT>
+          A tag of the rule; can be repeated
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The vendor's documents ask for `--from`, `--to`, `--source`, `--destination` and `--service`. The translations come only from a file, and a rule without one translates nothing. A new rule can cut off or misdirect traffic once it is pushed.
+
+The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule translates the traffic, and only the web interface changes it.
+```
+
+## `scm firewalls network nat-rules update`
+
+```text
+Change the given fields of one NAT rule
+
+Usage: scm firewalls network nat-rules update [OPTIONS] --rulebase <RULEBASE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --dry-run
+          Show what would change without changing anything
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --name <NAME>
+          Give the item this name
+
+      --nat-type <VALUE>
+          What kind of address becomes which
+          
+          [possible values: ipv4, nat64, nptv6]
+
+      --disabled <BOOLEAN>
+          Whether the rule does nothing
+          
+          [possible values: true, false]
+
+      --description <TEXT>
+          What it is for
+
+      --from <TEXT>
+          A zone that the traffic comes from, or `any`; can be repeated
+
+      --to <TEXT>
+          The zone that the traffic goes to, or `any`; can be repeated
+
+      --to-interface <TEXT>
+          The interface that the traffic goes to, or `any`
+
+      --source <TEXT>
+          An address that the traffic comes from, or `any`; can be repeated
+
+      --destination <TEXT>
+          An address that the traffic goes to, or `any`; can be repeated
+
+      --service <TEXT>
+          The one service of the traffic, or `any`
+
+      --active-active-device-binding <VALUE>
+          Which firewall of an active/active pair has the rule
+          
+          [possible values: primary, both, 0, 1]
+
+      --tag <TEXT>
+          A tag of the rule; can be repeated
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+Each flag for a list gives the whole list, and no flag empties one. The translations come from a file: use `replace` or `import`. A kind of translation takes the place of the one that is there.
+
+A change can cut off or misdirect traffic once it is pushed.
+```
+
+## `scm firewalls network nat-rules replace`
+
+```text
+Replace one NAT rule with a whole new definition
+
+Usage: scm firewalls network nat-rules replace [OPTIONS] --rulebase <RULEBASE> --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --dry-run
+          Show what would change without changing anything
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+A change can cut off or misdirect traffic once it is pushed.
+```
+
+## `scm firewalls network nat-rules delete`
+
+```text
+Delete one NAT rule
+
+Usage: scm firewalls network nat-rules delete [OPTIONS] --rulebase <RULEBASE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --force
+          Do not ask for confirmation
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --dry-run
+          Show what would change without changing anything
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+This can cut off or misdirect traffic once it is pushed.
+```
+
+## `scm firewalls network nat-rules export`
+
+```text
+Write NAT rules, which translate addresses and ports to a file; all of them unless one is named
+
+Usage: scm firewalls network nat-rules export [OPTIONS] --rulebase <RULEBASE> [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]
+          Name or ID of the item
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --to-file <PATH>
+          Write to this file, which only you can read, instead of standard output
+
+      --force
+          Do not ask for confirmation
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The rules of one container and rulebase are not all of them: those that the container inherits, and those of the other rulebase, apply as well.
+```
+
+## `scm firewalls network nat-rules import`
+
+```text
+Create and update NAT rules, which translate addresses and ports from a file
+
+Usage: scm firewalls network nat-rules import [OPTIONS] --rulebase <RULEBASE> --file <PATH>
+
+Options:
+      --rulebase <RULEBASE>
+          Act on the rules in this rulebase
+
+          Possible values:
+          - pre:  The rules before those of the containers below
+          - post: The rules after those of the containers below
+
+      --folder <FOLDER>
+          Act in this folder
+
+      --output <FORMAT>
+          How to print data
+          
+          [default: pretty]
+          [possible values: pretty, table, json]
+
+      --quiet
+          Print only data and errors, not status messages
+
+      --snippet <SNIPPET>
+          Act in this snippet
+
+      --debug
+          Write a redacted debug trace to a private file and print its path
+
+      --device <DEVICE>
+          Act on this device
+
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+
+      --tenant <NAME>
+          Use this registered tenant for this command
+
+      --dry-run
+          Show what would change without changing anything
+
+      --retarget
+          Put every item into the folder, snippet or device given, whatever the file says
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+A change can cut off or misdirect traffic once it is pushed.
+
+The rules of one container and rulebase are not all of them: those that the container inherits, and those of the other rulebase, apply as well.
+
+The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule translates the traffic, and only the web interface changes it.
+```
+
 ## `scm firewalls network ospf-auth-profiles`
 
 ```text
@@ -511,6 +1066,253 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
+```
+
+## `scm firewalls network pbf-rules`
+
+```text
+PBF rules, which forward traffic past the routing table
+
+Usage: scm firewalls network pbf-rules [OPTIONS] <COMMAND>
+
+Commands:
+  list     List PBF rules, which forward traffic past the routing table [alias: ls]
+  get      Show one PBF rule
+  create   Create one PBF rule
+  update   Change the given fields of one PBF rule
+  replace  Replace one PBF rule with a whole new definition
+  delete   Delete one PBF rule [alias: rm]
+  export   Write PBF rules, which forward traffic past the routing table to a file; all of them unless one is named
+  import   Create and update PBF rules, which forward traffic past the routing table from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network pbf-rules list`
+
+```text
+List PBF rules, which forward traffic past the routing table
+
+Usage: scm firewalls network pbf-rules list [OPTIONS] <--folder <FOLDER>|--snippet <SNIPPET>|--device <DEVICE>>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --name <NAME>        Show only items with exactly this name
+      --search <TEXT>      Show only items that partly match this text
+      --tenant <NAME>      Use this registered tenant for this command
+      --limit <N>          Show at most this many items in total [default: 100]
+      --all                Show every item, however many there are
+      --offset <N>         Skip this many items first
+  -h, --help               Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm firewalls network pbf-rules get`
+
+```text
+Show one PBF rule
+
+Usage: scm firewalls network pbf-rules get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+```
+
+## `scm firewalls network pbf-rules create`
+
+```text
+Create one PBF rule
+
+Usage: scm firewalls network pbf-rules create [OPTIONS]
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --tenant <NAME>       Use this registered tenant for this command
+      --name <NAME>         Give the item this name
+      --disabled <BOOLEAN>  Whether the rule does nothing [possible values: true, false]
+      --description <TEXT>  What it is for
+      --source <TEXT>       An address that the traffic comes from, or `any`; can be repeated
+      --source-user <TEXT>  A user or a group that the traffic comes from, or `any`; can be repeated
+      --destination <TEXT>  An address that the traffic goes to, or `any`; can be repeated
+      --application <TEXT>  An application, or `any`; can be repeated
+      --service <TEXT>      A service, or `any`; can be repeated
+      --schedule <TEXT>     The schedule in which the rule applies
+      --tag <TEXT>          A tag of the rule; can be repeated
+  -h, --help                Print help
+
+Where the traffic comes from, `from.zone` or `from.interface`, and what happens to it, `action`, come only from a file. What you leave out is for the service to decide. A new rule can cut off or misdirect traffic once it is pushed. These rules have no rulebase.
+
+The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule forwards the traffic, and only the web interface changes it.
+```
+
+## `scm firewalls network pbf-rules update`
+
+```text
+Change the given fields of one PBF rule
+
+Usage: scm firewalls network pbf-rules update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>     Act in this folder
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>   Act in this snippet
+      --device <DEVICE>     Act on this device
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --tenant <NAME>       Use this registered tenant for this command
+      --disabled <BOOLEAN>  Whether the rule does nothing [possible values: true, false]
+      --description <TEXT>  What it is for
+      --source <TEXT>       An address that the traffic comes from, or `any`; can be repeated
+      --source-user <TEXT>  A user or a group that the traffic comes from, or `any`; can be repeated
+      --destination <TEXT>  An address that the traffic goes to, or `any`; can be repeated
+      --application <TEXT>  An application, or `any`; can be repeated
+      --service <TEXT>      A service, or `any`; can be repeated
+      --schedule <TEXT>     The schedule in which the rule applies
+      --tag <TEXT>          A tag of the rule; can be repeated
+  -h, --help                Print help
+
+Each flag for a list gives the whole list, and no flag empties one. `from` and `action` come from a file: use `replace` or `import`. One kind of them takes the place of the one that is there.
+
+A change can cut off or misdirect traffic once it is pushed.
+```
+
+## `scm firewalls network pbf-rules replace`
+
+```text
+Replace one PBF rule with a whole new definition
+
+Usage: scm firewalls network pbf-rules replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+A change can cut off or misdirect traffic once it is pushed.
+```
+
+## `scm firewalls network pbf-rules delete`
+
+```text
+Delete one PBF rule
+
+Usage: scm firewalls network pbf-rules delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --force              Do not ask for confirmation
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+This can cut off or misdirect traffic once it is pushed.
+```
+
+## `scm firewalls network pbf-rules export`
+
+```text
+Write PBF rules, which forward traffic past the routing table to a file; all of them unless one is named
+
+Usage: scm firewalls network pbf-rules export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --to-file <PATH>     Write to this file, which only you can read, instead of standard output
+      --force              Do not ask for confirmation
+      --tenant <NAME>      Use this registered tenant for this command
+  -h, --help               Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The rules that the container inherits apply as well.
+```
+
+## `scm firewalls network pbf-rules import`
+
+```text
+Create and update PBF rules, which forward traffic past the routing table from a file
+
+Usage: scm firewalls network pbf-rules import [OPTIONS] --file <PATH>
+
+Options:
+      --folder <FOLDER>    Act in this folder
+      --output <FORMAT>    How to print data [default: pretty] [possible values: pretty, table, json]
+      --snippet <SNIPPET>  Act in this snippet
+      --device <DEVICE>    Act on this device
+      --quiet              Print only data and errors, not status messages
+      --debug              Write a redacted debug trace to a private file and print its path
+      --file <PATH>        Read the input from this file, or from standard input with `-`
+      --dry-run            Show what would change without changing anything
+      --tenant <NAME>      Use this registered tenant for this command
+      --retarget           Put every item into the folder, snippet or device given, whatever the file says
+  -h, --help               Print help
+
+A change can cut off or misdirect traffic once it is pushed.
+
+The rules that the container inherits apply as well.
+
+The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule forwards the traffic, and only the web interface changes it.
 ```
 
 ## `scm firewalls network layer2-subinterfaces`

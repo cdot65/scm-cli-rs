@@ -22,7 +22,7 @@ description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS pro
 | `network bgp-auth-profiles`, only in `scm firewalls` | The secret that BGP neighbours share | the same |
 | `network ospf-auth-profiles`, only in `scm firewalls` | The password or the MD5 keys for OSPF | the same |
 
-`scm firewalls network` also has [the routing of firewalls](#routing-of-firewalls). Everything else in `network` is planned.
+`scm firewalls network` also has [the routing of firewalls](#routing-of-firewalls). QoS rules, and in `scm firewalls` NAT and PBF rules, are on the page about [rules](security-rules.md#qos-nat-and-pbf-rules). Everything else in `network` is planned.
 
 :::
 

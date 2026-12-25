@@ -139,6 +139,8 @@ struct Spec {
     has_rulebase: bool,
     /// See [`Resource::order_note`].
     order_note: Option<&'static str>,
+    /// See [`Resource::no_new_in_post`].
+    no_new_in_post: Option<&'static str>,
     /// What the calls take for `--workspace`, if it is one of them.
     workspace: Option<WorkspaceForm>,
     /// The item of another resource that the items belong to.
@@ -1211,6 +1213,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 places: Vec::new(),
                 has_rulebase: false,
                 order_note: None,
+                no_new_in_post: None,
                 action_notes: Vec::new(),
                 item_lists: Vec::new(),
                 skips_in_item_lists: false,
@@ -1597,6 +1600,14 @@ impl<C: 'static, K: Key> Resource<C, K> {
         };
         self.spec.has_rulebase = true;
         self.scope("rulebase", flags::rulebase(), Need::Required, select)
+    }
+
+    /// For a [`rulebase`](Self::rulebase) whose calls cannot create a rule in `post`, for the reason `why`. `create` and
+    /// `import` refuse a new one there before they change anything, also in a dry run, and their help says it.
+    #[must_use]
+    pub fn no_new_in_post(mut self, why: &'static str) -> Self {
+        self.spec.no_new_in_post = Some(why);
+        self
     }
 
     /// Adds the switch `--validate` to the commands that save an item, for a service that can test it against a

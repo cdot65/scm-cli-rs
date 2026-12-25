@@ -197,6 +197,19 @@ async fn import(
             place.insert(listed);
         }
     }
+    if let Some(why) = call.no_new_here() {
+        let is_there = |item: &Value| {
+            let there = known.get(&container(call, item)).into_iter().flatten();
+            let (name, id) = (key(call, item), call.id_of(item));
+            // One with the ID of another item is refused for that.
+            there
+                .into_iter()
+                .any(|known| key(call, known) == name || (id.is_some() && call.id_of(known) == id))
+        };
+        let new = items.iter().enumerate().filter(|(_, item)| !is_there(item));
+        let new = new.map(|(index, _)| format!("item {}: it is new, and {why}", index + 1));
+        refuse_file(new.collect())?;
+    }
     let mut names: BTreeMap<_, usize> = BTreeMap::new();
     for item in items {
         *names

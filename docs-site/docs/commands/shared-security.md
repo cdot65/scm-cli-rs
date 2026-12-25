@@ -1091,7 +1091,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-The other rule has to be in the same container and rulebase. This asks no question, because another `move` can undo it. Which rule a firewall uses depends on the order, so look first with `--dry-run`.
+The other rule has to be in the same container and rulebase. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`.
 
 The same command: `scm firewalls security app-override-rules move`, `scm sase security app-override-rules move`.
 The folder decides what it touches, not the domain.
@@ -1788,7 +1788,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-The other rule has to be in the same container and rulebase. This asks no question, because another `move` can undo it. Which rule a firewall uses depends on the order, so look first with `--dry-run`.
+The other rule has to be in the same container and rulebase. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`.
 
 The same command: `scm firewalls security auth-rules move`, `scm sase security auth-rules move`.
 The folder decides what it touches, not the domain.
@@ -2487,7 +2487,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-The other rule has to be in the same container and rulebase. This asks no question, because another `move` can undo it. Which rule a firewall uses depends on the order, so look first with `--dry-run`.
+The other rule has to be in the same container and rulebase. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`.
 
 The same command: `scm firewalls security decryption-rules move`, `scm sase security decryption-rules move`.
 The folder decides what it touches, not the domain.
@@ -3684,7 +3684,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-The other rule has to be in the same container and rulebase. This asks no question, because another `move` can undo it. Which rule a firewall uses depends on the order, so look first with `--dry-run`.
+The other rule has to be in the same container and rulebase. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`.
 
 The same command: `scm firewalls security rules move`, `scm sase security rules move`.
 The folder decides what it touches, not the domain.

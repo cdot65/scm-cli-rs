@@ -307,9 +307,8 @@ fn an_old_strata_wording_names_the_whole_command_in_each_domain_that_has_it() {
         ),
         (
             "strata net nat-rules update s3cret --position pre --add-source=s3cret",
-            "strata network nat-rules update` from prisma-airs-cli is now `scm firewalls network nat-rules update`, \
-             which is still to come; `--position` is now `--rulebase`, which is always required; it was `pre` if \
-             left out; `--add-…` is gone; the flag of the field, or a file, has the whole list",
+            "strata network nat-rules update` from prisma-airs-cli is now `scm firewalls network nat-rules update`; \
+             `--position` is now `--rulebase`, which is always required; it was `pre` if left out; `--add-…` is gone; the flag of the field, or a file, has the whole list",
         ),
         (
             "strata dep remote-network get s3cret",

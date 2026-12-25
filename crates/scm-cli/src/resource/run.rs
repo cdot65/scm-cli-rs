@@ -605,6 +605,9 @@ impl<'a> Call<'a> {
     }
 
     fn create(&self) -> Result<(), Error> {
+        if let Some(why) = self.no_new_here() {
+            return Err(Error::Usage(why.into()));
+        }
         let who = self.who("create")?;
         let mut item = match self.matches.get_one::<PathBuf>("file") {
             Some(path) => {
@@ -710,6 +713,14 @@ impl<'a> Call<'a> {
         self.tell_order();
         self.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
         self.show(&item)
+    }
+
+    /// Why nothing new can go into the rulebase that was typed, if that is so. See
+    /// [`Resource::no_new_in_post`](super::Resource::no_new_in_post).
+    pub(super) fn no_new_here(&self) -> Option<&'static str> {
+        self.spec
+            .no_new_in_post
+            .filter(|_| self.rulebase() == Some("post"))
     }
 
     /// Says what `create` or `import` did to the order. See [`Resource::order_note`](super::Resource::order_note).
