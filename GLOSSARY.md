@@ -44,7 +44,7 @@ _Avoid_: Common config, global config, Strata config
 
 **Container**:
 The folder, snippet or device that an item of shared configuration lives in. An item lives in exactly one, and folders below it inherit it. If the service names a snippet and a folder for it, it lives in the snippet alone, and the folder only uses that snippet. One that names none, or has no ID, is taken for an item that the service made itself.
-_Avoid_: Location, parent item (which belongs to another resource), scope (which also covers workspaces and regions)
+_Avoid_: Location (which is a place of Prisma Access), parent item (which belongs to another resource), scope (which also covers workspaces and regions)
 
 **Snippet**:
 A container that is not a place among the folders. Folders use it, and then have what is in it. It belongs to the tenant, and is the customer's own or the vendor's.
@@ -290,6 +290,18 @@ _Avoid_: Artifact override, exception, exemption, allow list
 **Package index**:
 Where uv and pip find the Python packages that the vendor of AI Model Security offers. Its address has a token in it and works only for a time.
 _Avoid_: PyPI (which is the public one), registry, repository
+
+**Location**:
+A place where Prisma Access runs, such as US West. Its compute region is the larger area whose bandwidth it shares.
+_Avoid_: Region (which is a field of a location, and an object for rules)
+
+**Bandwidth allocation**:
+The bandwidth that all remote networks of one compute region share. It is named after that compute region.
+_Avoid_: Aggregate region (the vendor's field for the compute region)
+
+**Termination node**:
+Where the remote networks of a compute region end in Prisma Access. A bandwidth allocation lists its nodes.
+_Avoid_: SPN (except in `--spn-name` and `spn_name_list`, the vendor's names)
 
 **AIRS shortcut**:
 The `airs` command, which is the `airs` product domain entered directly, without naming the domain. It also reaches a few other parts of `scm` that AIRS users rely on, which still belong to `scm`.

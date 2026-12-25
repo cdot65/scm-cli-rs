@@ -4,6 +4,7 @@
 mod addresses;
 mod associate;
 mod commit;
+mod deployment;
 mod devices;
 mod external_dynamic_lists;
 mod files;

@@ -40,7 +40,7 @@ macro_rules! reading_calls {
             .get(async |client, id| client.get(&id, None).await)
     };
 }
-pub(super) use reading_calls;
+pub(crate) use reading_calls;
 
 /// Adds the calls that write, and with them `export` and `import`. The clients take the container in the body, as
 /// the item has it, and a change is a PUT of the whole item. Rules need a form of their own, because their calls
@@ -54,14 +54,14 @@ macro_rules! changing_calls {
             .done_note($crate::shared::calls::NOT_LIVE)
     };
 }
-pub(super) use changing_calls;
+pub(crate) use changing_calls;
 
 /// For the types of the SDK that need an ID in every item of a list (scm-sdk-rs 0.13.0). The vendor's own came without
 /// one where a real tenant had any.
-pub(super) const NO_ID: &str = "one known cause is an item without an ID, such as one of the vendor's, which scm cannot read here yet";
+pub(crate) const NO_ID: &str = "one known cause is an item without an ID, such as one of the vendor's, which scm cannot read here yet";
 
 /// What every change of shared configuration ends with. A description does not know which domain was typed.
-pub(super) const NOT_LIVE: &str = "a change is not live before it is pushed, with `scm firewalls commit` or `scm sase commit`, \
+pub(crate) const NOT_LIVE: &str = "a change is not live before it is pushed, with `scm firewalls commit` or `scm sase commit`, \
                                    which do the same";
 
 /// Reads one page. Every list whose client answers with a [`ListPage`] goes through here, because the SDK does not say

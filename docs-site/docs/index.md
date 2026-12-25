@@ -31,6 +31,7 @@ These commands work:
 | [`scm firewalls security`, `scm sase security`](security.md) | URL categories, and profiles for URL access, file blocking and DNS security. Nobody has tried them with a real tenant yet |
 | [`scm firewalls setup`, `scm sase setup`](shared-configuration.md#folders-snippets-and-labels) | Their folders, snippets, labels and variables |
 | [`scm firewalls setup devices`](shared-configuration.md#devices) | The firewalls themselves, only to look at. Nobody has tried it with a real one yet |
+| [`scm sase deployment`](prisma-access.md) | Prisma Access itself: locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings. Nobody has tried it with a real tenant yet |
 | [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes. No real push has gone through yet: one was tried twice and refused |
 | [`scm firewalls jobs`, `scm sase jobs`](shared-configuration.md#follow-a-configuration-job) | Configuration jobs: look at them, and wait until one has ended |
 | [`scm sase insights`](insights.md) | Alerts of Prisma Access, and queries of your own. Nobody has tried them with a real tenant yet |
@@ -77,6 +78,7 @@ target/release/scm --version
 - [Shared configuration](shared-configuration.md): what firewalls and Prisma Access share, which so far is only addresses, services, schedules, regions, external dynamic lists, HTTP, syslog and log forwarding profiles, quarantined devices, tags, groups, authentication profiles, server profiles for signing in, folders, snippets, labels, variables, pushes and configuration jobs. Also the devices, which only `scm firewalls` has.
 - [Security profiles](security.md): the part of the shared configuration with URL categories and the profiles for URL access, file blocking and DNS security.
 - [Alerts and reports](insights.md): the alerts of Prisma Access, and queries of your own.
+- [Prisma Access](prisma-access.md): its locations, bandwidth, internal DNS servers, BGP routing and shared infrastructure settings.
 - [Command reference](commands/index.md): every command there is, and which ones work.
 - [Moving to scm](migration.md): what will change for users of prisma-airs-cli and `pan-scm-cli`.
 - [Contributing](contributing.md): where to start in the repository.

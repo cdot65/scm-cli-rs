@@ -7,6 +7,8 @@ description: How to look at and change the configuration that firewalls and Pris
 
 Firewalls and Prisma Access share configuration, such as the objects that rules use. You reach it through `scm firewalls` and through `scm sase`: it is the same command, and what it touches does not depend on the domain. For objects, profiles and variables, the folder that you name decides. Folders, snippets, labels, quarantined devices and configuration jobs belong to the tenant. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. `--help` shows how to type each command in both domains. The command reference has every flag of [`objects`](commands/shared-objects.md), [`identity`](commands/shared-identity.md), [`setup`](commands/shared-setup.md), [`commit`](commands/shared-commit.md) and [`jobs`](commands/shared-jobs.md), once for both. [Devices](#devices) are only in [`scm firewalls`](commands/firewalls.md#scm-firewalls-setup-devices).
 
+Locations, bandwidth, DNS servers and routing of Prisma Access are only in `scm sase`: see [Prisma Access](prisma-access.md).
+
 :::note[What works today]
 
 | Resource | What it is | Commands |

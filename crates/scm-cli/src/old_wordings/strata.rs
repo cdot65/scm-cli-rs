@@ -354,6 +354,12 @@ const FLAGS: &[(&[&str], &str, &str)] = &[
         "is gone; use the flag of the field, or a file",
     ),
     (&["--clear"], "create", "is gone; leave the field out"),
+    // Only bandwidth allocations had it, and `replace` keeps the nodes that a file does not name.
+    (
+        &["--clear-spn-names"],
+        "update",
+        "is gone; put an empty `spn_name_list` in the file of `replace`, because without the list the nodes stay",
+    ),
     (
         &["--clear", "--clear-"],
         "update replace",
@@ -395,10 +401,11 @@ const HAD_POSITION: &[&str] = &[
 ];
 
 /// Flags that begin like one for a part of a list, and to which the common words about those do not apply. The first
-/// two have words of their own, the next two are still there, for the members of groups, and the others are fields.
+/// three have words of their own, the next two are still there, for the members of groups, and the others are fields.
 const NO_PART: &[&str] = &[
     "--add-snippet",
     "--remove-snippet",
+    "--clear-spn-names",
     "--add-member",
     "--remove-member",
     "--add-host-route-to-ike-peer",
@@ -594,6 +601,7 @@ mod tests {
     const NO_PART: &[&str] = &[
         "--add-snippet",
         "--remove-snippet",
+        "--clear-spn-names",
         "--add-member",
         "--remove-member",
         "--add-host-route-to-ike-peer",

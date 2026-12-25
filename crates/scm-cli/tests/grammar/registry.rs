@@ -118,7 +118,7 @@ pub const REGISTERED: Registry = Registry {
         ("assign", Item::Required),
         ("bind", Item::Required),
         ("unbind", Item::Required),
-        // Gives a service account a new secret.
+        // Gives a service account a new secret, and settings their default values.
         ("reset", Item::Required),
         // Gives an API key a new value.
         ("regenerate", Item::Required),
@@ -280,6 +280,9 @@ pub const REGISTERED: Registry = Registry {
         "airs gateway telemetry feedback-score-distribution",
         "airs gateway telemetry feedback-models",
         "airs gateway telemetry filter-boundaries",
+        // How Prisma Access is set up.
+        "sase deployment bgp-routing",
+        "sase deployment shared-infrastructure-settings",
     ],
     selected: &["tenant"],
     // The questions to firewalls will need it too.

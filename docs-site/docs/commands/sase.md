@@ -12,13 +12,14 @@ Prisma Access
 Usage: scm sase [OPTIONS] <COMMAND>
 
 Commands:
-  identity  Profiles for how users sign in
-  objects   Objects that rules and other configuration use [alias: obj]
-  security  URL categories and security profiles for rules [alias: sec]
-  setup     Folders, snippets, labels and variables
-  insights  Alerts and reports of Prisma Access
-  jobs      Configuration jobs, such as a push
-  commit    Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
+  identity    Profiles for how users sign in
+  objects     Objects that rules and other configuration use [alias: obj]
+  security    URL categories and security profiles for rules [alias: sec]
+  setup       Folders, snippets, labels and variables
+  deployment  Prisma Access itself: locations, bandwidth, DNS and routing
+  insights    Alerts and reports of Prisma Access
+  jobs        Configuration jobs, such as a push
+  commit      Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -64,6 +65,763 @@ Options:
 
 Only `scm firewalls setup` has `devices`. The other commands are the same: `scm firewalls setup`, `scm sase setup`.
 What it touches does not depend on the domain.
+```
+
+## `scm sase deployment`
+
+```text
+Prisma Access itself: locations, bandwidth, DNS and routing
+
+Usage: scm sase deployment [OPTIONS] <COMMAND>
+
+Commands:
+  bandwidth-allocations           Bandwidth allocations for remote networks, by compute region
+  bgp-routing                     BGP routing of Prisma Access, for the whole tenant
+  internal-dns-servers            Internal DNS servers, for domains of your own
+  locations                       Locations of Prisma Access
+  shared-infrastructure-settings  Addresses and BGP number that Prisma Access uses for itself
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase deployment bandwidth-allocations`
+
+```text
+Bandwidth allocations for remote networks, by compute region
+
+Usage: scm sase deployment bandwidth-allocations [OPTIONS] <COMMAND>
+
+Commands:
+  list     List bandwidth allocations for remote networks, by compute region [alias: ls]
+  get      Show one bandwidth allocation
+  create   Create one bandwidth allocation
+  update   Change the given fields of one bandwidth allocation
+  replace  Replace one bandwidth allocation with a whole new definition
+  delete   Delete one bandwidth allocation [alias: rm]
+  export   Write bandwidth allocations for remote networks, by compute region to a file; all of them unless one is named
+  import   Create and update bandwidth allocations for remote networks, by compute region from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The name of an allocation is a compute region, as `locations list` shows it.
+```
+
+## `scm sase deployment bandwidth-allocations list`
+
+```text
+List bandwidth allocations for remote networks, by compute region
+
+Usage: scm sase deployment bandwidth-allocations list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The name of an allocation is a compute region, as `locations list` shows it.
+```
+
+## `scm sase deployment bandwidth-allocations get`
+
+```text
+Show one bandwidth allocation
+
+Usage: scm sase deployment bandwidth-allocations get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase deployment bandwidth-allocations create`
+
+```text
+Create one bandwidth allocation
+
+Usage: scm sase deployment bandwidth-allocations create [OPTIONS]
+
+Options:
+      --file <PATH>                    Read the input from this file, or from standard input with `-`
+      --dry-run                        Show what would change without changing anything
+      --output <FORMAT>                How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>                    Give the item this name
+      --quiet                          Print only data and errors, not status messages
+      --allocated-bandwidth <N>        The bandwidth in Mbps
+      --debug                          Write a redacted debug trace to a private file and print its path
+      --spn-name <TEXT>                The name of a termination node; can be repeated
+      --tenant <NAME>                  Use this registered tenant for this command
+      --qos-enabled <BOOLEAN>          Whether to use QoS [possible values: true, false]
+      --qos-customized <BOOLEAN>       Whether QoS is customized [possible values: true, false]
+      --qos-profile <TEXT>             The name of a QoS profile
+      --qos-guaranteed-ratio <NUMBER>  The guaranteed ratio of QoS
+  -h, --help                           Print help
+```
+
+## `scm sase deployment bandwidth-allocations update`
+
+```text
+Change the given fields of one bandwidth allocation
+
+Usage: scm sase deployment bandwidth-allocations update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                        Show what would change without changing anything
+      --allocated-bandwidth <N>        The bandwidth in Mbps
+      --output <FORMAT>                How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                          Print only data and errors, not status messages
+      --spn-name <TEXT>                The name of a termination node; can be repeated
+      --debug                          Write a redacted debug trace to a private file and print its path
+      --qos-enabled <BOOLEAN>          Whether to use QoS [possible values: true, false]
+      --qos-customized <BOOLEAN>       Whether QoS is customized [possible values: true, false]
+      --tenant <NAME>                  Use this registered tenant for this command
+      --qos-profile <TEXT>             The name of a QoS profile
+      --qos-guaranteed-ratio <NUMBER>  The guaranteed ratio of QoS
+  -h, --help                           Print help
+
+The termination nodes stay if a file does not name any. Remote networks use them, so taking one away can cut off sites, and a message says which ones go.
+```
+
+## `scm sase deployment bandwidth-allocations replace`
+
+```text
+Replace one bandwidth allocation with a whole new definition
+
+Usage: scm sase deployment bandwidth-allocations replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The termination nodes stay if a file does not name any. Remote networks use them, so taking one away can cut off sites, and a message says which ones go.
+```
+
+## `scm sase deployment bandwidth-allocations delete`
+
+```text
+Delete one bandwidth allocation
+
+Usage: scm sase deployment bandwidth-allocations delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The request names all termination nodes of the allocation. Nobody knows yet whether the service then deletes the whole allocation or only these. scm cannot delete one without nodes: use the web interface.
+```
+
+## `scm sase deployment bandwidth-allocations export`
+
+```text
+Write bandwidth allocations for remote networks, by compute region to a file; all of them unless one is named
+
+Usage: scm sase deployment bandwidth-allocations export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase deployment bandwidth-allocations import`
+
+```text
+Create and update bandwidth allocations for remote networks, by compute region from a file
+
+Usage: scm sase deployment bandwidth-allocations import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The termination nodes stay if a file does not name any. Remote networks use them, so taking one away can cut off sites, and a message says which ones go.
+```
+
+## `scm sase deployment bgp-routing`
+
+```text
+BGP routing of Prisma Access, for the whole tenant
+
+Usage: scm sase deployment bgp-routing [OPTIONS] <COMMAND>
+
+Commands:
+  get      Show the BGP routing settings
+  update   Change the given fields of the BGP routing settings
+  replace  Replace the BGP routing settings with a whole new definition
+  reset    Give all BGP routing settings the values that scm knows as defaults
+  export   Write the BGP routing settings to a file
+  import   Change the BGP routing settings as a file says
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase deployment bgp-routing get`
+
+```text
+Show the BGP routing settings
+
+Usage: scm sase deployment bgp-routing get [OPTIONS]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase deployment bgp-routing update`
+
+```text
+Change the given fields of the BGP routing settings
+
+Usage: scm sase deployment bgp-routing update [OPTIONS]
+
+Options:
+      --dry-run
+          Show what would change without changing anything
+      --backbone-routing <VALUE>
+          Whether the two directions may take different ways [possible values: no-asymmetric-routing, asymmetric-routing-only, asymmetric-routing-with-load-share]
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --outbound-route <TEXT>
+          An outbound route for services; can be repeated
+      --quiet
+          Print only data and errors, not status messages
+      --accept-route-over-sc <BOOLEAN>
+          Whether to accept routes over service connections [possible values: true, false]
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --add-host-route-to-ike-peer <BOOLEAN>
+          Whether to add a host route to the IKE peer [possible values: true, false]
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --withdraw-static-route <BOOLEAN>
+          Whether to withdraw static routes [possible values: true, false]
+  -h, --help
+          Print help
+
+The routing preference comes from a file: use `replace` or `import`.
+
+They are for the whole tenant: a wrong value can cut off sites and users.
+```
+
+## `scm sase deployment bgp-routing replace`
+
+```text
+Replace the BGP routing settings with a whole new definition
+
+Usage: scm sase deployment bgp-routing replace [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+They are for the whole tenant: a wrong value can cut off sites and users.
+```
+
+## `scm sase deployment bgp-routing reset`
+
+```text
+Give all BGP routing settings the values that scm knows as defaults
+
+Usage: scm sase deployment bgp-routing reset [OPTIONS]
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The values are default routing, `no-asymmetric-routing`, no outbound routes, and false for the rest. They come from the SDK of the vendor's API. Nobody knows whether a new tenant has the same. This can cut off sites and users: `export` first keeps what is there.
+```
+
+## `scm sase deployment bgp-routing export`
+
+```text
+Write the BGP routing settings to a file
+
+Usage: scm sase deployment bgp-routing export [OPTIONS]
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase deployment bgp-routing import`
+
+```text
+Change the BGP routing settings as a file says
+
+Usage: scm sase deployment bgp-routing import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+They are for the whole tenant: a wrong value can cut off sites and users.
+```
+
+## `scm sase deployment internal-dns-servers`
+
+```text
+Internal DNS servers, for domains of your own
+
+Usage: scm sase deployment internal-dns-servers [OPTIONS] <COMMAND>
+
+Commands:
+  list     List internal DNS servers, for domains of your own [alias: ls]
+  get      Show one internal DNS server
+  create   Create one internal DNS server
+  update   Change the given fields of one internal DNS server
+  replace  Replace one internal DNS server with a whole new definition
+  delete   Delete one internal DNS server [alias: rm]
+  export   Write internal DNS servers, for domains of your own to a file; all of them unless one is named
+  import   Create and update internal DNS servers, for domains of your own from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase deployment internal-dns-servers list`
+
+```text
+List internal DNS servers, for domains of your own
+
+Usage: scm sase deployment internal-dns-servers list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase deployment internal-dns-servers get`
+
+```text
+Show one internal DNS server
+
+Usage: scm sase deployment internal-dns-servers get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase deployment internal-dns-servers create`
+
+```text
+Create one internal DNS server
+
+Usage: scm sase deployment internal-dns-servers create [OPTIONS]
+
+Options:
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>         Give the item this name
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --domain-name <TEXT>  A domain whose names these servers resolve; can be repeated
+      --primary <TEXT>      The address of the first server
+      --tenant <NAME>       Use this registered tenant for this command
+      --secondary <TEXT>    The address of the second server
+  -h, --help                Print help
+```
+
+## `scm sase deployment internal-dns-servers update`
+
+```text
+Change the given fields of one internal DNS server
+
+Usage: scm sase deployment internal-dns-servers update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --domain-name <TEXT>  A domain whose names these servers resolve; can be repeated
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --primary <TEXT>      The address of the first server
+      --secondary <TEXT>    The address of the second server
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+```
+
+## `scm sase deployment internal-dns-servers replace`
+
+```text
+Replace one internal DNS server with a whole new definition
+
+Usage: scm sase deployment internal-dns-servers replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase deployment internal-dns-servers delete`
+
+```text
+Delete one internal DNS server
+
+Usage: scm sase deployment internal-dns-servers delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase deployment internal-dns-servers export`
+
+```text
+Write internal DNS servers, for domains of your own to a file; all of them unless one is named
+
+Usage: scm sase deployment internal-dns-servers export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase deployment internal-dns-servers import`
+
+```text
+Create and update internal DNS servers, for domains of your own from a file
+
+Usage: scm sase deployment internal-dns-servers import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase deployment locations`
+
+```text
+Locations of Prisma Access
+
+Usage: scm sase deployment locations [OPTIONS] <COMMAND>
+
+Commands:
+  list  List locations of Prisma Access [alias: ls]
+  get   Show one location
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The compute region is what `bandwidth-allocations` takes as a name.
+```
+
+## `scm sase deployment locations list`
+
+```text
+List locations of Prisma Access
+
+Usage: scm sase deployment locations list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The compute region is what `bandwidth-allocations` takes as a name.
+```
+
+## `scm sase deployment locations get`
+
+```text
+Show one location
+
+Usage: scm sase deployment locations get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase deployment shared-infrastructure-settings`
+
+```text
+Addresses and BGP number that Prisma Access uses for itself
+
+Usage: scm sase deployment shared-infrastructure-settings [OPTIONS] <COMMAND>
+
+Commands:
+  get      Show the shared infrastructure settings
+  update   Change the given fields of the shared infrastructure settings
+  replace  Replace the shared infrastructure settings with a whole new definition
+  export   Write the shared infrastructure settings to a file
+  import   Change the shared infrastructure settings as a file says
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase deployment shared-infrastructure-settings get`
+
+```text
+Show the shared infrastructure settings
+
+Usage: scm sase deployment shared-infrastructure-settings get [OPTIONS]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase deployment shared-infrastructure-settings update`
+
+```text
+Change the given fields of the shared infrastructure settings
+
+Usage: scm sase deployment shared-infrastructure-settings update [OPTIONS]
+
+Options:
+      --dry-run
+          Show what would change without changing anything
+      --infrastructure-subnet <TEXT>
+          The IPv4 subnet for Prisma Access itself
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --infrastructure-subnet-ipv6 <TEXT>
+          The IPv6 subnet for Prisma Access itself
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --infra-bgp-as <TEXT>
+          The BGP AS number of Prisma Access
+      --egress-ip-notification-url <TEXT>
+          The address that is told when egress IP addresses change
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --connector-block <TEXT>
+          An IPv4 block for traffic between connectors; can be repeated
+      --application-block <TEXT>
+          An IPv4 block for traffic from connectors to applications; can be repeated
+  -h, --help
+          Print help
+
+Prisma Access needs the infrastructure subnet for itself. Once it is in use, another one can need a request to Palo Alto Networks and a maintenance window.
+```
+
+## `scm sase deployment shared-infrastructure-settings replace`
+
+```text
+Replace the shared infrastructure settings with a whole new definition
+
+Usage: scm sase deployment shared-infrastructure-settings replace [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Prisma Access needs the infrastructure subnet for itself. Once it is in use, another one can need a request to Palo Alto Networks and a maintenance window.
+```
+
+## `scm sase deployment shared-infrastructure-settings export`
+
+```text
+Write the shared infrastructure settings to a file
+
+Usage: scm sase deployment shared-infrastructure-settings export [OPTIONS]
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The API key is not in the file, because only the service sets it.
+```
+
+## `scm sase deployment shared-infrastructure-settings import`
+
+```text
+Change the shared infrastructure settings as a file says
+
+Usage: scm sase deployment shared-infrastructure-settings import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Prisma Access needs the infrastructure subnet for itself. Once it is in use, another one can need a request to Palo Alto Networks and a maintenance window.
+
+The API key is not in the file, because only the service sets it.
 ```
 
 ## `scm sase insights`

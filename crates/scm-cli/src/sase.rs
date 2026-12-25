@@ -1,5 +1,6 @@
 //! `scm sase`: shared configuration, and what only Prisma Access has (DESIGN section 2).
 
+mod deployment;
 mod insights;
 
 use crate::resource::Area;
@@ -17,7 +18,7 @@ pub(crate) fn area() -> Area {
             ]
             .map(Area::checked_elsewhere),
         )
-        .areas([insights::area()])
+        .areas([deployment::area(), insights::area()])
         .resource(shared::jobs("sase").checked_elsewhere())
         .hand_written(shared::commit_command(), |program, matches| {
             shared::commit(program, "sase", matches)
