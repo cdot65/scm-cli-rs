@@ -90,7 +90,7 @@ What is there: containers, a required `--rulebase`, finding by name in a contain
 | A region from the tenant | Insights, ZTNA | `.region` with a default from the registered tenant |
 | A new item whose answer has no ID, and a deletion that leaves no mark | ZTNA | `.answers_with_receipt` that finds the item by its name, and a delete that only says "requested" |
 | A window in whole seconds | alerts, ADEM | Beside `flags::in_utc` |
-| A question before a change that takes something away | locations of mobile users (C10) | `.asks_before_change` that asks only if a function finds a reason |
+| A question before a change that takes something away | locations of mobile users (C10) | Done: `.asks_if`, which asks only if a function finds a reason |
 | A list that can be cut and has no total | alerts | Ask for one more than the limit. If the most that the service gives comes back, `--all` is an error |
 
 Section 7 of each area file has the evidence. Before adding an option, check that a second resource needs it. If not, keep it in the domain.

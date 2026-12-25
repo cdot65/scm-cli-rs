@@ -20,7 +20,7 @@ Commands:
   adem          Reports on the digital experience of users (ADEM). Nobody has tried them with a real tenant yet
   deployment    Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing
   insights      Alerts and reports of Prisma Access
-  mobile-agent  Mobile users: which traffic goes through the tunnel
+  mobile-agent  Mobile users: how they sign in and connect, and which traffic goes through the tunnel
   jobs          Configuration jobs, such as a push
   commit        Push the changes in folders to the firewalls and to Prisma Access, and wait until that has ended
 
@@ -2243,17 +2243,23 @@ It asks in one region: that of the registered tenant, which `scm tenant update <
 ## `scm sase mobile-agent`
 
 ```text
-Mobile users: which traffic goes through the tunnel
+Mobile users: how they sign in and connect, and which traffic goes through the tunnel
 
 Usage: scm sase mobile-agent [OPTIONS] <COMMAND>
 
 Commands:
+  agent-profiles             Agent profiles for mobile users
   agent-versions             Versions of the GlobalProtect agent
+  auth-settings              Authentication settings for mobile users
+  enablement                 Whether mobile users are turned on for the tenant
   forwarding-destinations    Destinations for the rules of forwarding profiles
   forwarding-profiles        Forwarding profiles for mobile users
   forwarding-proxies         Regional and custom proxies for the rules of forwarding profiles
   forwarding-source-apps     Source applications for the rules of forwarding profiles
   forwarding-user-locations  User locations for the rules of forwarding profiles
+  global-settings            Global settings for all mobile users of the tenant
+  infrastructure-settings    Infrastructure settings for mobile users
+  locations                  Locations to which the mobile users of the tenant can connect
   tunnel-profiles            Tunnel profiles for mobile users
 
 Options:
@@ -2264,6 +2270,223 @@ Options:
   -h, --help             Print help
 
 Nobody has tried this with a real tenant yet, neither to read nor to change something.
+```
+
+## `scm sase mobile-agent agent-profiles`
+
+```text
+Agent profiles for mobile users
+
+Usage: scm sase mobile-agent agent-profiles [OPTIONS] <COMMAND>
+
+Commands:
+  list     List agent profiles for mobile users [alias: ls]
+  get      Show one agent profile
+  create   Create one agent profile
+  update   Change the given fields of one agent profile
+  replace  Replace one agent profile with a whole new definition
+  delete   Delete one agent profile [alias: rm]
+  export   Write agent profiles for mobile users to a file; all of them unless one is named
+  import   Create and update agent profiles for mobile users from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent agent-profiles list`
+
+```text
+List agent profiles for mobile users
+
+Usage: scm sase mobile-agent agent-profiles list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent agent-profiles get`
+
+```text
+Show one agent profile
+
+Usage: scm sase mobile-agent agent-profiles get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent agent-profiles create`
+
+```text
+Create one agent profile
+
+Usage: scm sase mobile-agent agent-profiles create [OPTIONS]
+
+Options:
+      --file <PATH>                     Read the input from this file, or from standard input with `-`
+      --dry-run                         Show what would change without changing anything
+      --output <FORMAT>                 How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>                     Give the item this name
+      --quiet                           Print only data and errors, not status messages
+      --debug                           Write a redacted debug trace to a private file and print its path
+      --os <TEXT>                       A system that it is for: Android, Chrome, IoT, Linux, Mac, Windows, WindowsUWP or iOS; can be repeated
+      --source-user <TEXT>              A user or group that it is for; can be repeated
+      --tenant <NAME>                   Use this registered tenant for this command
+      --save-user-credentials <VALUE>   Whether the agent keeps the credentials of a user. The vendor does not say what the numbers mean [possible values: 0, 1, 2, 3]
+      --third-party-vpn-client <TEXT>   The adapter of another VPN client, such as `PAN Virtual Ethernet Adapter`; can be repeated
+      --certificate <TEXT>              The certificate profile that a certificate of the user has to match
+      --client-certificate <TEXT>       The name of the certificate that the agent shows
+      --passcode-stdin                  Read the passcode with which a user can turn the agent off from standard input
+      --passcode-file <PATH>            Read the passcode with which a user can turn the agent off from this file
+      --uninstall-password-stdin        Read the password with which a user can remove the agent from standard input
+      --uninstall-password-file <PATH>  Read the password with which a user can remove the agent from this file
+  -h, --help                            Print help
+
+A new profile with `agent_ui` needs a word on both secrets in it, the passcode and the uninstall password: the secret, or null in a file where there is none. One without `agent_ui` has neither, and scm does not ask about them. The rest of a profile comes from a file.
+```
+
+## `scm sase mobile-agent agent-profiles update`
+
+```text
+Change the given fields of one agent profile
+
+Usage: scm sase mobile-agent agent-profiles update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                         Show what would change without changing anything
+      --os <TEXT>                       A system that it is for: Android, Chrome, IoT, Linux, Mac, Windows, WindowsUWP or iOS; can be repeated
+      --output <FORMAT>                 How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                           Print only data and errors, not status messages
+      --source-user <TEXT>              A user or group that it is for; can be repeated
+      --debug                           Write a redacted debug trace to a private file and print its path
+      --save-user-credentials <VALUE>   Whether the agent keeps the credentials of a user. The vendor does not say what the numbers mean [possible values: 0, 1, 2, 3]
+      --tenant <NAME>                   Use this registered tenant for this command
+      --third-party-vpn-client <TEXT>   The adapter of another VPN client, such as `PAN Virtual Ethernet Adapter`; can be repeated
+      --certificate <TEXT>              The certificate profile that a certificate of the user has to match
+      --client-certificate <TEXT>       The name of the certificate that the agent shows
+      --passcode-stdin                  Read the passcode with which a user can turn the agent off from standard input
+      --passcode-file <PATH>            Read the passcode with which a user can turn the agent off from this file
+      --uninstall-password-stdin        Read the password with which a user can remove the agent from standard input
+      --uninstall-password-file <PATH>  Read the password with which a user can remove the agent from this file
+  -h, --help                            Print help
+
+What has no flag comes from a file: use `replace` or `import`.
+
+If the profile has `agent_ui`, each change needs both secrets in it again, the passcode and the uninstall password, or null in a file where there is none. So `replace` refuses a file without `agent_ui`: null for it takes it out with both secrets.
+
+It decides how the agent of its mobile users signs in and connects. Nobody knows whether the order of the profiles counts, and no command can change it.
+```
+
+## `scm sase mobile-agent agent-profiles replace`
+
+```text
+Replace one agent profile with a whole new definition
+
+Usage: scm sase mobile-agent agent-profiles replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+If the profile has `agent_ui`, each change needs both secrets in it again, the passcode and the uninstall password, or null in a file where there is none. So `replace` refuses a file without `agent_ui`: null for it takes it out with both secrets.
+
+It decides how the agent of its mobile users signs in and connects. Nobody knows whether the order of the profiles counts, and no command can change it.
+```
+
+## `scm sase mobile-agent agent-profiles delete`
+
+```text
+Delete one agent profile
+
+Usage: scm sase mobile-agent agent-profiles delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+It decides how the agent of its mobile users signs in and connects.
+```
+
+## `scm sase mobile-agent agent-profiles export`
+
+```text
+Write agent profiles for mobile users to a file; all of them unless one is named
+
+Usage: scm sase mobile-agent agent-profiles export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase mobile-agent agent-profiles import`
+
+```text
+Create and update agent profiles for mobile users from a file
+
+Usage: scm sase mobile-agent agent-profiles import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+If the profile has `agent_ui`, each change needs both secrets in it again, the passcode and the uninstall password, or null in a file where there is none. So `replace` refuses a file without `agent_ui`: null for it takes it out with both secrets.
+
+It decides how the agent of its mobile users signs in and connects. Nobody knows whether the order of the profiles counts, and no command can change it.
 ```
 
 ## `scm sase mobile-agent agent-versions`
@@ -2320,6 +2543,302 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm sase mobile-agent auth-settings`
+
+```text
+Authentication settings for mobile users
+
+Usage: scm sase mobile-agent auth-settings [OPTIONS] <COMMAND>
+
+Commands:
+  list     List authentication settings for mobile users [alias: ls]
+  get      Show one authentication setting
+  create   Create one authentication setting
+  update   Change the given fields of one authentication setting
+  replace  Replace one authentication setting with a whole new definition
+  delete   Delete one authentication setting [alias: rm]
+  move     Move one authentication setting to another place in the list
+  export   Write authentication settings for mobile users to a file; all of them unless one is named
+  import   Create and update authentication settings for mobile users from a file
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent auth-settings list`
+
+```text
+List authentication settings for mobile users
+
+Usage: scm sase mobile-agent auth-settings list [OPTIONS]
+
+Options:
+      --name <NAME>      Show only items with exactly this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --quiet            Print only data and errors, not status messages
+      --all              Show every item, however many there are
+      --debug            Write a redacted debug trace to a private file and print its path
+      --offset <N>       Skip this many items first
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent auth-settings get`
+
+```text
+Show one authentication setting
+
+Usage: scm sase mobile-agent auth-settings get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent auth-settings create`
+
+```text
+Create one authentication setting
+
+Usage: scm sase mobile-agent auth-settings create [OPTIONS]
+
+Options:
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+      --dry-run
+          Show what would change without changing anything
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>
+          Give the item this name
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --os <VALUE>
+          The system that it is for [possible values: Any, Android, Browser, Chrome, IoT, Linux, Mac, Satellite, Windows, WindowsUWP, iOS]
+      --authentication-profile <TEXT>
+          The name of the authentication profile that checks the user
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --user-credential-or-client-cert-required <BOOLEAN>
+          Whether the credentials of the user or a client certificate are needed. The vendor does not say what `false` means [possible values: true, false]
+  -h, --help
+          Print help
+
+The service decides where a new authentication setting goes, and the first one that fits a user probably counts; look at `list`, and change the order with `move`.
+```
+
+## `scm sase mobile-agent auth-settings update`
+
+```text
+Change the given fields of one authentication setting
+
+Usage: scm sase mobile-agent auth-settings update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run
+          Show what would change without changing anything
+      --os <VALUE>
+          The system that it is for [possible values: Any, Android, Browser, Chrome, IoT, Linux, Mac, Satellite, Windows, WindowsUWP, iOS]
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --authentication-profile <TEXT>
+          The name of the authentication profile that checks the user
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --user-credential-or-client-cert-required <BOOLEAN>
+          Whether the credentials of the user or a client certificate are needed. The vendor does not say what `false` means [possible values: true, false]
+      --tenant <NAME>
+          Use this registered tenant for this command
+  -h, --help
+          Print help
+
+A wrong value can keep mobile users from signing in. scm does not look whether the authentication profile is there.
+```
+
+## `scm sase mobile-agent auth-settings replace`
+
+```text
+Replace one authentication setting with a whole new definition
+
+Usage: scm sase mobile-agent auth-settings replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A wrong value can keep mobile users from signing in. scm does not look whether the authentication profile is there.
+```
+
+## `scm sase mobile-agent auth-settings delete`
+
+```text
+Delete one authentication setting
+
+Usage: scm sase mobile-agent auth-settings delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+It decides how mobile users sign in.
+```
+
+## `scm sase mobile-agent auth-settings move`
+
+```text
+Move one authentication setting to another place in the list
+
+Usage: scm sase mobile-agent auth-settings move [OPTIONS] <--top|--bottom|--before <NAME>|--after <NAME>> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --top              Make it the first one
+      --bottom           Make it the last one
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --before <NAME>    Put it before the one with this name
+      --quiet            Print only data and errors, not status messages
+      --after <NAME>     Put it after the one with this name
+      --debug            Write a redacted debug trace to a private file and print its path
+      --dry-run          Show what would change without changing anything
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The first one that fits a user probably decides how that user signs in, so a wrong order can keep users from signing in: look first with `--dry-run`. This asks no question, because another `move` can undo it. scm reads the list again afterwards, and says the new place.
+```
+
+## `scm sase mobile-agent auth-settings export`
+
+```text
+Write authentication settings for mobile users to a file; all of them unless one is named
+
+Usage: scm sase mobile-agent auth-settings export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase mobile-agent auth-settings import`
+
+```text
+Create and update authentication settings for mobile users from a file
+
+Usage: scm sase mobile-agent auth-settings import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A wrong value can keep mobile users from signing in. scm does not look whether the authentication profile is there.
+
+The service decides where a new authentication setting goes, and the first one that fits a user probably counts; look at `list`, and change the order with `move`.
+```
+
+## `scm sase mobile-agent enablement`
+
+```text
+Whether mobile users are turned on for the tenant
+
+Usage: scm sase mobile-agent enablement [OPTIONS] <COMMAND>
+
+Commands:
+  get     Show the enablement of mobile users
+  enable  Turn on mobile users for the tenant, which cannot be undone
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent enablement get`
+
+```text
+Show the enablement of mobile users
+
+Usage: scm sase mobile-agent enablement get [OPTIONS]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent enablement enable`
+
+```text
+Turn on mobile users for the tenant, which cannot be undone
+
+Usage: scm sase mobile-agent enablement enable [OPTIONS]
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This is for the whole tenant. Neither scm nor the API can turn mobile users off again. If they are on already, nothing is sent. The service may take the request and turn them on later: the command then says so, and `enablement get` shows when they are on.
 ```
 
 ## `scm sase mobile-agent forwarding-destinations`
@@ -3290,6 +3809,349 @@ Options:
   -h, --help             Print help
 
 Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through the tunnel. Nobody knows whether they follow a new name.
+```
+
+## `scm sase mobile-agent global-settings`
+
+```text
+Global settings for all mobile users of the tenant
+
+Usage: scm sase mobile-agent global-settings [OPTIONS] <COMMAND>
+
+Commands:
+  get      Show the global settings
+  update   Change the given fields of the global settings
+  replace  Replace the global settings with a whole new definition
+  export   Write the global settings to a file
+  import   Change the global settings as a file says
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent global-settings get`
+
+```text
+Show the global settings
+
+Usage: scm sase mobile-agent global-settings get [OPTIONS]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent global-settings update`
+
+```text
+Change the given fields of the global settings
+
+Usage: scm sase mobile-agent global-settings update [OPTIONS]
+
+Options:
+      --dry-run               Show what would change without changing anything
+      --agent-version <TEXT>  The version of the agent for all mobile users, as `agent-versions list` shows it
+      --output <FORMAT>       How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet                 Print only data and errors, not status messages
+      --debug                 Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>         Use this registered tenant for this command
+  -h, --help                  Print help
+
+The regions and locations of the manual gateways come from a file: use `replace` or `import`.
+
+They are for all mobile users of the tenant. scm does not look whether the version is one of `agent-versions list`.
+```
+
+## `scm sase mobile-agent global-settings replace`
+
+```text
+Replace the global settings with a whole new definition
+
+Usage: scm sase mobile-agent global-settings replace [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+They are for all mobile users of the tenant. scm does not look whether the version is one of `agent-versions list`.
+```
+
+## `scm sase mobile-agent global-settings export`
+
+```text
+Write the global settings to a file
+
+Usage: scm sase mobile-agent global-settings export [OPTIONS]
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase mobile-agent global-settings import`
+
+```text
+Change the global settings as a file says
+
+Usage: scm sase mobile-agent global-settings import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+They are for all mobile users of the tenant. scm does not look whether the version is one of `agent-versions list`.
+```
+
+## `scm sase mobile-agent infrastructure-settings`
+
+```text
+Infrastructure settings for mobile users
+
+Usage: scm sase mobile-agent infrastructure-settings [OPTIONS] <COMMAND>
+
+Commands:
+  get      Show one set of infrastructure settings
+  create   Create one set of infrastructure settings
+  update   Change the given fields of one set of infrastructure settings
+  replace  Replace one set of infrastructure settings with a whole new definition
+  delete   Delete one set of infrastructure settings [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Nobody has tried this with a real tenant yet, neither to read nor to change something. The service shows a set only by its exact name, so there is no `list`, and no `export` or `import`. `get --output json` writes one that `create --file` and `replace --file` take.
+```
+
+## `scm sase mobile-agent infrastructure-settings get`
+
+```text
+Show one set of infrastructure settings
+
+Usage: scm sase mobile-agent infrastructure-settings get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent infrastructure-settings create`
+
+```text
+Create one set of infrastructure settings
+
+Usage: scm sase mobile-agent infrastructure-settings create [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The address pools, the DNS servers and the hostname of the portal come from a file.
+```
+
+## `scm sase mobile-agent infrastructure-settings update`
+
+```text
+Change the given fields of one set of infrastructure settings
+
+Usage: scm sase mobile-agent infrastructure-settings update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                       Show what would change without changing anything
+      --output <FORMAT>               How to print data [default: pretty] [possible values: pretty, table, json]
+      --portal-default-domain <TEXT>  The hostname of the portal in the domain of the vendor
+      --portal-custom-domain <TEXT>   The hostname of the portal in a domain of your own
+      --quiet                         Print only data and errors, not status messages
+      --debug                         Write a redacted debug trace to a private file and print its path
+      --ipv6 <BOOLEAN>                Whether mobile users get IPv6 addresses [possible values: true, false]
+      --tenant <NAME>                 Use this registered tenant for this command
+      --udp-attempts <N>              How often a DNS query is repeated before the next server is asked, from 1 to 30
+      --udp-interval <N>              After how many seconds a DNS query is repeated, from 1 to 30
+  -h, --help                          Print help
+
+The address pools, the DNS servers and WINS come from a file: use `replace`, which takes the whole set.
+
+They are for all mobile users of the tenant: with a wrong portal, address pool or DNS server they cannot connect.
+```
+
+## `scm sase mobile-agent infrastructure-settings replace`
+
+```text
+Replace one set of infrastructure settings with a whole new definition
+
+Usage: scm sase mobile-agent infrastructure-settings replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+They are for all mobile users of the tenant: with a wrong portal, address pool or DNS server they cannot connect.
+```
+
+## `scm sase mobile-agent infrastructure-settings delete`
+
+```text
+Delete one set of infrastructure settings
+
+Usage: scm sase mobile-agent infrastructure-settings delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Without them, mobile users cannot connect.
+```
+
+## `scm sase mobile-agent locations`
+
+```text
+Locations to which the mobile users of the tenant can connect
+
+Usage: scm sase mobile-agent locations [OPTIONS] <COMMAND>
+
+Commands:
+  get      Show the locations of the mobile users
+  replace  Replace the locations of the mobile users with a whole new definition
+  export   Write the locations of the mobile users to a file
+  import   Change the locations of the mobile users as a file says
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent locations get`
+
+```text
+Show the locations of the mobile users
+
+Usage: scm sase mobile-agent locations get [OPTIONS]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm sase mobile-agent locations replace`
+
+```text
+Replace the locations of the mobile users with a whole new definition
+
+Usage: scm sase mobile-agent locations replace [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --force            Do not ask for confirmation
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file has the whole list for all mobile users of the tenant: what is not in it goes away, and an empty list leaves no location. Users there can lose their connection, and nobody knows what exactly happens. So scm asks before a location goes away, and names it. `--force` leaves out the question.
+```
+
+## `scm sase mobile-agent locations export`
+
+```text
+Write the locations of the mobile users to a file
+
+Usage: scm sase mobile-agent locations export [OPTIONS]
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm sase mobile-agent locations import`
+
+```text
+Change the locations of the mobile users as a file says
+
+Usage: scm sase mobile-agent locations import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --force            Do not ask for confirmation
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file has the whole list for all mobile users of the tenant: what is not in it goes away, and an empty list leaves no location. Users there can lose their connection, and nobody knows what exactly happens. So scm asks before a location goes away, and names it. `--force` leaves out the question.
 ```
 
 ## `scm sase mobile-agent tunnel-profiles`

@@ -52,7 +52,8 @@ fn domains() -> [Area; 5] {
             .areas(shared())
             .areas([Area::new("deployment", "Deployment")
                 .resource(settings())
-                .resource(door())]),
+                .resource(door())
+                .resource(gate())]),
         Area::new("airs", "Prisma AIRS")
             .resource(apps())
             .resource(reports())
@@ -1147,6 +1148,47 @@ fn door() -> Resource<Client, ()> {
     .update(async |client, (), body: Value| {
         client
             .send_empty(with_body(Method::PUT, "/door", &body)?, None)
+            .await
+    })
+}
+
+/// All that it has comes from a file, and only a change that takes a guest away asks.
+fn gate() -> Resource<Client, ()> {
+    fn gone(before: &Value, after: &Value) -> Vec<String> {
+        let guests = |item: &Value| item["guests"].as_array().cloned().unwrap_or_default();
+        let after = guests(after);
+        let before = guests(before).into_iter();
+        let gone = before.filter(|guest| !after.contains(guest));
+        gone.filter_map(|guest| guest.as_str().map(str::to_owned))
+            .collect()
+    }
+    Resource::singleton(
+        Names {
+            name: "gate",
+            one: "gate",
+            about: "Gate",
+        },
+        Service::Strata,
+        Ok::<Client, _>,
+    )
+    .fields([Field::only_in_file("guests")])
+    .difference_note(|before, after| {
+        let gone = gone(before, after);
+        (!gone.is_empty()).then(|| format!("without {}", gone.join(", ")))
+    })
+    .asks_if(
+        |before, after| !gone(before, after).is_empty(),
+        "can lock out who is gone",
+        "look who can enter",
+    )
+    .get(async |client, ()| {
+        client
+            .send_json::<JsonValue>(RawRequest::read("/gate"), None)
+            .await
+    })
+    .replace(async |client, (), body: Value| {
+        client
+            .send_empty(with_body(Method::PUT, "/gate", &body)?, None)
             .await
     })
 }

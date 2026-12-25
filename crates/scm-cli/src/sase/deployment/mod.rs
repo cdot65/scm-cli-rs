@@ -36,7 +36,7 @@ pub(crate) fn area() -> Area {
 }
 
 /// The SDK refuses a change of settings that exist once without any field, and does not say why.
-fn refuse_empty(body: &Value) -> Result<(), Error> {
+pub(super) fn refuse_empty(body: &Value) -> Result<(), Error> {
     if body.as_object().is_some_and(|fields| !fields.is_empty()) {
         return Ok(());
     }

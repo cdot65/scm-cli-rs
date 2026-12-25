@@ -1033,7 +1033,7 @@ impl<'a> Call<'a> {
         self.learn_given(&definition)?;
         self.check_file(&definition, Needs::WhatCanChange)?;
         self.check_item()?;
-        let (label, shown) = self.online(async |link| {
+        let (label, shown) = self.changing(async |link| {
             let found = self.find(link).await?;
             let found = self.whole(link, found).await?;
             let label = self.label(&found.item) + &self.place("in");
@@ -1043,7 +1043,9 @@ impl<'a> Call<'a> {
             self.check_among_all(link, Some(&found.item), &change.result)
                 .await?;
             self.note_change();
-            if let Some(note) = self.difference_note(&found.item, &change) {
+            let note = self.difference_note(&found.item, &change);
+            self.agree(&found.item, &change, note.as_deref())?;
+            if let Some(note) = note.filter(|_| !self.has_asked()) {
                 self.output.status(&note);
             }
             if self.dry_run() {

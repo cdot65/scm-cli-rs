@@ -1,11 +1,18 @@
-//! The area `mobile-agent`: which traffic of mobile users goes through the tunnel. Firewalls have none of it.
+//! The area `mobile-agent`: how mobile users sign in and connect, and which of their traffic goes through the tunnel.
+//! Firewalls have none of it.
 
+mod agent_profiles;
 mod agent_versions;
+mod auth_settings;
+mod enablement;
 mod forwarding_destinations;
 mod forwarding_profiles;
 mod forwarding_proxies;
 mod forwarding_source_apps;
 mod forwarding_user_locations;
+mod global_settings;
+mod infrastructure_settings;
+mod locations;
 mod tunnel_profiles;
 
 use serde_json::Value;
@@ -17,6 +24,26 @@ use crate::resource::{Area, Field, Resource};
 /// What every change ends with. The second half is that of `sase deployment`.
 const LAST: &str = "this can change which traffic of mobile users goes through the tunnel; a change is not live before \
                     it is pushed, with `scm sase commit`";
+
+/// The same for what decides how users sign in and connect.
+const LAST_OF_SIGN_IN: &str = "this can change how mobile users sign in and connect; a change is not live before it is \
+                               pushed, with `scm sase commit`";
+
+/// The same for settings of which a tenant has one set.
+const LAST_FOR_ALL: &str = "this is for all mobile users of the tenant; a change is not live before it is pushed, with \
+                            `scm sase commit`";
+
+/// All systems that the vendor names for a profile.
+const SYSTEMS: [&str; 8] = [
+    "Android",
+    "Chrome",
+    "IoT",
+    "Linux",
+    "Mac",
+    "Windows",
+    "WindowsUWP",
+    "iOS",
+];
 
 /// For what forwarding profiles name.
 const IN_RULES: &str = "Rules of forwarding profiles name it, and so decide which traffic of mobile users goes through \
@@ -32,15 +59,21 @@ const FOLDER: &str = "Mobile Users";
 pub(crate) fn area() -> Area {
     Area::new(
         "mobile-agent",
-        "Mobile users: which traffic goes through the tunnel",
+        "Mobile users: how they sign in and connect, and which traffic goes through the tunnel",
     )
     .help_note(NOT_TRIED)
+    .resource(agent_profiles::agent_profiles())
     .resource(agent_versions::agent_versions())
+    .resource(auth_settings::auth_settings())
+    .resource(enablement::enablement())
     .resource(forwarding_destinations::forwarding_destinations())
     .resource(forwarding_profiles::forwarding_profiles())
     .resource(forwarding_proxies::forwarding_proxies())
     .resource(forwarding_source_apps::forwarding_source_apps())
     .resource(forwarding_user_locations::forwarding_user_locations())
+    .resource(global_settings::global_settings())
+    .resource(infrastructure_settings::infrastructure_settings())
+    .resource(locations::locations())
     .resource(tunnel_profiles::tunnel_profiles())
 }
 
@@ -54,6 +87,15 @@ fn in_mobile_users<C: 'static>(resource: Resource<C>) -> Resource<C> {
             .only_if_there()])
         .settle(refuse_from_elsewhere)
         .done_note(LAST)
+}
+
+/// The same for items with only a name, which every request for a change or a deletion has.
+fn by_name<C: 'static>(resource: Resource<C>) -> Resource<C> {
+    in_mobile_users(resource).only_shows(
+        "from outside the folder `Mobile Users`",
+        "from outside the folder `Mobile Users`",
+        is_from_elsewhere,
+    )
 }
 
 /// The same for items with an ID.
@@ -91,4 +133,37 @@ fn refuse_from_elsewhere(_: &mut Value, _: &mut Value, given: &Value) -> Result<
              `{kind}` to use it there"
         )))
     })
+}
+
+/// The SDK sends any system. One that the profile has already can stay, because the service may know more than the
+/// vendor's list.
+fn refuse_unknown_system(before: &Value, given: &Value) -> Result<(), Error> {
+    let is_known = |system: &Value| {
+        let has = |list: &Value| list.as_array().is_some_and(|list| list.contains(system));
+        SYSTEMS.iter().any(|known| system == known) || has(&before["os"])
+    };
+    if given["os"]
+        .as_array()
+        .is_some_and(|systems| !systems.iter().all(is_known))
+    {
+        return Err(Error::Operational(format!(
+            "each `os` must be one of {}",
+            SYSTEMS.join(", ")
+        )));
+    }
+    Ok(())
+}
+
+/// Puts regions and their locations in one order. Nothing says that the service keeps the one that it was sent.
+fn sort_regions(regions: Option<&mut Value>) {
+    let sort = |list: &mut Vec<Value>| list.sort_by_cached_key(Value::to_string);
+    let Some(regions) = regions.and_then(Value::as_array_mut) else {
+        return;
+    };
+    for region in regions.iter_mut() {
+        if let Some(locations) = region.get_mut("locations").and_then(Value::as_array_mut) {
+            sort(locations);
+        }
+    }
+    sort(regions);
 }

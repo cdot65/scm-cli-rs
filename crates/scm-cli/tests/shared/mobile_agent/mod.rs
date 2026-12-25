@@ -1,8 +1,11 @@
-//! `sase mobile-agent`: which traffic of mobile users goes through the tunnel. Only `sase` has it, and nobody has tried
-//! it with a real tenant.
+//! `sase mobile-agent`: how mobile users sign in and connect, and which of their traffic goes through the tunnel. Only
+//! `sase` has it, and nobody has tried it with a real tenant.
 
+mod agent_profiles;
+mod auth_settings;
 mod forwarding;
 mod forwarding_profiles;
+mod settings;
 mod tunnel_profiles;
 
 use scm_cli_test_harness::Expect;
@@ -28,6 +31,19 @@ fn list_of(item: &Value) -> Value {
     page(0, std::slice::from_ref(item), 1)
 }
 
+/// Each change of what decides how users sign in ends with it, and each change of settings of the whole tenant.
+const LAST_OF_SIGN_IN: &str = "this can change how mobile users sign in and connect; a change is not live before it is \
+                               pushed, with `scm sase commit`\n";
+const LAST_FOR_ALL: &str = "this is for all mobile users of the tenant; a change is not live before it is pushed, with \
+                            `scm sase commit`\n";
+
+/// A change or a new item, whose folder is beside the body.
+fn sends(request: Expect, body: &Value) -> Expect {
+    let mut body = body.clone();
+    body.as_object_mut().map(|fields| fields.remove("folder"));
+    request.query("folder", "Mobile Users").json(body)
+}
+
 /// As a real tenant answers for other configuration.
 fn not_there() -> Value {
     json!({"_errors": [{"code": "API_I00013", "message": "Your configuration is not valid"}]})
@@ -44,18 +60,26 @@ fn only_sase_has_the_area_and_its_help_says_that_nobody_tried_it() {
     let area = help("");
     for text in [
         "Nobody has tried this with a real tenant yet",
+        "agent-profiles",
         "agent-versions",
+        "auth-settings",
+        "enablement",
         "forwarding-destinations",
         "forwarding-profiles",
         "forwarding-proxies",
         "forwarding-source-apps",
         "forwarding-user-locations",
+        "global-settings",
+        "infrastructure-settings",
+        "locations",
         "tunnel-profiles",
     ] {
         assert!(area.contains(text), "{text}: {area}");
     }
     assert!(!area.contains("firewalls"), "{area}");
     for resource in [
+        "agent-profiles",
+        "auth-settings",
         "forwarding-destinations",
         "forwarding-profiles",
         "forwarding-proxies",

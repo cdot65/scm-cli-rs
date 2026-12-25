@@ -8,6 +8,7 @@ use serde_json::Value;
 use super::api::{Failure, Found, Link};
 use super::describe::{IdForm, Kind, spell};
 use super::item;
+use super::page::Want;
 use super::run::{Call, Change, SendError, answer_or};
 use crate::error::{Error, explain};
 
@@ -27,7 +28,12 @@ impl Call<'_> {
             return Ok(body.clone());
         };
         let form = identity.form.unwrap_or(IdForm::Any);
-        let id = self.id_of(answer);
+        // A name is what was sent, whatever the answer has.
+        let id = self.id_of(if identity.form.is_some() {
+            answer
+        } else {
+            body
+        });
         let Some(id) = id.filter(|id| !id.trim().is_empty() && form.fits(id)) else {
             return Err(done_but(
                 false,
@@ -115,7 +121,7 @@ impl Call<'_> {
     }
 
     async fn read_after(&self, link: &Link, id: &str, done: &str) -> Result<Value, SendError> {
-        let (is_general, why) = match self.read_one(link, id).await {
+        let (is_general, why) = match self.read_again(link, id).await {
             Ok(Some(item)) => return Ok(item),
             Ok(None) => (false, "the service does not find it".to_owned()),
             Err(failure) => {
@@ -135,6 +141,18 @@ impl Call<'_> {
                  with `get` before you try again"
             )),
         ))
+    }
+
+    async fn read_again(&self, link: &Link, id: &str) -> Result<Option<Value>, Failure> {
+        if self.api.offers().get {
+            return self.read_one(link, id).await;
+        }
+        let mut items = self.read(link, Want::all(None)).await?.items;
+        items.retain(|item| self.id_of(item).as_deref() == Some(id));
+        if items.len() > 1 {
+            return Err(Error::Operational("the list has several of that name".into()).into());
+        }
+        Ok(items.pop())
     }
 
     /// What is wrong with an item that is `now` there, if it should be `result` and was `before`. That is null for

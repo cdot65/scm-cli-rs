@@ -327,6 +327,18 @@ _Avoid_: Location (which is a place of Prisma Access)
 Which mobile users get which tunnel, and what of their traffic goes through it.
 _Avoid_: Tunnel settings (the vendor's other name)
 
+**Agent profile**:
+How the agent of some mobile users behaves, such as whether they can turn it off, and which gateways it knows.
+_Avoid_: App settings, agent configuration
+
+**Authentication setting**:
+Which authentication profile checks the mobile users of one system when they sign in. The settings are an ordered list.
+_Avoid_: Authentication rule (which is one of the security rules)
+
+**Infrastructure settings**:
+A named set with the portal, the address pools and the DNS servers of the mobile users.
+_Avoid_: Shared infrastructure settings (which are those of all of Prisma Access)
+
 **AIRS shortcut**:
 The `airs` command, which is the `airs` product domain entered directly, without naming the domain. It also reaches a few other parts of `scm` that AIRS users rely on, which still belong to `scm`.
 _Avoid_: AIRS CLI, legacy command, compatibility name

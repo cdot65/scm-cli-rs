@@ -198,6 +198,8 @@ pub const REGISTERED: Registry = Registry {
         ("list-mcp-servers", Item::Required),
         ("sync-mcp-servers", Item::Required),
         ("set-mcp-server", Item::Required),
+        // Of the mobile users of a tenant: turns them on, which nothing can undo.
+        ("enable", Item::No),
         // Of an agreement: shows its text, asks, and accepts it for the tenant.
         ("accept", Item::No),
         // Of red team channels, and of the alerts of Prisma Access: one summary of all. `stats` alone would look like a resource.
@@ -309,6 +311,10 @@ pub const REGISTERED: Registry = Registry {
         "sase adem zoom-participant",
         "sase adem zoom-participant-score",
         "sase adem zoom-qos",
+        // For all mobile users of a tenant.
+        "sase mobile-agent enablement",
+        "sase mobile-agent global-settings",
+        "sase mobile-agent locations",
     ],
     selected: &["tenant"],
     repeated: &[

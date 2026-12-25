@@ -141,3 +141,101 @@ fn an_unknown_end_says_what_may_have_happened() {
     world_two.done();
     world.done();
 }
+
+/// `gate` asks only if a change takes something away.
+mod only_if_something_goes {
+    use super::*;
+
+    const QUESTION: &str = "Change the gate, which can lock out who is gone: without bob? [y/N]:";
+
+    fn gate(guests: &[&str]) -> Value {
+        json!({"guests": guests})
+    }
+
+    fn there(world: &World, guests: &[&str]) {
+        world.expect(Expect::get("/gate"), 200, gate(guests));
+    }
+
+    fn put(guests: &[&str]) -> Expect {
+        Expect::put("/gate").json(gate(guests))
+    }
+
+    /// `replace` and `import` with the guests `now`.
+    fn changes(world: &World, now: &[&str]) -> [Vec<String>; 2] {
+        let file = world.file("gate.json", &gate(now).to_string());
+        ["replace", "import"].map(|command| {
+            let words = format!("sase deployment gate {command} --output json --file");
+            let words = words.split(' ').map(str::to_owned);
+            words.chain([file.clone()]).collect()
+        })
+    }
+
+    #[test]
+    fn it_asks_for_a_loss_and_for_nothing_else() {
+        for index in 0..2 {
+            let world = World::new(2);
+            let less = &changes(&world, &["ada"])[index];
+            there(&world, &["ada", "bob"]);
+            let run = world.answer(&words(less, &[]), "n\n");
+            let shown = run.stdout_text();
+            assert_eq!(run.code(), Some(1), "{shown}");
+            assert!(shown.contains(QUESTION), "{shown}");
+            // More of them takes nothing away.
+            there(&world, &["ada"]);
+            world.expect_empty(put(&["ada", "bob"]));
+            let more = &changes(&world, &["ada", "bob"])[index];
+            data(&world.run(&words(more, &[])));
+            world.done();
+
+            let world = World::new(2);
+            there(&world, &["ada", "bob"]);
+            there(&world, &["ada", "bob"]);
+            world.expect_empty(put(&["ada"]));
+            let less = &changes(&world, &["ada"])[index];
+            let run = world.answer(&words(less, &[]), "y\n");
+            assert_eq!(run.code(), Some(0), "{}", run.stdout_text());
+            world.done();
+        }
+    }
+
+    #[test]
+    fn a_loss_needs_a_word_without_a_terminal_and_a_dry_run_names_it() {
+        for index in 0..2 {
+            let world = World::new(3);
+            let less = &changes(&world, &["ada"])[index];
+            there(&world, &["ada", "bob"]);
+            let error = failure(&world.run(&words(less, &[])), 1);
+            assert!(error.contains("use `--force`"), "{error}");
+            there(&world, &["ada", "bob"]);
+            let dry = world.run(&words(less, &["--dry-run"]));
+            data(&dry);
+            let said = format!("{}{}", dry.stdout_text(), dry.stderr_text());
+            assert!(said.contains("without bob"), "{said}");
+            there(&world, &["ada", "bob"]);
+            world.expect_empty(put(&["ada"]));
+            data(&world.run(&words(less, &["--force"])));
+            world.done();
+        }
+    }
+
+    #[test]
+    fn a_loss_that_the_question_did_not_have_is_not_made() {
+        let world = World::new(2);
+        there(&world, &["ada", "bob"]);
+        there(&world, &["ada", "bob", "eve"]);
+        let less = &changes(&world, &["ada"])[0];
+        let run = world.answer(&words(less, &[]), "y\n");
+        let shown = run.stdout_text();
+        assert_eq!(run.code(), Some(1), "{shown}");
+        assert!(shown.contains("nothing changed: somebody else"), "{shown}");
+        world.done();
+    }
+
+    /// All that it has comes from a file.
+    #[test]
+    fn without_a_flag_for_a_field_there_is_no_update() {
+        let world = World::new(0);
+        failure(&world.run(&args("sase deployment gate update", &[])), 2);
+        world.done();
+    }
+}

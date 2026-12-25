@@ -1,4 +1,5 @@
-//! A change that asks first (see [`Resource::asks_before_change`](super::Resource::asks_before_change)).
+//! A change that asks first (see [`Resource::asks_before_change`](super::Resource::asks_before_change) and
+//! [`Resource::asks_if`](super::Resource::asks_if)).
 
 use serde_json::Value;
 
@@ -13,6 +14,8 @@ pub(super) struct Ask {
     pub(super) danger: &'static str,
     /// What to do if nobody knows what became of the change.
     pub(super) advice: &'static str,
+    /// Whether a change from the first to the second can do it. Without this, every change can.
+    pub(super) only_if: Option<fn(&Value, &Value) -> bool>,
 }
 
 /// What the user was asked, and what it was about.
@@ -57,6 +60,9 @@ impl Call<'_> {
         }
         let now = self.new_body(current);
         let Some(asked) = self.asked.get() else {
+            if ask.only_if.is_some_and(|can| !can(current, &change.result)) {
+                return Ok(());
+            }
             let (label, danger) = (self.label(current), ask.danger);
             let what = note.map(|note| format!(": {note}")).unwrap_or_default();
             let _ = self.asked.set(Asked {

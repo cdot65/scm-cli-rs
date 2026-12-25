@@ -123,7 +123,9 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         }
         commands.push(secret_output(spec, create));
     }
-    if offers.update || offers.replace {
+    // A singleton whose fields all come from a file has nothing that a flag could change.
+    let has_flags = spec.fields.iter().any(|field| !field.flag_ids().is_empty());
+    if (offers.update || offers.replace) && (!is_singleton || has_flags || spec.update_from_file) {
         let about = format!("Change the given fields of {the} {one}");
         let mut update = on_item("update", about).arg(flags::dry_run());
         if spec.asks.is_some() {
@@ -168,8 +170,12 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
     }
     if offers.replace {
         let about = format!("Replace {the} {one} with a whole new definition");
-        commands
-            .push(on_item("replace", about).args([flags::file().required(true), flags::dry_run()]));
+        let mut replace =
+            on_item("replace", about).args([flags::file().required(true), flags::dry_run()]);
+        if spec.asks.is_some() {
+            replace = replace.arg(flags::force());
+        }
+        commands.push(replace);
     }
     if offers.delete && !is_singleton {
         commands.push(

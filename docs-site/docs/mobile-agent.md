@@ -1,6 +1,6 @@
 ---
 title: Mobile users
-description: How to look at and change the forwarding and tunnel profiles of mobile users with scm sase mobile-agent.
+description: How to look at and change the profiles, settings and locations of mobile users with scm sase mobile-agent.
 ---
 
 # Mobile users
@@ -17,15 +17,21 @@ description: How to look at and change the forwarding and tunnel profiles of mob
 | `forwarding-user-locations` | Where a user is, for their rules | the same |
 | `forwarding-proxies` | Regional and custom proxies that their rules name | the same |
 | `tunnel-profiles` | Which users get which tunnel, and what goes through it | the same |
+| `agent-profiles` | How the agent behaves, with its two passwords | the same |
+| `auth-settings` | How users sign in, in the order of the list | the same, and `move` |
+| `global-settings` | The version of the agent and the manual gateways | `get`, `update`, `replace`, `export`, `import` |
+| `infrastructure-settings` | The portal, address pools and DNS, by name | `get`, `create`, `update`, `replace`, `delete` |
+| `locations` | Where users can connect | `get`, `replace`, `export`, `import` |
+| `enablement` | Whether the tenant has mobile users at all | `get`, `enable` |
 | `agent-versions` | Versions of the agent | `list`, `get` |
 
-Agent profiles, authentication settings, global and infrastructure settings, the locations for mobile users and their enablement are planned. **Nobody has tried any of this with a real tenant,** neither to read nor to change something. Look at the result.
+**Nobody has tried any of this with a real tenant,** neither to read nor to change something. Look at the result.
 
 :::
 
 :::warning[A change can send traffic another way]
 
-These profiles decide which traffic of mobile users goes through the tunnel. A wrong one can cut users off, or let their traffic go around Prisma Access. Look with `--dry-run` first. Only `delete` asks before it acts; `--force` leaves out the question.
+These profiles decide which traffic of mobile users goes through the tunnel. A wrong one can cut users off, or let their traffic go around Prisma Access. The settings and locations are for all mobile users of the tenant. Look with `--dry-run` first. Only `delete`, `enablement enable` and a change of `locations` that takes one away ask before they act; `--force` leaves out the question.
 
 What you change does nothing before it is pushed, with [`scm sase commit`](shared-configuration.md#push-the-changes). Each change says so.
 
@@ -133,6 +139,94 @@ authentication_override:
 A cookie has one lifetime, in days, hours or minutes. The certificate is the name of one.
 
 Nobody knows whether the order of the profiles counts. No command can change it, because the service has no call for that.
+
+## Agent profiles
+
+```sh
+scm sase mobile-agent agent-profiles create --name staff --os Windows --source-user staff --certificate staff --dry-run
+scm sase mobile-agent agent-profiles update staff --os Windows --os Mac --passcode-file code.txt --uninstall-password-file password.txt
+scm sase mobile-agent agent-profiles export staff --to-file agent.yaml
+```
+
+The name, `--os` and repeated flags work as for [tunnel profiles](#tunnel-profiles). The rest comes from a file: the timeouts and welcome page in `agent_ui`, `authentication_override`, `custom_checks`, `gateways`, `gp_app_config`, `hip_collection`, `internal_host_detection` with its `_v6`, and `machine_account_exists_with_serialno`. A gateway has a name or an address, not both, and a cookie has one lifetime.
+
+`agent_ui` has two secrets, `passcode` and `uninstall_password`. Nobody knows what the service sends for them, so `scm` never shows them and never sends back what it read:
+
+- **Each change needs both again** if the profile has `agent_ui`, also one of another field. Give them with `--passcode-file` and `--uninstall-password-file`, one of them with `-stdin`, or in the file of `replace` or `import`.
+- **`null` in a file says that there is none.** A flag cannot say that. An empty text says nothing.
+- **`replace` refuses a file without `agent_ui`** if the profile has it. `agent_ui: null` takes it out with both secrets.
+- **A new profile with `agent_ui`,** a copy too, needs a word on both. Without `agent_ui`, it has neither.
+- **An export has `[redacted]`** in their place. Put in the secrets or `null` before you use the file.
+
+```yaml
+name: staff
+os: [Windows]
+agent_ui:
+  max_agent_user_overrides: 2
+  passcode: null
+  uninstall_password: put-the-password-here
+```
+
+The service answers a change with nothing, so `scm` reads the profile again. If a field is not what you asked for, that is an error.
+
+## Authentication settings
+
+```sh
+scm sase mobile-agent auth-settings list
+scm sase mobile-agent auth-settings create --name mac --os Mac --authentication-profile staff --user-credential-or-client-cert-required true --dry-run
+scm sase mobile-agent auth-settings move mac --before everybody --dry-run
+```
+
+Each says which authentication profile checks the users of one system. `--os` takes `Any`, `Android`, `Browser`, `Chrome`, `IoT`, `Linux`, `Mac`, `Satellite`, `Windows`, `WindowsUWP` or `iOS`. `scm` does not check that the authentication profile is there. A wrong value can keep users from signing in.
+
+**The order counts:** the first one that fits a user probably decides, so one for `Any` belongs at the end. The vendor does not write that down. The service decides where a new one goes, also with `import`, so look at `list` afterwards.
+
+`move` takes exactly one of `--top`, `--bottom`, `--before <name>` and `--after <name>`. It does not ask, sends its request once, reads the list again and says the new place. If that is not where you wanted it, it is an error. A name with `/` or `\` in it cannot be moved: move the others around it.
+
+## Settings for all mobile users
+
+```sh
+scm sase mobile-agent global-settings get
+scm sase mobile-agent global-settings update --agent-version 6.2.4 --dry-run
+scm sase mobile-agent infrastructure-settings get main --output json > main.json
+scm sase mobile-agent infrastructure-settings replace main --file main.json --dry-run
+```
+
+`global-settings` has the version of the agent and, in a file, `manual_gateway` with regions and their locations.
+
+`infrastructure-settings` has the portal, the address pools, DNS and WINS. **The service shows a set only by its exact name,** so there is no `list`, and no `export` or `import`: neither could know that it has all. `get --output json` writes a file that `create` and `replace` take. `ip_pools`, `dns_servers` and `portal_hostname` are always needed and come from a file. `update` has flags for the hostnames of the portal, `--ipv6`, `--udp-attempts` and `--udp-interval`.
+
+## Locations of mobile users
+
+```sh
+scm sase mobile-agent locations export --to-file locations.yaml
+scm sase mobile-agent locations replace --file locations.yaml --dry-run
+```
+
+```yaml
+region:
+  - name: americas
+    locations: [us-east-1, us-west-1]
+```
+
+The file has the whole list, so there is no `update`. An empty one leaves no location. Which names the service takes for a region is not documented: begin with an export.
+
+**`replace` and `import` ask if a location goes away,** and only then, because users there can lose their connection. The question and the dry run name each one. `--force` leaves out the question. Without a terminal and without `--force`, nothing is sent and the command fails. If the service sends the locations in several entries, without their regions or not all of them, that is an error.
+
+## Turn on mobile users
+
+```sh
+scm sase mobile-agent enablement get
+scm sase mobile-agent enablement enable --dry-run
+```
+
+:::danger[This cannot be undone]
+
+Neither `scm` nor the API can turn mobile users off again. The guide of prisma-airs-cli says that the web interface asks for a choice, IP Optimization, that cannot be changed later either. `scm` cannot set it.
+
+:::
+
+`enable` looks first and sends nothing if they are on. Otherwise it asks. If the service took the request and they are still off, it says "requested", and `enablement get` shows when they are on.
 
 ## Agent versions
 

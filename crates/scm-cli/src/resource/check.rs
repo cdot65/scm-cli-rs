@@ -54,6 +54,7 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     let has_name_and_id = spec
         .identity
         .is_some_and(|identity| identity.name.is_some());
+    let can_be_named = has_name_and_id || spec.identity.is_some_and(|it| it.form.is_none());
     check(
         !offers.get || offers.list.is_some() || !has_name_and_id,
         "it needs a `list` call, or no item can be found by its name".into(),
@@ -152,10 +153,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             flags.any(|flag| flag.get_id() == place.flag)
         });
         check(
-            has_flag && (!place.names_another || (has_name_and_id && offers.list.is_some())),
+            has_flag && (!place.names_another || (can_be_named && offers.list.is_some())),
             format!(
                 "`--{}` says where `{}` puts an item, so it has to be a flag of that action, and one that names \
-                 another item needs items with a name, an ID and a `list` call",
+                 another item needs items with a name and a `list` call",
                 place.flag, place.action
             ),
         );
@@ -390,8 +391,8 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         "a look at all items needs a `list` call, and items that live in no container".into(),
     );
     check(
-        spec.asks.is_none() || (offers.update && spec.identity.is_none()),
-        "only an `update` call of a singleton can ask before a change".into(),
+        spec.asks.is_none() || ((offers.update || offers.replace) && spec.identity.is_none()),
+        "only an `update` or a `replace` call of a singleton can ask before a change".into(),
     );
     for (secret, shown) in &spec.fingerprints {
         let field = |pointer: &str| spec.fields.iter().find(|field| field.pointer == pointer);
@@ -611,16 +612,16 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         );
     }
     let identity = spec.identity;
-    let is_found_again = offers.get && !spec.id_changes();
-    let new_is_found = identity.is_some_and(|identity| identity.form.is_some());
+    let is_in_one_list = offers.list.is_some() && spec.containers.is_empty();
+    let is_found_again = (offers.get || is_in_one_list) && !spec.id_changes();
     let mut fields = spec.fields.iter();
     check(
         !spec.has_receipts
             || ((offers.create || offers.update || offers.replace)
                 && is_found_again
-                && (!offers.create || new_is_found)
+                && (!offers.create || identity.is_some())
                 && !fields.any(|field| matches!(field.kind, Kind::InFile) && field.or.is_some())),
-        "an item whose write answers with a receipt needs a `get` call, an ID that stays the same, and no field \
+        "an item whose write answers with a receipt needs a `get` call or one list of all, an ID that stays the same, and no field \
          that the service returns in another place than it takes"
             .into(),
     );
@@ -1525,7 +1526,7 @@ mod tests {
             .list(async |_, _| Ok(Vec::<Answer>::new()))
     }
 
-    fn found(resource: &Resource<Client>) -> String {
+    fn found<K: crate::resource::Key>(resource: &Resource<Client, K>) -> String {
         problems(&resource.spec, &resource.calls).join("; ")
     }
 
@@ -1864,12 +1865,25 @@ mod tests {
     }
 
     #[test]
-    fn only_a_singleton_with_an_update_call_asks_before_a_change() {
-        let asks = |resource: Resource<Client>| found(&resource.asks_before_change("bites", "run"));
-        let changes = resource().update(async |_, _, body: Value| Ok(body));
-        for wrong in [resource(), changes] {
-            assert!(asks(wrong).contains("can ask before a change"));
-        }
+    fn only_a_singleton_that_can_change_asks_before_a_change() {
+        let asks = |resource: Resource<Client>| {
+            let always = found(&resource.asks_before_change("bites", "run"));
+            assert!(always.contains("can ask before a change"), "{always}");
+        };
+        asks(resource());
+        asks(resource().update(async |_, _, body: Value| Ok(body)));
+        asks(resource().replace(async |_, _, body: Value| Ok(body)));
+        let names = crate::resource::Names {
+            name: "door",
+            one: "door",
+            about: "Door",
+        };
+        let door = Resource::singleton(names, Service::Strata, Ok::<Client, _>)
+            .get(async |_, ()| Ok(Value::Null))
+            .replace(async |_, (), body: Value| Ok(body))
+            .fields([Field::text("color", "Its color")])
+            .asks_if(|_, _| true, "bites", "run");
+        assert_eq!(found(&door), "");
     }
 
     #[test]
@@ -1963,6 +1977,9 @@ mod tests {
             resource.names_another("move", "before", "to the place before")
         };
         assert_eq!(found(&with("before")), "");
+        let mut only_named = with("before");
+        only_named.spec.identity = Some(Identity::name("/name"));
+        assert_eq!(found(&only_named), "");
         let mut without_name = with("before");
         without_name.spec.identity = Some(Identity::id(IdForm::Uuid, "/id"));
         for wrong in [with("after"), without_name] {
@@ -1980,25 +1997,22 @@ mod tests {
     }
 
     #[test]
-    fn a_receipt_needs_a_get_call_that_finds_the_item_again() {
+    fn a_receipt_needs_a_call_that_finds_the_item_again() {
         let get = async |_: Client, _: String| Ok(Value::Null);
         let all = || all_calls(resource());
         assert_eq!(found(&all().answers_with_receipt()), "");
-        let without_get = resource().create(async |_, body: Value| Ok(body));
+        let mut only_named = all();
+        only_named.spec.identity = Some(Identity::name("/name"));
+        assert_eq!(found(&only_named.answers_with_receipt()), "");
+        let without_get = resource()
+            .containers(crate::resource::ContainerKind::ALL)
+            .create(async |_, body: Value| Ok(body));
         let nothing_written = resource().get(get);
-        let mut without_id = all();
-        without_id.spec.identity = Some(Identity::name("/name"));
         let mut other_id = all();
         other_id.spec.identity = other_id.spec.identity.map(Identity::id_changes);
         let elsewhere = Field::only_in_file("rules").or_at("/old_rules");
         let elsewhere = all().fields([elsewhere]);
-        for wrong in [
-            without_get,
-            nothing_written,
-            without_id,
-            other_id,
-            elsewhere,
-        ] {
+        for wrong in [without_get, nothing_written, other_id, elsewhere] {
             let problems = found(&wrong.answers_with_receipt());
             assert!(problems.contains("answers with a receipt"), "{problems}");
         }

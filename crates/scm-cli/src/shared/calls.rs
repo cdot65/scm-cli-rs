@@ -123,27 +123,38 @@ pub(super) fn sdk_rulebase(rulebase: Rulebase) -> SdkRulebase {
 }
 
 pub(super) fn move_command(about: &'static str) -> Command {
-    let flag = |name: &'static str, help: &'static str| Arg::new(name).long(name).help(help);
-    let end = |name, help| flag(name, help).action(ArgAction::SetTrue);
-    let beside = |name, help| flag(name, help).value_name("RULE");
+    let help = [
+        "Make it the first rule of its container and rulebase",
+        "Make it the last rule of its container and rulebase",
+        "Put it before this rule, given by its name or ID",
+        "Put it after this rule, given by its name or ID",
+    ];
+    move_to_place(about, "RULE", help).after_help(
+        "The other rule has to be in the same container and rulebase. This asks no question, because another \
+         `move` can undo it. Which rule a firewall uses depends on the order, so look first with `--dry-run`.",
+    )
+}
+
+/// `move` with exactly one of `--top`, `--bottom`, `--before` and `--after`, which have `help` in this order. `one` is
+/// what the last two take.
+pub(crate) fn move_to_place(
+    about: &'static str,
+    one: &'static str,
+    help: [&'static str; 4],
+) -> Command {
+    const PLACES: [&str; 4] = ["top", "bottom", "before", "after"];
+    let places = PLACES.into_iter().zip(help).map(|(name, help)| {
+        let flag = Arg::new(name).long(name).help(help);
+        match name {
+            "top" | "bottom" => flag.action(ArgAction::SetTrue),
+            _ => flag.value_name(one),
+        }
+    });
     Command::new("move")
         .about(about)
-        .args([
-            end("top", "Make it the first rule of its container and rulebase"),
-            end("bottom", "Make it the last rule of its container and rulebase"),
-            beside("before", "Put it before this rule, given by its name or ID"),
-            beside("after", "Put it after this rule, given by its name or ID"),
-        ])
-        .group(
-            ArgGroup::new("place")
-                .args(["top", "bottom", "before", "after"])
-                .required(true),
-        )
+        .args(places)
+        .group(ArgGroup::new("place").args(PLACES).required(true))
         .arg(flags::dry_run())
-        .after_help(
-            "The other rule has to be in the same container and rulebase. This asks no question, because another \
-             `move` can undo it. Which rule a firewall uses depends on the order, so look first with `--dry-run`.",
-        )
 }
 
 /// Where a rule goes. The rulebase is always said, because the SDK would leave it out.

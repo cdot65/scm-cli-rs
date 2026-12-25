@@ -4,24 +4,12 @@ use scm_sdk::prisma_access::mobile_agent::models::tunnel_profiles::{
 };
 use serde_json::Value;
 
-use super::{in_mobile_users, is_from_elsewhere, refuse_from_elsewhere};
+use super::{by_name, refuse_from_elsewhere, refuse_unknown_system};
 use crate::error::Error;
 use crate::resource::{Field, Identity, Names, Resource};
 use crate::sase::{check_named, named};
 use crate::shared::calls::{PAGE, page};
 use crate::tenant::Service;
-
-/// All that the vendor names.
-const SYSTEMS: [&str; 8] = [
-    "Android",
-    "Chrome",
-    "IoT",
-    "Linux",
-    "Mac",
-    "Windows",
-    "WindowsUWP",
-    "iOS",
-];
 
 /// They have no ID, and the request for a change has the name only in its body.
 pub(super) fn tunnel_profiles() -> Resource<TunnelProfilesClient> {
@@ -45,13 +33,7 @@ pub(super) fn tunnel_profiles() -> Resource<TunnelProfilesClient> {
     )
     .delete_help("It decides which traffic of its mobile users goes through the tunnel.")
     .prepare(check_named::<TunnelProfileUpdateModel>);
-    in_mobile_users(with_calls(resource))
-        .settle(settle)
-        .only_shows(
-            "from outside the folder `Mobile Users`",
-            "from outside the folder `Mobile Users`",
-            is_from_elsewhere,
-        )
+    by_name(with_calls(resource)).settle(settle)
 }
 
 fn fields() -> Vec<Field> {
@@ -148,22 +130,7 @@ fn with_calls(resource: Resource<TunnelProfilesClient>) -> Resource<TunnelProfil
         })
 }
 
-/// The SDK sends any system. One that the profile has already can stay, because the service may know more than the
-/// vendor's list.
 fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Error> {
     refuse_from_elsewhere(before, after, given)?;
-    let is_known = |system: &Value| {
-        let has = |list: &Value| list.as_array().is_some_and(|list| list.contains(system));
-        SYSTEMS.iter().any(|known| system == known) || has(&before["os"])
-    };
-    if given["os"]
-        .as_array()
-        .is_some_and(|systems| !systems.iter().all(is_known))
-    {
-        return Err(Error::Operational(format!(
-            "each `os` must be one of {}",
-            SYSTEMS.join(", ")
-        )));
-    }
-    Ok(())
+    refuse_unknown_system(before, given)
 }

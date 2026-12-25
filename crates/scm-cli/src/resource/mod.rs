@@ -236,7 +236,7 @@ struct Spec {
     check_among_all: Option<(&'static str, CheckAmongAll)>,
     /// See [`Resource::delete_warning_among_all`].
     delete_warning_among_all: Option<WarnAmongAll>,
-    /// See [`Resource::asks_before_change`].
+    /// See [`Resource::asks_before_change`] and [`Resource::asks_if`].
     asks: Option<Ask>,
     /// See [`Resource::workspaces_at`].
     workspaces_at: Option<(&'static str, WorkspaceForm)>,
@@ -1794,13 +1794,34 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
-    /// `update` and `import` ask before a change, and get `--force`. Other changes do not ask, so this is only for a
-    /// singleton with which a wrong value can lock people out. The question has `danger`, the end of a sentence such
+    /// `update`, `replace` and `import` ask before a change, and get `--force`. Other changes do not ask, so this is
+    /// only for a singleton with which a wrong value can lock people out. The question has `danger`, the end of a sentence such
     /// as `Change the door, which can lock everybody out`, and what [`difference_note`](Self::difference_note) says.
     /// `advice` says what to do if nobody knows what became of the change. It ends the error then.
     #[must_use]
     pub fn asks_before_change(mut self, danger: &'static str, advice: &'static str) -> Self {
-        self.spec.asks = Some(Ask { danger, advice });
+        self.spec.asks = Some(Ask {
+            danger,
+            advice,
+            only_if: None,
+        });
+        self
+    }
+
+    /// The same, but only a change asks for which `can_harm` is true, from the item before it and after it, such as
+    /// one that takes something away. Let [`difference_note`](Self::difference_note) name what that is.
+    #[must_use]
+    pub fn asks_if(
+        mut self,
+        can_harm: fn(&Value, &Value) -> bool,
+        danger: &'static str,
+        advice: &'static str,
+    ) -> Self {
+        self.spec.asks = Some(Ask {
+            danger,
+            advice,
+            only_if: Some(can_harm),
+        });
         self
     }
 
@@ -1873,8 +1894,9 @@ impl<C: 'static, K: Key> Resource<C, K> {
 
     /// The calls of `create`, `update` and `replace` answer with a receipt, such as an ID and a version, or with
     /// nothing of use, and not with the item. `scm` then reads the item again with [`get`](Self::get), and that
-    /// is what it shows. After `create` it takes the ID from the receipt, at the place that the
-    /// [`Identity`] names, and after a change it takes the one that the item had.
+    /// is what it shows. Without that call it looks in the whole list, for items that live in no container. After
+    /// `create` it takes the ID from the receipt, at the place that the [`Identity`] names, or the name that was sent
+    /// if items have only a name, and after a change it takes the one that the item had.
     ///
     /// It also compares the item with what was asked for, and after a change with what it was. If a field is not
     /// what was asked for, or not what it was, although the change did not name it, the command fails and names
