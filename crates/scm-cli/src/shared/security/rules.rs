@@ -127,10 +127,11 @@ pub(super) fn rules() -> Resource<(SecurityRuleClient, Rulebase)> {
     .settle_export(drop_odd_device)
     .help_note(
         "On 2026-12-26, `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import` \
-         worked with one real tenant, for the rulebase pre of a snippet that no folder had. Of the changes in a folder, \
-         only `create` and `delete` were tried, and after a push one enabled rule reached a firewall. `replace`, the other forms of \
-         `move`, the rulebase post, changing or moving a rule that a firewall has, and a rule that matches traffic were \
-         not tried.",
+         worked with one real tenant, for the rulebase pre of a snippet that no folder had. In a folder, \
+         `create`, `delete`, `update` and `move` with `--before` worked, and changes of enabled rules that a firewall \
+         had were delivered with the next push. `replace`, `move` with `--top` or `--after`, `move` with `--bottom` in \
+         a folder, the rulebase post, a move past the places of snippets, and a rule that matches traffic were not \
+         tried.",
     )
     .create_note(
         "The flags make an ordinary rule. For one, the vendor's documents ask for `--action`, `--from`, `--to`, \
@@ -142,8 +143,8 @@ pub(super) fn rules() -> Resource<(SecurityRuleClient, Rulebase)> {
          `import`. So do the fields that only an internet rule has."
     ))
     .export_note(
-        "The rules of one container and rulebase are not the whole policy: those that the container inherits, and those \
-         of the other rulebase, apply as well.",
+        "The rules of one container and rulebase are not the whole policy: those that the container inherits, and \
+         those of the other rulebase, apply as well.",
     );
     let resource = UNTYPED
         .iter()

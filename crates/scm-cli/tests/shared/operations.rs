@@ -871,11 +871,8 @@ fn help_says_what_was_tried_and_that_a_question_starts_a_job() {
             " device interfaces",
             "This was tried with one real firewall",
         ),
-        (
-            " device rules",
-            "A disabled one that had been pushed was not",
-        ),
-        (" device rules", "nor was an enabled NAT rule"),
+        (" device rules", "A disabled rule is left out"),
+        (" device rules", "an enabled NAT rule was not in the answer"),
         (" device fib-table", "Nobody has tried this question"),
         (" device jobs", "were tried with a real firewall"),
     ] {

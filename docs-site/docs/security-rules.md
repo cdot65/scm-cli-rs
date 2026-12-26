@@ -9,11 +9,11 @@ description: How to look at security, decryption, application override and authe
 
 :::warning[Hardly tried on firewalls]
 
-**On 2026-12-26, changing security rules worked with one real tenant,** in the rulebase `pre` of a snippet that no folder had: `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import`. In a folder with a firewall, `create` and `delete` worked too, once for a disabled rule and once for an enabled one, both only for traffic between two documentation addresses. All pushes were delivered, and the firewall had the enabled rule. Its answer [did not have the disabled one](firewall-operations.md#ask-live-firewalls). For security rules, nobody has tried `replace`, `move` with `--top` or `--after`, or the rulebase `post`.
+**On 2026-12-26, changing security rules worked with one real tenant,** in the rulebase `pre` of a snippet that no folder had: `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import`. In a folder with a firewall, `create`, `delete`, `update` and `move` with `--before` worked too, only for rules between documentation addresses. All pushes were delivered. For rules that the firewall had, its answer showed a new address and a new order after the next push, and not before. A rule changed with `--disabled true` was then [no longer in the answer](firewall-operations.md#ask-live-firewalls). For security rules, nobody has tried `replace`, `move` with `--top` or `--after`, `move` with `--bottom` in a folder, or the rulebase `post`.
 
 On the same day, every command of the other kinds of rules on this page worked in such a snippet, though not with every flag: application override rules in `post`, PBF rules, which have no rulebase, and the others in `pre`. Those that have `move` were moved only with `--top` and `--after`.
 
-Nobody has tried a rule that matches traffic, a change or move of a rule that a firewall has, or the other kinds of rules in a folder, but for [one NAT rule](#zones-of-a-nat-rule). Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
+Nobody has tried a rule that matches traffic, a move past the places of snippets, or the other kinds of rules in a folder, but for [one NAT rule](#zones-of-a-nat-rule), which was made and deleted, but not changed. Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
 
 :::
 
@@ -30,7 +30,7 @@ scm firewalls security rules get allow-web --folder Texas --rulebase pre
 
 - **`scm` never looks in the other one.** If you give an ID, `scm` also looks for it in the list of the rulebase that you named, because the service finds a rule by its ID in either. If it is not there, nothing happens and the error says so. A rule that names no folder, snippet or device is in no list that `scm` could look in: `get` shows it and says that its rulebase was not checked, and no command changes it.
 - **Every message, question and dry run names the rulebase.**
-- **The list has the order of the service,** and shows a `move` at once. Whether that is the order in which a firewall uses the rules was not tried.
+- **The list has the order of the service,** and shows a `move` at once. One real firewall [listed](firewall-operations.md#ask-live-firewalls) three security rules in the same order, and in the new order after a `move --before` and a push. Whether a firewall also uses the rules in that order was not tried with traffic.
 
 ## Entries that are no rules
 

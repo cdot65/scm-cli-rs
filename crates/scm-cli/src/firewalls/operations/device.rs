@@ -93,9 +93,10 @@ impl Question {
                 "This was tried with one real firewall, and gave data."
             }
             Self::Rules => {
-                "This was tried with one real firewall. An enabled security rule that had been pushed was in the \
-                 answer. A disabled one that had been pushed was not, nor was an enabled NAT rule. So a rule that is \
-                 missing here may be on the firewall all the same."
+                "This was tried with one real firewall. Enabled security rules that had been pushed were in the \
+                 answer, in their order. A disabled rule is left out: one was no longer there after it was disabled \
+                 and pushed. After its push, an enabled NAT rule was not in the answer. So a rule that is missing here \
+                 may be on the firewall all the same."
             }
             Self::FibTable | Self::DnsProxy | Self::BgpPolicyExport => {
                 "Nobody has tried this question with a real firewall yet."

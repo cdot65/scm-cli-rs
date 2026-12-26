@@ -3171,7 +3171,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import` worked with one real tenant, for the rulebase pre of a snippet that no folder had. Of the changes in a folder, only `create` and `delete` were tried, and after a push one enabled rule reached a firewall. `replace`, the other forms of `move`, the rulebase post, changing or moving a rule that a firewall has, and a rule that matches traffic were not tried.
+On 2026-12-26, `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import` worked with one real tenant, for the rulebase pre of a snippet that no folder had. In a folder, `create`, `delete`, `update` and `move` with `--before` worked, and changes of enabled rules that a firewall had were delivered with the next push. `replace`, `move` with `--top` or `--after`, `move` with `--bottom` in a folder, the rulebase post, a move past the places of snippets, and a rule that matches traffic were not tried.
 
 The same commands: `scm firewalls security rules`, `scm sase security rules`.
 The folder decides what it touches, not the domain.
@@ -3236,7 +3236,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-On 2026-12-26, `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import` worked with one real tenant, for the rulebase pre of a snippet that no folder had. Of the changes in a folder, only `create` and `delete` were tried, and after a push one enabled rule reached a firewall. `replace`, the other forms of `move`, the rulebase post, changing or moving a rule that a firewall has, and a rule that matches traffic were not tried.
+On 2026-12-26, `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import` worked with one real tenant, for the rulebase pre of a snippet that no folder had. In a folder, `create`, `delete`, `update` and `move` with `--before` worked, and changes of enabled rules that a firewall had were delivered with the next push. `replace`, `move` with `--top` or `--after`, `move` with `--bottom` in a folder, the rulebase post, a move past the places of snippets, and a rule that matches traffic were not tried.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 

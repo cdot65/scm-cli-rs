@@ -5342,7 +5342,7 @@ Options:
 
 The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
 
-This was tried with one real firewall. An enabled security rule that had been pushed was in the answer. A disabled one that had been pushed was not, nor was an enabled NAT rule. So a rule that is missing here may be on the firewall all the same.
+This was tried with one real firewall. Enabled security rules that had been pushed were in the answer, in their order. A disabled rule is left out: one was no longer there after it was disabled and pushed. After its push, an enabled NAT rule was not in the answer. So a rule that is missing here may be on the firewall all the same.
 ```
 
 ## `scm firewalls operations device bgp-policy-export`
