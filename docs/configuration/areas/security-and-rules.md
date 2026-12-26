@@ -189,7 +189,7 @@ A failed list must never show the items that could be read. The error says that 
 ### 5.5 Order
 
 - **The order of the list:** no document says that the service lists rules in the order in which it applies them. The specification says only "Retrieve a list of …" (`S:396`). UNKNOWN. If it is not so, nobody can see the order through this API, and `move` works blind.
-- **Where a new rule goes** is UNKNOWN but for one case: no specification says that it goes to the end. In a snippet with one rule, a second one came after it, for all seven kinds (2026-12-26). After `create`, the message says "it is at the end that the service chose; `move` puts it elsewhere". A rule that allows can stand behind one that denies, and then does nothing. A rule that denies too much can stand in front.
+- **Where a new rule goes** is UNKNOWN but for two cases: no specification says that it goes to the end. In a snippet with one rule, a second one came after it, for all seven kinds (2026-12-26). In a folder, a new security rule came last, after the places of snippets (2026-12-26). After `create`, the message says "it is at the end that the service chose; `move` puts it elsewhere". A rule that allows can stand behind one that denies, and then does nothing. A rule that denies too much can stand in front.
 - **`export`** writes the items as the service listed them (`run.rs:1170`-`1177`), so the file has the order if the list has it.
 - **`import`** goes through the file from the top (`import.rs:3`, `import.rs:175`). It makes what is missing and changes what is there. It **moves nothing** and **deletes nothing**. So:
   - Into an empty container, the order is that of the file, if a new rule goes to the end.
@@ -352,7 +352,9 @@ Each needs the maintainer's word, each time, and a test tenant. Nothing here nee
 
 **The other six kinds on the same day,** two disabled rules each, in such a snippet: every command worked, in `pre`, for application override rules in `post`, and `move` with `--top` and `--after`. `replace` with a file without a description removed it (9). The second rule came after the first (10). An `import --dry-run` of the export found nothing to change. An authentication rule got `authentication_enforcement: default-no-captive-portal`, and a PBF rule `source_user: [any]`. Not tried: `move` with `--before` and `--bottom`, the other rulebase, other flags, a decryption rule with `decrypt` or of another type than `ssl_forward_proxy`, an authentication rule with a profile, other translations than `dynamic_ip_and_port`, other PBF actions than `discard`, and anything in a folder or for a firewall.
 
-So 9, 10 and 11 are answered in part: 9 for the description of these six kinds, 10 for all seven in a snippet, and 11 with two forms of `move` for each kind that has it. For security rules and profiles, 9 is open.
+**On a firewall, on the same day,** one security rule in the rulebase `pre` of a folder with 4 places of snippets and one firewall, first disabled and then enabled, for traffic between two documentation addresses: `create` and `delete` worked. The rule came last, after the places, whose order did not change. All four pushes were delivered. `firewalls operations device rules` had the enabled rule after its push, and not the disabled one. Not tried: `update`, `replace` and `move` of such a rule, moves past the places, a rule that matches traffic, and the other kinds of rules.
+
+So 9, 10 and 11 are answered in part: 9 for the description of these six kinds, 10 for all seven in a snippet and for security rules in a folder, and 11 with two forms of `move` for each kind that has it. For security rules and profiles, 9 is open.
 
 **Read only**
 

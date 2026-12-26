@@ -7,13 +7,13 @@ description: How to look at security, decryption, application override and authe
 
 `security rules` has the rules that decide what traffic may pass. They are part of the [shared configuration](shared-configuration.md) of firewalls and Prisma Access, so `scm firewalls security rules` and `scm sase security rules` are the same commands. The profiles that a rule uses are on the page about [security profiles](security.md), and the [command reference](commands/shared-security.md) has every flag. [Decryption, application override and authentication rules](#other-kinds-of-rules) work the same way, and the end of this page says what is different.
 
-:::warning[Not tried on rules in use]
+:::warning[Hardly tried on firewalls]
 
-**On 2026-12-26, changing security rules worked with one real tenant,** in the rulebase `pre` of a snippet that no folder had: `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import`. Nothing was pushed. For security rules, nobody has tried `replace`, `move` with `--top` or `--after`, or the rulebase `post`.
+**On 2026-12-26, changing security rules worked with one real tenant,** in the rulebase `pre` of a snippet that no folder had: `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import`. In a folder with a firewall, `create` and `delete` worked too, once for a disabled rule and once for an enabled one, both only for traffic between two documentation addresses. All pushes were delivered, and the firewall had the enabled rule. Its answer [did not have the disabled one](firewall-operations.md#ask-live-firewalls). For security rules, nobody has tried `replace`, `move` with `--top` or `--after`, or the rulebase `post`.
 
 On the same day, every command of the other kinds of rules on this page worked in such a snippet, though not with every flag: application override rules in `post`, PBF rules, which have no rulebase, and the others in `pre`. Those that have `move` were moved only with `--top` and `--after`.
 
-Nobody has tried any of it in a folder, or with rules that a firewall uses. Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
+Nobody has tried a rule that matches traffic, a change or move of a rule that a firewall has, or the other kinds of rules in a folder. Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
 
 :::
 
@@ -50,7 +50,7 @@ scm firewalls security rules update allow-web --disabled true --folder Texas --r
 ```
 
 - **The vendor's documents ask for all the flags of that `create`.** `scm` insists only on the name, and leaves the rest to the service.
-- **The service chooses the place of a new rule.** In a snippet, a second one came after the first, for every kind on this page. Nobody has looked in a folder. Look with `list`, and [move it](#move-a-rule).
+- **The service chooses the place of a new rule.** In a snippet, a second one came after the first, for every kind on this page. In a folder, a new security rule came last, after the places of snippets. For the other kinds, nobody has looked in a folder. Look with `list`, and [move it](#move-a-rule).
 - **The service can add settings.** On that tenant, a new rule got `log_setting: Cortex Data Lake`, `log_end: true` and `policy_type: Security`, so `get` shows more than you gave.
 - **A flag for a list gives the whole list,** once for each value and without a comma. Only `--source-user` takes a comma, because the name of a user in a directory has some: `cn=staff,dc=shop,dc=example`. No flag empties a list: use `replace` or `import`.
 - **`scm` does not check whether something that a rule names exists,** such as an address or a profile group.

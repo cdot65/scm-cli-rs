@@ -89,8 +89,13 @@ impl Question {
                 "With the one real firewall where this was tried, the answer came without data. Whether that means \
                  that there were no routes is not known."
             }
-            Self::Interfaces | Self::Rules | Self::LoggingServiceStatus => {
+            Self::Interfaces | Self::LoggingServiceStatus => {
                 "This was tried with one real firewall, and gave data."
+            }
+            Self::Rules => {
+                "This was tried with one real firewall. An enabled rule that had been pushed was in the answer, and \
+                 a disabled rule that had been pushed was not in the answer. So a rule that is missing here may be on \
+                 the firewall all the same."
             }
             Self::FibTable | Self::DnsProxy | Self::BgpPolicyExport => {
                 "Nobody has tried this question with a real firewall yet."

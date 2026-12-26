@@ -801,7 +801,8 @@ fn the_help_says_what_nobody_knows() {
             .join(" ")
     };
     for verb in ["", "list"] {
-        assert!(help(verb).contains("rules that a firewall uses were not tried"));
+        assert!(help(verb).contains("one enabled rule reached a firewall"));
+        assert!(help(verb).contains("a rule that matches traffic were not tried"));
         assert!(!help(verb).contains("only lists were read"));
     }
     assert!(help("create").contains("internet rule"));

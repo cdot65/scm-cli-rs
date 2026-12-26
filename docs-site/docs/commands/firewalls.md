@@ -5336,7 +5336,7 @@ Options:
 
 The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
 
-This was tried with one real firewall, and gave data.
+This was tried with one real firewall. An enabled rule that had been pushed was in the answer, and a disabled rule that had been pushed was not in the answer. So a rule that is missing here may be on the firewall all the same.
 ```
 
 ## `scm firewalls operations device bgp-policy-export`

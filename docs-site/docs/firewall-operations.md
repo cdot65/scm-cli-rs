@@ -40,7 +40,7 @@ A configuration can have password hashes and keys in it, and `scm` does not look
 | `fib-table` | The forwarding table |
 | `dns-proxy` | The state of the DNS proxy |
 | `interfaces` | The state of the interfaces |
-| `rules` | The rules that are on the firewall |
+| `rules` | The rules that are on the firewall, most likely without the disabled ones |
 | `bgp-policy-export` | What it exports with BGP |
 | `logging-service-status` | Whether it forwards logs to the logging service |
 
@@ -55,6 +55,7 @@ scm firewalls operations device interfaces --device 007951000012345 --device 007
 - **The command waits** until every firewall has answered, for 600 seconds unless `--wait-timeout` says something else. `--no-wait` only starts the job and shows its ID.
 - **Exit code 0 means that every firewall gave a complete answer.** If one did not, the exit code is 1, nothing is on standard output, and the error says which one and names the command that shows the answers of the others.
 - **A complete answer can have no data.** A message then says so, and the exit code is still 0. It may or may not mean that there is none: the one real firewall that was asked for its `route-table` answered like that, and whether it had no routes is not known.
+- **A rule that `rules` does not show may still be on the firewall.** With one real firewall, an enabled rule was in the answer after its push, and a disabled one was not.
 - **"Not ready yet"** right after the start is normal: the first look at a new job often comes too early. `device jobs wait` looks again too, but `device jobs get` looks only once and can fail then: run it again.
 - **What a firewall answered is whole only in `--output json`.** `pretty` and `table` show the state and the message of each, and name the command that shows the rest without asking again. A field whose name looks like that of a secret is hidden, and so are passwords in addresses. `scm` cannot recognise any other secret, so look at an answer before you share it.
 - **Firewalls with advanced routing:** `scm` cannot ask for their advanced tables yet.

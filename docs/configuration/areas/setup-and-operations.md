@@ -461,7 +461,7 @@ Ask the maintainer before each, with the exact commands. Start with a tenant tha
 
 - **A push** of one tag and one of its deletion, with the client ID as admin (17, in part): both delivered. The job below the push went through `XFMPEND` and `PUSHSENT` to `FIN` with `OK`, and `scm` waited for it: about 35 seconds for the commit, 3 minutes and 6 seconds in all.
 - **Saved configurations** (read 7, in part): each has `id`, `serial`, `local_version`, `xfmed_version` and `timestamp`.
-- **Questions** (9, in part): `interfaces`, `rules` and `logging-service-status` have their data in `details.result.result`: an object, but for `rules` a list with one object for each rule. `route-table` had only `details.msg`.
+- **Questions** (9, in part): `interfaces`, `rules` and `logging-service-status` have their data in `details.result.result`: an object, but for `rules` a list with one object for each rule. On 2026-12-26 that list had an enabled rule after its push, and not a disabled one. `route-table` had only `details.msg`.
 
 Reads 2 and 8 are open, and the rest of 5, 7 and 9: a serial number that does not exist, a firewall that is not connected, and `fib-table`, `dns-proxy` and `bgp-policy-export`.
 
