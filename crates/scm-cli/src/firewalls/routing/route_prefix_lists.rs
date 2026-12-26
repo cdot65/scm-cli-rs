@@ -1,7 +1,8 @@
 use scm_sdk::strata::network::RoutePrefixListClient;
 
-use crate::firewalls::held_back::held_back_calls;
+use crate::firewalls::held_back::{held_back, held_back_calls};
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
+use crate::shared::calls::page_without_limit;
 use crate::tenant::Service;
 
 pub(super) fn route_prefix_lists() -> Resource<RoutePrefixListClient> {
@@ -24,5 +25,9 @@ pub(super) fn route_prefix_lists() -> Resource<RoutePrefixListClient> {
             .heading("IPv4 entries"),
     ])
     .untyped("/type/ipv4/ipv4_entry");
-    held_back_calls!(resource)
+    held_back_calls!(resource, page: page_without_limit).help_note(concat!(
+        held_back!(),
+        " ",
+        super::in_one_answer!()
+    ))
 }

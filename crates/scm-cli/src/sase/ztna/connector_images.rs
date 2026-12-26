@@ -18,9 +18,9 @@ pub(super) fn connector_images() -> Resource<ZtnaClient> {
         ZtnaClient::new,
     )
     .help_note(
-        "Nobody has tried this with a real tenant yet.\n\nAn image is what `--image` of `schedule-upgrade` takes, for \
+        concat!(super::not_tried!(), "\n\nAn image is what `--image` of `schedule-upgrade` takes, for \
          a connector or a connector group. The request names no region, because the vendor documents none for it, so \
-         there is no `--region`. Nothing says whether the list is whole.",
+         there is no `--region`. Nothing says whether the list is whole."),
     )
     .list_with_total_checked(async |client, _| {
         let answer = client.connector_images().list(None).await?;

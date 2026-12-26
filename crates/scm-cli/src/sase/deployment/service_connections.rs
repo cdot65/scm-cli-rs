@@ -95,7 +95,7 @@ pub(super) fn service_connections() -> Resource<ServiceConnectionsClient> {
     .secret_unless("/bgp_peer/**", WhenUnchanged::Refuse, connections::is_no_secret)
     .settle(settle)
     .help_note(
-        "Nobody has tried this with a real tenant yet, neither to read nor to change something. All of them live in \
+        "On a real tenant the list worked and was empty. Nobody has tried anything else yet, such as a change. All of them live in \
          the folder `Service Connections`, so there is no `--folder`. `--location-region` is the region of a \
          location, as `locations list` shows it. scm does not check whether the tunnels, the backup and the QoS \
          profile are there.",

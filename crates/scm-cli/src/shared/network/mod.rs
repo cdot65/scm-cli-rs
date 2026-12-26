@@ -11,12 +11,12 @@ mod qos_rules;
 mod zones;
 
 use crate::resource::{Area, Field};
-use crate::shared::calls::NOT_TRIED;
+use crate::shared::calls::ONLY_LISTED;
 
 pub(crate) fn area() -> Area {
     Area::new("network", "VPN tunnels, bandwidth and zones")
         .short("net")
-        .help_note(NOT_TRIED)
+        .help_note(ONLY_LISTED)
         .resource(ike_crypto_profiles::ike_crypto_profiles())
         .resource(ike_gateways::ike_gateways())
         .resource(ipsec_crypto_profiles::ipsec_crypto_profiles())

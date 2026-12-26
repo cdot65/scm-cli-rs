@@ -367,6 +367,13 @@ L2 and L3 are answered, but for application filters and for what happens with a 
 
 On a test tenant, in a folder that is made for it and used by nothing. Nothing is committed. Write down only the shape of an answer: no names, IDs or addresses.
 
+**Read on 2026-12-26** (#270): every list of both areas works, but for two.
+
+- `regions`: the service announced 568 items and sent 318 different ones. The other 250 are exact repeats, across pages of 200 and also within one answer with `limit=1000`. So its total counts repeats, and nothing was missing.
+- `quarantined-devices`: HTTP 400, "Could not initiate the job for device quarantine because of invalid response from server", for the request of the specification. With `limit` and `offset`, or with `folder`, HTTP 400 because they are not allowed. The form of the list is UNKNOWN.
+
+All sign-in profiles but the authentication profile were empty, so how secrets come back is still open. The 5630 applications were read to the end.
+
 **Read only**
 
 - **L1.** `list` of every resource with a limit of 1 and of 5000: is `total` there, is the page as long as asked, does an empty folder answer with `data: []`?

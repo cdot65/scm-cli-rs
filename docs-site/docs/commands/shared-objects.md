@@ -556,7 +556,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried application filters with a real tenant yet, neither to read nor to change something. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.
+With a real tenant, only the list of application filters was read so far. Nobody has tried a change yet. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.
 
 The same commands: `scm firewalls objects application-filters`, `scm sase objects application-filters`.
 The folder decides what it touches, not the domain.
@@ -583,7 +583,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried application filters with a real tenant yet, neither to read nor to change something. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.
+With a real tenant, only the list of application filters was read so far. Nobody has tried a change yet. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.
 
 The same command: `scm firewalls objects application-filters list`, `scm sase objects application-filters list`.
 The folder decides what it touches, not the domain.
@@ -1832,7 +1832,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK disagree about whether a change names the folder in the address of the request or in its body, so `update`, `replace`, `export` and `import` are held back until somebody has seen what the service takes: a change could fail or move the HIP object. `list --folder <folder> --all --output json` has the data. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The vendor's documents and the SDK disagree about whether a change names the folder in the address of the request or in its body, so `update`, `replace`, `export` and `import` are held back until somebody has seen what the service takes: a change could fail or move the HIP object. `list --folder <folder> --all --output json` has the data. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls objects hip-objects`, `scm sase objects hip-objects`.
 The folder decides what it touches, not the domain.
@@ -1860,7 +1860,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK disagree about whether a change names the folder in the address of the request or in its body, so `update`, `replace`, `export` and `import` are held back until somebody has seen what the service takes: a change could fail or move the HIP object. `list --folder <folder> --all --output json` has the data. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The vendor's documents and the SDK disagree about whether a change names the folder in the address of the request or in its body, so `update`, `replace`, `export` and `import` are held back until somebody has seen what the service takes: a change could fail or move the HIP object. `list --folder <folder> --all --output json` has the data. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls objects hip-objects list`, `scm sase objects hip-objects list`.
 The folder decides what it touches, not the domain.
@@ -1967,7 +1967,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls objects hip-profiles`, `scm sase objects hip-profiles`.
 The folder decides what it touches, not the domain.
@@ -1995,7 +1995,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls objects hip-profiles list`, `scm sase objects hip-profiles list`.
 The folder decides what it touches, not the domain.
@@ -2692,7 +2692,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The name of an entry is the host ID of the device. Nobody has tried this with a real tenant yet. The service does not say how many entries there are, so `scm` cannot notice if some are missing in its answer.
+The name of an entry is the host ID of the device. The one real tenant that was asked refused the list with HTTP 400, although `scm` sent what the vendor documents, and `delete` needs the list too. Nobody has tried a change with one yet. The service does not say how many entries there are, so `scm` cannot notice if some are missing in its answer.
 
 The same commands: `scm firewalls objects quarantined-devices`, `scm sase objects quarantined-devices`.
 What it touches does not depend on the domain.
@@ -2717,7 +2717,7 @@ Options:
       --tenant <NAME>           Use this registered tenant for this command
   -h, --help                    Print help
 
-The name of an entry is the host ID of the device. Nobody has tried this with a real tenant yet. The service does not say how many entries there are, so `scm` cannot notice if some are missing in its answer.
+The name of an entry is the host ID of the device. The one real tenant that was asked refused the list with HTTP 400, although `scm` sent what the vendor documents, and `delete` needs the list too. Nobody has tried a change with one yet. The service does not say how many entries there are, so `scm` cannot notice if some are missing in its answer.
 
 The same command: `scm firewalls objects quarantined-devices list`, `scm sase objects quarantined-devices list`.
 What it touches does not depend on the domain.

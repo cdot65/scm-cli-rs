@@ -1,10 +1,20 @@
+use std::collections::HashSet;
+
+use scm_sdk::Result as SdkResult;
 use scm_sdk::strata::objects::RegionClient;
+use scm_sdk::strata::{ListOptions, ListPage};
+use serde::Serialize;
 use serde_json::Value;
 
 use crate::error::Error;
-use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{changing_calls, reading_calls};
+use crate::resource::{
+    ContainerKind, Failure, Field, IdForm, Identity, More, Names, Query, Resource,
+};
+use crate::shared::calls::{changing_calls, reading_calls, rest, whole};
 use crate::tenant::Service;
+
+/// How many regions `scm` asks for, all at once. A real tenant took this number.
+const MOST: u32 = 1000;
 
 /// `description` and `tag` have no flag: the SDK knows them, and the vendor's specification does not.
 pub(super) fn regions() -> Resource<RegionClient> {
@@ -28,7 +38,24 @@ pub(super) fn regions() -> Resource<RegionClient> {
         Field::only_in_file("tag").only_if_there(),
     ])
     .prepare(refuse_half_a_location);
-    changing_calls!(reading_calls!(resource, ContainerKind::ALL))
+    changing_calls!(reading_calls!(resource, ContainerKind::ALL, page: page))
+}
+
+/// A real tenant sent 250 of its 568 regions twice, exactly alike, and its total counts both. Over several pages,
+/// such a repeat looks like an item that moved there because the list changed, and another one may then be missing. In
+/// one answer that has as many items as it announces, none is. So `scm` asks for all at once, and has each region once.
+async fn page<T: Serialize>(
+    query: &Query,
+    offset: u64,
+    list: impl AsyncFnOnce(ListOptions) -> SdkResult<ListPage<T>>,
+) -> Result<(Vec<T>, More), Failure> {
+    let mut regions = whole(query, Some(MOST), list).await?;
+    let mut seen = HashSet::new();
+    regions.retain(|region| {
+        // One that is no JSON is an error later on.
+        serde_json::to_value(region).map_or(true, |region| seen.insert(region.to_string()))
+    });
+    Ok(rest(regions, offset))
 }
 
 /// The SDK would refuse it too, without naming the field.

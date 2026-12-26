@@ -1,7 +1,7 @@
 use scm_sdk::strata::identity::SamlServerProfileClient;
 
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, NOT_TRIED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
 use crate::tenant::Service;
 
 const BINDINGS: &[&str] = &["post", "redirect"];
@@ -64,6 +64,6 @@ pub(super) fn saml_profiles() -> Resource<SamlServerProfileClient> {
     .address_or_name_at("/entity_id")
     .address_at("/sso_url")
     .address_at("/slo_url")
-    .help_note(NOT_TRIED);
+    .help_note(ONLY_LISTED);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }

@@ -1,7 +1,7 @@
 use scm_sdk::strata::security::DnsSecurityProfileClient;
 use serde_json::Value;
 
-use super::NOT_TRIED;
+use super::ONLY_LISTED;
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{changing_calls, reading_calls, with_cause};
@@ -50,7 +50,7 @@ pub(super) fn dns_security() -> Resource<DnsSecurityProfileClient> {
         domains("whitelist", "/botnet_domains/whitelist"),
     ])
     .prepare(refuse_incomplete)
-    .help_note(NOT_TRIED)
+    .help_note(ONLY_LISTED)
     .create_note("A sinkhole needs both addresses.")
     .update_note(
         "A sinkhole needs both addresses. The categories, the lists and the whitelist come from a file, which has \

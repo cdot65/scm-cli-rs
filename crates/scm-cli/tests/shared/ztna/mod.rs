@@ -1,4 +1,4 @@
-//! `sase ztna`: ZTNA Connector. Only `sase` has it, and nobody has tried it with a real tenant. So the answers have the
+//! `sase ztna`: ZTNA Connector. Only `sase` has it, and no real tenant with a license was asked. So the answers have the
 //! form of the vendor's document.
 
 mod applications;
@@ -69,7 +69,7 @@ fn page(items: &[Value], total: usize) -> Value {
 }
 
 #[test]
-fn only_sase_has_the_area_and_its_help_says_that_nobody_tried_it() {
+fn only_sase_has_the_area_and_its_help_says_what_was_tried() {
     let world = World::ztna(0);
     let help = |words: &str| {
         let run = world.run(&format!("sase ztna {words} --help"));
@@ -99,7 +99,7 @@ fn only_sase_has_the_area_and_its_help_says_that_nobody_tried_it() {
     ] {
         let help = help(words);
         assert!(
-            help.contains("Nobody has tried this with a real tenant yet"),
+            help.contains("Nobody has seen this work with a real tenant yet: the only one that was asked refused every list"),
             "{words}: {help}"
         );
         assert!(!help.contains("firewalls"), "{words}: {help}");

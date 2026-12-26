@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm tenant`, `scm doctor`, `scm iam`, all [workflows](commands/workflows.md) and every area of `scm airs`, `scm firewalls` and `scm sase` work, but for [a few commands](#what-scm-leaves-out). Most of `scm firewalls` and `scm sase` [was never tried with a real tenant](index.md#status). `scm dlp`, `scm browser`, `scm subscription` and `scm incidents` are planned.
+`scm tenant`, `scm doctor`, `scm iam`, all [workflows](commands/workflows.md) and every area of `scm airs`, `scm firewalls` and `scm sase` work, but for [a few commands](#what-scm-leaves-out). Of most of `scm firewalls` and `scm sase`, [only the lists were tried with a real tenant](index.md#status). `scm dlp`, `scm browser`, `scm subscription` and `scm incidents` are planned.
 
 :::
 

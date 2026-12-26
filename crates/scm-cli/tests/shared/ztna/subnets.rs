@@ -66,7 +66,7 @@ fn what_would_send_the_field_in_dispute_is_held_back() {
         .collect::<Vec<_>>()
         .join(" ");
     for text in [
-        "Nobody has tried this with a real tenant yet",
+        "Nobody has seen this work with a real tenant yet: the only one that was asked refused every list",
         "`create`, `update`, `replace` and `import` are held back, because each of them would",
         "`export` is held back too, because no command would take its file",
         "`subnets list --all --output json` has the data",

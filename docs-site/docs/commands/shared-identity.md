@@ -28,7 +28,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls identity`, `scm sase identity`.
 The folder decides what it touches, not the domain.
@@ -58,7 +58,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls identity auth-profiles`, `scm sase identity auth-profiles`.
 The folder decides what it touches, not the domain.
@@ -86,7 +86,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls identity auth-profiles list`, `scm sase identity auth-profiles list`.
 The folder decides what it touches, not the domain.
@@ -299,7 +299,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls identity kerberos-profiles`, `scm sase identity kerberos-profiles`.
 The folder decides what it touches, not the domain.
@@ -327,7 +327,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls identity kerberos-profiles list`, `scm sase identity kerberos-profiles list`.
 The folder decides what it touches, not the domain.
@@ -536,7 +536,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls identity ldap-profiles`, `scm sase identity ldap-profiles`.
 The folder decides what it touches, not the domain.
@@ -564,7 +564,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls identity ldap-profiles list`, `scm sase identity ldap-profiles list`.
 The folder decides what it touches, not the domain.
@@ -803,7 +803,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls identity radius-profiles`, `scm sase identity radius-profiles`.
 The folder decides what it touches, not the domain.
@@ -831,7 +831,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls identity radius-profiles list`, `scm sase identity radius-profiles list`.
 The folder decides what it touches, not the domain.
@@ -1042,7 +1042,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls identity saml-profiles`, `scm sase identity saml-profiles`.
 The folder decides what it touches, not the domain.
@@ -1070,7 +1070,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls identity saml-profiles list`, `scm sase identity saml-profiles list`.
 The folder decides what it touches, not the domain.
@@ -1331,7 +1331,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls identity tacacs-profiles`, `scm sase identity tacacs-profiles`.
 The folder decides what it touches, not the domain.
@@ -1359,7 +1359,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls identity tacacs-profiles list`, `scm sase identity tacacs-profiles list`.
 The folder decides what it touches, not the domain.

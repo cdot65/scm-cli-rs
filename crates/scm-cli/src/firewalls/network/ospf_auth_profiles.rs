@@ -4,7 +4,7 @@ use serde_json::Value;
 use super::is_no_secret;
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
-use crate::shared::calls::{NO_ID, NOT_TRIED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
 use crate::shared::settle::{is_untold, refuse_untold};
 use crate::tenant::Service;
 
@@ -44,7 +44,7 @@ pub(in crate::firewalls) fn ospf_auth_profiles() -> Resource<OspfAuthProfileClie
         "Each change needs the password again. A password takes the place of all MD5 keys. Those come from a file, \
          which has the whole list with every key: use `replace` or `import`.",
     )
-    .help_note(NOT_TRIED);
+    .help_note(ONLY_LISTED);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }
 

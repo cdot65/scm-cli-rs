@@ -854,14 +854,14 @@ fn one_without_an_id_makes_the_list_fail_with_the_known_cause() {
 }
 
 #[test]
-fn help_says_that_nobody_tried_it_and_an_old_wording_names_the_new_form() {
+fn help_says_what_was_tried_and_an_old_wording_names_the_new_form() {
     let world = done(World::new(0));
     for kind in BOTH {
         let help = kind.run(&world, "list --help", "");
         let help = help.stdout_text();
         let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
         for text in [
-            "Nobody has tried this with a real tenant",
+            "On a real tenant the list worked and was empty",
             "`locations list`",
         ] {
             assert!(help.contains(text), "{text}: {help}");

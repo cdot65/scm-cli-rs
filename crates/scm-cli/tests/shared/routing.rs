@@ -20,11 +20,28 @@ const ROUTERS: &str = "logical-routers";
 /// Those of decision C8, which nothing creates or changes yet.
 const HELD_BACK: [&str; 4] = [MAPS, MAP_REDISTRIBUTIONS, PREFIXES, ROUTERS];
 
-const NOT_TRIED: &str =
-    "Nobody has tried this with a real tenant yet, neither to read nor to change something.";
+const ONLY_LISTED: &str = "With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else \
+     yet, such as a change.";
 
 fn path(resource: &str) -> String {
     format!("/config/network/v1/{resource}")
+}
+
+/// The request for a list in the folder Texas. That of these two has no `limit` and no `offset`, with which a real
+/// tenant answered HTTP 500.
+fn listed(resource: &str, limit: &str) -> Expect {
+    match resource {
+        ACCESS | PREFIXES => Expect::get(path(resource)).query("folder", "Texas"),
+        _ => texas(&path(resource), limit, "0"),
+    }
+}
+
+/// The answer to it. Those two are a bare list.
+fn answer(resource: &str, items: &[Value]) -> Value {
+    match resource {
+        ACCESS | PREFIXES => json!(items),
+        _ => page(0, items, items.len()),
+    }
 }
 
 fn one(resource: &str) -> Expect {
@@ -145,8 +162,8 @@ fn firewalls_manages_what_nobody_disputes() {
         assert_eq!(data(&created), there, "{words}");
         assert!(created.stderr_text().ends_with(NOT_LIVE), "{words}");
 
-        let list = page(0, std::slice::from_ref(&there), 1);
-        world.expect(texas(&path(resource), "100", "0"), list);
+        let list = answer(resource, std::slice::from_ref(&there));
+        world.expect(listed(resource, "100"), list);
         let list = world.run(&format!("{words} list --folder Texas --output json"));
         assert_eq!(data(&list), json!([there]), "{words}");
 
@@ -154,7 +171,7 @@ fn firewalls_manages_what_nobody_disputes() {
         let get = world.run(&format!("{words} get {} --output json", id(1)));
         assert_eq!(data(&get), there, "{words}");
 
-        world.expect(named(&path(resource), "edge"), there.clone());
+        world.expect(listed(resource, "200").query("name", "edge"), there.clone());
         world.expect(one(resource), there.clone());
         world.expect(put(resource, &renamed), renamed.clone());
         let update = "update edge --folder Texas --name other --output json";
@@ -185,12 +202,12 @@ fn an_export_that_is_imported_changes_nothing() {
     let world = done(World::new(2 * 4));
     for resource in WHOLE {
         let words = format!("firewalls network {resource}");
-        let list = || page(0, &[item(resource)], 1);
-        world.expect(texas(&path(resource), "200", "0"), list());
+        let list = || answer(resource, &[item(resource)]);
+        world.expect(listed(resource, "200"), list());
         let export = world.run(&format!("{words} export --folder Texas"));
         assert_eq!(export.code(), Some(0), "{}", export.stderr_text());
         assert!(!export.stdout_text().contains("[redacted]"), "{resource}");
-        world.expect(texas(&path(resource), "200", "0"), list());
+        world.expect(listed(resource, "200"), list());
         let import = format!("{words} import --file - --output json");
         let report = data(&world.run_with(&import, &export.stdout_text()));
         assert_eq!(report[0]["result"], "unchanged", "{report}");
@@ -220,8 +237,8 @@ fn an_item_of_a_snippet_is_changed_in_the_snippet() {
 
 /// Imports a file with only `ipv4` over `there`, and expects `changed`.
 fn import(world: &World, resource: &str, there: &Value, ipv4: &Value, changed: &Value) -> Value {
-    let all = page(0, std::slice::from_ref(there), 1);
-    world.expect(texas(&path(resource), "200", "0"), all);
+    let all = answer(resource, std::slice::from_ref(there));
+    world.expect(listed(resource, "200"), all);
     world.expect(one(resource), there.clone());
     world.expect(put(resource, changed), changed.clone());
     let file = json!([{"name": "edge", "folder": "Texas", "ipv4": ipv4}]);
@@ -383,12 +400,12 @@ fn what_the_vendor_and_the_sdk_dispute_is_only_shown_and_deleted() {
     for resource in HELD_BACK {
         let words = format!("firewalls network {resource}");
         let there = item(resource);
-        let all = page(0, std::slice::from_ref(&there), 1);
-        world.expect(texas(&path(resource), "100", "0"), all);
+        let all = answer(resource, std::slice::from_ref(&there));
+        world.expect(listed(resource, "100"), all);
         let list = world.run(&format!("{words} list --folder Texas --output json"));
         assert_eq!(data(&list), json!([there]), "{words}");
         for output in ["json", "pretty"] {
-            world.expect(named(&path(resource), "edge"), there.clone());
+            world.expect(listed(resource, "200").query("name", "edge"), there.clone());
             world.expect(one(resource), there.clone());
             let get = format!("{words} get edge --folder Texas --output {output}");
             let get = world.run(&get);
@@ -471,8 +488,8 @@ fn an_item_that_the_sdk_cannot_read_is_an_error_that_names_the_cause() {
         ),
     ] {
         world.expect(
-            texas(&path(resource), "100", "0"),
-            page(0, std::slice::from_ref(&there), 1),
+            listed(resource, "100"),
+            answer(resource, std::slice::from_ref(&there)),
         );
         world.expect(one(resource), there);
         for words in ["list --folder Texas", &format!("get {}", id(1))] {
@@ -617,8 +634,8 @@ fn a_secret_that_a_newer_service_adds_to_a_bgp_item_is_hidden() {
         let mut there = item(resource);
         there["later"] =
             json!({"password": "gull-01", "auth_key": "gull-02", "list": [{"secret": "gull-03"}]});
-        let all = page(0, std::slice::from_ref(&there), 1);
-        world.expect(texas(&path(resource), "100", "0"), all);
+        let all = answer(resource, std::slice::from_ref(&there));
+        world.expect(listed(resource, "100"), all);
         world.expect(one(resource), there);
         for words in ["list --folder Texas", &format!("get {}", id(1))] {
             let run = format!("firewalls network {resource} {words} --debug --output json");
@@ -643,7 +660,11 @@ fn sase_names_the_command_of_firewalls() {
         for words in ["", " list"] {
             let help = world.run(&format!("firewalls network {resource}{words} --help"));
             let help = help.stdout_text().replace('\n', " ");
-            assert!(help.contains(NOT_TRIED), "{help}");
+            let says = match resource {
+                ACCESS | PREFIXES => "With a real tenant, only an empty list was seen",
+                _ => ONLY_LISTED,
+            };
+            assert!(help.contains(says), "{help}");
             assert!(!help.contains("scm sase"), "{help}");
         }
     }
@@ -654,6 +675,67 @@ fn sase_names_the_command_of_firewalls() {
             assert!(help.contains(&format!("`{resource}`")), "{help}");
         }
         assert!(help.contains("Only `scm firewalls network` has"), "{help}");
+    }
+    world.done();
+}
+
+/// With `limit` and `offset` the service fails, so there is one request, and `scm` counts by itself.
+#[test]
+fn the_lists_of_routes_come_in_one_answer() {
+    let world = done(World::new(2 * 7));
+    for resource in [ACCESS, PREFIXES] {
+        let all: Vec<Value> = (1..=250)
+            .map(|number| json!({"id": id(number), "name": format!("edge-{number}"), "folder": "Texas"}))
+            .collect();
+        let words = format!("firewalls network {resource}");
+        for (flags, expected) in [
+            ("", &all[..100]),
+            ("--all", &all[..]),
+            ("--limit 1 --offset 240", &all[240..241]),
+            ("--offset 300", &[]),
+        ] {
+            world.expect(listed(resource, ""), json!(all));
+            let list = world.run(&format!(
+                "{words} list --folder Texas {flags} --output json"
+            ));
+            assert_eq!(data(&list), json!(expected), "{flags}");
+        }
+        world.expect(listed(resource, ""), json!([]));
+        let list = world.run(&format!("{words} list --folder Texas --output json"));
+        assert_eq!(data(&list), json!([]));
+
+        // A service that ignores the name sends every item.
+        world.expect(listed(resource, "").query("name", "edge-7"), json!(all));
+        world.expect_empty(Expect::delete(format!("{}/{}", path(resource), id(7))));
+        let deleted = format!("{words} delete edge-7 --folder Texas --force");
+        let deleted = world.run(&deleted);
+        assert_eq!(deleted.code(), Some(0), "{}", deleted.stderr_text());
+    }
+    world.done();
+}
+
+/// If the service does say how many there are, a part is never taken for the whole.
+#[test]
+fn a_part_of_a_list_of_routes_is_an_error() {
+    let world = done(World::new(2 * 3));
+    for resource in [ACCESS, PREFIXES] {
+        let there = [item(resource)];
+        for (answer, why) in [
+            (page(0, &there, 2), "1 of 2"),
+            (json!({"data": there}), "did not say how many"),
+            (json!([there[0], there[0]]), "fewer different items"),
+        ] {
+            world.expect(listed(resource, ""), answer);
+            let list = world.run(&format!("firewalls network {resource} list --folder Texas"));
+            let error = failure(&list, 1);
+            assert!(error.contains(why), "{error}");
+        }
+        let help = world.run(&format!("firewalls network {resource} list --help"));
+        let help = help.stdout_text().replace('\n', " ");
+        assert!(
+            help.contains("does not say whether it is complete"),
+            "{help}"
+        );
     }
     world.done();
 }

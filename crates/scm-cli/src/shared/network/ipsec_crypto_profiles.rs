@@ -2,7 +2,7 @@ use scm_sdk::strata::network::IpsecCryptoProfileClient;
 
 use super::lifetime;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, NOT_TRIED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
 use crate::tenant::Service;
 
 const DH_GROUPS: &[&str] = &[
@@ -111,6 +111,6 @@ pub(super) fn ipsec_crypto_profiles() -> Resource<IpsecCryptoProfileClient> {
         "AH comes from a file: use `replace` or `import`. ESP takes the place of AH, and then needs \
          `--esp-encryption` and `--esp-authentication`.",
     )
-    .help_note(NOT_TRIED);
+    .help_note(ONLY_LISTED);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }

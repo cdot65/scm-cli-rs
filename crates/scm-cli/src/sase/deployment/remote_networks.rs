@@ -98,7 +98,7 @@ pub(super) fn remote_networks() -> Resource<RemoteNetworksClient> {
     .secret_unless("/protocol/**", WhenUnchanged::Refuse, connections::is_no_secret)
     .settle(settle)
     .help_note(
-        "Nobody has tried this with a real tenant yet, neither to read nor to change something. The vendor documents \
+        "On a real tenant the list worked and was empty. Nobody has tried anything else yet, such as a change. The vendor documents \
          only the folder `Remote Networks`. A remote network needs a license type, and with FWAAS-AGGREGATE also a \
          termination node, from `bandwidth-allocations list`. It needs an IPsec tunnel, or with ECMP load balancing \
          `ecmp_tunnels` in a file. scm does not check this. `--location-region` is the region of a location, as \

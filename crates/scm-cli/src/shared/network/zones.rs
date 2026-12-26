@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, NOT_TRIED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
 use crate::tenant::Service;
 
 /// What `network` of a zone has beside its kind.
@@ -144,7 +144,7 @@ pub(super) fn zones() -> Resource<SecurityZoneClient> {
         "This can cut off the traffic of its interfaces once it is pushed. scm does not look for rules that still \
          name the zone.",
     )
-    .help_note(NOT_TRIED);
+    .help_note(ONLY_LISTED);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID)).delete_warning(
         async |_, _| {
             Ok(Some(

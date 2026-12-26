@@ -164,8 +164,8 @@ fn sase_says_where_they_are() {
         assert!(error.contains(&new), "{error}");
         assert!(!error.contains("still to come"), "{error}");
         let help = world.run(&format!("firewalls network {resource} --help"));
-        let help = help.stdout_text();
-        assert!(help.contains("Nobody has tried this"), "{help}");
+        let help = help.stdout_text().replace('\n', " ");
+        assert!(help.contains("only lists were read so far"), "{help}");
     }
     world.done();
 }

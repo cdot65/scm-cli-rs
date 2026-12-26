@@ -2,7 +2,7 @@ use scm_sdk::strata::network::BgpAuthProfileClient;
 
 use super::is_no_secret;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
-use crate::shared::calls::{NO_ID, NOT_TRIED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
 use crate::shared::settle::{is_untold, refuse_untold};
 use crate::tenant::Service;
 
@@ -36,6 +36,6 @@ pub(in crate::firewalls) fn bgp_auth_profiles() -> Resource<BgpAuthProfileClient
     .update_note(
         "Each change needs the secret again. If there is none, use `import` with a file that has null for it.",
     )
-    .help_note(NOT_TRIED);
+    .help_note(ONLY_LISTED);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }

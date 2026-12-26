@@ -1,7 +1,7 @@
 use scm_sdk::strata::network::RouteAccessListClient;
 
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, NOT_TRIED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, changing_calls, page_without_limit, reading_calls};
 use crate::tenant::Service;
 
 pub(super) fn route_access_lists() -> Resource<RouteAccessListClient> {
@@ -25,6 +25,8 @@ pub(super) fn route_access_lists() -> Resource<RouteAccessListClient> {
     .update_note(
         "The entries come from a file, which has the whole list: use `replace` or `import`.",
     )
-    .help_note(NOT_TRIED);
-    changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
+    .help_note(super::in_one_answer!());
+    changing_calls!(
+        reading_calls!(resource, ContainerKind::ALL, cause: NO_ID, page: page_without_limit)
+    )
 }

@@ -46,7 +46,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-The lists of all of these but devices, application filters, groups, schedules, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity`, `network` and `security` were read from a real tenant, and so were the jobs of a push. `setup devices list` was tried with one firewall, and `get` was not. Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses; in a folder, only `create` and `delete` of a tag. Nothing else was tried, so look at the result. Pushes to one firewall were delivered, but [none to Prisma Access](#push-the-changes) yet.
+The lists of all of these were read from a real tenant, but many were empty, which shows only that the service takes the request. The list of [quarantined devices](#quarantined-devices) failed there, and two in [`network`](network.md) are special. The jobs of a push were read too. `setup devices list` was tried with one firewall, and `get` was not. Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses; in a folder, only `create` and `delete` of a tag. Nothing else was tried, so look at the result. Pushes to one firewall were delivered, but [none to Prisma Access](#push-the-changes) yet.
 
 `scm sase` also has [Prisma Access](prisma-access.md), [mobile users](mobile-agent.md), [ZTNA Connector](ztna.md) and [alerts and reports](insights.md).
 
@@ -113,7 +113,7 @@ scm firewalls objects dynamic-user-groups create --name risky --filter risky --f
 - **The last change wins.** The service takes only the whole list, so if somebody else changes the group at the same moment, one of the two changes is lost.
 - **`scm` does not check whether a member exists,** and nobody knows yet whether the service takes a group without members. Import addresses before the groups that have them, and a group before one that contains it.
 - **If one group in a list has no ID,** `scm` cannot read it yet, and the whole list is an error. The error names this cause. The vendor's own items came without an ID for some other kinds of objects.
-- **Nobody has tried groups with a real tenant yet,** neither to read nor to change them. Look at the result.
+- **Nobody has tried a change of a group with a real tenant yet,** only the lists. Look at the result.
 
 ## Services, schedules and regions
 
@@ -177,12 +177,13 @@ scm firewalls objects regions create --name dallas --address 192.0.2.0/24 --lati
 - **`--address` gives the whole list,** once for each address. A comma in it is an error.
 - **`--latitude` and `--longitude` go together.** `update` takes one alone if the region has a location already.
 - **`description` and `tag` have no flag,** because the vendor's documents do not have them. `scm` shows them if the service sends them, and sends them back. A file can have them, but nobody knows whether the service keeps them.
+- **The service repeats regions:** a real tenant announced 568 and sent 318 different ones. `scm` lists each once. To be sure that none is missing, it asks for all in one answer, of at most 1000. If the service announces more than it sends, the list is an error. `--name` still finds one region.
 
 ## Applications and application filters
 
-:::caution[Not tried with a real tenant]
+:::caution[Only the lists were tried with a real tenant]
 
-Nobody has tried application filters with a real tenant yet, neither to read nor to change something. For applications, only the beginning of the list was read. Look at the result of a change.
+Nobody has tried a change of an application or a filter with a real tenant yet. Look at the result.
 
 :::
 
@@ -223,9 +224,9 @@ The SDK that `scm` uses and the vendor's documents name some fields in different
 
 ## Authentication and server profiles
 
-:::caution[Not tried with a real tenant]
+:::caution[Only the lists were tried with a real tenant]
 
-Nobody has tried `identity` with a real tenant yet, neither to read nor to change something. Look at the result.
+Of `identity`, only the lists were read from a real tenant, and most were empty. Nobody has tried a change yet, or seen how a stored secret comes back. Look at the result.
 
 :::
 
@@ -371,7 +372,7 @@ format:
 
 ## Syslog and log forwarding profiles
 
-They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too, also [files](#save-them-in-a-file) and `--retarget`. Nobody has tried them with a real tenant yet, neither to read nor to change something.
+They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too, also [files](#save-them-in-a-file) and `--retarget`. With a real tenant, only the lists were read so far. Nobody has tried a change yet.
 
 ```sh
 scm firewalls objects syslog-profiles create --file collectors.yaml --folder Texas
@@ -412,9 +413,9 @@ match_list:
 
 A HIP object says what a device has to be like, from the host information that its GlobalProtect app reports. A HIP profile combines HIP objects, and a [security rule](security-rules.md) can name it. They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too. For HIP profiles, that includes [files](#save-them-in-a-file) and `--retarget`.
 
-:::caution[Not tried with a real tenant]
+:::caution[Only the lists were tried with a real tenant]
 
-Nobody has tried these with a real tenant yet, neither to read nor to change something. Look at the result.
+Nobody has tried a change of these with a real tenant yet. Look at the result.
 
 :::
 
@@ -477,7 +478,7 @@ scm firewalls objects quarantined-devices delete <host-id>
 - **Whether a change is live at once or needs a [push](#push-the-changes) is not known.** Each change says so.
 - **There is no `get`, `update`, `replace`, `export` or `import`:** the service only lists, adds and deletes entries, and they are a state and not a definition. `list --all --output json` has them all.
 - **The service does not say how many entries there are,** so `scm` cannot notice if some are missing in its answer.
-- **Nobody has tried this with a real tenant.** Try it first with a made-up host ID, never with a real device.
+- **The list failed on the one real tenant that was asked,** with HTTP 400, although the request was the one that the vendor documents. `delete` needs the list too. If you get that error, most likely the service itself fails. Nobody has tried a change. Try it first with a made-up host ID, never with a real device.
 
 ## Save them in a file
 
@@ -667,4 +668,4 @@ scm firewalls jobs wait 1234 --wait-timeout 1800
 
 A list is whole, or the command fails with exit code 1. It fails if the service does not say how many items there are, or sends fewer or more than it says. If only `--limit` ended the list, a message says so, and `--all` shows the rest.
 
-There is one gap: if the service sends only the items, without a number beside them, `scm` takes them for all there are. By the vendor's documents, the list of [quarantined devices](#quarantined-devices) always comes like that.
+There is one gap: if the service sends only the items, without a number beside them, `scm` takes them for all there are. By the vendor's documents, the list of [quarantined devices](#quarantined-devices) always comes like that. So do those of [route access lists and route prefix lists](network.md#routing-of-firewalls).

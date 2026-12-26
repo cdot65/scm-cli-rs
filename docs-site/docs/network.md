@@ -28,9 +28,9 @@ description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS pro
 
 :::
 
-:::warning[Nobody has tried it]
+:::warning[Only the lists were tried]
 
-Nobody has tried `network` with a real tenant yet, neither to read nor to change something. Look at the result.
+Of `network`, only the lists were read from a real tenant, and many were empty. Nobody has tried a change yet. Look at the result.
 
 :::
 
@@ -144,6 +144,7 @@ class_bandwidth_type:
           egress_guaranteed: 10
 ```
 
+- **Use the folder `Remote Networks` or `Service Connections`,** or a snippet. A real tenant listed the profiles only for these, and answered HTTP 400 for another folder. `scm` sends any folder, and the error then names the two.
 - **The bandwidths come from a file,** for `create`, `replace` or `import`. `update` changes only the name.
 - **The classes have their bandwidth in `mbps` or in `percentage`.** An `import` with the other one leaves nothing of the old one. The file has the whole list of classes.
 - **`scm` does not check what is inside,** because the SDK does not name those fields. A wrong word is found only by the service.
@@ -333,7 +334,7 @@ scm firewalls network ospf-auth-profiles import --file ospf.yaml
 
 ## Routing of firewalls
 
-These are only in `scm firewalls`. `scm sase network bgp-filtering-profiles` and the like are errors that name the right command. Nobody has tried them with a real tenant either. The [command reference](commands/firewalls.md) has every flag.
+These are only in `scm firewalls`. `scm sase network bgp-filtering-profiles` and the like are errors that name the right command. With a real tenant, only their lists were tried, and those of route access lists and route prefix lists only without `scm`. The [command reference](commands/firewalls.md) has every flag.
 
 | Resource | What it is | Commands |
 |---|---|---|
@@ -351,6 +352,8 @@ scm firewalls network bgp-filtering-profiles create --name edge --inbound-route-
 scm firewalls network route-access-lists create --file offices.yaml --folder Texas
 scm firewalls network logical-routers get default --folder Texas --output json
 ```
+
+The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a real tenant answered HTTP 500 when it was asked for a page. That answer does not say how many items there are, so **`scm` cannot notice if some are missing.** It was only seen empty.
 
 ### BGP profiles and access lists
 

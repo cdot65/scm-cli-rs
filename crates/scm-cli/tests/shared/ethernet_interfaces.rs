@@ -5,7 +5,7 @@ use scm_cli_test_harness::{Expect, Run};
 use serde_json::{Value, json};
 
 use crate::zones_and_interfaces::{
-    AGGREGATE, DHCP, ETHERNET, NOT_TRIED, all, item, one, path, put,
+    AGGREGATE, DHCP, ETHERNET, ONLY_LISTED, all, item, one, path, put,
 };
 use crate::{NOT_LIVE, World, data, done, failure, id, named, sent, texas};
 
@@ -765,7 +765,7 @@ fn management_profiles_and_dns_proxies_have_nothing_that_writes_a_field() {
         for says in [
             "are held back until somebody has seen a real one",
             "in different ways",
-            "Nobody has tried this with a real tenant yet",
+            "only lists were read so far",
         ] {
             assert!(help.contains(says), "{help}");
         }
@@ -819,7 +819,7 @@ fn help_says_what_a_change_can_cut_off_and_what_comes_from_a_file() {
         "{update}"
     );
     for resource in [ETHERNET, AGGREGATE, DHCP, MANAGEMENT, DNS] {
-        assert!(help(resource, "").contains(NOT_TRIED), "{resource}");
+        assert!(help(resource, "").contains(ONLY_LISTED), "{resource}");
     }
     world.done();
 }

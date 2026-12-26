@@ -341,7 +341,7 @@ Also seen: `/config/setup/v1/variables` without a container is HTTP 400, `firewa
 - objects: addresses, address groups, application groups, dynamic user groups, HIP objects, HIP profiles, HTTP server profiles, schedules, service groups, syslog server profiles
 - everything in security, identity and network, and in setup folders, snippets, labels, variables and devices
 
-It is optional for applications, application filters, automatic tag actions, external dynamic lists, log forwarding profiles, regions, services and tags. The four kinds that came without an `id` are among these. Nobody has looked whether security profiles or rules of the vendor come like that too. `scm` does not work around it.
+It is optional for applications, application filters, automatic tag actions, external dynamic lists, log forwarding profiles, regions, services and tags. The four kinds that came without an `id` are among these. On 2026-12-26 no list of one tenant failed for that reason (#270). `scm` does not work around it.
 
 **Changes, on names that begin with `scm-cli-test`, never committed, and removed again**
 

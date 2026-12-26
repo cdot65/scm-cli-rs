@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
-use crate::shared::calls::{NOT_TRIED, changing_calls, reading_calls, with_cause};
+use crate::shared::calls::{ONLY_LISTED, changing_calls, reading_calls, with_cause};
 use crate::shared::settle::{is_untold, refuse_untold, settle_choice};
 use crate::tenant::Service;
 
@@ -180,7 +180,7 @@ pub(super) fn ike_gateways() -> Resource<IkeGatewayClient> {
          it: use `replace` or `import` with a file that has them. The certificate, a dynamic peer and dead peer \
          detection also come from a file. A key takes the place of the certificate and of everything about it.",
     )
-    .help_note(NOT_TRIED);
+    .help_note(ONLY_LISTED);
     let resource = reading_calls!(resource, ContainerKind::ALL, cause: CAUSE);
     let resource = resource.get_checked(async |client, id| {
         let read = client.get(&id, None).await;

@@ -62,7 +62,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 Only `scm firewalls network` has `bgp-auth-profiles`, `nat-rules`, `ospf-auth-profiles`, `pbf-rules`, `ethernet-interfaces`, `aggregate-interfaces`, `dhcp-interfaces`, `interface-management-profiles`, `dns-proxies`, `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`, `bgp-address-family-profiles`, `bgp-filtering-profiles`, `bgp-redistribution-profiles`, `bgp-route-map-redistributions`, `bgp-route-maps`, `logical-routers`, `route-access-lists`, `route-prefix-lists`. The other commands are the same: `scm firewalls network`, `scm sase network`.
 The folder decides what it touches, not the domain.
@@ -863,7 +863,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm sase deployment bandwidth-allocations`
@@ -1489,7 +1489,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The vendor documents only the folder `Remote Networks`. A remote network needs a license type, and with FWAAS-AGGREGATE also a termination node, from `bandwidth-allocations list`. It needs an IPsec tunnel, or with ECMP load balancing `ecmp_tunnels` in a file. scm does not check this. `--location-region` is the region of a location, as `locations list` shows it. scm does not check either whether the tunnels are there.
+On a real tenant the list worked and was empty. Nobody has tried anything else yet, such as a change. The vendor documents only the folder `Remote Networks`. A remote network needs a license type, and with FWAAS-AGGREGATE also a termination node, from `bandwidth-allocations list`. It needs an IPsec tunnel, or with ECMP load balancing `ecmp_tunnels` in a file. scm does not check this. `--location-region` is the region of a location, as `locations list` shows it. scm does not check either whether the tunnels are there.
 ```
 
 ## `scm sase deployment remote-networks list`
@@ -1512,7 +1512,7 @@ Options:
       --offset <N>       Skip this many items first
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The vendor documents only the folder `Remote Networks`. A remote network needs a license type, and with FWAAS-AGGREGATE also a termination node, from `bandwidth-allocations list`. It needs an IPsec tunnel, or with ECMP load balancing `ecmp_tunnels` in a file. scm does not check this. `--location-region` is the region of a location, as `locations list` shows it. scm does not check either whether the tunnels are there.
+On a real tenant the list worked and was empty. Nobody has tried anything else yet, such as a change. The vendor documents only the folder `Remote Networks`. A remote network needs a license type, and with FWAAS-AGGREGATE also a termination node, from `bandwidth-allocations list`. It needs an IPsec tunnel, or with ECMP load balancing `ecmp_tunnels` in a file. scm does not check this. `--location-region` is the region of a location, as `locations list` shows it. scm does not check either whether the tunnels are there.
 ```
 
 ## `scm sase deployment remote-networks get`
@@ -1718,7 +1718,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. All of them live in the folder `Service Connections`, so there is no `--folder`. `--location-region` is the region of a location, as `locations list` shows it. scm does not check whether the tunnels, the backup and the QoS profile are there.
+On a real tenant the list worked and was empty. Nobody has tried anything else yet, such as a change. All of them live in the folder `Service Connections`, so there is no `--folder`. `--location-region` is the region of a location, as `locations list` shows it. scm does not check whether the tunnels, the backup and the QoS profile are there.
 ```
 
 ## `scm sase deployment service-connections list`
@@ -1740,7 +1740,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. All of them live in the folder `Service Connections`, so there is no `--folder`. `--location-region` is the region of a location, as `locations list` shows it. scm does not check whether the tunnels, the backup and the QoS profile are there.
+On a real tenant the list worked and was empty. Nobody has tried anything else yet, such as a change. All of them live in the folder `Service Connections`, so there is no `--folder`. `--location-region` is the region of a location, as `locations list` shows it. scm does not check whether the tunnels, the backup and the QoS profile are there.
 ```
 
 ## `scm sase deployment service-connections get`
@@ -2093,7 +2093,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet.
+With a real tenant, only `alerts list` was tried so far, and there were no alerts.
 
 It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
 
@@ -2131,7 +2131,7 @@ Options:
       --all                  Show every item, however many there are
   -h, --help                 Print help
 
-Nobody has tried this with a real tenant yet.
+With a real tenant, only `alerts list` was tried so far, and there were no alerts.
 
 It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
 
@@ -2183,7 +2183,7 @@ Options:
 
 The window goes by the last change of an alert, not by when it was raised.
 
-Nobody has tried this with a real tenant yet.
+With a real tenant, only `alerts list` was tried so far, and there were no alerts.
 
 It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
 ```
@@ -2209,7 +2209,7 @@ Options:
 
 Alerts in the state `Raised` are counted by when they were raised, and those in any other state, or in `all`, by their last change. The columns have the names that the service sends.
 
-Nobody has tried this with a real tenant yet.
+With a real tenant, only `alerts list` was tried so far, and there were no alerts.
 
 It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
 ```
@@ -2237,7 +2237,7 @@ The file is JSON or YAML with any of `properties`, `filter`, `count` and `histog
 
 The vendor's documents of Prisma Access Insights 3.0 have the resources, and the filters that each needs. A query only reads. `--output json` also has the header of the answer. A text whose name looks like that of a secret is hidden, also inside a text that is whole JSON. The rows can name people.
 
-Nobody has tried this with a real tenant yet.
+With a real tenant, only `alerts list` was tried so far, and there were no alerts.
 
 It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
 ```
@@ -2271,7 +2271,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm sase mobile-agent agent-profiles`
@@ -4426,7 +4426,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 ```
 
 ## `scm sase ztna applications`
@@ -4454,7 +4454,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -4482,7 +4482,7 @@ Options:
       --offset <N>            Skip this many items first
   -h, --help                  Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -4673,7 +4673,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
@@ -4710,7 +4710,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -4738,7 +4738,7 @@ Options:
       --offset <N>            Skip this many items first
   -h, --help                  Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -4878,7 +4878,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The item and how far its upgrade is are looked up in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. The requests for the plan itself name no region, because the vendor documents none for them, and nobody has tried whether they act in the right one.
 ```
@@ -4906,7 +4906,7 @@ Options:
       --offset <N>            Skip this many items first
   -h, --help                  Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 ```
 
 ## `scm sase ztna connector-groups list-applications`
@@ -4932,7 +4932,7 @@ Options:
       --offset <N>            Skip this many items first
   -h, --help                  Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 ```
 
 ## `scm sase ztna connector-groups list-subnets`
@@ -4958,7 +4958,7 @@ Options:
       --offset <N>            Skip this many items first
   -h, --help                  Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 ```
 
 ## `scm sase ztna connector-groups list-wildcards`
@@ -4984,7 +4984,7 @@ Options:
       --offset <N>            Skip this many items first
   -h, --help                  Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 ```
 
 ## `scm sase ztna connector-groups export`
@@ -5063,7 +5063,7 @@ Without `--upgrade-at` the service upgrades at once, and without `--download-at`
 
 A plan that is there is replaced as a whole: what you leave out is not taken from it. The service only says that it took the request, so look with `show-upgrade` afterwards.
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 Only the item is looked up in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. The requests for the plan itself name no region, because the vendor documents none for them, and nobody has tried whether they act in the right one.
 ```
@@ -5088,7 +5088,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 Only the item is looked up in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. The requests for the plan itself name no region, because the vendor documents none for them, and nobody has tried whether they act in the right one.
 ```
@@ -5110,7 +5110,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
@@ -5146,7 +5146,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -5174,7 +5174,7 @@ Options:
       --offset <N>            Skip this many items first
   -h, --help                  Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -5312,7 +5312,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -5338,7 +5338,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -5363,7 +5363,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
@@ -5386,7 +5386,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The item and how far its upgrade is are looked up in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. The requests for the plan itself name no region, because the vendor documents none for them, and nobody has tried whether they act in the right one.
 ```
@@ -5465,7 +5465,7 @@ Without `--upgrade-at` the service upgrades at once, and without `--download-at`
 
 A plan that is there is replaced as a whole: what you leave out is not taken from it. The service only says that it took the request, so look with `show-upgrade` afterwards.
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 Only the item is looked up in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. The requests for the plan itself name no region, because the vendor documents none for them, and nobody has tried whether they act in the right one.
 ```
@@ -5490,7 +5490,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 Only the item is looked up in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. The requests for the plan itself name no region, because the vendor documents none for them, and nobody has tried whether they act in the right one.
 ```
@@ -5512,7 +5512,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
@@ -5534,7 +5534,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 An image is what `--image` of `schedule-upgrade` takes, for a connector or a connector group. The request names no region, because the vendor documents none for it, so there is no `--region`. Nothing says whether the list is whole.
 ```
@@ -5557,7 +5557,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 An image is what `--image` of `schedule-upgrade` takes, for a connector or a connector group. The request names no region, because the vendor documents none for it, so there is no `--region`. Nothing says whether the list is whole.
 ```
@@ -5580,7 +5580,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -5607,7 +5607,7 @@ Options:
       --offset <N>            Skip this many items first
   -h, --help                  Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -5631,7 +5631,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
@@ -5656,7 +5656,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -5684,7 +5684,7 @@ Options:
       --offset <N>            Skip this many items first
   -h, --help                  Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -5750,7 +5750,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
@@ -5780,7 +5780,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -5808,7 +5808,7 @@ Options:
       --offset <N>            Skip this many items first
   -h, --help                  Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -6005,7 +6005,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
@@ -6030,7 +6030,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to start something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 `--connector` takes the name or the ID of a connector, as `connector-groups list-connectors` shows them. scm looks for it in the region of the registered tenant, which `scm tenant update <name> --region <region>` sets, or in the one of `--region`. Without either it stops. The requests for the files themselves do not name a region, because the vendor's document has none there. Whether they reach the right one is not known.
 
@@ -6056,7 +6056,7 @@ Options:
       --tenant <NAME>           Use this registered tenant for this command
   -h, --help                    Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to start something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 `--connector` takes the name or the ID of a connector, as `connector-groups list-connectors` shows them. scm looks for it in the region of the registered tenant, which `scm tenant update <name> --region <region>` sets, or in the one of `--region`. Without either it stops. The requests for the files themselves do not name a region, because the vendor's document has none there. Whether they reach the right one is not known.
 
@@ -6086,7 +6086,7 @@ Options:
 
 There is no flag for the port, because the SDK and the vendor's document describe it in different ways. The message in the answer can be a number or a text, for the same reason. What may be a secret in it is hidden.
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 ```
 
 ## `scm sase ztna packet-captures stop`
@@ -6108,7 +6108,7 @@ Options:
       --tenant <NAME>           Use this registered tenant for this command
   -h, --help                    Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 ```
 
 ## `scm sase ztna packet-captures download`
@@ -6133,7 +6133,7 @@ Options:
 
 The item is the ID, as `list` shows it, and has to be complete or stopped. The file has the traffic of users in it, so it never goes to standard output, only you can read it, and one that is there already is never overwritten. scm takes at most 512 MiB. It follows no redirect and no address in an answer.
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 ```
 
 ## `scm sase ztna tech-support-files`
@@ -6156,7 +6156,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to start something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 `--connector` takes the name or the ID of a connector, as `connector-groups list-connectors` shows them. scm looks for it in the region of the registered tenant, which `scm tenant update <name> --region <region>` sets, or in the one of `--region`. Without either it stops. The requests for the files themselves do not name a region, because the vendor's document has none there. Whether they reach the right one is not known.
 
@@ -6182,7 +6182,7 @@ Options:
       --tenant <NAME>           Use this registered tenant for this command
   -h, --help                    Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to start something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 `--connector` takes the name or the ID of a connector, as `connector-groups list-connectors` shows them. scm looks for it in the region of the registered tenant, which `scm tenant update <name> --region <region>` sets, or in the one of `--region`. Without either it stops. The requests for the files themselves do not name a region, because the vendor's document has none there. Whether they reach the right one is not known.
 
@@ -6208,7 +6208,7 @@ Options:
       --tenant <NAME>           Use this registered tenant for this command
   -h, --help                    Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 ```
 
 ## `scm sase ztna tech-support-files start`
@@ -6229,7 +6229,7 @@ Options:
 
 The service does not say which file is the new one. So scm reads the list before and after, and fails if it cannot tell. The request is not sent a second time.
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 ```
 
 ## `scm sase ztna tech-support-files download`
@@ -6254,7 +6254,7 @@ Options:
 
 The item is the ID, as `list` shows it, and has to be complete or stopped. The file has the state of the connector in it, perhaps with private data and secrets, so it never goes to standard output, only you can read it, and one that is there already is never overwritten. scm takes at most 512 MiB. It follows no redirect and no address in an answer.
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 ```
 
 ## `scm sase ztna license`
@@ -6274,7 +6274,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
@@ -6294,7 +6294,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 ```
@@ -6318,7 +6318,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -6340,7 +6340,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 
 The requests go to one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one where nothing is. Only those for the plan of an upgrade name none.
 
@@ -6365,7 +6365,7 @@ Options:
 
 This is for the whole tenant, in one region. Nothing is sent if the tenant is in already. The service only takes the request: `onboarding get` shows when it is done.
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 ```
 
 ## `scm sase ztna onboarding start-offboarding`
@@ -6387,7 +6387,7 @@ Options:
 
 This is for the whole tenant: every connector, connector group and application in it goes; the tenant itself stays. scm asks first. The service only takes the request, which is sent once: `onboarding get` shows the state.
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most likely because it has no license for ZTNA Connector.
 ```
 
 ## `scm sase jobs`

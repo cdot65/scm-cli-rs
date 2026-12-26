@@ -641,7 +641,10 @@ fn help_says_that_nobody_has_tried_it() {
         assert_eq!(help.code(), Some(0), "{}", help.stderr_text());
         let text = help.stdout_text();
         let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-        assert!(text.contains("Nobody has tried"), "{words}: {text}");
+        assert!(
+            text.contains("only lists were read so far"),
+            "{words}: {text}"
+        );
     }
     world.done();
 }

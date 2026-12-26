@@ -316,7 +316,10 @@ fn the_port_and_what_no_capture_takes_are_refused_before_any_request() {
     let help = world.run("sase ztna packet-captures start --help");
     let help = help.stdout_text().into_owned();
     let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
-    assert_has(&help, &["no flag for the port", "Nobody has tried"]);
+    assert_has(
+        &help,
+        &["no flag for the port", "refused every list with HTTP 424"],
+    );
     world.done();
 }
 

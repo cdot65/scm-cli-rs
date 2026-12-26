@@ -1,7 +1,7 @@
 use scm_sdk::strata::security::WildfireAntivirusProfileClient;
 use serde_json::Value;
 
-use super::NOT_TRIED;
+use super::ONLY_LISTED;
 use super::threats::refuse_incomplete;
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
@@ -42,7 +42,7 @@ pub(super) fn wildfire_antivirus() -> Resource<WildfireAntivirusProfileClient> {
         overrides("override-type", "Override type"),
     ])
     .prepare(refuse_what_the_sdk_does)
-    .help_note(NOT_TRIED)
+    .help_note(ONLY_LISTED)
     .update_note(
         "The rules and both kinds of exception come from a file, which has each list as a whole: use `replace` or \
          `import`.",

@@ -1,7 +1,7 @@
 use scm_sdk::strata::security::AntiSpywareProfileClient;
 use serde_json::Value;
 
-use super::NOT_TRIED;
+use super::ONLY_LISTED;
 use super::threats::{entries, refuse_incomplete, refuse_unclear_actions};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
@@ -51,7 +51,7 @@ pub(super) fn anti_spyware() -> Resource<AntiSpywareProfileClient> {
     .address_or_name_at("/inline_exception_edl_url/*")
     .prepare(refuse_what_the_sdk_does)
     .settle(|before, _, given| refuse_unclear_actions(before, given))
-    .help_note(NOT_TRIED)
+    .help_note(ONLY_LISTED)
     .create_note("Without a file, it has no rules.")
     .update_note(
         "The rules, the threat exceptions and `mica_engine_spyware_enabled` come from a file, which has each list as \

@@ -2,7 +2,7 @@ use scm_sdk::strata::network::IkeCryptoProfileClient;
 
 use super::lifetime;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, NOT_TRIED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
 use crate::tenant::Service;
 
 pub(super) fn ike_crypto_profiles() -> Resource<IkeCryptoProfileClient> {
@@ -52,6 +52,6 @@ pub(super) fn ike_crypto_profiles() -> Resource<IkeCryptoProfileClient> {
     ])
     // The vendor's specification has it, and the SDK sends it as it is.
     .untyped("/ake")
-    .help_note(NOT_TRIED);
+    .help_note(ONLY_LISTED);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }

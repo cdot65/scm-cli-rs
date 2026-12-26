@@ -80,8 +80,29 @@ fn an_answer_in_another_form_is_an_error() {
     for answer in answers {
         world.expect(whole_list(), answer);
         let error = failure(&world.run(&format!("{DEVICES} list")), 1);
-        assert!(error.contains("nobody has tried this"), "{error}");
+        assert!(error.contains("nobody has seen this list"), "{error}");
     }
+    world.done();
+}
+
+/// What a real tenant answered to the request that the vendor documents.
+#[test]
+fn a_failure_of_the_service_is_not_blamed_on_the_form_of_the_list() {
+    let answer = || json!({"_errors": [{"code": "E003", "message": "Could not initiate the job for device quarantine"}]});
+    let world = done(World::new(2 * 2 + 1));
+    for domain in DOMAINS {
+        for words in ["list", "delete host-1 --force"] {
+            world.expect_status(whole_list(), 400, answer());
+            let run = world.run(&format!("{domain} objects quarantined-devices {words}"));
+            let error = failure(&run, 1);
+            assert!(error.contains("HTTP 400"), "{error}");
+            assert!(error.contains("the service itself fails"), "{error}");
+            assert!(!error.contains("another form"), "{error}");
+        }
+    }
+    world.expect_status(whole_list(), 409, answer());
+    let error = failure(&world.run(&format!("{DEVICES} list")), 1);
+    assert!(!error.contains("the service itself fails"), "{error}");
     world.done();
 }
 
@@ -169,7 +190,7 @@ fn there_is_no_other_command_and_no_folder() {
     let help = world.run(&format!("{DEVICES} --help"));
     assert!(
         help.stdout_text()
-            .contains("Nobody has tried this with a real tenant yet")
+            .contains("refused the list with HTTP 400")
     );
     world.done();
 }

@@ -1,7 +1,7 @@
 use scm_sdk::strata::identity::KerberosServerProfileClient;
 
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, NOT_TRIED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
 use crate::tenant::Service;
 
 pub(super) fn kerberos_profiles() -> Resource<KerberosServerProfileClient> {
@@ -16,7 +16,7 @@ pub(super) fn kerberos_profiles() -> Resource<KerberosServerProfileClient> {
         KerberosServerProfileClient::new,
     )
     .fields([Field::only_in_file("server").required().heading("Servers")])
-    .help_note(NOT_TRIED)
+    .help_note(ONLY_LISTED)
     .update_note(
         "The servers come from a file, which has the whole list: use `replace` or `import`.",
     );

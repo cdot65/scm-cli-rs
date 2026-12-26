@@ -11,8 +11,8 @@ const TUNNELS: &str = "ipsec-tunnels";
 const QOS: &str = "qos-profiles";
 const ALL: [&str; 4] = [IKE, IPSEC, TUNNELS, QOS];
 
-const NOT_TRIED: &str =
-    "Nobody has tried this with a real tenant yet, neither to read nor to change something.";
+const ONLY_LISTED: &str = "With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else \
+     yet, such as a change.";
 
 fn path(resource: &str) -> String {
     format!("/config/network/v1/{resource}")
@@ -521,9 +521,10 @@ fn help_says_what_nobody_tried_and_what_scm_does_not_check() {
             .collect::<Vec<_>>()
             .join(" ")
     };
-    assert!(help("").contains(NOT_TRIED));
-    for resource in ALL {
-        assert!(help(resource).contains(NOT_TRIED), "{resource}");
+    assert!(help("").contains(ONLY_LISTED));
+    // QoS profiles have a note of their own.
+    for resource in ALL.into_iter().filter(|resource| *resource != QOS) {
+        assert!(help(resource).contains(ONLY_LISTED), "{resource}");
     }
     for verb in ["create", "update", "replace", "import"] {
         let help = help(&format!("{TUNNELS} {verb}"));
@@ -534,5 +535,56 @@ fn help_says_what_nobody_tried_and_what_scm_does_not_check() {
     assert!(help(&format!("{QOS} create")).contains("The bandwidths come only from a file"));
     // Not `qoS`.
     assert!(help(&format!("{QOS} list")).contains("List QoS profiles"));
+    world.done();
+}
+
+/// A real tenant took only two folders for these.
+#[test]
+fn a_refused_folder_of_qos_profiles_is_explained() {
+    const WHY: &str = "`Remote Networks` and `Service Connections`";
+    let refused = || {
+        json!({"_errors": [{
+            "code": "API_I00035", "message": "Invalid Request Payload",
+            "details": ["\"folder\" must be one of [Remote Networks, Service Connections]"],
+        }], "_request_id": "r1"})
+    };
+    let world = done(World::new(2 * 8));
+    let request = |kind: &str, name: &str, limit: &str| {
+        let request = Expect::get(path(QOS)).query(kind, name);
+        request.query("limit", limit).query("offset", "0")
+    };
+    for domain in DOMAINS {
+        let run = |words: &[&str]| world.run_words(&[&[domain, "network", QOS], words].concat());
+        world.expect_status(request("folder", "Texas", "100"), 400, refused());
+        let error = failure(&run(&["list", "--folder", "Texas"]), 1);
+        assert!(error.contains("HTTP 400") && error.contains(WHY), "{error}");
+        let by_name = request("folder", "Texas", "200").query("name", "branch");
+        world.expect_status(by_name, 400, refused());
+        let error = failure(&run(&["get", "branch", "--folder", "Texas"]), 1);
+        assert!(error.contains(WHY), "{error}");
+
+        // Then it is something else.
+        for (kind, name, status) in [
+            ("folder", "Remote Networks", 400),
+            ("folder", "Service Connections", 400),
+            ("snippet", "branches", 400),
+            ("folder", "Texas", 409),
+        ] {
+            world.expect_status(request(kind, name, "100"), status, refused());
+            let error = failure(&run(&["list", &format!("--{kind}"), name]), 1);
+            assert!(!error.contains("Remote Networks"), "{error}");
+        }
+        for (kind, name) in [("folder", "Remote Networks"), ("snippet", "branches")] {
+            let there = [item(QOS)];
+            world.expect(request(kind, name, "100"), page(0, &there, 1));
+            let list = run(&["list", &format!("--{kind}"), name, "--output", "json"]);
+            assert_eq!(data(&list), json!(there));
+        }
+        for words in ["", "list"] {
+            let help = world.run(&format!("{domain} network {QOS} {words} --help"));
+            let help = help.stdout_text().replace('\n', " ");
+            assert!(help.contains(WHY), "{words}: {help}");
+        }
+    }
     world.done();
 }

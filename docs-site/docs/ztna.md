@@ -7,9 +7,9 @@ description: How to manage the connector groups, connectors, applications, subne
 
 `scm sase ztna` manages ZTNA Connector, which connects Prisma Access with private applications. It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. Every flag is in the [command reference](commands/sase.md#scm-sase-ztna).
 
-:::warning[Not tried yet]
+:::warning[Not seen working yet]
 
-Nobody has tried any of these commands with a real tenant yet, neither to read nor to change something. They were tested only against a made-up service. Look at the result.
+Nobody has seen any of these commands work with a real tenant yet. The only one that was asked refused every list with HTTP 424, most likely because it has no license. They were tested only against a made-up service. Look at the result.
 
 :::
 
@@ -164,7 +164,7 @@ scm sase ztna connector-groups list --filter pa_region=us-east-1
 
 ## Captures, tech support files, license and onboarding
 
-Nobody has tried these with a real tenant either.
+Nobody has seen these work with a real tenant either.
 
 ### Packet captures and tech support files
 

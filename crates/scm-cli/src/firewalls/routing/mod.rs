@@ -12,6 +12,16 @@ mod route_prefix_lists;
 
 use crate::resource::Area;
 
+/// For the two lists of routes. A macro, because `concat!` takes no constant.
+macro_rules! in_one_answer {
+    () => {
+        "The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if \
+         an item is missing. With a real tenant, only an empty list was seen. Nobody has tried anything else yet, such \
+         as a change."
+    };
+}
+use in_one_answer;
+
 pub(super) fn add_to(network: Area) -> Area {
     network
         .resource(bgp_address_family_profiles::bgp_address_family_profiles())

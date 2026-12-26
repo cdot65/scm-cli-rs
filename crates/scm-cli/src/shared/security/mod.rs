@@ -15,7 +15,7 @@ mod url_categories;
 mod vulnerability_protection;
 mod wildfire_antivirus;
 
-use super::calls::NOT_TRIED;
+use super::calls::{NOT_TRIED, ONLY_LISTED};
 use crate::resource::Area;
 
 pub(crate) fn area() -> Area {
@@ -24,7 +24,7 @@ pub(crate) fn area() -> Area {
         "Security and other rules, security profiles and URL categories",
     )
     .short("sec")
-    .help_note(NOT_TRIED)
+    .help_note(ONLY_LISTED)
     .resource(anti_spyware::anti_spyware())
     .resource(decryption_profiles::decryption_profiles())
     .resource(app_override_rules::app_override_rules())

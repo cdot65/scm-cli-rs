@@ -1,7 +1,7 @@
 use scm_sdk::strata::objects::HipProfileClient;
 
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, NOT_TRIED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
 use crate::tenant::Service;
 
 const MATCH: &str = "\
@@ -27,7 +27,7 @@ pub(super) fn hip_profiles() -> Resource<HipProfileClient> {
             .in_list(),
         Field::text("description", "What it is for"),
     ])
-    .help_note(NOT_TRIED)
+    .help_note(ONLY_LISTED)
     .create_note(MATCH)
     .change_help(MATCH);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))

@@ -23,8 +23,8 @@ const ALL: [&str; 10] = [
     ZONES, PROTECTION, LAYER2, LAYER3, LOOPBACK, TUNNEL, VLAN, ETHERNET, AGGREGATE, DHCP,
 ];
 
-pub(crate) const NOT_TRIED: &str =
-    "Nobody has tried this with a real tenant yet, neither to read nor to change something.";
+pub(crate) const ONLY_LISTED: &str = "With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else \
+     yet, such as a change.";
 const SECRET: &str = "invented-ddns-1";
 
 pub(crate) fn path(resource: &str) -> String {
@@ -968,7 +968,7 @@ fn help_says_what_nobody_tried_what_needs_quotes_and_what_can_be_cut_off() {
         words.split_whitespace().collect::<Vec<_>>().join(" ")
     };
     for resource in ALL {
-        assert!(help(resource).contains(NOT_TRIED), "{resource}");
+        assert!(help(resource).contains(ONLY_LISTED), "{resource}");
         for verb in ["update", "replace", "import"] {
             let help = help(&format!("{resource} {verb}"));
             assert_eq!(help.matches("can cut off").count(), 1, "{verb}: {help}");

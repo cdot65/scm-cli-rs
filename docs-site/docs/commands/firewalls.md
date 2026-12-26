@@ -81,7 +81,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 Only `scm firewalls network` has `bgp-auth-profiles`, `nat-rules`, `ospf-auth-profiles`, `pbf-rules`, `ethernet-interfaces`, `aggregate-interfaces`, `dhcp-interfaces`, `interface-management-profiles`, `dns-proxies`, `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`, `bgp-address-family-profiles`, `bgp-filtering-profiles`, `bgp-redistribution-profiles`, `bgp-route-map-redistributions`, `bgp-route-maps`, `logical-routers`, `route-access-lists`, `route-prefix-lists`. The other commands are the same: `scm firewalls network`, `scm sase network`.
 The folder decides what it touches, not the domain.
@@ -111,7 +111,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network bgp-auth-profiles list`
@@ -136,7 +136,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network bgp-auth-profiles get`
@@ -880,7 +880,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network ospf-auth-profiles list`
@@ -905,7 +905,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network ospf-auth-profiles get`
@@ -1344,7 +1344,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network ethernet-interfaces list`
@@ -1369,7 +1369,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network ethernet-interfaces get`
@@ -1589,7 +1589,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network aggregate-interfaces list`
@@ -1614,7 +1614,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network aggregate-interfaces get`
@@ -1820,7 +1820,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network dhcp-interfaces list`
@@ -1845,7 +1845,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network dhcp-interfaces get`
@@ -2046,7 +2046,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network interface-management-profiles list`
@@ -2071,7 +2071,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network interface-management-profiles get`
@@ -2139,7 +2139,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network dns-proxies list`
@@ -2164,7 +2164,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network dns-proxies get`
@@ -2237,7 +2237,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network layer2-subinterfaces list`
@@ -2262,7 +2262,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network layer2-subinterfaces get`
@@ -2462,7 +2462,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network layer3-subinterfaces list`
@@ -2487,7 +2487,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network layer3-subinterfaces get`
@@ -2693,7 +2693,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network loopback-interfaces list`
@@ -2718,7 +2718,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network loopback-interfaces get`
@@ -2924,7 +2924,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network tunnel-interfaces list`
@@ -2949,7 +2949,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network tunnel-interfaces get`
@@ -3153,7 +3153,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network vlan-interfaces list`
@@ -3178,7 +3178,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network vlan-interfaces get`
@@ -3384,7 +3384,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network zone-protection-profiles list`
@@ -3409,7 +3409,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network zone-protection-profiles get`
@@ -3734,7 +3734,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network bgp-address-family-profiles list`
@@ -3759,7 +3759,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network bgp-address-family-profiles get`
@@ -3953,7 +3953,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network bgp-filtering-profiles list`
@@ -3978,7 +3978,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network bgp-filtering-profiles get`
@@ -4186,7 +4186,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network bgp-redistribution-profiles list`
@@ -4211,7 +4211,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network bgp-redistribution-profiles get`
@@ -4399,7 +4399,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network bgp-route-map-redistributions list`
@@ -4424,7 +4424,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network bgp-route-map-redistributions get`
@@ -4492,7 +4492,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network bgp-route-maps list`
@@ -4517,7 +4517,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network bgp-route-maps get`
@@ -4585,7 +4585,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network logical-routers list`
@@ -4610,7 +4610,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network logical-routers get`
@@ -4683,7 +4683,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only an empty list was seen. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network route-access-lists list`
@@ -4708,7 +4708,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only an empty list was seen. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network route-access-lists get`
@@ -4893,7 +4893,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only an empty list was seen. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network route-prefix-lists list`
@@ -4918,7 +4918,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. Nobody has tried this with a real tenant yet, neither to read nor to change something.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only an empty list was seen. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network route-prefix-lists get`

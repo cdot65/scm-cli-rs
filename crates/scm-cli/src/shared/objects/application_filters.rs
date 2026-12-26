@@ -96,7 +96,7 @@ pub(super) fn application_filters() -> Resource<ApplicationFiltersClient> {
     })
     .prepare(|body, _| send_only(body, &AGREED))
     .help_note(
-        "Nobody has tried application filters with a real tenant yet, neither to read nor to change something. \
+        "With a real tenant, only the list of application filters was read so far. Nobody has tried a change yet. \
          `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one \
          filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.",
     )

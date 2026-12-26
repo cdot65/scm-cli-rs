@@ -3,7 +3,7 @@
 use scm_cli_test_harness::Expect;
 use serde_json::{Value, json};
 
-use crate::{DOMAINS, NOT_LIVE, World, data, done, failure, id, named, page, sent, texas};
+use crate::{DOMAINS, NOT_LIVE, World, data, done, failure, id, page, sent, texas};
 
 const PATH: &str = "/config/objects/v1/regions";
 const REGIONS: &str = "firewalls objects regions";
@@ -14,6 +14,25 @@ fn region() -> Value {
         "id": id(1), "name": "dallas", "folder": "Texas", "address": ["192.0.2.0/24", "198.51.100.7"],
         "geo_location": {"latitude": 32.78, "longitude": -96.8}, "description": "HQ", "tag": ["a"],
     })
+}
+
+/// Whatever is wanted of the list, one request asks for all of it.
+fn whole_list() -> Expect {
+    texas(PATH, "1000", "0")
+}
+
+fn numbered(number: usize) -> Value {
+    json!({"id": id(number), "name": format!("region-{number}"), "folder": "Texas", "address": ["192.0.2.0/24"]})
+}
+
+/// The answer of a real tenant in small: the service counts exact repeats, which are not next to each other.
+fn with_repeats() -> (Vec<Value>, Vec<Value>) {
+    let mut different: Vec<Value> = (1..=250).map(numbered).collect();
+    // The vendor's own has no ID.
+    different.push(json!({"name": "theirs", "folder": "All", "snippet": "predefined-snippet"}));
+    let mut sent = different.clone();
+    sent.extend_from_slice(&different[50..]);
+    (sent, different)
 }
 
 fn one() -> Expect {
@@ -34,7 +53,7 @@ fn both_domains_have_every_everyday_command_for_regions() {
         };
         let there = region();
         let all = || page(0, std::slice::from_ref(&there), 1);
-        world.expect(texas(PATH, "100", "0"), all());
+        world.expect(whole_list(), all());
         assert_eq!(
             data(&run("list --folder Texas", "")),
             json!([there]),
@@ -57,7 +76,7 @@ fn both_domains_have_every_everyday_command_for_regions() {
         // Everything else is sent back, also what only the SDK knows.
         let mut moved = there.clone();
         moved["geo_location"]["latitude"] = 33.into();
-        world.expect(named(PATH, "dallas"), all());
+        world.expect(whole_list().query("name", "dallas"), all());
         world.expect(one(), there.clone());
         world.expect(put(&moved), moved.clone());
         let updated = run("update dallas --latitude 33.0 --folder Texas", "");
@@ -68,10 +87,10 @@ fn both_domains_have_every_everyday_command_for_regions() {
         let replaced = run(&format!("replace {} --file -", id(1)), &new.to_string());
         assert_eq!(data(&replaced), new, "{domain}");
 
-        world.expect(texas(PATH, "200", "0"), all());
+        world.expect(whole_list(), all());
         let file = data(&run("export --folder Texas", ""));
         assert_eq!(file[0]["tag"], json!(["a"]), "{domain}");
-        world.expect(texas(PATH, "200", "0"), all());
+        world.expect(whole_list(), all());
         let same = run("import --file -", &file.to_string());
         assert_eq!(data(&same)[0]["result"], "unchanged", "{domain}");
 
@@ -141,5 +160,92 @@ fn what_only_the_sdk_knows_has_no_flag() {
         2,
     );
     assert!(error.contains("`--address` takes one"), "{error}");
+    world.done();
+}
+
+#[test]
+fn a_region_that_the_service_repeats_is_listed_once() {
+    let (all, different) = with_repeats();
+    let world = done(World::new(8));
+    for domain in DOMAINS {
+        for (flags, expected) in [
+            ("--all", &different[..]),
+            ("--limit 210", &different[..210]),
+            ("--offset 240 --all", &different[240..]),
+            ("--offset 300", &[]),
+        ] {
+            world.expect(whole_list(), page(0, &all, all.len()));
+            let list =
+                format!("{domain} objects regions list --folder Texas {flags} --output json");
+            assert_eq!(data(&world.run(&list)), json!(expected), "{flags}");
+        }
+    }
+    world.done();
+}
+
+#[test]
+fn a_command_finds_a_region_by_its_name_among_repeats() {
+    let world = done(World::new(4));
+    let twice = || page(0, &[region(), region()], 2);
+    let find = || world.expect(whole_list().query("name", "dallas"), twice());
+    find();
+    world.expect(one(), region());
+    let get = world.run(&format!(
+        "{REGIONS} get dallas --folder Texas --output json"
+    ));
+    assert_eq!(data(&get), region());
+
+    let mut moved = region();
+    moved["address"] = json!(["192.0.2.1"]);
+    find();
+    world.expect(one(), region());
+    world.expect(put(&moved), moved.clone());
+    let update = "update dallas --address 192.0.2.1 --folder Texas --output json";
+    assert_eq!(data(&world.run(&format!("{REGIONS} {update}"))), moved);
+
+    find();
+    let deleted = world.run(&format!("{REGIONS} delete dallas --folder Texas --dry-run"));
+    assert_eq!(deleted.code(), Some(0), "{}", deleted.stderr_text());
+
+    world.expect_status(
+        whole_list().query("name", "austin"),
+        404,
+        json!({"_errors": []}),
+    );
+    let get = world.run(&format!("{REGIONS} get austin --folder Texas"));
+    assert!(failure(&get, 1).contains("there is no region"));
+    world.done();
+}
+
+/// Repeats must not hide that one is missing.
+#[test]
+fn a_list_of_regions_that_is_not_proven_whole_is_an_error() {
+    let mut other = numbered(1);
+    other["address"] = json!(["198.51.100.7"]);
+    let cases = [
+        // More than fit in one answer, whatever part is wanted.
+        (vec![numbered(1), numbered(2)], 3, "2 of 3"),
+        (vec![numbered(1), numbered(1)], 3, "2 of 3"),
+        (vec![], 3, "0 of 3"),
+        (
+            vec![numbered(1), numbered(2)],
+            1,
+            "more items than it announced",
+        ),
+        // The same ID, and not the same region.
+        (vec![numbered(1), other], 2, "fewer different items"),
+    ];
+    let world = done(World::new(3 * cases.len()));
+    for (items, total, why) in cases {
+        for words in [
+            "list --folder Texas --all",
+            "list --folder Texas --limit 5",
+            "export --folder Texas",
+        ] {
+            world.expect(whole_list(), page(0, &items, total));
+            let error = failure(&world.run(&format!("{REGIONS} {words}")), 1);
+            assert!(error.contains(why), "{words}: {error}");
+        }
+    }
     world.done();
 }

@@ -2,7 +2,7 @@
 
 Release step 3 in [DESIGN section 9](../DESIGN.md). Written 2026-12-24. The maintainer decided C1 to C12 in section 7 on the same day. Everything else is a default that holds unless the maintainer objects. All milestones are built (2026-12-25); [what is open](#what-is-open) is in section 8.
 
-Read with [ARCHITECTURE.md](ARCHITECTURE.md) (what changes in the code) and [areas/](areas/) (the facts for each area, with their sources). The area files came from reading only. Since then, issue A6 has read lists and items of a real tenant: [foundation-changes](areas/foundation-changes.md), section 10. No change was tried.
+Read with [ARCHITECTURE.md](ARCHITECTURE.md) (what changes in the code) and [areas/](areas/) (the facts for each area, with their sources). The area files came from reading only. Since then, issue A6 has read lists and items of a real tenant: [foundation-changes](areas/foundation-changes.md), section 10. On 2026-12-26, 122 of 130 lists worked on that tenant, 65 of them with items (#270, #286). Most changes are still untried.
 
 ## 1. Problem
 
@@ -171,7 +171,7 @@ Everything in the table is built, but for the held-back resources. A live check 
 |---|---|---|
 | Live checks of `setup` and `jobs` (B) | #220, scm-sdk-rs #40 | `get` and the fields of a real device, and so `update` of devices |
 | Live checks of objects and identity (C) | #234, scm-sdk-rs #36 | The disputed fields of applications and their filters, and changes of HIP objects |
-| The rest of the shared configuration, Prisma Access and the reports (D to G, I) | #270 | Nothing in the code. All of it ships as not tried |
+| The rest of the shared configuration, Prisma Access and the reports (D to G, I) | #270 | Nothing in the code. The lists were read on 2026-12-26, but for ZTNA (HTTP 424, no license) and the reports of ADEM. `get` and the changes ship as not tried |
 | ZTNA Connector (H) | #273, scm-sdk-rs #41 | The same, and `create` and `update` of its subnets |
 | Parts of a push and of the questions to firewalls that nobody has tried | #220 | Nothing in the code. A push to Prisma Access that is delivered: that of `Service Connections` was only committed on 2026-12-25, because the tenant has no service connection. `--admin` with any value, several folders or firewalls, `workflows deploy`, `local-config download`, `fib-table`, `dns-proxy` and `bgp-policy-export` |
 | Automatic tag actions | #235 | The whole resource. It waits for scm-sdk-rs #34 and check L9 |

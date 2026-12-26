@@ -36,13 +36,15 @@ const IN_PROGRESS: &str = "inprogress";
 /// What the help of both resources begins with.
 macro_rules! note {
     () => {
-        "\
-Nobody has tried this with a real tenant yet, neither to read nor to start something.
+        concat!(
+            $crate::sase::ztna::not_tried!(),
+            "
 
 `--connector` takes the name or the ID of a connector, as `connector-groups list-connectors` shows them. scm looks \
 for it in the region of the registered tenant, which `scm tenant update <name> --region <region>` sets, or in the one \
 of `--region`. Without either it stops. The requests for the files themselves do not name a region, because the \
 vendor's document has none there. Whether they reach the right one is not known."
+        )
     };
 }
 pub(super) use note;

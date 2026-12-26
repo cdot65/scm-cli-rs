@@ -472,13 +472,16 @@ fn a_list_without_its_data_is_an_error() {
 }
 
 #[test]
-fn help_says_that_nobody_has_tried_it() {
+fn help_says_that_only_lists_were_read() {
     let world = done(World::new(0));
     for words in RESOURCES.map(|resource| format!("security {resource}")) {
         for words in ["security", "sec", words.as_str()] {
             let help = world.run(&format!("sase {words} --help"));
-            let help = help.stdout_text();
-            assert!(help.contains("Nobody has tried this"), "{words}: {help}");
+            let help = help.stdout_text().replace('\n', " ");
+            assert!(
+                help.contains("only lists were read so far"),
+                "{words}: {help}"
+            );
         }
     }
     world.done();

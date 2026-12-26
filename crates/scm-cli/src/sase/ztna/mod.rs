@@ -27,7 +27,6 @@ use scm_sdk::prisma_access::ztna::{
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::{Value, json};
 
-use super::deployment::NOT_TRIED;
 use crate::cli::Globals;
 use crate::connection::Connection;
 use crate::error::Error;
@@ -56,10 +55,13 @@ const LAST: &str =
 /// A macro, because `concat!` takes no constant.
 macro_rules! not_tried {
     () => {
-        "Nobody has tried this with a real tenant yet, neither to read nor to change something."
+        "Nobody has seen this work with a real tenant yet: the only one that was asked refused every list with HTTP 424, most \
+         likely because it has no license for ZTNA Connector."
     };
 }
 use not_tried;
+
+const NOT_TRIED: &str = not_tried!();
 
 /// What the help begins with, but for the commands of an upgrade.
 macro_rules! note {

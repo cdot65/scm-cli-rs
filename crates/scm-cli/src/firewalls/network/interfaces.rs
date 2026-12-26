@@ -4,11 +4,11 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{Field, Resource, WhenUnchanged};
-use crate::shared::calls::not_tried;
+use crate::shared::calls::only_listed;
 
 /// The end of the help of each kind.
 pub(super) const NOTE: &str = concat!(
-    not_tried!(),
+    only_listed!(),
     " The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in \
      `get '$lan'`."
 );

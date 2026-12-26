@@ -15,7 +15,8 @@ use crate::resource::{ContainerKind, Failure, Found, More, Query, Rulebase, hide
 pub(crate) const PAGE: u32 = 200;
 
 /// Gives a resource the calls that read, and the kinds of container that its client takes. Without these, its items
-/// live in none. A cause is what the error adds if the SDK cannot read a list.
+/// live in none. A cause is what the error adds if the SDK cannot read a list. `page:` is for a list that the service
+/// does not give as [`page`] asks for it, and names a function that takes and returns the same.
 macro_rules! reading_calls {
     ($resource:expr) => {
         $crate::shared::calls::reading_calls!($resource, &[])
@@ -28,14 +29,33 @@ macro_rules! reading_calls {
             $crate::shared::calls::with_cause(failure, $cause)
         })
     };
+    ($resource:expr, $containers:expr, page: $page:path) => {
+        $crate::shared::calls::reading_calls!($resource, $containers, |failure| failure, $page)
+    };
+    ($resource:expr, $containers:expr, cause: $cause:expr, page: $page:path) => {
+        $crate::shared::calls::reading_calls!(
+            $resource,
+            $containers,
+            |failure| $crate::shared::calls::with_cause(failure, $cause),
+            $page
+        )
+    };
     ($resource:expr, $containers:expr, $explain:expr) => {
+        $crate::shared::calls::reading_calls!(
+            $resource,
+            $containers,
+            $explain,
+            $crate::shared::calls::page
+        )
+    };
+    ($resource:expr, $containers:expr, $explain:expr, $page:path) => {
         $resource
             .containers($containers)
             .list_by_offset_checked(
                 $crate::shared::calls::PAGE,
                 async |client, query, offset| {
                     let list = async |options| client.list(&options, None).await;
-                    let page = $crate::shared::calls::page(&query, offset, list).await;
+                    let page = $page(&query, offset, list).await;
                     page.map_err($explain)
                 },
             )
@@ -183,16 +203,22 @@ pub(super) fn place(
 /// one where a real tenant had any.
 pub(crate) const NO_ID: &str = "one known cause is an item without an ID, such as one of the vendor's, which scm cannot read here yet";
 
-/// The text of [`NOT_TRIED`], for a note that goes on after it with `concat!`.
-macro_rules! not_tried {
+/// For the help of rules, until somebody has.
+pub(crate) const NOT_TRIED: &str =
+    "Nobody has tried this with a real tenant yet, neither to read nor to change something.";
+
+/// The text of [`ONLY_LISTED`], for a note that goes on after it with `concat!`.
+macro_rules! only_listed {
     () => {
-        "Nobody has tried this with a real tenant yet, neither to read nor to change something."
+        "With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else \
+         yet, such as a change."
     };
 }
-pub(crate) use not_tried;
+pub(crate) use only_listed;
 
-/// For help, until somebody has.
-pub(crate) const NOT_TRIED: &str = not_tried!();
+/// For the help of what was read on 2026-12-26 (issue 270). An empty list proves only that the service takes the
+/// request.
+pub(crate) const ONLY_LISTED: &str = only_listed!();
 
 /// What every change of shared configuration ends with. A description does not know which domain was typed.
 pub(crate) const NOT_LIVE: &str = "a change is not live before it is pushed, with `scm firewalls commit` or `scm sase commit`, \
@@ -229,6 +255,48 @@ pub(crate) async fn page<T>(
     Ok((page.data, more))
 }
 
+/// The same for a list that the service gives only without `limit` and `offset`, in one answer. That is a bare list, so
+/// nothing says whether it is whole.
+pub(crate) async fn page_without_limit<T>(
+    query: &Query,
+    offset: u64,
+    list: impl AsyncFnOnce(ListOptions) -> SdkResult<ListPage<T>>,
+) -> Result<(Vec<T>, More), Failure> {
+    Ok(rest(whole(query, None, list).await?, offset))
+}
+
+/// Asks for all items in one answer, with `limit` or without any, whatever part of them is wanted. If the service says
+/// that there are more or fewer than it sent, that is an error.
+pub(super) async fn whole<T>(
+    query: &Query,
+    limit: Option<u32>,
+    list: impl AsyncFnOnce(ListOptions) -> SdkResult<ListPage<T>>,
+) -> Result<Vec<T>, Failure> {
+    let list = async |mut options: ListOptions| {
+        options.limit = limit;
+        options.offset = limit.map(|_| 0);
+        list(options).await
+    };
+    let (items, more) = page(query, 0, list).await?;
+    let sent = items.len() as u64;
+    let problem = match more {
+        More::Total(total) if total == sent => return Ok(items),
+        More::Total(total) => format!(
+            "sent only a part of the list in the one answer that scm can ask for ({sent} of {total}), so an item may \
+             be missing"
+        ),
+        _ => "sent more items than it announced, so the list cannot be read to its end".into(),
+    };
+    Err(Error::Operational(format!("the service {problem}")).into())
+}
+
+/// The part from `offset` on of a list that is there as a whole. It counts what is left of it, so nothing asks again.
+pub(super) fn rest<T>(mut items: Vec<T>, offset: u64) -> (Vec<T>, More) {
+    let total = items.len();
+    let from = usize::try_from(offset).map_or(total, |offset| offset.min(total));
+    (items.split_off(from), More::Total(total as u64))
+}
+
 /// What follows on a page of `count` items from `offset`. A total lower than what came already is
 /// [`More::Passed`].
 pub(super) fn more(offset: u64, count: usize, total: u64) -> More {
@@ -261,6 +329,16 @@ fn options(query: &Query, offset: u64) -> SdkResult<ListOptions> {
 pub(crate) fn with_cause(failure: Failure, cause: &str) -> Failure {
     match failure {
         Failure::Sdk(error) if error.kind() == ErrorKind::Decode => {
+            Error::Operational(format!("{}; {cause}", explain(&error))).into()
+        }
+        failure => failure,
+    }
+}
+
+/// Adds what is known to HTTP 400 for a request. A sign-in that failed can have the same status.
+pub(super) fn with_refusal(failure: Failure, cause: &str) -> Failure {
+    match failure {
+        Failure::Sdk(error) if error.kind() == ErrorKind::Http && error.status() == Some(400) => {
             Error::Operational(format!("{}; {cause}", explain(&error))).into()
         }
         failure => failure,

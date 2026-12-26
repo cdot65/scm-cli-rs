@@ -13,9 +13,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::Area;
-
-pub(super) const NOT_TRIED: &str =
-    "Nobody has tried this with a real tenant yet, neither to read nor to change something.";
+use crate::shared::calls::ONLY_LISTED;
 
 /// What every change ends with. Only `sase` has this, so it does not name the other domain.
 const NOT_LIVE: &str = "a change is not live before it is pushed, with `scm sase commit`";
@@ -25,7 +23,7 @@ pub(crate) fn area() -> Area {
         "deployment",
         "Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing",
     )
-    .help_note(NOT_TRIED)
+    .help_note(ONLY_LISTED)
     .resource(bandwidth_allocations::bandwidth_allocations())
     .resource(bgp_routing::bgp_routing())
     .resource(internal_dns_servers::internal_dns_servers())

@@ -290,11 +290,17 @@ fn the_services_and_regions_of_the_vendor_are_only_shown() {
             "name": "theirs", "folder": "All", "snippet": "predefined-snippet", field: value,
         });
         let both = [own.clone(), theirs.clone()];
-        world.expect(texas(path, "100", "0"), page(0, &both, 2));
+        // One answer has to have all regions.
+        let (short, long) = if resource == "regions" {
+            ("1000", "1000")
+        } else {
+            ("100", "200")
+        };
+        world.expect(texas(path, short, "0"), page(0, &both, 2));
         let list = world.run(&format!("{words} list --folder Texas --output json"));
         assert_eq!(data(&list), json!(both), "{resource}");
 
-        world.expect(texas(path, "200", "0"), page(0, &both, 2));
+        world.expect(texas(path, long, "0"), page(0, &both, 2));
         let export = world.run(&format!("{words} export --folder Texas --output json"));
         assert_eq!(
             data(&export).as_array().map(Vec::len),
@@ -306,7 +312,7 @@ fn the_services_and_regions_of_the_vendor_are_only_shown() {
 
         let find = || {
             let request = Expect::get(path).query("snippet", "predefined-snippet");
-            let request = request.query("limit", "200").query("offset", "0");
+            let request = request.query("limit", long).query("offset", "0");
             world.expect(request.query("name", "theirs"), theirs.clone());
         };
         let there = "--snippet predefined-snippet";

@@ -632,7 +632,7 @@ fn help_says_what_nobody_has_tried_and_the_trace_has_no_filter() {
             .collect::<Vec<_>>()
             .join(" ");
         assert!(
-            help.contains("Nobody has tried this with a real tenant yet"),
+            help.contains("only `alerts list` was tried so far"),
             "{help}"
         );
         assert!(

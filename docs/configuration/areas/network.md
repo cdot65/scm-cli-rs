@@ -247,7 +247,7 @@ The SDK keeps a field that it does not know and sends it again, so an `update` d
 ### 5.8 Paging that can end early
 
 - **A bare list is taken for everything.** If the service answers with a plain list, or with one item instead of a list, the SDK reports its length as `total` (cfg:772ff). `scm` cannot tell a cut answer from a whole one.
-- `total` is optional in the SDK. Without it, `list_by_offset` reads on until a page is empty. That is not safe here: the SDK reads an answer without `data` as an empty page too (cfg:388). So all of shared configuration has one rule: an answer without a `total` is an error ([ARCHITECTURE](../ARCHITECTURE.md), section 4). Every list of objects of a real tenant had one. For this area nobody has looked.
+- `total` is optional in the SDK. Without it, `list_by_offset` reads on until a page is empty. That is not safe here: the SDK reads an answer without `data` as an empty page too (cfg:388). So all of shared configuration has one rule: an answer without a `total` is an error ([ARCHITECTURE](../ARCHITECTURE.md), section 4). Every list of objects of a real tenant had one. Here two came as a bare list (section 10).
 - **One item that the SDK cannot read breaks the whole list,** because the page is decoded at once. Fields required in answers, besides the secrets of section 4: `authentication`, `protocol` and `peer_address` of a gateway, `lifetime` of an IPsec profile, `vlan_tag` of a layer 2 subinterface, `default.primary` of a DNS proxy, `relay.ip.server` of DHCP, and the name of a route map entry.
 
 ### 5.9 Nothing is live until a commit
@@ -400,6 +400,13 @@ Each is about one pull request, in this order. All wait for the foundation: cont
 ## 10. Live checks
 
 Never print a secret: compare it with what was sent, and note only "the same", "masked", "encrypted" or "missing". Use items made for the test, and keep what they hold out of this repository.
+
+**Read on 2026-12-26** (#270, one development tenant): the lists of all 27 but three can be read, for `firewalls` in one firewall folder and for `sase` in `Prisma Access`. Empty, so only the request is proven: IKE gateways, IPsec tunnels, BGP and OSPF authentication profiles, DNS proxies and others.
+
+- `qos-profiles`: HTTP 400, `"folder" must be one of [Remote Networks, Service Connections]`. Both work, and so does a snippet.
+- `route-access-lists` and `route-prefix-lists`: HTTP 500 with `limit` and `offset`. Without them a bare list, seen in one folder and only empty. Whether it can be cut off is UNKNOWN.
+
+How a secret comes back (4) and the names of the fields (3) are still open.
 
 **Only reading**
 

@@ -34,7 +34,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls security`, `scm sase security`.
 The folder decides what it touches, not the domain.
@@ -64,7 +64,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls security anti-spyware`, `scm sase security anti-spyware`.
 The folder decides what it touches, not the domain.
@@ -92,7 +92,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls security anti-spyware list`, `scm sase security anti-spyware list`.
 The folder decides what it touches, not the domain.
@@ -341,7 +341,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls security decryption-profiles`, `scm sase security decryption-profiles`.
 The folder decides what it touches, not the domain.
@@ -369,7 +369,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls security decryption-profiles list`, `scm sase security decryption-profiles list`.
 The folder decides what it touches, not the domain.
@@ -2636,7 +2636,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls security dns-security`, `scm sase security dns-security`.
 The folder decides what it touches, not the domain.
@@ -2664,7 +2664,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls security dns-security list`, `scm sase security dns-security list`.
 The folder decides what it touches, not the domain.
@@ -2882,7 +2882,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls security file-blocking`, `scm sase security file-blocking`.
 The folder decides what it touches, not the domain.
@@ -2910,7 +2910,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls security file-blocking list`, `scm sase security file-blocking list`.
 The folder decides what it touches, not the domain.
@@ -3833,7 +3833,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls security url-access`, `scm sase security url-access`.
 The folder decides what it touches, not the domain.
@@ -3861,7 +3861,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls security url-access list`, `scm sase security url-access list`.
 The folder decides what it touches, not the domain.
@@ -4148,7 +4148,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls security url-categories`, `scm sase security url-categories`.
 The folder decides what it touches, not the domain.
@@ -4176,7 +4176,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls security url-categories list`, `scm sase security url-categories list`.
 The folder decides what it touches, not the domain.
@@ -4390,7 +4390,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls security vulnerability-protection`, `scm sase security vulnerability-protection`.
 The folder decides what it touches, not the domain.
@@ -4418,7 +4418,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls security vulnerability-protection list`, `scm sase security vulnerability-protection list`.
 The folder decides what it touches, not the domain.
@@ -4628,7 +4628,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls security wildfire-antivirus`, `scm sase security wildfire-antivirus`.
 The folder decides what it touches, not the domain.
@@ -4656,7 +4656,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls security wildfire-antivirus list`, `scm sase security wildfire-antivirus list`.
 The folder decides what it touches, not the domain.

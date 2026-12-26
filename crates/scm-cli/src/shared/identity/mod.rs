@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::Area;
-use crate::shared::calls::NOT_TRIED;
+use crate::shared::calls::ONLY_LISTED;
 use crate::shared::settle::{is_untold, refuse_untold};
 
 /// For profiles whose servers each have a secret.
@@ -22,7 +22,7 @@ const NEEDS_SECRETS: &str = "The servers come from a file, which has the whole l
 
 pub(crate) fn area() -> Area {
     Area::new("identity", "Profiles for how users sign in")
-        .help_note(NOT_TRIED)
+        .help_note(ONLY_LISTED)
         .resource(auth_profiles::auth_profiles())
         .resource(kerberos_profiles::kerberos_profiles())
         .resource(ldap_profiles::ldap_profiles())

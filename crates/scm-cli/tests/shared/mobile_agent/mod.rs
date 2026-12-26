@@ -1,5 +1,5 @@
 //! `sase mobile-agent`: how mobile users sign in and connect, and which of their traffic goes through the tunnel. Only
-//! `sase` has it, and nobody has tried it with a real tenant.
+//! `sase` has it, and only its lists were read with a real tenant.
 
 mod agent_profiles;
 mod auth_settings;
@@ -50,7 +50,7 @@ fn not_there() -> Value {
 }
 
 #[test]
-fn only_sase_has_the_area_and_its_help_says_that_nobody_tried_it() {
+fn only_sase_has_the_area_and_its_help_says_what_was_tried() {
     let world = done(World::new(0));
     let help = |words: &str| {
         let run = world.run(&format!("sase mobile-agent {words} --help"));
@@ -59,7 +59,7 @@ fn only_sase_has_the_area_and_its_help_says_that_nobody_tried_it() {
     };
     let area = help("");
     for text in [
-        "Nobody has tried this with a real tenant yet",
+        "only lists were read so far",
         "agent-profiles",
         "agent-versions",
         "auth-settings",

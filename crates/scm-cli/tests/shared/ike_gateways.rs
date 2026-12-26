@@ -670,7 +670,7 @@ fn help_says_what_nobody_tried_and_what_a_change_needs() {
         let words = help.stdout_text();
         words.split_whitespace().collect::<Vec<_>>().join(" ")
     };
-    assert!(help("").contains("Nobody has tried this with a real tenant yet"));
+    assert!(help("").contains("only lists were read so far"));
     assert!(help("update").contains("needs the pre-shared key again"));
     for verb in ["create", "update", "replace", "import"] {
         let help = help(verb);

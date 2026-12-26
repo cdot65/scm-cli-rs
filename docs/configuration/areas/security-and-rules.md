@@ -345,6 +345,8 @@ Each adds its old wordings, grammar entries, docs page and tests: one list, one 
 
 Each needs the maintainer's word, each time, and a test tenant. Nothing here needs a commit. Write down only what kind of answer came, never names or addresses.
 
+**Read on 2026-12-26** (#270): the SDK reads every list of this area, the rules in `pre` and `post`, but that of `qos-profiles` only for two folders ([network](network.md), section 10).
+
 **Read only**
 
 1. `list` of all 16 resources in one folder. Does the SDK read each? Which type fails, and on what?

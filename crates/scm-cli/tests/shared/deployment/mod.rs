@@ -1,4 +1,4 @@
-//! `sase deployment`: how Prisma Access is set up. Only `sase` has it, and nobody has tried it with a real tenant.
+//! `sase deployment`: how Prisma Access is set up. Only `sase` has it, and only its lists were read with a real tenant.
 
 mod bandwidth_allocations;
 mod bgp_routing;
@@ -16,7 +16,7 @@ const SERVERS: &str = "/config/deployment/v1/internal-dns-servers";
 const NOT_LIVE: &str = "a change is not live before it is pushed, with `scm sase commit`\n";
 
 #[test]
-fn only_sase_has_the_area_and_its_help_says_that_nobody_tried_it() {
+fn only_sase_has_the_area_and_its_help_says_what_was_tried() {
     let world = done(World::new(0));
     let help = world
         .run("sase deployment --help")
@@ -24,7 +24,7 @@ fn only_sase_has_the_area_and_its_help_says_that_nobody_tried_it() {
         .into_owned();
     let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
     for text in [
-        "Nobody has tried this with a real tenant yet",
+        "only lists were read so far",
         "bandwidth-allocations",
         "bgp-routing",
         "internal-dns-servers",

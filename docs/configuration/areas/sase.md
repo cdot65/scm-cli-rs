@@ -408,6 +408,8 @@ Each is about one pull request. 1 and 2 come first. The rest of an area can go i
 
 One development tenant. Ask before each step of the second and third part. Write down only what holds for every tenant: no names, addresses or IDs.
 
+**Read on 2026-12-26** (#270): every list of `deployment` and `mobile-agent` works. Locations had 114 items; remote networks and service connections were empty. Agent profiles, authentication settings and tunnel profiles have no `id`. `insights alerts list` answered in `americas`, without an alert. Every list of ZTNA was HTTP 424, most likely for want of a license. Nobody has read the singletons, or ADEM.
+
 **Read only**
 
 1. Each list and singleton of `deployment` and `mobile-agent`: does it come, with a total, as a page, a bare list or an object?

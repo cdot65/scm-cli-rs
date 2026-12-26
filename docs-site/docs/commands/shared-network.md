@@ -34,7 +34,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls network ike-crypto-profiles`, `scm sase network ike-crypto-profiles`.
 The folder decides what it touches, not the domain.
@@ -62,7 +62,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls network ike-crypto-profiles list`, `scm sase network ike-crypto-profiles list`.
 The folder decides what it touches, not the domain.
@@ -286,7 +286,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls network ike-gateways`, `scm sase network ike-gateways`.
 The folder decides what it touches, not the domain.
@@ -314,7 +314,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls network ike-gateways list`, `scm sase network ike-gateways list`.
 The folder decides what it touches, not the domain.
@@ -560,7 +560,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls network ipsec-crypto-profiles`, `scm sase network ipsec-crypto-profiles`.
 The folder decides what it touches, not the domain.
@@ -588,7 +588,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls network ipsec-crypto-profiles list`, `scm sase network ipsec-crypto-profiles list`.
 The folder decides what it touches, not the domain.
@@ -822,7 +822,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls network ipsec-tunnels`, `scm sase network ipsec-tunnels`.
 The folder decides what it touches, not the domain.
@@ -850,7 +850,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls network ipsec-tunnels list`, `scm sase network ipsec-tunnels list`.
 The folder decides what it touches, not the domain.
@@ -1091,7 +1091,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+A real tenant listed these only for the folders `Remote Networks` and `Service Connections` and for a snippet. For another folder it answered HTTP 400. Nobody has tried a change with one yet.
 
 The same commands: `scm firewalls network qos-profiles`, `scm sase network qos-profiles`.
 The folder decides what it touches, not the domain.
@@ -1119,7 +1119,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+A real tenant listed these only for the folders `Remote Networks` and `Service Connections` and for a snippet. For another folder it answered HTTP 400. Nobody has tried a change with one yet.
 
 The same command: `scm firewalls network qos-profiles list`, `scm sase network qos-profiles list`.
 The folder decides what it touches, not the domain.
@@ -1930,7 +1930,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls network zones`, `scm sase network zones`.
 The folder decides what it touches, not the domain.
@@ -1958,7 +1958,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same command: `scm firewalls network zones list`, `scm sase network zones list`.
 The folder decides what it touches, not the domain.

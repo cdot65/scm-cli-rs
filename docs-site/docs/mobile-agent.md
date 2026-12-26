@@ -25,7 +25,7 @@ description: How to look at and change the profiles, settings and locations of m
 | `enablement` | Whether the tenant has mobile users at all | `get`, `enable` |
 | `agent-versions` | Versions of the agent | `list`, `get` |
 
-**Nobody has tried any of this with a real tenant,** neither to read nor to change something. Look at the result.
+**With a real tenant, only the lists were read.** Nobody has tried a change, or the settings that have no `list`. Look at the result.
 
 :::
 
