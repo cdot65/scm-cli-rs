@@ -328,7 +328,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network nat-rules list`
@@ -390,7 +390,9 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```
 
 ## `scm firewalls network nat-rules get`
@@ -438,6 +440,8 @@ Options:
 
   -h, --help
           Print help (see a summary with '-h')
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```
 
 ## `scm firewalls network nat-rules create`
@@ -629,6 +633,8 @@ Options:
 Each flag for a list gives the whole list, and no flag empties one. The translations come from a file: use `replace` or `import`. A kind of translation takes the place of the one that is there.
 
 A change can cut off or misdirect traffic once it is pushed.
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```
 
 ## `scm firewalls network nat-rules replace`
@@ -684,6 +690,8 @@ Options:
           Print help (see a summary with '-h')
 
 A change can cut off or misdirect traffic once it is pushed.
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```
 
 ## `scm firewalls network nat-rules delete`
@@ -739,6 +747,8 @@ Options:
           Print help (see a summary with '-h')
 
 This can cut off or misdirect traffic once it is pushed.
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```
 
 ## `scm firewalls network nat-rules export`
@@ -795,6 +805,8 @@ Options:
 
 The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
 
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
 The rules of one container and rulebase are not all of them: those that the container inherits, and those of the other rulebase, apply as well.
 ```
 
@@ -850,6 +862,8 @@ Options:
           Print help (see a summary with '-h')
 
 A change can cut off or misdirect traffic once it is pushed.
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
 The rules of one container and rulebase are not all of them: those that the container inherits, and those of the other rulebase, apply as well.
 
@@ -1097,7 +1111,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 ```
 
 ## `scm firewalls network pbf-rules list`
@@ -1122,7 +1136,9 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```
 
 ## `scm firewalls network pbf-rules get`
@@ -1144,6 +1160,8 @@ Options:
       --debug              Write a redacted debug trace to a private file and print its path
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```
 
 ## `scm firewalls network pbf-rules create`
@@ -1214,6 +1232,8 @@ Options:
 Each flag for a list gives the whole list, and no flag empties one. `from` and `action` come from a file: use `replace` or `import`. One kind of them takes the place of the one that is there.
 
 A change can cut off or misdirect traffic once it is pushed.
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```
 
 ## `scm firewalls network pbf-rules replace`
@@ -1239,6 +1259,8 @@ Options:
   -h, --help               Print help
 
 A change can cut off or misdirect traffic once it is pushed.
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```
 
 ## `scm firewalls network pbf-rules delete`
@@ -1264,6 +1286,8 @@ Options:
   -h, --help               Print help
 
 This can cut off or misdirect traffic once it is pushed.
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```
 
 ## `scm firewalls network pbf-rules export`
@@ -1290,6 +1314,8 @@ Options:
 
 The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
 
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
 The rules that the container inherits apply as well.
 ```
 
@@ -1314,6 +1340,8 @@ Options:
   -h, --help               Print help
 
 A change can cut off or misdirect traffic once it is pushed.
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
 The rules that the container inherits apply as well.
 

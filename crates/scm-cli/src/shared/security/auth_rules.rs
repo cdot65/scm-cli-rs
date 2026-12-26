@@ -1,7 +1,7 @@
 use scm_sdk::strata::Rulebase;
 use scm_sdk::strata::security::AuthenticationRuleClient;
 
-use super::NOT_TRIED;
+use super::ONLY_LISTED;
 use super::rules::{EXPORT_NOTE, ORDER, OTHER_CAUSE, drop_odd_device, update_note};
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{move_call, rule_calls};
@@ -70,7 +70,7 @@ pub(super) fn auth_rules() -> Resource<(AuthenticationRuleClient, Rulebase)> {
         Ok(())
     })
     .settle_export(drop_odd_device)
-    .help_note(NOT_TRIED)
+    .help_note(ONLY_LISTED)
     .create_note(
         "The vendor's documents ask for `--from`, `--to`, `--source`, `--destination` and `--service`.",
     )

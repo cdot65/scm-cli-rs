@@ -28,6 +28,7 @@ mod network;
 mod network_rules;
 mod operations;
 mod other_rules;
+mod places_of_snippets;
 mod quarantined_devices;
 mod refusals;
 mod regions;

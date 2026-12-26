@@ -483,7 +483,15 @@ impl<'a> Call<'a> {
             && self.limit() != Some(0)
             && offset.unwrap_or(0) == 0;
         let is_empty = listed.items.is_empty() && !filters && !listed.cut_off;
+        let shown = listed.items.iter();
+        let only_shown = shown.filter(|item| self.only_shown(item).is_some()).count();
         self.show_list(&columns, listed)?;
+        if let Some((that, them)) = self.only_shown_in_words(only_shown)
+            && self.shows_no_items().is_some()
+        {
+            self.output
+                .status(&format!("the list has {that}, and scm only shows {them}"));
+        }
         if let Some(note) = self.spec.empty_note.filter(|_| is_empty) {
             self.output.status(note);
         }
@@ -637,6 +645,11 @@ impl<'a> Call<'a> {
         })?;
         if let Some(deleted) = self.deleted(&found.item) {
             self.output.status(&deleted);
+        }
+        if let Some(note) = self.only_shown_note(&found.item)
+            && self.shows_no_items().is_some()
+        {
+            self.output.status(&note);
         }
         self.show(&found.item)
     }
@@ -1520,15 +1533,9 @@ impl<'a> Call<'a> {
                 }
             ));
         }
-        if let Some(what) = self.spec.only_shows.filter(|_| only_shown > 0) {
-            let (what, them) = match only_shown {
-                1 => (format!("is {}", what.one), "it"),
-                _ => (format!("are {}", what.several), "them"),
-            };
-            let count = self.count(only_shown);
-            self.output.status(&format!(
-                "left out {count} that {what}: scm only shows {them} here"
-            ));
+        if let Some((that, them)) = self.only_shown_in_words(only_shown) {
+            self.output
+                .status(&format!("left out {that}: scm only shows {them} here"));
         }
         if secrets > 0 {
             self.output.status(&format!(
@@ -1610,14 +1617,41 @@ impl<'a> Call<'a> {
         what.map(|what| what.one)
     }
 
+    /// The same as a message.
+    fn only_shown_note(&self, item: &Value) -> Option<String> {
+        let what = self.only_shown(item)?;
+        let label = self.label(item);
+        Some(format!("{label} is {what}, and scm only shows it here"))
+    }
+
+    /// How many of them there are and what they are, and the word for them. Nothing if there are none.
+    fn only_shown_in_words(&self, count: usize) -> Option<(String, &'static str)> {
+        let shown = self.spec.only_shows.filter(|_| count > 0)?;
+        let (what, them) = match count {
+            1 => (format!("is {}", shown.one), "it"),
+            _ => (format!("are {}", shown.several), "them"),
+        };
+        let count = match (shown.no_items, count) {
+            (None, _) => self.count(count),
+            (_, 1) => "1 entry".into(),
+            _ => format!("{count} entries"),
+        };
+        Some((format!("{count} that {what}"), them))
+    }
+
+    /// What help says of them, if they are [no items](super::Resource::only_shown_are_no_items).
+    pub(super) fn shows_no_items(&self) -> Option<&'static str> {
+        self.spec.only_shows?.no_items
+    }
+
+    pub(super) fn refuse_only_shown(&self, item: &Value) -> Result<(), Error> {
+        let note = self.only_shown_note(item);
+        note.map_or(Ok(()), |note| Err(Error::Operational(note)))
+    }
+
     /// Nobody can say what a change to such an item would reach. The same goes for one that is only shown.
     pub(super) fn refuse_made_by_service(&self, item: &Value) -> Result<(), Error> {
-        if let Some(what) = self.only_shown(item) {
-            return Err(Error::Operational(format!(
-                "{} is {what}, and scm only shows it here",
-                self.label(item)
-            )));
-        }
+        self.refuse_only_shown(item)?;
         let Some(why) = self.made_by_service(item) else {
             return Ok(());
         };
@@ -2308,7 +2342,7 @@ impl<'a> Call<'a> {
             0 => {
                 // To name the container of one that the service made itself would not help.
                 let can_help =
-                    |item: &&Value| self.only_reads || self.made_by_service(item).is_none();
+                    |item: &&Value| self.only_reads || self.refuse_made_by_service(item).is_ok();
                 let mut homes: Vec<Container> = Vec::new();
                 for home in elsewhere
                     .iter()

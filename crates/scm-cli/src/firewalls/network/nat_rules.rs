@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NOT_TRIED, rule_reading_calls, with_cause};
+use crate::shared::calls::{ONLY_LISTED, rule_reading_calls, with_cause};
 use crate::shared::settle::{refuse_other_shape, refuse_unknown, settle_choice};
 use crate::tenant::Service;
 
@@ -202,7 +202,7 @@ pub(super) fn nat_rules() -> Resource<(NatRuleClient, Rulebase)> {
         "The rules of one container and rulebase are not all of them: those that the container inherits, and those of \
          the other rulebase, apply as well.",
     )
-    .help_note(NOT_TRIED);
+    .help_note(ONLY_LISTED);
     rule_reading_calls!(resource, ContainerKind::ALL, cause: CAUSE, order: ORDER)
         .get_checked(async |(client, _), id| {
             let read = client.get(&id, None).await;

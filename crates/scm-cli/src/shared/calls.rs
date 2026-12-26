@@ -9,7 +9,9 @@ use serde_json::Value;
 
 use crate::error::{Error, explain};
 use crate::flags;
-use crate::resource::{ContainerKind, Failure, Found, More, Query, Rulebase, hide_in_addresses};
+use crate::resource::{
+    ContainerKind, Failure, Found, More, Query, Resource, Rulebase, hide_in_addresses,
+};
 
 /// The most items that `scm` asks for at once. The vendor names no limit, only this default.
 pub(crate) const PAGE: u32 = 200;
@@ -81,7 +83,7 @@ pub(crate) use changing_calls;
 /// The order needs a note, because not all kinds of rule have a [`move_call`].
 macro_rules! rule_reading_calls {
     ($resource:expr, $containers:expr, cause: $cause:expr, order: $order:expr) => {
-        $resource
+        $crate::shared::calls::with_places_of_snippets($resource)
             .containers($containers)
             .rulebase(|(client, _), rulebase| {
                 Ok((client, $crate::shared::calls::sdk_rulebase(rulebase)))
@@ -102,6 +104,41 @@ macro_rules! rule_reading_calls {
     };
 }
 pub(crate) use rule_reading_calls;
+
+/// Rules whose list can also have entries that are none. Every kind of rule needs this, and [`rule_reading_calls`] adds
+/// it. Nobody knows what a change of such an entry does, and it could affect everything that the snippet brings.
+pub(crate) fn with_places_of_snippets<C: 'static>(rules: Resource<C>) -> Resource<C> {
+    rules
+        .only_shows(
+            "no rule but probably the place of a snippet in the order of the rules, because it has no settings",
+            "no rules but probably the places of snippets in the order of the rules, because they have no settings",
+            is_place_of_snippet,
+        )
+        .only_shown_are_no_items(
+            "A list can have entries that are no rules but probably the places of snippets in the order of the rules: \
+             they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for \
+             one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows \
+             what the service would do.",
+        )
+}
+
+/// Whether an entry says only what it is called and where it is. A real tenant had such ones on 2026-12-26, with the
+/// names of snippets. The types of the SDK add nothing to them, but keep a null.
+fn is_place_of_snippet(entry: &Value) -> bool {
+    const NO_SETTINGS: [&str; 7] = [
+        "id",
+        "name",
+        "folder",
+        "snippet",
+        "device",
+        "rulebase",
+        "policy_type",
+    ];
+    entry.as_object().is_some_and(|fields| {
+        let mut set = fields.iter().filter(|(_, value)| !value.is_null());
+        set.all(|(name, _)| NO_SETTINGS.contains(&name.as_str()))
+    })
+}
 
 /// Adds the calls that write to [`rule_reading_calls`], for a client that takes the rulebase in each of them.
 macro_rules! rule_calls {
@@ -157,8 +194,10 @@ pub(super) fn move_command(about: &'static str) -> Command {
         "Put it after this rule, given by its name or ID",
     ];
     move_to_place(about, "RULE", help).after_help(
-        "The other rule has to be in the same container and rulebase. This asks no question, because another \
-         `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`.",
+        "The other rule has to be in the same container and rulebase, and no place of a snippet. This asks no \
+         question, because another `move` can undo it. What the rules do depends on their order, so look first with \
+         `--dry-run`. If the list has places of snippets, `--top` and `--bottom` can move the rule past them, and \
+         nobody knows what the service does then.",
     )
 }
 
@@ -202,10 +241,6 @@ pub(super) fn place(
 /// For the types of the SDK that need an ID in every item of a list (scm-sdk-rs 0.13.0). The vendor's own came without
 /// one where a real tenant had any.
 pub(crate) const NO_ID: &str = "one known cause is an item without an ID, such as one of the vendor's, which scm cannot read here yet";
-
-/// For the help of rules, until somebody has.
-pub(crate) const NOT_TRIED: &str =
-    "Nobody has tried this with a real tenant yet, neither to read nor to change something.";
 
 /// The text of [`ONLY_LISTED`], for a note that goes on after it with `concat!`.
 macro_rules! only_listed {

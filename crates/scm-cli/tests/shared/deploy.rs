@@ -891,3 +891,26 @@ fn help_says_what_nobody_has_tried_and_what_it_does_not_do() {
     );
     world.done();
 }
+
+/// Such as a file that was exported before `scm` knew these entries.
+#[test]
+fn a_file_with_the_place_of_a_snippet_among_the_rules_changes_nothing() {
+    let place = json!({"id": id(1), "name": "best", "folder": "Texas", "policy_type": "Security"});
+    let rules = json!([{"id": id(1), "name": "best", "folder": "Texas", "rulebase": "pre"}]);
+    for flags in ["", "--dry-run", "--force"] {
+        let world = done(World::new(1));
+        world.put_files(&[
+            ("objects/tags.yaml", TAG),
+            ("security/rules.pre.yaml", &rules.to_string()),
+        ]);
+        world.there(TAGS, &[]);
+        let list = texas(RULES, "200", "0").query("position", "pre");
+        world.expect(list, page(0, std::slice::from_ref(&place), 1));
+        let error = last(&world.deploy(flags), 1);
+        assert!(
+            error.contains("no rule but probably the place of a snippet"),
+            "{flags}: {error}"
+        );
+        world.done();
+    }
+}

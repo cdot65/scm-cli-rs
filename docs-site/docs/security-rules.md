@@ -9,7 +9,7 @@ description: How to look at security, decryption, application override and authe
 
 :::warning[Not tried yet]
 
-**Nobody has tried any of these rules with a real tenant,** neither to read nor to change something. That holds for `move` too. Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
+**Nobody has tried to change any of these rules with a real tenant,** also not with `move`. Only their lists were read, on one tenant. Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
 
 :::
 
@@ -27,6 +27,16 @@ scm firewalls security rules get allow-web --folder Texas --rulebase pre
 - **`scm` never looks in the other one.** If you give an ID, `scm` also looks for it in the list of the rulebase that you named, because the service finds a rule by its ID in either. If it is not there, nothing happens and the error says so. A rule that names no folder, snippet or device is in no list that `scm` could look in: `get` shows it and says that its rulebase was not checked, and no command changes it.
 - **Every message, question and dry run names the rulebase.**
 - **The list has the order of the service.** Whether that is the order in which a firewall uses the rules was not tried.
+
+## Entries that are no rules
+
+On one real tenant, each list of the rulebase `pre` began with entries that have an ID, a name and a folder, but no settings. All had the name of a snippet, so they are probably the places of attached snippets in the order of the rules. This holds for every kind of rule on this page. Nobody knows what the service does if one is changed or deleted, and it could affect everything that the snippet brings.
+
+- **`list` and `get` show them,** and a message says how many there are.
+- **`scm` changes, deletes and moves none of them,** also with an ID or `--force`, and moves no rule to the place before or after one. But `move --top` and `move --bottom` can move a rule of yours past them, and nobody knows what the service does then.
+- **`export` of a folder, snippet or device leaves them out** and says how many. `export` of one alone is an error. A file that has one, such as an older export, is refused by `import` and [`workflows deploy`](deploy.md) before anything changes: take the entry out of the file. If a rule has the same name as one, the file needs the ID of the rule.
+
+A rule with only one setting, such as an `action`, is an ordinary rule.
 
 ## Create and change a rule
 
@@ -147,7 +157,7 @@ They have the same everyday commands as security rules, and what this page says 
 
 :::warning[Not tried yet]
 
-**Nobody has tried these rules with a real tenant,** neither to read nor to change something. A change of a NAT or PBF rule can cut off or misdirect traffic once it is pushed. Only `delete` asks, so look with `--dry-run` first.
+**Nobody has tried to change these rules with a real tenant.** Only their lists were read, on one tenant. A change of a NAT or PBF rule can cut off or misdirect traffic once it is pushed. Only `delete` asks, so look with `--dry-run` first.
 
 :::
 

@@ -240,6 +240,7 @@ The SDK keeps a field that it does not know and sends it again, so an `update` d
 
 ### 5.7 Inherited and predefined items
 
+- The lists of QoS, NAT and PBF rules also have entries that are probably the places of snippets: [security-and-rules](security-and-rules.md), 5.6.
 - An item says in which container it is. A list of a folder also has what the folder inherits: seen for objects of a real tenant ([foundation-changes](foundation-changes.md), section 10). For this area nobody has looked, and no spec says it.
 - The old `backup` wrote inherited items too, and its `load` then made copies of them in the folder. `export` leaves them out. Only the old CLI's code shows this (oldsrc:src/strata/bulk.rs).
 - Which predefined items there are, such as crypto profiles called `default`, in which container they show, and whether they can be changed is UNKNOWN.

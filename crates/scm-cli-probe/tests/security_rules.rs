@@ -26,7 +26,7 @@ fn the_question_names_the_rulebase() {
     }
     fixture.expect_token(&tenant);
     let id = "00000000-0000-4000-8000-000000000001";
-    let rule = json!({"id": id, "name": "web", "folder": "Texas"});
+    let rule = json!({"id": id, "name": "web", "folder": "Texas", "action": "allow"});
     let list = Expect::get("/config/security/v1/security-rules")
         .query("folder", "Texas")
         .query("name", "web")

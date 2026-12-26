@@ -276,6 +276,11 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
             item_note(spec).filter(|_| on_item),
             spec.change_help.filter(|_| is_change).map(str::to_owned),
             spec.change_note.filter(|_| sends_item).map(str::to_owned),
+            // `create` is about nothing that is there.
+            spec.only_shows
+                .and_then(|shown| shown.no_items)
+                .filter(|_| command.get_name() != "create")
+                .map(str::to_owned),
             spec.workspace.filter(|_| is_export).map(|_| {
                 "The file does not say which workspace it comes from, and `import` takes it for any.".into()
             }),

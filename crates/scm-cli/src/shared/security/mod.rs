@@ -15,7 +15,7 @@ mod url_categories;
 mod vulnerability_protection;
 mod wildfire_antivirus;
 
-use super::calls::{NOT_TRIED, ONLY_LISTED};
+use super::calls::ONLY_LISTED;
 use crate::resource::Area;
 
 pub(crate) fn area() -> Area {

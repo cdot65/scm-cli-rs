@@ -526,7 +526,7 @@ fn the_help_and_the_old_wordings_name_what_works() {
                 .collect();
             words.join(" ")
         };
-        assert!(help("").contains("Nobody has tried this with a real tenant"));
+        assert!(help("").contains("only lists were read so far"));
         assert!(help("create").contains("neither `create` nor `import` moves one"));
         assert!(help("update").contains("The last change wins"));
         assert!(help("export").contains("are not all that apply"));

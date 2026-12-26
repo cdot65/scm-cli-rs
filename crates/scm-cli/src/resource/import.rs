@@ -303,6 +303,13 @@ pub(super) async fn look(call: &Call<'_>, link: &Link, file: &File) -> Result<Lo
         let new = new.map(|(index, _)| format!("item {}: it is new, and {why}", index + 1));
         refuse_file(new.collect())?;
     }
+    if call.shows_no_items().is_some() {
+        let problems = items.iter().enumerate().filter_map(|(index, item)| {
+            let error = refuse_no_item(call, &known, item).err()?;
+            Some(format!("item {}: {error}", index + 1))
+        });
+        refuse_file(problems.collect())?;
+    }
     let items = with_ids(call, link, items, &known).await?;
     let mut planned = all_there(call, &known);
     let checked = items.iter().enumerate().filter_map(|(index, item)| {
@@ -311,6 +318,24 @@ pub(super) async fn look(call: &Call<'_>, link: &Link, file: &File) -> Result<Lo
     });
     refuse_file(checked.collect())?;
     Ok(Looked { known, items })
+}
+
+/// Fails if `item` is [no item](super::Resource::only_shown_are_no_items), as in an older export, or could change an
+/// entry that is none. If one shares its name with an item that is there, only the ID says which is meant.
+fn refuse_no_item(call: &Call<'_>, known: &Known, item: &Value) -> Result<(), Error> {
+    call.refuse_only_shown(item)?;
+    let (name, id) = (key(call, item), call.id_of(item));
+    let has_id = |known: &Value| id.is_some() && call.id_of(known) == id;
+    let has_name = |known: &Value| key(call, known) == name;
+    let there = known.get(&container(call, item)).into_iter().flatten();
+    let mut same: Vec<&Value> = there
+        .filter(|known| has_id(known) || has_name(known))
+        .collect();
+    if same.iter().any(|known| has_id(known) && has_name(known)) {
+        same.retain(|known| has_id(known));
+    }
+    same.into_iter()
+        .try_for_each(|known| call.refuse_only_shown(known))
 }
 
 /// Every item that is there, for the check among all.

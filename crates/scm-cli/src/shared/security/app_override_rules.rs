@@ -2,7 +2,7 @@ use scm_sdk::strata::Rulebase;
 use scm_sdk::strata::security::AppOverrideRuleClient;
 use serde_json::Value;
 
-use super::NOT_TRIED;
+use super::ONLY_LISTED;
 use super::rules::{EXPORT_NOTE, ORDER, OTHER_CAUSE, drop_odd_device, update_note};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
@@ -58,7 +58,7 @@ pub(super) fn app_override_rules() -> Resource<(AppOverrideRuleClient, Rulebase)
         refuse_incomplete(body)
     })
     .settle_export(drop_odd_device)
-    .help_note(NOT_TRIED)
+    .help_note(ONLY_LISTED)
     .create_note(
         "scm needs `--application`, `--port` and `--protocol`, because it cannot send a rule without them.",
     )

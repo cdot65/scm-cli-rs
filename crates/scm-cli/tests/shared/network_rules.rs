@@ -997,14 +997,14 @@ fn two_kinds_at_once_or_an_unknown_one_are_refused() {
 }
 
 #[test]
-fn help_says_what_a_rule_can_do_to_traffic_and_that_nobody_has_tried_it() {
+fn help_says_what_a_rule_can_do_to_traffic_and_that_only_lists_were_read() {
     let world = done(World::new(2));
     let help = |words: &str| {
         let run = world.run(&format!("firewalls network {words} --help"));
         run.stdout_text().replace('\n', " ")
     };
     for name in ["qos-rules", "nat-rules", "pbf-rules"] {
-        assert!(help(name).contains("Nobody has tried this with a real tenant yet"));
+        assert!(help(name).contains("only lists were read so far"));
         let import = help(&format!("{name} import"));
         assert!(
             import.contains("neither `create` nor `import` moves one"),

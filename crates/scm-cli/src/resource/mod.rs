@@ -268,6 +268,8 @@ struct OnlyShown {
     one: &'static str,
     several: &'static str,
     is: fn(&Value) -> bool,
+    /// What help says of them, if they are [no items](Resource::only_shown_are_no_items).
+    no_items: Option<&'static str>,
 }
 
 /// A flag of an action that says where the item goes.
@@ -960,7 +962,24 @@ impl<C: 'static> Resource<C> {
         several: &'static str,
         is: fn(&Value) -> bool,
     ) -> Self {
-        self.spec.only_shows = Some(OnlyShown { one, several, is });
+        self.spec.only_shows = Some(OnlyShown {
+            one,
+            several,
+            is,
+            no_items: None,
+        });
+        self
+    }
+
+    /// Says that the entries which [`only_shows`](Self::only_shows) finds look like items and are none. Call that one
+    /// first. `list` and `get` then say it too, and `import` changes nothing at all if its file has one or could
+    /// change one. `help` is shown with `list`, `get`, `export` and every change.
+    #[must_use]
+    pub fn only_shown_are_no_items(mut self, help: &'static str) -> Self {
+        debug_assert!(self.spec.only_shows.is_some(), "`only_shows` comes first");
+        if let Some(shown) = &mut self.spec.only_shows {
+            shown.no_items = Some(help);
+        }
         self
     }
 

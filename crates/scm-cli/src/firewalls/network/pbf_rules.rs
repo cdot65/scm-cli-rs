@@ -3,7 +3,9 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, NOT_TRIED, changing_calls, reading_calls};
+use crate::shared::calls::{
+    NO_ID, ONLY_LISTED, changing_calls, reading_calls, with_places_of_snippets,
+};
 use crate::shared::settle::refuse_unknown;
 use crate::tenant::Service;
 
@@ -106,7 +108,8 @@ pub(super) fn pbf_rules() -> Resource<PbfRuleClient> {
     .delete_help("This can cut off or misdirect traffic once it is pushed.")
     .delete_warning(async |_, _| Ok(Some("which can cut off or misdirect traffic".into())))
     .export_note("The rules that the container inherits apply as well.")
-    .help_note(NOT_TRIED);
+    .help_note(ONLY_LISTED);
+    let resource = with_places_of_snippets(resource);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }
 

@@ -1332,7 +1332,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
 
 The same commands: `scm firewalls network qos-rules`, `scm sase network qos-rules`.
 The folder decides what it touches, not the domain.
@@ -1397,7 +1397,9 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something.
+With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
 The same command: `scm firewalls network qos-rules list`, `scm sase network qos-rules list`.
 The folder decides what it touches, not the domain.
@@ -1448,6 +1450,8 @@ Options:
 
   -h, --help
           Print help (see a summary with '-h')
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
 The same command: `scm firewalls network qos-rules get`, `scm sase network qos-rules get`.
 The folder decides what it touches, not the domain.
@@ -1598,6 +1602,8 @@ Options:
 
 A change can give traffic more or less bandwidth once it is pushed.
 
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
 The same command: `scm firewalls network qos-rules update`, `scm sase network qos-rules update`.
 The folder decides what it touches, not the domain.
 ```
@@ -1656,6 +1662,8 @@ Options:
 
 A change can give traffic more or less bandwidth once it is pushed.
 
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
 The same command: `scm firewalls network qos-rules replace`, `scm sase network qos-rules replace`.
 The folder decides what it touches, not the domain.
 ```
@@ -1711,6 +1719,8 @@ Options:
 
   -h, --help
           Print help (see a summary with '-h')
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
 The same command: `scm firewalls network qos-rules delete`, `scm sase network qos-rules delete`.
 The folder decides what it touches, not the domain.
@@ -1777,7 +1787,9 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-The other rule has to be in the same container and rulebase. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`.
+The other rule has to be in the same container and rulebase, and no place of a snippet. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`. If the list has places of snippets, `--top` and `--bottom` can move the rule past them, and nobody knows what the service does then.
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
 The same command: `scm firewalls network qos-rules move`, `scm sase network qos-rules move`.
 The folder decides what it touches, not the domain.
@@ -1837,6 +1849,8 @@ Options:
 
 The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
 
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
 The rules of one container and rulebase are not all of them: those that the container inherits, and those of the other rulebase, apply as well.
 
 The same command: `scm firewalls network qos-rules export`, `scm sase network qos-rules export`.
@@ -1895,6 +1909,8 @@ Options:
           Print help (see a summary with '-h')
 
 A change can give traffic more or less bandwidth once it is pushed.
+
+A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
 The rules of one container and rulebase are not all of them: those that the container inherits, and those of the other rulebase, apply as well.
 

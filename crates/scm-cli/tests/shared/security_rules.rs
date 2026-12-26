@@ -801,12 +801,13 @@ fn the_help_says_what_nobody_knows() {
             .join(" ")
     };
     for verb in ["", "list"] {
-        assert!(help(verb).contains("Nobody has tried this with a real tenant"));
+        assert!(help(verb).contains("only lists were read so far"));
     }
     assert!(help("create").contains("internet rule"));
     assert!(help("update").contains("The last change wins"));
     assert!(help("import").contains("neither `create` nor `import` moves one"));
     assert!(help("export").contains("not the whole policy"));
     assert!(help("move").contains("Move one security rule"));
+    assert!(help("move").contains("can move the rule past them"));
     world.done();
 }
