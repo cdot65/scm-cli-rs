@@ -162,7 +162,7 @@ They have the same everyday commands as security rules, and what this page says 
 
 :::warning[Look before you change them]
 
-**With a real tenant, only disabled rules in a snippet that no folder had were changed,** and one NAT rule was made in a folder, [but not delivered](#zones-of-a-nat-rule). NAT rules had a translation only with `dynamic_ip_and_port` and an address, and PBF rules only with `discard`. A change of a NAT or PBF rule can cut off or misdirect traffic once it is pushed. Only `delete` asks, so look with `--dry-run` first.
+**With a real tenant, only disabled rules in a snippet that no folder had were changed,** and one NAT rule in a folder [was delivered to a firewall](#zones-of-a-nat-rule). NAT rules had a translation only with `dynamic_ip_and_port` and an address, and PBF rules only with `discard`. A change of a NAT or PBF rule can cut off or misdirect traffic once it is pushed. Only `delete` asks, so look with `--dry-run` first.
 
 :::
 
@@ -181,13 +181,12 @@ scm firewalls network pbf-rules create --file pbf.yaml --folder Texas --dry-run
 
 ### Zones of a NAT rule
 
-Name a zone in `from` and in `to`, and one that has a kind, such as a zone with layer 3 interfaces. That such a zone is enough follows only from the firewall's message: nobody has tried it. On 2026-12-26, this came of an enabled rule in a folder with one real firewall:
+Name a zone in `from` and in `to`, and one that has a kind, such as a zone with layer 3 interfaces. On 2026-12-26, this came of an enabled rule, for addresses without traffic, in a folder with one real firewall:
 
 - **`any` in both was refused** with HTTP 400, although the vendor's documents have that as an example. Whether one `any` works is not known.
 - **A zone with nothing but a name was not enough.** The service took the rule and committed it, but the delivery failed: the firewall said that a zone "of type unknown" does not fit in a NAT rule. `commit` names the [job](shared-configuration.md#push-the-changes) that shows such a reason.
 - **What was committed stays,** also if its delivery failed. After the rule and the zone were deleted, a second push was delivered. Nobody has tried to correct the rule instead.
-
-No NAT rule has reached a firewall yet.
+- **With two layer 3 zones, each with an interface, the push was delivered.** So was the push after the rule was deleted. `firewalls operations device rules` [did not show the rule](firewall-operations.md#ask-live-firewalls), and nobody looked at the firewall itself. To see whether a NAT rule is there, look in the web interface of the firewall.
 
 ### Translations of a NAT rule
 

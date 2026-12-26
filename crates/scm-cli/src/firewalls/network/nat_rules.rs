@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{rule_reading_calls, rules_tried, with_cause};
+use crate::shared::calls::{rule_reading_calls, with_cause};
 use crate::shared::settle::{refuse_other_shape, refuse_unknown, settle_choice};
 use crate::tenant::Service;
 
@@ -20,8 +20,9 @@ macro_rules! zones {
     () => {
         "On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` \
          with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in \
-         both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind, such \
-         as one with layer 3 interfaces. Nobody has tried that yet: no NAT rule has reached a firewall."
+         both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind: \
+         with two layer 3 zones, each with an interface, the push was delivered. That was one rule, for addresses \
+         without traffic."
     };
 }
 
@@ -213,7 +214,11 @@ pub(super) fn nat_rules() -> Resource<(NatRuleClient, Rulebase)> {
         "The rules of one container and rulebase are not all of them: those that the container inherits, and those of \
          the other rulebase, apply as well.",
     )
-    .help_note(concat!(rules_tried!(), "\n\n", zones!()));
+    .help_note(concat!(
+        "On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules \
+         in one rulebase of a snippet that no folder had. A change of a rule that a firewall has was not tried.\n\n",
+        zones!()
+    ));
     rule_reading_calls!(resource, ContainerKind::ALL, cause: CAUSE, order: ORDER)
         .get_checked(async |(client, _), id| {
             let read = client.get(&id, None).await;

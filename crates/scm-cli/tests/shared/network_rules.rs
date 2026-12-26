@@ -1019,6 +1019,7 @@ fn help_says_what_a_rule_can_do_to_traffic_and_what_was_tried() {
             "{help}"
         );
         assert!(help.contains("a zone that has a kind"), "{help}");
+        assert!(help.contains("the push was delivered"), "{help}");
     }
     for name in ["nat-rules", "pbf-rules"] {
         for verb in ["create", "update", "replace", "import", "delete"] {

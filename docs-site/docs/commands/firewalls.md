@@ -328,9 +328,9 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. A change of a rule that a firewall has was not tried.
 
-On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind, such as one with layer 3 interfaces. Nobody has tried that yet: no NAT rule has reached a firewall.
+On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind: with two layer 3 zones, each with an interface, the push was delivered. That was one rule, for addresses without traffic.
 ```
 
 ## `scm firewalls network nat-rules list`
@@ -392,9 +392,9 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. A change of a rule that a firewall has was not tried.
 
-On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind, such as one with layer 3 interfaces. Nobody has tried that yet: no NAT rule has reached a firewall.
+On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind: with two layer 3 zones, each with an interface, the push was delivered. That was one rule, for addresses without traffic.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```
@@ -540,7 +540,7 @@ Options:
 
 The vendor's documents ask for `--from`, `--to`, `--source`, `--destination` and `--service`. The translations come only from a file, and a rule without one translates nothing. A new rule can cut off or misdirect traffic once it is pushed.
 
-On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind, such as one with layer 3 interfaces. Nobody has tried that yet: no NAT rule has reached a firewall.
+On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind: with two layer 3 zones, each with an interface, the push was delivered. That was one rule, for addresses without traffic.
 
 The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule translates the traffic, and only the web interface changes it.
 ```
@@ -5342,7 +5342,7 @@ Options:
 
 The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
 
-This was tried with one real firewall. An enabled rule that had been pushed was in the answer, and a disabled rule that had been pushed was not in the answer. So a rule that is missing here may be on the firewall all the same.
+This was tried with one real firewall. An enabled security rule that had been pushed was in the answer. A disabled one that had been pushed was not, nor was an enabled NAT rule. So a rule that is missing here may be on the firewall all the same.
 ```
 
 ## `scm firewalls operations device bgp-policy-export`
