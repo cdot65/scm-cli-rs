@@ -154,7 +154,7 @@ scm {d} security rules move <item> --folder <F> --rulebase pre --before <rule>
 ### 5.2 What a change sends
 
 - Every change is a `PUT` with the whole item. The specification uses the same schema for `POST` and `PUT` (`S:2632`, `S:2639`). The SDK's types for a change insist on `id` and `name`, and more for some: `application`, `port` and `protocol` of an app override rule (`m/strata_security/app_override_rules.rs:1085`). The SDK takes the `id` out of the body (`sc:1077`).
-- **Whether the service forgets a field that is left out is UNKNOWN.** That matters only for `replace`: if the service keeps the field, `replace` says that it is gone, and it is not. `update` is safe either way, because `scm` sends what the item has.
+- **The service forgets a description that is left out,** for all kinds of rules but security rules, which were not checked (2026-12-26). For the profiles it is UNKNOWN. That matters only for `replace`: if the service keeps the field, `replace` says that it is gone, and it is not. `update` is safe either way, because `scm` sends what the item has.
 - Fields that the SDK does not know come and go in `extensions`, so an `update` keeps them.
 - **`device` in the answer can be something else than a text.** The models of the four `security` rules allow a map or a text there (`m/strata_security/security_rules.rs:1057`, `:1084`), and the types for a change allow only a text (`:1481`). If the service sends `device: {}` for a rule in a folder, every `update` fails before it is sent. `.prepare` has to drop a `device` that is no text. Whether it comes is UNKNOWN.
 - Which fields the service sets itself, except `id`, is UNKNOWN. The specification marks only `id` as `readOnly`. `m/strata_security/wildfire_antivirus_profiles.rs:531` has `override_id`, `override_loc` and `override_type` in the answer, which look like that and are in no specification. Make them `Field::read_only`.
@@ -189,7 +189,7 @@ A failed list must never show the items that could be read. The error says that 
 ### 5.5 Order
 
 - **The order of the list:** no document says that the service lists rules in the order in which it applies them. The specification says only "Retrieve a list of …" (`S:396`). UNKNOWN. If it is not so, nobody can see the order through this API, and `move` works blind.
-- **Where a new rule goes** is UNKNOWN but for one case: no specification says that it goes to the end. In a snippet with one rule, a second one came after it (2026-12-26). After `create`, the message says "it is at the end that the service chose; `move` puts it elsewhere". A rule that allows can stand behind one that denies, and then does nothing. A rule that denies too much can stand in front.
+- **Where a new rule goes** is UNKNOWN but for one case: no specification says that it goes to the end. In a snippet with one rule, a second one came after it, for all seven kinds (2026-12-26). After `create`, the message says "it is at the end that the service chose; `move` puts it elsewhere". A rule that allows can stand behind one that denies, and then does nothing. A rule that denies too much can stand in front.
 - **`export`** writes the items as the service listed them (`run.rs:1170`-`1177`), so the file has the order if the list has it.
 - **`import`** goes through the file from the top (`import.rs:3`, `import.rs:175`). It makes what is missing and changes what is there. It **moves nothing** and **deletes nothing**. So:
   - Into an empty container, the order is that of the file, if a new rule goes to the end.
@@ -289,7 +289,7 @@ What changes without a flag:
 
 What fits already: containers, offsets with a total, a `PUT` of the whole item, fields that are only in a file, `move` with `()`. `sketch` shows `rules` with both. Its `move` has only `--end top|bottom`, and `--end` is the common flag for a time (`docs/DESIGN.md:43`), so the sketch must not become the command.
 
-**`.replace` or `.update`:** `sketch` uses `.replace`. `AGENTS.md:68` says to use `.update` if nobody knows whether the API forgets a field. Nobody does (5.2). A live check answers it for all of Strata at once (section 10, check 9). Until then use `.replace`: the SDK's types want the whole item, `update` sends the whole item either way, and only the promise of `replace` depends on the answer.
+**`.replace` or `.update`:** `sketch` uses `.replace`. `AGENTS.md:68` says to use `.update` if nobody knows whether the API forgets a field. For the description of six kinds of rules it does (section 10). For the rest use `.replace` too: the SDK's types want the whole item, `update` sends the whole item either way, and only the promise of `replace` depends on the answer.
 
 ## 8. Decisions needed
 
@@ -348,7 +348,11 @@ Each needs the maintainer's word, each time, and a test tenant. Nothing here nee
 
 **Read on 2026-12-26** (#270): the SDK reads every list of this area, the rules in `pre` and `post`, but that of `qos-profiles` only for two folders ([network](network.md), section 10).
 
-**Changed on the same day** (#270), two disabled security rules in the rulebase `pre` of a snippet that no folder had: `create`, `update`, `move --before`, `move --bottom`, `delete`, `export` and `import` worked. The list showed the new order after each `move`. `import --dry-run` of the export found both rules unchanged, and an `import` made a deleted rule again. The second rule came after the first. The service added `log_setting: Cortex Data Lake`, `log_end: true` and `policy_type: Security`. That list had no places of snippets. So 10 and 11 are answered in part, for security rules.
+**Changed on the same day** (#270), two disabled security rules in the rulebase `pre` of a snippet that no folder had: `create`, `update`, `move --before`, `move --bottom`, `delete`, `export` and `import` worked. The list showed the new order after each `move`. `import --dry-run` of the export found both rules unchanged, and an `import` made a deleted rule again. The second rule came after the first. The service added `log_setting: Cortex Data Lake`, `log_end: true` and `policy_type: Security`. That list had no places of snippets.
+
+**The other six kinds on the same day,** two disabled rules each, in such a snippet: every command worked, in `pre`, for application override rules in `post`, and `move` with `--top` and `--after`. `replace` with a file without a description removed it (9). The second rule came after the first (10). An `import --dry-run` of the export found nothing to change. An authentication rule got `authentication_enforcement: default-no-captive-portal`, and a PBF rule `source_user: [any]`. Not tried: `move` with `--before` and `--bottom`, the other rulebase, other flags, a decryption rule with `decrypt` or of another type than `ssl_forward_proxy`, an authentication rule with a profile, other translations than `dynamic_ip_and_port`, other PBF actions than `discard`, and anything in a folder or for a firewall.
+
+So 9, 10 and 11 are answered in part: 9 for the description of these six kinds, 10 for all seven in a snippet, and 11 with two forms of `move` for each kind that has it. For security rules and profiles, 9 is open.
 
 **Read only**
 

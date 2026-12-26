@@ -25,8 +25,8 @@ pub(crate) fn area() -> Area {
     )
     .short("sec")
     .help_note(
-        "With a real tenant, only `rules` were changed so far. Of the rest, only lists were read, and many of them were \
-         empty.",
+        "With a real tenant, only the four kinds of rules were changed so far. Of the rest, only lists were read, and \
+         many of them were empty.",
     )
     .resource(anti_spyware::anti_spyware())
     .resource(decryption_profiles::decryption_profiles())

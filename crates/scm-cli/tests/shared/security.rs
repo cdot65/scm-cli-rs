@@ -474,8 +474,12 @@ fn a_list_without_its_data_is_an_error() {
 #[test]
 fn help_says_what_was_tried() {
     let world = done(World::new(0));
-    let area =
-        ["security", "sec"].map(|words| (words.to_owned(), "only `rules` were changed so far"));
+    let area = ["security", "sec"].map(|words| {
+        (
+            words.to_owned(),
+            "only the four kinds of rules were changed so far",
+        )
+    });
     let resources = RESOURCES.map(|resource| {
         (
             format!("security {resource}"),

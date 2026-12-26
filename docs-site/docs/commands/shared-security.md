@@ -34,7 +34,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only `rules` were changed so far. Of the rest, only lists were read, and many of them were empty.
+With a real tenant, only the four kinds of rules were changed so far. Of the rest, only lists were read, and many of them were empty.
 
 The same commands: `scm firewalls security`, `scm sase security`.
 The folder decides what it touches, not the domain.
@@ -586,7 +586,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
 
 The same commands: `scm firewalls security app-override-rules`, `scm sase security app-override-rules`.
 The folder decides what it touches, not the domain.
@@ -651,7 +651,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
@@ -1257,7 +1257,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
 
 The same commands: `scm firewalls security auth-rules`, `scm sase security auth-rules`.
 The folder decides what it touches, not the domain.
@@ -1322,7 +1322,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
@@ -1970,7 +1970,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. scm cannot read a rule for inbound inspection yet: one of them makes the whole list an error. Look at those rules in the web interface.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried. scm cannot read a rule for inbound inspection yet: one of them makes the whole list an error. Look at those rules in the web interface.
 
 The same commands: `scm firewalls security decryption-rules`, `scm sase security decryption-rules`.
 The folder decides what it touches, not the domain.
@@ -2035,7 +2035,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. scm cannot read a rule for inbound inspection yet: one of them makes the whole list an error. Look at those rules in the web interface.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried. scm cannot read a rule for inbound inspection yet: one of them makes the whole list an error. Look at those rules in the web interface.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 

@@ -1332,7 +1332,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
 
 The same commands: `scm firewalls network qos-rules`, `scm sase network qos-rules`.
 The folder decides what it touches, not the domain.
@@ -1397,7 +1397,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
@@ -1946,7 +1946,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+With a real tenant, only the list was read, and a zone with nothing but a name was made and deleted, in a snippet that no folder had. Nobody has tried anything else yet.
 
 The same commands: `scm firewalls network zones`, `scm sase network zones`.
 The folder decides what it touches, not the domain.
@@ -1974,7 +1974,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+With a real tenant, only the list was read, and a zone with nothing but a name was made and deleted, in a snippet that no folder had. Nobody has tried anything else yet.
 
 The same command: `scm firewalls network zones list`, `scm sase network zones list`.
 The folder decides what it touches, not the domain.

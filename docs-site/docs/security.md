@@ -22,7 +22,7 @@ The area `security`, or `sec`, has the [security rules](security-rules.md), on a
 | `security wildfire-antivirus` | Profiles for files that WildFire checks for malware | the same |
 | `security decryption-profiles` | Profiles for decrypted and other TLS connections | the same |
 
-[Rules](security-rules.md) have a page of their own. `scm` has no command for the profile groups that a rule can name. **With a real tenant, only [security rules](security-rules.md) were changed.** Of the rest of `security`, only the lists were read, so look at the result of a change.
+[Rules](security-rules.md) have a page of their own. `scm` has no command for the profile groups that a rule can name. **With a real tenant, only the four kinds of [rules](security-rules.md) were changed.** Of the rest of `security`, only the lists were read, so look at the result of a change.
 
 :::
 

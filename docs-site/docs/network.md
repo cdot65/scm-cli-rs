@@ -28,9 +28,9 @@ description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS pro
 
 :::
 
-:::warning[Only the lists were tried]
+:::warning[Mostly, only the lists were tried]
 
-Of `network`, only the lists were read from a real tenant, and many were empty. Nobody has tried a change yet. Look at the result.
+Of `network`, only [rules](security-rules.md#qos-nat-and-pbf-rules) were changed with a real tenant, and a zone with nothing but a name was made and deleted. Of the rest, only the lists were read, and many were empty. Look at the result of a change.
 
 :::
 

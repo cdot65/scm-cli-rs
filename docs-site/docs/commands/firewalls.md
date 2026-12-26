@@ -81,7 +81,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+With a real tenant, only rules were changed so far, and a zone was made and deleted. Of the rest, only lists were read, and many of them were empty.
 
 Only `scm firewalls network` has `bgp-auth-profiles`, `nat-rules`, `ospf-auth-profiles`, `pbf-rules`, `ethernet-interfaces`, `aggregate-interfaces`, `dhcp-interfaces`, `interface-management-profiles`, `dns-proxies`, `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`, `bgp-address-family-profiles`, `bgp-filtering-profiles`, `bgp-redistribution-profiles`, `bgp-route-map-redistributions`, `bgp-route-maps`, `logical-routers`, `route-access-lists`, `route-prefix-lists`. The other commands are the same: `scm firewalls network`, `scm sase network`.
 The folder decides what it touches, not the domain.
@@ -328,7 +328,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
 ```
 
 ## `scm firewalls network nat-rules list`
@@ -390,7 +390,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```
@@ -1111,7 +1111,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in a snippet that no folder had. Rules that a firewall uses were not tried.
 ```
 
 ## `scm firewalls network pbf-rules list`
@@ -1136,7 +1136,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in a snippet that no folder had. Rules that a firewall uses were not tried.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```

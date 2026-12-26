@@ -62,7 +62,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+With a real tenant, only rules were changed so far, and a zone was made and deleted. Of the rest, only lists were read, and many of them were empty.
 
 Only `scm firewalls network` has `bgp-auth-profiles`, `nat-rules`, `ospf-auth-profiles`, `pbf-rules`, `ethernet-interfaces`, `aggregate-interfaces`, `dhcp-interfaces`, `interface-management-profiles`, `dns-proxies`, `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`, `bgp-address-family-profiles`, `bgp-filtering-profiles`, `bgp-redistribution-profiles`, `bgp-route-map-redistributions`, `bgp-route-maps`, `logical-routers`, `route-access-lists`, `route-prefix-lists`. The other commands are the same: `scm firewalls network`, `scm sase network`.
 The folder decides what it touches, not the domain.

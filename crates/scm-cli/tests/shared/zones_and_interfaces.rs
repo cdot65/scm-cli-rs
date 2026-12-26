@@ -968,7 +968,11 @@ fn help_says_what_nobody_tried_what_needs_quotes_and_what_can_be_cut_off() {
         words.split_whitespace().collect::<Vec<_>>().join(" ")
     };
     for resource in ALL {
-        assert!(help(resource).contains(ONLY_LISTED), "{resource}");
+        let tried = match resource {
+            ZONES => "a zone with nothing but a name was made and deleted",
+            _ => ONLY_LISTED,
+        };
+        assert!(help(resource).contains(tried), "{resource}");
         for verb in ["update", "replace", "import"] {
             let help = help(&format!("{resource} {verb}"));
             assert_eq!(help.matches("can cut off").count(), 1, "{verb}: {help}");

@@ -1,5 +1,5 @@
-//! `security rules`: a rule is only ever changed in the rulebase that was typed, and `move`. Nobody has seen an answer
-//! of the service, so these have the fields of the vendor's specification.
+//! `security rules`: a rule is only ever changed in the rulebase that was typed, and `move`. The answers here are
+//! made up, with the fields of the vendor's specification.
 
 use scm_cli_test_harness::Expect;
 use serde_json::{Value, json};

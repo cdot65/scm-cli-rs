@@ -9,7 +9,11 @@ description: How to look at security, decryption, application override and authe
 
 :::warning[Not tried on rules in use]
 
-**On 2026-12-26, changing security rules worked with one real tenant,** in the rulebase `pre` of a snippet that no folder had: `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import`. Nothing was pushed. Nobody has tried `replace`, the other forms of `move`, the rulebase `post`, or rules that a firewall uses. Of the [other kinds of rules](#other-kinds-of-rules), only the lists were read. Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
+**On 2026-12-26, changing security rules worked with one real tenant,** in the rulebase `pre` of a snippet that no folder had: `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import`. Nothing was pushed. For security rules, nobody has tried `replace`, `move` with `--top` or `--after`, or the rulebase `post`.
+
+On the same day, every command of the other kinds of rules on this page worked in such a snippet, though not with every flag: application override rules in `post`, PBF rules, which have no rulebase, and the others in `pre`. Those that have `move` were moved only with `--top` and `--after`.
+
+Nobody has tried any of it in a folder, or with rules that a firewall uses. Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
 
 :::
 
@@ -46,7 +50,7 @@ scm firewalls security rules update allow-web --disabled true --folder Texas --r
 ```
 
 - **The vendor's documents ask for all the flags of that `create`.** `scm` insists only on the name, and leaves the rest to the service.
-- **The service chooses the place of a new rule.** In a snippet, a second one came after the first, and nobody has looked elsewhere. Look with `list`, and [move it](#move-a-rule).
+- **The service chooses the place of a new rule.** In a snippet, a second one came after the first, for every kind on this page. Nobody has looked in a folder. Look with `list`, and [move it](#move-a-rule).
 - **The service can add settings.** On that tenant, a new rule got `log_setting: Cortex Data Lake`, `log_end: true` and `policy_type: Security`, so `get` shows more than you gave.
 - **A flag for a list gives the whole list,** once for each value and without a comma. Only `--source-user` takes a comma, because the name of a user in a directory has some: `cn=staff,dc=shop,dc=example`. No flag empties a list: use `replace` or `import`.
 - **`scm` does not check whether something that a rule names exists,** such as an address or a profile group.
@@ -97,7 +101,7 @@ A rule without an ID makes the whole list an error, because `scm` cannot read on
 
 ## Other kinds of rules
 
-Nobody has tried to change these with a real tenant. In `scm`, all that this page says about the rulebase, `move` and files holds for them too:
+All that this page says about the rulebase, `move` and files holds for these too:
 
 | Resource | What it has | Needed for a new one |
 |---|---|---|
@@ -156,9 +160,9 @@ type:
 
 They have the same everyday commands as security rules, and what this page says of those holds for them too, but for these differences. The reference has their flags: [QoS rules](commands/shared-network.md), [NAT and PBF rules](commands/firewalls.md#scm-firewalls-network).
 
-:::warning[Not tried yet]
+:::warning[Look before you change them]
 
-**Nobody has tried to change these rules with a real tenant.** Only their lists were read, on one tenant. A change of a NAT or PBF rule can cut off or misdirect traffic once it is pushed. Only `delete` asks, so look with `--dry-run` first.
+**With a real tenant, only disabled rules in a snippet that no folder had were changed,** NAT rules only with `dynamic_ip_and_port` and an address, and PBF rules only with `discard`. A change of a NAT or PBF rule can cut off or misdirect traffic once it is pushed. Only `delete` asks, so look with `--dry-run` first.
 
 :::
 

@@ -202,7 +202,7 @@ The SDK keeps a field that it does not know and sends it again, so an `update` d
 ### 5.3 A change sends the whole item
 
 - There is only PUT, and its body has the schema of POST. The SDK sends what it gets, without `id` (cfg:551).
-- **Whether PUT forgets what is left out is UNKNOWN;** no spec says it. `scm` reads the item and sends all of it, so an `update` is safe either way. `replace` promises to forget what the file leaves out. If the service keeps it, that promise is broken without an error.
+- **Whether PUT forgets what is left out** is not in any spec. For the description of QoS, NAT and PBF rules it does (2026-12-26). For the rest it is UNKNOWN. `scm` reads the item and sends all of it, so an `update` is safe either way. `replace` promises to forget what the file leaves out. If the service keeps it, that promise is broken without an error.
 - Items have no version, so two changes at once lose one of them. That is worst for `logical-routers`: a static route and a BGP peer are parts of one item.
 - **Lists are replaced as a whole.** `--ip` in `update` gives the new list. The old `--add-ip` added one. Somebody who types the new flag by habit loses the other addresses. See section 6.
 
@@ -406,6 +406,8 @@ Never print a secret: compare it with what was sent, and note only "the same", "
 
 - `qos-profiles`: HTTP 400, `"folder" must be one of [Remote Networks, Service Connections]`. Both work, and so does a snippet.
 - `route-access-lists` and `route-prefix-lists`: HTTP 500 with `limit` and `offset`. Without them a bare list, seen in one folder and only empty. Whether it can be cut off is UNKNOWN.
+
+On the same day, QoS, NAT and PBF rules were made, changed and deleted, as [security and rules](security-and-rules.md), section 10, says. A zone with nothing but a name was made and deleted in a snippet.
 
 How a secret comes back (4) and the names of the fields (3) are still open.
 

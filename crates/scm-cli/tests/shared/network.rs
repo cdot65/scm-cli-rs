@@ -521,7 +521,7 @@ fn help_says_what_nobody_tried_and_what_scm_does_not_check() {
             .collect::<Vec<_>>()
             .join(" ")
     };
-    assert!(help("").contains(ONLY_LISTED));
+    assert!(help("").contains("only rules were changed so far, and a zone was made and deleted"));
     // QoS profiles have a note of their own.
     for resource in ALL.into_iter().filter(|resource| *resource != QOS) {
         assert!(help(resource).contains(ONLY_LISTED), "{resource}");

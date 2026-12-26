@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, ONLY_LISTED, move_call, rule_reading_calls};
+use crate::shared::calls::{NO_ID, RULES_TRIED, move_call, rule_reading_calls};
 use crate::shared::settle::{refuse_kinds, refuse_other_shape, refuse_unknown};
 use crate::tenant::Service;
 
@@ -56,7 +56,7 @@ pub(super) fn qos_rules() -> Resource<(QosRuleClient, Rulebase)> {
         "The rules of one container and rulebase are not all of them: those that the container inherits, and those of \
          the other rulebase, apply as well.",
     )
-    .help_note(ONLY_LISTED);
+    .help_note(RULES_TRIED);
     let resource = rule_reading_calls!(resource, ContainerKind::ALL, cause: NO_ID, order: ORDER)
         .create(async |(client, _), body| client.create(&body, None).await)
         .replace(async |(client, _), found, body| client.update(&found.id, &body, None).await)

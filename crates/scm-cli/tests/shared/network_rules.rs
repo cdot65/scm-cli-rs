@@ -1,5 +1,5 @@
-//! `network qos-rules`, `nat-rules` and `pbf-rules`. Nobody has seen an answer of the service, so these have the fields
-//! of the vendor's specification. What every kind of rule does with `--rulebase` is tested in `security_rules.rs`.
+//! `network qos-rules`, `nat-rules` and `pbf-rules`. The answers here are made up, with the fields of the vendor's
+//! specification. What every kind of rule does with `--rulebase` is tested in `security_rules.rs`.
 
 use scm_cli_test_harness::Expect;
 use serde_json::{Value, json};
@@ -997,14 +997,14 @@ fn two_kinds_at_once_or_an_unknown_one_are_refused() {
 }
 
 #[test]
-fn help_says_what_a_rule_can_do_to_traffic_and_that_only_lists_were_read() {
+fn help_says_what_a_rule_can_do_to_traffic_and_what_was_tried() {
     let world = done(World::new(2));
     let help = |words: &str| {
         let run = world.run(&format!("firewalls network {words} --help"));
         run.stdout_text().replace('\n', " ")
     };
     for name in ["qos-rules", "nat-rules", "pbf-rules"] {
-        assert!(help(name).contains("only lists were read so far"));
+        assert!(help(name).contains("every command here worked with one real tenant"));
         let import = help(&format!("{name} import"));
         assert!(
             import.contains("neither `create` nor `import` moves one"),

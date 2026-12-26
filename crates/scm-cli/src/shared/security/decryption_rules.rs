@@ -5,7 +5,7 @@ use serde_json::Value;
 use super::rules::{EXPORT_NOTE, ORDER, drop_odd_device, update_note};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{move_call, only_listed, rule_calls, with_cause};
+use crate::shared::calls::{move_call, rule_calls, rules_tried, with_cause};
 use crate::tenant::Service;
 
 /// The SDK has a text where the vendor's specification has an object with `certificates` (scm-sdk-rs 0.13.0).
@@ -14,7 +14,7 @@ const CAUSE: &str = "known causes are a rule for inbound inspection and a rule w
                      can still be given by its name";
 
 const HELP: &str = concat!(
-    only_listed!(),
+    rules_tried!(),
     " scm cannot read a rule for inbound inspection yet: one of them makes the whole list an error. Look at those rules \
      in the web interface."
 );
