@@ -37,7 +37,7 @@ By the guide of prisma-airs-cli, which nobody has tried, the first push of Prism
 
 The request is sent once. The command then waits until the push and all jobs below it have ended with OK, and shows the job as `jobs get` does. If the delivery fails, the changes are committed all the same, and the error names the command that shows why. The push goes on if the waiting ends or is stopped with Ctrl-C. After an error do not push again before you have looked at `jobs list --all`: without `--all`, a new job may be missing. A description of its own, such as the number of a ticket, may help to find the job there.
 
-No push with `scm` has been delivered yet. On one tenant, that of the folder `Service Connections` was accepted and committed on 2026-12-25, but its delivery to Prisma Access failed, because the tenant has no service connection. That of a new folder without a firewall below it was refused with HTTP 400, most likely because it is no valid target.
+On one tenant, two pushes of a folder with one firewall were delivered on 2026-12-25. That of the folder `Service Connections` was committed, but its delivery to Prisma Access failed, because the tenant has no service connection. That of a new folder without a firewall below it was refused with HTTP 400, most likely because it is no valid target. Nobody has tried a push to Prisma Access that is delivered, `--admin`, or several folders or firewalls in one push.
 
 The same command: `scm firewalls commit`, `scm sase commit`.
 The folder decides what it touches, not the domain.

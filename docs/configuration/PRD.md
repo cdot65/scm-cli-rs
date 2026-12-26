@@ -84,7 +84,7 @@ DESIGN sections 3, 6 and 7 apply to every command. On top of them:
 **All twelve are decided as recommended, on 2026-12-24.** Two answers add something:
 
 - **C8:** what the SDK and the specification disagree about is written down as issues in scm-sdk-rs, to be looked at again: #34 to #47, listed in section 9.
-- **C12:** the dev tenant has Prisma Access and no firewall yet. So devices, the questions to live firewalls and a push to a firewall ship as not tried. Prisma Access, and a push to its folders, can be tried. Each check still needs the maintainer's yes to the exact commands.
+- **C12:** the dev tenant has Prisma Access, and since 2026-12-25 one firewall. A push to it and some questions to it were tried on that day. Devices and the other questions ship as not tried until somebody has. Each check still needs the maintainer's yes to the exact commands.
 
 "Shared" means that a command is there under `scm firewalls` and under `scm sase`.
 
@@ -169,15 +169,17 @@ Everything in the table is built, but for the held-back resources. A live check 
 
 | Open | Issue | What it holds up |
 |---|---|---|
-| Live checks of `setup`, `jobs` and a push (B) | #220, scm-sdk-rs #40 | `update` of devices, which also needs a tenant with a firewall |
+| Live checks of `setup` and `jobs` (B) | #220, scm-sdk-rs #40 | `get` and the fields of a real device, and so `update` of devices |
 | Live checks of objects and identity (C) | #234, scm-sdk-rs #36 | The disputed fields of applications and their filters, and changes of HIP objects |
 | The rest of the shared configuration, Prisma Access and the reports (D to G, I) | #270 | Nothing in the code. All of it ships as not tried |
 | ZTNA Connector (H) | #273, scm-sdk-rs #41 | The same, and `create` and `update` of its subnets |
-| No push with `scm` has been delivered yet | #240 | Whether `commit` works to the end. On 2026-12-25 a push of `Service Connections` was accepted and committed, but its delivery to Prisma Access failed, because the tenant has no service connection. `scm` takes that for a failure since #283. A new folder without a firewall was refused with HTTP 400, most likely because it is no target (#281). Needs a push to a firewall, or to Prisma Access with something to deliver to |
+| Parts of a push and of the questions to firewalls that nobody has tried | #220 | Nothing in the code. A push to Prisma Access that is delivered: that of `Service Connections` was only committed on 2026-12-25, because the tenant has no service connection. `--admin` with any value, several folders or firewalls, `workflows deploy`, `local-config download`, `fib-table`, `dns-proxy` and `bgp-policy-export` |
 | Automatic tag actions | #235 | The whole resource. It waits for scm-sdk-rs #34 and check L9 |
 | The other resources of [C8](#what-c8-covers) | scm-sdk-rs #35 | `create`, `update`, `replace`, `export` and `import` of DNS proxies, interface management profiles, route prefix lists, BGP route maps, their redistributions and logical routers |
 
-What was tried on 2026-12-24, on one tenant without a firewall: labels, snippets, variables, tags, addresses, folders below `ngfw-shared`, `commit --dry-run` and `jobs list`. A folder directly below `All` was refused with HTTP 500, and `commit` with HTTP 400.
+What was tried on 2026-12-24, on one tenant that had no firewall then: labels, snippets, variables, tags, addresses, folders below `ngfw-shared`, `commit --dry-run` and `jobs list`. A folder directly below `All` was refused with HTTP 500, and `commit` with HTTP 400.
+
+On 2026-12-25, with one firewall: two pushes of its folder were delivered (#240), and `operations local-config list` and the questions `interfaces`, `rules` and `logging-service-status` worked. `route-table` came without data (#284).
 
 ### Milestone A
 

@@ -1,5 +1,5 @@
-//! `commit`: what it refuses, what it says before the push, the one request, and what follows. No real
-//! push has been delivered yet, so the answers have the form that the SDK documents.
+//! `commit`: what it refuses, what it says before the push, the one request, and what follows. The
+//! answers have the form that the SDK documents.
 
 use std::fs::File;
 use std::os::fd::OwnedFd;
@@ -324,6 +324,8 @@ fn help_says_what_a_push_of_prisma_access_needs_and_what_that_takes_along() {
                 "the first push of Prisma Access, and each that brings in mobile users or remote networks",
                 "`Mobile Users`, `Remote Networks` and `Service Connections` together and `--admin all`",
                 "nobody has tried",
+                "two pushes of a folder with one firewall were delivered on 2026-12-25",
+                "a push to Prisma Access that is delivered, `--admin`, or several folders or firewalls in one push",
                 "`--admin all` also pushes what others have not finished yet",
                 "`jobs list --all`",
             ],

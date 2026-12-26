@@ -24,14 +24,16 @@ use crate::{flags, runtime};
 const MOST: usize = 5;
 
 const NOTE: &str = "\
-Nobody has tried this with a real firewall yet. A question changes nothing on a firewall, but it starts a job there, \
-and a job that has started cannot be stopped.";
+A question changes nothing on a firewall, but it starts a job there, and a job that has started cannot be stopped.\n\n\
+With one real firewall, `interfaces`, `rules` and `logging-service-status` gave data, and `route-table` came without \
+data. Nobody has tried the other questions, or several firewalls at once.";
 
 const QUESTION_NOTE: &str = "\
 `--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up \
 to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is \
-whole only in `--output json`. A field there whose name looks like that of a secret is hidden.\n\n\
-Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job \
+whole only in `--output json`. A field there whose name looks like that of a secret is hidden. If a complete answer \
+has no data, a message says so.\n\n\
+The question changes nothing on a firewall, but it starts a job \
 there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits \
 for it again.";
 
@@ -82,9 +84,23 @@ impl Question {
                 "Ask firewalls whether they forward logs to the logging service",
             ),
         };
+        let tried = match self {
+            Self::RouteTable => {
+                "With the one real firewall where this was tried, the answer came without data. Whether that means \
+                 that there were no routes is not known."
+            }
+            Self::Interfaces | Self::Rules | Self::LoggingServiceStatus => {
+                "This was tried with one real firewall, and gave data."
+            }
+            Self::FibTable | Self::DnsProxy | Self::BgpPolicyExport => {
+                "Nobody has tried this question with a real firewall yet."
+            }
+        };
         let note = match self {
-            Self::RouteTable | Self::FibTable => format!("{ADVANCED}\n\n{QUESTION_NOTE}"),
-            _ => QUESTION_NOTE.into(),
+            Self::RouteTable | Self::FibTable => {
+                format!("{ADVANCED}\n\n{QUESTION_NOTE}\n\n{tried}")
+            }
+            _ => format!("{QUESTION_NOTE}\n\n{tried}"),
         };
         Command::new(name)
             .about(about)

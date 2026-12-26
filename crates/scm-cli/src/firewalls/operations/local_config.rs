@@ -10,7 +10,7 @@ use scm_sdk::strata::operations::models::local_config::LocalConfigVersionModel;
 use scm_sdk::{Client, RawRequest, RequestOptions};
 use serde::{Deserialize, Serialize, Serializer, ser};
 
-use super::{UNTRIED, check_serial, text};
+use super::{check_serial, text};
 use crate::cli::Globals;
 use crate::connection::Connection;
 use crate::error::Error;
@@ -29,8 +29,9 @@ const LARGEST: usize = 256 * 1024 * 1024;
 const DOWNLOAD_TIME: Duration = Duration::from_secs(15 * 60);
 
 const NOTE: &str = "\
-Nobody has tried this with a real firewall yet. `--device` takes the serial number of one firewall, with 14 or 15 \
-digits. The ID of a version is what `download` takes, and not its local version.";
+`--device` takes the serial number of one firewall, with 14 or 15 digits. The ID of a version is what `download` \
+takes, and not its local version.\n\n\
+`list` was tried with a real firewall. Nobody has tried `download` with one yet.";
 
 const EMPTY: &str = "the service has no saved configurations of this firewall, or does not know the serial \
                      number; it answers the same for both";
@@ -86,11 +87,12 @@ pub(super) fn local_config() -> Resource<Client> {
                 flags::device().required(true),
                 flags::to_file().required(true),
             ])
-            .after_help(format!(
+            .after_help(
                 "The item is the ID of a version, as `list` shows it. The file is the XML as the service sends it. \
                  It can have password hashes and keys in it, so it never goes to standard output, only you can read \
-                 the file, and one that is there already is never overwritten.\n\n{UNTRIED}"
-            )),
+                 the file, and one that is there already is never overwritten.\n\n\
+                 Nobody has tried `download` with a real firewall yet."
+            ),
         download,
     )
 }

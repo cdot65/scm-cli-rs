@@ -1,5 +1,5 @@
-//! `firewalls operations`: the saved configurations of firewalls, and the questions to them. Nobody has seen a real
-//! answer yet, so these have the form of the vendor's specification.
+//! `firewalls operations`: the saved configurations of firewalls, and the questions to them. The answers have the form
+//! of the vendor's specification, or the one that a real firewall gave, with made-up values.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -89,6 +89,15 @@ fn result(device: &str, state: &str) -> Value {
 fn job(state: &str, results: &[Value]) -> Value {
     json!({
         "jobId": JOB, "progress": 50, "state": state, "results": results,
+        "request": {"command": "show-routing-route", "devices": [FW]},
+    })
+}
+
+/// An answer that the SDK cannot read, because `results` is null and `progress` is missing. What a real job sends that
+/// has just started was not seen.
+fn just_started() -> Value {
+    json!({
+        "jobId": JOB, "state": "pending", "results": null,
         "request": {"command": "show-routing-route", "devices": [FW]},
     })
 }
@@ -509,19 +518,199 @@ fn a_job_that_goes_on_is_no_failure() {
     world.done();
 }
 
-/// Right after the question the service may not know the job yet, and one failed look ends nothing.
+/// Right after the question the service may not know the job yet, or send an answer that the SDK cannot read. The
+/// first such answer is no fault.
 #[test]
-fn a_look_that_fails_does_not_end_the_waiting() {
+fn a_job_that_was_just_started_may_not_be_ready() {
     let world = done(World::new(1));
     expect_started(&world, &[FW]);
     world.expect_status(one(), 404, json!({}));
-    world.expect(one(), json!({"s3cret": 1}));
+    world.expect(one(), just_started());
     world.expect(one(), job("complete", &[result(FW, "complete")]));
     let run = world.run(&format!(
         "firewalls operations device route-table --device {FW} --output json"
     ));
     assert_eq!(data(&run)["state"], "complete");
+    let told = run.stderr_text();
+    assert_has(&told, &[&format!("the device job {JOB} is not ready yet")]);
+    assert!(!told.contains("does not understand"), "{told}");
     world.done();
+}
+
+/// Only the first one is taken calmly, and the error at the limit always says why.
+#[test]
+fn an_answer_that_stays_unreadable_is_an_error_that_says_why() {
+    for (limit, looks) in [(0, 1), (1, 2)] {
+        let world = done(World::new(1));
+        expect_started(&world, &[FW]);
+        for _ in 0..looks {
+            world.expect(one(), just_started());
+        }
+        let run = world.run(&format!(
+            "firewalls operations device route-table --device {FW} --wait-timeout {limit}"
+        ));
+        assert_has(
+            &error_of(&run, 1),
+            &["not finished after", "does not understand", GO_ON],
+        );
+        let told = run.stderr_text();
+        assert_eq!(told.matches("is not ready yet").count(), 1, "{told}");
+        // Once in the error, and before it for each look after the first.
+        let faults = told.matches("does not understand").count();
+        assert_eq!(faults, looks, "{told}");
+        world.done();
+    }
+}
+
+#[test]
+fn an_unreadable_answer_after_a_good_one_is_not_taken_calmly() {
+    let world = done(World::new(1));
+    expect_started(&world, &[FW]);
+    world.expect(one(), job("pending", &[]));
+    world.expect(one(), just_started());
+    world.expect(one(), job("complete", &[result(FW, "complete")]));
+    let run = world.run(&format!(
+        "firewalls operations device route-table --device {FW} --output json"
+    ));
+    assert_eq!(data(&run)["state"], "complete");
+    let told = run.stderr_text();
+    assert_has(&told, &["no usable answer", "does not understand"]);
+    assert!(!told.contains("not ready yet"), "{told}");
+    world.done();
+}
+
+/// As a script does it: `--no-wait`, and at once the command that its message names.
+#[test]
+fn a_job_can_be_waited_for_right_after_it_was_started() {
+    let world = done(World::new(2));
+    expect_started(&world, &[FW]);
+    let start = world.run(&format!(
+        "firewalls operations device route-table --device {FW} --no-wait"
+    ));
+    assert_eq!(start.code(), Some(0), "{}", start.stderr_text());
+    let ended = job("complete", &[result(FW, "complete")]);
+    world.expect(one(), just_started());
+    world.expect(one(), ended.clone());
+    world.expect(one(), ended.clone());
+    let wait = world.run(&format!(
+        "firewalls operations device jobs wait {JOB} --output json"
+    ));
+    assert_eq!(data(&wait), ended);
+    let told = wait.stderr_text();
+    assert_has(&told, &["the device job may not be ready yet", GO_ON]);
+    assert!(!told.contains("does not understand"), "{told}");
+    world.done();
+}
+
+/// The limit holds for the first look too. Until a job was found, no message has what was typed.
+#[test]
+fn a_job_that_stays_unreadable_ends_the_waiting_at_the_limit() {
+    for (limit, looks) in [(0, 1), (1, 2)] {
+        let world = done(World::new(1));
+        for _ in 0..looks {
+            world.expect(one(), just_started());
+        }
+        let run = world.run(&format!(
+            "firewalls operations device jobs wait {JOB} --wait-timeout {limit}"
+        ));
+        assert_has(
+            &error_of(&run, 1),
+            &[
+                "not finished after",
+                "does not understand",
+                "run the same command again",
+            ],
+        );
+        let told = run.stderr_text();
+        assert_eq!(told.matches("may not be ready yet").count(), 1, "{told}");
+        // Once in the error, and before it for each look after the first.
+        let faults = told.matches("does not understand").count();
+        assert_eq!(faults, looks, "{told}");
+        assert!(!told.contains(JOB), "{told}");
+        world.done();
+    }
+}
+
+/// What cannot pass still ends it, also after an answer that could not be read.
+#[test]
+fn a_job_that_is_not_there_after_all_ends_the_waiting() {
+    let world = done(World::new(1));
+    world.expect(one(), just_started());
+    world.expect_status(one(), 404, json!({}));
+    let run = world.run(&format!("firewalls operations device jobs wait {JOB}"));
+    let error = error_of(&run, 1);
+    assert_has(&error, &["no device job with that ID"]);
+    assert!(!error.contains("again"), "{error}");
+    world.done();
+}
+
+/// A real firewall answered `route-table` so, with nothing beside the message.
+#[test]
+fn an_answer_without_data_says_so() {
+    const NO_DATA: &str = "gave no data, which may or may not mean that there is none";
+    let bare = json!({"msg": "Command completed successfully."});
+    let with = |result: Value| json!({"msg": "Command completed successfully.", "result": result});
+    let interfaces = json!({"hw": {"entry": [{"name": "ethernet1/1"}]}, "ifnet": {"entry": []}});
+    let no_interfaces = json!({"hw": {"entry": []}, "ifnet": {"entry": []}});
+    let rules = json!([{"gull-rule": {"index": 1}}]);
+    let logging = json!({"lcaas_status": {"enabled": "yes"}});
+    for (details, has_data) in [
+        (bare.clone(), false),
+        (with(json!({})), false),
+        (with(json!({"status": "success"})), false),
+        (with(json!({"status": "success", "result": null})), false),
+        (with(json!({"status": "RESP_SUCCESS", "result": []})), false),
+        // The forms of real answers, with nothing in them.
+        (
+            with(json!({"status": "success", "result": no_interfaces})),
+            false,
+        ),
+        (with(json!({"result": {"lcaas_status": {}}})), false),
+        (with(json!({"result": [{"entry": null}, ""]})), false),
+        (
+            with(json!({"status": "success", "result": interfaces})),
+            true,
+        ),
+        (
+            with(json!({"status": "RESP_SUCCESS", "result": rules})),
+            true,
+        ),
+        (with(json!({"result": logging})), true),
+        (with(json!({"router_global": {}, "count": 0})), true),
+    ] {
+        let world = done(World::new(2));
+        let mut answer = result(FW, "complete");
+        answer["details"] = details;
+        let ended = job("complete", &[answer, result(OTHER, "complete")]);
+        expect_started(&world, &[FW, OTHER]);
+        world.expect(one(), ended.clone());
+        let ask = world.run(&format!(
+            "firewalls operations device route-table --device {FW} --device {OTHER} --output json"
+        ));
+        world.expect(one(), ended.clone());
+        let get = world.run(&format!(
+            "firewalls operations device jobs get {JOB} --output json"
+        ));
+        for run in [&ask, &get] {
+            assert_eq!(data(run), ended);
+            let told = run.stderr_text();
+            let of_one = told.contains(&format!("{FW} {NO_DATA}"));
+            assert_eq!(of_one, !has_data, "{ended}: {told}");
+            assert!(!told.contains(&format!("{OTHER} gave")), "{told}");
+        }
+        world.done();
+    }
+    // One that has not answered yet, or failed, is something else. Its state says so.
+    for state in ["in_progress", "failed"] {
+        let world = done(World::new(1));
+        let mut answer = result(FW, state);
+        answer["details"] = bare.clone();
+        world.expect(one(), job(state, &[answer]));
+        let get = world.run(&format!("firewalls operations device jobs get {JOB}"));
+        assert_eq!(get.code(), Some(0), "{}", get.stderr_text());
+        assert!(!get.stderr_text().contains("no data"), "{get:?}");
+        world.done();
+    }
 }
 
 #[test]
@@ -670,22 +859,25 @@ fn a_large_answer_can_be_read() {
 }
 
 #[test]
-fn help_says_that_nobody_has_tried_it_and_that_a_question_starts_a_job() {
+fn help_says_what_was_tried_and_that_a_question_starts_a_job() {
     let world = done(World::new(0));
-    for words in [
-        "",
-        " local-config",
-        " device",
-        " device route-table",
-        " device jobs",
+    for (words, says) in [
+        ("", "were tried with a real firewall"),
+        (" local-config", "`list` was tried with a real firewall"),
+        (" local-config download", "Nobody has tried `download`"),
+        (" device", "`route-table` came without data"),
+        (" device route-table", "came without data"),
+        (
+            " device interfaces",
+            "This was tried with one real firewall",
+        ),
+        (" device fib-table", "Nobody has tried this question"),
+        (" device jobs", "were tried with a real firewall"),
     ] {
         let help = world.run(&format!("firewalls operations{words} --help"));
         let help = help.stdout_text().replace('\n', " ");
-        assert!(
-            help.contains("Nobody has tried this with a real firewall"),
-            "{help}"
-        );
-        if words != " local-config" {
+        assert!(help.contains(says), "{words}: {help}");
+        if !words.contains("local-config") {
             assert_has(&help, &["changes nothing on a firewall", "starts a job"]);
         }
     }

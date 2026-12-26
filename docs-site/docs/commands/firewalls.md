@@ -5020,7 +5020,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real device yet. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device yet.
+`list` was tried with one real firewall, whose ID was its serial number. Nobody has tried `get` yet. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device yet.
 ```
 
 ## `scm firewalls setup devices list`
@@ -5042,7 +5042,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real device yet. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device yet.
+`list` was tried with one real firewall, whose ID was its serial number. Nobody has tried `get` yet. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device yet.
 ```
 
 ## `scm firewalls setup devices get`
@@ -5081,7 +5081,9 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real firewall yet. A question of `device` changes nothing on a firewall, but it starts a job there. A saved configuration can have password hashes and keys in it.
+A question of `device` changes nothing on a firewall, but it starts a job there. A saved configuration can have password hashes and keys in it.
+
+The list of saved configurations and four of the questions were tried with a real firewall. The help of each command says what is known.
 ```
 
 ## `scm firewalls operations device`
@@ -5108,7 +5110,9 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real firewall yet. A question changes nothing on a firewall, but it starts a job there, and a job that has started cannot be stopped.
+A question changes nothing on a firewall, but it starts a job there, and a job that has started cannot be stopped.
+
+With one real firewall, `interfaces`, `rules` and `logging-service-status` gave data, and `route-table` came without data. Nobody has tried the other questions, or several firewalls at once.
 ```
 
 ## `scm firewalls operations device jobs`
@@ -5131,7 +5135,7 @@ Options:
 
 A question to firewalls starts a job, which changes nothing on a firewall. Its ID comes with the message of the question. No API lists these jobs, and `firewalls jobs` has other ones, the configuration jobs.
 
-Nobody has tried this with a real firewall yet.
+The jobs of some questions were tried with a real firewall, each waited for by the question itself.
 ```
 
 ## `scm firewalls operations device jobs get`
@@ -5155,7 +5159,7 @@ The item is the ID of the job, which has no name. What a firewall answered is wh
 
 A question to firewalls starts a job, which changes nothing on a firewall. Its ID comes with the message of the question. No API lists these jobs, and `firewalls jobs` has other ones, the configuration jobs.
 
-Nobody has tried this with a real firewall yet.
+The jobs of some questions were tried with a real firewall, each waited for by the question itself.
 ```
 
 ## `scm firewalls operations device jobs wait`
@@ -5180,7 +5184,7 @@ The item is the ID of the job, which has no name. The exit code is 0 only if the
 
 A question to firewalls starts a job, which changes nothing on a firewall. Its ID comes with the message of the question. No API lists these jobs, and `firewalls jobs` has other ones, the configuration jobs.
 
-Nobody has tried this with a real firewall yet.
+The jobs of some questions were tried with a real firewall, each waited for by the question itself.
 ```
 
 ## `scm firewalls operations device route-table`
@@ -5202,9 +5206,11 @@ Options:
 
 The answer is that of the ordinary routing: scm cannot ask for the tables of advanced routing yet.
 
-`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden.
+`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden. If a complete answer has no data, a message says so.
 
-Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+
+With the one real firewall where this was tried, the answer came without data. Whether that means that there were no routes is not known.
 ```
 
 ## `scm firewalls operations device fib-table`
@@ -5226,9 +5232,11 @@ Options:
 
 The answer is that of the ordinary routing: scm cannot ask for the tables of advanced routing yet.
 
-`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden.
+`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden. If a complete answer has no data, a message says so.
 
-Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+
+Nobody has tried this question with a real firewall yet.
 ```
 
 ## `scm firewalls operations device dns-proxy`
@@ -5248,9 +5256,11 @@ Options:
       --tenant <NAME>           Use this registered tenant for this command
   -h, --help                    Print help
 
-`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden.
+`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden. If a complete answer has no data, a message says so.
 
-Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+
+Nobody has tried this question with a real firewall yet.
 ```
 
 ## `scm firewalls operations device interfaces`
@@ -5270,9 +5280,11 @@ Options:
       --tenant <NAME>           Use this registered tenant for this command
   -h, --help                    Print help
 
-`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden.
+`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden. If a complete answer has no data, a message says so.
 
-Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+
+This was tried with one real firewall, and gave data.
 ```
 
 ## `scm firewalls operations device rules`
@@ -5292,9 +5304,11 @@ Options:
       --tenant <NAME>           Use this registered tenant for this command
   -h, --help                    Print help
 
-`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden.
+`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden. If a complete answer has no data, a message says so.
 
-Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+
+This was tried with one real firewall, and gave data.
 ```
 
 ## `scm firewalls operations device bgp-policy-export`
@@ -5314,9 +5328,11 @@ Options:
       --tenant <NAME>           Use this registered tenant for this command
   -h, --help                    Print help
 
-`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden.
+`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden. If a complete answer has no data, a message says so.
 
-Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+
+Nobody has tried this question with a real firewall yet.
 ```
 
 ## `scm firewalls operations device logging-service-status`
@@ -5336,9 +5352,11 @@ Options:
       --tenant <NAME>           Use this registered tenant for this command
   -h, --help                    Print help
 
-`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden.
+`--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up to 5 firewalls. The exit code is 0 only if every one of them gave a complete answer. What a firewall answered is whole only in `--output json`. A field there whose name looks like that of a secret is hidden. If a complete answer has no data, a message says so.
 
-Nobody has tried this with a real firewall yet. The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
+
+This was tried with one real firewall, and gave data.
 ```
 
 ## `scm firewalls operations local-config`
@@ -5359,7 +5377,9 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real firewall yet. `--device` takes the serial number of one firewall, with 14 or 15 digits. The ID of a version is what `download` takes, and not its local version.
+`--device` takes the serial number of one firewall, with 14 or 15 digits. The ID of a version is what `download` takes, and not its local version.
+
+`list` was tried with a real firewall. Nobody has tried `download` with one yet.
 ```
 
 ## `scm firewalls operations local-config list`
@@ -5380,7 +5400,9 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real firewall yet. `--device` takes the serial number of one firewall, with 14 or 15 digits. The ID of a version is what `download` takes, and not its local version.
+`--device` takes the serial number of one firewall, with 14 or 15 digits. The ID of a version is what `download` takes, and not its local version.
+
+`list` was tried with a real firewall. Nobody has tried `download` with one yet.
 ```
 
 ## `scm firewalls operations local-config download`
@@ -5404,7 +5426,7 @@ Options:
 
 The item is the ID of a version, as `list` shows it. The file is the XML as the service sends it. It can have password hashes and keys in it, so it never goes to standard output, only you can read the file, and one that is there already is never overwritten.
 
-Nobody has tried this with a real firewall yet.
+Nobody has tried `download` with a real firewall yet.
 ```
 
 ## `scm firewalls jobs`

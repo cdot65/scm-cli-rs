@@ -1,5 +1,5 @@
-//! `setup devices`: the firewalls themselves. Nobody has seen a real one yet, and the SDK and the vendor's
-//! specification name some fields in different ways (scm-sdk-rs #40), so `scm` knows both. Changes wait for that.
+//! `setup devices`: the firewalls themselves. The SDK and the vendor's specification name some fields in
+//! different ways (scm-sdk-rs #40), so `scm` knows both. Changes wait until somebody has compared them with a real one.
 
 use scm_sdk::strata::setup::DeviceClient;
 use serde_json::Value;
@@ -9,10 +9,11 @@ use crate::shared::calls::{PAGE, Shown, page, with_cause};
 use crate::tenant::Service;
 
 const NOTE: &str = "\
-Nobody has tried this with a real device yet. Auth codes are never shown, and nor is a field that `scm` does not know: \
-it has [redacted] in its place. No command changes a device yet.";
+`list` was tried with one real firewall, whose ID was its serial number. Nobody has tried `get` yet. Auth codes are \
+never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device \
+yet.";
 
-const CAUSE: &str = "this was never tried with a real device; one possible cause is a licence without `feature`, \
+const CAUSE: &str = "this was tried with one real firewall only; one possible cause is a licence without `feature`, \
                      `issued` or `expires`, which scm cannot read yet";
 
 pub(super) fn devices() -> Resource<DeviceClient> {

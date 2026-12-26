@@ -1,5 +1,5 @@
 //! `firewalls operations`: what firewalls have saved, and questions to live ones. None of it changes a firewall.
-//! Nobody has seen a real answer yet: the forms are those of the vendor's specification and of the SDK.
+//! The forms are those of the vendor's specification and of the SDK. A real firewall has answered some of it (DESIGN).
 
 mod device;
 mod device_jobs;
@@ -10,11 +10,11 @@ use clap::ArgMatches;
 use crate::error::Error;
 use crate::resource::Area;
 
-const UNTRIED: &str = "Nobody has tried this with a real firewall yet.";
-
 const NOTE: &str = "\
-Nobody has tried this with a real firewall yet. A question of `device` changes nothing on a firewall, but it starts a \
-job there. A saved configuration can have password hashes and keys in it.";
+A question of `device` changes nothing on a firewall, but it starts a job there. A saved configuration can have \
+password hashes and keys in it.\n\n\
+The list of saved configurations and four of the questions were tried with a real firewall. The help of each command \
+says what is known.";
 
 pub(super) fn area() -> Area {
     Area::new(

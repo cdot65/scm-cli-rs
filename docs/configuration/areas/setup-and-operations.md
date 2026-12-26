@@ -158,7 +158,7 @@ Never use `commit_and_wait` of the SDK: if the waiting fails, it returns only th
 **How a job is followed.** `wait::until_done` (`scm:wait.rs:26`) with `get_job_status`:
 
 - The answer is `{"data": [...]}` with one entry. `scm` takes the entry whose `id` is the one asked for. No such entry is an error. The SDK takes the first entry, whatever it is, and goes on asking if there is none (`operations.rs:163-168`).
-- `status_str` is `FIN` when the job is finished (`operations.rs:165`). `result_str` then has to be `OK`; anything else is exit 1 (Old CLI, `guide:196-198`, `old:src/commands/strata/push.rs:218-233`). A missing result is exit 1 too. A delivery that failed never becomes `FIN`: it has the status `PUSHFAIL` and the result `FAIL` (seen on the dev tenant, 2026-12-25), and either of the two is a failure. `PEND` and `ACT` were seen before the end. All other words are UNKNOWN, so `scm` never reads a meaning into one: it shows the word.
+- `status_str` is `FIN` when the job is finished (`operations.rs:165`). `result_str` then has to be `OK`; anything else is exit 1 (Old CLI, `guide:196-198`, `old:src/commands/strata/push.rs:218-233`). A missing result is exit 1 too. A delivery that failed never becomes `FIN`: it has the status `PUSHFAIL` and the result `FAIL` (seen on the dev tenant, 2026-12-25), and either of the two is a failure. `PEND` and `ACT` were seen before the end, and `XFMPEND` and `PUSHSENT` for a delivery to a firewall. All other words are UNKNOWN, so `scm` never reads a meaning into one: it shows the word.
 - The old CLI counted a finished answer without an entry as a success (`push.rs:224-231`). `scm` must not.
 - One read that fails must not end the waiting for a job that runs for minutes. The SDK tries a read again by itself; after that, `scm` ends with exit 1 and names the job and the command to go on.
 - A commit has child jobs: a job has `parent_id` and `device_name` (`sdk:models/strata_operations/jobs.rs:117-145`). They are most likely one for each firewall or service. A parent that is `OK` can have a child that failed or still runs (seen 2026-12-25): the parent commits, and the child delivers. So after the parent has ended with `OK`, `scm` reads the list of jobs, takes those with its `parent_id`, and waits for them too, within what is left of the same `--wait-timeout`:
@@ -235,7 +235,8 @@ Only `firewalls`. Seven questions to 1 to 5 firewalls that are connected. They c
 - `jobs get <job>` and `jobs wait <job>` in the same group follow one later. They take the place of `job-status`, with and without `--wait`.
 - **Finished** is `complete` or `failed` (`operations.rs:373`). The other states are `pending` and `in_progress` (`ops.yaml:1394-1449`). Each device has a state of its own, so a job that is `complete` can have a device that failed. Exit 0 only if the job is complete, every serial that was asked has a result, and all of them are complete.
 - **A lost answer** cannot be found again, because there is no list of device jobs. That does no harm: asking again changes nothing. The error says so.
-- They are typically finished in 5 to 30 seconds (`ngfw-ops.yaml:328-329`). Answers can be large (`ops.yaml:855-894`), so raise the limit here too.
+- **The first look at a job that was just started** could not be read by the SDK (seen four times, 2026-12-25). The guess is a missing `progress`, `request` or field of a result, or `results` as null (`device_operations.rs`).
+- They are typically finished in 5 to 30 seconds (`ngfw-ops.yaml:328-329`); four real ones took 2 to 3 (2026-12-25). Answers can be large (`ops.yaml:855-894`), so raise the limit here too.
 - What a firewall says about itself, `details.result`, has no type (`sdk:models/strata_operations/device_operations.rs:15`). `json` shows it whole. `pretty` and `table` show the device, the state and the message, and say that JSON has the rest.
 - **Missing in the SDK:** `advanced: true` for `route-table` and `fib-table`, for firewalls with advanced routing (`ngfw-ops.yaml:285-289`, `:461-465`).
 
@@ -446,7 +447,7 @@ Issues for scm-sdk-rs: the list below.
 
 Ask the maintainer before each, with the exact commands. Start with a tenant that has at least one firewall and one snippet, and keep all names and serials out of the notes.
 
-**What the dev tenant answered** (2026-12-24, only reading; it has Prisma Access and no firewall):
+**What the dev tenant answered** (2026-12-24, only reading; it had Prisma Access and no firewall then):
 
 - **Folders:** the types are `container` and `cloud`. So `on-prem` is still only from the specification. With `name`, the answer is a list of one item, and HTTP 404 if none has the name.
 - **`snippets` of a folder has the names** of snippets, not their IDs (read 4).
@@ -456,7 +457,13 @@ Ask the maintainer before each, with the exact commands. Start with a tenant tha
 - **Jobs:** the list was empty then. The first jobs were seen on 2026-12-25 (read 5, in part): section 3 has their words. `details` of a failed delivery has the reason in `errors`.
 - **Part of a `name`** finds nothing (read 6).
 
-Reads 2, 5, 7 and 8 are open.
+**With a firewall** (2026-12-25; one PA-VM, directly in `ngfw-shared`):
+
+- **A push** of one tag and one of its deletion, with the client ID as admin (17, in part): both delivered. The job below the push went through `XFMPEND` and `PUSHSENT` to `FIN` with `OK`, and `scm` waited for it: about 35 seconds for the commit, 3 minutes and 6 seconds in all.
+- **Saved configurations** (read 7, in part): each has `id`, `serial`, `local_version`, `xfmed_version` and `timestamp`.
+- **Questions** (9, in part): `interfaces`, `rules` and `logging-service-status` have their data in `details.result.result`: an object, but for `rules` a list with one object for each rule. `route-table` had only `details.msg`.
+
+Reads 2 and 8 are open, and the rest of 5, 7 and 9: a serial number that does not exist, a firewall that is not connected, and `fib-table`, `dns-proxy` and `bgp-policy-export`.
 
 **Only reading**
 

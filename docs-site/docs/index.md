@@ -37,14 +37,14 @@ These commands work:
 | [`scm sase mobile-agent`](mobile-agent.md) | Mobile users: how they sign in and connect, what goes through the tunnel, their locations and settings |
 | [`scm sase ztna`](ztna.md) | ZTNA Connector: connectors and their groups, with upgrades, the applications, subnets and wildcards that they lead to, packet captures and tech support files of a connector, the license and the onboarding |
 | [`scm firewalls operations`](firewall-operations.md) | Saved configurations of firewalls, and questions to live ones |
-| [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes. No push has been delivered yet: one was accepted and committed, but its delivery to Prisma Access failed |
+| [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes. Pushes to one firewall were delivered, but none to Prisma Access yet |
 | [`scm firewalls jobs`, `scm sase jobs`](shared-configuration.md#follow-a-configuration-job) | Configuration jobs: look at them, and wait until one has ended |
 | [`scm sase insights`](insights.md) | Alerts of Prisma Access, and queries of your own |
 | [`scm sase adem`](insights.md#digital-experience) | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings |
 
 Nothing else works yet, and no packages are available.
 
-**Most of `scm firewalls` and `scm sase` was never tried with a real tenant.** On 2026-12-24, some commands for labels, snippets, variables, tags, addresses and folders below `ngfw-shared` worked with one tenant, and so did `commit --dry-run`. A new folder directly below `All` was refused with HTTP 500, and a push of a folder without a firewall with HTTP 400. On 2026-12-25 a push was accepted and committed, but not delivered. [Shared configuration](shared-configuration.md) has the exact list. Much of `scm airs` was not tried either, and its pages say so.
+**Most of `scm firewalls` and `scm sase` was never tried with a real tenant.** On 2026-12-24, some commands for labels, snippets, variables, tags, addresses and folders below `ngfw-shared` worked with one tenant, and so did `commit --dry-run`. A new folder directly below `All` was refused with HTTP 500, and a push of a folder without a firewall with HTTP 400. On 2026-12-25 two pushes to one firewall were delivered, and one to Prisma Access was committed, but not delivered. On the same day, that firewall answered [some questions](firewall-operations.md). [Shared configuration](shared-configuration.md) has the exact list. Much of `scm airs` was not tried either, and its pages say so.
 
 If you type an old wording, `scm` names the new form, or says why there is none.
 

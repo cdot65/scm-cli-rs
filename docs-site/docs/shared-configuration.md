@@ -46,7 +46,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-The lists of all of these but devices, application filters, groups, schedules, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity`, `network` and `security` were read from a real tenant, and so were the jobs of a push. **Nobody has tried `setup devices` with a real device.** Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses. Nothing else was tried, also not in a folder, so look at the result. **No push with `scm` has been [delivered](#when-the-delivery-fails) yet.**
+The lists of all of these but devices, application filters, groups, schedules, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices and everything in `identity`, `network` and `security` were read from a real tenant, and so were the jobs of a push. `setup devices list` was tried with one firewall, and `get` was not. Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses; in a folder, only `create` and `delete` of a tag. Nothing else was tried, so look at the result. Pushes to one firewall were delivered, but [none to Prisma Access](#push-the-changes) yet.
 
 `scm sase` also has [Prisma Access](prisma-access.md), [mobile users](mobile-agent.md), [ZTNA Connector](ztna.md) and [alerts and reports](insights.md).
 
@@ -580,21 +580,21 @@ scm firewalls setup devices get fw-dallas-1
 scm firewalls setup devices list --all --output json
 ```
 
-:::caution[Not tried with a real device]
+:::caution[Tried with one firewall only]
 
-Nobody has seen yet what the service sends for a device, and the vendor's own documents name some fields in different ways. `scm` knows both spellings, such as `display_name` and `displayName`, and JSON has the one that came. If the list cannot be read, the error says so and names one possible cause.
+`list` could read one real firewall. Nobody has tried `get`, or looked at which fields the service sends. The vendor's own documents name some fields in different ways. `scm` knows both spellings, such as `display_name` and `displayName`, and JSON has the one that came. If the list cannot be read, the error says so and names one possible cause.
 
 :::
 
-- **You can only look.** `update` and `replace` are held back until somebody has seen a real device. Nothing here can create or delete one, so there is no `export` and no `import`.
+- **You can only look.** `update` and `replace` are held back until somebody has compared the fields with those of a real device. Nothing here can create or delete one, so there is no `export` and no `import`.
 - **An auth code is never shown.** Of a licence you see the feature and the dates, with `--output json`. A field that `scm` does not know has `[redacted]` in its place, because it could be a secret.
-- **`get` takes the name or the ID.** By one document of the vendor the ID is the serial number, and by another a UUID. `list` shows both the ID and the serial number.
+- **`get` takes the name or the ID.** By one document of the vendor the ID is the serial number, and by another a UUID. For the one real firewall it was the serial number. `list` shows both the ID and the serial number.
 
 ## Push the changes
 
 :::danger[Nothing takes a push back]
 
-A push changes live firewalls and Prisma Access. **No push with `scm` has been delivered yet.** On one tenant, that of the folder `Service Connections` was accepted and committed on 2026-12-25, but [its delivery to Prisma Access failed](#when-the-delivery-fails). That of a new folder without a firewall below it was [refused with HTTP 400](#when-a-push-is-refused). Try it first with a folder that has only a test firewall, and look at the result in Strata Cloud Manager.
+A push changes live firewalls and Prisma Access. On one tenant, two pushes of a folder with one firewall were delivered on 2026-12-25; the one that was timed took about 3 minutes. That of the folder `Service Connections` was committed, but [its delivery to Prisma Access failed](#when-the-delivery-fails). That of a new folder without a firewall below it was [refused with HTTP 400](#when-a-push-is-refused). **Nobody has tried** a push to Prisma Access that is delivered, `--admin`, or several folders or firewalls in one push. Try it first with a folder that has only a test firewall, and look at the result in Strata Cloud Manager.
 
 :::
 
@@ -659,7 +659,7 @@ scm firewalls jobs wait 1234 --wait-timeout 1800
 
 :::note[What is not known]
 
-`scm` knows these words of the service: the status `FIN`, a job has ended, and only with the result `OK` that it ended well; the status `PUSHFAIL` and the result `FAIL`, it has failed. It shows every other word as it came, such as `PEND` and `ACT`, and goes on waiting. The time zone of the times and the order of the list are not known. If the service adds a job below another one only after all others have ended, `wait` misses it.
+`scm` knows these words of the service: the status `FIN`, a job has ended, and only with the result `OK` that it ended well; the status `PUSHFAIL` and the result `FAIL`, it has failed. It shows every other word as it came, such as `PEND`, `ACT`, `XFMPEND` and `PUSHSENT`, and goes on waiting. The time zone of the times and the order of the list are not known. If the service adds a job below another one only after all others have ended, `wait` misses it.
 
 :::
 

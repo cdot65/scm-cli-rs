@@ -156,7 +156,7 @@ The first file with a failure ends it, and nothing is pushed. The report has eve
 
 Without `--commit` nothing is pushed, and the last message has the command for it. With it, `--commit-folder` names the folders to push, each only once, and the push is that of `scm firewalls commit`, whose help says what it may reach.
 
-Nobody has tried this with a real tenant yet. What is known from single commands: no push with `scm` has been delivered yet. One was accepted and committed, but its delivery to Prisma Access failed. That of a new folder without a firewall was refused with HTTP 400, and a change of a folder directly below `All` with HTTP 500.
+Nobody has tried this with a real tenant yet. What is known from single commands: two pushes of a folder with one firewall were delivered. Another one was committed, but its delivery to Prisma Access failed. That of a new folder without a firewall was refused with HTTP 400, and a change of a folder directly below `All` with HTTP 500.
 ```
 
 ## `scm workflows migrate-to-scm-cli`

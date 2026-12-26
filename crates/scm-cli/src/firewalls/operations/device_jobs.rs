@@ -1,12 +1,13 @@
 //! `operations device jobs`: the jobs that questions to firewalls start, and the waiting for one. They are no
 //! configuration jobs: they have another path, other words and an ID of their own, and no API lists them.
 
-use std::time::Duration;
+use std::mem;
+use std::time::{Duration, Instant};
 
 use clap::{ArgMatches, Command};
 use scm_sdk::strata::operations::DeviceOperationsClient;
 use scm_sdk::strata::operations::models::device_operations::DeviceJobStatusModel;
-use scm_sdk::{Error as SdkError, ErrorKind, Session};
+use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult, Session};
 use serde_json::Value;
 
 use super::{is_serial, text};
@@ -32,7 +33,7 @@ const LARGEST: usize = 64 * 1024 * 1024;
 const NOTE: &str = "\
 A question to firewalls starts a job, which changes nothing on a firewall. Its ID comes with the message of the \
 question. No API lists these jobs, and `firewalls jobs` has other ones, the configuration jobs.\n\n\
-Nobody has tried this with a real firewall yet.";
+The jobs of some questions were tried with a real firewall, each waited for by the question itself.";
 
 pub(super) fn area() -> Area {
     let item = "The item is the ID of the job, which has no name.";
@@ -114,8 +115,13 @@ fn wait(program: Program, matches: &ArgMatches) -> Result<(), Error> {
     let mut shown = Value::Null;
     runtime::block_on(|session| async {
         let (client, session) = connect(&Connection::new(&tenant, session)?)?;
+        let start = Instant::now();
         // From the service: an error never has what was typed.
-        let id = find(&client, id).await?.job_id;
+        let id = find_new(&output, &client, &session, id, limit)
+            .await?
+            .job_id;
+        // Whole seconds, because a message says how many there were.
+        let limit = limit.saturating_sub(Duration::from_secs(start.elapsed().as_secs()));
         output.status(&format!(
             "waiting; to do it again, use `{}`",
             go_on(&follower, &id)
@@ -137,7 +143,47 @@ fn typed_id(matches: &ArgMatches) -> Result<&str, Error> {
 }
 
 async fn find(client: &DeviceOperationsClient, id: &str) -> Result<DeviceJobStatusModel, Error> {
-    match client.get_job_status(id, None).await {
+    found(client.get_job_status(id, None).await, id)
+}
+
+/// Finds a job that may have started just now, within `limit`. An answer that cannot be read may only mean that.
+/// No message has the ID, which nobody but the user has said so far.
+async fn find_new(
+    output: &Output,
+    client: &DeviceOperationsClient,
+    session: &Session,
+    id: &str,
+    limit: Duration,
+) -> Result<DeviceJobStatusModel, Error> {
+    let mut is_first = true;
+    let mut last = String::new();
+    let look = async || match client.get_job_status(id, None).await {
+        Err(error) if error.kind() == ErrorKind::Decode && may_pass(&error) => {
+            let missing = format!(
+                "no usable answer for the device job, because {}",
+                explain(&error)
+            );
+            if mem::take(&mut is_first) {
+                output.status("the device job may not be ready yet");
+            } else if last != missing {
+                output.status(&missing);
+                last.clone_from(&missing);
+            }
+            Ok(Look::NotYet(missing))
+        }
+        answer => Ok(Look::Done(found(answer, id))),
+    };
+    match until_done(session, limit, look).await {
+        Ok(found) => found,
+        Err(Error::Operational(why)) => Err(Error::Operational(format!(
+            "{why}; the job may still go on: run the same command again to wait for it"
+        ))),
+        Err(other) => Err(other),
+    }
+}
+
+fn found(answer: SdkResult<DeviceJobStatusModel>, id: &str) -> Result<DeviceJobStatusModel, Error> {
+    match answer {
         Ok(job) => the_same(job, id),
         Err(error) if error.status() == Some(404) => Err(Error::Operational(
             "there is no device job with that ID".into(),
@@ -174,12 +220,16 @@ pub(super) async fn follow(
     asked: Option<&[String]>,
 ) -> Result<Value, Error> {
     let mut is_known = !follower.is_new;
+    // Each real job was unreadable at the first look and good at the next. Which fields were missing was not seen.
+    // The SDK needs `jobId`, `progress`, `request` and `state`, all of each result, and `results` never as null.
+    let mut may_be_unready = follower.is_new;
     let mut last = String::new();
     let look = async || {
         let missing = match client.get_job_status(id, None).await {
             Ok(job) => {
                 let job = the_same(job, id)?;
                 is_known = true;
+                may_be_unready = false;
                 if [COMPLETE, FAILED].contains(&job.state.as_str()) {
                     return Ok(Look::Done(ended(job, asked)));
                 }
@@ -188,10 +238,19 @@ pub(super) async fn follow(
             Err(error) if !is_known && error.status() == Some(404) => {
                 format!("the service does not know the device job {id} yet")
             }
-            Err(error) if may_pass(&error) => format!(
-                "no usable answer for the device job {id}, because {}",
-                explain(&error)
-            ),
+            Err(error) if may_pass(&error) => {
+                let missing = format!(
+                    "no usable answer for the device job {id}, because {}",
+                    explain(&error)
+                );
+                if error.kind() == ErrorKind::Decode && mem::take(&mut may_be_unready) {
+                    let calm = format!("the device job {id} is not ready yet");
+                    follower.output.status(&calm);
+                    // The error at the limit still says why.
+                    return Ok(Look::NotYet(missing));
+                }
+                missing
+            }
             Err(error) => {
                 return Err(Error::Operational(format!(
                     "the device job {id} cannot be looked at: {}",
@@ -240,13 +299,6 @@ fn ended(job: DeviceJobStatusModel, asked: Option<&[String]>) -> Result<Value, E
     if named.is_empty() {
         wrong.push("the service does not say which firewalls were asked".into());
     }
-    let shown = |device| {
-        if is_serial(device) {
-            device
-        } else {
-            "a firewall"
-        }
-    };
     for device in named {
         if !results.iter().any(|result| result["device"] == device) {
             wrong.push(format!("{} has no result", shown(device)));
@@ -261,6 +313,38 @@ fn ended(job: DeviceJobStatusModel, asked: Option<&[String]>) -> Result<Value, E
         Ok(job)
     } else {
         Err(Error::Operational(wrong.join(", ")))
+    }
+}
+
+/// The serial number of a firewall, for a message. Any other text of the service is not repeated.
+fn shown(device: &str) -> &str {
+    if is_serial(device) {
+        device
+    } else {
+        "a firewall"
+    }
+}
+
+/// Whether there is anything beside the message and the status in what a firewall answered.
+fn has_data(details: &Value) -> bool {
+    let mut details = details.as_object().into_iter().flatten();
+    details.any(|(name, value)| match (name.as_str(), value) {
+        ("msg", _) => false,
+        ("result", Value::Object(result)) => result
+            .iter()
+            .any(|(name, value)| name != "status" && is_filled(value)),
+        _ => is_filled(value),
+    })
+}
+
+/// Whether there is a value at any depth. A table without entries can come in objects of its own.
+fn is_filled(value: &Value) -> bool {
+    match value {
+        Value::Null => false,
+        Value::String(text) => !text.is_empty(),
+        Value::Array(entries) => entries.iter().any(is_filled),
+        Value::Object(fields) => fields.values().any(is_filled),
+        Value::Bool(_) | Value::Number(_) => true,
     }
 }
 
@@ -285,6 +369,15 @@ pub(super) fn show(
         Column::new("Updated", "/updated_ts"),
     ];
     show_with_rows(matches, &hide_suspects(job), &columns, "/results", &rows)?;
+    for result in job["results"].as_array().into_iter().flatten() {
+        if result["state"] == COMPLETE && !has_data(&result["details"]) {
+            let device = result["device"].as_str().unwrap_or_default();
+            follower.output.status(&format!(
+                "{} gave no data, which may or may not mean that there is none",
+                shown(device)
+            ));
+        }
+    }
     if Globals::from_matches(matches).format != Format::Json {
         let id = job["jobId"].as_str().unwrap_or_default();
         // Never the question again, which would start another job.

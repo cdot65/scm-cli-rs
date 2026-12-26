@@ -1,5 +1,6 @@
-//! `firewalls setup devices`: the only part of `setup` that `sase` does not have. Nobody has seen a real device, so
-//! the answers here have the names of the vendor's specification or those of the SDK, which differ (scm-sdk-rs #40).
+//! `firewalls setup devices`: the only part of `setup` that `sase` does not have. Only the list of one real firewall was
+//! read, so the answers here have the names of the vendor's specification or those of the SDK, which differ
+//! (scm-sdk-rs #40).
 
 use scm_cli_test_harness::Expect;
 use serde_json::{Value, json};
@@ -262,10 +263,7 @@ fn a_device_can_only_be_looked_at() {
         assert!(error.contains("unknown command"), "{verb}: {error}");
     }
     let help = world.run("firewalls setup devices --help");
-    assert!(
-        help.stdout_text()
-            .contains("Nobody has tried this with a real device")
-    );
+    assert!(help.stdout_text().contains("tried with one real firewall"));
     world.done();
 }
 
