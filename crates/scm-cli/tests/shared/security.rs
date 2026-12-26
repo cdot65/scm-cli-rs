@@ -472,17 +472,20 @@ fn a_list_without_its_data_is_an_error() {
 }
 
 #[test]
-fn help_says_that_only_lists_were_read() {
+fn help_says_what_was_tried() {
     let world = done(World::new(0));
-    for words in RESOURCES.map(|resource| format!("security {resource}")) {
-        for words in ["security", "sec", words.as_str()] {
-            let help = world.run(&format!("sase {words} --help"));
-            let help = help.stdout_text().replace('\n', " ");
-            assert!(
-                help.contains("only lists were read so far"),
-                "{words}: {help}"
-            );
-        }
+    let area =
+        ["security", "sec"].map(|words| (words.to_owned(), "only `rules` were changed so far"));
+    let resources = RESOURCES.map(|resource| {
+        (
+            format!("security {resource}"),
+            "only lists were read so far",
+        )
+    });
+    for (words, says) in area.into_iter().chain(resources) {
+        let help = world.run(&format!("sase {words} --help"));
+        let help = help.stdout_text().replace('\n', " ");
+        assert!(help.contains(says), "{words}: {help}");
     }
     world.done();
 }

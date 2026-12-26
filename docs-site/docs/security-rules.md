@@ -7,9 +7,9 @@ description: How to look at security, decryption, application override and authe
 
 `security rules` has the rules that decide what traffic may pass. They are part of the [shared configuration](shared-configuration.md) of firewalls and Prisma Access, so `scm firewalls security rules` and `scm sase security rules` are the same commands. The profiles that a rule uses are on the page about [security profiles](security.md), and the [command reference](commands/shared-security.md) has every flag. [Decryption, application override and authentication rules](#other-kinds-of-rules) work the same way, and the end of this page says what is different.
 
-:::warning[Not tried yet]
+:::warning[Not tried on rules in use]
 
-**Nobody has tried to change any of these rules with a real tenant,** also not with `move`. Only their lists were read, on one tenant. Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
+**On 2026-12-26, changing security rules worked with one real tenant,** in the rulebase `pre` of a snippet that no folder had: `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import`. Nothing was pushed. Nobody has tried `replace`, the other forms of `move`, the rulebase `post`, or rules that a firewall uses. Of the [other kinds of rules](#other-kinds-of-rules), only the lists were read. Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
 
 :::
 
@@ -26,11 +26,11 @@ scm firewalls security rules get allow-web --folder Texas --rulebase pre
 
 - **`scm` never looks in the other one.** If you give an ID, `scm` also looks for it in the list of the rulebase that you named, because the service finds a rule by its ID in either. If it is not there, nothing happens and the error says so. A rule that names no folder, snippet or device is in no list that `scm` could look in: `get` shows it and says that its rulebase was not checked, and no command changes it.
 - **Every message, question and dry run names the rulebase.**
-- **The list has the order of the service.** Whether that is the order in which a firewall uses the rules was not tried.
+- **The list has the order of the service,** and shows a `move` at once. Whether that is the order in which a firewall uses the rules was not tried.
 
 ## Entries that are no rules
 
-On one real tenant, each list of the rulebase `pre` began with entries that have an ID, a name and a folder, but no settings. All had the name of a snippet, so they are probably the places of attached snippets in the order of the rules. This holds for every kind of rule on this page. Nobody knows what the service does if one is changed or deleted, and it could affect everything that the snippet brings.
+On one real tenant, each list of the rulebase `pre` of the two folders that were looked at began with entries that have an ID, a name and a folder, but no settings. All had the name of a snippet, so they are probably the places of attached snippets in the order of the rules. This holds for every kind of rule on this page. The list of a new snippet had none. Nobody knows what the service does if one is changed or deleted, and it could affect everything that the snippet brings.
 
 - **`list` and `get` show them,** and a message says how many there are.
 - **`scm` changes, deletes and moves none of them,** also with an ID or `--force`, and moves no rule to the place before or after one. But `move --top` and `move --bottom` can move a rule of yours past them, and nobody knows what the service does then.
@@ -46,7 +46,8 @@ scm firewalls security rules update allow-web --disabled true --folder Texas --r
 ```
 
 - **The vendor's documents ask for all the flags of that `create`.** `scm` insists only on the name, and leaves the rest to the service.
-- **The service chooses the place of a new rule,** and nobody has seen which. Look with `list`, and [move it](#move-a-rule).
+- **The service chooses the place of a new rule.** In a snippet, a second one came after the first, and nobody has looked elsewhere. Look with `list`, and [move it](#move-a-rule).
+- **The service can add settings.** On that tenant, a new rule got `log_setting: Cortex Data Lake`, `log_end: true` and `policy_type: Security`, so `get` shows more than you gave.
 - **A flag for a list gives the whole list,** once for each value and without a comma. Only `--source-user` takes a comma, because the name of a user in a directory has some: `cn=staff,dc=shop,dc=example`. No flag empties a list: use `replace` or `import`.
 - **`scm` does not check whether something that a rule names exists,** such as an address or a profile group.
 
@@ -96,7 +97,7 @@ A rule without an ID makes the whole list an error, because `scm` cannot read on
 
 ## Other kinds of rules
 
-All that this page says about the rulebase, `move` and files holds for these too:
+Nobody has tried to change these with a real tenant. In `scm`, all that this page says about the rulebase, `move` and files holds for them too:
 
 | Resource | What it has | Needed for a new one |
 |---|---|---|

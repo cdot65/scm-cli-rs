@@ -129,18 +129,20 @@ No specification says what the service sends back. None has `writeOnly` or shows
 | `http-profiles` | `server[].password`, with `username` | in clear | **UNKNOWN** | only the SDK: `m/http_server_profiles.rs:929`. Not in `O:7063` |
 | `http-profiles` | `format.<log type>.headers[].value` and `params[].value`, such as an `Authorization` header; also `payload` and `url_format` | in clear | **UNKNOWN** | `O:7304` |
 | `auth-profiles` | `single_sign_on.kerberos_keytab`, up to 8192 characters | encoding **UNKNOWN** | **UNKNOWN** | `I:3890`. The SDK has a free map (`mi/authentication_profiles.rs:729`) |
-| `ldap-profiles` | `bind_password`, up to 121 characters | in clear | **UNKNOWN** | `I:4168`; `mi/ldap_server_profiles.rs:388` |
+| `ldap-profiles` | `bind_password`, up to 121 characters | in clear | another text, probably encrypted (below) | `I:4168`; `mi/ldap_server_profiles.rs:388` |
 | `radius-profiles` | `server[].secret` | in clear | **UNKNOWN** | `I:4329`; `mi/radius_server_profiles.rs:140` |
 | `tacacs-profiles` | `server[].secret` | in clear | **UNKNOWN** | `I:4416`; `mi/tacacs_server_profiles.rs:62` |
 | `saml-profiles` | `sso_url`, `slo_url`: no secret as a rule, but an address | in clear | **UNKNOWN** | `I:4052`-`4095` |
 
 `certificate`, `certificate_profile` and `server_profile` are names of other items, not secrets. Name them with `.public_at` where the guess of `scm` is wrong. Kerberos server profiles, syslog profiles and all other objects have no secret.
 
-What the descriptions do until a live check (L8) tells more:
+**Seen on 2026-12-26** (#270): after `create` and after `update`, `bind_password` came back as a text of 77 characters that starts with `-`. That is neither the password nor a mask. Whether the service takes it for the same password is UNKNOWN.
+
+What the descriptions do until a live check (L8) tells more about the other secrets:
 
 1. Every field above is declared: `.secret_at` for those in lists, `Field::secret` for `bind_password`, `.address_at` for addresses. The guess by name (`res/guess.rs`) finds `password`, `secret` and `kerberos_keytab`, but not the `value` of a header.
 2. `WhenUnchanged::Refuse` for all. Then nothing that the service sent goes back: each change needs the secret again, or null for "there is none" (`res/run.rs:3134`). That is safe whatever the service does, and tedious: even a change of the timeout of a RADIUS profile has to go through a file with every secret, and an LDAP profile without a password needs a null.
-3. `SendBack` only after L8 has shown that the secret comes in clear. If the service sends an encrypted form that does not look like a mask, `SendBack` could store that form as the new password, and nobody would see it before a sign-in fails.
+3. `SendBack` only after L8 has shown that the secret comes in clear. The bind password does not: the service sends another form that does not look like a mask. `SendBack` could store that form as the new password, and nobody would see it before a sign-in fails.
 4. The old flags that took a secret as an argument, `--auth-password`, `--server-password`, `--bind-password` and `--server-secret`, are gone (`docs/DESIGN.md`, "Taking in secrets").
 
 ## 5. Quirks that lose data or mislead
@@ -372,7 +374,7 @@ On a test tenant, in a folder that is made for it and used by nothing. Nothing i
 - `regions`: the service announced 568 items and sent 318 different ones. The other 250 are exact repeats, across pages of 200 and also within one answer with `limit=1000`. So its total counts repeats, and nothing was missing.
 - `quarantined-devices`: HTTP 400, "Could not initiate the job for device quarantine because of invalid response from server", for the request of the specification. With `limit` and `offset`, or with `folder`, HTTP 400 because they are not allowed. The form of the list is UNKNOWN.
 
-All sign-in profiles but the authentication profile were empty, so how secrets come back is still open. The 5630 applications were read to the end.
+All sign-in profiles but the authentication profile were empty, so the lists did not show how secrets come back. For the bind password of an LDAP profile, a check on the same day did (section 4). For the others it is still open. The 5630 applications were read to the end.
 
 **Read only**
 

@@ -24,7 +24,10 @@ pub(crate) fn area() -> Area {
         "Security and other rules, security profiles and URL categories",
     )
     .short("sec")
-    .help_note(ONLY_LISTED)
+    .help_note(
+        "With a real tenant, only `rules` were changed so far. Of the rest, only lists were read, and many of them were \
+         empty.",
+    )
     .resource(anti_spyware::anti_spyware())
     .resource(decryption_profiles::decryption_profiles())
     .resource(app_override_rules::app_override_rules())

@@ -626,25 +626,23 @@ fn a_profile_without_an_id_fails_the_list_and_the_error_says_what_it_may_be() {
 }
 
 #[test]
-fn help_says_that_nobody_has_tried_it() {
+fn help_says_what_was_tried() {
     let world = done(World::new(0));
-    for words in [
-        "",
-        " auth-profiles",
-        " kerberos-profiles list",
-        " saml-profiles",
-        " ldap-profiles",
-        " radius-profiles",
-        " tacacs-profiles",
+    let only_lists = "only lists were read so far";
+    for (words, says) in [
+        ("", "only an LDAP profile was changed so far"),
+        (" auth-profiles", only_lists),
+        (" kerberos-profiles list", only_lists),
+        (" saml-profiles", only_lists),
+        (" ldap-profiles", "worked with one real tenant"),
+        (" radius-profiles", only_lists),
+        (" tacacs-profiles", only_lists),
     ] {
         let help = world.run(&format!("sase identity{words} --help"));
         assert_eq!(help.code(), Some(0), "{}", help.stderr_text());
         let text = help.stdout_text();
         let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-        assert!(
-            text.contains("only lists were read so far"),
-            "{words}: {text}"
-        );
+        assert!(text.contains(says), "{words}: {text}");
     }
     world.done();
 }

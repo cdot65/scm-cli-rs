@@ -801,7 +801,8 @@ fn the_help_says_what_nobody_knows() {
             .join(" ")
     };
     for verb in ["", "list"] {
-        assert!(help(verb).contains("only lists were read so far"));
+        assert!(help(verb).contains("rules that a firewall uses were not tried"));
+        assert!(!help(verb).contains("only lists were read"));
     }
     assert!(help("create").contains("internet rule"));
     assert!(help("update").contains("The last change wins"));

@@ -46,7 +46,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-The lists of all of these were read from a real tenant, but many were empty, which shows only that the service takes the request. The list of [quarantined devices](#quarantined-devices) failed there, and two in [`network`](network.md) are special. The jobs of a push were read too. `setup devices list` was tried with one firewall, and `get` was not. Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, and `replace`, `export` and `import` of addresses; in a folder, only `create` and `delete` of a tag. Nothing else was tried, so look at the result. Pushes to one firewall were delivered, but [none to Prisma Access](#push-the-changes) yet.
+The lists of all of these were read from a real tenant, but many were empty, which shows only that the service takes the request. The list of [quarantined devices](#quarantined-devices) failed there, and two in [`network`](network.md) are special. The jobs of a push were read too. `setup devices list` was tried with one firewall, and `get` was not. Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, `replace`, `export` and `import` of addresses, changes of [security rules](security-rules.md) and of an LDAP profile; in a folder, only `create` and `delete` of a tag. Nothing else was tried, so look at the result. Pushes to one firewall were delivered, but [none to Prisma Access](#push-the-changes) yet.
 
 `scm sase` also has [Prisma Access](prisma-access.md), [mobile users](mobile-agent.md), [ZTNA Connector](ztna.md) and [alerts and reports](insights.md).
 
@@ -224,9 +224,9 @@ The SDK that `scm` uses and the vendor's documents name some fields in different
 
 ## Authentication and server profiles
 
-:::caution[Only the lists were tried with a real tenant]
+:::caution[Mostly, only the lists were tried with a real tenant]
 
-Of `identity`, only the lists were read from a real tenant, and most were empty. Nobody has tried a change yet, or seen how a stored secret comes back. Look at the result.
+Of `identity`, only an LDAP profile was made, changed and deleted with a real tenant, on 2026-12-26. Of the rest, only the lists were read, and most were empty. Look at the result of a change.
 
 :::
 
@@ -297,7 +297,7 @@ server:
 ```
 
 - **The servers come from a file,** which has the whole list, so `create` needs a file. The address of a server is `ip_address` for RADIUS and `address` for LDAP and TACACS+.
-- **The bind password and the secret of each server are never shown.** Nobody knows whether the service gives them back, so `scm` never sends back what came: **each change needs them again,** for every server that stays, also if only its order, name or address changes. Null says that there is none. An export has a mark in their place, which `import` refuses until you put the secrets in. Keep such a file private.
+- **The bind password and the secret of each server are never shown.** On a real tenant, the service gave a bind password back as another text, probably encrypted. Nobody knows whether it takes that text for the same password, or how the other secrets come back. So `scm` never sends back what came: **each change needs them again,** for every server that stays, also if only its order, name or address changes. Null says that there is none. An export has a mark in their place, which `import` refuses until you put the secrets in. Keep such a file private.
 - **A new profile needs them too,** or null where there is none: the secret of each server, and the bind password if there is a `bind_dn`. If the service leaves them out of its answers, an export has neither the secrets nor a mark, and `import --retarget` refuses to make a copy without them.
 - **`update` of an LDAP profile** needs `--bind-password-stdin` or `--bind-password-file` each time. For a profile without a password, use `import` with `bind_password: null`. `update` refuses a RADIUS or TACACS+ profile that has a server: use `import` or `replace`.
 - **`protocol` of RADIUS has exactly one of** `CHAP`, `EAP_TTLS_with_PAP`, `PAP`, `PEAP_MSCHAPv2` and `PEAP_with_GTC`, such as `PAP: {}`. If a file for `import` has another one than the service, nothing of the old one stays. For TACACS+ it is the text `CHAP` or `PAP`. `ldap_type` of LDAP is `active-directory`, `e-directory`, `sun` or `other`. Any other word is an error, unless the service has it there already.
@@ -311,7 +311,7 @@ They live in a folder, snippet or device, so everything about addresses and tags
 
 :::warning[A change needs every secret again]
 
-Nobody knows whether the service gives a secret back as it is. So `scm` refuses every change of an item with a secret, unless the file for `replace` or `import` has all of them, or null for one that is to go. It is not enough to leave out the secret, or what holds it, such as `auth` or `format`. `update` is then refused too, also for a new name. This also keeps a password from going to another server than the one it was for.
+Nobody knows how the service gives these secrets back. The [bind password of an LDAP profile](#ldap-radius-and-tacacs) did not come back as it was. So `scm` refuses every change of an item with a secret, unless the file for `replace` or `import` has all of them, or null for one that is to go. It is not enough to leave out the secret, or what holds it, such as `auth` or `format`. `update` is then refused too, also for a new name. This also keeps a password from going to another server than the one it was for.
 
 :::
 

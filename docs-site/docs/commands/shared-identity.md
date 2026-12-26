@@ -28,7 +28,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+With a real tenant, only an LDAP profile was changed so far. Of the rest, only lists were read, and many of them were empty.
 
 The same commands: `scm firewalls identity`, `scm sase identity`.
 The folder decides what it touches, not the domain.
@@ -536,7 +536,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, creating, changing and deleting a profile worked with one real tenant. The service gave the bind password back as another text, probably encrypted.
 
 The same commands: `scm firewalls identity ldap-profiles`, `scm sase identity ldap-profiles`.
 The folder decides what it touches, not the domain.
@@ -564,7 +564,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, creating, changing and deleting a profile worked with one real tenant. The service gave the bind password back as another text, probably encrypted.
 
 The same command: `scm firewalls identity ldap-profiles list`, `scm sase identity ldap-profiles list`.
 The folder decides what it touches, not the domain.

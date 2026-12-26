@@ -2,7 +2,6 @@ use scm_sdk::strata::Rulebase;
 use scm_sdk::strata::security::SecurityRuleClient;
 use serde_json::Value;
 
-use super::ONLY_LISTED;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{NO_ID, move_call, rule_calls};
 use crate::tenant::Service;
@@ -126,7 +125,11 @@ pub(super) fn rules() -> Resource<(SecurityRuleClient, Rulebase)> {
     })
     // `import` would refuse the whole file because of it.
     .settle_export(drop_odd_device)
-    .help_note(ONLY_LISTED)
+    .help_note(
+        "On 2026-12-26, `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import` \
+         worked with one real tenant, for the rulebase pre of a snippet that no folder had. `replace`, the other forms \
+         of `move`, the rulebase post and rules that a firewall uses were not tried.",
+    )
     .create_note(
         "The flags make an ordinary rule. For one, the vendor's documents ask for `--action`, `--from`, `--to`, \
          `--source`, `--source-user`, `--destination`, `--application`, `--service` and `--category`. An internet rule \

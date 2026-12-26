@@ -189,7 +189,7 @@ A failed list must never show the items that could be read. The error says that 
 ### 5.5 Order
 
 - **The order of the list:** no document says that the service lists rules in the order in which it applies them. The specification says only "Retrieve a list of …" (`S:396`). UNKNOWN. If it is not so, nobody can see the order through this API, and `move` works blind.
-- **Where a new rule goes** is UNKNOWN: no specification says that it goes to the end. After `create`, the message says "it is at the end that the service chose; `move` puts it elsewhere". A rule that allows can stand behind one that denies, and then does nothing. A rule that denies too much can stand in front.
+- **Where a new rule goes** is UNKNOWN but for one case: no specification says that it goes to the end. In a snippet with one rule, a second one came after it (2026-12-26). After `create`, the message says "it is at the end that the service chose; `move` puts it elsewhere". A rule that allows can stand behind one that denies, and then does nothing. A rule that denies too much can stand in front.
 - **`export`** writes the items as the service listed them (`run.rs:1170`-`1177`), so the file has the order if the list has it.
 - **`import`** goes through the file from the top (`import.rs:3`, `import.rs:175`). It makes what is missing and changes what is there. It **moves nothing** and **deletes nothing**. So:
   - Into an empty container, the order is that of the file, if a new rule goes to the end.
@@ -347,6 +347,8 @@ Each adds its old wordings, grammar entries, docs page and tests: one list, one 
 Each needs the maintainer's word, each time, and a test tenant. Nothing here needs a commit. Write down only what kind of answer came, never names or addresses.
 
 **Read on 2026-12-26** (#270): the SDK reads every list of this area, the rules in `pre` and `post`, but that of `qos-profiles` only for two folders ([network](network.md), section 10).
+
+**Changed on the same day** (#270), two disabled security rules in the rulebase `pre` of a snippet that no folder had: `create`, `update`, `move --before`, `move --bottom`, `delete`, `export` and `import` worked. The list showed the new order after each `move`. `import --dry-run` of the export found both rules unchanged, and an `import` made a deleted rule again. The second rule came after the first. The service added `log_setting: Cortex Data Lake`, `log_end: true` and `policy_type: Security`. That list had no places of snippets. So 10 and 11 are answered in part, for security rules.
 
 **Read only**
 

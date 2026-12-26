@@ -1,5 +1,5 @@
 //! Entries in the lists of rules that are no rules but probably the places of attached snippets, for all seven kinds
-//! of rule. On 2026-12-26 a real tenant had them at the start of every rulebase `pre`, with nothing but `id`, `name`,
+//! of rule. On 2026-12-26 a real tenant had them at the start of the rulebase `pre` of its folders, with nothing but `id`, `name`,
 //! `folder` and, for security rules, `policy_type`. The fixture refuses every request that a test does not name, so a
 //! refused command changed nothing.
 
