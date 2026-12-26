@@ -1946,7 +1946,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only the list was read, and a zone with nothing but a name was made and deleted, in a snippet that no folder had. Nobody has tried anything else yet.
+With a real tenant, only the list was read, and a zone with nothing but a name was made and deleted, in a snippet that no folder had and in a folder. Nobody has tried anything else yet.
 
 The same commands: `scm firewalls network zones`, `scm sase network zones`.
 The folder decides what it touches, not the domain.
@@ -1974,7 +1974,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only the list was read, and a zone with nothing but a name was made and deleted, in a snippet that no folder had. Nobody has tried anything else yet.
+With a real tenant, only the list was read, and a zone with nothing but a name was made and deleted, in a snippet that no folder had and in a folder. Nobody has tried anything else yet.
 
 The same command: `scm firewalls network zones list`, `scm sase network zones list`.
 The folder decides what it touches, not the domain.
@@ -2063,7 +2063,7 @@ Options:
   -h, --help
           Print help
 
-A zone has one kind of interfaces. The kind `tunnel` comes only from a file. Put a name that begins with `$` in single quotes, as in `--layer3 '$wan'`, or a shell takes a part of it away. scm does not check whether the interfaces and profiles are there.
+A zone has one kind of interfaces. The service also takes a zone without a kind, but a firewall refused the push of a NAT rule with such a zone. The kind `tunnel` comes only from a file. Put a name that begins with `$` in single quotes, as in `--layer3 '$wan'`, or a shell takes a part of it away. scm does not check whether the interfaces and profiles are there.
 
 The same command: `scm firewalls network zones create`, `scm sase network zones create`.
 The folder decides what it touches, not the domain.

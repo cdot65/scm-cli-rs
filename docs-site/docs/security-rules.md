@@ -13,7 +13,7 @@ description: How to look at security, decryption, application override and authe
 
 On the same day, every command of the other kinds of rules on this page worked in such a snippet, though not with every flag: application override rules in `post`, PBF rules, which have no rulebase, and the others in `pre`. Those that have `move` were moved only with `--top` and `--after`.
 
-Nobody has tried a rule that matches traffic, a change or move of a rule that a firewall has, or the other kinds of rules in a folder. Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
+Nobody has tried a rule that matches traffic, a change or move of a rule that a firewall has, or the other kinds of rules in a folder, but for [one NAT rule](#zones-of-a-nat-rule). Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
 
 :::
 
@@ -50,7 +50,7 @@ scm firewalls security rules update allow-web --disabled true --folder Texas --r
 ```
 
 - **The vendor's documents ask for all the flags of that `create`.** `scm` insists only on the name, and leaves the rest to the service.
-- **The service chooses the place of a new rule.** In a snippet, a second one came after the first, for every kind on this page. In a folder, a new security rule came last, after the places of snippets. For the other kinds, nobody has looked in a folder. Look with `list`, and [move it](#move-a-rule).
+- **The service chooses the place of a new rule.** In a snippet, a second one came after the first, for every kind on this page. In a folder, a new security rule and a new NAT rule came last, after the places of snippets. For the other kinds, nobody has looked in a folder. Look with `list`, and [move it](#move-a-rule).
 - **The service can add settings.** On that tenant, a new rule got `log_setting: Cortex Data Lake`, `log_end: true` and `policy_type: Security`, so `get` shows more than you gave.
 - **A flag for a list gives the whole list,** once for each value and without a comma. Only `--source-user` takes a comma, because the name of a user in a directory has some: `cn=staff,dc=shop,dc=example`. No flag empties a list: use `replace` or `import`.
 - **`scm` does not check whether something that a rule names exists,** such as an address or a profile group.
@@ -162,7 +162,7 @@ They have the same everyday commands as security rules, and what this page says 
 
 :::warning[Look before you change them]
 
-**With a real tenant, only disabled rules in a snippet that no folder had were changed,** NAT rules only with `dynamic_ip_and_port` and an address, and PBF rules only with `discard`. A change of a NAT or PBF rule can cut off or misdirect traffic once it is pushed. Only `delete` asks, so look with `--dry-run` first.
+**With a real tenant, only disabled rules in a snippet that no folder had were changed,** and one NAT rule was made in a folder, [but not delivered](#zones-of-a-nat-rule). NAT rules had a translation only with `dynamic_ip_and_port` and an address, and PBF rules only with `discard`. A change of a NAT or PBF rule can cut off or misdirect traffic once it is pushed. Only `delete` asks, so look with `--dry-run` first.
 
 :::
 
@@ -178,6 +178,16 @@ scm firewalls network pbf-rules create --file pbf.yaml --folder Texas --dry-run
 - **The order of NAT and PBF rules can only be changed in the web interface.** There is no call for it. `import` moves no rule here either, and says so.
 - **`dscp_tos` of a QoS rule comes only from a file.** Each code point has one type: `ef`, `af`, `cs`, `tos` or `custom`.
 - **`enabled_devices`** of all three comes only from a file too. By the vendor's documents it can only be set while the rule is disabled, and for QoS and PBF rules not in the folder `Prisma Access`, for NAT rules only in that one and a few like it. `scm` leaves that to the service.
+
+### Zones of a NAT rule
+
+Name a zone in `from` and in `to`, and one that has a kind, such as a zone with layer 3 interfaces. That such a zone is enough follows only from the firewall's message: nobody has tried it. On 2026-12-26, this came of an enabled rule in a folder with one real firewall:
+
+- **`any` in both was refused** with HTTP 400, although the vendor's documents have that as an example. Whether one `any` works is not known.
+- **A zone with nothing but a name was not enough.** The service took the rule and committed it, but the delivery failed: the firewall said that a zone "of type unknown" does not fit in a NAT rule. `commit` names the [job](shared-configuration.md#push-the-changes) that shows such a reason.
+- **What was committed stays,** also if its delivery failed. After the rule and the zone were deleted, a second push was delivered. Nobody has tried to correct the rule instead.
+
+No NAT rule has reached a firewall yet.
 
 ### Translations of a NAT rule
 

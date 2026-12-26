@@ -172,7 +172,7 @@ scm firewalls network loopback-interfaces update '$loop' --mtu 1400 --folder Tex
 
 ### Zones
 
-- **A zone has one kind of interfaces:** `--layer3`, `--layer2`, `--virtual-wire`, `--tap` or `--external`, or `tunnel` in a file. Another kind takes the place of the old one.
+- **A zone has one kind of interfaces:** `--layer3`, `--layer2`, `--virtual-wire`, `--tap` or `--external`, or `tunnel` in a file. Another kind takes the place of the old one. The service takes a zone without a kind too, but [a firewall refused a NAT rule with one](security-rules.md#zones-of-a-nat-rule).
 - **A flag has the whole list.** `--layer3 ethernet1/2` alone takes every other interface out of the zone. A message names what leaves it.
 - **A field in `network` that `scm` does not know is an error,** unless the service has it in the zone already.
 - **`dos_profile` and `dos_log_setting` have no flag,** only a place in a file, because the vendor's documents do not have them.

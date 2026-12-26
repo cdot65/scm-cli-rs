@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{RULES_TRIED, rule_reading_calls, with_cause};
+use crate::shared::calls::{rule_reading_calls, rules_tried, with_cause};
 use crate::shared::settle::{refuse_other_shape, refuse_unknown, settle_choice};
 use crate::tenant::Service;
 
@@ -14,6 +14,16 @@ const ORDER: &str = "the service chooses the place of a new rule, and neither `c
 /// What the SDK insists on (scm-sdk-rs 0.13.0), and the service may leave out.
 const CAUSE: &str = "known causes are a rule without an ID, such as one of the vendor's, a translation without its \
                      `translated_address`, and a field that is null, which scm cannot read here yet";
+
+/// What a push to a real firewall showed on 2026-12-26 (issue 270).
+macro_rules! zones {
+    () => {
+        "On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` \
+         with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in \
+         both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind, such \
+         as one with layer 3 interfaces. Nobody has tried that yet: no NAT rule has reached a firewall."
+    };
+}
 
 const DYNAMIC_IP: &str = "/source_translation/dynamic_ip";
 const DYNAMIC: &str = "/dynamic_destination_translation";
@@ -186,11 +196,12 @@ pub(super) fn nat_rules() -> Resource<(NatRuleClient, Rulebase)> {
     .settle(settle)
     .prepare(refuse_incomplete)
     .difference_note(difference)
-    .create_note(
-        "The vendor's documents ask for `--from`, `--to`, `--source`, `--destination` and `--service`. The translations \
-         come only from a file, and a rule without one translates nothing. A new rule can cut off or misdirect traffic \
-         once it is pushed.",
-    )
+    .create_note(concat!(
+        "The vendor's documents ask for `--from`, `--to`, `--source`, `--destination` and `--service`. The \
+         translations come only from a file, and a rule without one translates nothing. A new rule can cut off or \
+         misdirect traffic once it is pushed.\n\n",
+        zones!(),
+    ))
     .update_note(
         "Each flag for a list gives the whole list, and no flag empties one. The translations come from a file: use \
          `replace` or `import`. A kind of translation takes the place of the one that is there.",
@@ -202,7 +213,7 @@ pub(super) fn nat_rules() -> Resource<(NatRuleClient, Rulebase)> {
         "The rules of one container and rulebase are not all of them: those that the container inherits, and those of \
          the other rulebase, apply as well.",
     )
-    .help_note(RULES_TRIED);
+    .help_note(concat!(rules_tried!(), "\n\n", zones!()));
     rule_reading_calls!(resource, ContainerKind::ALL, cause: CAUSE, order: ORDER)
         .get_checked(async |(client, _), id| {
             let read = client.get(&id, None).await;

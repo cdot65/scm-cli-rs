@@ -407,7 +407,7 @@ Never print a secret: compare it with what was sent, and note only "the same", "
 - `qos-profiles`: HTTP 400, `"folder" must be one of [Remote Networks, Service Connections]`. Both work, and so does a snippet.
 - `route-access-lists` and `route-prefix-lists`: HTTP 500 with `limit` and `offset`. Without them a bare list, seen in one folder and only empty. Whether it can be cut off is UNKNOWN.
 
-On the same day, QoS, NAT and PBF rules were made, changed and deleted, as [security and rules](security-and-rules.md), section 10, says. A zone with nothing but a name was made and deleted in a snippet.
+On the same day, QoS, NAT and PBF rules were made, changed and deleted, as [security and rules](security-and-rules.md), section 10, says. A zone with nothing but a name was made and deleted in a snippet and in a folder. A firewall refused a NAT rule with that zone.
 
 How a secret comes back (4) and the names of the fields (3) are still open.
 

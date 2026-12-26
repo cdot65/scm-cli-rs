@@ -46,7 +46,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-The lists of all of these were read from a real tenant, but many were empty, which shows only that the service takes the request. The list of [quarantined devices](#quarantined-devices) failed there, and two in [`network`](network.md) are special. The jobs of a push were read too. `setup devices list` was tried with one firewall, and `get` was not. Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, `replace`, `export` and `import` of addresses, changes of [rules](security-rules.md) of every kind and of an LDAP profile, and `create` and `delete` of a zone; in a folder, only `create` and `delete` of a tag and of a [security rule](security-rules.md). Nothing else was tried, so look at the result. Pushes to one firewall were delivered, but [none to Prisma Access](#push-the-changes) yet.
+The lists of all of these were read from a real tenant, but many were empty, which shows only that the service takes the request. The list of [quarantined devices](#quarantined-devices) failed there, and two in [`network`](network.md) are special. The jobs of a push were read too. `setup devices list` was tried with one firewall, and `get` was not. Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, `replace`, `export` and `import` of addresses, changes of [rules](security-rules.md) of every kind and of an LDAP profile, and `create` and `delete` of a zone; in a folder, only `create` and `delete` of a tag, of a zone with only a name, of a [security rule](security-rules.md) and of a [NAT rule](security-rules.md#zones-of-a-nat-rule), which did not reach the firewall. Nothing else was tried, so look at the result. Pushes to one firewall were delivered, but [none to Prisma Access](#push-the-changes) yet.
 
 `scm sase` also has [Prisma Access](prisma-access.md), [mobile users](mobile-agent.md), [ZTNA Connector](ztna.md) and [alerts and reports](insights.md).
 
@@ -628,7 +628,7 @@ error: the job 1234 was committed, but not delivered by every job below it: 1235
 ```
 
 1. Run that command. The reason should be in `errors` of the `details`. It is not in the error, because it can quote your configuration.
-2. Remove the cause. On the one tenant where this was seen, there was no service connection, so there was nothing to deliver to.
+2. Remove the cause. It was seen twice, on one tenant: once there was no service connection, so there was nothing to deliver to, and once a firewall refused [a NAT rule](security-rules.md#zones-of-a-nat-rule). After that rule and its zone were deleted, a second push was delivered.
 3. Look at the result in Strata Cloud Manager before you push again. Whether a second push delivers what is committed already is not known.
 
 ## If the service refuses a request

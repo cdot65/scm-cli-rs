@@ -354,7 +354,9 @@ Each needs the maintainer's word, each time, and a test tenant. Nothing here nee
 
 **On a firewall, on the same day,** one security rule in the rulebase `pre` of a folder with 4 places of snippets and one firewall, first disabled and then enabled, for traffic between two documentation addresses: `create` and `delete` worked. The rule came last, after the places, whose order did not change. All four pushes were delivered. `firewalls operations device rules` had the enabled rule after its push, and not the disabled one. Not tried: `update`, `replace` and `move` of such a rule, moves past the places, a rule that matches traffic, and the other kinds of rules.
 
-So 9, 10 and 11 are answered in part: 9 for the description of these six kinds, 10 for all seven in a snippet and for security rules in a folder, and 11 with two forms of `move` for each kind that has it. For security rules and profiles, 9 is open.
+**A NAT rule in the same folder, on the same day,** enabled, with `dynamic_ip_and_port`: `from: [any]` with `to: [any]` got HTTP 400, against the example in the specification. With a zone in both the service took it, last in the list. The zone had only a name, and the push was committed, but not delivered: "from zone … of type unknown and to zone … of type unknown are incompatible in nat rule". After the rule and the zone were deleted, a second push was delivered. Not known: which `any` is refused, and whether `device rules` has NAT rules.
+
+So 9, 10 and 11 are answered in part: 9 for the description of these six kinds, 10 for all seven in a snippet and for security and NAT rules in a folder, and 11 with two forms of `move` for each kind that has it. For security rules and profiles, 9 is open.
 
 **Read only**
 

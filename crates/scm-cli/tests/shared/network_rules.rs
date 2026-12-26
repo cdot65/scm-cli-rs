@@ -1011,6 +1011,15 @@ fn help_says_what_a_rule_can_do_to_traffic_and_what_was_tried() {
             "{import}"
         );
     }
+    for verb in ["", "create"] {
+        let help = help(&format!("nat-rules {verb}"));
+        let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(
+            help.contains("refused a rule with `any` in both `--from` and `--to`"),
+            "{help}"
+        );
+        assert!(help.contains("a zone that has a kind"), "{help}");
+    }
     for name in ["nat-rules", "pbf-rules"] {
         for verb in ["create", "update", "replace", "import", "delete"] {
             let help = help(&format!("{name} {verb}"));

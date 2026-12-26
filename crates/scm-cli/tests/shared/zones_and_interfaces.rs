@@ -994,6 +994,11 @@ fn help_says_what_nobody_tried_what_needs_quotes_and_what_can_be_cut_off() {
     }
     for verb in ["create", "update"] {
         let help = help(&format!("{ZONES} {verb}"));
+        assert_eq!(
+            help.contains("a NAT rule with such a zone"),
+            verb == "create",
+            "{help}"
+        );
         assert!(help.contains("`--layer3 '$wan'`"), "{verb}: {help}");
     }
     world.done();

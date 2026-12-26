@@ -127,9 +127,10 @@ pub(super) fn zones() -> Resource<SecurityZoneClient> {
     .settle(refuse_unknown)
     .difference_note(what_leaves)
     .create_note(
-        "A zone has one kind of interfaces. The kind `tunnel` comes only from a file. Put a name that begins with `$` \
-         in single quotes, as in `--layer3 '$wan'`, or a shell takes a part of it away. scm does not check whether \
-         the interfaces and profiles are there.",
+        "A zone has one kind of interfaces. The service also takes a zone without a kind, but a firewall refused \
+         the push of a NAT rule with such a zone. The kind `tunnel` comes only from a file. Put a name that begins \
+         with `$` in single quotes, as in `--layer3 '$wan'`, or a shell takes a part of it away. scm does not check \
+         whether the interfaces and profiles are there.",
     )
     .update_note(
         "A flag for interfaces has the whole list, and takes the place of every other kind. Put a name that begins \
@@ -146,7 +147,7 @@ pub(super) fn zones() -> Resource<SecurityZoneClient> {
     )
     .help_note(
         "With a real tenant, only the list was read, and a zone with nothing but a name was made and deleted, in a \
-         snippet that no folder had. Nobody has tried anything else yet.",
+         snippet that no folder had and in a folder. Nobody has tried anything else yet.",
     );
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID)).delete_warning(
         async |_, _| {
