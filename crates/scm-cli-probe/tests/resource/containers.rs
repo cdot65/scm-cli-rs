@@ -129,8 +129,10 @@ fn an_item_that_names_no_container_is_shown_and_never_changed() {
             words[4] = uuid(1);
             world.expect(one(1), 200, item.clone());
             refused(&run(&world, &words, &[], stdin));
+            // The list does not say more. The ID could be a name too.
             world.expect(one(1), 200, item.clone());
-            world.expect(page_of_texas(0, 3), 200, page([], 0));
+            let list = page([item.clone()], 1);
+            world.expect(page_of_texas(0, 3).times(2), 200, list);
             refused(&run(&world, &words, &TEXAS, stdin));
         }
 
@@ -151,11 +153,11 @@ fn an_item_that_names_no_container_is_shown_and_never_changed() {
     }
 }
 
-/// So the look at the list is not enough for a command that reads the item again.
+/// Some services say it only in the list (a real tenant, 2026-12-26). The entry with the same ID is the same item.
 #[test]
-fn an_item_that_names_a_container_only_in_the_list_is_refused() {
+fn an_item_that_names_a_container_only_in_the_list_lives_there() {
     let mut commands = changes("web");
-    commands.retain(|(words, _)| words[3] != "delete");
+    commands.retain(|(words, _)| words[3] != "delete" && words.contains(&"--dry-run".to_owned()));
     let export = format!("{WORDS} export web");
     commands.push((export.split(' ').map(str::to_owned).collect(), ""));
     let world = World::new(commands.len());
@@ -163,8 +165,9 @@ fn an_item_that_names_a_container_only_in_the_list_is_refused() {
         let listed = web(Some(("folder", "Texas")));
         world.expect(page_of_texas(0, 3), 200, page([listed], 1));
         world.expect(one(1), 200, web(None));
-        let error = failure(&run(&world, words, &TEXAS, stdin), 1);
-        assert!(error.contains("names no folder"), "{words:?}: {error}");
+        let more = [&TEXAS[..], &["--output", "json"]].concat();
+        let run = run(&world, words, &more, stdin);
+        assert_eq!(data(&run)["folder"], "Texas", "{words:?}");
     }
     world.done();
 }

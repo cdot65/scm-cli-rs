@@ -544,7 +544,10 @@ async fn import_one(
     // The list may leave fields out, and it was read before the other changes.
     let current = if call.api.offers().get {
         match call.read_one(link, &id).await {
-            Ok(Some(current)) => current,
+            Ok(Some(mut current)) => {
+                call.keep_container(&mut current, found);
+                current
+            }
             Ok(None) => return Err(refuse("somebody else deleted it in the meantime")),
             Err(failure) => {
                 return Err(SendError {

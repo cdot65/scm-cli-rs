@@ -1,9 +1,9 @@
 //! `network`: what a VPN tunnel is made of, and how bandwidth is shared out.
 
-use scm_cli_test_harness::Expect;
+use scm_cli_test_harness::{Expect, Runner};
 use serde_json::{Value, json};
 
-use crate::{DOMAINS, NOT_LIVE, World, data, done, failure, id, named, page, sent, texas};
+use crate::{DOMAINS, NOT_LIVE, SCM, World, data, done, failure, id, named, page, sent, texas};
 
 const IKE: &str = "ike-crypto-profiles";
 const IPSEC: &str = "ipsec-crypto-profiles";
@@ -586,5 +586,133 @@ fn a_refused_folder_of_qos_profiles_is_explained() {
             assert!(help.contains(WHY), "{words}: {help}");
         }
     }
+    world.done();
+}
+
+/// In the folders of Prisma Access, a real tenant (2026-12-26) answered for an ID without the folder, and only the list
+/// had it.
+#[test]
+fn an_item_whose_folder_only_the_list_names_is_found_by_its_id() {
+    const TUNNELS_OF_PRISMA: [&str; 4] = [IKE, IPSEC, TUNNELS, "ike-gateways"];
+    let world = done(World::new(TUNNELS_OF_PRISMA.len() * 9));
+    for resource in TUNNELS_OF_PRISMA {
+        let mut there = match resource {
+            // A gateway needs its key again with each change.
+            "ike-gateways" => json!({
+                "id": id(1), "name": "branch", "peer_address": {"ip": "192.0.2.1"},
+                "authentication": {"certificate": {"certificate_profile": "ours"}},
+                "protocol": {"version": "ikev2"},
+            }),
+            _ => item(resource),
+        };
+        there["folder"] = "Remote Networks".into();
+        let mut by_id = there.clone();
+        by_id.as_object_mut().unwrap().remove("folder");
+        let mut renamed = there.clone();
+        renamed["name"] = "other".into();
+
+        let list = || {
+            let list = Expect::get(path(resource)).query("folder", "Remote Networks");
+            list.query("limit", "200").query("offset", "0")
+        };
+        let list_has = |item: &Value| {
+            let answer = page(0, std::slice::from_ref(item), 1);
+            world.expect(list().query("name", "branch"), answer);
+        };
+        let run = |words: &str, stdin: &str| {
+            let words = format!("sase network {resource} {words}");
+            let args = words
+                .split(' ')
+                .chain(["--folder", "Remote Networks", "--output", "json"]);
+            let args: Vec<&str> = args.collect();
+            done(
+                Runner::new(&world.sandbox, SCM)
+                    .stdin(stdin)
+                    .args(args)
+                    .run(),
+            )
+        };
+        // The ID could be the name of another item as well.
+        let expect_find = || {
+            world.expect(one(resource), by_id.clone());
+            list_has(&there);
+            world.expect_status(list().query("name", id(1)), 404, json!({}));
+        };
+
+        expect_find();
+        assert_eq!(
+            data(&run(&format!("get {}", id(1)), "")),
+            there,
+            "{resource}"
+        );
+        expect_find();
+        assert_eq!(
+            data(&run(&format!("export {}", id(1)), "")),
+            there,
+            "{resource}"
+        );
+        expect_find();
+        world.expect(put(resource, &renamed), renamed.clone());
+        let updated = run(&format!("update {} --name other", id(1)), "");
+        assert_eq!(data(&updated), renamed, "{resource}");
+        expect_find();
+        world.expect(put(resource, &renamed), renamed.clone());
+        let replaced = run(&format!("replace {} --file -", id(1)), &renamed.to_string());
+        assert_eq!(data(&replaced), renamed, "{resource}");
+        expect_find();
+        world.expect_empty(Expect::delete(format!("{}/{}", path(resource), id(1))));
+        let deleted = run(&format!("delete {} --force", id(1)), "");
+        assert_eq!(deleted.code(), Some(0), "{}", deleted.stderr_text());
+
+        // By its name, the list has said it already, so nothing more is asked.
+        list_has(&there);
+        world.expect(one(resource), by_id.clone());
+        world.expect(put(resource, &renamed), renamed.clone());
+        assert_eq!(
+            data(&run("update branch --name other", "")),
+            renamed,
+            "{resource}"
+        );
+        let mut changed = there.clone();
+        changed["not_known_to_scm"] = 2.into();
+        world.expect(list(), page(0, std::slice::from_ref(&there), 1));
+        world.expect(one(resource), by_id.clone());
+        world.expect(put(resource, &changed), changed.clone());
+        let imported = data(&run("import --file -", &changed.to_string()));
+        assert_eq!(imported[0]["result"], "updated", "{imported}");
+
+        // An entry of the name with another ID says nothing.
+        world.expect(one(resource), by_id.clone());
+        let mut another = there.clone();
+        another["id"] = id(2).into();
+        list_has(&another);
+        world.expect_status(list().query("name", id(1)), 404, json!({}));
+        let error = failure(&run(&format!("delete {} --force", id(1)), ""), 1);
+        assert!(
+            error.contains("names no folder, snippet or device"),
+            "{error}"
+        );
+    }
+    world.done();
+}
+
+/// The list also has what the folder inherits, and that is not changed there.
+#[test]
+fn an_item_that_lives_above_the_folder_is_not_found_by_its_id() {
+    let world = done(World::new(1));
+    let mut there = item(TUNNELS);
+    there["folder"] = "All".into();
+    let mut by_id = there.clone();
+    by_id.as_object_mut().unwrap().remove("folder");
+    world.expect(one(TUNNELS), by_id);
+    let list = page(0, std::slice::from_ref(&there), 1);
+    world.expect(named(&path(TUNNELS), "branch"), list);
+    world.expect_status(named(&path(TUNNELS), &id(1)), 404, json!({}));
+    let words = format!(
+        "sase network {TUNNELS} delete {} --folder Texas --force",
+        id(1)
+    );
+    let error = failure(&world.run(&words), 1);
+    assert!(error.contains("there is one in the folder All"), "{error}");
     world.done();
 }

@@ -90,7 +90,7 @@ scm firewalls objects addresses delete www --folder Texas
 - **`--color` takes the names that `--help` lists.** In a file you can write another one.
 - `--dry-run` shows what would change, and `delete` asks first unless you give `--force`.
 
-**What `scm` does not change:** an item of a folder, snippet or device, such as an address or a tag, that comes without an ID or does not say where it lives. It is taken for one that the service made itself, such as those of the snippet `predefined-snippet`. `list` and `get` show it, and every change is refused with that reason. [Quarantined devices](#quarantined-devices) never have an ID or a folder, so this is not about them.
+**What `scm` does not change:** an item of a folder, snippet or device, such as an address or a tag, that comes without an ID or does not say where it lives. It is taken for one that the service made itself, such as those of the snippet `predefined-snippet`. `list` and `get` show it, and every change is refused with that reason. If you gave only an ID, name the folder too: in the folders `Remote Networks` and `Service Connections`, a real tenant said only in the list where a tunnel, an IKE gateway or a crypto profile lives, and `scm` looks there if you name the folder. [Quarantined devices](#quarantined-devices) never have an ID or a folder, so this is not about them.
 
 To change an item of a snippet, name the snippet with `--snippet`. That changes it in every folder that uses the snippet, so `--folder` refuses it and says which snippet it is.
 

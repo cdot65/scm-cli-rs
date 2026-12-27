@@ -1486,13 +1486,14 @@ impl<'a> Call<'a> {
             for item in own {
                 let id = self.id_of(&item).unwrap_or_default();
                 // Without a word, an export without it would look complete.
-                let read = self.read_whole(link, &id).await?.ok_or_else(|| {
+                let mut read = self.read_whole(link, &id).await?.ok_or_else(|| {
                     Error::Operational(format!(
                         "the service lists {}, but does not find it now, so nothing was exported; try \
                          again, in case somebody deleted it in the meantime",
                         self.label(&item)
                     ))
                 })?;
+                self.keep_container(&mut read, &item);
                 whole.push(read);
             }
             Ok((whole, others, of_service, only_shown))
@@ -2283,13 +2284,58 @@ impl<'a> Call<'a> {
             return Ok(found);
         }
         match self.read_whole(link, &found.id).await? {
-            Some(item) => Ok(Found {
-                item,
-                is_whole: true,
-                ..found
-            }),
+            Some(mut item) => {
+                self.keep_container(&mut item, &found.item);
+                Ok(Found {
+                    item,
+                    is_whole: true,
+                    ..found
+                })
+            }
             None => Err(self.missing(&[])),
         }
+    }
+
+    /// Lets `item` live where the same one in a list does, if it does not say it itself. For the folders of Prisma
+    /// Access, a real tenant (2026-12-26) answered for the ID of an IPsec tunnel, an IKE gateway or a crypto profile
+    /// without the folder, and only the list had it.
+    pub(super) fn keep_container(&self, item: &mut Value, listed: &Value) {
+        if self.homes(item).is_empty() && !self.homes(listed).is_empty() {
+            for kind in self.spec.containers {
+                if let Some(name) = listed.pointer(kind.pointer()) {
+                    item::set(item, kind.pointer(), name.clone());
+                }
+            }
+        }
+    }
+
+    /// The same for an item that was read by its ID, with a look at the list of `container`.
+    async fn find_container(
+        &self,
+        link: &Link,
+        item: &mut Value,
+        container: Option<&Container>,
+    ) -> Result<(), Error> {
+        let (Some(container), Some(name), Some(id)) =
+            (container, self.name_of(item), self.id_of(item))
+        else {
+            return Ok(());
+        };
+        if !self.homes(item).is_empty() {
+            return Ok(());
+        }
+        let form = self.spec.identity.and_then(|identity| identity.form);
+        let form = form.unwrap_or(IdForm::Any);
+        let is_it = |one: &Value| self.id_of(one).is_some_and(|own| form.is_same(&own, &id));
+        let want = Want {
+            name: Some(name),
+            filter: Some(&is_it),
+            ..Want::all(Some(container.clone()))
+        };
+        if let Some(listed) = self.read(link, want).await?.items.first() {
+            self.keep_container(item, listed);
+        }
+        Ok(())
     }
 
     /// Finds the one item that was typed.
@@ -2375,7 +2421,9 @@ impl<'a> Call<'a> {
         let only_id = !self.spec.containers.is_empty() && container.is_none();
         // An ID of any form would mean a request for every name, so the list answers for both.
         let direct = has_get && (is_key || only_id || (form != IdForm::Any && form.fits(typed)));
-        if direct && let Some(item) = self.read_one(link, typed).await? {
+        if direct && let Some(mut item) = self.read_one(link, typed).await? {
+            self.find_container(link, &mut item, container.as_ref())
+                .await?;
             if self.lives_in(&item, container.as_ref()) {
                 if let Some(rulebase) = self.rulebase() {
                     of_rulebase = self
