@@ -116,7 +116,25 @@ fn with_id<C: 'static>(resource: Resource<C>) -> Resource<C> {
         )
 }
 
-/// Sends a new item or a change without the types of the SDK for the answer. Null stands for an answer with nothing.
+/// A request with `body`, for what the types of the SDK cannot say.
+fn request(
+    client: &Client,
+    method: &str,
+    path: &str,
+    body: &impl Serialize,
+) -> SdkResult<RawRequest> {
+    let body = serde_json::to_value(body).map_err(|_| SdkError::new(ErrorKind::Validation))?;
+    let method = method.parse();
+    let method = method.map_err(|_| SdkError::new(ErrorKind::Configuration))?;
+    RawRequest::new(method, path).json_value(&body, client.limits().max_request_bytes)
+}
+
+/// The folder as each request has it that needs one.
+fn folder() -> [(String, String); 1] {
+    [("folder".into(), FOLDER.into())]
+}
+
+/// Sends a new profile or a change of one. Null stands for an answer with nothing.
 async fn send(
     client: &Client,
     method: &str,
@@ -134,15 +152,8 @@ async fn send_or_say(
     body: &impl Serialize,
     cause: Option<&str>,
 ) -> Result<Value, Failure> {
-    let request = || -> SdkResult<RawRequest> {
-        let body = serde_json::to_value(body).map_err(|_| SdkError::new(ErrorKind::Validation))?;
-        let method = method.parse();
-        let method = method.map_err(|_| SdkError::new(ErrorKind::Configuration))?;
-        RawRequest::new(method, path)
-            .query([("folder".to_owned(), FOLDER.to_owned())])
-            .json_value(&body, client.limits().max_request_bytes)
-    };
-    let answer = client.send_bytes(request()?, None).await;
+    let request = request(client, method, path, body)?.query(folder());
+    let answer = client.send_bytes(request, None).await;
     let answer = answer.map_err(|error| match cause {
         // A sign-in that failed can have the same status.
         Some(cause) if error.kind() == ErrorKind::Http && error.status() == Some(400) => {

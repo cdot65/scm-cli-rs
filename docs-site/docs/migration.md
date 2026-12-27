@@ -362,7 +362,7 @@ For `mobile-agent`, the longer names such as `forwarding-profile-destinations` a
 
 - `forwarding-profiles`: `--type`, `--type-config`, `--pac-upload`, `--forwarding-rule` and `--block-rule` are now [fields of a file](mobile-agent.md#forwarding-profiles), below `type`.
 - `forwarding-destinations`: `--fqdn` and `--ip-address` are now the fields `fqdn` and `ip_addresses`.
-- `forwarding-user-locations`: `--internal-host-detection` and `--ip-address` are now [fields below `choice`](mobile-agent.md#what-the-rules-name), so `create` takes only a file.
+- `forwarding-user-locations`: `--internal-host-detection` and `--ip-address` are now [fields of a file](mobile-agent.md#what-the-rules-name), so `create` takes only a file.
 - `forwarding-proxies`: `--proxy-1`, `--proxy-2`, `--connectivity-preference` and `--prisma-access-location` are now the fields `proxy_1`, `proxy_2`, `connectivity_preference` and `prisma_access_locations`.
 - `tunnel-profiles`: `--authentication-override`, `--include-domain`, `--exclude-domain` and `--split-tunneling` are now [fields of a file](mobile-agent.md#tunnel-profiles). `--name` of `get`, `update` and `delete` is their argument, and no change can give a profile another name.
 - Give `--application` of `forwarding-source-apps`, and `--os`, `--source-user`, `--source-ip`, `--source-region`, `--access-route`, `--exclude-access-route`, `--include-application` and `--exclude-application` of `tunnel-profiles` once for each value. A comma in one is an error. A file can have a value with a comma, such as the full name of an LDAP group.

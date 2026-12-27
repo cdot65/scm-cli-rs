@@ -37,7 +37,7 @@ What you change does nothing before it is pushed, with [`scm sase commit`](share
 
 :::
 
-Everything here is in the folder `Mobile Users`, the only one that the service takes, so no command has a `--folder`. If the service lists an item from another folder or a snippet, or one without an ID, `scm` shows it, does not change it, and leaves it out of an export. Only `list` shows one without an ID: `get` of it is an error. Source applications, user locations and proxies are an exception: one without an ID makes their whole list fail.
+Everything here is in the folder `Mobile Users`, the only one that the service takes, so no command has a `--folder`. If the service lists an item from another folder or a snippet, or one without an ID, `scm` shows it, does not change it, and leaves it out of an export. Only `list` shows one without an ID: `get` of it is an error. Source applications and proxies are an exception: one without an ID makes their whole list fail.
 
 ## Forwarding profiles
 
@@ -91,18 +91,17 @@ A user location has exactly one of two ways to tell where the user is. It is no 
 
 ```yaml
 name: office
-choice:
-  internal_host_detection:
-    ip_address: 192.0.2.1
-    fqdn: host.lab.example
+internal_host_detection:
+  ip_address: 192.0.2.1
+  fqdn: host.lab.example
 ```
 
 ```yaml
 name: office
-choice:
-  ip_addresses:
-    - name: 192.0.2.0/24
+ip_addresses: [192.0.2.0/24]
 ```
+
+The vendor's document has both below `choice`. The service ignores that, and would make a location without them, so `scm` refuses a file with it.
 
 A proxy has up to two servers, `proxy_1` and `proxy_2`, each with `fqdn`, `port` and `location`. `connectivity_preference` and `prisma_access_locations` also come from a file.
 
