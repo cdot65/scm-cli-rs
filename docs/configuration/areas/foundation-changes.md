@@ -149,7 +149,7 @@ The command is in [security-and-rules.md](security-and-rules.md) section 3: `mov
 | 8 | URL categories, then the other security profiles | security rules |
 | 9 | QoS, NAT, PBF, security, decryption, application override and authentication rules | |
 
-  This is a proposal, made from the order of the old CLI (`old:src/commands/workflows/strata_deploy.rs`, `DeployResource`). What is new: the old one leaves out HIP objects and profiles, HTTP and syslog profiles, log forwarding profiles and automatic tag actions; it loads QoS, NAT and PBF rules before the security profiles; and it has three Prisma Access settings after the authentication profiles. Nobody has tested the order here. The service checks many references when an item is saved (2026-12-26), so the order matters.
+  This is a proposal, made from the order of the old CLI (`old:src/commands/workflows/strata_deploy.rs`, `DeployResource`). What is new: the old one leaves out HIP objects and profiles, HTTP and syslog profiles, log forwarding profiles and automatic tag actions; it loads QoS, NAT and PBF rules before the security profiles; and it has three Prisma Access settings after the authentication profiles. On 2026-12-26, 12 files of `objects`, `network` and `security` were created in this order in one run with one real tenant; not every resource was tried. The service checks many references when an item is saved (2026-12-26), so the order matters.
 - **For rules** an import changes no order. See section 5.5 of [security-and-rules.md](security-and-rules.md).
 
 ## 6. Size, time and how to describe 100 resources

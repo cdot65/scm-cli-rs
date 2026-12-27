@@ -5,7 +5,8 @@ use crate::shared::calls::{changing_calls, reading_calls};
 use crate::tenant::Service;
 
 const NOT_CHECKED: &str = "A match names other profiles, such as HTTP and syslog profiles. scm does not check whether \
-                           they are there: create or import them first.";
+                           they are there: create or import them first. Put `send_to_panorama` in each match: the service \
+                           sets it to true in a new one without it, and a change without it takes that away.";
 
 /// `enhanced_application_logging`, and `quarantine` and `send_to_panorama` of a match, are in the SDK and not in the
 /// vendor's specification. `send_snmptrap` and `send_email` of a match are only in the specification, and the SDK sends

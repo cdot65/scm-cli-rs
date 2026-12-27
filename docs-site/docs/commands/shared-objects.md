@@ -2534,7 +2534,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-A match names other profiles, such as HTTP and syslog profiles. scm does not check whether they are there: create or import them first.
+A match names other profiles, such as HTTP and syslog profiles. scm does not check whether they are there: create or import them first. Put `send_to_panorama` in each match: the service sets it to true in a new one without it, and a change without it takes that away.
 
 The same command: `scm firewalls objects log-forwarding-profiles create`, `scm sase objects log-forwarding-profiles create`.
 The folder decides what it touches, not the domain.
@@ -2565,7 +2565,7 @@ Options:
 
 The matches come from a file, which has the whole list: use `replace` or `import`.
 
-A match names other profiles, such as HTTP and syslog profiles. scm does not check whether they are there: create or import them first.
+A match names other profiles, such as HTTP and syslog profiles. scm does not check whether they are there: create or import them first. Put `send_to_panorama` in each match: the service sets it to true in a new one without it, and a change without it takes that away.
 
 The same command: `scm firewalls objects log-forwarding-profiles update`, `scm sase objects log-forwarding-profiles update`.
 The folder decides what it touches, not the domain.
@@ -2593,7 +2593,7 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
-A match names other profiles, such as HTTP and syslog profiles. scm does not check whether they are there: create or import them first.
+A match names other profiles, such as HTTP and syslog profiles. scm does not check whether they are there: create or import them first. Put `send_to_panorama` in each match: the service sets it to true in a new one without it, and a change without it takes that away.
 
 The same command: `scm firewalls objects log-forwarding-profiles replace`, `scm sase objects log-forwarding-profiles replace`.
 The folder decides what it touches, not the domain.
@@ -2673,7 +2673,7 @@ Options:
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
 
-A match names other profiles, such as HTTP and syslog profiles. scm does not check whether they are there: create or import them first.
+A match names other profiles, such as HTTP and syslog profiles. scm does not check whether they are there: create or import them first. Put `send_to_panorama` in each match: the service sets it to true in a new one without it, and a change without it takes that away.
 
 The same command: `scm firewalls objects log-forwarding-profiles import`, `scm sase objects log-forwarding-profiles import`.
 The folder decides what it touches, not the domain.

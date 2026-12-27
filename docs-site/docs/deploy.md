@@ -7,9 +7,9 @@ description: How to import a folder of configuration files in the right order wi
 
 `scm workflows deploy` runs `import` for every file of a folder, in the order in which one names the other: tags before addresses, addresses before groups, zones before rules. With `--commit` it then pushes the changes. It was `airs workflows strata-deploy`, and [its flags have changed](migration.md#deploy-a-folder-of-files).
 
-:::caution[Nobody has tried it with a real tenant]
+:::note[Tried with one real tenant]
 
-What is known comes from single commands on one tenant: two [pushes](shared-configuration.md#push-the-changes) of a folder with one firewall were delivered. Another one was committed, but [its delivery to Prisma Access failed](shared-configuration.md#when-the-delivery-fails). That of a new folder without a firewall was refused with HTTP 400, and a change of a folder directly below `All` with HTTP 500. Start with `--dry-run`, and with a folder that has only a test firewall.
+In December 2026, files of every area were deployed, most of them to a snippet, and files of `objects` and `security` to a folder with one firewall and `--commit`. The push was delivered. Not tried: `--commit` for mobile users, remote networks or service connections. `--retarget` was tried only with `--dry-run`. From single commands it is known that a [push](shared-configuration.md#push-the-changes) of `Mobile Users` was delivered, that [the delivery of one of `Service Connections` failed](shared-configuration.md#when-the-delivery-fails), that a push of a folder without a firewall was refused with HTTP 400, and a change of a folder directly below `All` with HTTP 500. Start with `--dry-run`, and with a folder that has only a test firewall.
 
 :::
 

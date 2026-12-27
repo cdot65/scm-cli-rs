@@ -44,7 +44,7 @@ These commands work:
 
 Nothing else works yet, and no packages are available.
 
-**Nearly every command of `scm firewalls` and `scm sase` was tried with one real tenant in December 2026,** though not with every flag, and most of them in a snippet. Pushes of every kind of rule to a firewall were delivered, but only security and NAT rules while they were enabled, and so was one of `Mobile Users` to Prisma Access. The service refused a new folder directly below `All` with HTTP 500, and a push of a folder without a firewall with HTTP 400. Not tried: a rule that matches traffic, `workflows deploy`, ZTNA Connector, turning on mobile users, and changes of the settings of the whole tenant. That firewall answered [questions](firewall-operations.md). [Shared configuration](shared-configuration.md) says more. Much of `scm airs` was not tried either, and its pages say so.
+**Nearly every command of `scm firewalls` and `scm sase` was tried with one real tenant in December 2026,** though not with every flag, and most of them in a snippet. Pushes of every kind of rule to a firewall were delivered, but only security and NAT rules while they were enabled, and so was one of `Mobile Users` to Prisma Access. The service refused a new folder directly below `All` with HTTP 500, and a push of a folder without a firewall with HTTP 400. Not tried: a rule that matches traffic, ZTNA Connector, turning on mobile users, and changes of the settings of the whole tenant. That firewall answered [questions](firewall-operations.md). [Shared configuration](shared-configuration.md) says more. Much of `scm airs` was not tried either, and its pages say so.
 
 If you type an old wording, `scm` names the new form, or says why there is none.
 

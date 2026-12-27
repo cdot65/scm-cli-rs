@@ -124,14 +124,15 @@ fn what_only_the_sdk_has_and_the_matches_have_no_flag() {
 }
 
 #[test]
-fn help_says_that_the_profiles_in_a_match_are_not_checked() {
+fn help_says_what_a_match_needs() {
     let world = done(World::new(0));
     for verb in ["create", "replace", "import"] {
         let help = world.run(&format!("{PROFILES} {verb} --help"));
         let help = help.stdout_text();
         let words = help.split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(
-            words.contains("scm does not check whether they are there"),
+            words.contains("scm does not check whether they are there")
+                && words.contains("Put `send_to_panorama` in each match"),
             "{verb}: {help}"
         );
     }

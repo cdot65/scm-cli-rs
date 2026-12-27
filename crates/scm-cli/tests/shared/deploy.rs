@@ -1,5 +1,5 @@
 //! `workflows deploy`: a folder of files, what stops it before the first change, the order, the report and the push.
-//! What a single `import` does is tested with that. Nobody has tried it with a real tenant.
+//! What a single `import` does is tested with that.
 
 use std::fs;
 use std::path::PathBuf;
@@ -870,7 +870,7 @@ fn a_secret_in_a_file_is_in_no_report_trace_or_error() {
 }
 
 #[test]
-fn help_says_what_nobody_has_tried_and_what_it_does_not_do() {
+fn help_says_what_was_tried_and_what_it_does_not_do() {
     let world = done(World::new(0));
     let help = done(
         Runner::new(&world.sandbox, SCM)
@@ -880,8 +880,9 @@ fn help_says_what_nobody_has_tried_and_what_it_does_not_do() {
     assert_has(
         &help.stdout_text(),
         &[
-            "Nobody has tried this with a real tenant yet",
-            "pushes of a folder with one firewall and of `Mobile Users` were delivered",
+            "this worked with one real tenant",
+            "Not tried with this command: a push of mobile users, remote networks or service connections",
+            "the delivery of one of `Service Connections` failed",
             "HTTP 400",
             "HTTP 500",
             "Rules are not put in order",

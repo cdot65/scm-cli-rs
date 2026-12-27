@@ -173,7 +173,7 @@ Everything in the table is built, but for the held-back resources. A live check 
 | Live checks of objects and identity (C) | #234, scm-sdk-rs #36 | The disputed fields of applications and their filters, and changes of HIP objects |
 | The rest of the shared configuration, Prisma Access and the reports (D to G, I) | #270 | Nothing in the code. Nearly every command was tried on 2026-12-26 (#308). Not tried: a rule that matches traffic, enabled rules of the kinds other than security and NAT, a move past the places of snippets, turning on mobile users, `bgp-routing reset` and changes of settings of the whole tenant |
 | ZTNA Connector (H) | #273, scm-sdk-rs #41 | The same, and `create` and `update` of its subnets |
-| Parts of a push and of the questions to firewalls that nobody has tried | #220 | Nothing in the code. The folder `Remote Networks`, `--admin all` and other administrators, several firewalls, and `workflows deploy` |
+| Parts of a push and of the questions to firewalls that nobody has tried | #220 | Nothing in the code. The folder `Remote Networks`, `--admin all` and other administrators, and several firewalls |
 | Automatic tag actions | #235 | The whole resource. It waits for scm-sdk-rs #34 and check L9 |
 | The other resources of [C8](#what-c8-covers) | scm-sdk-rs #35 | `create`, `update`, `replace`, `export` and `import` of DNS proxies, interface management profiles, route prefix lists, BGP route maps, their redistributions and logical routers |
 

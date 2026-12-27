@@ -389,11 +389,12 @@ match_list:
     log_type: threat
     filter: All Logs
     send_syslog: [collectors]
+    send_to_panorama: true
 ```
 
 - **The servers and the matches come from a file,** which has the whole list, for `create`, `replace` and `import`. So does the `format` of a syslog profile, with a text for each type of log. `update` changes only the name, and the `--description` of a log forwarding profile.
 - **Import HTTP and syslog profiles before the log forwarding profiles** that name them in `send_http` and `send_syslog`. `scm` does not check whether they are there. It has no commands for the SNMP and email profiles in `send_snmptrap` and `send_email`.
-- **`enhanced_application_logging`, and `quarantine` and `send_to_panorama` of a match, have no flag,** because the vendor's documents do not have them. `scm` shows them if the service sends them, and sends them back. A file can have them, but nobody knows whether the service keeps them.
+- **`enhanced_application_logging`, and `quarantine` and `send_to_panorama` of a match, have no flag,** because the vendor's documents do not have them. `scm` shows them if the service sends them, and sends them back. A file can have them, and the service keeps them. **Always write `send_to_panorama` in a match:** the service sets it to `true` in a new one without it, and a later `replace` or `import` of the same file takes it away again.
 - **Do not put a key in a `format`:** `scm` shows these texts. It hides only a field that is named like a secret, and a user name, a password and the values after a `?` in the address of a server.
 - **Each syslog server needs all six fields** of the example in a file: `name`, `server`, `transport`, `port`, `format` and `facility`. Without one, `scm` refuses the file and does not say which is missing.
 - **One syslog profile without an ID makes the whole list fail,** as for HTTP profiles. So does one with a server that lacks any of the six fields, which `get`, `update`, `replace` and `delete` cannot read either. The error of the list names both causes. Nobody knows whether the service ever sends such a profile. A log forwarding profile without one is the vendor's: `scm` only shows it.
