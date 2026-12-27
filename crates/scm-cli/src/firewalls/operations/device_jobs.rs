@@ -24,8 +24,9 @@ use crate::{flags, runtime};
 
 /// The `state` of a job, and of the answer of one firewall in it, that has ended well.
 const COMPLETE: &str = "complete";
-/// The other `state` of one that has ended.
-const FAILED: &str = "failed";
+/// Each `state` of one that has ended and failed. The vendor's specification has `failed`. A real job had `fail`, and so
+/// had the answer of its firewall.
+const FAILED: [&str; 2] = ["failed", "fail"];
 
 /// The most bytes in the answers of the firewalls. Nobody knows how large they can be.
 const LARGEST: usize = 64 * 1024 * 1024;
@@ -230,7 +231,7 @@ pub(super) async fn follow(
                 let job = the_same(job, id)?;
                 is_known = true;
                 may_be_unready = false;
-                if [COMPLETE, FAILED].contains(&job.state.as_str()) {
+                if job.state == COMPLETE || FAILED.contains(&job.state.as_str()) {
                     return Ok(Look::Done(ended(job, asked)));
                 }
                 format!("the device job {id} has {}", said("state", &job.state))
@@ -293,8 +294,8 @@ fn ended(job: DeviceJobStatusModel, asked: Option<&[String]>) -> Result<Value, E
         }
     };
     let mut wrong = Vec::new();
-    if job["state"] != COMPLETE {
-        wrong.push(format!("the job itself has the state {FAILED}"));
+    if let Some(state) = job["state"].as_str().filter(|state| *state != COMPLETE) {
+        wrong.push(format!("the job itself has the state {state}"));
     }
     if named.is_empty() {
         wrong.push("the service does not say which firewalls were asked".into());

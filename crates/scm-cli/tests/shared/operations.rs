@@ -422,6 +422,11 @@ fn only_a_complete_answer_of_every_firewall_is_a_success() {
             &["the job itself has the state failed"],
         ),
         (
+            // The word of a real job, with a firewall that has advanced routing.
+            job("fail", &[good(), result(OTHER, "fail")]),
+            &["the job itself has the state fail, 00795100001234 has the state fail;"],
+        ),
+        (
             job("complete", &[good()]),
             &["not well: 00795100001234 has no result;"],
         ),
@@ -438,7 +443,7 @@ fn only_a_complete_answer_of_every_firewall_is_a_success() {
         expect_started(&world, &[FW, OTHER]);
         world.expect(one(), answer);
         let run = world.run(&format!(
-            "firewalls operations device route-table --device {FW} --device {OTHER}"
+            "firewalls operations device route-table --device {FW} --device {OTHER} --wait-timeout 5"
         ));
         let error = error_of(&run, 1);
         assert_has(&error, says);
@@ -863,9 +868,8 @@ fn help_says_what_was_tried_and_that_a_question_starts_a_job() {
     let world = done(World::new(0));
     for (words, says) in [
         ("", "were tried with a real firewall"),
-        (" local-config", "`list` was tried with a real firewall"),
-        (" local-config download", "Nobody has tried `download`"),
-        (" device", "`route-table` came without data"),
+        (" local-config", "Both were tried with a real firewall"),
+        (" device", "The questions about routing gave none"),
         (" device route-table", "came without data"),
         (
             " device interfaces",
@@ -873,7 +877,9 @@ fn help_says_what_was_tried_and_that_a_question_starts_a_job() {
         ),
         (" device rules", "A disabled rule is left out"),
         (" device rules", "an enabled NAT rule was not in the answer"),
-        (" device fib-table", "Nobody has tried this question"),
+        (" device fib-table", "The job failed"),
+        (" device bgp-policy-export", "The answer was only a text"),
+        (" device dns-proxy", "and gave data"),
         (" device jobs", "were tried with a real firewall"),
     ] {
         let help = world.run(&format!("firewalls operations{words} --help"));

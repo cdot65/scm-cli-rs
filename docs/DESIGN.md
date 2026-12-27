@@ -1566,7 +1566,7 @@ The vendor's documents have none of these calls. What `scm` knows of them comes 
 
 `scm firewalls operations` has `local-config`, the saved configurations of a firewall, and `device`, questions to live ones. It calls `/operations/v1/…` on the `strata` endpoint, and `scm sase` does not have it. The forms of the answers are those of the vendor's specification and of the SDK.
 
-With one real firewall (2026-12-25), `local-config list` worked, and `interfaces`, `rules` and `logging-service-status` gave data after 2 to 3 seconds. `route-table` was `complete` too, but its `details` had only a `msg`. On 2026-12-26, `rules` had enabled security rules after their push, in their order, and one no longer after it was disabled and pushed. It did not have an enabled NAT rule, so help says that a rule that is missing there may be on the firewall all the same. **Nobody has tried** `fib-table`, `dns-proxy`, `bgp-policy-export`, `local-config download`, or a question to several firewalls. Help, the site and the skill say so.
+With one real firewall (2026-12-25), `local-config list` worked, and `interfaces`, `rules` and `logging-service-status` gave data after 2 to 3 seconds. `route-table` was `complete` too, but its `details` had only a `msg`. On 2026-12-26, `rules` had enabled security rules after their push, in their order, and one no longer after it was disabled and pushed. It did not have an enabled NAT rule, so help says that a rule that is missing there may be on the firewall all the same. On the same day, `local-config download` worked and `dns-proxy` gave data. That firewall has advanced routing: the job of `fib-table` failed there, with the state `fail`, and `bgp-policy-export` was `complete` with only a text that the question is not possible. **Nobody has tried** a question to several firewalls. Help, the site and the skill say so.
 
 `--device` takes serial numbers here. Anything but 14 or 15 digits is a usage error before the first request.
 
@@ -1580,7 +1580,7 @@ With one real firewall (2026-12-25), `local-config list` worked, and `interfaces
 | What the waiting finds | Exit | What it says |
 |---|---|---|
 | `state` is `complete`, for the job and for every firewall that was asked | 0 | The whole job on standard output |
-| The job is `complete` or `failed`, and it or a firewall is not `complete`, or a firewall has no result | 1 | What is wrong, with the serial number of each such firewall, and `jobs get`, which shows what there is |
+| The job is `complete`, `failed` or `fail`, and it or a firewall is not `complete`, or a firewall has no result | 1 | What is wrong, with the serial number of each such firewall, and `jobs get`, which shows what there is |
 | Any other `state` at the limit, or a signal | 1, or that of the signal | That the job goes on, and `jobs wait` |
 | HTTP 404 for a job that was started just now, or an error that may pass | | It looks again until the limit |
 | Another error, or an answer about another job | 1 | The same as at the limit |

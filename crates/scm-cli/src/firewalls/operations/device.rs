@@ -25,8 +25,9 @@ const MOST: usize = 5;
 
 const NOTE: &str = "\
 A question changes nothing on a firewall, but it starts a job there, and a job that has started cannot be stopped.\n\n\
-With one real firewall, `interfaces`, `rules` and `logging-service-status` gave data, and `route-table` came without \
-data. Nobody has tried the other questions, or several firewalls at once.";
+All of them were tried with one real firewall, which has advanced routing. `interfaces`, `rules`, `dns-proxy` and \
+`logging-service-status` gave data. The questions about routing gave none: scm can ask only about the \
+ordinary routing. Nobody has tried several firewalls at once.";
 
 const QUESTION_NOTE: &str = "\
 `--device` takes the serial number of a firewall that is connected, with 14 or 15 digits, and can be repeated for up \
@@ -86,10 +87,17 @@ impl Question {
         };
         let tried = match self {
             Self::RouteTable => {
-                "With the one real firewall where this was tried, the answer came without data. Whether that means \
-                 that there were no routes is not known."
+                "This was tried with one real firewall, which has advanced routing. The answer came without data."
             }
-            Self::Interfaces | Self::LoggingServiceStatus => {
+            Self::FibTable => {
+                "This was tried with one real firewall, which has advanced routing. The job failed, because the \
+                 question is not possible there."
+            }
+            Self::BgpPolicyExport => {
+                "This was tried with one real firewall, which has advanced routing. The answer was only a text that \
+                 the question is not possible there. The exit code was 0 all the same."
+            }
+            Self::Interfaces | Self::DnsProxy | Self::LoggingServiceStatus => {
                 "This was tried with one real firewall, and gave data."
             }
             Self::Rules => {
@@ -97,9 +105,6 @@ impl Question {
                  answer, in their order. A disabled rule is left out: one was no longer there after it was disabled \
                  and pushed. After its push, an enabled NAT rule was not in the answer. So a rule that is missing here \
                  may be on the firewall all the same."
-            }
-            Self::FibTable | Self::DnsProxy | Self::BgpPolicyExport => {
-                "Nobody has tried this question with a real firewall yet."
             }
         };
         let note = match self {

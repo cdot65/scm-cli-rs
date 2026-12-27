@@ -5117,7 +5117,7 @@ Options:
 
 A question of `device` changes nothing on a firewall, but it starts a job there. A saved configuration can have password hashes and keys in it.
 
-The list of saved configurations and four of the questions were tried with a real firewall. The help of each command says what is known.
+The saved configurations and all seven questions were tried with a real firewall. The help of each command says what is known.
 ```
 
 ## `scm firewalls operations device`
@@ -5146,7 +5146,7 @@ Options:
 
 A question changes nothing on a firewall, but it starts a job there, and a job that has started cannot be stopped.
 
-With one real firewall, `interfaces`, `rules` and `logging-service-status` gave data, and `route-table` came without data. Nobody has tried the other questions, or several firewalls at once.
+All of them were tried with one real firewall, which has advanced routing. `interfaces`, `rules`, `dns-proxy` and `logging-service-status` gave data. The questions about routing gave none: scm can ask only about the ordinary routing. Nobody has tried several firewalls at once.
 ```
 
 ## `scm firewalls operations device jobs`
@@ -5244,7 +5244,7 @@ The answer is that of the ordinary routing: scm cannot ask for the tables of adv
 
 The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
 
-With the one real firewall where this was tried, the answer came without data. Whether that means that there were no routes is not known.
+This was tried with one real firewall, which has advanced routing. The answer came without data.
 ```
 
 ## `scm firewalls operations device fib-table`
@@ -5270,7 +5270,7 @@ The answer is that of the ordinary routing: scm cannot ask for the tables of adv
 
 The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
 
-Nobody has tried this question with a real firewall yet.
+This was tried with one real firewall, which has advanced routing. The job failed, because the question is not possible there.
 ```
 
 ## `scm firewalls operations device dns-proxy`
@@ -5294,7 +5294,7 @@ Options:
 
 The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
 
-Nobody has tried this question with a real firewall yet.
+This was tried with one real firewall, and gave data.
 ```
 
 ## `scm firewalls operations device interfaces`
@@ -5366,7 +5366,7 @@ Options:
 
 The question changes nothing on a firewall, but it starts a job there. The job goes on if the waiting ends or is stopped with Ctrl-C, and the message names the command that waits for it again.
 
-Nobody has tried this question with a real firewall yet.
+This was tried with one real firewall, which has advanced routing. The answer was only a text that the question is not possible there. The exit code was 0 all the same.
 ```
 
 ## `scm firewalls operations device logging-service-status`
@@ -5413,7 +5413,7 @@ Options:
 
 `--device` takes the serial number of one firewall, with 14 or 15 digits. The ID of a version is what `download` takes, and not its local version.
 
-`list` was tried with a real firewall. Nobody has tried `download` with one yet.
+Both were tried with a real firewall.
 ```
 
 ## `scm firewalls operations local-config list`
@@ -5436,7 +5436,7 @@ Options:
 
 `--device` takes the serial number of one firewall, with 14 or 15 digits. The ID of a version is what `download` takes, and not its local version.
 
-`list` was tried with a real firewall. Nobody has tried `download` with one yet.
+Both were tried with a real firewall.
 ```
 
 ## `scm firewalls operations local-config download`
@@ -5459,8 +5459,6 @@ Options:
   -h, --help             Print help
 
 The item is the ID of a version, as `list` shows it. The file is the XML as the service sends it. It can have password hashes and keys in it, so it never goes to standard output, only you can read the file, and one that is there already is never overwritten.
-
-Nobody has tried `download` with a real firewall yet.
 ```
 
 ## `scm firewalls jobs`

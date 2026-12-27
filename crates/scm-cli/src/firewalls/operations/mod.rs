@@ -13,8 +13,8 @@ use crate::resource::Area;
 const NOTE: &str = "\
 A question of `device` changes nothing on a firewall, but it starts a job there. A saved configuration can have \
 password hashes and keys in it.\n\n\
-The list of saved configurations and four of the questions were tried with a real firewall. The help of each command \
-says what is known.";
+The saved configurations and all seven questions were tried with a real firewall. The help of each command says what \
+is known.";
 
 pub(super) fn area() -> Area {
     Area::new(

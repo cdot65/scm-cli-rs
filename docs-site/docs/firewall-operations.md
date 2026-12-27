@@ -7,9 +7,9 @@ description: The saved configurations of a firewall, and questions to live firew
 
 `scm firewalls operations` shows and downloads the configurations that Strata Cloud Manager has saved of a firewall, and asks live firewalls questions, such as for their routing table. Nothing here changes a firewall. `scm sase` does not have it.
 
-:::caution[Only a part was tried with a real firewall]
+:::caution[Tried with only one real firewall]
 
-On 2026-12-25, `local-config list`, `interfaces`, `rules` and `logging-service-status` worked with one firewall, and `route-table` came [without data](#ask-live-firewalls). Nobody has tried `fib-table`, `dns-proxy`, `bgp-policy-export`, `local-config download`, or a question to several firewalls. These follow the vendor's documents, and a real answer may look different. If something goes wrong, do not take it for a fault of the firewall.
+In December 2026, the saved configurations and all seven questions were tried with one firewall, which has advanced routing. `local-config list` and `download` worked, and `interfaces`, `rules`, `dns-proxy` and `logging-service-status` gave data. The questions about routing gave none. `scm` can ask only about the ordinary routing: `route-table` came [without data](#ask-live-firewalls), the job of `fib-table` failed, and `bgp-policy-export` gave only a text that the question is not possible. Nobody has tried a question to several firewalls.
 
 :::
 
@@ -54,7 +54,7 @@ scm firewalls operations device interfaces --device 007951000012345 --device 007
 - **Up to 5 firewalls** can be asked at once. Repeat `--device` for each. They have to be connected.
 - **The command waits** until every firewall has answered, for 600 seconds unless `--wait-timeout` says something else. `--no-wait` only starts the job and shows its ID.
 - **Exit code 0 means that every firewall gave a complete answer.** If one did not, the exit code is 1, nothing is on standard output, and the error says which one and names the command that shows the answers of the others.
-- **A complete answer can have no data.** A message then says so, and the exit code is still 0. It may or may not mean that there is none: the one real firewall that was asked for its `route-table` answered like that, and whether it had no routes is not known.
+- **A complete answer can have no data.** A message then says so, and the exit code is still 0. It may or may not mean that there is none: the one real firewall that was asked for its `route-table` answered like that, and it has advanced routing.
 - **A rule that `rules` does not show may still be on the firewall.** With one real firewall, enabled security rules were in the answer after their push, in their order. One that was then disabled and pushed was no longer there. An enabled NAT rule was not in the answer either.
 - **"Not ready yet"** right after the start is normal: the first look at a new job often comes too early. `device jobs wait` looks again too, but `device jobs get` looks only once and can fail then: run it again.
 - **What a firewall answered is whole only in `--output json`.** `pretty` and `table` show the state and the message of each, and name the command that shows the rest without asking again. A field whose name looks like that of a secret is hidden, and so are passwords in addresses. `scm` cannot recognise any other secret, so look at an answer before you share it.

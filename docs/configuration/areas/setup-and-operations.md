@@ -233,7 +233,7 @@ Only `firewalls`. Seven questions to 1 to 5 firewalls that are connected. They c
 
 - Each takes `--device <serial>` up to five times, `--no-wait` and `--wait-timeout`. A serial has 14 or 15 digits (`sdk:strata/operations.rs:216-235`), and the vendor wants each once. The SDK does not check that, so `scm` does.
 - `jobs get <job>` and `jobs wait <job>` in the same group follow one later. They take the place of `job-status`, with and without `--wait`.
-- **Finished** is `complete` or `failed` (`operations.rs:373`). The other states are `pending` and `in_progress` (`ops.yaml:1394-1449`). Each device has a state of its own, so a job that is `complete` can have a device that failed. Exit 0 only if the job is complete, every serial that was asked has a result, and all of them are complete.
+- **Finished** is `complete` or `failed` (`operations.rs:373`), or `fail`, which a real job had. The other states are `pending` and `in_progress` (`ops.yaml:1394-1449`). Each device has a state of its own, so a job that is `complete` can have a device that failed. Exit 0 only if the job is complete, every serial that was asked has a result, and all of them are complete.
 - **A lost answer** cannot be found again, because there is no list of device jobs. That does no harm: asking again changes nothing. The error says so.
 - **The first look at a job that was just started** could not be read by the SDK (seen four times, 2026-12-25). The guess is a missing `progress`, `request` or field of a result, or `results` as null (`device_operations.rs`).
 - They are typically finished in 5 to 30 seconds (`ngfw-ops.yaml:328-329`); four real ones took 2 to 3 (2026-12-25). Answers can be large (`ops.yaml:855-894`), so raise the limit here too.
@@ -251,7 +251,7 @@ The action `download` is new in `registry.rs`. The seven questions are registere
 | `details`, `summary`, `description`, `opaque_str` | configuration jobs | none | free text; what is in it is UNKNOWN | Decision 6 |
 | `session_id` | one configuration job (`jobs.rs:502`) | none | UNKNOWN | Hide it: it may be the session of an administrator |
 | `uname`, `owner` | configuration jobs | none | the name or email address of an administrator | Shown: this is what the list is for, as in `audit-logs` (DESIGN section 7) |
-| the whole XML | `local-config download` | none | UNKNOWN whether it has hashes of passwords, pre-shared keys and private keys, and in which form | Private data: only to a new file |
+| the whole XML | `local-config download` | none | The one that was looked at had hashes of passwords in `phash`, and no encrypted secret and no private key. Others may have them | Private data: only to a new file |
 | `details.result` | device jobs | none | tables of the firewall: addresses, neighbours, rules | Shown, because it is what was asked for. Fields that are named like a secret are hidden by the general rule |
 | `description` of a commit | commit | in clear | in the list of jobs, perhaps | Help says not to put a secret there |
 
@@ -463,7 +463,7 @@ Ask the maintainer before each, with the exact commands. Start with a tenant tha
 - **Saved configurations** (read 7, in part): each has `id`, `serial`, `local_version`, `xfmed_version` and `timestamp`.
 - **Questions** (9, in part): `interfaces`, `rules` and `logging-service-status` have their data in `details.result.result`: an object, but for `rules` a list with one object for each rule. On 2026-12-26 that list had enabled security rules after their push, in their order, and one no longer after it was disabled and pushed. It never had a NAT rule. Each object has the name of the rule as its only key, and no description in it. `route-table` had only `details.msg`.
 
-Reads 2 and 8 are open, and the rest of 5, 7 and 9: a serial number that does not exist, a firewall that is not connected, and `fib-table`, `dns-proxy` and `bgp-policy-export`.
+Read 2 is open, and the rest of 5, 7 and 9: a serial number that does not exist and a firewall that is not connected. Read 8 and the other questions were done on 2026-12-26 with a firewall that has advanced routing. The state of a failed device job is `fail`, not `failed` as in the vendor's specification. The XML of 11 KB had password hashes, and no private key and no encrypted secret.
 
 **Only reading**
 
