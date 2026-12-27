@@ -1,7 +1,7 @@
 //! Development tool, never shipped: writes the docs site's command reference from the command tree.
 //!
-//! `cargo run --package scm-cli-reference` replaces everything in `docs-site/docs/commands`. The
-//! tests fail when the committed pages differ from what it would write.
+//! `cargo run --package scm-cli-reference` replaces everything in `docs-site/docs/commands`, and the page of the
+//! guide that lists what `scm` supports. The tests fail when the committed pages differ from what it would write.
 #![forbid(unsafe_code)]
 
 use std::collections::BTreeMap;
@@ -14,11 +14,17 @@ use clap::error::ErrorKind;
 
 const DIRECTORY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs-site/docs/commands");
 
+const SUPPORTED: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../docs/guide/10-supported-commands.md"
+);
+
 /// File name to content.
 type Pages = BTreeMap<String, String>;
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let pages = pages(&scm_cli::command())?;
+    let root = scm_cli::command();
+    let pages = pages(&root)?;
     let directory = Path::new(DIRECTORY);
     // Also removes the page of a command that is gone.
     if directory.exists() {
@@ -28,7 +34,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     for (name, content) in &pages {
         fs::write(directory.join(name), content)?;
     }
-    eprintln!("wrote {} page(s) to docs-site/docs/commands", pages.len());
+    fs::write(SUPPORTED, supported(&root))?;
+    eprintln!(
+        "wrote {} page(s) to docs-site/docs/commands, and docs/guide/10-supported-commands.md",
+        pages.len()
+    );
     Ok(())
 }
 
@@ -240,6 +250,182 @@ impl<'a> Page<'a> {
     }
 }
 
+/// The page of the guide that lists every resource with its verbs, in one table for each area.
+fn supported(root: &Command) -> String {
+    let shared = shared(root);
+    let own = own_parts(root, &shared);
+    let mut domains = String::new();
+    let mut areas = String::new();
+    let mut missing = Vec::new();
+    let (mut total, mut twice) = (0, 0);
+    let mut shared_areas = String::new();
+    for area in &shared {
+        let name = area.get_name();
+        let mut rows = Vec::new();
+        list(area, format!("scm {} {name}", SHARING[0]), &mut rows);
+        rows.retain(|row| !is_own(&own, &row.path));
+        // A command directly in the area can be of one product too.
+        for row in &mut rows {
+            if row.path == format!("scm {} {name}", SHARING[0]) {
+                row.verbs.retain(|verb| !own.contains(&[name, *verb]));
+            }
+        }
+        rows.retain(|row| row.commands() > 0);
+        twice += rows.iter().map(Row::commands).sum::<usize>();
+        shared_areas.push_str(&format!("\n### Shared `{name}`\n\n"));
+        shared_areas.push_str(&table(&rows, &format!("shared-{name}")));
+    }
+    for domain in visible(root) {
+        let name = domain.get_name();
+        if !scm_cli::is_available(domain) {
+            missing.push(format!("`scm {name}`"));
+            continue;
+        }
+        let mut rows = Vec::new();
+        list(domain, format!("scm {name}"), &mut rows);
+        let commands: usize = rows.iter().map(Row::commands).sum();
+        total += commands;
+        let about = about(domain);
+        domains.push_str(&format!("| `scm {name}` | {about} | {commands} |\n"));
+        let is_sharing = SHARING.contains(&name);
+        let is_shared = |row: &Row| {
+            let area = row.path.split(' ').nth(2);
+            let has_own_verbs = row.path.split(' ').count() == 3 && !row.verbs.is_empty();
+            is_sharing
+                && !has_own_verbs
+                && !is_own(&own, &row.path)
+                && shared.iter().any(|shared| Some(shared.get_name()) == area)
+        };
+        // What stands directly under the domain is shared too, if it is in the list above.
+        for row in &mut rows {
+            if is_sharing && row.path == format!("scm {name}") {
+                row.verbs
+                    .retain(|verb| !shared.iter().any(|shared| shared.get_name() == *verb));
+            }
+            for area in shared.iter().map(|area| area.get_name()) {
+                if is_sharing && row.path == format!("scm {name} {area}") {
+                    row.verbs.retain(|verb| own.contains(&[area, *verb]));
+                }
+            }
+        }
+        rows.retain(|row| !is_shared(row) && row.commands() > 0);
+        let only = if is_sharing { "Only in" } else { "All of" };
+        areas.push_str(&format!("\n## {only} `scm {name}`\n"));
+        // A domain without areas has one resource in each, and one table for all.
+        let is_flat = rows
+            .windows(2)
+            .all(|two| area_of(&two[0].path) != area_of(&two[1].path));
+        if is_flat {
+            areas.push_str(&format!("\n{}", table(&rows, name)));
+            continue;
+        }
+        while !rows.is_empty() {
+            let area = area_of(&rows[0].path);
+            let (here, others) = rows.into_iter().partition(|row| area_of(&row.path) == area);
+            rows = others;
+            areas.push_str(&match area {
+                Some(area) => format!("\n### `scm {name} {area}`\n\n"),
+                None => "\n".into(),
+            });
+            areas.push_str(&table(&here, name));
+        }
+    }
+    let different = total - twice;
+    let missing = missing.join(", ");
+    format!(
+        "<!-- Written by `cargo run --package scm-cli-reference`. Do not edit. -->\n\n\
+         # 10. Supported commands\n\n\
+         Everything that `scm` can do today, by domain and area. A program writes this page from the command tree, and \
+         a test\nfails if it is out of date. For the flags of a command, add `--help` to it, or open the reference \
+         under its table.\n\n\
+         | Domain | What it is for | Commands |\n|---|---|---|\n{domains}\n\
+         These are {total} commands. {twice} of them are the same in `scm firewalls` and `scm sase`, so {different} \
+         are different\nones.\n\n\
+         **Not available yet:** {missing}. Every command there stops with exit code 2.\n\n\
+         \"Supported\" means that the command works against a server in the tests. \
+         [Page 9](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant)\nsays what was tried with a real \
+         tenant.\n\n\
+         ## In both `scm firewalls` and `scm sase`\n\n\
+         Type `sase` in place of `firewalls` if you like: it is the same command. The folder decides what it touches.\n\
+         {shared_areas}{areas}"
+    )
+}
+
+/// A group of commands, such as a resource, or one command that is in no such group.
+struct Row<'a> {
+    path: String,
+    about: String,
+    /// The commands directly in it. A command that stands alone has none.
+    verbs: Vec<&'a str>,
+    is_command: bool,
+}
+
+impl Row<'_> {
+    fn commands(&self) -> usize {
+        self.verbs.len() + usize::from(self.is_command)
+    }
+}
+
+/// Adds a row for each group in `command` that has commands directly in it.
+fn list<'a>(command: &'a Command, path: String, rows: &mut Vec<Row<'a>>) {
+    let below = || visible(command).filter(|c| scm_cli::is_available(c));
+    let is_group = |c: &&Command| visible(c).next().is_some();
+    let verbs = below().filter(|c| !is_group(c)).map(Command::get_name);
+    let row = Row {
+        about: about(command),
+        verbs: verbs.collect(),
+        is_command: visible(command).next().is_none(),
+        path: path.clone(),
+    };
+    if row.commands() > 0 {
+        rows.push(row);
+    }
+    for group in below().filter(is_group) {
+        list(group, format!("{path} {}", group.get_name()), rows);
+    }
+}
+
+fn about(command: &Command) -> String {
+    let about = command.get_about().map(ToString::to_string);
+    let mut about = about
+        .unwrap_or_default()
+        .replace('|', "\\|")
+        .replace('<', "\\<");
+    let aliases: Vec<_> = command.get_visible_aliases().collect();
+    if !aliases.is_empty() {
+        about.push_str(&format!(". Short: `{}`", aliases.join("`, `")));
+    }
+    about
+}
+
+/// Whether `path` is in a part of a shared area that only one product has.
+fn is_own(own: &[[&str; 2]], path: &str) -> bool {
+    let words: Vec<_> = path.split(' ').skip(2).take(2).collect();
+    own.iter().any(|own| own[..] == words[..])
+}
+
+/// The word after the domain, if there is one.
+fn area_of(path: &str) -> Option<String> {
+    path.split(' ').nth(2).map(Into::into)
+}
+
+fn table(rows: &[Row], page: &str) -> String {
+    let mut table = String::from("| Command | What it is | Verbs |\n|---|---|---|\n");
+    for Row {
+        path, about, verbs, ..
+    } in rows
+    {
+        let verbs = verbs.join("`, `");
+        let verbs = if verbs.is_empty() {
+            "none, it is one command".into()
+        } else {
+            format!("`{verbs}`")
+        };
+        table.push_str(&format!("| `{path}` | {about} | {verbs} |\n"));
+    }
+    format!("{table}\n[All flags](../../docs-site/docs/commands/{page}.md)\n")
+}
+
 fn visible(command: &Command) -> impl Iterator<Item = &Command> {
     command.get_subcommands().filter(|c| !c.is_hide_set())
 }
@@ -307,6 +493,99 @@ mod tests {
             "docs-site/docs/commands is out of date; run `cargo run --package scm-cli-reference` \
              and commit the result"
         );
+    }
+
+    #[test]
+    fn the_committed_list_of_supported_commands_is_up_to_date() {
+        assert!(
+            fs::read_to_string(SUPPORTED).unwrap() == supported(&scm_cli::command()),
+            "docs/guide/10-supported-commands.md is out of date; run `cargo run --package scm-cli-reference` and \
+             commit the result"
+        );
+    }
+
+    #[test]
+    fn the_list_of_supported_commands_has_each_command_and_no_placeholder() {
+        let page = supported(&with_a_domain());
+
+        assert!(
+            page.contains("| `scm example things` |  | `list` |\n"),
+            "{page}"
+        );
+        assert!(page.contains("`scm dlp`"));
+        assert!(!page.contains("later") && !page.contains("concealed"));
+        assert!(page.contains("| `scm doctor` |"));
+        // Shared configuration is there once, and what only one product has is with that product.
+        assert!(!page.contains("| `scm sase objects tags` |"));
+        let (both, only) = page.split_once("\n## Only in").unwrap();
+        assert!(both.contains("| `scm firewalls objects tags` |"));
+        assert!(both.contains("| `scm firewalls commit` |"));
+        assert!(only.contains("| `scm firewalls setup devices` |"));
+        assert!(only.contains("| `scm sase ztna connectors` |"));
+    }
+
+    #[test]
+    fn a_command_of_one_product_in_a_shared_area_is_listed_with_that_product() {
+        for domain in SHARING {
+            let only_here = Command::new("only-here").about("Only here");
+            let page = supported(&with_command(&[domain, "objects"], only_here));
+
+            let (both, only) = page.split_once("\n## Only in").unwrap();
+            assert!(!both.contains("only-here"), "{domain}");
+            let row = only.lines().find(|line| line.contains("`only-here`"));
+            let row = row.unwrap_or_else(|| panic!("not listed for {domain}"));
+            assert!(row.starts_with(&format!("| `scm {domain} objects` |")));
+        }
+    }
+
+    /// The slides group the resources by hand, so they cannot be written by this tool. In a block with `data-lists`,
+    /// each `<code data-c>` names what comes after that path: a resource, or a group of them.
+    #[test]
+    fn the_slides_name_every_supported_command() {
+        let root = scm_cli::command();
+        let page = supported(&root);
+        let mut listed = Vec::new();
+        for line in page.lines().filter(|line| line.starts_with("| `scm ")) {
+            let cells: Vec<_> = line.split(" | ").collect();
+            // The table of the domains has a number there.
+            let Some(verbs) = cells
+                .get(2)
+                .filter(|cell| !cell.starts_with(char::is_numeric))
+            else {
+                continue;
+            };
+            let path = cells[0].trim_start_matches("| ").trim_matches('`');
+            let verbs: Vec<_> = verbs.split('`').skip(1).step_by(2).collect();
+            if verbs.is_empty() {
+                listed.push(path.to_string());
+            }
+            listed.extend(verbs.iter().map(|verb| format!("{path} {verb}")));
+        }
+        let slides = Path::new(SUPPORTED).with_file_name("presentation.html");
+        let slides = fs::read_to_string(slides).unwrap();
+        let mut shown = Vec::new();
+        for block in slides.split("data-lists=\"").skip(1) {
+            let (path, block) = block.split_once('"').unwrap();
+            let block = block.split("</section>").next().unwrap();
+            for name in block.split("<code data-c>").skip(1) {
+                shown.push(format!("{path} {}", name.split_once('<').unwrap().0));
+            }
+        }
+        assert!(!shown.is_empty());
+        let covers =
+            |shown: &str, path: &str| path == shown || path.starts_with(&format!("{shown} "));
+        for shown in &shown {
+            assert!(
+                listed.iter().any(|path| covers(shown, path)),
+                "docs/guide/presentation.html names `{shown}`, which scm does not have"
+            );
+        }
+        for path in listed {
+            assert!(
+                shown.iter().any(|shown| covers(shown, &path)),
+                "docs/guide/presentation.html does not name `{path}` in its command reference"
+            );
+        }
     }
 
     #[test]

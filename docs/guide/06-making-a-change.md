@@ -97,7 +97,7 @@ tea pulls create --repo cdot.io/scm-cli-rs --base main --title "feat: ..." --des
 | You changed | Then change |
 |---|---|
 | What a command does | [docs/DESIGN.md](../DESIGN.md), and the page about it in [docs-site/docs](../../docs-site/docs) |
-| A command, a flag or a help text | Run `cargo run --package scm-cli-reference`. It writes `docs-site/docs/commands/`. Never edit that folder by hand |
+| A command, a flag or a help text | Run `cargo run --package scm-cli-reference`. It writes `docs-site/docs/commands/` and [page 10](10-supported-commands.md). Never edit those by hand. A new resource also needs its name in the command reference of [the slides](presentation.html) |
 | Which commands exist | The [README](../../README.md), the [agent skill](../../skills/scm-cli/SKILL.md), and `docs-site/docs/migration.md` if prisma-airs-cli had the command |
 | A word of the project | [GLOSSARY.md](../../GLOSSARY.md) |
 | A decision that is hard to reverse | A new record in [docs/adr](../adr) |

@@ -33,7 +33,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 ## Making a change
 
 1. Write a failing test, then the code. Test what a user sees by running the built binary through the test harness, as `crates/scm-cli/tests/version.rs` does.
-2. Update the docs in the same change: DESIGN, the site in `docs-site/`, the skill in `skills/scm-cli/`, and what the [guide for new teammates](docs/guide/README.md) says about it, on its page and in `presentation.html`. Never describe a planned command as working. After changing a command, a flag or help text, run `cargo run --package scm-cli-reference` and commit the pages it writes; never edit `docs-site/docs/commands/` by hand. The tests fail while they are out of date.
+2. Update the docs in the same change: DESIGN, the site in `docs-site/`, the skill in `skills/scm-cli/`, and what the [guide for new teammates](docs/guide/README.md) says about it, on its page and in `presentation.html`. Never describe a planned command as working. After changing a command, a flag or help text, run `cargo run --package scm-cli-reference` and commit the pages it writes; never edit `docs-site/docs/commands/` or `docs/guide/10-supported-commands.md` by hand. Put the name of a new resource into the command reference of `presentation.html` yourself. The tests fail while any of them is out of date.
 3. Run the required checks.
 
 `scm-sdk` is pinned to an exact version in the root `Cargo.toml`, with default features off. Turn on an SDK feature only in the change that first calls it. Commit `Cargo.lock`.
@@ -62,7 +62,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 - `shortcut.rs` makes the root of `airs` from the `scm` tree and turns what was typed into the `scm` command it stands for, so a domain never handles the shortcut itself. An error of ours that names a command spells it with `Program::spell`.
 - `crates/scm-cli-probe` is a test-only program for behaviour no shipped command has yet; its tests are in the same crate. `shortcut-probe`, next to it, stands in for `scm` with a `tenant` and an `airs` domain that have test commands, `resource-probe` is `scm` with made-up resources, and `whole-scm` is `scm` as it is, for tests of its prompts. Never add a hidden test command to `scm`.
 - `tests/debug_formatting.rs` reads the source of every shipped crate and fails on debug formatting. Outside tests, implement `Display` or name the safe fields. A new crate that is not shipped goes in its list.
-- `crates/scm-cli-reference` is a development tool, not shipped, that writes the command reference. It asks `scm_cli::is_available` which commands work. What `firewalls` and `sase` share gets one page for each area, such as `shared-objects.md`. It takes that from the tree. An area that also has parts of one product, such as `setup` with the devices, has its help and these parts on the page of each domain, and the rest on the shared page. It stops at a shared resource with such a part.
+- `crates/scm-cli-reference` is a development tool, not shipped, that writes the command reference and the list of supported commands in the guide. It asks `scm_cli::is_available` which commands work. What `firewalls` and `sase` share gets one page for each area, such as `shared-objects.md`. It takes that from the tree. An area that also has parts of one product, such as `setup` with the devices, has its help and these parts on the page of each domain, and the rest on the shared page. It stops at a shared resource with such a part.
 
 ### Describing a resource
 

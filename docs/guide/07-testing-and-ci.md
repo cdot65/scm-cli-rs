@@ -289,7 +289,8 @@ tea api repos/cdot.io/scm-cli-rs/commits/<sha>/status
 | `the network guard failed: …` | The guard could not start | A debugger, `strace`, or a container that forbids `ptrace` |
 | `nothing happened within 30s` | The program hangs or waits for an answer | A question without `--force`, or a `Reply::stall()` |
 | `put it into ORDER, or its area into LEFT_OUT with a reason` | A new resource with `import` is not in the list of `workflows deploy` | [Making a change](06-making-a-change.md#step-5-the-lists-that-a-test-checks) |
-| `the_committed_reference_is_up_to_date` fails | A help text changed | `cargo run --package scm-cli-reference`, and commit the pages |
+| `the_committed_reference_is_up_to_date` or `the_committed_list_of_supported_commands_is_up_to_date` fails | A help text changed | `cargo run --package scm-cli-reference`, and commit the pages |
+| `the_slides_name_every_supported_command` fails | A resource is new, gone or has another name | Correct the command reference in `docs/guide/presentation.html`. The message has the name |
 | Every test that starts `scm` fails at once, and the message has a pointer such as `/coments` | A mistake in one description. A debug build checks all of them at the start | Correct the name, or use `.untyped` if the service really has the field |
 | `only scm-cli and scm-cli-sdk-tests may turn on SDK features` | Another crate asks for a feature | Take it out |
 | `cannot update the lock file … because --locked was passed` | `Cargo.toml` changed and `Cargo.lock` did not | Run `cargo check` without `--locked`, and commit `Cargo.lock` |

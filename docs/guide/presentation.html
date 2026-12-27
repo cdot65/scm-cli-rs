@@ -371,6 +371,7 @@ kbd svg { width: 1em; height: 1em; display: block; margin: auto; fill: none; str
 .map path.x-stop { stroke: var(--fails); stroke-dasharray: 9 7; }
 .map text.x-stop { fill: var(--fails); font-weight: 700; }
 #where-to-look .entry h3 { font-family: var(--names); }
+code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
 </style>
 </head>
 <body>
@@ -387,7 +388,7 @@ kbd svg { width: 1em; height: 1em; display: block; margin: auto; fill: none; str
 <section class="slide does" id="start" data-part="Start here">
   <h1>How to use <br>and maintain scm</h1>
   <div class="lead"><span>For new teammates. With scm you manage firewalls, Prisma Access and Prisma AIRS through Strata Cloud Manager, from the command line.</span></div>
-  <p class="go"><a href="#what-for">Start</a><a href="#pattern">Something failed</a></p>
+  <p class="go"><a href="#what-for">Start</a><a href="#commands">Command reference</a><a href="#pattern">Something failed</a></p>
   <ul class="roll" aria-label="Some words of the command tree">
     <li>tenant</li><li>doctor</li><li>iam</li><li>airs</li><li>gateway</li><li>runtime</li><li>redteam</li><li>model-security</li><li>supplychain</li>
     <li>firewalls</li><li>sase</li><li>objects</li><li>identity</li><li>security</li><li>network</li><li>setup</li><li>deployment</li><li>mobile-agent</li>
@@ -408,7 +409,7 @@ kbd svg { width: 1em; height: 1em; display: block; margin: auto; fill: none; str
         <li><a href="#before-merge">Test that change</a> and bring it to a merge</li>
       </ul>
       <p>Is a word new to you, such as tenant, snippet or push? <a href="#words">Here they are explained.</a> And at the end there are <a href="#case-1">six cases to try</a>.</p>
-      <p class="more">Written on 2026-12-27 for version 0.1.0, from the nine pages in <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide">docs/guide</a>. They say more than these slides. Names in the examples, such as <code>lab</code> and <code>Texas</code>, are made up.</p>
+      <p class="more">Written on 2026-12-27 for version 0.1.0, from the ten pages in <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide">docs/guide</a>. They say more than these slides. Names in the examples, such as <code>lab</code> and <code>Texas</code>, are made up.</p>
     </div>
     <div>
       <h3>How to use it</h3>
@@ -507,7 +508,7 @@ Status: ok</i></pre></div></li>
     </div>
     <p class="lead"><strong>firewalls and sase share 378 commands</strong>: objects, security, identity, jobs, commit, and parts of setup and network. The folder decides what they touch, not the domain. <code>scm sase commit --folder Texas</code> also pushes to the firewalls below Texas.</p>
     <p><code>dlp</code>, <code>browser</code>, <code>subscription</code> and <code>incidents</code> are not available yet. Every command there stops with exit code 2.</p>
-    <p class="more">1169 different commands work. Why it is cut like this: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/02-how-it-works.md#the-command-tree">page 2, The command tree</a></p>
+    <p class="more"><a href="#commands">All that works</a>: 1169 different commands. Why it is cut like this: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/02-how-it-works.md#the-command-tree">page 2, The command tree</a></p>
   </div>
 </section>
 
@@ -1217,6 +1218,278 @@ else
 fi</pre></div>
         <p>A blocked prompt and a failed scan both have exit code 1. Only the file tells them apart: after a failure it is empty. <a href="#airs">More about scans</a></p>
       </section>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============================================================ Command reference -->
+<!-- A test of scm-cli-reference compares each data-lists and data-c here with the program. -->
+<section class="slide works" id="commands" data-part="Command reference" data-on="commands" data-asleep="planned">
+  <header><h2>What scm can do today</h2></header>
+  <div class="body">
+    <div class="scroll"><table>
+      <thead><tr><th>Domain</th><th>What it has</th><th>Commands</th></tr></thead>
+      <tbody>
+        <tr><th>firewalls and sase</th><td><a href="#c-objects">objects</a>, <a href="#c-security">security</a>, <a href="#c-identity">identity</a>, <a href="#c-network">network</a>, <a href="#c-setup">setup</a>, <a href="#c-push">commit, jobs</a></td><td>378</td></tr>
+        <tr><th>Only firewalls</th><td><a href="#c-interfaces">interfaces, NAT and PBF rules</a>, <a href="#c-routing">routing</a>, <a href="#c-live">devices, operations</a></td><td>167</td></tr>
+        <tr><th>Only sase</th><td><a href="#c-deployment">deployment</a>, <a href="#c-mobile">mobile-agent</a>, <a href="#c-ztna">ztna</a>, <a href="#c-reports">insights, adem</a></td><td>214</td></tr>
+        <tr><th>airs</th><td><a href="#c-runtime">runtime</a>, <a href="#c-gateway">gateway</a>, <a href="#c-redteam">redteam</a>, <a href="#c-models">model-security</a>, <a href="#c-supply">supplychain</a>, <a href="#c-workspaces">workspaces</a></td><td>358</td></tr>
+        <tr><th>iam</th><td><a href="#commands-own">roles, users, service accounts, access policies, scopes</a></td><td>40</td></tr>
+        <tr><th>tenant, doctor, workflows</th><td><a href="#commands-own">scm on this machine, and tasks of several steps</a></td><td>12</td></tr>
+        <tr><th>Not available yet</th><td><code>dlp</code>, <code>browser</code>, <code>subscription</code>, <code>incidents</code></td><td>0</td></tr>
+      </tbody>
+    </table></div>
+    <p>Most resources that firewalls and sase share have the same eight verbs. Others, above all in airs, have fewer or other ones. The eight are <code>list</code>, <code>get</code>, <code>create</code>, <code>update</code>, <code>replace</code>, <code>delete</code>, <code>export</code> and <code>import</code>. For the flags, add <code>--help</code> to any command.</p>
+    <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md">Page 10 has every resource with its verbs</a>. Counted on 2026-12-27. Not all of it was tried with a real tenant: <a href="#not-tried">what was</a></p>
+  </div>
+</section>
+
+
+<section class="slide works" id="commands-both" data-part="Command reference" data-on="shared">
+  <header><h2>firewalls and sase have these in common</h2></header>
+  <div class="body finder long wrap">
+    <div class="pick" aria-label="Areas"></div>
+    <div class="entries">
+      <section class="entry" id="c-objects" data-short="objects" data-lists="scm firewalls objects"><h3>scm firewalls objects</h3>
+        <p>What rules and other configuration use.</p>
+        <dl class="notes">
+          <div><dt>Addresses and services</dt><dd><code data-c>addresses</code>, <code data-c>address-groups</code>, <code data-c>services</code>, <code data-c>service-groups</code>, <code data-c>regions</code>, <code data-c>schedules</code>, <code data-c>tags</code></dd></div>
+          <div><dt>Applications</dt><dd><code data-c>applications</code>, <code data-c>application-groups</code>, <code data-c>application-filters</code></dd></div>
+          <div><dt>Users and their devices</dt><dd><code data-c>dynamic-user-groups</code>, <code data-c>hip-objects</code>, <code data-c>hip-profiles</code>, <code data-c>quarantined-devices</code></dd></div>
+          <div><dt>Lists and logs</dt><dd><code data-c>external-dynamic-lists</code>, <code data-c>log-forwarding-profiles</code>, <code data-c>http-profiles</code>, <code data-c>syslog-profiles</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm firewalls objects addresses list --folder <b>Texas</b></pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#shared-objects">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-security" data-short="security" data-lists="scm firewalls security"><h3>scm firewalls security</h3>
+        <p>Rules, and the profiles that they use.</p>
+        <dl class="notes">
+          <div><dt>Rules, with <code>move</code></dt><dd><code data-c>rules</code>, <code data-c>decryption-rules</code>, <code data-c>app-override-rules</code>, <code data-c>auth-rules</code></dd></div>
+          <div><dt>Profiles</dt><dd><code data-c>anti-spyware</code>, <code data-c>vulnerability-protection</code>, <code data-c>wildfire-antivirus</code>, <code data-c>dns-security</code>, <code data-c>url-access</code>, <code data-c>file-blocking</code>, <code data-c>decryption-profiles</code></dd></div>
+          <div><dt>For URL filters</dt><dd><code data-c>url-categories</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm firewalls security rules list --folder <b>Texas</b> --rulebase pre</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#shared-security">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-identity" data-short="identity" data-lists="scm firewalls identity"><h3>scm firewalls identity</h3>
+        <p>How users sign in.</p>
+        <dl class="notes">
+          <div><dt>Which way</dt><dd><code data-c>auth-profiles</code></dd></div>
+          <div><dt>Servers</dt><dd><code data-c>ldap-profiles</code>, <code data-c>radius-profiles</code>, <code data-c>saml-profiles</code>, <code data-c>kerberos-profiles</code>, <code data-c>tacacs-profiles</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm firewalls identity ldap-profiles list --folder <b>Texas</b></pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#shared-identity">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-network" data-short="network" data-lists="scm firewalls network"><h3>scm firewalls network</h3>
+        <p>VPN tunnels, bandwidth and zones.</p>
+        <dl class="notes">
+          <div><dt>VPN</dt><dd><code data-c>ike-gateways</code>, <code data-c>ike-crypto-profiles</code>, <code data-c>ipsec-tunnels</code>, <code data-c>ipsec-crypto-profiles</code></dd></div>
+          <div><dt>Bandwidth</dt><dd><code data-c>qos-profiles</code>, <code data-c>qos-rules</code></dd></div>
+          <div><dt>Zones</dt><dd><code data-c>zones</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm firewalls network zones list --folder <b>Texas</b></pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#shared-network">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-setup" data-short="setup" data-lists="scm firewalls setup"><h3>scm firewalls setup</h3>
+        <p>Where configuration lives, and values that change from place to place.</p>
+        <dl class="notes">
+          <div><dt>Containers</dt><dd><code data-c>folders</code>, <code data-c>snippets</code>. A snippet also has <code>associate</code> and <code>disassociate</code></dd></div>
+          <div><dt>More</dt><dd><code data-c>labels</code>, <code data-c>variables</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm firewalls setup folders list</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#shared-setup">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-push" data-short="commit, jobs" data-lists="scm firewalls"><h3>commit, jobs</h3>
+        <p>Push the changes, and see what became of a push.</p>
+        <dl class="notes">
+          <div><dt>Push</dt><dd><code data-c>commit</code>. <a href="#commit">Look before a push</a></dd></div>
+          <div><dt>Look and wait</dt><dd><code data-c>jobs</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm firewalls jobs list --all --output table</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#shared-commit">Page 10: every verb</a></p>
+      </section>
+    </div>
+  </div>
+</section>
+
+
+<section class="slide works" id="commands-one" data-part="Command reference" data-on="shared">
+  <header><h2>Only firewalls or only sase has these</h2></header>
+  <div class="body finder long wrap">
+    <div class="pick" aria-label="Areas"></div>
+    <div class="entries">
+      <section class="entry" id="c-interfaces" data-group="Only firewalls" data-short="Interfaces" data-lists="scm firewalls network"><h3>scm firewalls network</h3>
+        <p>What belongs to one firewall.</p>
+        <dl class="notes">
+          <div><dt>Interfaces</dt><dd><code data-c>ethernet-interfaces</code>, <code data-c>aggregate-interfaces</code>, <code data-c>loopback-interfaces</code>, <code data-c>tunnel-interfaces</code>, <code data-c>vlan-interfaces</code>, <code data-c>layer2-subinterfaces</code>, <code data-c>layer3-subinterfaces</code>, <code data-c>dhcp-interfaces</code></dd></div>
+          <div><dt>Rules</dt><dd><code data-c>nat-rules</code>, <code data-c>pbf-rules</code></dd></div>
+          <div><dt>Protection and services</dt><dd><code data-c>zone-protection-profiles</code>, <code data-c>interface-management-profiles</code>, <code data-c>dns-proxies</code>. The last two only with <code>list</code>, <code>get</code> and <code>delete</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm firewalls network nat-rules list --folder <b>Texas</b> --rulebase pre</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-firewalls-network">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-routing" data-short="Routing" data-lists="scm firewalls network"><h3>scm firewalls network</h3>
+        <p>How a firewall finds the way.</p>
+        <dl class="notes">
+          <div><dt>BGP, OSPF and lists</dt><dd><code data-c>bgp-auth-profiles</code>, <code data-c>bgp-address-family-profiles</code>, <code data-c>bgp-filtering-profiles</code>, <code data-c>bgp-redistribution-profiles</code>, <code data-c>ospf-auth-profiles</code>, <code data-c>route-access-lists</code></dd></div>
+          <div><dt>Only <code>list</code>, <code>get</code>, <code>delete</code></dt><dd><code data-c>logical-routers</code>, <code data-c>bgp-route-maps</code>, <code data-c>bgp-route-map-redistributions</code>, <code data-c>route-prefix-lists</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm firewalls network logical-routers list --folder <b>Texas</b></pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-firewalls-network">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-live" data-short="Live firewalls" data-lists="scm firewalls"><h3>Live firewalls</h3>
+        <p>The firewalls themselves. Nothing here changes one.</p>
+        <dl class="notes">
+          <div><dt>Which there are</dt><dd><code data-c>setup devices</code></dd></div>
+          <div><dt>Ask one</dt><dd><code data-c>operations device</code>. Routes, interfaces, rules, DNS proxy, BGP and logging</dd></div>
+          <div><dt>What it has saved</dt><dd><code data-c>operations local-config</code>. List and download saved configurations</dd></div>
+        </dl>
+        <div class="cmd"><pre>scm firewalls setup devices list</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-firewalls-operations">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-deployment" data-group="Only sase" data-short="deployment" data-lists="scm sase deployment"><h3>scm sase deployment</h3>
+        <p>Prisma Access itself.</p>
+        <dl class="notes">
+          <div><dt>Connections</dt><dd><code data-c>remote-networks</code>, <code data-c>service-connections</code></dd></div>
+          <div><dt>Places and bandwidth</dt><dd><code data-c>locations</code>, <code data-c>bandwidth-allocations</code></dd></div>
+          <div><dt>For all of it</dt><dd><code data-c>bgp-routing</code>, <code data-c>internal-dns-servers</code>, <code data-c>shared-infrastructure-settings</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm sase deployment remote-networks list --folder "Remote Networks"</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-sase-deployment">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-mobile" data-short="mobile-agent" data-lists="scm sase mobile-agent"><h3>scm sase mobile-agent</h3>
+        <p>Mobile users.</p>
+        <dl class="notes">
+          <div><dt>Signing in and connecting</dt><dd><code data-c>auth-settings</code>, <code data-c>agent-profiles</code>, <code data-c>tunnel-profiles</code>, <code data-c>agent-versions</code></dd></div>
+          <div><dt>What goes where</dt><dd><code data-c>forwarding-profiles</code>, <code data-c>forwarding-destinations</code>, <code data-c>forwarding-proxies</code>, <code data-c>forwarding-source-apps</code>, <code data-c>forwarding-user-locations</code></dd></div>
+          <div><dt>For all of them</dt><dd><code data-c>enablement</code>, <code data-c>locations</code>, <code data-c>global-settings</code>, <code data-c>infrastructure-settings</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm sase mobile-agent agent-profiles list</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-sase-mobile-agent">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-ztna" data-short="ztna" data-lists="scm sase ztna"><h3>scm sase ztna</h3>
+        <p>ZTNA Connector. Nothing here worked with the one real tenant, most likely because it has no license.</p>
+        <dl class="notes">
+          <div><dt>Connectors</dt><dd><code data-c>connectors</code>, <code data-c>connector-groups</code>, <code data-c>connector-images</code></dd></div>
+          <div><dt>What they lead to</dt><dd><code data-c>applications</code>, <code data-c>discovered-applications</code>, <code data-c>subnets</code>, <code data-c>wildcards</code></dd></div>
+          <div><dt>To find a fault</dt><dd><code data-c>packet-captures</code>, <code data-c>tech-support-files</code></dd></div>
+          <div><dt>Start</dt><dd><code data-c>license</code>, <code data-c>onboarding</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm sase ztna connectors list</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-sase-ztna">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-reports" data-short="insights, adem" data-lists="scm sase"><h3>insights, adem</h3>
+        <p>Alerts, and how well it works for users. Only reading.</p>
+        <dl class="notes">
+          <div><dt>Alerts</dt><dd><code data-c>insights</code>. <code>alerts</code>, and <code>query</code> for a question of your own</dd></div>
+          <div><dt>Reports of ADEM</dt><dd><code data-c>adem</code>. 13 reports: agents, applications, the network and Zoom</dd></div>
+        </dl>
+        <div class="cmd"><pre>scm sase insights alerts list</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-sase-insights">Page 10: every verb</a></p>
+      </section>
+    </div>
+  </div>
+</section>
+
+
+<section class="slide works" id="commands-airs" data-part="Command reference" data-on="airs">
+  <header><h2>What scm airs has</h2></header>
+  <div class="body finder long wrap">
+    <div class="pick" aria-label="Areas"></div>
+    <div class="entries">
+      <section class="entry" id="c-runtime" data-short="runtime" data-lists="scm airs runtime"><h3>scm airs runtime</h3>
+        <p>Checks of prompts and responses.</p>
+        <dl class="notes">
+          <div><dt>Scan</dt><dd><code data-c>scan-batches</code>, <code data-c>scan-results</code>, <code data-c>scan-reports</code>. And <code data-c>scan</code> itself, for one prompt</dd></div>
+          <div><dt>What is checked</dt><dd><code data-c>profiles</code>, <code data-c>topics</code>, <code data-c>exception-patterns</code></dd></div>
+          <div><dt>Who uses it</dt><dd><code data-c>api-keys</code>, <code data-c>customer-apps</code>, <code data-c>deployment-profiles</code></dd></div>
+          <div><dt>What happened</dt><dd><code data-c>applications</code>, <code data-c>sessions</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm airs runtime profiles list</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-runtime">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-gateway" data-short="gateway" data-lists="scm airs gateway"><h3>scm airs gateway</h3>
+        <dl class="notes">
+          <div><dt>Models and MCP servers</dt><dd><code data-c>ai-providers</code>, <code data-c>integrations</code>, <code data-c>providers</code>, <code data-c>configs</code>, <code data-c>inference</code>, <code data-c>deployments</code>, <code data-c>plugins</code>, <code data-c>mcp-integrations</code>, <code data-c>mcp-servers</code></dd></div>
+          <div><dt>Checks</dt><dd><code data-c>guardrails</code>, <code data-c>guardrail-checks</code>, <code data-c>admin-guardrails</code>, <code data-c>egress-allowlist</code></dd></div>
+          <div><dt>Access</dt><dd><code data-c>workspaces</code>, <code data-c>organisation</code>, <code data-c>auth-settings</code>, <code data-c>service-api-keys</code>, <code data-c>user-api-keys</code>, <code data-c>secret-references</code></dd></div>
+          <div><dt>Use</dt><dd><code data-c>usage-limits</code>, <code data-c>rate-limits</code>, <code data-c>audit-logs</code>, <code data-c>telemetry</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm airs gateway workspaces list</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-gateway">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-redteam" data-short="redteam" data-lists="scm airs redteam"><h3>scm airs redteam</h3>
+        <p>Attacks as a test. No scan was ever started with a real tenant.</p>
+        <dl class="notes">
+          <div><dt>Scan</dt><dd><code data-c>scans</code>. And <code data-c>scan</code>, which starts one</dd></div>
+          <div><dt>What is attacked</dt><dd><code data-c>targets</code>, <code data-c>adapters</code>, <code data-c>channels</code></dd></div>
+          <div><dt>With what</dt><dd><code data-c>prompt-sets</code>, <code data-c>prompts</code>, <code data-c>properties</code>, <code data-c>categories</code>, <code data-c>languages</code></dd></div>
+          <div><dt>Set up</dt><dd><code data-c>eula</code>, <code data-c>instances</code>, <code data-c>devices</code>, <code data-c>registry-credentials</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm airs redteam targets list</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-redteam">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-models" data-short="model-security" data-lists="scm airs model-security"><h3>scm airs model-security</h3>
+        <p>Scans of AI models.</p>
+        <dl class="notes">
+          <div><dt>Scans</dt><dd><code data-c>scans</code>, <code data-c>scan-evaluations</code>, <code data-c>scan-violations</code>, <code data-c>scan-files</code>, <code data-c>scan-label-keys</code>, <code data-c>scan-label-values</code></dd></div>
+          <div><dt>What is checked</dt><dd><code data-c>groups</code>, <code data-c>rules</code>, <code data-c>rule-instances</code></dd></div>
+          <div><dt>Models</dt><dd><code data-c>models</code>, <code data-c>model-versions</code>, <code data-c>model-version-files</code></dd></div>
+          <div><dt>The vendor's Python package</dt><dd><code data-c>install</code>, <code data-c>pypi-auth</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm airs model-security scans list</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-model-security">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-supply" data-short="supplychain" data-lists="scm airs supplychain"><h3>scm airs supplychain</h3>
+        <p>Scans of AI skills.</p>
+        <dl class="notes">
+          <div><dt>Skills</dt><dd><code data-c>skills</code>, <code data-c>skill-scans</code>, <code data-c>skill-scan-evaluations</code>, <code data-c>skill-scan-violations</code>. And <code data-c>scan</code>, which starts one</dd></div>
+          <div><dt>What may pass</dt><dd><code data-c>groups</code>, <code data-c>group-members</code>, <code data-c>rule-instances</code>, <code data-c>overrides</code></dd></div>
+          <div><dt>AgentGuard</dt><dd><code data-c>agentguard-scans</code>, <code data-c>agentguard-vulnerabilities</code>, <code data-c>agentguard-rules</code>, <code data-c>agentguard-stats</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm airs supplychain skills list</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-supplychain">Page 10: every verb</a></p>
+      </section>
+      <section class="entry" id="c-workspaces" data-short="workspaces" data-lists="scm airs"><h3>scm airs</h3>
+        <p>The workspaces of Prisma AIRS. One cannot be deleted.</p>
+        <dl class="notes">
+          <div><dt>Workspaces</dt><dd><code data-c>workspaces</code></dd></div>
+        </dl>
+        <div class="cmd"><pre>scm airs workspaces list</pre></div>
+        <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-workspaces">Page 10: every verb</a></p>
+      </section>
+    </div>
+  </div>
+</section>
+
+
+<section class="slide works" id="commands-own" data-part="Command reference" data-on="iam tenant doctor workflows">
+  <header><h2>iam, and scm on this machine</h2></header>
+  <div class="body cols">
+    <div data-lists="scm iam">
+      <h3>iam: who may do what</h3>
+      <dl class="notes">
+        <div><dt>What one may do</dt><dd><code data-c>roles</code>, <code data-c>custom-roles</code>, <code data-c>permissions</code>, <code data-c>permission-sets</code></dd></div>
+        <div><dt>Who</dt><dd><code data-c>users</code>, <code data-c>service-accounts</code>. A user can only be created and verified</dd></div>
+        <div><dt>Who gets what, and where</dt><dd><code data-c>access-policies</code>, <code data-c>scopes</code></dd></div>
+        <div><dt>Yourself</dt><dd><code data-c>user-info</code></dd></div>
+      </dl>
+      <div class="cmd"><pre>scm iam roles list</pre></div>
+    </div>
+    <div data-lists="scm">
+      <h3>This machine</h3>
+      <dl class="notes">
+        <div><dt><code data-c>tenant</code></dt><dd><code>add</code>, <code>list</code>, <code>get</code>, <code>use</code>, <code>update</code>, <code>remove</code>, <code>path</code></dd></div>
+        <div><dt><code data-c>doctor</code></dt><dd>Can this machine use the tenant?</dd></div>
+      </dl>
+      <h3><code data-c>workflows</code>: tasks of several steps</h3>
+      <dl class="notes">
+        <div><dt><code>deploy</code></dt><dd><a href="#deploy">Import a folder of files</a></dd></div>
+        <div><dt><code>workspace-bootstrap</code>, <code>gateway-provider-onboard</code></dt><dd>Set up a workspace of AIRS, or an AI provider for it</dd></div>
+        <div><dt><code>migrate-to-scm-cli</code></dt><dd>Take the tenants over from prisma-airs-cli</dd></div>
+      </dl>
+      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md">Page 10: every verb</a></p>
     </div>
   </div>
 </section>
@@ -2336,7 +2609,7 @@ fi</pre></div>
 </section>
 
 <section class="slide works" id="history" data-part="Look things up" data-on="commands crates">
-  <header><h2>Seven days of work, nine pages to read</h2></header>
+  <header><h2>Seven days of work, ten pages to read</h2></header>
   <div class="body cols">
     <div>
       <h3>December 2026</h3>
@@ -2354,7 +2627,7 @@ fi</pre></div>
       <p>AI agents wrote most of the code, and the owner decided. Not begun: <code>dlp</code>, <code>browser</code>, <code>subscription</code>, <code>incidents</code>, and a first release.</p>
     </div>
     <div>
-      <h3>The nine pages behind these slides</h3>
+      <h3>The ten pages behind these slides</h3>
       <table class="tight">
         <tbody>
           <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/01-what-happened.md">1. What happened</a></td><td>Decisions, days, numbers</td></tr>
@@ -2366,6 +2639,7 @@ fi</pre></div>
           <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/07-testing-and-ci.md">7. Testing and CI</a></td><td>Every check, every failure</td></tr>
           <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/08-sdk-and-releases.md">8. The SDK and releases</a></td><td>And what is not in git</td></tr>
           <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md">9. Mistakes, open points</a></td><td>What to be careful with</td></tr>
+          <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md">10. Supported commands</a></td><td>Every resource and verb</td></tr>
         </tbody>
       </table>
       <p class="more">If <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/AGENTS.md">AGENTS.md</a>, <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/DESIGN.md">DESIGN</a> or <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/GLOSSARY.md">GLOSSARY</a> says something else, it wins.</p>
@@ -2406,6 +2680,7 @@ fi</pre></div>
           <tr><td><a href="#first-look">First look</a></td><td>Something failed</td></tr>
           <tr><td><a href="#messages">Messages</a></td><td>What does this error mean?</td></tr>
           <tr><td><a href="#tasks">Everyday tasks</a></td><td>Ready to copy</td></tr>
+          <tr><td><a href="#commands">Command reference</a></td><td>What is supported?</td></tr>
           <tr><td><a href="#not-tried">Not tried yet</a></td><td>Before you trust a command</td></tr>
           <tr><td><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/docs/index.md">The docs site</a></td><td>Every command and flag</td></tr>
         </tbody>

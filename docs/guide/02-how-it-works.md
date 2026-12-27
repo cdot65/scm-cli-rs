@@ -314,6 +314,7 @@ What was tried with a real tenant and what was not is in the help of `scm sase c
 ## The command tree
 
 A command is `scm <domain> <area> <resource> <verb>`, such as `scm firewalls objects addresses list`.
+[Page 10](10-supported-commands.md) lists every one.
 
 | Domain | What it is for | State |
 |---|---|---|

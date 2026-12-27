@@ -8,6 +8,8 @@ use it, change it, and help when something fails. They describe version 0.1.0 as
 to try. Get this repository and open the file in a browser. It needs no network. Its links to these pages lead to
 Forgejo and need a sign-in there.
 
+**What can it do?** [Supported commands](10-supported-commands.md) lists everything that works today.
+
 ## Something failed
 
 | You see | Most likely | Go to |
@@ -51,6 +53,7 @@ anything in the cloud. To change `scm` itself, begin with
 | [7. Testing and CI](07-testing-and-ci.md) | The harness, the network guard, how to write a test, every required check, where CI runs | whether your change is good |
 | [8. The SDK, releases, and what is not in git](08-sdk-and-releases.md) | The exact version of `scm-sdk`, what to do when it lacks something, why there is no release yet | how the two repositories fit together |
 | [9. Mistakes and open points](09-mistakes-and-open-points.md) | What went wrong, what `scm` cannot do, what nobody has tried, what is open | what to be careful with |
+| [10. Supported commands](10-supported-commands.md) | Every command by domain and area, with its verbs, and what is not available yet | what `scm` can do today |
 
 ## In one minute
 
