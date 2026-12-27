@@ -111,7 +111,7 @@ again and repeats the question once, in case the token was the problem. It does 
 | Making a connection | 10 s | [DESIGN section 6](../DESIGN.md#reaching-the-services) |
 | Getting an access token | 30 s | The same |
 | One operation, with its sign-in and repeats | 60 s | `OPERATION_TIME` in [`connection.rs`](../../crates/scm-cli/src/connection.rs) |
-| Repeats of a read after HTTP 429, 502, 503 or 504, or a lost connection | 2 at most | The default of the SDK. A change is not repeated |
+| Repeats of a read after HTTP 429, 502, 503 or 504, or a lost connection | 2 at most | The default of the SDK: `max_retries` in `src/config.rs` of [scm-sdk](https://git.cdot.io/cdot.io/scm-sdk-rs) 0.13.1. A change is not repeated |
 | Stopping after the first signal | 3 s, then the program ends | `GRACE` in [`runtime.rs`](../../crates/scm-cli/src/runtime.rs) |
 | Waiting for a job of the service | 600 s | The default of `--wait-timeout`. The pauses grow from 1 to 30 s, see [`wait.rs`](../../crates/scm-cli/src/wait.rs) |
 | Uploading an archive, or downloading a saved configuration | 15 min | [DESIGN section 6](../DESIGN.md#reaching-the-services) |

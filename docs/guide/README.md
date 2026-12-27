@@ -8,6 +8,38 @@ use it, change it, and help when something fails. They describe version 0.1.0 as
 to try. Get this repository and open the file in a browser. It needs no network. Its links to these pages lead to
 Forgejo and need a sign-in there.
 
+## Something failed
+
+| You see | Most likely | Go to |
+|---|---|---|
+| Exit code 2, `unknown command` | A typing error, or a command of prisma-airs-cli | [The command is wrong](04-when-something-fails.md#exit-code-2-the-command-is-wrong), [old wordings](04-when-something-fails.md#old-wordings-of-prisma-airs-cli) |
+| Nothing works, not even a list | The tenant file, the secret or the network | [What `doctor` checks](04-when-something-fails.md#what-doctor-checks) |
+| `HTTP` and a number | The service refused it | [Errors of the service](04-when-something-fails.md#errors-of-the-service) |
+| It is in the list, but cannot be changed | It is inherited from a folder above | [Inherited items](03-using-scm.md#inherited-items) |
+| It is changed, but the firewall does not have it | Nobody has pushed it | [Commit and jobs](03-using-scm.md#commit-and-jobs) |
+| `PUSHFAIL` | Committed, but one target did not take it | [Committed, but not delivered](04-when-something-fails.md#committed-but-not-delivered) |
+| `may already have acted` | The answer was lost. **Do not repeat it yet** | [The answer was lost](04-when-something-fails.md#the-answer-was-lost) |
+| A scan gives no output | No clear verdict. Treat it as not allowed | [A scan without a verdict](04-when-something-fails.md#a-scan-without-a-verdict) |
+| Your pull request is red | One of the CI jobs | [Read a failure](07-testing-and-ci.md#read-a-failure) |
+
+## Be careful
+
+- **Nothing undoes a push.** It takes whole folders and can reach every firewall below them. Run `commit` with `--dry-run`
+  first, and look at the changes in the web interface: `scm` cannot show them.
+- **`iam` and `airs` have no push.** A change there does not wait for a second step.
+- **The file of a tenant has its secrets as plain text.** Never copy it into a ticket or a repository.
+- **Much was never tried.** All live results come from one development tenant.
+  [What was tried](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant) says what worked there.
+
+## Your first task
+
+[Build `scm`](03-using-scm.md#build-it), [register a tenant](03-using-scm.md#register-a-tenant), run `scm doctor`, and
+[find out where an address is defined](03-using-scm.md#1-find-out-where-an-address-is-defined). None of this changes
+anything in the cloud. To change `scm` itself, begin with
+[setting up a computer](06-making-a-change.md#set-up-a-computer).
+
+## The pages
+
 | Page | What is in it | Read it if you want to know |
 |---|---|---|
 | [1. What happened](01-what-happened.md) | The request, the decisions with their reasons, a timeline, the numbers of today | how it came to this |
@@ -19,6 +51,37 @@ Forgejo and need a sign-in there.
 | [7. Testing and CI](07-testing-and-ci.md) | The harness, the network guard, how to write a test, every required check, where CI runs | whether your change is good |
 | [8. The SDK, releases, and what is not in git](08-sdk-and-releases.md) | The exact version of `scm-sdk`, what to do when it lacks something, why there is no release yet | how the two repositories fit together |
 | [9. Mistakes and open points](09-mistakes-and-open-points.md) | What went wrong, what `scm` cannot do, what nobody has tried, what is open | what to be careful with |
+
+## In one minute
+
+**Asked for:** one command line for everything managed through Strata Cloud Manager, in place of prisma-airs-cli, with one
+grammar for all products.
+
+**Built:** the domains `iam`, `airs`, `firewalls` and `sase`, with 1,169 different commands, and the workflows that join
+several of them. Most commands come from short descriptions, so they behave alike. The library `scm-sdk` sends every
+request. The tests start the real program against a made-up server.
+
+**State on 2026-12-27:** version 0.1.0. There is no release and no package, so everybody builds it. `dlp`, `browser`,
+`subscription` and `incidents` are only names yet. [What is open](09-mistakes-and-open-points.md#what-is-open) needs a
+decision or a tenant that nobody has.
+
+## Words
+
+| Word | What it means here |
+|---|---|
+| Tenant, registered tenant | One tenant of Strata Cloud Manager with a TSG ID. Registered: its credentials and settings are saved on your computer |
+| Domain | The first word after `scm`, for one product or one shared service |
+| Resource, item | A kind of thing, such as addresses, and one of them |
+| Folder, snippet, device | The containers that an item can live in. A device is one firewall |
+| Shared configuration | What firewalls and Prisma Access both use. The same command is under `firewalls` and under `sase` |
+| Candidate configuration | The configuration with every change, pushed or not |
+| Commit, push | `commit` pushes the changes in folders to firewalls and Prisma Access |
+| Job | What a push starts. Jobs below it deliver to each target |
+| Workspace | A part of the Prisma AIRS of a tenant, with its own keys and access |
+
+[GLOSSARY](../../GLOSSARY.md) has all of them.
+
+## What wins
 
 These documents are kept up to date and win if a page here says something else:
 

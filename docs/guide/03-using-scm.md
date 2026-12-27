@@ -88,6 +88,10 @@ lab   true      1234567890  example@1234567890.iam.panserviceaccount.com  -
 prod  false     1234567891  example@1234567891.iam.panserviceaccount.com  -
 ```
 
+- **`tenant update` and `tenant remove` cannot be undone.** They change only this machine, and have no `--dry-run`. The old
+  secret is gone from here, and `scm` never shows it. Stop if you do not have the new secret, or the old one somewhere
+  safe. After an `update`, run `scm doctor --tenant lab`: `token` and `api` have to be `ok`. After a wrong `remove`, use
+  `tenant add` again.
 - **`tenant use` changes the choice for every shell of yours.** In a script, and before anything that changes a tenant,
   give `--tenant <name>`.
 - **There is no flag for the secret itself,** because other users of the machine can see a command line. Use the
@@ -259,7 +263,8 @@ What you should know about changes:
 
 - **A flag for a list gives the whole list.** `update --tag web` removes all other tags. Repeat the flag for each value.
   Groups also have `--add-member` and `--remove-member`.
-- **You cannot empty a text with `update`.** A real tenant refused `--description ""`. Use `replace` with a file that
+- **You cannot empty a text with `update`.** A real tenant refused `--description ""`
+  ([source](../../docs-site/docs/shared-configuration.md#change-them)). Use `replace` with a file that
   does not have the field.
 - **`scm` does not check whether a name in an item exists. The service does,** with HTTP 400. So create tags before
   addresses, and addresses before groups and rules.
@@ -270,6 +275,12 @@ What you should know about changes:
   what it only knows as `[redacted]`.
 - **Two people at once:** for shared configuration, `scm` cannot notice that somebody changed the item a second before
   you.
+- **Save the item before `update`, `replace` or `delete`:**
+  `scm firewalls objects addresses export www --folder Texas --to-file www-before.yaml`. Stop if the dry run names another
+  item or folder than you meant.
+- **To go back,** do not push. Run `import --file www-before.yaml --dry-run`, then without `--dry-run`. This creates a
+  deleted item again, with a new ID. A field that you added stays: take it out with `replace`. Secrets are not in the
+  file, so you need them from somewhere else. Then look with `get --output json`.
 
 ## Export and import
 
@@ -293,7 +304,11 @@ The file is YAML, or JSON with `--output json`. Only you can read it. Each item 
 `import` reports each item as `created`, `updated`, `unchanged` or `failed`, and exits with 1 if one failed. With
 `--dry-run` the words are `would create` and `would update`. The whole file is checked before the first change.
 
-**To another folder** you need `--retarget`, because the file names the old one:
+**To another folder** you need `--retarget`, because the file names the old one. **An item that lives there already and has
+the same name is changed to what the file says.** So first export the items of the other folder to a file of their own.
+Then run the command with `--dry-run`. Stop if you see `would update` for an item that you did not want to change. If it
+went wrong, delete what was `created`, and import the saved file for what was `updated`
+([source](../../docs-site/docs/shared-configuration.md#import-into-another-folder)):
 
 ```sh
 scm firewalls objects addresses import --file addresses.yaml --folder Ohio --retarget --output table
@@ -324,7 +339,9 @@ scm firewalls security rules move allow-web --before deny-all --folder Texas --r
 ```
 
 `move` takes exactly one of `--top`, `--bottom`, `--before <rule>` and `--after <rule>`, and asks nothing, because
-another `move` can undo it. NAT and PBF rules have no `move`: change their order in the web interface.
+another `move` can undo it. So note which rule stands before it now. If the list has places of snippets, do not use
+`--top` or `--bottom`: they can move the rule past those places, and nobody knows what the service does then. Afterwards
+look at the list again. NAT and PBF rules have no `move`: change their order in the web interface.
 
 **A snippet mixes both lists.** On a real tenant, the service gave the rules of `pre` and `post` of a snippet in one
 list and did not say which is which. `scm` cannot tell them apart either, and says so.
@@ -341,7 +358,7 @@ The web interface calls this a push.
 
 > **Nothing takes a push back.** It takes whole folders, never one item, and can reach every firewall below them.
 
-1. Look first. This sends nothing:
+1. Look first. This only reads, and pushes nothing:
 
    ```sh
    scm firewalls commit --folder Texas --description "ticket 4711" --dry-run
@@ -358,9 +375,10 @@ The web interface calls this a push.
    dry run: nothing was sent
    ```
 
-2. Look at the changes themselves in the web interface.
+2. Look at the changes themselves in the web interface. **Stop** if the dry run names a tenant, a folder or a number of
+   firewalls that you did not expect, if a configuration job has not ended, or if you see a change that you do not know.
 3. Run it without `--dry-run`, and answer `y`. In December 2026, a push to one firewall took about 3 minutes, and one of
-   `Mobile Users` about 70 seconds.
+   `Mobile Users` about 70 seconds ([source](../../docs-site/docs/shared-configuration.md#push-the-changes)).
 
    ```text
    the service accepted the push as the job 1234; `scm firewalls jobs wait 1234 --tenant lab` waits for it
@@ -369,6 +387,16 @@ The web interface calls this a push.
 
 **Whose changes go:** only those of the service account that `scm` uses. `--admin <who>` takes those of somebody else.
 `--admin all` takes those of everybody, also half-finished ones.
+
+Ask the others before you use `--admin all`.
+
+**A wrong change is live?** You cannot undo the push. Correct the configuration, look at it with `--dry-run`, and push
+again. If the push ended with an error, read [Pushes and their jobs](04-when-something-fails.md#pushes-and-their-jobs)
+first.
+
+**Prisma Access may need more.** By the guide of prisma-airs-cli, the first push, and each that brings in mobile users or
+remote networks, needs the folders `Mobile Users`, `Remote Networks` and `Service Connections` together and
+`--admin all`. Nobody has tried that ([source](../../docs-site/docs/shared-configuration.md#push-the-changes)).
 
 **Not tried yet:** `--admin all`, another administrator, the folder `Remote Networks`, and several firewalls in one
 push.
@@ -418,7 +446,11 @@ security/rules.pre.yaml  allow-web  unchanged     -
 - **It takes** `objects`, `identity`, `network`, `security`, `deployment` and `mobile-agent`. It does not take folders,
   snippets, labels, variables, or anything of `ztna`.
 - **It deletes nothing and orders no rules.**
-- **Without `--commit` nothing is pushed.**
+- **Without `--commit` nothing is pushed.** With it, everything in [Commit and jobs](#commit-and-jobs) holds: nothing
+  takes the push back. Run the same line with `--dry-run` first. Stop if it names a folder or an item that you did not
+  expect. It pushes also if every item was `unchanged`.
+- **A failure does not undo the items before it.** They stay in the candidate configuration, and nothing is pushed. After
+  an error of the push itself, look at `scm firewalls jobs list --all` before you run it again.
 - **The first file with a failure ends it.** Correct the cause and run the same command again.
 
 More: [Deploy a folder of files](../../docs-site/docs/deploy.md).
@@ -517,7 +549,7 @@ scm firewalls objects address-groups update web-servers --add-member shop --fold
 ```sh
 mkdir -p config/objects
 for kind in tags addresses address-groups services; do
-  scm firewalls objects "$kind" export --folder Texas > "config/objects/$kind.yaml"
+  scm firewalls objects "$kind" export --folder Texas --to-file "config/objects/$kind.yaml" --force || break
 done
 ```
 
@@ -525,7 +557,8 @@ Look for `[redacted]` in files of other areas before you use them again.
 
 ### 4. Copy tags and addresses to another folder
 
-Tags first, because the service refuses an address with an unknown tag:
+Tags first, because the service refuses an address with an unknown tag. Run each command with `--dry-run` before, and look
+for `would update`: that item is in `Ohio` already and would be changed. Afterwards push the folder `Ohio`.
 
 ```sh
 scm firewalls objects tags import --file config/objects/tags.yaml --folder Ohio --retarget
@@ -533,6 +566,8 @@ scm firewalls objects addresses import --file config/objects/addresses.yaml --fo
 ```
 
 ### 5. Add a security rule above another one
+
+Run each of the first two commands with `--dry-run` before. The last one shows whether the order is right. Then push.
 
 ```sh
 scm firewalls security rules create --name allow-web --action allow --from trust --to untrust --source any \
@@ -573,7 +608,10 @@ that was tried. The serial number is in `scm firewalls setup devices list`.
 scm iam service-accounts create --name reporter --description "Weekly report" --secret-output reporter.secret
 ```
 
-The service shows the client secret only once. `--secret-output` writes it to a new file that only you can read. The
+The service shows the client secret only once. `--secret-output` writes it to a new file that only you can read. Run it
+with `--dry-run` first. It worked if the exit code is 0 and the file is there. If the answer or the file was lost, do not
+create a second account. Look with `scm iam service-accounts list`, then run
+`scm iam service-accounts reset reporter --secret-output new.secret`. The old secret stops working then. The
 account can do nothing before an access policy gives it a role: see
 [Identity and access](../../docs-site/docs/iam.md).
 

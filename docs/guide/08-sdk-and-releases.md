@@ -63,6 +63,8 @@ Cargo merges the features of all crates that it builds together. So no other cra
 
 ### Which versions there were
 
+The days are those of the owner (UTC-6). `git log` shows some of these commits in UTC, so its day can be the next one.
+
 | Version | In `scm` since | Commit | What it brought |
 |---|---|---|---|
 | 0.10.0 | 2026-12-21 | `d8dee25a` (#16) | The start |
@@ -113,6 +115,11 @@ of the service.
 6. Look for workarounds that are no longer needed: `git grep -n 'scm-sdk'` and `git grep -n untyped crates/scm-cli/src`.
    Some tests wait for this. `a_bare_list_cannot_be_told_from_a_whole_one` says what to do when it fails.
 7. Correct DESIGN, the PRD and the site where they say that something does not work because of the SDK.
+
+**It worked** if [every required check](07-testing-and-ci.md#every-required-check) is green. That does not prove that the
+real service agrees. **Stop** if a test fails because a request or an answer has changed, and you do not know which form
+the service has. Do not change the test to make it pass. **To go back,** restore the old number in `Cargo.toml` and the
+old `Cargo.lock` from git, together. This changes only the code, and no tenant.
 
 So far, a new version came in the same change as the behaviour that needed it. That keeps the reason in one place.
 

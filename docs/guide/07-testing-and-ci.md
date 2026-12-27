@@ -26,7 +26,8 @@ it.
 | The SDK client | [crates/scm-cli-sdk-tests](../../crates/scm-cli-sdk-tests) | The real SDK through the harness, and what a debug build finds wrong in a description | 10 |
 | The command reference | [crates/scm-cli-reference](../../crates/scm-cli-reference) | The committed pages are what the tool would write | 11 |
 
-One function often runs many cases, so these numbers count functions and not cases.
+These are the lines with `#[test]` at commit `bafe7260`, counted on 2026-12-27. One function often runs many cases, so the
+numbers count functions and not cases.
 
 Live tests are apart from all this. Somebody runs `scm` by hand against a development tenant, after asking. They are not
 in CI, and what they showed is written in [DESIGN](../DESIGN.md).
@@ -236,7 +237,8 @@ from Forgejo and runs them on a computer.
 
 The times are what the maintainer measured on 2026-12-27. They grow with the number of tests.
 
-- **Three Linux jobs run at the same time.** Each may use 8 CPUs and 16 GB of memory. The others wait.
+- **Three Linux jobs run at the same time.** Each may use 8 CPUs and 16 GB of memory. The others wait. The source is
+  [AGENTS.md](../../AGENTS.md). The setting itself is in `guests/rust-ci` of the repository `cdot/proxmox`.
 - **Jobs wait while the computer is off or asleep.** A job that does not start is usually this, and no fault of yours.
 - **`linux` tests nothing.** It fails if one of its four parts failed, was cancelled or was skipped. If you add a part,
   add it to `needs` *and* to the comparison in the job, or nothing requires it.

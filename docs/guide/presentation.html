@@ -80,9 +80,9 @@ th:last-child, td:last-child { padding-right: 0; }
 .cmd pre { font: 400 1.08rem/1.55 var(--code); padding: .85rem 1.2rem .9rem; overflow-x: auto; }
 .cmd pre i { font-style: normal; color: var(--night-soft); }
 .cmd pre b { font-weight: 700; color: #ffd25e; }
-.copy { position: absolute; top: .55rem; right: .6rem; border: 1px solid #56707e; background: transparent; color: var(--night-text); border-radius: .3rem; font-size: .95rem; line-height: 1.2; padding: .3rem .6rem; }
+.cmd > .copy { margin-top: 0; position: absolute; top: .55rem; right: .6rem; border: 1px solid #56707e; background: transparent; color: var(--night-text); border-radius: .3rem; font-size: .95rem; line-height: 1.2; padding: .3rem .6rem; }
 .cmd { container-type: inline-size; }
-@media screen { @container (max-width: 56rem) { html:not(.deck) .cmd:has(.copy) pre { padding-top: 2.9rem; } } } /* a narrow block: its lines are too long to stand beside the button */
+@media screen { @container (max-width: 64rem) { html:not(.deck) .cmd:has(.copy) pre { padding-top: 2.9rem; } } } /* a narrow block: its lines are too long to stand beside the button */
 .copy:hover, .copy.done { background: var(--does); border-color: var(--does); color: var(--ink); }
 .cmd :focus-visible { outline-color: #ffd25e; }
 
@@ -630,7 +630,7 @@ web     …  Texas   -
 shared  …  All     -</i></pre></div>
       <p>To change <code>shared</code>, name <code>All</code> yourself, because that reaches all folders below:</p>
       <div class="cmd"><pre>scm firewalls objects tags delete <b>shared</b> \
-  --folder <b>Texas</b> --force
+  --folder <b>Texas</b> --dry-run
 <i>error: no tag with that name or ID lives in the container given; there is one in the folder All, so name that container to act on it</i></pre></div>
       <p class="more">More: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/03-using-scm.md#folders-snippets-and-devices">page 3, Folders, snippets and devices</a></p>
     </div>
@@ -643,7 +643,7 @@ shared  …  All     -</i></pre></div>
     <div class="cols wide-left" style="--left:1.3fr">
       <div>
         <h3>What somebody wrote</h3>
-        <div class="cmd"><pre>Resource::new(
+        <div class="cmd x-output"><pre>Resource::new(
     Names { name: "addresses", one: "address", about: "…" },
     Identity::id(IdForm::Uuid, "/id").named("/name"),
     Service::Strata,
@@ -787,10 +787,9 @@ scm firewalls objects addresses create --help</pre></div></li>
 <i>Check:  token
 Status: ok
 …</i></pre></div>
-      <p>All five checks have to be <code>ok</code>: <code>version</code>, <code>configuration</code>, <code>tenant</code>, <code>token</code>, <code>api</code>. <a href="#doctor-says">If one is not</a></p>
+      <p>All five checks have to be <code>ok</code>: <code>version</code>, <code>configuration</code>, <code>tenant</code>, <code>token</code>, <code>api</code>. <a href="#doctor-says">If one is not</a>. <a href="#secrets">Give a new secret</a></p>
       <div class="cmd"><pre>scm tenant list --output table
-scm tenant use <b>lab</b>                               <i># select it</i>
-scm tenant update <b>lab</b> --client-secret-prompt     <i># a new secret</i></pre></div>
+scm tenant use <b>lab</b>                               <i># select it</i></pre></div>
     </div>
     <div>
       <h3>With two tenants, name one</h3>
@@ -888,14 +887,14 @@ shared  00000000-0000-4000-8000-000000000008  All     -        -       -      -<
         <div class="cmd"><pre>scm firewalls objects addresses update <b>www</b> \
   --ip-netmask <b>192.0.2.10</b> --folder <b>Texas</b> --dry-run</pre></div></li>
       <li><p><strong>Do it.</strong> The same command without <code>--dry-run</code>.</p></li>
-      <li><p><strong>Push it later,</strong> with <a href="#commit"><code>commit</code></a>. Until then no firewall knows about it.</p></li>
+      <li><p><strong>Push it later,</strong> with <a href="#commit"><code>commit</code></a>.</p></li>
     </ol>
       <h3>Traps</h3>
       <ul class="list">
-        <li><strong>A list is given whole.</strong> <code>update --tag web</code> removes all other tags. Repeat the flag for each one.</li>
+        <li><strong>A list is given whole.</strong> <code>update --tag web</code> removes all other tags.</li>
         <li><strong>A text cannot be emptied</strong> with <code>update</code> in <code>firewalls</code> and <code>sase</code>. Use <code>replace</code>.</li>
-        <li><strong>Create in this order:</strong> tags, addresses, groups, rules. The service refuses a name that it does not know.</li>
-        <li><strong><code>delete</code> asks first.</strong> <code>--force</code> leaves the question out.</li>
+        <li><strong>Create in this order:</strong> tags, addresses, groups, rules.</li>
+                <li><strong>Save the item first,</strong> with <code>export www --to-file</code>. Before a push you can <code>import</code> that file to go back. It has no secrets.</li>
       </ul>
     </div>
     <div>
@@ -975,10 +974,9 @@ ip_netmask: "192.0.2.10"</i></pre></div>
   --before <b>deny-all</b> --folder <b>Texas</b> \
   --rulebase pre --dry-run</pre></div>
       <ul class="list">
-        <li>Choose one of <code>--top</code>, <code>--bottom</code>, <code>--before</code> and <code>--after</code>.</li>
-        <li><code>move</code> asks nothing, because another <code>move</code> can undo it.</li>
-        <li>NAT and PBF rules have no <code>move</code>. Use the web interface.</li>
-        <li>In a snippet, the service mixes <code>pre</code> and <code>post</code> in one list, and <code>scm</code> cannot tell them apart.</li>
+        <li><code>--after</code>, <code>--top</code> and <code>--bottom</code> work too. Not the last two if the list has places of snippets: nobody knows what happens then.</li>
+        <li><code>move</code> asks nothing, because another <code>move</code> can undo it. Note the old place first.</li>
+        <li>NAT and PBF rules have no <code>move</code>.</li>
         <li>Nobody has tried rules with real traffic yet.</li>
       </ul>
       <p class="more">How to create the rule: <a href="#task-rule">Add a rule above another one</a></p>
@@ -998,7 +996,7 @@ dry run: nothing was sent</i></pre></div>
     <div class="cols" style="--n:3; gap:2rem 3rem">
       <div>
         <h3>What goes</h3>
-        <p>Whole folders, never one item. It can reach every firewall below them. <code>scm</code> cannot show the changes themselves, so look at them in the web interface.</p>
+        <p>Whole folders, never one item. It can reach every firewall below them. Look at the changes in the web interface: <code>scm</code> cannot show them.</p>
       </div>
       <div>
         <h3>Whose changes</h3>
@@ -1006,7 +1004,7 @@ dry run: nothing was sent</i></pre></div>
       </div>
       <div>
         <h3>The question</h3>
-        <p>Without <code>--dry-run</code> it shows the same and asks. Answer <code>y</code>. A push to one firewall took about 3 minutes. Ctrl-C stops the waiting, not the push.</p>
+        <p>Without <code>--dry-run</code> it asks. Answer <code>y</code> only if you expect this tenant, these folders and firewalls. One took 3 minutes. Ctrl-C ends the waiting, not the push.</p>
       </div>
     </div>
     <div class="cmd x-output"><pre><i># a good end: every job has ended with OK, and the exit code is 0
@@ -1046,7 +1044,7 @@ security/rules.pre.yaml  allow-web  unchanged     -</i></pre></div>
   --commit-folder <b>Texas</b> --description "<b>ticket 4711</b>"</pre></div>
       </div>
       <ul class="list">
-        <li><strong>Without <code>--commit</code> nothing is pushed.</strong></li>
+        <li><strong>Without <code>--commit</code> nothing is pushed.</strong> With it, nothing takes the push back. Run the same line with <code>--dry-run</code> first.</li>
         <li>It deletes nothing and does not put rules in order.</li>
         <li>Nothing else may be in the folder, not even a <code>README.md</code>.</li>
         <li>It takes no folders, snippets, labels or variables, and nothing of <code>ztna</code>.</li>
@@ -1155,7 +1153,7 @@ scm workflows deploy --dir <b>config</b> --tenant ci \
         <div class="cmd"><pre>mkdir -p config/objects
 for kind in tags addresses address-groups services; do
   scm firewalls objects "$kind" export --folder <b>Texas</b> \
-    &gt; "config/objects/$kind.yaml"
+    --to-file "config/objects/$kind.yaml" --force || break
 done</pre></div>
         <p>These names are the ones that <a href="#deploy"><code>deploy</code></a> wants. What the folder only inherits is left out.</p>
         <p><strong>The trap:</strong> files of other areas can have <code>[redacted]</code> in the place of a secret. <code>import</code> refuses them until you put it in, and then the file must not go into Git.</p>
@@ -1165,7 +1163,7 @@ done</pre></div>
   --folder <b>Ohio</b> --retarget</pre></div>
         <div class="cmd"><pre>scm firewalls objects addresses import \
   --file <b>config/objects/addresses.yaml</b> --folder <b>Ohio</b> --retarget</pre></div>
-        <p>Tags first, because the service refuses an address with an unknown tag. <code>--retarget</code> is needed because the files name the old folder. Try both with <code>--dry-run</code> before. Then push the folder <code>Ohio</code>: <a href="#task-push">Push</a>.</p>
+        <p>Tags first, because the service refuses an address with an unknown tag. <code>--retarget</code> is needed because the files name the old folder. An item that is in <code>Ohio</code> already and has the same name is changed. Try both with <code>--dry-run</code> before. Then push the folder <code>Ohio</code>: <a href="#task-push">Push</a>.</p>
       </section>
       <section class="entry" id="task-rule" data-group="Rules and firewalls" data-short="Add a rule above another"><h3>Add a security rule above another one</h3>
         <div class="cmd"><pre>scm firewalls security rules create --name <b>allow-web</b> --action allow \
@@ -1204,7 +1202,7 @@ done</pre></div>
       <section class="entry" id="task-account" data-group="Programs" data-short="Make a service account"><h3>Make a service account for a program</h3>
         <div class="cmd"><pre>scm iam service-accounts create --name <b>reporter</b> \
   --description "<b>Weekly report</b>" --secret-output <b>reporter.secret</b></pre></div>
-        <p><strong>The service shows the client secret only once.</strong> <code>--secret-output</code> writes it to a new file that only you can read.</p>
+        <p><strong>The service shows the client secret only once.</strong> <code>--secret-output</code> writes it to a new file that only you can read. Is it lost? <code>scm iam service-accounts reset</code> gives a new one, and the old one stops working.</p>
         <p>The account can do nothing before an access policy gives it a role: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/docs/iam.md">Identity and access</a></p>
       </section>
       <section class="entry" id="task-scan" data-short="Let a scan decide"><h3>Let a script decide with a scan</h3>
@@ -1239,7 +1237,7 @@ fi</pre></div>
         <tr><th><a href="#push-failed"><code>PUSHFAIL</code></a></th><td>Committed, but one target did not take it</td></tr>
         <tr><th><a href="#answer-lost"><code>may already have acted</code></a></th><td>The answer was lost. <strong>Do not repeat it yet</strong></td></tr>
         <tr><th><a href="#airs">A scan gives no output</a></th><td>No clear verdict. Treat it as not allowed</td></tr>
-        <tr><th><a href="#ci">Your pull request is red</a></th><td>One of seven CI jobs</td></tr>
+        <tr><th><a href="#ci">Your pull request is red</a></th><td>One of eight CI jobs</td></tr>
       </tbody>
     </table></div>
     <p>Nothing fits? <a href="#first-look">Read the exit code and the error</a>, then <a href="#trace">make a trace</a>.</p>
@@ -1741,10 +1739,10 @@ env -i PATH=/usr/bin HOME="$H" target/debug/scm --help</pre></div></li>
       <li><p><strong>Let somebody else review it.</strong> Code for credentials gets a second review for security. Then open the pull request with the number of the issue.</p></li>
     </ol>
     <div class="dots"></div>
-    <div class="cmd"><pre>git worktree add .claude/worktrees/<b>tag-comments</b> -b feat/<b>tag-comments</b> origin/main
-git push -u origin feat/<b>tag-comments</b>
+    <div class="cmd"><pre>git worktree add .claude/worktrees/<b>tag-comments</b> -b feat/<b>tag-comments</b> origin/main</pre></div>
+    <div class="cmd" style="margin-top:.3rem"><pre>git push -u origin feat/<b>tag-comments</b>
 tea pulls create --repo cdot.io/scm-cli-rs --base main --title "<b>feat: ...</b>" --description-file <b>body.md</b></pre></div>
-    <p class="more">Titles begin with <code>feat:</code>, <code>fix:</code>, <code>docs:</code>, <code>ci:</code>, <code>build:</code>, <code>test:</code> or <code>chore:</code>. Nobody commits to <code>main</code> directly. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/06-making-a-change.md#the-route">Page 6: the route</a></p>
+    <p class="more">A title begins with a word such as <code>feat:</code>, <code>fix:</code> or <code>docs:</code>. Nobody commits to <code>main</code> directly. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/06-making-a-change.md#the-route">Page 6: the route</a></p>
   </div>
 </section>
 
@@ -1756,7 +1754,7 @@ tea pulls create --repo cdot.io/scm-cli-rs --base main --title "<b>feat: ...</b>
         <div class="cmd"><pre>#[serde(rename = "comments", default)]
 pub comments: Patch&lt;String&gt;,</pre></div></li>
       <li><p><strong>Write the test</strong> in <code>crates/scm-cli/tests/shared/tags.rs</code>. In short:</p>
-        <div class="cmd"><pre>world.expect(Expect::post(PATH).json(new), there.clone());
+        <div class="cmd x-output"><pre>world.expect(Expect::post(PATH).json(new), there.clone());
 <i>// … run: tags create --name web --comments Web …</i>
 assert_eq!(data(&amp;created), there);</pre></div>
         <p>It fails with <code>error: unexpected argument</code>. That is the right reason.</p></li>
@@ -1786,7 +1784,7 @@ assert_eq!(data(&amp;created), there);</pre></div>
   <header><h2>A new resource is a short description</h2></header>
   <div class="body">
     <div class="cols wide-left" style="--left:1.75fr">
-      <div class="cmd"><pre>let resource = Resource::new(
+      <div class="cmd x-output"><pre>let resource = Resource::new(
     Names { name: "labels", one: "label", about: "Labels …" },
     Identity::id(IdForm::Uuid, "/id").named("/name"),
     Service::Strata, LabelClient::new,
@@ -1850,7 +1848,7 @@ changing_calls!(resource)</pre></div>
   <header><h2>Write the test first, and see it fail</h2></header>
   <div class="body cols wide-left" style="--left:1.75fr">
     <div>
-      <div class="cmd"><pre>const PATH: &amp;str = "/config/objects/v1/tags";
+      <div class="cmd x-output"><pre>const PATH: &amp;str = "/config/objects/v1/tags";
 
 #[test]
 fn the_tags_of_a_folder_are_listed() {
@@ -2066,16 +2064,10 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
     <div>
       <h3>Look at the lock file</h3>
       <p>New crates need a licence that <code>deny.toml</code> allows. The SDK must still build with Rust 1.89.</p>
-      <h3>Why there were new ones</h3>
-      <table class="tight">
-        <tbody>
-          <tr><th>0.11.0</th><td>Reads more answers of scans</td></tr>
-          <tr><th>0.12.0</th><td>Reads integrations whose global access nobody has set</td></tr>
-          <tr><th>0.13.0</th><td>Goes on at an unknown event of a model</td></tr>
-          <tr><th>0.13.1</th><td>Says why Strata refused a request</td></tr>
-        </tbody>
-      </table>
-      <p>Each came in the same change as the behaviour that needed it.</p>
+      <h3>When to stop</h3>
+      <p>A test fails because a request or an answer has changed, and you do not know what the service wants. Do not change the test to make it pass.</p>
+      <h3>How to go back</h3>
+      <p>Restore <code>Cargo.toml</code> and <code>Cargo.lock</code> together.</p>
       <p>If the SDK has renamed a field, <code>scm</code> stops at its start in the tests.</p>
       <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/08-sdk-and-releases.md#take-a-new-version">Page 8: take a new version</a></p>
     </div>
@@ -2193,12 +2185,12 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
 <section class="slide does practice" id="case-1" data-part="Try it" data-down="firewalls">
   <header><h2>Case 1: the firewall does not have it</h2></header>
   <div class="body">
-<p class="ask">You added the address <code>shop</code> to the folder <code>Texas</code>. The exit code was 0, and <code>list</code> shows it. An hour later the firewall below <code>Texas</code> still does not know it. What is missing?</p>
+<p class="ask">You added the address <code>shop</code> to the folder <code>Texas</code>. The exit code was 0, and <code>list</code> shows it. An hour later the firewall below <code>Texas</code> still does not know it. A colleague says: create it again. Do you?</p>
     <button class="reveal" type="button">Show the answer</button>
     <div class="answer">
-      <p><strong>The push.</strong> <code>create</code> only changes the candidate configuration. No firewall knows about it before a commit.</p>
+      <p><strong>No. The push is missing.</strong> <code>create</code> only changes the candidate configuration. No firewall knows about it before a commit.</p>
       <ol class="steps">
-        <li><p>Look what a push would take. This sends nothing:</p>
+        <li><p>Look what a push would take. This only reads, and pushes nothing:</p>
           <div class="cmd"><pre>scm firewalls commit --folder <b>Texas</b> --description "<b>ticket 4711</b>" --dry-run</pre></div></li>
         <li><p>Look at the changes themselves in the web interface. Then run it without <code>--dry-run</code>.</p></li>
         <li><p>Wait for “have ended with OK”. Did it say something else? <a href="#push-failed">Look here</a>.</p></li>
@@ -2219,7 +2211,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
         <li><p>Do not repeat it, and do not change the secret. Neither helps.</p></li>
         <li><p>Find out which service account it is. Look at the client ID:</p>
           <div class="cmd"><pre>scm tenant get <b>lab</b></pre></div></li>
-        <li><p>Ask who manages the tenant to give this account a role. Say which command failed.</p></li>
+        <li><p>Ask who manages the tenant to give this account a role. Say which command failed. After that, the same <code>list</code> shows the tags.</p></li>
       </ol>
       <p><a href="#http">What each HTTP status means</a>, <a href="#d-fine">what doctor does not check</a></p>
     </div>
@@ -2229,10 +2221,10 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
 <section class="slide does practice" id="case-3" data-part="Try it" data-down="firewalls sase">
   <header><h2>Case 3: listed, but it cannot be changed</h2></header>
   <div class="body">
-<p class="ask"><code>list --folder Texas</code> shows the address <code>dns-1</code>. You update it with <code>--folder Texas</code>, and <code>scm</code> refuses: no address with that name “lives in the container given; there is one in the folder All”. What now?</p>
+<p class="ask"><code>list --folder Texas</code> shows the address <code>dns-1</code>. You update it with <code>--folder Texas</code>, and <code>scm</code> refuses: no address with that name “lives in the container given; there is one in the folder All”. Just use <code>--folder All</code>?</p>
     <button class="reveal" type="button">Show the answer</button>
     <div class="answer">
-      <p><strong><code>Texas</code> only inherits it. The address lives in <code>All</code>.</strong> <code>list</code> shows inherited items too. A change works only where the item lives.</p>
+      <p><strong>Not yet. <code>Texas</code> only inherits it, and a change in <code>All</code> reaches every folder below.</strong> <code>list</code> shows inherited items too. A change works only where the item lives.</p>
       <ol class="steps">
         <li><p>Look at the column <code>Folder</code>:</p>
           <div class="cmd"><pre>scm firewalls objects addresses list --folder <b>Texas</b> --name <b>dns-1</b> --output table</pre></div></li>
@@ -2286,14 +2278,14 @@ fi</pre></div>
 <section class="slide does practice" id="case-6" data-part="Try it" data-down="reference" data-on="scm-cli">
   <header><h2>Case 6: a new flag, and CI is red</h2></header>
   <div class="body">
-<p class="ask">For maintainers: your pull request adds a flag to one command. The tests of that area pass on your computer. In CI, <code>linux</code> is red, and so is <code>tests</code>. The log names <code>the_committed_reference_is_up_to_date</code>. What did you forget?</p>
+<p class="ask">For maintainers: your pull request adds a flag to one command. The tests of that area pass on your computer. In CI, <code>linux</code> is red, and so is <code>tests</code>. The log names <code>the_committed_reference_is_up_to_date</code>. Just start <code>linux</code> again?</p>
     <button class="reveal" type="button">Show the answer</button>
     <div class="answer">
-      <p><strong>The command reference.</strong> Its pages are written from the help texts and are in Git. Your flag changed a help text, so they are out of date. <code>linux</code> tests nothing: it is red because <code>tests</code> is.</p>
+      <p><strong>No. The command reference is out of date.</strong> Its pages are written from the help texts and are in Git. Your flag changed a help text, so they are out of date. <code>linux</code> tests nothing: it is red because <code>tests</code> is.</p>
       <ol class="steps">
         <li><p>Write the pages again. Never edit them by hand:</p>
           <div class="cmd"><pre>cargo run --package scm-cli-reference</pre></div></li>
-        <li><p>Run the test that failed:</p>
+        <li><p>Run the test that failed. Now it has to pass:</p>
           <div class="cmd"><pre>cargo test --package scm-cli-reference --locked</pre></div></li>
         <li><p>Commit <code>docs-site/docs/commands/</code> together with your change.</p></li>
       </ol>

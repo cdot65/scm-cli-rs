@@ -3,7 +3,8 @@
 Most of `scm` is tested well, against a server that the tests start themselves. Only a part was tried with a real
 tenant, and there was only one. This page says which part, what went wrong on the way, and what is open. It was written
 on 2026-12-27 from the history in git and the documents. Two things are not in them: that tests failed on the old CI
-machine, and the issues #271 and #309. Nobody compared the state of the issues with Forgejo for this page.
+machine, and the issues #271 and #309. Nobody compared the state of the issues with Forgejo for this page. Days and times of commits are those of the owner
+(UTC-6), as on [page 1](01-what-happened.md#the-timeline).
 
 ## What to remember
 
@@ -135,7 +136,11 @@ error: a command is required
 | `airs supplychain` | `scan` of a small skill, and lists | Changes of groups and overrides. **AgentGuard (#271):** the service account got HTTP 403, so nobody has seen a real answer |
 | `workflows workspace-bootstrap`, `gateway-provider-onboard` | At most dry runs | Real runs |
 
-Each page of the [docs site](../../docs-site/docs/index.md) says it for its own commands.
+Sources: the 122 of 130 lists are in the head of the [PRD](../configuration/PRD.md). The pushes are in
+[Shared configuration](../../docs-site/docs/shared-configuration.md#push-the-changes), `deploy` in
+[Deploy a folder of files](../../docs-site/docs/deploy.md), ADEM and alerts in
+[Alerts and reports](../../docs-site/docs/insights.md), and ZTNA in [ZTNA Connector](../../docs-site/docs/ztna.md). Each
+page of the [docs site](../../docs-site/docs/index.md) says it for its own commands.
 
 ### If you try something with a real tenant
 
