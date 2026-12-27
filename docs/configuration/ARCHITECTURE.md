@@ -102,7 +102,7 @@ Section 7 of each area file has the evidence. Before adding an option, check tha
 Measured with 64 real clients, without the symbols, on Linux with glibc ([foundation-changes](areas/foundation-changes.md), section 6):
 
 - The program grows from 57 to 78 MB, and with `opt-level = "s"` from 45 to 59 MB. About 60% of the growth is code that reads the SDK's types, so shorter descriptions save nothing. The second domain costs no size.
-- `scm --help` takes 9 ms instead of 2 in a release, and 243 ms instead of 115 in a debug build. Every test that starts `scm` pays the second one. That was measured while a debug build checked the descriptions of both domains. It now checks shared ones only for `firewalls` (`Area::checked_elsewhere`).
+- `scm --help` takes 9 ms instead of 2 in a release, and 243 ms instead of 115 in a debug build. Every test that starts `scm` paid the second one. That was measured while a debug build checked the descriptions of both domains. It now checks shared ones only for `firewalls` (`Area::checked_elsewhere`). Since then, tests start a program built with `opt-level = 1`, where it takes about 75 ms of CPU instead of 230.
 - So tests of many commands, such as those of old wordings, build the tree once inside one process, and only a few start the program.
 - Not measured: the whole test suite and the CI jobs.
 

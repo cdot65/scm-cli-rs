@@ -45,6 +45,12 @@ unicode-width = { version = "0.2", default-features = false }
 opt-level = "s"
 strip = "symbols"
 
+# Most tests start scm, and unoptimised it needs a multiple of the CPU time. Line numbers alone keep the build
+# small enough for a CI job. Debug assertions and overflow checks stay on.
+[profile.test]
+opt-level = 1
+debug = "line-tables-only"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
