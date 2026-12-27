@@ -33,7 +33,7 @@ These are the requirements in DESIGN section 7. Every change keeps them.
 ## Making a change
 
 1. Write a failing test, then the code. Test what a user sees by running the built binary through the test harness, as `crates/scm-cli/tests/version.rs` does.
-2. Update the docs in the same change: DESIGN, the site in `docs-site/` and the skill in `skills/scm-cli/`. Never describe a planned command as working. After changing a command, a flag or help text, run `cargo run --package scm-cli-reference` and commit the pages it writes; never edit `docs-site/docs/commands/` by hand. The tests fail while they are out of date.
+2. Update the docs in the same change: DESIGN, the site in `docs-site/`, the skill in `skills/scm-cli/`, and what the [guide for new teammates](docs/guide/README.md) says about it, on its page and in `presentation.html`. Never describe a planned command as working. After changing a command, a flag or help text, run `cargo run --package scm-cli-reference` and commit the pages it writes; never edit `docs-site/docs/commands/` by hand. The tests fail while they are out of date.
 3. Run the required checks.
 
 `scm-sdk` is pinned to an exact version in the root `Cargo.toml`, with default features off. Turn on an SDK feature only in the change that first calls it. Commit `Cargo.lock`.

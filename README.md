@@ -67,6 +67,8 @@ pnpm start
 
 ## Contribute
 
+New here? The [guide for new teammates](docs/guide/README.md) shows how to use `scm`, how it works, how to change it, and what to do when something fails.
+
 Start with [AGENTS.md](AGENTS.md): the invariants, the required checks and how issues are tracked. The behaviour is specified in [docs/DESIGN.md](docs/DESIGN.md), and the project's words are defined in [GLOSSARY.md](GLOSSARY.md).
 
 ## Licence

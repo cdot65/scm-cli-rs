@@ -1,0 +1,181 @@
+# 9. Mistakes and open points
+
+Most of `scm` is tested well, against a server that the tests start themselves. Only a part was tried with a real
+tenant, and there was only one. This page says which part, what went wrong on the way, and what is open. It was written
+on 2026-12-27 from the history in git and the documents. Two things are not in them: that tests failed on the old CI
+machine, and the issues #271 and #309. Nobody compared the state of the issues with Forgejo for this page.
+
+## What to remember
+
+- **A green test does not mean that the service agrees.** The test servers answer what we believed. The live
+  checks found faults that all tests had passed.
+- **"Nobody knows" is a result.** The help and the docs say it where it is true. Do not delete such a sentence without a
+  real answer.
+- **All live results come from one development tenant,** most of them from one folder or snippet and one firewall.
+  Yours can behave differently.
+
+## What went wrong
+
+### Found with the real tenant
+
+All of these were in `main`, with green tests. A **push** sends the changed configuration to firewalls or to Prisma Access.
+
+| What happened | Why | What `scm` does now | Fixed in |
+|---|---|---|---|
+| `scm` waited until its time limit for a push that had already failed, and said that it had not failed | A failed delivery ends with the status `PUSHFAIL` and the result `FAIL`, and not with `FIN` | Only `FIN` with `OK` is a good end | `a4a7be11` |
+| The same for a question to a firewall | The real state is `fail`. The vendor's document says `failed` | Both end the waiting | `59448b27` |
+| Changes of anti-spyware and vulnerability profiles failed | The service refuses the folder or snippet in the body. For vulnerability profiles it wants it in the query. Without that it answers with the new values **and changes nothing** | Each is sent as the service wants it | `421d49bd` |
+| A message named the wrong rulebase for a rule in a snippet | There the service gives the rules of `pre` and `post` in one list, and no field tells them apart | `scm` names none and says why | `2ffedf55` |
+| An item in `Remote Networks` or `Service Connections` was taken for one of the vendor's, and every change was refused | The answer for one ID leaves out the folder | `scm` takes the folder from the list | `17aeafe7` |
+| Items of `sase deployment` were not found by their name | Asked for a name, the service answers with the item alone and no list | That form is read too | `6c230abe` |
+| Agent and tunnel profiles could not be changed | The service answers with a list of one, which the SDK cannot read | `scm` reads it | `4b24dcea` |
+| The addresses of a user location were lost without an error | The vendor's document has them below `choice`. The service drops that and has them at the top | They are sent at the top | `2f6b8abf` |
+| Settings of the shared infrastructure could not be read | The real answer has another form than the document | It is shown. A change is refused if it could lose something | `923e2d78` |
+| Entries with the names of snippets stood among the rules | They look like the places of attached snippets. That is not proven | They are shown, and every change of one is refused | `7f4eb14c` |
+| The first real changes in the AI Gateway showed several faults (#187) | The service leaves out what nobody set, and adds fields by itself | `scm` compares before and after, and knows both | `e3faaf73` |
+
+**What to learn:** the vendor's document, the SDK and the service can say three different things. Only the service
+counts. And an answer with the new values is no proof of a change: read the item again.
+
+### Found by tests and reviews
+
+[PROMPT.md](../airs/PROMPT.md#what-the-last-session-learned) says of the foundation: each issue had real defects that its
+own tests missed, "mostly about lost data and secrets". Examples from git:
+
+| What | Fixed in |
+|---|---|
+| A change could lose the secrets of a gateway deployment | `cabafbe0` (#180) |
+| Secrets of MCP integrations and servers could be lost or shown | `b0fd4f2f` (#181) |
+| A tenant was not found while another `scm` changed it | `f17a6358` (#98) |
+| The first sketch of a list with `next_offset` took 0 for "more follows". For this service it is the end | `69cef4de` (#42) |
+| An import with an unknown kind, such as `protocol: {sctp: …}` over a service with `udp`, sent both kinds | `1cf53df7` |
+
+### In the tests and in CI
+
+**CI** is what runs all checks for each pull request.
+
+| What | Why | What was done |
+|---|---|---|
+| The test harness could wait for itself when it ended a child process | A fault in the harness | `6df08fc9` (#174) |
+| Children of the harness got open files that were not theirs | Same | `70c12219` (#163) |
+| Three tests with a time limit failed on a busy machine | They measured the clock on the wall. 2.6 seconds of work took 11.5 on two cores | They now measure the time of the processor, `8eaf4d88` |
+| Every program that the tests started on the Mac hung before its `main`, from the evening of 12-24 | macOS could not log what the sandbox refused, and never came back | The sandbox refuses the same, but without the log, `135f0494` |
+| The Linux job was stopped after 30 minutes, although nothing was wrong | The tests had grown with each area | A limit of 60 minutes, `7f0cba8c`. Then jobs side by side, `bb50a59e`, and a faster program in the tests, `45c1e64f` |
+| **Tests failed twice on the old CI machine `pve`. Nobody ever found out why** | **Not known.** They never failed on the workstation | CI moved to the owner's workstation, `bafe7260` (#317) |
+
+The move to the workstation is no repair. If a test fails there once without a reason, do not just start it again: note
+the name of the test and what it said, because it may be the same fault. [Page 7](07-testing-and-ci.md) says how.
+
+### In the way of working
+
+| What happened | Better |
+|---|---|
+| The first documents came from reading only. They wrote down what the vendor's documents say, and part of it was wrong | Mark what nobody has seen as unknown. Try it early with a read that changes nothing |
+| Two days of building came before most commands of `firewalls` and `sase` met a real tenant. Eight fixes followed in one evening | Try the first resource of each new kind before you describe ten more like it |
+| `scm tenancy` was built, and removed seven hours later | Ask whether a domain is wanted before building it |
+| Sentences like "nobody has tried this" stand in many places. The live tests of 12-26 made many of them wrong at once: `07ea5cb3` changed 113 files | After a live check, search for the old sentence in all places. Five more were found and corrected while these pages were written |
+
+## What `scm` cannot do
+
+| What | Why | What to do instead |
+|---|---|---|
+| `dlp`, `browser`, `subscription`, `incidents` | Placeholders. They exit with 2 and "is not available yet" | The web interface, or prisma-airs-cli for `dlp` and `incidents` |
+| Install as a package | There is no release, no package and no tag yet | Build it: `cargo build --release` |
+| Undo a push | The service has no way for it | Look first: `commit --dry-run` |
+| Show what exactly a push will change | `scm` cannot get that | The web interface. The dry run shows the folders, whose changes, and the running jobs |
+| Push one item, one snippet or one firewall | A push takes whole folders | A test folder with one firewall |
+| Delete a workspace | The service has no call for it | Use `--dry-run` before you create one |
+| Manage tenants in the cloud | Decision D7 | The web interface |
+| Put rules in the order of a file | `import` moves none (C5) | `move`, for the kinds of rule that have it. NAT and PBF rules cannot be moved |
+| Name another workspace for `airs redteam` | The service took only `workspace_default` in the live check | There is no `--workspace` there |
+| Change most secrets without typing them again | See [encrypted secrets](#encrypted-secrets-309) | Keep the secret in a private file |
+| Run the MCP service, whole HTML reports or named scanners | [Left out of 1.0](../DESIGN.md#what-10-leaves-out) | prisma-airs-cli |
+
+## What is held back
+
+**Held back** means: the vendor's documents and the SDK disagree, so `scm` leaves the command out instead of guessing
+(C8). The [whole list](../DESIGN.md#what-10-leaves-out) is in the design.
+
+| Resource | What is missing | What it waits for |
+|---|---|---|
+| `objects auto-tag-actions` | All of it | The right calls in the SDK (scm-sdk-rs #34), then a live check (#235) |
+| `firewalls network`: `dns-proxies`, `interface-management-profiles`, `route-prefix-lists`, `bgp-route-maps`, `bgp-route-map-redistributions`, `logical-routers` | `create`, `update`, `replace`, `export`, `import`. There is `list`, `get` and `delete` | Somebody who has a real item (scm-sdk-rs #35) |
+| `firewalls setup devices` | `update`. There is `list` and `get` | A look at the field names of a real device (#220, scm-sdk-rs #40) |
+| `objects hip-objects` | `update`, `replace`, `export`, `import` | Somebody who sees how the service takes a change (#234, scm-sdk-rs #36) |
+| `objects applications`, `application-filters` | Only the fields on which both sides disagree. `scm` refuses them | The same |
+| `sase ztna subnets` | `create` and `update` | A tenant with ZTNA Connector (#273, scm-sdk-rs #41) |
+
+The program tells you:
+
+```text
+$ scm firewalls network dns-proxies
+error: a command is required
+  commands: list, ls, get, delete, rm
+```
+
+## What was tried with a real tenant
+
+| Part | Worked | Not tried, or refused |
+|---|---|---|
+| `firewalls` and `sase`, everyday commands | Nearly all, on 2026-12-26, most of them in a snippet. Not with every flag | `quarantined-devices`: `list` and `create` were HTTP 400 |
+| Lists of `firewalls` and `sase` | 122 of 130, 65 of them with items | The documents do not list the 8 that failed. Known failures are `quarantined-devices` with HTTP 400 and `mobile-agent locations` with HTTP 500. The 9 lists of ZTNA were all HTTP 424, so not all of them can be among the 130 |
+| `commit` | A folder with one firewall, `Mobile Users`, and both together | `Remote Networks`, `--admin all`, another administrator, several firewalls. `Service Connections` was committed, but not delivered. A folder without a firewall was HTTP 400 |
+| Rules on a real firewall | Security and NAT rules, enabled | **A rule that matches traffic.** Enabled rules of the other kinds. A move past the places of snippets |
+| `workflows deploy` | Files of every area, and one push to a firewall | A push of Prisma Access. `--retarget` only as a dry run |
+| `sase deployment`, `mobile-agent` | DNS servers, remote networks, service connections, most profiles | Locations and bandwidth allocations, but for their lists. Turning on mobile users, `bgp-routing reset`, any setting of the whole tenant |
+| `sase ztna` | **Nothing.** Every list was HTTP 424, most likely for want of a license | Everything (#273) |
+| `sase adem` | 12 of 13 reports answered, without data | `route-hops` was always HTTP 400 |
+| `sase insights` | `query`, and `alerts` but `get`. The tenant had no alerts | `alerts get` |
+| `firewalls operations` | `interfaces`, `rules`, `dns-proxy`, `logging-service-status`, and `local-config` | The questions about routing gave no data, because the firewall has advanced routing. Several firewalls at once |
+| `doctor`, `iam`, the migration of tenants | `doctor`, `iam roles list` and the migration | [PROMPT.md](../airs/PROMPT.md) names no other command of `iam` |
+| `airs runtime` | `scan`, `scan-batches start`, topics, API keys | Many single points, on [its page](../../docs-site/docs/runtime.md) |
+| `airs gateway` | Reading, telemetry, and some changes of integrations, providers, guardrails, API keys and configs | **Requests to a model (`inference`, #271).** Limits, sign-in settings, plugins, and changes of MCP servers and deployments |
+| `airs redteam` | Some lists, and reading prompt sets | **Any scan (#271),** and everything that changes something |
+| `airs model-security` | Lists | Everything that changes or starts something |
+| `airs supplychain` | `scan` of a small skill, and lists | Changes of groups and overrides. **AgentGuard (#271):** the service account got HTTP 403, so nobody has seen a real answer |
+| `workflows workspace-bootstrap`, `gateway-provider-onboard` | At most dry runs | Real runs |
+
+Each page of the [docs site](../../docs-site/docs/index.md) says it for its own commands.
+
+### If you try something with a real tenant
+
+The first rule is D5 and C12 in the two PRDs. The others are how the live checks were planned in
+[the area files](../configuration/areas/foundation-changes.md#10-unknown) and the PRD:
+
+1. Ask the owner first, with the exact commands.
+2. Use the development tenant, and there a snippet or a folder of your own, with names that begin with `scm-cli-test`.
+3. Run each change with `--dry-run` first.
+4. Never push with `--admin all`, and not while somebody else works on the tenant.
+5. Remove what you made.
+6. Write down what you saw, with the date, and never a name, an address or an ID of the tenant.
+
+## What is open
+
+| Issue | What is open | What you can do |
+|---|---|---|
+| #271 | Requests to models, red team scans and AgentGuard were never run on a real tenant. Red team scans use quota | Needs the owner, and for AgentGuard a role that nobody knows |
+| #309 | May `scm` send an encrypted secret back? See below | Needs a decision |
+| #273 | ZTNA Connector: no tenant to try it on | Needs a tenant with the license |
+| #270 | The rest of the live checks of shared configuration and Prisma Access: traffic, mobile users, settings of the whole tenant | Needs a tenant where that harms nobody |
+| #220 | Live checks of `setup`, `jobs` and `commit`: the fields of a real device, `Remote Networks`, `--admin all`, several firewalls | The fields of a device only need a read |
+| #234 | Fields of applications and their filters, changes of HIP objects | A test snippet is enough |
+| #235 | Automatic tag actions | Waits for the SDK |
+| None known | Why tests failed on `pve`. #317 only moved CI away from it | Watch for it on the workstation |
+
+Release step 4 (`browser`, `dlp`, `subscription`, `incidents`) and the first preview release are not begun.
+[Page 8](08-sdk-and-releases.md) says what a release needs.
+
+### Encrypted secrets (#309)
+
+Some services give a secret back as another text, encrypted. `scm` never sends such a text back. So each change of such
+an item needs the secret again, even if you only change its description.
+
+| Secret | What the service sends | Does it take that text back? |
+|---|---|---|
+| `passcode` and `uninstall_password` of an agent profile | Encrypted | **Yes.** A change with that text kept the secret ([sase](../configuration/areas/sase.md), 2026-12-26) |
+| `bind_password` of an LDAP profile | Another text, probably encrypted | Not known |
+| Keys of VPN tunnels and routing | Not known for most ([network](../configuration/areas/network.md)) | Not known |
+
+For the first it would be easier to send the text back. For the others the risk is real: if the service takes the
+encrypted text for a new password, the profile or the tunnel breaks with the next push, and no error says so. Until
+#309 is decided, the secret has to come again. Do not relax that on your own.
