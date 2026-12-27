@@ -80,6 +80,13 @@ fn an_expected_request_gets_its_reply_and_is_recorded() {
 }
 
 #[test]
+fn an_optional_request_need_not_come() {
+    let fixture = Fixture::start().unwrap();
+    fixture.expect(Expect::get("/job").optional(), Reply::empty(202));
+    fixture.verify().unwrap();
+}
+
+#[test]
 fn equal_expectations_are_used_in_order() {
     let fixture = Fixture::start().unwrap();
     fixture.expect(Expect::get("/job").times(2), Reply::empty(202));

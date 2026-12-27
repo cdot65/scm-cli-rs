@@ -1,8 +1,8 @@
 use scm_sdk::strata::security::AntiSpywareProfileClient;
+use scm_sdk::strata::security::models::anti_spyware_profiles::AntiSpywareProfileUpdateModel;
 use serde_json::Value;
 
-use super::ONLY_LISTED;
-use super::threats::{entries, refuse_incomplete, refuse_unclear_actions};
+use super::threats::{entries, refuse_incomplete, refuse_unclear_actions, threats_tried};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{changing_calls, reading_calls, with_cause};
@@ -13,6 +13,13 @@ const CAUSE: &str = "known causes are a profile without an ID, such as one of th
                      `severity` or a `category`, a threat exception without a `name` or a `packet_capture`, an entry \
                      in `exempt_ip` or `mica_engine_spyware_enabled` without a `name`, and an `inline_policy_action` \
                      that is null, which scm cannot read here yet";
+
+/// What a real tenant said on 2026-12-26 (issue 270).
+const TRIED: &str = concat!(
+    threats_tried!(),
+    " It took a change without the container, which is what scm sends now. It also refuses an empty list \
+     of `rules` in a change, and a threat exception with the action `default`."
+);
 
 pub(super) fn anti_spyware() -> Resource<AntiSpywareProfileClient> {
     let resource = Resource::new(
@@ -51,17 +58,18 @@ pub(super) fn anti_spyware() -> Resource<AntiSpywareProfileClient> {
     .address_or_name_at("/inline_exception_edl_url/*")
     .prepare(refuse_what_the_sdk_does)
     .settle(|before, _, given| refuse_unclear_actions(before, given))
-    .help_note(ONLY_LISTED)
+    .help_note(TRIED)
     .create_note("Without a file, it has no rules.")
     .update_note(
         "The rules, the threat exceptions and `mica_engine_spyware_enabled` come from a file, which has each list as \
          a whole: use `replace` or `import`.",
     );
     let resource = reading_calls!(resource, ContainerKind::ALL, cause: CAUSE);
-    changing_calls!(resource.get_checked(async |client, id| {
+    let resource = resource.get_checked(async |client, id| {
         let read = client.get(&id, None).await;
         read.map_err(|error| with_cause(error.into(), CAUSE))
-    }))
+    });
+    changing_calls!(resource, change_without_container: AntiSpywareProfileUpdateModel)
 }
 
 fn refuse_what_the_sdk_does(body: &mut Value, _: Option<&Value>) -> Result<(), Error> {

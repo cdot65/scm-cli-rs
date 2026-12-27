@@ -64,7 +64,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, `create`, `get`, `delete` and `import` of a new profile worked with one real tenant. The service refused every change that named the container in its body, and another name for a profile. It took a change without the container, which is what scm sends now. It also refuses an empty list of `rules` in a change, and a threat exception with the action `default`.
 
 The same commands: `scm firewalls security anti-spyware`, `scm sase security anti-spyware`.
 The folder decides what it touches, not the domain.
@@ -92,7 +92,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, `create`, `get`, `delete` and `import` of a new profile worked with one real tenant. The service refused every change that named the container in its body, and another name for a profile. It took a change without the container, which is what scm sends now. It also refuses an empty list of `rules` in a change, and a threat exception with the action `default`.
 
 The same command: `scm firewalls security anti-spyware list`, `scm sase security anti-spyware list`.
 The folder decides what it touches, not the domain.
@@ -4454,7 +4454,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, `create`, `get`, `delete` and `import` of a new profile worked with one real tenant. The service refused every change that named the container in its body, and another name for a profile. It makes a change only if the query of the request names the container, which is what scm sends now. It also refuses an empty list of `rules` in a change, a rule or a threat exception with the action `default`, and a rule without `category`, `cve` or `vendor_id`. The `notes` of a threat exception do not come back.
 
 The same commands: `scm firewalls security vulnerability-protection`, `scm sase security vulnerability-protection`.
 The folder decides what it touches, not the domain.
@@ -4482,7 +4482,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, `create`, `get`, `delete` and `import` of a new profile worked with one real tenant. The service refused every change that named the container in its body, and another name for a profile. It makes a change only if the query of the request names the container, which is what scm sends now. It also refuses an empty list of `rules` in a change, a rule or a threat exception with the action `default`, and a rule without `category`, `cve` or `vendor_id`. The `notes` of a threat exception do not come back.
 
 The same command: `scm firewalls security vulnerability-protection list`, `scm sase security vulnerability-protection list`.
 The folder decides what it touches, not the domain.

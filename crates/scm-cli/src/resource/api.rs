@@ -185,6 +185,16 @@ impl Failure {
         }
     }
 
+    /// For a `RawRequest` to Strata, whose error does not say for which service it was. One that `import` or a look
+    /// for an item has to tell from the others stays as it is.
+    pub(crate) fn of_strata(error: scm_sdk::Error) -> Self {
+        match Self::Sdk(error) {
+            failure if failure.is_general() || failure.status() == Some(404) => failure,
+            Self::Sdk(error) => Error::of_strata(error).into(),
+            failure => failure,
+        }
+    }
+
     /// Whether the next request would most likely fail in the same way.
     pub(super) fn is_general(&self) -> bool {
         // Not signed in, too many requests, not available.

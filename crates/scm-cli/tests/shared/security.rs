@@ -35,8 +35,24 @@ pub(crate) fn one(resource: &str) -> Expect {
     Expect::get(format!("{}/{}", path(resource), id(1)))
 }
 
+/// The service refuses a change of two kinds that names the container in the body. One of them needs it in the query
+/// (a real tenant, 2026-12-26).
 pub(crate) fn put(resource: &str, item: &Value) -> Expect {
-    Expect::put(format!("{}/{}", path(resource), id(1))).json(sent(item))
+    let mut body = sent(item);
+    let mut put = Expect::put(format!("{}/{}", path(resource), id(1)));
+    if ["anti-spyware", "vulnerability-protection"].contains(&resource)
+        && let Some(fields) = body.as_object_mut()
+    {
+        for kind in ["folder", "snippet", "device"] {
+            let name = fields.remove(kind);
+            if resource == "vulnerability-protection"
+                && let Some(name) = name.as_ref().and_then(Value::as_str)
+            {
+                put = put.query(kind, name);
+            }
+        }
+    }
+    put.json(body)
 }
 
 pub(crate) fn all(item: &Value) -> Value {
@@ -212,9 +228,11 @@ fn both_domains_have_every_everyday_command_and_keep_every_field() {
 
             // What the file leaves out is not sent.
             let mut short = json!({"id": id(1), "name": "staff", "folder": "Texas"});
-            if ["vulnerability-protection", "wildfire-antivirus"].contains(&resource) {
-                // The SDK needs the list.
-                short["rules"] = json!([]);
+            // The SDK needs the list, and the service refuses an empty one for the first.
+            match resource {
+                "vulnerability-protection" => short["rules"] = there["rules"].clone(),
+                "wildfire-antivirus" => short["rules"] = json!([]),
+                _ => {}
             }
             world.expect(one(resource), there.clone());
             world.expect(put(resource, &short), short.clone());
@@ -481,10 +499,16 @@ fn help_says_what_was_tried() {
         )
     });
     let resources = RESOURCES.map(|resource| {
-        (
-            format!("security {resource}"),
-            "only lists were read so far",
-        )
+        let says = match resource {
+            "anti-spyware" => {
+                "It took a change without the container, which is what scm sends now."
+            }
+            "vulnerability-protection" => {
+                "only if the query of the request names the container, which is what scm sends now."
+            }
+            _ => "only lists were read so far",
+        };
+        (format!("security {resource}"), says)
     });
     for (words, says) in area.into_iter().chain(resources) {
         let help = world.run(&format!("sase {words} --help"));

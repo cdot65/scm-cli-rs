@@ -6,6 +6,15 @@ use serde_json::Value;
 use crate::error::Error;
 use crate::resource::spell_all;
 
+/// How far the two kinds were tried, for a note that goes on after it with `concat!`.
+macro_rules! threats_tried {
+    () => {
+        "On 2026-12-26, `create`, `get`, `delete` and `import` of a new profile worked with one real tenant. The service \
+         refused every change that named the container in its body, and another name for a profile."
+    };
+}
+pub(super) use threats_tried;
+
 /// The keys of an `action`, of which it has one. The vendor's specification has no `default` for the rules of an
 /// anti-spyware profile. That is for the service to refuse.
 const ACTIONS: [&str; 8] = [

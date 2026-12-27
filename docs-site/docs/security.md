@@ -156,6 +156,8 @@ rules:
     severity: [critical, high]
     host: any
     category: any
+    cve: [any]
+    vendor_id: [any]
     action:
       block_ip:
         track_by: source
@@ -174,19 +176,21 @@ rules:
 ```
 
 - **A file has each list as a whole.** A rule or an exception that is not in it is gone after `replace` or `import`. To change one, `export` the profile, change the file, and look at `import --dry-run` first.
-- **An `action` has exactly one kind:** `default`, `allow`, `alert`, `drop`, `reset_client`, `reset_server`, `reset_both` or `block_ip`, each with an object, such as `drop: {}`. Anything else is an error, because a misspelled action could let a threat through. If the service already has another one in the same list, it can stay. The vendor's documents have no `default` for the rules of an anti-spyware profile.
+- **An `action` has exactly one kind:** `default`, `allow`, `alert`, `drop`, `reset_client`, `reset_server`, `reset_both` or `block_ip`, each with an object, such as `drop: {}`. Anything else is an error, because a misspelled action could let a threat through. If the service already has another one in the same list, it can stay. The vendor's documents have no `default` for the rules of an anti-spyware profile. The service refused `default` for an exception, and also for a rule of `vulnerability-protection`.
 - **`scm` does not notice a rule without an `action`.** The vendor's documents allow it and do not say what then happens.
 - **What each entry needs:**
 
 | Profile | A rule | An exception for a threat |
 |---|---|---|
 | `anti-spyware` | `name`, `severity`, `category` | `name`, `packet_capture` |
-| `vulnerability-protection` | `name`, `severity`, `host` | `name`; `time_attribute` needs `interval`, `threshold` and `track_by` |
+| `vulnerability-protection` | `name`, `severity`, `host`; the service also refused one without `category`, `cve` or `vendor_id` | `name`; `time_attribute` needs `interval`, `threshold` and `track_by` |
 | `wildfire-antivirus` | `name`, `direction` | `name`; one in `mlav_exception` needs `name` and `filename` |
 
 Each entry in `mica_engine_spyware_enabled`, and in the `exempt_ip` of an exception, needs `name`.
 
-- **`create` of `vulnerability-protection` and `wildfire-antivirus` takes only a file,** which needs `rules`. An empty list is allowed.
+- **`create` of `vulnerability-protection` and `wildfire-antivirus` takes only a file,** which needs `rules`. An empty list is allowed for a new profile. In a change of an `anti-spyware` or `vulnerability-protection` profile, the service refused an empty list.
+- **Another name** for an `anti-spyware` or `vulnerability-protection` profile that is there was refused by the service.
+- **The `notes` of an exception** of `vulnerability-protection` are taken, but the service does not send them back.
 - **These have flags:** `--description` for all three, `--packet-capture` for `wildfire-antivirus`, and `--cloud-inline-analysis`, `--inline-exception-edl-url` and `--inline-exception-ip-address` for `anti-spyware`. The last two give the whole list, once for each value and without a comma. A password in an address there is hidden, and only a file can give it.
 - **`override_id`, `override_loc` and `override_type`** of a WildFire antivirus profile are shown if the service sends them. No change sends them.
 

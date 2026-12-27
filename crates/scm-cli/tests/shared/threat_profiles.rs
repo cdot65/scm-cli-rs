@@ -526,3 +526,152 @@ fn an_import_keeps_the_decryption_settings_that_the_file_does_not_name() {
     assert_eq!(data(&run)[0]["result"], "updated");
     world.done();
 }
+
+/// With a real tenant, the service answered HTTP 400 to every change that named one.
+#[test]
+fn a_change_of_a_threat_profile_never_names_the_container_in_its_body() {
+    let world = done(World::new(18));
+    for resource in THREATS {
+        for (kind, name) in [
+            ("folder", "Texas"),
+            ("snippet", "branch"),
+            ("device", "fw-01"),
+        ] {
+            let about = format!("{resource} {kind}");
+            let mut there = item(resource);
+            there.as_object_mut().unwrap().remove("folder");
+            there[kind] = name.into();
+            let mut changed = there.clone();
+            changed["description"] = "All".into();
+            let run = |words: &str, stdin: &str| {
+                let words = format!("firewalls security {resource} {words} --output json");
+                world.run_with(&words, stdin)
+            };
+            let expect_change = || {
+                world.expect(one(resource), there.clone());
+                world.expect(put(resource, &changed), changed.clone());
+            };
+
+            expect_change();
+            let run_update = run(&format!("update {} --description All", id(1)), "");
+            assert_eq!(data(&run_update), changed, "{about}");
+
+            expect_change();
+            let replace = format!("replace {} --file -", id(1));
+            assert_eq!(
+                data(&run(&replace, &changed.to_string())),
+                changed,
+                "{about}"
+            );
+
+            let list = Expect::get(path(resource))
+                .query(kind, name)
+                .query("limit", "200")
+                .query("offset", "0");
+            world.expect(list, all(&there));
+            expect_change();
+            let imported = data(&run("import --file -", &changed.to_string()));
+            assert_eq!(imported[0]["result"], "updated", "{about}");
+        }
+    }
+    world.done();
+}
+
+/// Without a container in the query, the service answers with the new values and keeps the old profile.
+#[test]
+fn a_change_of_a_vulnerability_profile_is_really_made() {
+    const RESOURCE: &str = "vulnerability-protection";
+    for (kind, name) in [
+        ("folder", "Texas"),
+        ("snippet", "branch"),
+        ("device", "fw-01"),
+    ] {
+        let world = done(World::new(2));
+        let mut there = item(RESOURCE);
+        there.as_object_mut().unwrap().remove("folder");
+        there[kind] = name.into();
+        let mut changed = there.clone();
+        changed["description"] = "All".into();
+        world.expect(one(RESOURCE), there.clone());
+        world.expect(put(RESOURCE, &changed).optional(), changed.clone());
+        let mut no_query = sent(&changed);
+        no_query.as_object_mut().unwrap().remove(kind);
+        let put = Expect::put(format!("{}/{}", path(RESOURCE), id(1)));
+        world.expect(put.json(no_query).optional(), changed.clone());
+        let words = format!("firewalls security {RESOURCE}");
+        let update = format!("{words} update {} --description All --output json", id(1));
+        assert_eq!(data(&world.run(&update)), changed, "{kind}");
+
+        let sent = world.fixture.requests();
+        let is_made = |request: &scm_cli_test_harness::Recorded| {
+            request.method() == "PUT" && request.query_names() == [kind]
+        };
+        let now = if sent.iter().any(is_made) {
+            &changed
+        } else {
+            &there
+        };
+        world.expect(one(RESOURCE), now.clone());
+        let get = format!("{words} get {} --output json", id(1));
+        assert_eq!(data(&world.run(&get)), changed, "{kind}");
+        world.done();
+    }
+}
+
+#[test]
+fn a_vulnerability_profile_in_a_snippet_names_no_folder_and_one_without_a_container_stays() {
+    let world = done(World::new(2));
+    let resource = "vulnerability-protection";
+    let update = format!(
+        "firewalls security {resource} update {} --description All --output json",
+        id(1)
+    );
+    let mut there = item(resource);
+    there["snippet"] = "branch".into();
+    let mut changed = there.clone();
+    changed["description"] = "All".into();
+    changed.as_object_mut().unwrap().remove("folder");
+    world.expect(one(resource), there.clone());
+    world.expect(put(resource, &changed), changed.clone());
+    assert_eq!(data(&world.run(&update)), changed);
+
+    for kind in ["folder", "snippet"] {
+        there.as_object_mut().unwrap().remove(kind);
+    }
+    world.expect(one(resource), there);
+    let error = failure(&world.run(&update), 1);
+    assert!(error.contains("only shows it"), "{error}");
+    world.done();
+}
+
+#[test]
+fn the_help_says_what_the_service_refuses() {
+    let world = done(World::new(0));
+    for (resource, says) in [
+        (
+            "anti-spyware",
+            &[
+                "another name",
+                "an empty list of `rules` in a change",
+                "a threat exception with the action `default`",
+            ][..],
+        ),
+        (
+            "vulnerability-protection",
+            &[
+                "another name",
+                "an empty list of `rules` in a change",
+                "a rule or a threat exception with the action `default`",
+                "a rule without `category`, `cve` or `vendor_id`",
+                "`notes` of a threat exception do not come back",
+            ][..],
+        ),
+    ] {
+        let help = world.run(&format!("firewalls security {resource} --help"));
+        let help = help.stdout_text().replace('\n', " ");
+        for part in says {
+            assert!(help.contains(part), "{resource}: {part}: {help}");
+        }
+    }
+    world.done();
+}

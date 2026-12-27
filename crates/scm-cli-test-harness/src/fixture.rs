@@ -236,7 +236,7 @@ impl Fixture {
         let state = self.shared.lock();
         let mut problems = state.unexpected.clone();
         for Expected { expect, seen, .. } in &state.expected {
-            if *seen < expect.times {
+            if *seen < expect.times && !expect.is_optional {
                 problems.push(format!(
                     "expected but not received: {} {} ({seen} of {} came)",
                     expect.method, expect.path, expect.times

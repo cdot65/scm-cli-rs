@@ -68,11 +68,24 @@ pub(crate) use reading_calls;
 
 /// Adds the calls that write, and with them `export` and `import`. The clients take the container in the body, as
 /// the item has it, and a change is a PUT of the whole item. Rules have a form of their own, [`rule_calls`].
+/// `change_without_container:` is for a kind of which the service refuses such a PUT with the container (a real tenant,
+/// 2026-12-26), and names the type of its body.
 macro_rules! changing_calls {
     ($resource:expr) => {
+        $crate::shared::calls::changing_calls!($resource, async |client, found, body| client
+            .update(&found.id, &body, None)
+            .await)
+    };
+    ($resource:expr, change_without_container: $body:ty) => {
+        $crate::shared::calls::changing_calls!($resource, async |client, found, mut body: $body| {
+            (body.folder, body.snippet, body.device) = Default::default();
+            client.update(&found.id, &body, None).await
+        })
+    };
+    ($resource:expr, $change:expr) => {
         $resource
             .create(async |client, body| client.create(&body, None).await)
-            .replace(async |client, found, body| client.update(&found.id, &body, None).await)
+            .replace($change)
             .delete(async |client, found| client.delete(&found.id, None).await)
             .done_note($crate::shared::calls::NOT_LIVE)
     };

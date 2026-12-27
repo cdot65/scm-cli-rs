@@ -30,6 +30,7 @@ pub struct Expect {
     headers: Pairs,
     body: Body,
     pub(crate) times: usize,
+    pub(crate) is_optional: bool,
     pub(crate) secrets: Vec<String>,
 }
 
@@ -53,6 +54,7 @@ impl Expect {
             headers: Vec::new(),
             body: Body::None,
             times: 1,
+            is_optional: false,
             secrets: Vec::new(),
         }
     }
@@ -151,6 +153,13 @@ impl Expect {
     /// How many such requests are expected, 1 unless changed.
     pub fn times(mut self, times: usize) -> Self {
         self.times = times;
+        self
+    }
+
+    /// The request need not come. It is for a wrong one that the real service answers as if it were right: the test
+    /// then sees what the program makes of that answer.
+    pub fn optional(mut self) -> Self {
+        self.is_optional = true;
         self
     }
 
