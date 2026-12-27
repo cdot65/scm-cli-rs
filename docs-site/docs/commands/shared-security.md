@@ -655,6 +655,8 @@ On 2026-12-26, every command here worked with one real tenant, though not with e
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
 The same command: `scm firewalls security app-override-rules list`, `scm sase security app-override-rules list`.
 The folder decides what it touches, not the domain.
 ```
@@ -706,6 +708,8 @@ Options:
           Print help (see a summary with '-h')
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The same command: `scm firewalls security app-override-rules get`, `scm sase security app-override-rules get`.
 The folder decides what it touches, not the domain.
@@ -810,6 +814,8 @@ Options:
           Print help (see a summary with '-h')
 
 scm needs `--application`, `--port` and `--protocol`, because it cannot send a rule without them.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule a firewall uses, and `move` changes it.
 
@@ -920,6 +926,8 @@ Each flag for a list gives the whole list. No flag empties one, and that needs a
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
 The same command: `scm firewalls security app-override-rules update`, `scm sase security app-override-rules update`.
 The folder decides what it touches, not the domain.
 ```
@@ -978,6 +986,8 @@ Options:
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
 The same command: `scm firewalls security app-override-rules replace`, `scm sase security app-override-rules replace`.
 The folder decides what it touches, not the domain.
 ```
@@ -1035,6 +1045,8 @@ Options:
           Print help (see a summary with '-h')
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The same command: `scm firewalls security app-override-rules delete`, `scm sase security app-override-rules delete`.
 The folder decides what it touches, not the domain.
@@ -1101,9 +1113,11 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-The other rule has to be in the same container and rulebase, and no place of a snippet. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`. If the list has places of snippets, `--top` and `--bottom` can move the rule past them, and nobody knows what the service does then.
+The other rule has to be in the same container and rulebase, and no place of a snippet. In a snippet, scm cannot see whether it is in the same rulebase, and says so. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`. If the list has places of snippets, `--top` and `--bottom` can move the rule past them, and nobody knows what the service does then.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The same command: `scm firewalls security app-override-rules move`, `scm sase security app-override-rules move`.
 The folder decides what it touches, not the domain.
@@ -1165,7 +1179,9 @@ The file is YAML, or JSON with `--output json`. Secrets are written as `[redacte
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
-The rules of one container and rulebase are not all that apply: those that the container inherits, and those of the other rulebase, apply as well.
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
+The rules of one container and rulebase are not all that apply: those that the container inherits apply as well, and in a folder or on a device those of the other rulebase.
 
 The same command: `scm firewalls security app-override-rules export`, `scm sase security app-override-rules export`.
 The folder decides what it touches, not the domain.
@@ -1224,7 +1240,9 @@ Options:
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
-The rules of one container and rulebase are not all that apply: those that the container inherits, and those of the other rulebase, apply as well.
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
+The rules of one container and rulebase are not all that apply: those that the container inherits apply as well, and in a folder or on a device those of the other rulebase.
 
 The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule a firewall uses, and `move` changes it.
 
@@ -1326,6 +1344,8 @@ On 2026-12-26, every command here worked with one real tenant, though not with e
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
 The same command: `scm firewalls security auth-rules list`, `scm sase security auth-rules list`.
 The folder decides what it touches, not the domain.
 ```
@@ -1377,6 +1397,8 @@ Options:
           Print help (see a summary with '-h')
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The same command: `scm firewalls security auth-rules get`, `scm sase security auth-rules get`.
 The folder decides what it touches, not the domain.
@@ -1502,6 +1524,8 @@ Options:
           Print help (see a summary with '-h')
 
 The vendor's documents ask for `--from`, `--to`, `--source`, `--destination` and `--service`.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule a firewall uses, and `move` changes it.
 
@@ -1633,6 +1657,8 @@ Each flag for a list gives the whole list. No flag empties one, and that needs a
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
 The same command: `scm firewalls security auth-rules update`, `scm sase security auth-rules update`.
 The folder decides what it touches, not the domain.
 ```
@@ -1691,6 +1717,8 @@ Options:
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
 The same command: `scm firewalls security auth-rules replace`, `scm sase security auth-rules replace`.
 The folder decides what it touches, not the domain.
 ```
@@ -1748,6 +1776,8 @@ Options:
           Print help (see a summary with '-h')
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The same command: `scm firewalls security auth-rules delete`, `scm sase security auth-rules delete`.
 The folder decides what it touches, not the domain.
@@ -1814,9 +1844,11 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-The other rule has to be in the same container and rulebase, and no place of a snippet. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`. If the list has places of snippets, `--top` and `--bottom` can move the rule past them, and nobody knows what the service does then.
+The other rule has to be in the same container and rulebase, and no place of a snippet. In a snippet, scm cannot see whether it is in the same rulebase, and says so. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`. If the list has places of snippets, `--top` and `--bottom` can move the rule past them, and nobody knows what the service does then.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The same command: `scm firewalls security auth-rules move`, `scm sase security auth-rules move`.
 The folder decides what it touches, not the domain.
@@ -1878,7 +1910,9 @@ The file is YAML, or JSON with `--output json`. Secrets are written as `[redacte
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
-The rules of one container and rulebase are not all that apply: those that the container inherits, and those of the other rulebase, apply as well.
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
+The rules of one container and rulebase are not all that apply: those that the container inherits apply as well, and in a folder or on a device those of the other rulebase.
 
 The same command: `scm firewalls security auth-rules export`, `scm sase security auth-rules export`.
 The folder decides what it touches, not the domain.
@@ -1937,7 +1971,9 @@ Options:
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
-The rules of one container and rulebase are not all that apply: those that the container inherits, and those of the other rulebase, apply as well.
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
+The rules of one container and rulebase are not all that apply: those that the container inherits apply as well, and in a folder or on a device those of the other rulebase.
 
 The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule a firewall uses, and `move` changes it.
 
@@ -2039,6 +2075,8 @@ On 2026-12-26, every command here worked with one real tenant, though not with e
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
 The same command: `scm firewalls security decryption-rules list`, `scm sase security decryption-rules list`.
 The folder decides what it touches, not the domain.
 ```
@@ -2090,6 +2128,8 @@ Options:
           Print help (see a summary with '-h')
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The same command: `scm firewalls security decryption-rules get`, `scm sase security decryption-rules get`.
 The folder decides what it touches, not the domain.
@@ -2216,6 +2256,8 @@ Options:
           Print help (see a summary with '-h')
 
 The vendor's documents ask for `--action`, `--from`, `--to`, `--source`, `--source-user`, `--destination`, `--service` and `--category`. The `type` comes from a file, such as `type: {ssl_forward_proxy: {}}`.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule a firewall uses, and `move` changes it.
 
@@ -2348,6 +2390,8 @@ Each flag for a list gives the whole list. No flag empties one or sets the `type
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
 The same command: `scm firewalls security decryption-rules update`, `scm sase security decryption-rules update`.
 The folder decides what it touches, not the domain.
 ```
@@ -2406,6 +2450,8 @@ Options:
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
 The same command: `scm firewalls security decryption-rules replace`, `scm sase security decryption-rules replace`.
 The folder decides what it touches, not the domain.
 ```
@@ -2463,6 +2509,8 @@ Options:
           Print help (see a summary with '-h')
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The same command: `scm firewalls security decryption-rules delete`, `scm sase security decryption-rules delete`.
 The folder decides what it touches, not the domain.
@@ -2529,9 +2577,11 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-The other rule has to be in the same container and rulebase, and no place of a snippet. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`. If the list has places of snippets, `--top` and `--bottom` can move the rule past them, and nobody knows what the service does then.
+The other rule has to be in the same container and rulebase, and no place of a snippet. In a snippet, scm cannot see whether it is in the same rulebase, and says so. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`. If the list has places of snippets, `--top` and `--bottom` can move the rule past them, and nobody knows what the service does then.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The same command: `scm firewalls security decryption-rules move`, `scm sase security decryption-rules move`.
 The folder decides what it touches, not the domain.
@@ -2593,7 +2643,9 @@ The file is YAML, or JSON with `--output json`. Secrets are written as `[redacte
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
-The rules of one container and rulebase are not all that apply: those that the container inherits, and those of the other rulebase, apply as well.
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
+The rules of one container and rulebase are not all that apply: those that the container inherits apply as well, and in a folder or on a device those of the other rulebase.
 
 The same command: `scm firewalls security decryption-rules export`, `scm sase security decryption-rules export`.
 The folder decides what it touches, not the domain.
@@ -2652,7 +2704,9 @@ Options:
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
-The rules of one container and rulebase are not all that apply: those that the container inherits, and those of the other rulebase, apply as well.
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
+The rules of one container and rulebase are not all that apply: those that the container inherits apply as well, and in a folder or on a device those of the other rulebase.
 
 The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule a firewall uses, and `move` changes it.
 
@@ -3240,6 +3294,8 @@ On 2026-12-26, `create`, `update`, `move` with `--before` and `--bottom`, `delet
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
 The same command: `scm firewalls security rules list`, `scm sase security rules list`.
 The folder decides what it touches, not the domain.
 ```
@@ -3291,6 +3347,8 @@ Options:
           Print help (see a summary with '-h')
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The same command: `scm firewalls security rules get`, `scm sase security rules get`.
 The folder decides what it touches, not the domain.
@@ -3423,6 +3481,8 @@ Options:
           Print help (see a summary with '-h')
 
 The flags make an ordinary rule. For one, the vendor's documents ask for `--action`, `--from`, `--to`, `--source`, `--source-user`, `--destination`, `--application`, `--service` and `--category`. An internet rule has fields of its own and `policy_type: Internet`, and comes from a file.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule a firewall uses, and `move` changes it.
 
@@ -3561,6 +3621,8 @@ Each flag for a list gives the whole list. No flag empties one, and that needs a
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
 The same command: `scm firewalls security rules update`, `scm sase security rules update`.
 The folder decides what it touches, not the domain.
 ```
@@ -3619,6 +3681,8 @@ Options:
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
 The same command: `scm firewalls security rules replace`, `scm sase security rules replace`.
 The folder decides what it touches, not the domain.
 ```
@@ -3676,6 +3740,8 @@ Options:
           Print help (see a summary with '-h')
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The same command: `scm firewalls security rules delete`, `scm sase security rules delete`.
 The folder decides what it touches, not the domain.
@@ -3742,9 +3808,11 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-The other rule has to be in the same container and rulebase, and no place of a snippet. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`. If the list has places of snippets, `--top` and `--bottom` can move the rule past them, and nobody knows what the service does then.
+The other rule has to be in the same container and rulebase, and no place of a snippet. In a snippet, scm cannot see whether it is in the same rulebase, and says so. This asks no question, because another `move` can undo it. What the rules do depends on their order, so look first with `--dry-run`. If the list has places of snippets, `--top` and `--bottom` can move the rule past them, and nobody knows what the service does then.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The same command: `scm firewalls security rules move`, `scm sase security rules move`.
 The folder decides what it touches, not the domain.
@@ -3806,7 +3874,9 @@ The file is YAML, or JSON with `--output json`. Secrets are written as `[redacte
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
-The rules of one container and rulebase are not the whole policy: those that the container inherits, and those of the other rulebase, apply as well.
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
+The rules of one container and rulebase are not the whole policy: those that the container inherits apply as well, and in a folder or on a device those of the other rulebase.
 
 The same command: `scm firewalls security rules export`, `scm sase security rules export`.
 The folder decides what it touches, not the domain.
@@ -3865,7 +3935,9 @@ Options:
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
-The rules of one container and rulebase are not the whole policy: those that the container inherits, and those of the other rulebase, apply as well.
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
+The rules of one container and rulebase are not the whole policy: those that the container inherits apply as well, and in a folder or on a device those of the other rulebase.
 
 The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule a firewall uses, and `move` changes it.
 

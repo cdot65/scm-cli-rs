@@ -29,8 +29,19 @@ scm firewalls security rules get allow-web --folder Texas --rulebase pre
 ```
 
 - **`scm` never looks in the other one.** If you give an ID, `scm` also looks for it in the list of the rulebase that you named, because the service finds a rule by its ID in either. If it is not there, nothing happens and the error says so. A rule that names no folder, snippet or device is in no list that `scm` could look in: `get` shows it and says that its rulebase was not checked, and no command changes it.
-- **Every message, question and dry run names the rulebase.**
+- **Every message, question and dry run names the rulebase,** but not for a rule that is in a snippet.
 - **The list has the order of the service,** and shows a `move` at once. One real firewall [listed](firewall-operations.md#ask-live-firewalls) three security rules in the same order, and in the new order after a `move --before` and a push. Whether a firewall also uses the rules in that order was not tried with traffic.
+
+### In a snippet
+
+**In a snippet, `--rulebase` only decides where a new rule goes.** On one real tenant, the service gave the rules of both rulebases there in one list, whatever it was asked for, and nothing in a rule said in which one it is. So `scm` cannot know it either:
+
+- **`list --snippet` shows the rules of both,** and says so.
+- **Every other command finds a rule of either,** by its name and by its ID. It says so before it asks or changes anything, and no message names the rulebase of the rule. Look in the web interface if it matters.
+- **`move --before` and `--after`** say that `scm` cannot see whether both rules are in one rulebase. Nobody knows what the service does if they are not.
+- **An export has no field `rulebase`,** and a message says so. That of a whole snippet has the rules of both rulebases. `import` puts a new rule into the rulebase that `--rulebase` names. To import into another container, first sort the rules of `pre` and `post` into two files yourself.
+
+A name can be there only once in both rulebases of a snippet together. In a folder, the service keeps the two lists apart. For a device, nobody has tried it.
 
 ## Entries that are no rules
 
@@ -82,7 +93,7 @@ scm firewalls security rules move allow-web --before deny-all --folder Texas --r
 scm firewalls security rules move allow-web --after allow-dns --folder Texas --rulebase pre
 ```
 
-- **The other rule** can be given by its name or ID. It has to be in the same container and rulebase, so an inherited one is an error. `scm` finds it before it moves anything, also with `--dry-run`.
+- **The other rule** can be given by its name or ID. It has to be in the same container and rulebase, so an inherited one is an error. In a snippet, `scm` [cannot see the rulebase](#in-a-snippet). `scm` finds it before it moves anything, also with `--dry-run`.
 - **It asks no question,** because another `move` can undo it. It says what it is about to do, and sends one request that it never repeats.
 - **A rule stays in its rulebase.** To have it in the other one, create it there and delete the old one.
 
@@ -93,7 +104,7 @@ scm firewalls security rules export --folder Texas --rulebase pre --to-file texa
 scm firewalls security rules import --file texas-pre.yaml --folder Ohio --retarget --rulebase pre --dry-run
 ```
 
-- **Each rule in an export says its rulebase,** in the field `rulebase`. A file with another one than `--rulebase` is an error, also with `--retarget`, and nothing is imported.
+- **Each rule in an export says its rulebase,** in the field `rulebase`, unless it is [in a snippet](#in-a-snippet). A file with another one than `--rulebase` is an error, also with `--retarget`, and nothing is imported.
 - **`import` moves no rule.** It creates what is missing and updates what differs. The order in the file has no effect, and a message says so. To get that order, use `move`.
 - **An export is not the whole policy.** The rules that the folder inherits, and those of the other rulebase, apply as well.
 

@@ -285,6 +285,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
                 "The file does not say which workspace it comes from, and `import` takes it for any.".into()
             }),
             has_default.then(|| WITHOUT_THE_FLAG.to_owned()),
+            spec.has_rulebase.then(|| RULES_OF_SNIPPETS.to_owned()),
             spec.export_note.filter(|_| is_file).map(str::to_owned),
             spec.order_note
                 .filter(|_| is_import || command.get_name() == "create")
@@ -325,6 +326,12 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         None => command,
     }
 }
+
+/// See `Call::rulebase_of`.
+const RULES_OF_SNIPPETS: &str = "In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of \
+                                 both rulebases there in one list, and does not say which rule is in which. So \
+                                 `list` shows both, every other command finds a rule of either, and an export does \
+                                 not say the rulebase.";
 
 /// What the help of each command on an item says at its end. The item argument itself is the same
 /// everywhere.

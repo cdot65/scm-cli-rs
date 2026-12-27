@@ -149,7 +149,7 @@ scm {d} security rules move <item> --folder <F> --rulebase pre --before <rule>
 - **An ID does not say the rulebase.** `get` takes no rulebase, so `scm … rules delete <uuid> --rulebase post` finds a rule that is in `pre`. What the service does with a wrong `position` in a `PUT` or `DELETE` is UNKNOWN. It may ignore it, refuse it, or put the rule into the other rulebase. The models have a field `rulebase` in the answer (`m/strata_security/security_rules.rs:1110`), and the specification has none, so whether it comes is UNKNOWN. So: before a change by ID, look for the ID in the list of the rulebase given, in the container that the rule names. If it is not there, stop (decision 5).
 - **The body can have a `rulebase` too** (`m/strata_security/security_rules.rs:554`, `:1505`). A file with one that is not the one of the flag must be an error, as for a container. A `rulebase` that the service sent is the same as the flag or an error.
 - **The SDK takes `pre` if nobody says** (`sc:1300`, `sc:1322`, `net:352`). `scm` always says it.
-- **A list shows one rulebase.** Nothing lists both at once. A message says which one it was, so that nobody takes half of the rules for all.
+- **A list shows one rulebase,** but in a snippet the service gives both at once, and no field tells them apart (a real tenant, 2026-12-26, #302). Nothing lists both at once elsewhere. A message says which one it was, so that nobody takes half of the rules for all.
 
 ### 5.2 What a change sends
 

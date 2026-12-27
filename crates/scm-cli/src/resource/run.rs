@@ -65,6 +65,12 @@ pub(super) fn run(
     let item_list = lists.find(|list| list.command.get_name() == verb);
     call.only_reads = matches!(verb, "list" | "get") || item_list.is_some();
     call.always_lists = verb == "import";
+    call.has_both_rulebases.set(
+        !matches!(verb, "create" | "import")
+            && call
+                .container()
+                .is_some_and(|it| it.kind == ContainerKind::Snippet),
+    );
     let result = match verb {
         "list" => call.list(),
         "get" => call.get(),
@@ -347,6 +353,9 @@ pub(super) struct Call<'a> {
     has_told_test: Cell<bool>,
     /// The same for what the service runs.
     has_told_run: Cell<bool>,
+    /// The command is about rules of a snippet that are there already, so no message says in which rulebase it acts.
+    /// See [`rulebase_of`](Self::rulebase_of).
+    has_both_rulebases: Cell<bool>,
     /// See [`agree`](Self::agree).
     pub(super) asked: OnceCell<Asked>,
     /// As in a dry run nothing is changed, but a question is kept for later. See [`Import`](super::Import).
@@ -392,6 +401,7 @@ impl<'a> Call<'a> {
             unlisted: RefCell::default(),
             parent: OnceCell::new(),
             has_noted: Cell::new(false),
+            has_both_rulebases: Cell::new(false),
             has_told_test: Cell::new(false),
             has_told_run: Cell::new(false),
             asked: OnceCell::new(),
@@ -421,6 +431,7 @@ impl<'a> Call<'a> {
             unlisted: RefCell::default(),
             parent: OnceCell::new(),
             has_noted: Cell::new(false),
+            has_both_rulebases: Cell::new(false),
             has_told_test: Cell::new(false),
             has_told_run: Cell::new(false),
             asked: OnceCell::new(),
@@ -506,8 +517,13 @@ impl<'a> Call<'a> {
                 .status(&format!("{what}; a wrong region can look like this"));
         }
         if let Some(rulebase) = self.rulebase() {
+            let what = if self.has_both_rulebases.get() {
+                "the rules of both rulebases, because the service does not separate them in a snippet".into()
+            } else {
+                format!("the rulebase {rulebase}")
+            };
             self.output.status(&format!(
-                "the list has the rulebase {rulebase}, in the order in which the service sent it"
+                "the list has {what}, in the order in which the service sent it"
             ));
         }
         Ok(())
@@ -1256,6 +1272,8 @@ impl<'a> Call<'a> {
         let mut plans = self.spec.plans.iter();
         match plans.find(|(name, _)| *name == command) {
             Some((_, plan)) => plan(item, self.matches),
+            // A new rule goes into the rulebase that was typed.
+            None if command == "create" => Ok(self.label_in(item, self.rulebase())),
             None => Ok(self.label(item)),
         }
     }
@@ -1348,6 +1366,12 @@ impl<'a> Call<'a> {
                 to = place.words.to_owned();
                 if place.names_another {
                     let other = self.find_another(link, place.flag, &found).await?;
+                    if self.has_both_rulebases.get() {
+                        self.output.status(
+                            "scm cannot see whether both rules are in one rulebase, and nobody knows what the \
+                             service does if they are not",
+                        );
+                    }
                     to = format!("{to} {}", self.label(&other.item));
                     found.other_id = Some(other.id);
                 }
@@ -1478,6 +1502,7 @@ impl<'a> Call<'a> {
         }
         // What `import` would say about the file, apart from the secrets, which have a message of their own.
         let mut problems = Vec::new();
+        let mut lacks_rulebase = false;
         // A secret of one item can be a text in another, so what the file will have is what counts.
         let hidden = items.iter().map(|item| {
             let mut item = item.clone();
@@ -1488,8 +1513,10 @@ impl<'a> Call<'a> {
             if let Some(settle) = self.spec.settle_export {
                 settle(&mut item);
             }
-            if let Some(rulebase) = self.rulebase() {
+            if let Some(rulebase) = self.rulebase_of(&item) {
                 item::set(&mut item, RULEBASE, rulebase.into());
+            } else if self.spec.has_rulebase {
+                lacks_rulebase = true;
             }
             let checked = self.check(&item, Needs::Nothing);
             if let Err(why) = checked.and_then(|()| self.refuse_if_new(&item)) {
@@ -1510,6 +1537,16 @@ impl<'a> Call<'a> {
                 self.count(items.len()),
                 self.whole_place("from")
             ));
+        }
+        if lacks_rulebase {
+            self.output.status(if one {
+                "the export names no rulebase, because the service does not say it for a rule of a snippet; `import` \
+                 puts a new one into that of `--rulebase`"
+            } else {
+                "the export has the rules of both rulebases and does not say which is in which, because the service does \
+                 not separate them in a snippet; sort them before an import elsewhere, because `import` puts every new \
+                 one into that of `--rulebase`"
+            });
         }
         if others > 0 {
             self.output.status(&format!(
@@ -1660,7 +1697,8 @@ impl<'a> Call<'a> {
             // Without a container nobody can look whether it is in the rulebase.
             self.label_in(
                 item,
-                self.rulebase().filter(|_| !self.homes(item).is_empty())
+                self.rulebase_of(item)
+                    .filter(|_| !self.homes(item).is_empty())
             )
         )))
     }
@@ -1802,6 +1840,49 @@ impl<'a> Call<'a> {
     /// The rulebase that was typed, if the items are rules that have one.
     fn rulebase(&self) -> Option<&str> {
         self.text("rulebase").filter(|_| self.spec.has_rulebase)
+    }
+
+    /// The rulebase of a rule that is there: the one that was typed, or nothing if nobody knows. For a snippet, the
+    /// service gives one list of both, whatever it is asked for, and no field says which rule is in which (a real
+    /// tenant, 2026-12-26). In a folder it keeps them apart.
+    fn rulebase_of(&self, item: &Value) -> Option<&str> {
+        let homes = self.homes(item);
+        let is_in_snippet = homes.iter().any(|home| home.kind == ContainerKind::Snippet);
+        self.rulebase()
+            .filter(|_| !is_in_snippet || item::text(item, RULEBASE).is_some())
+    }
+
+    /// Says once that the rule that was found may be in the other rulebase, if nobody knows. No message names one
+    /// from then on.
+    fn tell_unknown_rulebase(&self, found: &Value) {
+        let Some(rulebase) = self
+            .rulebase()
+            .filter(|_| self.rulebase_of(found).is_none())
+        else {
+            return;
+        };
+        self.has_both_rulebases.set(true);
+        self.output.status(&format!(
+            "the service does not say in which rulebase a rule of a snippet is, so this one may be in another than \
+             {rulebase}"
+        ));
+    }
+
+    /// The same for an `import` of `items`, which finds rules that are there by their names.
+    pub(super) fn tell_unknown_rulebases(&self, items: &[Value]) {
+        let to_snippet = |item: &Value| {
+            let container = self.container();
+            let mut homes = container.into_iter().chain(self.homes(item));
+            homes.any(|home| home.kind == ContainerKind::Snippet)
+        };
+        if let Some(rulebase) = self.rulebase()
+            && items.iter().any(to_snippet)
+        {
+            self.output.status(&format!(
+                "in a snippet, the service does not say in which rulebase a rule is, so one that was there already \
+                 may be in another than {rulebase}"
+            ));
+        }
     }
 
     /// The container that every item of an `import` goes into, whatever the file says.
@@ -2360,6 +2441,9 @@ impl<'a> Call<'a> {
             }
             1 => {
                 let item = items.remove(0);
+                if !is_second {
+                    self.tell_unknown_rulebase(&item);
+                }
                 if self.lacks_id(&item) && !self.spec.containers.is_empty() {
                     if !self.only_reads {
                         self.refuse_made_by_service(&item)?;
@@ -2499,6 +2583,7 @@ impl<'a> Call<'a> {
             }
             let within = self
                 .rulebase()
+                .filter(|_| !self.has_both_rulebases.get())
                 .map(|rulebase| format!("the rulebase {rulebase} of "));
             let within = within.unwrap_or_default();
             format!(
@@ -3945,10 +4030,10 @@ impl<'a> Call<'a> {
         item::text(item, self.spec.identity?.key)
     }
 
-    /// An item in a sentence, such as `the address web-01 (ID 7) in the folder Texas`, and for a rule also the
-    /// rulebase that was typed: `in the rulebase pre of the folder Texas`.
+    /// An item in a sentence, such as `the address web-01 (ID 7) in the folder Texas`, and for a rule also its
+    /// rulebase if that is known: `in the rulebase pre of the folder Texas`.
     pub(super) fn label(&self, item: &Value) -> String {
-        self.label_in(item, self.rulebase())
+        self.label_in(item, self.rulebase_of(item))
     }
 
     fn label_in(&self, item: &Value, rulebase: Option<&str>) -> String {
@@ -3978,7 +4063,7 @@ impl<'a> Call<'a> {
 
     /// The rulebase for the end of a sentence without a [`label`](Self::label), such as ` in the rulebase pre`.
     fn rulebase_in(&self, word: &str) -> Option<String> {
-        let rulebase = self.rulebase()?;
+        let rulebase = self.rulebase().filter(|_| !self.has_both_rulebases.get())?;
         Some(format!(" {word} the rulebase {rulebase}"))
     }
 

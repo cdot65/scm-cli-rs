@@ -211,8 +211,8 @@ pub(super) fn nat_rules() -> Resource<(NatRuleClient, Rulebase)> {
     .delete_help("This can cut off or misdirect traffic once it is pushed.")
     .delete_warning(async |_, _| Ok(Some("which can cut off or misdirect traffic".into())))
     .export_note(
-        "The rules of one container and rulebase are not all of them: those that the container inherits, and those of \
-         the other rulebase, apply as well.",
+        "The rules of one container and rulebase are not all of them: those that the container inherits apply as \
+         well, and in a folder or on a device those of the other rulebase.",
     )
     .help_note(concat!(
         "On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules \

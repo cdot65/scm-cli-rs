@@ -85,6 +85,7 @@ pub(super) fn run(call: &Call<'_>) -> Result<(), Error> {
             call.output.status(&format!("this import was{place}"));
         }
     }
+    call.tell_unknown_rulebases(&file.items);
     call.tell_order();
     result?;
     match file.end().problem(file.items.len()) {

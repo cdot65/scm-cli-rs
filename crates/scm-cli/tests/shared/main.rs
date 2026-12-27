@@ -34,6 +34,7 @@ mod refusals;
 mod regions;
 mod routing;
 mod routing_auth;
+mod rules_of_snippets;
 mod schedules;
 mod security;
 mod security_rules;

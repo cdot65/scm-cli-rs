@@ -36,7 +36,7 @@ scm firewalls objects addresses export --folder Texas > config/objects/addresses
 scm firewalls security rules export --folder Texas --rulebase pre > config/security/rules.pre.yaml
 ```
 
-- **Rules have one file for each rulebase,** with `.pre` or `.post` in the name. That is so for each resource whose commands have `--rulebase`.
+- **Rules have one file for each rulebase,** with `.pre` or `.post` in the name. That is so for each resource whose commands have `--rulebase`. An export of a snippet [has the rules of both](security-rules.md#in-a-snippet), so sort them into the two files first.
 - **JSON works too,** as `addresses.json`. One resource, or one rulebase of it, has one file.
 - **Nothing else can be in the folder.** A name that fits no resource with `import` is an error, and so is a note or a hidden file. A link may not lead out of the folder.
 - **It takes** `objects`, `identity`, `network`, `security`, `deployment` and `mobile-agent`. Folders, snippets, variables and labels of `setup` are not taken, because everything else is in them and a mistake can move firewalls. `ztna` is not taken either: nobody knows whether it needs a push, and it needs a region. Use their own `import`.

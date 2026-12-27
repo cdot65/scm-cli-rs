@@ -53,8 +53,8 @@ pub(super) fn qos_rules() -> Resource<(QosRuleClient, Rulebase)> {
     .update_note("`dscp_tos` and `enabled_devices` come from a file: use `replace` or `import`.")
     .change_help("A change can give traffic more or less bandwidth once it is pushed.")
     .export_note(
-        "The rules of one container and rulebase are not all of them: those that the container inherits, and those of \
-         the other rulebase, apply as well.",
+        "The rules of one container and rulebase are not all of them: those that the container inherits apply as \
+         well, and in a folder or on a device those of the other rulebase.",
     )
     .help_note(RULES_TRIED);
     let resource = rule_reading_calls!(resource, ContainerKind::ALL, cause: NO_ID, order: ORDER)

@@ -207,7 +207,8 @@ pub(super) fn move_command(about: &'static str) -> Command {
         "Put it after this rule, given by its name or ID",
     ];
     move_to_place(about, "RULE", help).after_help(
-        "The other rule has to be in the same container and rulebase, and no place of a snippet. This asks no \
+        "The other rule has to be in the same container and rulebase, and no place of a snippet. In a snippet, scm \
+         cannot see whether it is in the same rulebase, and says so. This asks no \
          question, because another `move` can undo it. What the rules do depends on their order, so look first with \
          `--dry-run`. If the list has places of snippets, `--top` and `--bottom` can move the rule past them, and \
          nobody knows what the service does then.",

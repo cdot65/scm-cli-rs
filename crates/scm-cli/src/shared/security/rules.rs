@@ -53,7 +53,8 @@ macro_rules! update_note {
 pub(super) use update_note;
 
 pub(super) const EXPORT_NOTE: &str = "The rules of one container and rulebase are not all that apply: those that the \
-                                      container inherits, and those of the other rulebase, apply as well.";
+                                      container inherits apply as well, and in a folder or on a device those \
+                                      of the other rulebase.";
 
 pub(super) fn rules() -> Resource<(SecurityRuleClient, Rulebase)> {
     let names = |flag, help| Field::texts(flag, help).without_commas();
@@ -143,8 +144,8 @@ pub(super) fn rules() -> Resource<(SecurityRuleClient, Rulebase)> {
          `import`. So do the fields that only an internet rule has."
     ))
     .export_note(
-        "The rules of one container and rulebase are not the whole policy: those that the container inherits, and \
-         those of the other rulebase, apply as well.",
+        "The rules of one container and rulebase are not the whole policy: those that the container inherits apply \
+         as well, and in a folder or on a device those of the other rulebase.",
     );
     let resource = UNTYPED
         .iter()

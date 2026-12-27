@@ -603,8 +603,10 @@ fn a_rule_of_a_snippet_is_looked_for_in_the_snippet() {
     ));
     assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
     assert!(
-        run.stderr_text()
-            .contains("in the rulebase post of the snippet branch"),
+        run.stderr_text().ends_with(&format!(
+            "updated the security rule web (ID {}) in the snippet branch\n{NOT_LIVE}",
+            id(1)
+        )),
         "{}",
         run.stderr_text()
     );

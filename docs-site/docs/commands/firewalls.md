@@ -397,6 +397,8 @@ On 2026-12-26, every command here worked with one real tenant, though not with e
 On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind: with two layer 3 zones, each with an interface, the push was delivered. That was one rule, for addresses without traffic.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 ```
 
 ## `scm firewalls network nat-rules get`
@@ -446,6 +448,8 @@ Options:
           Print help (see a summary with '-h')
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 ```
 
 ## `scm firewalls network nat-rules create`
@@ -541,6 +545,8 @@ Options:
 The vendor's documents ask for `--from`, `--to`, `--source`, `--destination` and `--service`. The translations come only from a file, and a rule without one translates nothing. A new rule can cut off or misdirect traffic once it is pushed.
 
 On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind: with two layer 3 zones, each with an interface, the push was delivered. That was one rule, for addresses without traffic.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
 The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule translates the traffic, and only the web interface changes it.
 ```
@@ -641,6 +647,8 @@ Each flag for a list gives the whole list, and no flag empties one. The translat
 A change can cut off or misdirect traffic once it is pushed.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 ```
 
 ## `scm firewalls network nat-rules replace`
@@ -698,6 +706,8 @@ Options:
 A change can cut off or misdirect traffic once it is pushed.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 ```
 
 ## `scm firewalls network nat-rules delete`
@@ -755,6 +765,8 @@ Options:
 This can cut off or misdirect traffic once it is pushed.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
+
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 ```
 
 ## `scm firewalls network nat-rules export`
@@ -813,7 +825,9 @@ The file is YAML, or JSON with `--output json`. Secrets are written as `[redacte
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
-The rules of one container and rulebase are not all of them: those that the container inherits, and those of the other rulebase, apply as well.
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
+The rules of one container and rulebase are not all of them: those that the container inherits apply as well, and in a folder or on a device those of the other rulebase.
 ```
 
 ## `scm firewalls network nat-rules import`
@@ -871,7 +885,9 @@ A change can cut off or misdirect traffic once it is pushed.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
-The rules of one container and rulebase are not all of them: those that the container inherits, and those of the other rulebase, apply as well.
+In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
+
+The rules of one container and rulebase are not all of them: those that the container inherits apply as well, and in a folder or on a device those of the other rulebase.
 
 The service chooses the place of a new rule, and neither `create` nor `import` moves one; the order decides which rule translates the traffic, and only the web interface changes it.
 ```

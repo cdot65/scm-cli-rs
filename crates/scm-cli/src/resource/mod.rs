@@ -1626,7 +1626,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
     /// The rulebase is then a part of where a rule lives, as its container is. Every message names it. A rule that was
     /// read by its ID has to be in the list of the rulebase as well, which needs a `list` call and
     /// [`containers`](Self::containers). An export has it in the field `rulebase` of each rule, a file with another one
-    /// is refused, and the field is never sent.
+    /// is refused, and the field is never sent. Nobody knows the rulebase of a rule that is there in a snippet, so
+    /// messages and an export name none for it.
     #[must_use]
     pub fn rulebase(mut self, select: impl Fn(C, Rulebase) -> SdkResult<C> + 'static) -> Self {
         let select = move |client, rulebase: String| {
