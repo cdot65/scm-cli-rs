@@ -8,19 +8,27 @@ use crate::shared::settle::{is_untold, refuse_untold};
 
 const TUNNELS: &str = "ecmp_tunnels";
 
-/// The texts of BGP and of a tunnel that are no secret. Every other one is hidden and never sent back, because the
-/// service can have a password or a key under a name that nobody has seen.
+/// The fields of BGP and of a tunnel that are no secret: those of the vendor's specification, and
+/// `min_route_adv_interval`, which the service adds by itself (a real tenant, 2026-12-26). Every other text is hidden and
+/// never sent back, because the service can have a password or a key under a name that nobody has seen.
 pub(super) fn is_no_secret(_: &Value, name: &str) -> bool {
     matches!(
         name,
         "name"
+            | "do_not_export_routes"
+            | "enable"
+            | "fast_failover"
             | "ipsec_tunnel"
             | "local_ip_address"
             | "local_ipv6_address"
+            | "min_route_adv_interval"
+            | "originate_default_route"
             | "peer_as"
             | "peer_ip_address"
             | "peer_ipv6_address"
             | "peering_type"
+            | "same_as_primary"
+            | "summarize_mobile_user_routes"
     )
 }
 

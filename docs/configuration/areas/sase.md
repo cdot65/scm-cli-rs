@@ -201,6 +201,7 @@ What the service sends back was never established for any configuration secret h
 13. **Defaults of `reset` are the SDK's,** not the service's. Whether they are what a new tenant has is UNKNOWN. Help says which values they are.
 14. **Shared infrastructure settings:** the answer has 12 fields and a PUT takes six (`s-dep:2265-2330`). `ipv6` can be read but not set. The two lists of blocks have hyphens in their names, unlike all others, and take at most 100 entries (`dep:62`).
 15. **A wrong infrastructure subnet is hard to undo:** a later change needs a request to the vendor and a maintenance window (`guide:62-65`, old CLI).
+    **Asked for a name, `internal-dns-servers`, `remote-networks` and `service-connections` answer with the item alone,** without `data` and `total` (seen on 2026-12-26, issue 304). The SDK makes an empty page of that and keeps the fields beside it (scm-sdk-rs issue 51), so `page` in `sase/deployment/mod.rs` takes the item from there. Without a name, a list without a total stays an error.
 
 **Mobile agent**
 

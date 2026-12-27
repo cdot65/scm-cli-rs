@@ -9,11 +9,14 @@ mod remote_networks;
 mod service_connections;
 mod shared_infrastructure_settings;
 
+use scm_sdk::strata::{ListOptions, ListPage};
+use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 use crate::error::Error;
-use crate::resource::Area;
-use crate::shared::calls::ONLY_LISTED;
+use crate::resource::{Area, Failure, More, Query};
+use crate::shared::calls::{self, ONLY_LISTED};
 
 /// What every change ends with. Only `sase` has this, so it does not name the other domain.
 const NOT_LIVE: &str = "a change is not live before it is pushed, with `scm sase commit`";
@@ -31,6 +34,28 @@ pub(crate) fn area() -> Area {
     .resource(remote_networks::remote_networks())
     .resource(service_connections::service_connections())
     .resource(shared_infrastructure_settings::shared_infrastructure_settings())
+}
+
+/// [`calls::page`] for the clients of the SDK that do not know what this service does when it is asked for a name: it
+/// answers with the item alone. The SDK then gives a page without items, and keeps the fields of the item beside
+/// them (scm-sdk-rs issue 51).
+async fn page<T: DeserializeOwned>(
+    query: &Query,
+    offset: u64,
+    list: impl AsyncFnOnce(ListOptions) -> SdkResult<ListPage<T>>,
+) -> Result<(Vec<T>, More), Failure> {
+    let list = async |options| {
+        let mut page = list(options).await?;
+        let has_name = page.extensions.get("name").is_some();
+        if query.name.is_some() && page.data.is_empty() && page.total.is_none() && has_name {
+            let item = serde_json::to_value(&page.extensions).and_then(serde_json::from_value);
+            // The error of the parser may quote a value.
+            page.data = vec![item.map_err(|_| SdkError::new(ErrorKind::Decode))?];
+            page.total = Some(1);
+        }
+        Ok(page)
+    };
+    calls::page(query, offset, list).await
 }
 
 /// The SDK refuses a change of settings that exist once without any field, and does not say why.

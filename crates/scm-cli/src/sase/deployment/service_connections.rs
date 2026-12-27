@@ -1,7 +1,7 @@
 use scm_sdk::prisma_access::deployment::ServiceConnectionsClient;
 use serde_json::Value;
 
-use super::{NOT_LIVE, connections};
+use super::{NOT_LIVE, connections, page};
 use crate::error::Error;
 use crate::resource::{Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
@@ -118,7 +118,7 @@ pub(super) fn service_connections() -> Resource<ServiceConnectionsClient> {
     .difference_note(|before, after| {
         connections::difference(before, after, "what is behind the service connection")
     });
-    changing_calls!(reading_calls!(resource, &[], cause: NO_ID))
+    changing_calls!(reading_calls!(resource, &[], cause: NO_ID, page: page))
         .delete_warning(async |_, found| {
             Ok(Some(format!(
                 "after which what is behind it can no longer be reached from Prisma Access{}",

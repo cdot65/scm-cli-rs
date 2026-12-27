@@ -1,6 +1,6 @@
 use scm_sdk::prisma_access::deployment::InternalDnsServersClient;
 
-use super::{NOT_LIVE, quoted};
+use super::{NOT_LIVE, page, quoted};
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
 use crate::tenant::Service;
@@ -27,7 +27,7 @@ pub(super) fn internal_dns_servers() -> Resource<InternalDnsServersClient> {
             .in_list(),
         Field::text("secondary", "The address of the second server").in_list(),
     ]);
-    changing_calls!(reading_calls!(resource, &[], cause: NO_ID))
+    changing_calls!(reading_calls!(resource, &[], cause: NO_ID, page: page))
         .delete_warning(async |_, found| {
             let domains = quoted(&found.item["domain_name"]);
             let of = domains.map_or(String::new(), |domains| format!(" of {domains}"));

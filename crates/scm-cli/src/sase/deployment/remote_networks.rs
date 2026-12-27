@@ -1,7 +1,7 @@
 use scm_sdk::prisma_access::deployment::RemoteNetworksClient;
 use serde_json::Value;
 
-use super::{NOT_LIVE, connections};
+use super::{NOT_LIVE, connections, page};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
 use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
@@ -115,7 +115,7 @@ pub(super) fn remote_networks() -> Resource<RemoteNetworksClient> {
     .change_help("A change can cut off the site. A message names what changes.")
     .delete_help("The site behind it loses its connection to Prisma Access.")
     .difference_note(|before, after| connections::difference(before, after, "the site"));
-    changing_calls!(reading_calls!(resource, &[ContainerKind::Folder], cause: NO_ID))
+    changing_calls!(reading_calls!(resource, &[ContainerKind::Folder], cause: NO_ID, page: page))
         .delete_warning(async |_, found| {
             Ok(Some(format!(
                 "after which the site behind it loses its connection to Prisma Access{}",

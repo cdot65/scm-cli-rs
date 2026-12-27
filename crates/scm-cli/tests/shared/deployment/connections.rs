@@ -93,9 +93,9 @@ impl Kind {
         format!("austin{}", self.flags)
     }
 
-    /// Expects that `there` is looked up by its name.
+    /// Expects that `there` is looked up by its name. The service then answers with the item alone, not with a list.
     fn find(self, world: &World, there: &Value) {
-        world.expect(self.list("200").query("name", "austin"), all(there));
+        world.expect(self.list("200").query("name", "austin"), there.clone());
     }
 
     /// The same for a change or `get`, which also read the whole item.
@@ -502,6 +502,42 @@ fn a_change_needs_both_secrets_again() {
         );
         world.done();
     }
+}
+
+/// The service adds this to the BGP of a remote network by itself.
+#[test]
+fn the_interval_of_bgp_is_no_secret() {
+    let world = REMOTE.world(3);
+    let mut there = REMOTE.item();
+    there["protocol"]["bgp"]["min_route_adv_interval"] = "30".into();
+    let protocol = there["protocol"].as_object_mut().unwrap();
+    protocol.remove("bgp_peer");
+    REMOTE.find_whole(&world, &there);
+    let get = format!("get {} --output json", REMOTE.it());
+    let shown = data(&REMOTE.run(&world, &get, ""));
+    assert_eq!(shown["protocol"]["bgp"]["min_route_adv_interval"], "30");
+
+    // Only the secret is asked for again.
+    let mut changed = there.clone();
+    changed["subnets"] = json!(["192.0.2.0/25"]);
+    REMOTE.find_whole(&world, &there);
+    world.expect(REMOTE.put(&changed), changed.clone());
+    let update = format!(
+        "update {} --subnet 192.0.2.0/25 --bgp-secret-stdin",
+        REMOTE.it()
+    );
+    let run = REMOTE.run(&world, &update, FIRST);
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    shows_none(&run);
+
+    // A file that was made before the service added it does not take it out.
+    let mut file = there.clone();
+    let bgp = file["protocol"]["bgp"].as_object_mut().unwrap();
+    bgp.remove("min_route_adv_interval");
+    world.expect(REMOTE.list("200"), all(&there));
+    let same = REMOTE.run(&world, "import --file - --output json", &file.to_string());
+    assert_eq!(data(&same)[0]["result"], "unchanged");
+    world.done();
 }
 
 /// Whatever the service shows in place of a secret, it is never sent.

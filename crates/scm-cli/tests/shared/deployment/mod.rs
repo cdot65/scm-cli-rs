@@ -92,13 +92,15 @@ fn server() -> Value {
 fn internal_dns_servers_have_every_everyday_command() {
     const COMMAND: &str = "sase deployment internal-dns-servers";
     // A deletion signs in again after the question.
-    let world = done(World::new(10));
+    let world = done(World::new(11));
     let there = server();
     let one = || Expect::get(format!("{SERVERS}/{}", id(1)));
     let put = |body: &Value| Expect::put(format!("{SERVERS}/{}", id(1))).json(sent(body));
     let all = || page(0, std::slice::from_ref(&there), 1);
+    // Asked for a name, the service answers with the item alone.
+    let by_name = || world.expect(whole(SERVERS, "200").query("name", "branch"), there.clone());
     let find = || {
-        world.expect(whole(SERVERS, "200").query("name", "branch"), all());
+        by_name();
         world.expect(one(), there.clone());
     };
     let run = |words: &str, stdin: &str| {
@@ -135,9 +137,10 @@ fn internal_dns_servers_have_every_everyday_command() {
     world.expect(whole(SERVERS, "200"), all());
     let same = run("import --file -", &file.to_string());
     assert_eq!(data(&same)[0]["result"], "unchanged");
+    find();
+    assert_eq!(data(&run("export branch", "")), there);
 
-    let find_to_delete = || world.expect(whole(SERVERS, "200").query("name", "branch"), all());
-    find_to_delete();
+    by_name();
     world.expect_empty(Expect::delete(format!("{SERVERS}/{}", id(1))));
     let deleted = run("delete branch --force", "");
     assert_eq!(deleted.code(), Some(0), "{}", deleted.stderr_text());
@@ -156,7 +159,7 @@ fn internal_dns_servers_have_every_everyday_command() {
     assert!(error.contains("there is no internal DNS server"), "{error}");
 
     // The question says what goes with it.
-    find_to_delete();
+    by_name();
     let dry = run("delete branch --dry-run", "");
     let said = dry.stderr_text().into_owned();
     for text in [
@@ -165,6 +168,26 @@ fn internal_dns_servers_have_every_everyday_command() {
         "may no longer be resolved",
     ] {
         assert!(said.contains(text), "{text}: {said}");
+    }
+    world.done();
+}
+
+/// Only an item that was asked for by its name comes alone. Anything else without a total could be a part of a list.
+#[test]
+fn a_list_of_dns_servers_without_a_total_stays_an_error() {
+    let world = done(World::new(4));
+    let by_name = || whole(SERVERS, "200").query("name", "branch");
+    let part = json!({"data": [server()]});
+    for (words, request, answer) in [
+        ("list", whole(SERVERS, "100"), part.clone()),
+        ("list", whole(SERVERS, "100"), server()),
+        ("get branch", by_name(), part),
+        ("get branch", by_name(), json!({})),
+    ] {
+        world.expect(request, answer);
+        let run = world.run(&format!("sase deployment internal-dns-servers {words}"));
+        let error = failure(&run, 1);
+        assert!(error.contains("how many items"), "{words}: {error}");
     }
     world.done();
 }
