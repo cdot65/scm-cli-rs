@@ -28,7 +28,7 @@ Early development. These commands work today:
 | `scm sase mobile-agent` | Mobile users: how they sign in and connect, what goes through the tunnel, their locations and settings |
 | `scm sase ztna` | ZTNA Connector: connectors and their groups, with upgrades, the applications, subnets and wildcards that they lead to, packet captures and tech support files of a connector, the license and the onboarding |
 | `scm firewalls operations` | Saved configurations of firewalls, and questions to live ones |
-| `scm firewalls commit`, `scm sase commit` | Push their changes. Pushes to one firewall were delivered, but none to Prisma Access yet |
+| `scm firewalls commit`, `scm sase commit` | Push their changes. Pushes to one firewall were delivered, and one of `Mobile Users` to Prisma Access |
 | `scm sase insights` | Alerts of Prisma Access, and queries of your own |
 | `scm sase adem` | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings |
 | `scm firewalls jobs`, `scm sase jobs` | Configuration jobs: look at them, and wait until one has ended |

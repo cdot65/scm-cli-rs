@@ -37,7 +37,7 @@ These commands work:
 | [`scm sase mobile-agent`](mobile-agent.md) | Mobile users: how they sign in and connect, what goes through the tunnel, their locations and settings |
 | [`scm sase ztna`](ztna.md) | ZTNA Connector: connectors and their groups, with upgrades, the applications, subnets and wildcards that they lead to, packet captures and tech support files of a connector, the license and the onboarding |
 | [`scm firewalls operations`](firewall-operations.md) | Saved configurations of firewalls, and questions to live ones |
-| [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes. Pushes to one firewall were delivered, but none to Prisma Access yet |
+| [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes. Pushes to one firewall were delivered, and one of `Mobile Users` to Prisma Access |
 | [`scm firewalls jobs`, `scm sase jobs`](shared-configuration.md#follow-a-configuration-job) | Configuration jobs: look at them, and wait until one has ended |
 | [`scm sase insights`](insights.md) | Alerts of Prisma Access, and queries of your own |
 | [`scm sase adem`](insights.md#digital-experience) | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings |

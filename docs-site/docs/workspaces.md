@@ -50,7 +50,7 @@ A workspace with the same name is refused before anything changes, and the error
 
 A new workspace can be `pending` for a while, and the AI Gateway may list it only later. The command does not wait. Do not change the same scope from two places at once, because one of the changes can be lost.
 
-This workflow was never tried with a real tenant.
+Only dry runs of this workflow were tried with a real tenant.
 
 ## Create one
 

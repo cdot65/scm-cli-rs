@@ -9,7 +9,7 @@ The AI Gateway of Prisma AIRS stands between your applications and the AI models
 
 :::note[Only a few changes were tried with a real tenant]
 
-There, `scm` made, changed and deleted a guardrail and an API key, made and deleted a config, and changed an integration. Most other changes were not tried. The vendor's documents leave many questions open. Where this page says that nobody says or knows something, be careful, and look at the result.
+There, `scm` made, changed and deleted integrations, providers, guardrails and API keys, and made and deleted a config. Most other changes were not tried. The vendor's documents leave many questions open. Where this page says that nobody says or knows something, be careful, and look at the result.
 
 :::
 
