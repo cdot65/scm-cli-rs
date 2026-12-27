@@ -731,6 +731,7 @@ impl<'a> Call<'a> {
                 })?;
             }
             let place = self.place("in");
+            self.tell_new_name(&body);
             self.tell_test();
             self.tell_run();
             self.has_changed.set(true);
@@ -749,6 +750,7 @@ impl<'a> Call<'a> {
                 self.fit(Shape::Create, &mut body, &Value::Null)?;
             }
             self.check_among_all(link, None, &body).await?;
+            self.tell_new_name(&body);
             self.tell_test();
             self.tell_run();
             let created = self.create_new(link, &body).await;
@@ -775,6 +777,9 @@ impl<'a> Call<'a> {
         self.check_is_as_planned(&body, &created)?;
         self.output
             .status(&format!("created {what}{}", self.place("in")));
+        if let Some(name) = self.new_name(&created) {
+            self.output.status(&name);
+        }
         self.tell_saved(&body);
         self.tell_order();
         self.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
@@ -3011,6 +3016,25 @@ impl<'a> Call<'a> {
         self.tell_run();
     }
 
+    /// Says before a new item is made that it will have another name. See
+    /// [`Resource::names_new_itself`](super::Resource::names_new_itself).
+    pub(super) fn tell_new_name(&self, body: &Value) {
+        if self.spec.names_new {
+            let one = self.spec.names.one;
+            self.output.status(&format!(
+                "the service does not keep the name `{}`: it gives a new {one} one of its own, and another `import` of \
+                 the same file would create one more",
+                self.name_of(body).unwrap_or_default()
+            ));
+        }
+    }
+
+    /// Which name the service gave to a new item.
+    pub(super) fn new_name(&self, created: &Value) -> Option<String> {
+        let name = self.id_of(created).filter(|_| self.spec.names_new)?;
+        Some(format!("the service named it `{name}`"))
+    }
+
     /// Says once whether the service will contact a system of the customer to test what it saves.
     pub(super) fn tell_test(&self) {
         let Some(test) = self.spec.test.filter(|_| !self.has_told_test.replace(true)) else {
@@ -3274,8 +3298,14 @@ impl<'a> Call<'a> {
             });
             return masked.map(|pointer| item::pattern(body, &pointer));
         }
+        let has_none = |rule: Rule<'_>| {
+            let there = rule.find(current).into_iter();
+            let mut there = there.filter_map(|pointer| current.pointer(&pointer));
+            self.spec.shows_secrets && there.all(Value::is_null)
+        };
         let is_lost = |pointer: &str| {
             !self.gave_way(pointer, body)
+                && !has_none(rule.at(pointer))
                 && loses_secret(current, body, given, rule.at(pointer), is_whole)
         };
         if !rule.pointer.ends_with("/**") {

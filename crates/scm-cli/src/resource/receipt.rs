@@ -77,8 +77,8 @@ impl Call<'_> {
             return Ok(body.clone());
         };
         let form = identity.form.unwrap_or(IdForm::Any);
-        // A name is what was sent, whatever the answer has.
-        let id = self.id_of(if identity.form.is_some() {
+        // A name is what was sent, whatever the answer has, unless the service gives another one.
+        let id = self.id_of(if identity.form.is_some() || self.spec.names_new {
             answer
         } else {
             body
@@ -97,7 +97,7 @@ impl Call<'_> {
         item::set(&mut made, identity.key, id.as_str().into());
         let done = format!("the service created {}{place}", self.label(&made));
         let now = self.read_after(link, &id, &done).await?;
-        self.refuse_difference(&done, &Value::Null, body, &now)?;
+        self.refuse_difference(&done, &Value::Null, &made, &now)?;
         Ok(now)
     }
 

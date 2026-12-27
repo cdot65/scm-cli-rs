@@ -258,6 +258,10 @@ struct Spec {
     known_later: &'static [&'static str],
     /// What the calls that write answer with is not the item.
     has_receipts: bool,
+    /// See [`Resource::shows_which_secrets`].
+    shows_secrets: bool,
+    /// See [`Resource::names_new_itself`].
+    names_new: bool,
     /// See [`Resource::finds_new_by_name`].
     finds_new: bool,
 }
@@ -1267,6 +1271,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 plans: Vec::new(),
                 known_later: &[],
                 has_receipts: false,
+                shows_secrets: false,
+                names_new: false,
                 finds_new: false,
             },
             calls: Calls::new(connect),
@@ -2000,6 +2006,24 @@ impl<C: 'static, K: Key> Resource<C, K> {
     pub fn finds_new_by_name(mut self) -> Self {
         self.spec.finds_new = true;
         self.answers_with_receipt()
+    }
+
+    /// The service shows something for every secret that an item has, such as an encrypted text. So a change with
+    /// [`WhenUnchanged::Refuse`] asks only for those again, and where it shows none, there is none to lose.
+    #[must_use]
+    pub fn shows_which_secrets(mut self) -> Self {
+        self.spec.shows_secrets = true;
+        self
+    }
+
+    /// The service does not take the name of a new item, but gives it one of its own. The call of `create` has to find
+    /// the new item, and answer with that name. `create` and `import` say so before their request, because another
+    /// `import` of the same file does not find the item and makes one more. Only for items that have nothing but a name
+    /// and [answer with a receipt](Self::answers_with_receipt).
+    #[must_use]
+    pub fn names_new_itself(mut self) -> Self {
+        self.spec.names_new = true;
+        self
     }
 
     /// Where comparing the fields is not enough to see what changes, for example because the service has a value in

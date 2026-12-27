@@ -44,6 +44,11 @@ fn sends(request: Expect, body: &Value) -> Expect {
     request.query("folder", "Mobile Users").json(body)
 }
 
+/// The answer to a request that made or changed `item`: a list with nothing else, and no total.
+fn alone(item: &Value) -> Value {
+    json!([item])
+}
+
 /// As a real tenant answers for other configuration.
 fn not_there() -> Value {
     json!({"_errors": [{"code": "API_I00013", "message": "Your configuration is not valid"}]})

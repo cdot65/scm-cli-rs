@@ -1,9 +1,10 @@
-//! Agent profiles have only a name and two secrets. Nobody has seen what the service sends for one.
+//! Agent profiles have only a name and two secrets. The service sends each that there is, encrypted, and it answers a
+//! change with a list of one.
 
 use scm_cli_test_harness::{Expect, Run};
 use serde_json::{Value, json};
 
-use super::{LAST_OF_SIGN_IN, list_of, path, sends, users};
+use super::{LAST_OF_SIGN_IN, alone, list_of, path, sends, users};
 use crate::{World, data, done, failure};
 
 const CODE: &str = "invented-code-1";
@@ -85,7 +86,7 @@ fn a_profile_has_every_everyday_command_and_its_secrets_are_hidden() {
         "third_party_vpn_clients": ["PAN-Adapter"], "certificate": {"criteria": {"certificate_profile": "users"}},
         "client_certificate": {"local": "laptop"},
     });
-    world.expect(post(&new), new.clone());
+    world.expect(post(&new), alone(&new));
     find(&world, &new);
     let created = run(
         &world,
@@ -95,11 +96,11 @@ fn a_profile_has_every_everyday_command_and_its_secrets_are_hidden() {
     );
     assert_eq!(data(&created), new);
 
-    // The answer to a change is empty, so the item is read again.
+    // The item is read again, because the answer can also be empty.
     let mut other = without_ui();
     find(&world, &other);
     other["os"] = json!(["Linux", "iOS"]);
-    world.expect_empty(put(&other));
+    world.expect(put(&other), alone(&other));
     find(&world, &other);
     let updated = run(&world, "update guests --os Linux --os iOS", "");
     assert_eq!(data(&updated), other);
@@ -159,19 +160,16 @@ fn an_unchanged_export_is_unchanged_unless_it_has_secrets() {
     world.done();
 }
 
-/// The service may leave the secrets out, or send a text of its own for one. Nothing of that goes back.
+/// The service sends a text of its own for a secret. Nothing of that goes back.
 #[test]
 fn each_change_needs_both_secrets_again() {
-    let mut left_out = profile();
     let mut empty = profile();
     let mut masked = profile();
     for secret in ["passcode", "uninstall_password"] {
-        left_out["agent_ui"][secret] = Value::Null;
         empty["agent_ui"][secret] = "".into();
         masked["agent_ui"][secret] = "********".into();
     }
-    left_out["agent_ui"] = json!({"max_agent_user_overrides": 2});
-    for there in [profile(), left_out, empty, masked] {
+    for there in [profile(), empty, masked] {
         let world = done(World::new(3));
         for words in [
             "update staff --os Mac",
@@ -189,6 +187,388 @@ fn each_change_needs_both_secrets_again() {
         assert_eq!(data(&dry)[0]["result"], "would update");
         world.done();
     }
+}
+
+/// The service gives every profile a welcome page in `agent_ui`, and shows no secret there because it has none.
+#[test]
+fn a_profile_without_a_secret_can_change_without_a_word_on_one() {
+    let mut there = without_ui();
+    there["agent_ui"] = json!({"welcome_page": {"page": "factory-default"}});
+    let mut other = there.clone();
+    other["os"] = json!(["Linux"]);
+
+    let world = done(World::new(4));
+    find(&world, &there);
+    // Nothing in the request speaks of a secret.
+    world.expect(put(&other), alone(&other));
+    find(&world, &other);
+    let updated = run(&world, "update guests --os Linux", "");
+    assert_eq!(data(&updated), other);
+
+    // It adds the page again.
+    find(&world, &there);
+    world.expect(
+        put(&json!({"name": "guests", "os": ["Linux"]})),
+        alone(&other),
+    );
+    let mut now = other.clone();
+    now.as_object_mut().unwrap().remove("source_user");
+    find(&world, &now);
+    let replaced = run(&world, "replace guests --file -", "os: [Linux]");
+    assert_eq!(data(&replaced), now);
+
+    // An export is a file for a change.
+    find(&world, &there);
+    world.expect(put(&other), alone(&other));
+    find(&world, &other);
+    let import = run(&world, "import --file -", &other.to_string());
+    assert_eq!(data(&import)[0]["result"], "updated");
+
+    // A first secret needs no word on the other one.
+    let mut with_code = there.clone();
+    with_code["agent_ui"]["passcode"] = CODE.into();
+    find(&world, &there);
+    world.expect(put(&with_code), alone(&with_code));
+    find(&world, &with_code);
+    let updated = run(&world, "update guests --passcode-stdin", CODE);
+    assert_eq!(data(&updated)["agent_ui"]["passcode"], "[redacted]");
+    world.done();
+}
+
+/// The default page can come back, but not the one that was to go.
+#[test]
+fn a_welcome_page_that_the_service_keeps_is_an_error() {
+    let world = done(World::new(3));
+    let mut there = without_ui();
+    there["agent_ui"] =
+        json!({"welcome_page": {"page": "company"}, "agent_user_override_timeout": 5});
+    let mut asked = there.clone();
+    asked["agent_ui"]["welcome_page"] = Value::Null;
+    let file = json!({"name": "guests", "agent_ui": {"welcome_page": null}}).to_string();
+    find(&world, &there);
+    world.expect(put(&asked), alone(&there));
+    find(&world, &there);
+    let import = run(&world, "import --file -", &file);
+    assert_eq!(import.code(), Some(1), "{import:?}");
+    let said = data_of_failure(&import);
+    assert!(
+        said.contains("`agent_ui` is not what was asked for"),
+        "{said}"
+    );
+
+    find(&world, &there);
+    world.expect(put(&without_ui()), alone(&there));
+    find(&world, &there);
+    let file = without_ui().to_string();
+    let error = failure(&run(&world, "replace guests --file -", &file), 1);
+    assert!(
+        error.contains("`agent_ui` is not what was asked for"),
+        "{error}"
+    );
+
+    let mut now = there.clone();
+    now["agent_ui"] = json!({"welcome_page": {"page": "factory-default"}});
+    find(&world, &there);
+    world.expect(put(&without_ui()), alone(&now));
+    find(&world, &now);
+    let replaced = run(&world, "replace guests --file -", &file);
+    assert_eq!(data(&replaced), now);
+    world.done();
+}
+
+/// `profile` as the service has it: with options of its own, in another order.
+fn completed(profile: &Value) -> Value {
+    let mut profile = profile.clone();
+    let given = profile["gp_app_config"]["config"].take();
+    let mut options: Vec<Value> = given.as_array().into_iter().flatten().cloned().collect();
+    options.reverse();
+    for (name, value) in [
+        ("connect-method", "user-logon"),
+        ("log-gateway", "no"),
+        ("tls-mode", "auto"),
+    ] {
+        if !options.iter().any(|option| option["name"] == name) {
+            options.insert(0, json!({"name": name, "value": [value]}));
+        }
+    }
+    profile["gp_app_config"] = json!({"config": options});
+    profile
+}
+
+fn with_options(options: &Value) -> Value {
+    let mut profile = without_ui();
+    profile["gp_app_config"] = json!({"config": options});
+    profile
+}
+
+#[test]
+fn an_option_that_the_service_adds_is_no_difference() {
+    let given = with_options(&json!([
+        {"name": "connect-method", "value": ["on-demand"]}, {"name": "tls-mode", "value": ["tls"]},
+    ]));
+    for asked in [given, with_options(&json!([])), without_ui()] {
+        let world = done(World::new(6));
+        let there = completed(&asked);
+        let file = asked.to_string();
+
+        world.expect(post(&asked), alone(&there));
+        find(&world, &there);
+        let created = run(&world, "create --file -", &file);
+        assert_eq!(data(&created), there, "{asked}");
+
+        find(&world, &json!({"name": "other"}));
+        world.expect(post(&asked), alone(&there));
+        find(&world, &there);
+        let imported = run(&world, "import --file -", &file);
+        assert_eq!(data(&imported)[0]["result"], "created", "{asked}");
+        find(&world, &there);
+        let again = run(&world, "import --file -", &file);
+        assert_eq!(data(&again)[0]["result"], "unchanged", "{asked}");
+
+        // A flag changes something else, and all options go along.
+        let mut other = there.clone();
+        other["os"] = json!(["Linux"]);
+        let mut now = other.clone();
+        now["gp_app_config"]["config"]
+            .as_array_mut()
+            .unwrap()
+            .reverse();
+        find(&world, &there);
+        world.expect(put(&other), alone(&now));
+        find(&world, &now);
+        let updated = run(&world, "update guests --os Linux", "");
+        assert_eq!(data(&updated), now, "{asked}");
+
+        // A file has the whole list.
+        let mut before = there.clone();
+        before["gp_app_config"]["config"][0]["value"] = json!(["old"]);
+        before["os"] = json!(["Linux"]);
+        find(&world, &before);
+        world.expect(put(&asked), alone(&there));
+        find(&world, &there);
+        let replaced = run(&world, "replace guests --file -", &file);
+        assert_eq!(data(&replaced), there, "{asked}");
+
+        let mut changed = asked.clone();
+        changed["os"] = json!(["Linux"]);
+        find(&world, &there);
+        let mut body = changed.clone();
+        if asked.get("gp_app_config").is_none() {
+            body["gp_app_config"] = there["gp_app_config"].clone();
+        }
+        world.expect(put(&body), alone(&other));
+        find(&world, &other);
+        let imported = run(&world, "import --file -", &changed.to_string());
+        assert_eq!(data(&imported)[0]["result"], "updated", "{asked}");
+        world.done();
+    }
+}
+
+#[test]
+fn an_option_that_was_given_has_to_be_there_with_its_value() {
+    let asked = with_options(&json!([
+        {"name": "connect-method", "value": ["on-demand"]}, {"name": "of-ours", "value": ["yes"]},
+    ]));
+    let mut missing = completed(&asked);
+    let options = missing["gp_app_config"]["config"].as_array_mut().unwrap();
+    options.retain(|option| option["name"] != "of-ours");
+    let mut other = completed(&asked);
+    let options = other["gp_app_config"]["config"].as_array_mut().unwrap();
+    for option in options {
+        if option["name"] == "of-ours" {
+            option["value"] = json!(["no"]);
+        }
+    }
+    let file = asked.to_string();
+    for now in [missing, other] {
+        let world = done(World::new(3));
+        world.expect(post(&asked), alone(&now));
+        find(&world, &now);
+        let created = run(&world, "create --file -", &file);
+        // `import` sees the difference, and so does the look after its change.
+        find(&world, &now);
+        world.expect(put(&asked), alone(&now));
+        find(&world, &now);
+        let imported = run(&world, "import --file -", &file);
+        find(&world, &now);
+        world.expect(put(&asked), alone(&now));
+        find(&world, &now);
+        let replaced = run(&world, "replace guests --file -", &file);
+        for run in [created, imported, replaced] {
+            assert_eq!(run.code(), Some(1), "{now}");
+            let said = data_of_failure(&run);
+            assert!(
+                said.contains("`gp_app_config` is not what was asked for"),
+                "{said}"
+            );
+        }
+        world.done();
+    }
+}
+
+#[test]
+fn the_help_says_that_an_option_left_out_is_no_difference() {
+    let world = done(World::new(0));
+    let help = run(&world, "import --help", "")
+        .stdout_text()
+        .replace('\n', " ");
+    assert!(
+        help.contains("that a file leaves out is no difference"),
+        "{help}"
+    );
+    world.done();
+}
+
+#[test]
+fn a_second_value_for_a_given_option_is_a_difference() {
+    let asked = with_options(&json!([{"name": "tls-mode", "value": ["tls"]}]));
+    let mut there = completed(&asked);
+    let options = there["gp_app_config"]["config"].as_array_mut().unwrap();
+    options.push(json!({"name": "tls-mode", "value": ["auto"]}));
+    let world = done(World::new(2));
+    world.expect(post(&asked), alone(&there));
+    find(&world, &there);
+    let error = failure(&run(&world, "create --file -", &asked.to_string()), 1);
+    assert!(
+        error.contains("`gp_app_config` is not what was asked for"),
+        "{error}"
+    );
+    find(&world, &there);
+    let plan = run(&world, "import --file - --dry-run", &asked.to_string());
+    assert_eq!(data(&plan)[0]["result"], "would update");
+    world.done();
+}
+
+/// The service takes `tunnel-mtu` only as a number and answers with a text.
+#[test]
+fn a_number_that_comes_back_as_a_text_is_no_difference() {
+    let asked = with_options(&json!([{"name": "tunnel-mtu", "value": [1300]}]));
+    let text = |value: &str| {
+        completed(&with_options(
+            &json!([{"name": "tunnel-mtu", "value": [value]}]),
+        ))
+    };
+    let world = done(World::new(3));
+    let file = asked.to_string();
+    world.expect(post(&asked), alone(&text("1300")));
+    find(&world, &text("1300"));
+    let created = run(&world, "create --file -", &file);
+    assert_eq!(data(&created), text("1300"));
+    find(&world, &text("1300"));
+    let again = run(&world, "import --file -", &file);
+    assert_eq!(data(&again)[0]["result"], "unchanged");
+    find(&world, &text("1400"));
+    world.expect(put(&asked), alone(&text("1400")));
+    find(&world, &text("1400"));
+    let error = failure(&run(&world, "replace guests --file -", &file), 1);
+    assert!(
+        error.contains("`gp_app_config` is not what was asked for"),
+        "{error}"
+    );
+    world.done();
+}
+
+#[test]
+fn an_option_that_is_no_object_is_no_bug_of_scm() {
+    let there = completed(&without_ui());
+    for option in [json!("tls-mode"), json!(5), json!(["a"])] {
+        let file = with_options(&json!([option])).to_string();
+        let world = done(World::new(2));
+        for words in ["replace guests", "import"] {
+            find(&world, &there);
+            let run = run(&world, &format!("{words} --file - --dry-run"), &file);
+            assert!(
+                !run.stderr_text().contains("has a bug"),
+                "{}",
+                run.stderr_text()
+            );
+        }
+        world.done();
+    }
+}
+
+/// The service gives its own values to what a request leaves out.
+#[test]
+fn what_the_service_fills_in_is_no_difference() {
+    let asked = without_ui();
+    let mut there = completed(&asked);
+    there["agent_ui"] = json!({"welcome_page": {"page": "factory-default"}});
+    there["authentication_override"] = json!({});
+    there["gateways"] = json!({"external": {"list": [{"name": "All", "fqdn": "gw.example.com"}]}});
+    there["hip_collection"] = json!({"collect_hip_data": true});
+    there["save_user_credentials"] = "1".into();
+    let world = done(World::new(3));
+    world.expect(post(&asked), alone(&there));
+    find(&world, &there);
+    let created = run(&world, "create --file -", &asked.to_string());
+    assert_eq!(data(&created), there);
+    find(&world, &there);
+    world.expect(put(&asked), alone(&there));
+    find(&world, &there);
+    let replaced = run(&world, "replace guests --file -", &asked.to_string());
+    assert_eq!(data(&replaced), there);
+
+    let mut other = asked.clone();
+    other["save_user_credentials"] = "0".into();
+    find(&world, &there);
+    world.expect(put(&other), alone(&there));
+    find(&world, &there);
+    let error = failure(
+        &run(&world, "replace guests --file -", &other.to_string()),
+        1,
+    );
+    assert!(
+        error.contains("`save_user_credentials` is not what was asked for"),
+        "{error}"
+    );
+    world.done();
+}
+
+/// A real service refuses more than two, also those that it sent.
+#[test]
+fn a_refusal_of_many_options_says_what_is_known() {
+    let there = completed(&without_ui());
+    let mut other = there.clone();
+    other["os"] = json!(["Linux"]);
+    let world = done(World::new(2));
+    find(&world, &there);
+    world.expect_status(put(&other), 400, json!({}));
+    let error = failure(&run(&world, "update guests --os Linux", ""), 1);
+    assert!(
+        error.contains("(HTTP 400)") && error.contains("at most two options"),
+        "{error}"
+    );
+    let two = with_options(&json!([{"name": "a", "value": ["b"]}, {"name": "c", "value": ["d"]}]));
+    world.expect_status(post(&two), 400, json!({}));
+    let error = failure(&run(&world, "create --file -", &two.to_string()), 1);
+    assert!(!error.contains("options"), "{error}");
+    world.done();
+}
+
+/// Only the secret that is there is asked for.
+#[test]
+fn a_profile_with_one_secret_needs_only_that_one_again() {
+    let mut there = profile();
+    there["agent_ui"]
+        .as_object_mut()
+        .unwrap()
+        .remove("uninstall_password");
+    let mut other = there.clone();
+    other["os"] = json!(["Mac"]);
+    let world = done(World::new(3));
+    find(&world, &there);
+    let error = failure(&run(&world, "update staff --os Mac", ""), 1);
+    assert!(error.contains("`agent_ui.passcode`"), "{error}");
+    find(&world, &there);
+    let file = r#"{"os": ["Mac"], "agent_ui": {"max_agent_user_overrides": 3}}"#;
+    let error = failure(&run(&world, "replace staff --file -", file), 1);
+    assert!(error.contains("`agent_ui.passcode`"), "{error}");
+    find(&world, &there);
+    world.expect(put(&other), alone(&other));
+    find(&world, &other);
+    let updated = run(&world, "update staff --os Mac --passcode-stdin", CODE);
+    assert_eq!(updated.code(), Some(0), "{}", updated.stderr_text());
+    world.done();
 }
 
 /// Neither a secret nor the object that has both goes away without a word.
@@ -274,6 +654,31 @@ fn a_new_profile_needs_a_word_on_both_secrets() {
 
 fn data_of_failure(run: &Run) -> String {
     format!("{}{}", run.stdout_text(), run.stderr_text())
+}
+
+#[test]
+fn an_answer_without_exactly_one_profile_says_that_the_service_may_have_acted() {
+    let there = without_ui();
+    for answer in [json!([]), json!([there, there])] {
+        let world = done(World::new(2));
+        world.expect(post(&there), answer.clone());
+        let words = "create --name guests --os Mac --source-user guest";
+        let created = run(&world, words, "");
+        let mut other = there.clone();
+        other["os"] = json!(["Linux"]);
+        find(&world, &there);
+        world.expect(put(&other), answer.clone());
+        let updated = run(&world, "update guests --os Linux", "");
+        for run in [created, updated] {
+            let error = failure(&run, 1);
+            assert!(
+                error.contains("exactly one agent profile")
+                    && error.contains("may already have acted"),
+                "{answer}: {error}"
+            );
+        }
+        world.done();
+    }
 }
 
 /// A service that takes a change and does something else with it is no success.

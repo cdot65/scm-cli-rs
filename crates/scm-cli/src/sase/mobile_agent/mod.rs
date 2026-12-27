@@ -15,10 +15,12 @@ mod infrastructure_settings;
 mod locations;
 mod tunnel_profiles;
 
+use scm_sdk::{Client, Error as SdkError, ErrorKind, RawRequest, Result as SdkResult};
+use serde::Serialize;
 use serde_json::Value;
 
 use crate::error::Error;
-use crate::resource::{Area, Field, Resource};
+use crate::resource::{Area, Failure, Field, Resource};
 use crate::shared::calls::ONLY_LISTED;
 
 /// What every change ends with. The second half is that of `sase deployment`.
@@ -112,6 +114,63 @@ fn with_id<C: 'static>(resource: Resource<C>) -> Resource<C> {
                 item["id"].as_str().is_none_or(|id| id.trim().is_empty()) || is_from_elsewhere(item)
             },
         )
+}
+
+/// Sends a new item or a change without the types of the SDK for the answer. Null stands for an answer with nothing.
+async fn send(
+    client: &Client,
+    method: &str,
+    path: &str,
+    body: &impl Serialize,
+) -> Result<Value, Failure> {
+    send_or_say(client, method, path, body, None).await
+}
+
+/// The same, and `cause` is what is known if the service refuses it with HTTP 400.
+async fn send_or_say(
+    client: &Client,
+    method: &str,
+    path: &str,
+    body: &impl Serialize,
+    cause: Option<&str>,
+) -> Result<Value, Failure> {
+    let request = || -> SdkResult<RawRequest> {
+        let body = serde_json::to_value(body).map_err(|_| SdkError::new(ErrorKind::Validation))?;
+        let method = method.parse();
+        let method = method.map_err(|_| SdkError::new(ErrorKind::Configuration))?;
+        RawRequest::new(method, path)
+            .query([("folder".to_owned(), FOLDER.to_owned())])
+            .json_value(&body, client.limits().max_request_bytes)
+    };
+    let answer = client.send_bytes(request()?, None).await;
+    let answer = answer.map_err(|error| match cause {
+        // A sign-in that failed can have the same status.
+        Some(cause) if error.kind() == ErrorKind::Http && error.status() == Some(400) => {
+            Error::Operational(format!("{}; {cause}", Error::of_strata(error))).into()
+        }
+        _ => Failure::of_strata(error),
+    })?;
+    if answer.trim_ascii().is_empty() {
+        return Ok(Value::Null);
+    }
+    // The error of the parser may quote a value.
+    serde_json::from_slice(&answer)
+        .map_err(|_| Error::may_have_acted("the service sent a response scm does not understand"))
+        .map_err(Failure::from)
+}
+
+/// The profile in the answer to a request that made or changed it. The service answers with a list of one, and the SDK
+/// expects the profile alone (scm-sdk-rs issue 52). `one` is what the error calls it.
+fn only_one(answer: Value, one: &str) -> Result<Value, Failure> {
+    let item = match answer {
+        Value::Array(mut items) if items.len() == 1 => items.remove(0),
+        other => other,
+    };
+    if item["name"].is_string() {
+        return Ok(item);
+    }
+    let problem = format!("the service did not answer with exactly one {one}");
+    Err(Error::may_have_acted(&problem).into())
 }
 
 /// Another container that `item` names. Nobody knows whether the service lists what the folder inherits. A change of

@@ -168,7 +168,7 @@ What the service sends back was never established for any configuration secret h
 | `protocol.bgp.secret`, `bgp_peer.secret` | `service-connections` | request, answer (`s-dep:2217`, `:2184`) | UNKNOWN |
 | `api_key` | `shared-infrastructure-settings` | answer only (`s-dep:2291`) | UNKNOWN. The old CLI treats it as a secret in clear and hides it itself (`cmd:165`) |
 | `egress_ip_notification_url` | `shared-infrastructure-settings` | request, answer | An address. Can have a user name and password in it (`sdoc:157`, old CLI) |
-| `agent_ui.passcode` (64 characters), `agent_ui.uninstall_password` (32) | `agent-profiles` | request, answer (`s-mob:1991-2002`) | UNKNOWN |
+| `agent_ui.passcode` (64 characters), `agent_ui.uninstall_password` (32) | `agent-profiles` | request, answer (`s-mob:1991-2002`) | Each that there is, encrypted, beginning with `-AQ==` (seen on 2026-12-26, issue 305). A PUT with that text keeps it. `scm` does not send it back |
 | `token_secret` | the status of connectors and connector groups in their lists (`s-ztna:274`, `:446`) | answer only | UNKNOWN. The old CLI treats it as a secret in clear and hides it (`src/commands/strata/ztna.rs:4-6`). Its use is not described |
 | `token_active` | the same (`s-ztna:272`, `:444`) | answer only | The same. Its meaning is UNKNOWN, so it is hidden too |
 | what an image can say of itself | `connector-images` | answer without a type (`ztna:1578`) | UNKNOWN. The vendor documents a list of texts. `scm` shows those, and refuses any other answer without showing it |
@@ -206,8 +206,9 @@ What the service sends back was never established for any configuration secret h
 **Mobile agent**
 
 16. **Seven writes can answer with nothing:** update of `agent-profiles`, `auth-settings`, `global-settings`, `infrastructure-settings` and `locations`, create of `infrastructure-settings`, and `enable`. Use `.answers_with_receipt`, so that `scm` reads again and compares.
+    **`agent-profiles` and `tunnel-profiles` answer a POST and a PUT with a list of one** (seen on 2026-12-26, issue 305), which the SDK cannot read (scm-sdk-rs issue 52). So `scm` sends these itself. The service also adds `agent_ui` with a `welcome_page` to every profile.
 17. **`infrastructure-settings` cannot be listed.** Without the right name nothing can be found, and an empty answer does not say what names there are. So no `list`, `export` or `import` in the usual sense.
-18. **`auth-settings` is an ordered list,** and the old guide puts a new entry for `Any` before all others (`guide:315-321`). That the first entry that fits wins is likely but not written down. Where `create` puts a new entry is UNKNOWN. An import does not put entries in order. Help and a message after `create` say so.
+18. **`auth-settings` is an ordered list,** and the old guide puts a new entry for `Any` before all others (`guide:315-321`). That the first entry that fits wins is likely but not written down. A new entry went to the end of the list, under a name that the service made up: it ignores the one that it gets (seen on 2026-12-26, issue 305). An import does not put entries in order. Help and a message after `create` say so.
 19. **`user_credential_or_client_cert_required`** is required by the vendor (`s-mob:2413-2416`), optional in the SDK, and nobody explains it (`guide:507-508`).
 20. **`locations`** is replaced as a whole. The names of the regions, such as `americas`, are not documented (`guide:504`). An empty list selects no location at all, and the old CLI asks before that (`cmd:189`). If the service answers with several entries, the old CLI gives up (`src/commands/strata/mobile_users_bulk.rs:5-10`).
 21. **`global-settings.manual_gateway`** wants the locations of the infrastructure settings (`s-mob:2439`), in a field `deployment` that no text describes.

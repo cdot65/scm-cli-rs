@@ -511,6 +511,7 @@ async fn import_one(
             ));
         }
         let body = call.settled_new(link, item).await.map_err(this_one)?;
+        call.tell_new_name(&body);
         call.tell_run();
         if call.dry_run() {
             call.tell_test();
@@ -524,7 +525,8 @@ async fn import_one(
                 call.learn(&created);
                 call.tell_made_secrets("create", &created, |pointer| item::is_set(&body, pointer));
                 call.after_create(link, &body, &created).await?;
-                Ok(("created", call.saved_note(&body)))
+                let notes = [call.new_name(&created), call.saved_note(&body)];
+                Ok(("created", joined(notes)))
             }
             Err(failure) => Err(SendError {
                 is_general: failure.is_general(),

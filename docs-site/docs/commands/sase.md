@@ -2397,7 +2397,11 @@ Options:
 
 What has no flag comes from a file: use `replace` or `import`.
 
-If the profile has `agent_ui`, each change needs both secrets in it again, the passcode and the uninstall password, or null in a file where there is none. So `replace` refuses a file without `agent_ui`: null for it takes it out with both secrets.
+Each change needs every secret again that the profile has in `agent_ui`, the passcode and the uninstall password, or null in a file to remove it. If it has one, `replace` refuses a file without `agent_ui`: null for it takes out all of them.
+
+An option in `gp_app_config` that a file leaves out is no difference, because the service adds many of its own: `import` can say `unchanged` although the profile has an option that somebody set and the file does not name.
+
+With one real tenant on 2026-12-26, a request with more than two options was refused with HTTP 400, although a profile there has 68 of them. So `update` was refused. `replace` with a file that has at most two options worked. It sets every other option to the default of the service, also one that somebody set, and so it does with `authentication_override`, `gateways`, `hip_collection` and `save_user_credentials` if the file leaves them out. An `import` that changes a profile keeps these four. It sends only the options of the file too, so every other one gets its default. Without `gp_app_config` in the file it sends all of them, and was refused like `update`.
 
 It decides how the agent of its mobile users signs in and connects. Nobody knows whether the order of the profiles counts, and no command can change it.
 ```
@@ -2421,7 +2425,11 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-If the profile has `agent_ui`, each change needs both secrets in it again, the passcode and the uninstall password, or null in a file where there is none. So `replace` refuses a file without `agent_ui`: null for it takes it out with both secrets.
+Each change needs every secret again that the profile has in `agent_ui`, the passcode and the uninstall password, or null in a file to remove it. If it has one, `replace` refuses a file without `agent_ui`: null for it takes out all of them.
+
+An option in `gp_app_config` that a file leaves out is no difference, because the service adds many of its own: `import` can say `unchanged` although the profile has an option that somebody set and the file does not name.
+
+With one real tenant on 2026-12-26, a request with more than two options was refused with HTTP 400, although a profile there has 68 of them. So `update` was refused. `replace` with a file that has at most two options worked. It sets every other option to the default of the service, also one that somebody set, and so it does with `authentication_override`, `gateways`, `hip_collection` and `save_user_credentials` if the file leaves them out. An `import` that changes a profile keeps these four. It sends only the options of the file too, so every other one gets its default. Without `gp_app_config` in the file it sends all of them, and was refused like `update`.
 
 It decides how the agent of its mobile users signs in and connects. Nobody knows whether the order of the profiles counts, and no command can change it.
 ```
@@ -2486,7 +2494,11 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-If the profile has `agent_ui`, each change needs both secrets in it again, the passcode and the uninstall password, or null in a file where there is none. So `replace` refuses a file without `agent_ui`: null for it takes it out with both secrets.
+Each change needs every secret again that the profile has in `agent_ui`, the passcode and the uninstall password, or null in a file to remove it. If it has one, `replace` refuses a file without `agent_ui`: null for it takes out all of them.
+
+An option in `gp_app_config` that a file leaves out is no difference, because the service adds many of its own: `import` can say `unchanged` although the profile has an option that somebody set and the file does not name.
+
+With one real tenant on 2026-12-26, a request with more than two options was refused with HTTP 400, although a profile there has 68 of them. So `update` was refused. `replace` with a file that has at most two options worked. It sets every other option to the default of the service, also one that somebody set, and so it does with `authentication_override`, `gateways`, `hip_collection` and `save_user_credentials` if the file leaves them out. An `import` that changes a profile keeps these four. It sends only the options of the file too, so every other one gets its default. Without `gp_app_config` in the file it sends all of them, and was refused like `update`.
 
 It decides how the agent of its mobile users signs in and connects. Nobody knows whether the order of the profiles counts, and no command can change it.
 ```
@@ -2641,6 +2653,8 @@ Options:
           Whether the credentials of the user or a client certificate are needed. The vendor does not say what `false` means [possible values: true, false]
   -h, --help
           Print help
+
+The service does not keep the name. It gives a new authentication setting one of its own, which scm says afterwards. The other commands need that one.
 
 The service decides where a new authentication setting goes, and the first one that fits a user probably counts; look at `list`, and change the order with `move`.
 ```

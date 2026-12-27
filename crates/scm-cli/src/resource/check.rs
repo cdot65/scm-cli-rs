@@ -476,6 +476,13 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
             .into(),
     );
     check(
+        !spec.names_new
+            || (offers.create
+                && spec.has_receipts
+                && spec.identity.is_some_and(|identity| identity.form.is_none())),
+        "`names_new_itself` needs a `create` call that answers with a receipt, and items with only a name".into(),
+    );
+    check(
         !spec.update_from_file || (offers.update && !offers.replace),
         "only an `update` call without a `replace` call can take its changes from a file".into(),
     );

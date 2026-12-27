@@ -1,27 +1,34 @@
+use scm_sdk::Client;
 use scm_sdk::prisma_access::mobile_agent::TunnelProfilesClient;
 use scm_sdk::prisma_access::mobile_agent::models::tunnel_profiles::{
     TunnelProfileCreateModel, TunnelProfileUpdateModel,
 };
 use serde_json::Value;
 
-use super::{by_name, refuse_from_elsewhere, refuse_unknown_system};
+use super::{by_name, only_one, refuse_from_elsewhere, refuse_unknown_system, send};
 use crate::error::Error;
 use crate::resource::{Field, Identity, Names, Resource};
 use crate::sase::{check_named, named};
 use crate::shared::calls::{PAGE, page};
 use crate::tenant::Service;
 
+const PATH: &str = "/config/mobile-agent/v1/tunnel-profiles";
+const ONE: &str = "tunnel profile";
+
+/// The client of the SDK, and one for what it cannot read.
+type Clients = (TunnelProfilesClient, Client);
+
 /// They have no ID, and the request for a change has the name only in its body.
-pub(super) fn tunnel_profiles() -> Resource<TunnelProfilesClient> {
+pub(super) fn tunnel_profiles() -> Resource<Clients> {
     let resource = Resource::new(
         Names {
             name: "tunnel-profiles",
-            one: "tunnel profile",
+            one: ONE,
             about: "Tunnel profiles for mobile users",
         },
         Identity::name("/name").name_is_fixed(),
         Service::Strata,
-        TunnelProfilesClient::new,
+        |client| Ok((TunnelProfilesClient::new(client.clone())?, client)),
     )
     .fields(fields())
     .update_note(
@@ -110,19 +117,21 @@ fn fields() -> Vec<Field> {
     ]
 }
 
-fn with_calls(resource: Resource<TunnelProfilesClient>) -> Resource<TunnelProfilesClient> {
+fn with_calls(resource: Resource<Clients>) -> Resource<Clients> {
     resource
-        .list_by_offset_checked(PAGE, async |client, query, offset| {
+        .list_by_offset_checked(PAGE, async |(client, _), query, offset| {
             let list = async |options| client.list(&options, None).await;
             page(&query, offset, list).await
         })
-        .create(async |client, body: TunnelProfileCreateModel| client.create(&body, None).await)
-        // Not the SDK's type, which needs the name.
-        .replace_checked(async |client, found, body: Value| {
-            let body: TunnelProfileUpdateModel = named(body, &found.id)?;
-            Ok(client.update(&body, None).await?)
+        .create_checked(async |(_, client), body: TunnelProfileCreateModel| {
+            only_one(send(&client, "POST", PATH, &body).await?, ONE)
         })
-        .delete(async |client, found| client.delete(&found.id, None).await)
+        // Not the SDK's type, which needs the name.
+        .replace_checked(async |(_, client), found, body: Value| {
+            let body: TunnelProfileUpdateModel = named(body, &found.id)?;
+            only_one(send(&client, "PUT", PATH, &body).await?, ONE)
+        })
+        .delete(async |(client, _), found| client.delete(&found.id, None).await)
         .delete_warning(async |_, _| {
             Ok(Some(
                 "after which its users may get no tunnel, or one of another profile".into(),

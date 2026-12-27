@@ -10,7 +10,9 @@ use serde_json::{Value, json};
 use super::{LAST_OF_SIGN_IN, by_name, refuse_from_elsewhere};
 use crate::error::Error;
 use crate::output::Column;
-use crate::resource::{Field, Found, Identity, Names, Resource, Shows, read_while};
+use crate::resource::{
+    Failure, Field, Found, Identity, Names, Resource, Shows, is_same, read_while,
+};
 use crate::sase::{check_named, named};
 use crate::shared::calls::{PAGE, move_to_place, page};
 use crate::tenant::Service;
@@ -73,6 +75,10 @@ pub(super) fn auth_settings() -> Resource<AuthSettingsClient> {
         .required()
         .in_list(),
     ])
+    .create_note(
+        "The service does not keep the name. It gives a new authentication setting one of its own, which scm says \
+         afterwards. The other commands need that one.",
+    )
     .change_help(
         "A wrong value can keep mobile users from signing in. scm does not look whether the authentication profile \
          is there.",
@@ -94,7 +100,8 @@ fn with_calls(resource: Resource<AuthSettingsClient>) -> Resource<AuthSettingsCl
             let list = async |options| client.list(&options, None).await;
             page(&query, offset, list).await
         })
-        .create(async |client, body: AuthSettingsCreateModel| client.create(&body, None).await)
+        .create_checked(create)
+        .names_new_itself()
         // Not the SDK's type, for which the name can be missing.
         .replace_checked(async |client, found, body: Value| {
             let body: AuthSettingsUpdateModel = named(body, &found.id)?;
@@ -109,6 +116,41 @@ fn with_calls(resource: Resource<AuthSettingsClient>) -> Resource<AuthSettingsCl
                     .into(),
             ))
         })
+}
+
+/// The service ignores the name of a new one and makes one up (scm-sdk-rs issue 52). Its answer may not say it. So
+/// the new one is what was not in the list before.
+async fn create(
+    client: AuthSettingsClient,
+    body: AuthSettingsCreateModel,
+) -> Result<Value, Failure> {
+    let before = names(client.clone()).await;
+    let before = before.map_err(|error| error.before_the_change("nothing was created"))?;
+    client.create(&body, None).await?;
+
+    // From here on there is a new one, whatever comes.
+    let unknown = |why: &str| {
+        Failure::from(Error::Operational(format!(
+            "the service created the authentication setting, but its name is not known: {why}; look at `list` before \
+             you try again"
+        )))
+    };
+    let after = settings(client).await;
+    let after =
+        after.map_err(|error| unknown(&format!("the list cannot be read again: {error}")))?;
+    let given = serde_json::to_value(&body).unwrap_or_default();
+    let fields = || given.as_object().into_iter().flatten();
+    let is_it = |one: &Value| {
+        let is_new = !before.iter().any(|name| one["name"] == **name);
+        is_new
+            && fields().all(|(name, value)| name == "name" || is_same(Some(value), one.get(name)))
+    };
+    let mut new = after.into_iter().filter(is_it);
+    match (new.next(), new.next()) {
+        (Some(one), None) => Ok(one),
+        (None, _) => Err(unknown("the list has no new one with what was given")),
+        _ => Err(unknown("the list has several new ones with what was given")),
+    }
 }
 
 /// One request, which the SDK does not repeat.
@@ -193,7 +235,14 @@ async fn move_one(
 
 /// The names in the order of the list.
 async fn names(client: AuthSettingsClient) -> Result<Vec<String>, Error> {
-    let mut names = Vec::new();
+    let settings = settings(client).await?;
+    let names = settings.iter().filter_map(|one| one["name"].as_str());
+    Ok(names.map(str::to_owned).collect())
+}
+
+/// All of them, in the order of the list.
+async fn settings(client: AuthSettingsClient) -> Result<Vec<Value>, Error> {
+    let mut all = Vec::new();
     let list = async |client: AuthSettingsClient, size, offset| {
         let offset = u32::try_from(offset)
             .map_err(|_| scm_sdk::Error::new(scm_sdk::ErrorKind::Validation))?;
@@ -208,13 +257,12 @@ async fn names(client: AuthSettingsClient) -> Result<Vec<String>, Error> {
         &[],
         list,
         async |settings: &[Value]| {
-            let new = settings.iter().filter_map(|one| one["name"].as_str());
-            names.extend(new.map(str::to_owned));
+            all.extend_from_slice(settings);
             Ok(false)
         },
     )
     .await?;
-    Ok(names)
+    Ok(all)
 }
 
 fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Error> {

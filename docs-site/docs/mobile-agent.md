@@ -150,11 +150,11 @@ scm sase mobile-agent agent-profiles export staff --to-file agent.yaml
 
 The name, `--os` and repeated flags work as for [tunnel profiles](#tunnel-profiles). The rest comes from a file: the timeouts and welcome page in `agent_ui`, `authentication_override`, `custom_checks`, `gateways`, `gp_app_config`, `hip_collection`, `internal_host_detection` with its `_v6`, and `machine_account_exists_with_serialno`. A gateway has a name or an address, not both, and a cookie has one lifetime.
 
-`agent_ui` has two secrets, `passcode` and `uninstall_password`. Nobody knows what the service sends for them, so `scm` never shows them and never sends back what it read:
+`agent_ui` has two secrets, `passcode` and `uninstall_password`. The service sends them encrypted. `scm` never shows them and never sends back what it read:
 
-- **Each change needs both again** if the profile has `agent_ui`, also one of another field. Give them with `--passcode-file` and `--uninstall-password-file`, one of them with `-stdin`, or in the file of `replace` or `import`.
-- **`null` in a file says that there is none.** A flag cannot say that. An empty text says nothing.
-- **`replace` refuses a file without `agent_ui`** if the profile has it. `agent_ui: null` takes it out with both secrets.
+- **Each change needs those again that the profile has,** also a change of another field. `get` shows `[redacted]` for each. Give them with `--passcode-file` and `--uninstall-password-file`, one of them with `-stdin`, or in the file of `replace` or `import`.
+- **`null` in a file removes one.** A flag cannot say that. An empty text says nothing.
+- **`replace` refuses a file without `agent_ui`** if the profile has a secret in it. `agent_ui: null` takes it out with its secrets. The service then puts a welcome page there again.
 - **A new profile with `agent_ui`,** a copy too, needs a word on both. Without `agent_ui`, it has neither.
 - **An export has `[redacted]`** in their place. Put in the secrets or `null` before you use the file.
 
@@ -167,19 +167,29 @@ agent_ui:
   uninstall_password: put-the-password-here
 ```
 
-The service answers a change with nothing, so `scm` reads the profile again. If a field is not what you asked for, that is an error.
+`scm` reads the profile again after a change. If a field is not what you asked for, that is an error.
+
+**The service adds many options of its own to `gp_app_config`.** These are no difference, and their order is none either. An option that you gave has to be there with its value. The value of `tunnel-mtu` has to be a number, as in `value: [1300]`, though `get` shows it as text. So `import` says `unchanged` if the profile has every option in the file, also if it has another one that somebody set and the file leaves out. Look at that with `get`.
+
+:::caution[Only two options in one request]
+With one real tenant in December 2026, the service refused every request with more than two options in `gp_app_config`, although a profile there had 68 of them. So `update` failed with HTTP 400, and `scm` says why. `replace` with a file that has at most two options worked. **It sets every other option to the default of the service, also one that somebody set.** It does the same with `authentication_override`, `gateways`, `hip_collection` and `save_user_credentials` if the file leaves them out.
+
+An `import` that changes a profile keeps these four fields. But it also sends only the options of the file, so every other option gets its default. If the file has no `gp_app_config`, it sends all of them and is refused like `update`. If a profile needs more options than two, change it in Strata Cloud Manager.
+:::
 
 ## Authentication settings
 
 ```sh
 scm sase mobile-agent auth-settings list
 scm sase mobile-agent auth-settings create --name mac --os Mac --authentication-profile staff --user-credential-or-client-cert-required true --dry-run
-scm sase mobile-agent auth-settings move mac --before everybody --dry-run
+scm sase mobile-agent auth-settings move UserAuth_1700000000000 --top --dry-run
 ```
 
 Each says which authentication profile checks the users of one system. `--os` takes `Any`, `Android`, `Browser`, `Chrome`, `IoT`, `Linux`, `Mac`, `Satellite`, `Windows`, `WindowsUWP` or `iOS`. `scm` does not check that the authentication profile is there. A wrong value can keep users from signing in.
 
 **The order counts:** the first one that fits a user probably decides, so one for `Any` belongs at the end. The vendor does not write that down. The service decides where a new one goes, also with `import`, so look at `list` afterwards.
+
+**The name is not kept.** The service gives a new one a name of its own, such as `UserAuth_1700000000000`, and every other command needs that one. `create` and `import` say it. If `scm` cannot tell which one is new, it is an error that says so: look at `list` before you try again. An `import` of the same file does not find the setting and creates one more, so write a new export afterwards.
 
 `move` takes exactly one of `--top`, `--bottom`, `--before <name>` and `--after <name>`. It does not ask, sends its request once, reads the list again and says the new place. If that is not where you wanted it, it is an error. A name with `/` or `\` in it cannot be moved: move the others around it.
 

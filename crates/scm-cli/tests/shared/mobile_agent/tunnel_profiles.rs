@@ -3,7 +3,7 @@
 use scm_cli_test_harness::Expect;
 use serde_json::{Value, json};
 
-use super::{LAST, list_of, path, users};
+use super::{LAST, alone, list_of, path, users};
 use crate::{World, data, done, failure};
 
 const COMMAND: &str = "sase mobile-agent tunnel-profiles";
@@ -70,7 +70,7 @@ fn a_profile_has_every_everyday_command() {
         },
     });
     let post = Expect::post(&all).query("folder", "Mobile Users");
-    world.expect(post.json(new.clone()), new.clone());
+    world.expect(post.json(new.clone()), alone(&new));
     let created = run(
         &world,
         "create --name guests --os Mac --source-user guest --no-direct-access-to-local-network false \
@@ -83,7 +83,7 @@ fn a_profile_has_every_everyday_command() {
     let mut other = there.clone();
     other["split_tunneling"]["access_route"] = json!(["198.51.100.0/25", "192.0.2.0/24"]);
     find(&world, &there);
-    world.expect(put(body(&other)), other.clone());
+    world.expect(put(body(&other)), alone(&other));
     let updated = run(
         &world,
         "update staff --access-route 198.51.100.0/25 --access-route 192.0.2.0/24",
@@ -93,7 +93,7 @@ fn a_profile_has_every_everyday_command() {
 
     let bare = json!({"name": "staff", "os": ["Linux"]});
     find(&world, &there);
-    world.expect(put(bare.clone()), bare.clone());
+    world.expect(put(bare.clone()), alone(&bare));
     let replaced = run(&world, "replace staff --file -", "os: [Linux]");
     assert_eq!(data(&replaced), bare);
 
@@ -119,6 +119,46 @@ fn a_profile_has_every_everyday_command() {
     find(&world, &there);
     let error = failure(&run(&world, "get nowhere", ""), 1);
     assert!(error.contains("there is no tunnel profile"), "{error}");
+    world.done();
+}
+
+/// The service answers with a list of one. The vendor's document has the profile alone, which stays good, as the other
+/// tests here show.
+#[test]
+fn an_answer_without_exactly_one_profile_says_that_the_service_may_have_acted() {
+    let bare = json!({"name": "staff", "os": ["Linux"]});
+    for answer in [json!([]), json!([bare, bare]), json!({}), json!(["staff"])] {
+        let world = done(World::new(2));
+        let post = Expect::post(path("tunnel-profiles")).query("folder", "Mobile Users");
+        world.expect(post.json(bare.clone()), answer.clone());
+        let created = run(&world, "create --name staff --os Linux", "");
+        find(&world, &profile());
+        world.expect(put(bare.clone()), answer.clone());
+        let replaced = run(&world, "replace staff --file -", "os: [Linux]");
+        for run in [created, replaced] {
+            let error = failure(&run, 1);
+            assert!(
+                error.contains("exactly one tunnel profile")
+                    && error.contains("may already have acted"),
+                "{answer}: {error}"
+            );
+        }
+        world.done();
+    }
+}
+
+/// What the service says of a refusal still comes out, and nothing claims that it may have acted.
+#[test]
+fn a_refused_profile_says_why() {
+    let world = done(World::new(1));
+    let post = Expect::post(path("tunnel-profiles")).query("folder", "Mobile Users");
+    let refusal = json!({"_errors": [{
+        "code": "E005", "message": "Name Not Unique", "details": {"errorType": "Name Not Unique"},
+    }]});
+    world.expect_status(post.json(json!({"name": "staff"})), 409, refusal);
+    let error = failure(&run(&world, "create --name staff", ""), 1);
+    assert!(error.contains("HTTP 409"), "{error}");
+    assert!(!error.contains("may already have acted"), "{error}");
     world.done();
 }
 
