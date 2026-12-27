@@ -50,6 +50,10 @@ pub(super) fn external_dynamic_lists() -> Resource<ExternalDynamicListsClient> {
         !address.is_some_and(redact::has_key_in_path)
     })
     .settle(settle)
+    .help_note(
+        "The service refuses a list that signs in with a user name and a password and has no `certificate_profile` \
+         beside its `auth`.",
+    )
     .update_note(
         "Everything else comes from a file: use `replace` or `import`. If the list has a password, `update` is \
          refused, and the file needs the password for every change, or null for `auth` if the list is to sign in no \

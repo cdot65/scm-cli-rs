@@ -17,8 +17,7 @@ const CAUSE: &str = "known causes are a profile without an ID, such as one of th
 /// What a real tenant said on 2026-12-26 (issue 270).
 const TRIED: &str = concat!(
     threats_tried!(),
-    " It took a change without the container, which is what scm sends now. It also refuses an empty list \
-     of `rules` in a change, and a threat exception with the action `default`."
+    " It also refuses an empty list of `rules` in a change, and a rule or a threat exception with the action `default`."
 );
 
 pub(super) fn anti_spyware() -> Resource<AntiSpywareProfileClient> {

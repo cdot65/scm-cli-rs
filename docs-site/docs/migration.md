@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm tenant`, `scm doctor`, `scm iam`, all [workflows](commands/workflows.md) and every area of `scm airs`, `scm firewalls` and `scm sase` work, but for [a few commands](#what-scm-leaves-out). Of most of `scm firewalls` and `scm sase`, [only the lists were tried with a real tenant](index.md#status). `scm dlp`, `scm browser`, `scm subscription` and `scm incidents` are planned.
+`scm tenant`, `scm doctor`, `scm iam`, all [workflows](commands/workflows.md) and every area of `scm airs`, `scm firewalls` and `scm sase` work, but for [a few commands](#what-scm-leaves-out). [What was tried with a real tenant](index.md#status) is on the first page. `scm dlp`, `scm browser`, `scm subscription` and `scm incidents` are planned.
 
 :::
 
@@ -209,7 +209,7 @@ These parts of prisma-airs-cli get no new form in version 1.0:
 These commands of `airs strata` have no new form yet, and may not get one:
 
 - all of `objects auto-tag-actions`, because the vendor documents other calls for them than the SDK has.
-- `update` of [`setup devices`](shared-configuration.md#devices), because the vendor and the SDK name fields of a device in different ways, and nobody has seen a real one.
+- `update` of [`setup devices`](shared-configuration.md#devices), because the vendor and the SDK name fields of a device in different ways, and nobody has compared them with a real one.
 - `update`, `backup` and `load` of [`objects hip-objects`](shared-configuration.md#hip-objects), because nobody has seen how the service takes a change of one.
 - `create`, `update`, `backup` and `load` of [`network dns-proxies`, `network interface-management-profiles`](network.md#interface-management-profiles-and-dns-proxies), [`network route-prefix-lists`, `network bgp-route-maps`, `network bgp-route-map-redistributions` and `network logical-routers`](network.md#only-to-look-at-and-delete), because the vendor's documents and the SDK disagree about their fields.
 - `create` and `update` of [`ztna subnets`](ztna.md#subnets-are-only-to-look-at-and-delete), because the vendor's documents and the SDK disagree about their fields.

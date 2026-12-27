@@ -1,4 +1,4 @@
-//! `sase deployment`: how Prisma Access is set up. Only `sase` has it, and only its lists were read with a real tenant.
+//! `sase deployment`: how Prisma Access is set up. Only `sase` has it.
 
 mod bandwidth_allocations;
 mod bgp_routing;
@@ -24,7 +24,7 @@ fn only_sase_has_the_area_and_its_help_says_what_was_tried() {
         .into_owned();
     let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
     for text in [
-        "only lists were read so far",
+        "`bgp-routing reset` and changes of settings of the whole tenant were not tried",
         "bandwidth-allocations",
         "bgp-routing",
         "internal-dns-servers",

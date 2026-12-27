@@ -1,6 +1,6 @@
 use scm_sdk::strata::security::FileBlockingProfileClient;
 
-use super::ONLY_LISTED;
+use super::TRIED;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
 use crate::tenant::Service;
@@ -20,7 +20,7 @@ pub(super) fn file_blocking() -> Resource<FileBlockingProfileClient> {
         Field::text("description", "What it is for"),
         Field::only_in_file("rules"),
     ])
-    .help_note(ONLY_LISTED)
+    .help_note(TRIED)
     .update_note(
         "The rules come from a file, which has the whole list: use `replace` or `import`.",
     );

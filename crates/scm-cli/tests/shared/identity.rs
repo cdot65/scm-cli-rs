@@ -628,15 +628,18 @@ fn a_profile_without_an_id_fails_the_list_and_the_error_says_what_it_may_be() {
 #[test]
 fn help_says_what_was_tried() {
     let world = done(World::new(0));
-    let only_lists = "only lists were read so far";
+    let tried = "every command here worked with one real tenant";
     for (words, says) in [
-        ("", "only an LDAP profile was changed so far"),
-        (" auth-profiles", only_lists),
-        (" kerberos-profiles list", only_lists),
-        (" saml-profiles", only_lists),
-        (" ldap-profiles", "worked with one real tenant"),
-        (" radius-profiles", only_lists),
-        (" tacacs-profiles", only_lists),
+        ("", tried),
+        (" auth-profiles", tried),
+        (" kerberos-profiles list", tried),
+        (" saml-profiles", tried),
+        (
+            " ldap-profiles",
+            "gave the bind password back as another text",
+        ),
+        (" radius-profiles", tried),
+        (" tacacs-profiles", tried),
     ] {
         let help = world.run(&format!("sase identity{words} --help"));
         assert_eq!(help.code(), Some(0), "{}", help.stderr_text());

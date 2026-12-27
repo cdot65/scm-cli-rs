@@ -28,6 +28,7 @@ pub(super) fn route_prefix_lists() -> Resource<RoutePrefixListClient> {
     held_back_calls!(resource, page: page_without_limit).help_note(concat!(
         held_back!(),
         " ",
-        super::in_one_answer!()
+        super::in_one_answer!(),
+        " With a real tenant, only an empty list was seen."
     ))
 }

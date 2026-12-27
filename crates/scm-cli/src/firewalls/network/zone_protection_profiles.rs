@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, changing_calls, reading_calls, tried};
 use crate::tenant::Service;
 
 const ACTIONS: [&str; 4] = ["allow", "alert", "block", "block_ip"];
@@ -82,7 +82,10 @@ pub(super) fn zone_protection_profiles() -> Resource<ZoneProtectionProfileClient
          the rates and at what is dropped.",
     )
     .delete_help("scm does not look for zones that still name the profile.")
-    .help_note(ONLY_LISTED);
+    .help_note(concat!(
+        tried!(),
+        " The service takes `list_type` in `non_ip_protocol` and does not send it back."
+    ));
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }
 

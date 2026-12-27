@@ -576,7 +576,7 @@ fn help_says_what_is_held_back_and_how_to_read_a_long_list() {
         for words in [resource.to_owned(), format!("{resource} list")] {
             let help = help(&words);
             for part in [
-                "Nobody has tried",
+                "every command here worked with one real tenant",
                 "--search",
                 "--all",
                 "`export` leaves out",

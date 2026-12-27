@@ -22,7 +22,7 @@ The area `security`, or `sec`, has the [security rules](security-rules.md), on a
 | `security wildfire-antivirus` | Profiles for files that WildFire checks for malware | the same |
 | `security decryption-profiles` | Profiles for decrypted and other TLS connections | the same |
 
-[Rules](security-rules.md) have a page of their own. `scm` has no command for the profile groups that a rule can name. **With a real tenant, only the four kinds of [rules](security-rules.md) were changed.** Of the rest of `security`, only the lists were read, so look at the result of a change.
+[Rules](security-rules.md) have a page of their own. `scm` has no command for the profile groups that a rule can name. Every command for the profiles and URL categories worked with one real tenant in a snippet, though not with every flag.
 
 :::
 
@@ -37,7 +37,7 @@ scm firewalls security url-categories create --name shops --type "URL List" --en
 scm firewalls security url-categories create --name spare-time --type "Category Match" --entry games --entry shopping --folder Texas
 ```
 
-- **`--type` says what the entries are:** URLs, or the names of other categories. The vendor's documents say that a new category without it has URLs.
+- **`--type` says what the entries are:** URLs, or the names of other categories. Give it always: the service needs it, although the vendor's documents say that a new category without it has URLs.
 - **`--entry` gives the whole list,** once for each entry, and takes no comma. An entry with a comma goes in a file, where the field is `list`.
 
 ## URL access profiles
@@ -48,7 +48,7 @@ scm firewalls security url-access update staff --safe-search-enforcement true --
 ```
 
 - **Each action has a list of categories:** `--allow`, `--alert`, `--block`, `--continue` and `--redirect`. A flag gives the whole list, once for each category and without a comma.
-- **A flag changes only its own list.** To move a category to another action, take it out of the old list too: give both flags. `scm` does not notice a category that is in two lists, and nobody knows what the service does with it.
+- **A flag changes only its own list.** To move a category to another action, take it out of the old list too: give both flags. The service refuses a profile with a category in two lists (HTTP 409), and `scm` does not notice it before.
 - **No flag empties a list.** For that, use `replace` with a file that leaves the list out, or `import` with an empty list.
 - **`credential_enforcement` comes from a file.** It says what happens when somebody types a company password into a web site, and has no password itself. If an `import` has another `mode` in it, that takes the place of the old one:
 

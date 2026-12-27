@@ -8,8 +8,7 @@ use crate::{DOMAINS, NOT_LIVE, World, data, done, failure, id, named, page, sent
 
 const OBJECTS: &str = "/config/objects/v1/hip-objects";
 const PROFILES: &str = "/config/objects/v1/hip-profiles";
-const ONLY_LISTED: &str = "With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else \
-     yet, such as a change.";
+const TRIED: &str = "On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.";
 const MATCH: &str = r#""is-encrypted" and not ("is-jailbroken" or "no-firewall")"#;
 
 fn one(path: &str) -> Expect {
@@ -424,7 +423,7 @@ fn a_hip_profile_needs_a_match_and_help_shows_how_to_quote_it() {
         for verb in ["", " list"] {
             let help = world.run(&format!("sase objects {resource}{verb} --help"));
             let help = help.stdout_text().replace('\n', " ");
-            assert!(help.contains(ONLY_LISTED), "{resource}{verb}: {help}");
+            assert!(help.contains(TRIED), "{resource}{verb}: {help}");
         }
     }
     world.done();

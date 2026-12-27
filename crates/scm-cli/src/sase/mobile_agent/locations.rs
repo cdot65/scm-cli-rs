@@ -20,6 +20,7 @@ pub(super) fn locations() -> Resource<MobileUsersLocationsClient, ()> {
         MobileUsersLocationsClient::new,
     )
     .fields([Field::only_in_file("region").required().heading("Regions")])
+    .help_note("The one real tenant that was asked for its locations answered HTTP 500.")
     .change_help(
         "The file has the whole list for all mobile users of the tenant: what is not in it goes away, and an empty \
          list leaves no location. Users there can lose their connection, and nobody knows what exactly happens. So \

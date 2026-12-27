@@ -1,4 +1,4 @@
-//! `sase adem`, which `firewalls` does not have. No real tenant was ever asked by `scm`, so the answers here have the
+//! `sase adem`, which `firewalls` does not have. A real tenant had no data in any report, so the answers here have the
 //! form that the vendor documents.
 
 use std::sync::mpsc;
@@ -732,7 +732,7 @@ fn an_error_has_nothing_of_the_answer() {
 }
 
 #[test]
-fn help_says_what_nobody_has_tried_and_what_names_people() {
+fn help_says_what_was_tried_and_what_names_people() {
     let world = world(0);
     let help = |words: &str| {
         let help = world
@@ -744,7 +744,8 @@ fn help_says_what_nobody_has_tried_and_what_names_people() {
     for (name, ..) in REPORTS {
         let help = help(&format!("{name} get"));
         for says in [
-            "Nobody has tried this with a real tenant yet",
+            "every report but `route-hops` gave an answer",
+            "A text in a filter needs double quotes",
             "A tenant below the registered one",
             "can name people",
         ] {

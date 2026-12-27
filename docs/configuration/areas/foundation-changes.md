@@ -124,7 +124,7 @@ The command is in [security-and-rules.md](security-and-rules.md) section 3: `mov
 | Rulebase | From the flag. The file does not say which one it was |
 | Secrets | `[redacted]` in the file, which is refused (DESIGN section 3) |
 
-**Between tenants** this works as it is, if the folders have the same names. A container that the target does not have is only found by the service, item by item. Whether the service refuses a name that it does not have, or a reference to an item that is not there, before the commit is UNKNOWN.
+**Between tenants** this works as it is, if the folders have the same names. A container that the target does not have is only found by the service, item by item. The service refuses many a reference to an item that is not there, and a device that it does not have (2026-12-26). For the name of a folder or a snippet nobody has looked.
 
 **Between folders** it did not work before A8, which added `--retarget`: `export` always writes the `folder`, and `import --folder Other` then refuses every item. The user has to edit each one. In the old CLI the flag won and the field in the file was replaced (old CLI only, `old:src/strata/container.rs`, `apply_container_to_object`), so this was something that 9.x could do and `scm` could not.
 
@@ -149,7 +149,7 @@ The command is in [security-and-rules.md](security-and-rules.md) section 3: `mov
 | 8 | URL categories, then the other security profiles | security rules |
 | 9 | QoS, NAT, PBF, security, decryption, application override and authentication rules | |
 
-  This is a proposal, made from the order of the old CLI (`old:src/commands/workflows/strata_deploy.rs`, `DeployResource`). What is new: the old one leaves out HIP objects and profiles, HTTP and syslog profiles, log forwarding profiles and automatic tag actions; it loads QoS, NAT and PBF rules before the security profiles; and it has three Prisma Access settings after the authentication profiles. Nobody has tested the order here. Whether the service checks a reference when an item is saved, or only at the commit, is UNKNOWN. If only at the commit, the order does not matter.
+  This is a proposal, made from the order of the old CLI (`old:src/commands/workflows/strata_deploy.rs`, `DeployResource`). What is new: the old one leaves out HIP objects and profiles, HTTP and syslog profiles, log forwarding profiles and automatic tag actions; it loads QoS, NAT and PBF rules before the security profiles; and it has three Prisma Access settings after the authentication profiles. Nobody has tested the order here. The service checks many references when an item is saved (2026-12-26), so the order matters.
 - **For rules** an import changes no order. See section 5.5 of [security-and-rules.md](security-and-rules.md).
 
 ## 6. Size, time and how to describe 100 resources

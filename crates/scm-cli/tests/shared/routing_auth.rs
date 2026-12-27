@@ -165,7 +165,10 @@ fn sase_says_where_they_are() {
         assert!(!error.contains("still to come"), "{error}");
         let help = world.run(&format!("firewalls network {resource} --help"));
         let help = help.stdout_text().replace('\n', " ");
-        assert!(help.contains("only lists were read so far"), "{help}");
+        assert!(
+            help.contains("every command here worked with one real tenant"),
+            "{help}"
+        );
     }
     world.done();
 }

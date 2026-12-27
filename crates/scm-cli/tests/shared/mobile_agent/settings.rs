@@ -482,7 +482,7 @@ fn it_says_whether_mobile_users_are_on_now() {
 }
 
 #[test]
-fn help_says_for_whom_it_is_and_that_nobody_tried_it() {
+fn help_says_for_whom_it_is_and_that_nobody_tried_a_change() {
     let world = done(World::new(0));
     let help = |words: &str| {
         let run = world.run(&format!("sase mobile-agent {words} --help"));
@@ -495,6 +495,10 @@ fn help_says_for_whom_it_is_and_that_nobody_tried_it() {
     }
     assert!(help("enablement enable").contains("whole tenant"));
     let help = help("infrastructure-settings");
-    assert!(help.contains("Nobody has tried this"), "{help}");
+    assert!(
+        help.contains("nobody has tried to create or change one"),
+        "{help}"
+    );
+
     world.done();
 }

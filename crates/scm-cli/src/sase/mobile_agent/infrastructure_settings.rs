@@ -26,7 +26,7 @@ pub(super) fn infrastructure_settings() -> Resource<InfrastructureSettingsClient
     )
     .fields(fields())
     .help_note(
-        "Nobody has tried this with a real tenant yet, neither to read nor to change something. The service shows a \
+        "The one real tenant that was asked had no set, and nobody has tried to create or change one. The service shows a \
          set only by its exact name, so there is no `list`, and no `export` or `import`. `get --output json` writes \
          one that `create --file` and `replace --file` take.",
     )

@@ -48,7 +48,7 @@ DESIGN section 2 (docs/DESIGN.md:18, 27) puts zones, interfaces, routing, NAT, P
 - **Zones: doubtful.** The old guide says that Prisma Access already has the zones `trust` and `untrust`, and its security rules name them (new-prisma-access-tenant.md, "A security rule"). Only the old CLI says so. Who manages Prisma Access then needs at least `zones list`.
 - **NAT: doubtful.** The spec says that `enabled_devices` of a NAT rule is "only available at container scope (Shared, Prisma Access, Mobile Users Container, All)" (spec:11047), so NAT rules can be in a Prisma Access folder. This is for the area of the rules to settle.
 - **PBF: unclear.** The spec says only that `enabled_devices` is "not supported for the Prisma Access folder" (spec:14387). It says the same of QoS rules (spec:10007), which DESIGN shares.
-- **Interfaces, DNS proxies, routing: no evidence either way.** Whether the service takes them in a Prisma Access folder, and whether they do anything there, is UNKNOWN.
+- **Interfaces, DNS proxies, routing: no evidence either way.** The service takes interfaces of all kinds in the folder `Prisma Access` (2026-12-26). Whether they do anything there is UNKNOWN.
 - **Not named in DESIGN at all:** `zone-protection-profiles`, `interface-management-profiles` and `dhcp-interfaces`. They follow zones and interfaces, so this file puts them under `firewalls`.
 
 See decision D1.
@@ -202,7 +202,7 @@ The SDK keeps a field that it does not know and sends it again, so an `update` d
 ### 5.3 A change sends the whole item
 
 - There is only PUT, and its body has the schema of POST. The SDK sends what it gets, without `id` (cfg:551).
-- **Whether PUT forgets what is left out** is not in any spec. For the description of QoS, NAT and PBF rules it does (2026-12-26). For the rest it is UNKNOWN. `scm` reads the item and sends all of it, so an `update` is safe either way. `replace` promises to forget what the file leaves out. If the service keeps it, that promise is broken without an error.
+- **Whether PUT forgets what is left out** is not in any spec. It does for every kind that was looked at (2026-12-26). `scm` reads the item and sends all of it, so an `update` is safe either way.
 - Items have no version, so two changes at once lose one of them. That is worst for `logical-routers`: a static route and a BGP peer are parts of one item.
 - **Lists are replaced as a whole.** `--ip` in `update` gives the new list. The old `--add-ip` added one. Somebody who types the new flag by habit loses the other addresses. See section 6.
 
@@ -234,7 +234,7 @@ The SDK keeps a field that it does not know and sends it again, so an `update` d
 
 ### 5.6 Names and references
 
-- **References are names, not IDs:** crypto profiles, gateways, interface management profiles, zone protection profiles, route maps, prefix lists. `refers_to` of the shared implementation finds only IDs. A wrong name is found by the service, by a commit, or not at all: UNKNOWN which. Whether a rename follows its references is UNKNOWN as well.
+- **References are names, not IDs:** crypto profiles, gateways, interface management profiles, zone protection profiles, route maps, prefix lists. `refers_to` of the shared implementation finds only IDs. The service refuses a filtering profile that names a route map or an access list that is not there (2026-12-26). For the others here nobody has looked. For what follows a rename, see [objects](objects-and-identity.md), section 10.
 - **An interface is named by a variable.** The name of a loopback interface must match `^\$[a-zA-Z\d\-_\. ]+$`, and `default_value` is the real one, such as `loopback.123` (spec:12056ff). Tunnel and VLAN interfaces have the same `default_value`, but no pattern for the name. In a shell `$` needs single quotes: `get '$loop'`. Without them the shell sends an empty text or another one. Examples and the skill must use quotes.
 - `ike-gateways` and `ipsec-tunnels` allow 63 characters in a name, `qos-profiles` 31, `dns-proxies` 31.
 
@@ -405,9 +405,11 @@ Never print a secret: compare it with what was sent, and note only "the same", "
 **Read on 2026-12-26** (#270, one development tenant): the lists of all 27 but three can be read, for `firewalls` in one firewall folder and for `sase` in `Prisma Access`. Empty, so only the request is proven: IKE gateways, IPsec tunnels, BGP and OSPF authentication profiles, DNS proxies and others.
 
 - `qos-profiles`: HTTP 400, `"folder" must be one of [Remote Networks, Service Connections]`. Both work, and so does a snippet.
-- `route-access-lists` and `route-prefix-lists`: HTTP 500 with `limit` and `offset`. Without them a bare list, seen in one folder and only empty. Whether it can be cut off is UNKNOWN.
+- `route-access-lists` and `route-prefix-lists`: HTTP 500 with `limit` and `offset`. Without them a bare list, for prefix lists seen only empty. Whether it can be cut off is UNKNOWN.
 
 On the same day, QoS, NAT and PBF rules were made, changed and deleted, as [security and rules](security-and-rules.md), section 10, says. A zone with nothing but a name was made and deleted in a snippet and in a folder. A firewall refused a NAT rule with that zone, and took one with two layer 3 zones.
+
+**Tried on 2026-12-26** (#308): every command of what is not held back, in a snippet. DESIGN has what the service refused. The most that it takes: a pre-shared key of 255 characters, an OSPF password of 8 and an OSPF MD5 key of 16. A BGP secret of 64 is refused. A device that is not there is HTTP 400.
 
 How a secret comes back (4) and the names of the fields (3) are still open.
 

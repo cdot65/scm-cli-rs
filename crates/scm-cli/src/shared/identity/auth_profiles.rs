@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
-use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, TRIED, changing_calls, reading_calls};
 use crate::shared::settle::{is_untold, refuse_untold};
 use crate::tenant::Service;
 
@@ -60,7 +60,7 @@ pub(super) fn auth_profiles() -> Resource<AuthenticationProfileClient> {
     .untyped("/single_sign_on/kerberos_keytab")
     .settle(settle)
     .create_needs_file()
-    .help_note(ONLY_LISTED)
+    .help_note(TRIED)
     .update_note(
         "The method, multi-factor authentication and single sign-on come from a file: use `replace` or `import`. A \
          profile with single sign-on needs its keytab again with each change that keeps single sign-on, or null if \

@@ -23,6 +23,8 @@ const HELD_BACK: [&str; 4] = [MAPS, MAP_REDISTRIBUTIONS, PREFIXES, ROUTERS];
 const ONLY_LISTED: &str = "With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else \
      yet, such as a change.";
 
+const TRIED: &str = "On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.";
+
 fn path(resource: &str) -> String {
     format!("/config/network/v1/{resource}")
 }
@@ -661,8 +663,9 @@ fn sase_names_the_command_of_firewalls() {
             let help = world.run(&format!("firewalls network {resource}{words} --help"));
             let help = help.stdout_text().replace('\n', " ");
             let says = match resource {
-                ACCESS | PREFIXES => "With a real tenant, only an empty list was seen",
-                _ => ONLY_LISTED,
+                PREFIXES => "With a real tenant, only an empty list was seen",
+                _ if HELD_BACK.contains(&resource) => ONLY_LISTED,
+                _ => TRIED,
             };
             assert!(help.contains(says), "{help}");
             assert!(!help.contains("scm sase"), "{help}");

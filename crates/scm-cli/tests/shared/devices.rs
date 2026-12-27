@@ -263,7 +263,10 @@ fn a_device_can_only_be_looked_at() {
         assert!(error.contains("unknown command"), "{verb}: {error}");
     }
     let help = world.run("firewalls setup devices --help");
-    assert!(help.stdout_text().contains("tried with one real firewall"));
+    assert!(
+        help.stdout_text()
+            .contains("`list` and `get` were tried with one real firewall")
+    );
     world.done();
 }
 

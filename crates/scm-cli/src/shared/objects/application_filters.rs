@@ -4,7 +4,7 @@ use serde_json::Value;
 use super::agreed::{CONTAINERS, cannot_make_again, refuse_change, send_only};
 use crate::error::Error;
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{changing_calls, reading_calls, with_cause};
+use crate::shared::calls::{changing_calls, reading_calls, tried, with_cause};
 use crate::tenant::Service;
 
 /// What the SDK and the vendor's specification both have under one name.
@@ -95,11 +95,11 @@ pub(super) fn application_filters() -> Resource<ApplicationFiltersClient> {
         refuse_change(before, after, &AGREED)
     })
     .prepare(|body, _| send_only(body, &AGREED))
-    .help_note(
-        "With a real tenant, only the list of application filters was read so far. Nobody has tried a change yet. \
-         `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one \
-         filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made.",
-    )
+    .help_note(concat!(
+        tried!(),
+        " `list` shows the first 100, `--limit` sets another number, and `--all` reads every one. `--name` asks for one \
+         filter, and `--search` looks in what the table shows. `export` leaves out what the vendor made."
+    ))
     .create_note(concat!(
         held_back!(),
         " A switch such as `--evasive` can only be true. `risk`, a list of numbers from 1 to 5, comes from a file."

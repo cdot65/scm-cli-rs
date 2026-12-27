@@ -881,7 +881,7 @@ fn help_says_what_nobody_has_tried_and_what_it_does_not_do() {
         &help.stdout_text(),
         &[
             "Nobody has tried this with a real tenant yet",
-            "two pushes of a folder with one firewall were delivered",
+            "pushes of a folder with one firewall and of `Mobile Users` were delivered",
             "HTTP 400",
             "HTTP 500",
             "Rules are not put in order",

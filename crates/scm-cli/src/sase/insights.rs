@@ -1,7 +1,7 @@
 //! `scm sase insights`: the alerts of Prisma Access, and queries of the user's own.
 //!
-//! Every request is a POST that only reads, and needs a region: that of the registered tenant or `--region`. `scm` has
-//! asked a real one only for its alerts, and there were none, so what nobody knows is said in the help and not worked
+//! Every request is a POST that only reads, and needs a region: that of the registered tenant or `--region`. The one
+//! real tenant that was asked had no alerts, so what nobody knows is said in the help and not worked
 //! around.
 
 use std::collections::{BTreeSet, HashSet};
@@ -42,7 +42,8 @@ const LIMIT: usize = 100;
 macro_rules! note {
     () => {
         "\
-With a real tenant, only `alerts list` was tried so far, and there were no alerts.
+On 2026-12-26, `alerts list`, `alerts show-stats`, `alerts trend` and `query` worked with one real tenant, which had no \
+alerts. `alerts get` was not tried.
 
 It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the \
 one of `--region`. Without either it stops. A wrong region can look like one without any data."

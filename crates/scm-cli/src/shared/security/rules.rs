@@ -127,12 +127,9 @@ pub(super) fn rules() -> Resource<(SecurityRuleClient, Rulebase)> {
     // `import` would refuse the whole file because of it.
     .settle_export(drop_odd_device)
     .help_note(
-        "On 2026-12-26, `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import` \
-         worked with one real tenant, for the rulebase pre of a snippet that no folder had. In a folder, \
-         `create`, `delete`, `update` and `move` with `--before` worked, and changes of enabled rules that a firewall \
-         had were delivered with the next push. `replace`, `move` with `--top` or `--after`, `move` with `--bottom` in \
-         a folder, the rulebase post, a move past the places of snippets, and a rule that matches traffic were not \
-         tried.",
+        "On 2026-12-26, every command here worked with one real tenant, though not with every flag. Rules of both \
+         rulebases reached a firewall with a push, and so did changes and each form of `move`. A move past the places \
+         of snippets, and a rule that matches traffic were not tried.",
     )
     .create_note(
         "The flags make an ordinary rule. For one, the vendor's documents ask for `--action`, `--from`, `--to`, \

@@ -23,7 +23,7 @@ pub(super) fn http_profiles() -> Resource<HttpServerProfileClient> {
     )
     .fields([
         Field::only_in_file("server").heading("Servers").required(),
-        Field::boolean("tag-registration", "Whether to register tags on a match"),
+        Field::boolean("tag-registration", "Whether to register tags on a match; a real tenant refused `true`"),
         Field::only_in_file("format")
             .heading("Formats")
             .only_if_there(),

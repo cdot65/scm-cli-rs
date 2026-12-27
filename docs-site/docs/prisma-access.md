@@ -19,7 +19,7 @@ description: How to look at and change the remote networks, service connections,
 | `bgp-routing` | The BGP routing settings of the tenant | `get`, `update`, `replace`, `reset`, `export`, `import` |
 | `shared-infrastructure-settings` | The subnets, the BGP number and other settings that Prisma Access uses for itself | `get`, `update`, `replace`, `export`, `import` |
 
-The profiles and settings for mobile users have [a page of their own](mobile-agent.md). **With a real tenant, only the lists were read,** and those of remote networks and service connections were empty. Nobody has tried a change, or the settings that have no `list`. Look at the result.
+The profiles and settings for mobile users have [a page of their own](mobile-agent.md). With one real tenant, DNS servers, remote networks and service connections were created, changed and deleted on 2026-12-26. **Of locations and bandwidth allocations, only the lists were read,** and nobody has tried `bgp-routing reset` or a change of settings of the whole tenant. Look at the result.
 
 :::
 
@@ -76,7 +76,7 @@ scm sase deployment remote-networks update austin --folder "Remote Networks" --s
 
 - **`--folder` is needed for a name.** The vendor documents only the folder `Remote Networks`.
 - **`--location-region` is the region of a location,** as `locations list` shows it. In a file it is `region`. Nobody knows yet what is right for a location whose ID is another text than its region.
-- **`--spn-name` is a termination node** of the [bandwidth allocation](#bandwidth) for the compute region of that location. The vendor needs it with the license type `FWAAS-AGGREGATE`.
+- **`--spn-name` is a termination node** of the [bandwidth allocation](#bandwidth) for the compute region of that location. The vendor needs it with the license type `FWAAS-AGGREGATE`. Look at the name: the service also took one that does not exist.
 - **It needs an IPsec tunnel,** or `ecmp_tunnels` with ECMP load balancing. `scm` does not check that, and not whether a tunnel is there either.
 - **A change can cut off the site.** A message names what changes, also with `--dry-run`. `delete` asks, and names the subnets.
 - A tenant that is licensed by sites cannot use remote networks, by the guide of prisma-airs-cli. Nobody has tried that with `scm`.
@@ -103,7 +103,7 @@ ecmp_tunnels:
         secret: null
 ```
 
-This is the form of the vendor's documents. The SDK that `scm` uses has the fields of `bgp` directly in the tunnel. **Nobody has tried a remote network with several tunnels,** and which form the service takes is not known. `scm` sends what the file has, and shows what the service has. Look at the result.
+This is the form of the vendor's documents. The SDK that `scm` uses has the fields of `bgp` directly in the tunnel. **The one real tenant that was asked refused a remote network with ECMP** with HTTP 400, and which form the service takes is not known. `scm` sends what the file has, and shows what the service has. Look at the result.
 
 ## Service connections
 

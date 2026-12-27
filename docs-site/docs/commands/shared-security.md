@@ -34,7 +34,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only the four kinds of rules were changed so far. Of the rest, only lists were read, and many of them were empty.
+The help of each resource says what was tried with a real tenant.
 
 The same commands: `scm firewalls security`, `scm sase security`.
 The folder decides what it touches, not the domain.
@@ -64,7 +64,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, `create`, `get`, `delete` and `import` of a new profile worked with one real tenant. The service refused every change that named the container in its body, and another name for a profile. It took a change without the container, which is what scm sends now. It also refuses an empty list of `rules` in a change, and a threat exception with the action `default`.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag. The service refused another name for a profile. It also refuses an empty list of `rules` in a change, and a rule or a threat exception with the action `default`.
 
 The same commands: `scm firewalls security anti-spyware`, `scm sase security anti-spyware`.
 The folder decides what it touches, not the domain.
@@ -92,7 +92,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-On 2026-12-26, `create`, `get`, `delete` and `import` of a new profile worked with one real tenant. The service refused every change that named the container in its body, and another name for a profile. It took a change without the container, which is what scm sends now. It also refuses an empty list of `rules` in a change, and a threat exception with the action `default`.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag. The service refused another name for a profile. It also refuses an empty list of `rules` in a change, and a rule or a threat exception with the action `default`.
 
 The same command: `scm firewalls security anti-spyware list`, `scm sase security anti-spyware list`.
 The folder decides what it touches, not the domain.
@@ -341,7 +341,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same commands: `scm firewalls security decryption-profiles`, `scm sase security decryption-profiles`.
 The folder decides what it touches, not the domain.
@@ -369,7 +369,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same command: `scm firewalls security decryption-profiles list`, `scm sase security decryption-profiles list`.
 The folder decides what it touches, not the domain.
@@ -586,7 +586,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this kind was not tried.
 
 The same commands: `scm firewalls security app-override-rules`, `scm sase security app-override-rules`.
 The folder decides what it touches, not the domain.
@@ -651,7 +651,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this kind was not tried.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
@@ -1275,7 +1275,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this kind was not tried.
 
 The same commands: `scm firewalls security auth-rules`, `scm sase security auth-rules`.
 The folder decides what it touches, not the domain.
@@ -1340,7 +1340,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this kind was not tried.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
@@ -2006,7 +2006,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried. scm cannot read a rule for inbound inspection yet: one of them makes the whole list an error. Look at those rules in the web interface.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this kind was not tried. scm cannot read a rule for inbound inspection yet: one of them makes the whole list an error. Look at those rules in the web interface.
 
 The same commands: `scm firewalls security decryption-rules`, `scm sase security decryption-rules`.
 The folder decides what it touches, not the domain.
@@ -2071,7 +2071,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried. scm cannot read a rule for inbound inspection yet: one of them makes the whole list an error. Look at those rules in the web interface.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this kind was not tried. scm cannot read a rule for inbound inspection yet: one of them makes the whole list an error. Look at those rules in the web interface.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
@@ -2738,7 +2738,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same commands: `scm firewalls security dns-security`, `scm sase security dns-security`.
 The folder decides what it touches, not the domain.
@@ -2766,7 +2766,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same command: `scm firewalls security dns-security list`, `scm sase security dns-security list`.
 The folder decides what it touches, not the domain.
@@ -2984,7 +2984,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same commands: `scm firewalls security file-blocking`, `scm sase security file-blocking`.
 The folder decides what it touches, not the domain.
@@ -3012,7 +3012,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same command: `scm firewalls security file-blocking list`, `scm sase security file-blocking list`.
 The folder decides what it touches, not the domain.
@@ -3225,7 +3225,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import` worked with one real tenant, for the rulebase pre of a snippet that no folder had. In a folder, `create`, `delete`, `update` and `move` with `--before` worked, and changes of enabled rules that a firewall had were delivered with the next push. `replace`, `move` with `--top` or `--after`, `move` with `--bottom` in a folder, the rulebase post, a move past the places of snippets, and a rule that matches traffic were not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag. Rules of both rulebases reached a firewall with a push, and so did changes and each form of `move`. A move past the places of snippets, and a rule that matches traffic were not tried.
 
 The same commands: `scm firewalls security rules`, `scm sase security rules`.
 The folder decides what it touches, not the domain.
@@ -3290,7 +3290,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-On 2026-12-26, `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import` worked with one real tenant, for the rulebase pre of a snippet that no folder had. In a folder, `create`, `delete`, `update` and `move` with `--before` worked, and changes of enabled rules that a firewall had were delivered with the next push. `replace`, `move` with `--top` or `--after`, `move` with `--bottom` in a folder, the rulebase post, a move past the places of snippets, and a rule that matches traffic were not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag. Rules of both rulebases reached a firewall with a push, and so did changes and each form of `move`. A move past the places of snippets, and a rule that matches traffic were not tried.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
@@ -3969,7 +3969,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same commands: `scm firewalls security url-access`, `scm sase security url-access`.
 The folder decides what it touches, not the domain.
@@ -3997,7 +3997,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same command: `scm firewalls security url-access list`, `scm sase security url-access list`.
 The folder decides what it touches, not the domain.
@@ -4150,7 +4150,7 @@ Options:
   -h, --help
           Print help
 
-Each flag for categories gives the whole list of one action, and changes no other list: a category that gets another action also has to leave its old list. No flag empties a list. That, and `credential_enforcement`, needs a file: use `replace` or `import`.
+Each flag for categories gives the whole list of one action, and changes no other list: a category that gets another action also has to leave its old list, or the service refuses the change. No flag empties a list. That, and `credential_enforcement`, needs a file: use `replace` or `import`.
 
 The same command: `scm firewalls security url-access update`, `scm sase security url-access update`.
 The folder decides what it touches, not the domain.
@@ -4284,7 +4284,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same commands: `scm firewalls security url-categories`, `scm sase security url-categories`.
 The folder decides what it touches, not the domain.
@@ -4312,7 +4312,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same command: `scm firewalls security url-categories list`, `scm sase security url-categories list`.
 The folder decides what it touches, not the domain.
@@ -4360,7 +4360,7 @@ Options:
       --dry-run             Show what would change without changing anything
       --tenant <NAME>       Use this registered tenant for this command
       --name <NAME>         Give the item this name
-      --type <VALUE>        What the entries are: URLs, or the names of other categories [possible values: "URL List", "Category Match"]
+      --type <VALUE>        What the entries are: URLs, or the names of other categories; the service needs it for a new one [possible values: "URL List", "Category Match"]
       --entry <TEXT>        A URL, or the name of a category; can be repeated
       --description <TEXT>  What it is for
   -h, --help                Print help
@@ -4389,7 +4389,7 @@ Options:
       --dry-run             Show what would change without changing anything
       --name <NAME>         Give the item this name
       --tenant <NAME>       Use this registered tenant for this command
-      --type <VALUE>        What the entries are: URLs, or the names of other categories [possible values: "URL List", "Category Match"]
+      --type <VALUE>        What the entries are: URLs, or the names of other categories; the service needs it for a new one [possible values: "URL List", "Category Match"]
       --entry <TEXT>        A URL, or the name of a category; can be repeated
       --description <TEXT>  What it is for
   -h, --help                Print help
@@ -4526,7 +4526,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, `create`, `get`, `delete` and `import` of a new profile worked with one real tenant. The service refused every change that named the container in its body, and another name for a profile. It makes a change only if the query of the request names the container, which is what scm sends now. It also refuses an empty list of `rules` in a change, a rule or a threat exception with the action `default`, and a rule without `category`, `cve` or `vendor_id`. The `notes` of a threat exception do not come back.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag. The service refused another name for a profile. It also refuses an empty list of `rules` in a change, a rule or a threat exception with the action `default`, and a rule without `category`, `cve` or `vendor_id`. The `notes` of a threat exception do not come back.
 
 The same commands: `scm firewalls security vulnerability-protection`, `scm sase security vulnerability-protection`.
 The folder decides what it touches, not the domain.
@@ -4554,7 +4554,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-On 2026-12-26, `create`, `get`, `delete` and `import` of a new profile worked with one real tenant. The service refused every change that named the container in its body, and another name for a profile. It makes a change only if the query of the request names the container, which is what scm sends now. It also refuses an empty list of `rules` in a change, a rule or a threat exception with the action `default`, and a rule without `category`, `cve` or `vendor_id`. The `notes` of a threat exception do not come back.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag. The service refused another name for a profile. It also refuses an empty list of `rules` in a change, a rule or a threat exception with the action `default`, and a rule without `category`, `cve` or `vendor_id`. The `notes` of a threat exception do not come back.
 
 The same command: `scm firewalls security vulnerability-protection list`, `scm sase security vulnerability-protection list`.
 The folder decides what it touches, not the domain.
@@ -4764,7 +4764,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same commands: `scm firewalls security wildfire-antivirus`, `scm sase security wildfire-antivirus`.
 The folder decides what it touches, not the domain.
@@ -4792,7 +4792,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same command: `scm firewalls security wildfire-antivirus list`, `scm sase security wildfire-antivirus list`.
 The folder decides what it touches, not the domain.

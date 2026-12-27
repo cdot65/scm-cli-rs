@@ -663,14 +663,14 @@ fn an_answer_that_scm_cannot_read_names_the_known_causes() {
 }
 
 #[test]
-fn help_says_what_nobody_tried_and_what_a_change_needs() {
+fn help_says_what_was_tried_and_what_a_change_needs() {
     let world = done(World::new(0));
     let help = |words: &str| {
         let help = world.run(&format!("sase network ike-gateways {words} --help"));
         let words = help.stdout_text();
         words.split_whitespace().collect::<Vec<_>>().join(" ")
     };
-    assert!(help("").contains("only lists were read so far"));
+    assert!(help("").contains("every command here worked with one real tenant"));
     assert!(help("update").contains("needs the pre-shared key again"));
     for verb in ["create", "update", "replace", "import"] {
         let help = help(verb);

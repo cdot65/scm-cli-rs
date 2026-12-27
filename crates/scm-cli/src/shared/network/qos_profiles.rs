@@ -5,7 +5,7 @@ use scm_sdk::strata::{ListOptions, ListPage};
 use crate::resource::{
     ContainerKind, Failure, Field, IdForm, Identity, More, Names, Query, Resource,
 };
-use crate::shared::calls::{self, NO_ID, changing_calls, reading_calls, with_refusal};
+use crate::shared::calls::{self, NO_ID, changing_calls, reading_calls, tried, with_refusal};
 use crate::tenant::Service;
 
 /// The only folders that a real tenant took for the list.
@@ -14,9 +14,11 @@ const FOLDERS: [&str; 2] = ["Remote Networks", "Service Connections"];
 const OTHER_FOLDER: &str = "a real tenant lists QoS profiles only for the folders `Remote Networks` and \
                             `Service Connections`, or for a snippet";
 
-const NOTE: &str = "\
-A real tenant listed these only for the folders `Remote Networks` and `Service Connections` and for a snippet. \
-For another folder it answered HTTP 400. Nobody has tried a change with one yet.";
+const NOTE: &str = concat!(
+    tried!(),
+    " It listed these only for a snippet and for the folders `Remote Networks` and `Service Connections`. For another \
+     folder it answered HTTP 400."
+);
 
 pub(super) fn qos_profiles() -> Resource<QosProfileClient> {
     let classes = |name, pointer, heading| {

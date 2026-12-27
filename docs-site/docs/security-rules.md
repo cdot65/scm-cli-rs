@@ -7,13 +7,13 @@ description: How to look at security, decryption, application override and authe
 
 `security rules` has the rules that decide what traffic may pass. They are part of the [shared configuration](shared-configuration.md) of firewalls and Prisma Access, so `scm firewalls security rules` and `scm sase security rules` are the same commands. The profiles that a rule uses are on the page about [security profiles](security.md), and the [command reference](commands/shared-security.md) has every flag. [Decryption, application override and authentication rules](#other-kinds-of-rules) work the same way, and the end of this page says what is different.
 
-:::warning[Hardly tried on firewalls]
+:::warning[Not tried with traffic]
 
-**On 2026-12-26, changing security rules worked with one real tenant,** in the rulebase `pre` of a snippet that no folder had: `create`, `update`, `move` with `--before` and `--bottom`, `delete`, `export` and `import`. In a folder with a firewall, `create`, `delete`, `update` and `move` with `--before` worked too, only for rules between documentation addresses. All pushes were delivered. For rules that the firewall had, its answer showed a new address and a new order after the next push, and not before. A rule changed with `--disabled true` was then [no longer in the answer](firewall-operations.md#ask-live-firewalls). For security rules, nobody has tried `replace`, `move` with `--top` or `--after`, `move` with `--bottom` in a folder, or the rulebase `post`.
+**On 2026-12-26, every command for security rules worked with one real tenant,** though not with every flag. New rules of `pre` and `post` reached a firewall with one push, and so did changes and each form of `move` with the next. The firewall [listed](firewall-operations.md#ask-live-firewalls) the rules of `pre` first, and no rule that was disabled.
 
-On the same day, every command of the other kinds of rules on this page worked in such a snippet, though not with every flag: application override rules in `post`, PBF rules, which have no rulebase, and the others in `pre`. Those that have `move` were moved only with `--top` and `--after`.
+[NAT rules](#zones-of-a-nat-rule) were created, changed and deleted on that firewall too. The other kinds of rules on this page were created, changed and deleted there only while they were disabled, and each of these pushes was delivered.
 
-Nobody has tried a rule that matches traffic, a move past the places of snippets, or the other kinds of rules in a folder, but for [one NAT rule](#zones-of-a-nat-rule), which was made and deleted, but not changed. Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
+Nobody has tried a rule that matches traffic, a move past the places of snippets, or an enabled rule of these other kinds. Look with `--dry-run` first, and at the result in the web interface before you [push](shared-configuration.md#push-the-changes).
 
 :::
 
@@ -30,7 +30,7 @@ scm firewalls security rules get allow-web --folder Texas --rulebase pre
 
 - **`scm` never looks in the other one.** If you give an ID, `scm` also looks for it in the list of the rulebase that you named, because the service finds a rule by its ID in either. If it is not there, nothing happens and the error says so. A rule that names no folder, snippet or device is in no list that `scm` could look in: `get` shows it and says that its rulebase was not checked, and no command changes it.
 - **Every message, question and dry run names the rulebase,** but not for a rule that is in a snippet.
-- **The list has the order of the service,** and shows a `move` at once. One real firewall [listed](firewall-operations.md#ask-live-firewalls) three security rules in the same order, and in the new order after a `move --before` and a push. Whether a firewall also uses the rules in that order was not tried with traffic.
+- **The list has the order of the service,** and shows a `move` at once. One real firewall [listed](firewall-operations.md#ask-live-firewalls) security rules in the same order, and in the new order after a `move` and a push. Whether a firewall also uses the rules in that order was not tried with traffic.
 
 ### In a snippet
 
@@ -61,10 +61,10 @@ scm firewalls security rules update allow-web --disabled true --folder Texas --r
 ```
 
 - **The vendor's documents ask for all the flags of that `create`.** `scm` insists only on the name, and leaves the rest to the service.
-- **The service chooses the place of a new rule.** In a snippet, a second one came after the first, for every kind on this page. In a folder, a new security rule and a new NAT rule came last, after the places of snippets. For the other kinds, nobody has looked in a folder. Look with `list`, and [move it](#move-a-rule).
+- **The service chooses the place of a new rule.** In a snippet, a second one came after the first, for every kind on this page. In a folder, a new security rule and a new NAT rule came last, after the places of snippets. Look with `list`, and [move it](#move-a-rule).
 - **The service can add settings.** On that tenant, a new rule got `log_setting: Cortex Data Lake`, `log_end: true` and `policy_type: Security`, so `get` shows more than you gave.
 - **A flag for a list gives the whole list,** once for each value and without a comma. Only `--source-user` takes a comma, because the name of a user in a directory has some: `cn=staff,dc=shop,dc=example`. No flag empties a list: use `replace` or `import`.
-- **`scm` does not check whether something that a rule names exists,** such as an address or a profile group.
+- **`scm` does not check whether something that a rule names exists,** such as an address or a profile group. The service [refuses some](shared-configuration.md#change-them).
 
 **An internet rule** has other fields and `policy_type: Internet`. It comes from a file, for `create`, `replace` or `import`:
 
@@ -173,7 +173,7 @@ They have the same everyday commands as security rules, and what this page says 
 
 :::warning[Look before you change them]
 
-**With a real tenant, only disabled rules in a snippet that no folder had were changed,** and one NAT rule in a folder [was delivered to a firewall](#zones-of-a-nat-rule). NAT rules had a translation only with `dynamic_ip_and_port` and an address, and PBF rules only with `discard`. A change of a NAT or PBF rule can cut off or misdirect traffic once it is pushed. Only `delete` asks, so look with `--dry-run` first.
+**With a real tenant, QoS and PBF rules were only tried while they were disabled.** NAT rules had a translation only with `dynamic_ip_and_port` and an address, and PBF rules only `discard`. A change of a NAT or PBF rule can cut off or misdirect traffic once it is pushed. Only `delete` asks, so look with `--dry-run` first.
 
 :::
 
@@ -196,8 +196,8 @@ Name a zone in `from` and in `to`, and one that has a kind, such as a zone with 
 
 - **`any` in both was refused** with HTTP 400, although the vendor's documents have that as an example. Whether one `any` works is not known.
 - **A zone with nothing but a name was not enough.** The service took the rule and committed it, but the delivery failed: the firewall said that a zone "of type unknown" does not fit in a NAT rule. `commit` names the [job](shared-configuration.md#push-the-changes) that shows such a reason.
-- **What was committed stays,** also if its delivery failed. After the rule and the zone were deleted, a second push was delivered. Nobody has tried to correct the rule instead.
-- **With two layer 3 zones, each with an interface, the push was delivered.** So was the push after the rule was deleted. `firewalls operations device rules` [did not show the rule](firewall-operations.md#ask-live-firewalls), and nobody looked at the firewall itself. To see whether a NAT rule is there, look in the web interface of the firewall.
+- **What was committed stays,** also if its delivery failed. Correct the rule or delete it: after either, the next push was delivered. A disabled rule with such a zone does not stop a push.
+- **With two layer 3 zones, each with an interface, the push was delivered.** So were the pushes after the rule was changed and deleted: `update --destination` and `--disabled true` kept its translation. `firewalls operations device rules` [did not show the rule](firewall-operations.md#ask-live-firewalls), and nobody looked at the firewall itself. To see whether a NAT rule is there, look in the web interface of the firewall.
 
 ### Translations of a NAT rule
 

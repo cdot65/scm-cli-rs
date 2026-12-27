@@ -2,7 +2,7 @@ use scm_sdk::strata::network::BgpAddressFamilyProfileClient;
 
 use super::NOT_CHECKED;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, changing_calls, reading_calls, tried};
 use crate::tenant::Service;
 
 /// The settings of a family of which it has one of several objects, most of them empty. Without a group, an import would
@@ -52,6 +52,9 @@ pub(super) fn bgp_address_family_profiles() -> Resource<BgpAddressFamilyProfileC
     )
     .change_help(NOT_CHECKED)
     .update_note("The settings come from a file: use `replace` or `import`.")
-    .help_note(ONLY_LISTED);
+    .help_note(concat!(
+        tried!(),
+        " Only `update --name` did not: the service answered HTTP 404."
+    ));
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }

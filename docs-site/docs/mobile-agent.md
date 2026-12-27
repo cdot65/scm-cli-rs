@@ -25,7 +25,7 @@ description: How to look at and change the profiles, settings and locations of m
 | `enablement` | Whether the tenant has mobile users at all | `get`, `enable` |
 | `agent-versions` | Versions of the agent | `list`, `get` |
 
-**With a real tenant, only the lists were read.** Nobody has tried a change, or the settings that have no `list`. Look at the result.
+**Not everything was tried.** On 2026-12-26, destinations, source applications, user locations, proxies, forwarding, tunnel and agent profiles and authentication settings were created, changed and deleted with one real tenant. Nobody has tried to turn on mobile users or to change the settings of the whole tenant, and there was no set of `infrastructure-settings` to read. `locations` was answered with HTTP 500.
 
 :::
 
@@ -66,7 +66,7 @@ type:
       block_outbound_lan_access_when_connected_to_tunnel: true
 ```
 
-The other two kinds have no `traffic_type` and no `source_applications`, and another `block_rule`. Two kinds at once are an error, and an `import` of another kind takes the old one out. `connectivity` is `direct` if you leave it out, says the vendor. The vendor does not list what else it can be. By their names, the proxies below belong there. An export of a profile that works shows it.
+The one real tenant that was asked refused the kind `ztna_agent` with HTTP 400, and took the other two. These have no `traffic_type` and no `source_applications`, and another `block_rule`. Two kinds at once are an error, and an `import` of another kind takes the old one out. `connectivity` is `direct` if you leave it out, says the vendor. The vendor does not list what else it can be. By their names, the proxies below belong there. An export of a profile that works shows it.
 
 ## What the rules name
 
@@ -103,7 +103,7 @@ ip_addresses: [192.0.2.0/24]
 
 The vendor's document has both below `choice`. The service ignores that, and would make a location without them, so `scm` refuses a file with it.
 
-A proxy has up to two servers, `proxy_1` and `proxy_2`, each with `fqdn`, `port` and `location`. `connectivity_preference` and `prisma_access_locations` also come from a file.
+A proxy has up to two servers, `proxy_1` and `proxy_2`, each with `fqdn`, `port` and `location`. `connectivity_preference` and `prisma_access_locations` also come from a file. With one real tenant, only the type `ztna-agent` worked, and only without `--location-preference`: with it, the service answered HTTP 400, and for `gp-and-pac` HTTP 500.
 
 Rules have these names as plain texts. `scm` does not check that a name is there, and does not look which rules have an item that you delete. Nobody knows whether a rule follows if you give the item another name.
 
@@ -165,6 +165,8 @@ agent_ui:
   passcode: null
   uninstall_password: put-the-password-here
 ```
+
+The one real tenant that was asked refused a profile with timeouts for the override in `agent_ui` with HTTP 400.
 
 `scm` reads the profile again after a change. If a field is not what you asked for, that is an error.
 

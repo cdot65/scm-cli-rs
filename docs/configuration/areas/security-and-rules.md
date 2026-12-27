@@ -154,7 +154,7 @@ scm {d} security rules move <item> --folder <F> --rulebase pre --before <rule>
 ### 5.2 What a change sends
 
 - Every change is a `PUT` with the whole item. The specification uses the same schema for `POST` and `PUT` (`S:2632`, `S:2639`). The SDK's types for a change insist on `id` and `name`, and more for some: `application`, `port` and `protocol` of an app override rule (`m/strata_security/app_override_rules.rs:1085`). The SDK takes the `id` out of the body (`sc:1077`).
-- **The service forgets a description that is left out,** for all kinds of rules but security rules, which were not checked (2026-12-26). For the profiles it is UNKNOWN. That matters only for `replace`: if the service keeps the field, `replace` says that it is gone, and it is not. `update` is safe either way, because `scm` sends what the item has.
+- **The service forgets a description that is left out,** for every kind that was looked at (2026-12-26).
 - Fields that the SDK does not know come and go in `extensions`, so an `update` keeps them.
 - **`device` in the answer can be something else than a text.** The models of the four `security` rules allow a map or a text there (`m/strata_security/security_rules.rs:1057`, `:1084`), and the types for a change allow only a text (`:1481`). If the service sends `device: {}` for a rule in a folder, every `update` fails before it is sent. `.prepare` has to drop a `device` that is no text. Whether it comes is UNKNOWN.
 - Which fields the service sets itself, except `id`, is UNKNOWN. The specification marks only `id` as `readOnly`. `m/strata_security/wildfire_antivirus_profiles.rs:531` has `override_id`, `override_loc` and `override_type` in the answer, which look like that and are in no specification. Make them `Field::read_only`.
@@ -289,7 +289,7 @@ What changes without a flag:
 
 What fits already: containers, offsets with a total, a `PUT` of the whole item, fields that are only in a file, `move` with `()`. `sketch` shows `rules` with both. Its `move` has only `--end top|bottom`, and `--end` is the common flag for a time (`docs/DESIGN.md:43`), so the sketch must not become the command.
 
-**`.replace` or `.update`:** `sketch` uses `.replace`. `AGENTS.md:68` says to use `.update` if nobody knows whether the API forgets a field. For the description of six kinds of rules it does (section 10). For the rest use `.replace` too: the SDK's types want the whole item, `update` sends the whole item either way, and only the promise of `replace` depends on the answer.
+**`.replace` or `.update`:** `sketch` uses `.replace`. `AGENTS.md:68` says to use `.update` if nobody knows whether the API forgets a field. It does for every kind that was looked at (section 10), so use `.replace`.
 
 ## 8. Decisions needed
 
@@ -358,7 +358,9 @@ Each needs the maintainer's word, each time, and a test tenant. Nothing here nee
 
 **A NAT rule in the same folder, on the same day,** enabled, with `dynamic_ip_and_port`: `from: [any]` with `to: [any]` got HTTP 400, against the example in the specification. With a zone in both the service took it, last in the list. The zone had only a name, and the push was committed, but not delivered: "from zone … of type unknown and to zone … of type unknown are incompatible in nat rule". After the rule and the zone were deleted, a second push was delivered. With two layer 3 zones, each with an interface, the push of the same rule was delivered, and so was that of its deletion. `device rules` did not have the rule, and its answer had the same size before, during and after, so it most likely has only security rules. Not known: which `any` is refused. Not tried: NAT with traffic, other translations, and a change of a NAT rule that a firewall has.
 
-So 9, 10 and 11 are answered in part: 9 for the description of these six kinds, 10 for all seven in a snippet and for security and NAT rules in a folder, and 11 with two forms of `move` for each kind that has it, `--before` for security rules also in a folder. For security rules and profiles, 9 is open.
+So 9, 10 and 11 are answered in part: 9 for the description of these six kinds, 10 for all seven in a snippet and for security and NAT rules in a folder, and 11 with two forms of `move` for each kind that has it, `--before` for security rules also in a folder.
+
+**Tried in the evening of the same day** (#308): every command of the profiles and URL categories in a snippet. On a firewall, each push delivered: security rules in `pre` and `post`, with `replace` and every form of `move`; changes of NAT rules, where correcting a refused rule was enough for the next push; and the other five kinds, only disabled. A PUT forgets what is left out, for every kind that was looked at (9). The same name in `pre` and `post` of one container is refused. A URL category needs `type`, and one in two lists of a URL access profile is HTTP 409. Not tried: a rule that matches traffic, these other kinds enabled, and moves past the places.
 
 **Read only**
 

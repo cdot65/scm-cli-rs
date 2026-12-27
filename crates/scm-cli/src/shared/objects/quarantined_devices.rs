@@ -10,8 +10,8 @@ use crate::shared::calls::{with_cause, with_refusal};
 use crate::tenant::Service;
 
 const NOTE: &str = "\
-The name of an entry is the host ID of the device. The one real tenant that was asked refused the list with HTTP 400, \
-although `scm` sent what the vendor documents, and `delete` needs the list too. Nobody has tried a change with one yet. \
+The name of an entry is the host ID of the device. The one real tenant that was asked refused `list` and `create` with \
+HTTP 400, although `scm` sent what the vendor documents, and `delete` needs the list too. \
 The service does not say how many entries there are, so `scm` cannot notice if some are missing in its answer.";
 
 const CREATE: &str = "\

@@ -22,7 +22,6 @@ use serde_json::Value;
 use crate::error::Error;
 use crate::resource::{Area, Failure, Field, Resource};
 use crate::sase::request;
-use crate::shared::calls::ONLY_LISTED;
 
 /// What every change ends with. The second half is that of `sase deployment`.
 const LAST: &str = "this can change which traffic of mobile users goes through the tunnel; a change is not live before \
@@ -66,7 +65,11 @@ pub(crate) fn area() -> Area {
         "mobile-agent",
         "Mobile users: how they sign in and connect, and which traffic goes through the tunnel",
     )
-    .help_note(ONLY_LISTED)
+    .help_note(
+        "On 2026-12-26, destinations, source applications, user locations, proxies, forwarding, tunnel and agent \
+         profiles and authentication settings were created, changed and deleted with one real tenant. Not tried: turning \
+         on mobile users, and changes of the settings of the whole tenant.",
+    )
     .resource(agent_profiles::agent_profiles())
     .resource(agent_versions::agent_versions())
     .resource(auth_settings::auth_settings())

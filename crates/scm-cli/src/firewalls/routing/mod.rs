@@ -16,8 +16,7 @@ use crate::resource::Area;
 macro_rules! in_one_answer {
     () => {
         "The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if \
-         an item is missing. With a real tenant, only an empty list was seen. Nobody has tried anything else yet, such \
-         as a change."
+         an item is missing."
     };
 }
 use in_one_answer;

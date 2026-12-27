@@ -15,10 +15,7 @@ use crate::resource::{Area, Field};
 pub(crate) fn area() -> Area {
     Area::new("network", "VPN tunnels, bandwidth and zones")
         .short("net")
-        .help_note(
-            "With a real tenant, only rules were changed so far, and a zone was made and deleted. Of the rest, only \
-             lists were read, and many of them were empty.",
-        )
+        .help_note("The help of each resource says what was tried with a real tenant.")
         .resource(ike_crypto_profiles::ike_crypto_profiles())
         .resource(ike_gateways::ike_gateways())
         .resource(ipsec_crypto_profiles::ipsec_crypto_profiles())

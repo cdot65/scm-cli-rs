@@ -21,8 +21,8 @@ macro_rules! zones {
         "On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` \
          with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in \
          both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind: \
-         with two layer 3 zones, each with an interface, the push was delivered. That was one rule, for addresses \
-         without traffic."
+         with two layer 3 zones, each with an interface, the push was delivered. Correcting that rule was enough for \
+         the next push. A disabled rule with such a zone does not stop one."
     };
 }
 
@@ -215,8 +215,8 @@ pub(super) fn nat_rules() -> Resource<(NatRuleClient, Rulebase)> {
          well, and in a folder or on a device those of the other rulebase.",
     )
     .help_note(concat!(
-        "On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules \
-         in one rulebase of a snippet that no folder had. A change of a rule that a firewall has was not tried.\n\n",
+        "On 2026-12-26, every command here worked with one real tenant, though not with every flag, and changes of \
+         rules that a firewall had were delivered. A rule that matches traffic was not tried.\n\n",
         zones!()
     ));
     rule_reading_calls!(resource, ContainerKind::ALL, cause: CAUSE, order: ORDER)

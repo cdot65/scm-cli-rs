@@ -2,7 +2,7 @@ use scm_sdk::strata::identity::RadiusServerProfileClient;
 
 use super::{NEEDS_SECRETS, is_no_secret, refuse_new_without_secrets};
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
-use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, TRIED, changing_calls, reading_calls};
 use crate::tenant::Service;
 
 /// Each is an object of its own, and its key says how the password of a user is sent.
@@ -46,7 +46,7 @@ pub(super) fn radius_profiles() -> Resource<RadiusServerProfileClient> {
     .secret_at("/server/*/secret", WhenUnchanged::Refuse)
     .secret_unless("/**", WhenUnchanged::Refuse, is_no_secret)
     .settle(|before, _, given| refuse_new_without_secrets(before, given))
-    .help_note(ONLY_LISTED)
+    .help_note(TRIED)
     .update_note(NEEDS_SECRETS);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }

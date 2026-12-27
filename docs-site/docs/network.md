@@ -28,9 +28,9 @@ description: How to manage crypto profiles, IKE gateways, IPsec tunnels, QoS pro
 
 :::
 
-:::warning[Mostly, only the lists were tried]
+:::note[Tried with one real tenant]
 
-Of `network`, only [rules](security-rules.md#qos-nat-and-pbf-rules) were changed with a real tenant, and a zone with nothing but a name was made and deleted. Of the rest, only the lists were read, and many were empty. Look at the result of a change.
+Every command of what can be created here worked in a snippet, though not with every flag. Of [what has only `list`, `get` and `delete`](#only-to-look-at-and-delete), only the lists were read.
 
 :::
 
@@ -124,6 +124,7 @@ auto_key:
 
 - **`create` needs a file.** The gateways and the proxy IDs come only from a file, which has each whole list. `update` has flags for the rest.
 - **`scm` does not check whether what a tunnel names is there:** its IKE gateways, its IPsec crypto profile and the proxy ID of its monitoring. Create them first.
+- **A tunnel that a remote network used can be deleted only a few seconds after that network.** If the service refuses, try again.
 - **A proxy ID has one protocol:** `number`, `tcp` or `udp`. More than one is an error.
 - **Monitoring needs an address,** `tunnel_monitor.destination_ip`.
 - **`ipv6` and `tunnel_interface` have no flag,** only a place in a file, because the SDK does not name them.
@@ -155,7 +156,7 @@ class_bandwidth_type:
 
 :::warning[A change can cut off traffic]
 
-A change to a zone, an interface or a zone protection profile can cut off traffic as soon as it is pushed, also the firewall's own way to the management service. Nobody has tried these commands with a firewall. Look first with `--dry-run`. `delete` asks, and nothing asks before a change.
+A change to a zone, an interface or a zone protection profile can cut off traffic as soon as it is pushed, also the firewall's own way to the management service. Look first with `--dry-run`. `delete` asks, and nothing asks before a change.
 
 :::
 
@@ -209,6 +210,7 @@ scan:
 
 - **Every simple field has a flag.** `flood`, `scan`, `scan_white_list`, `ipv6`, `non_ip_protocol` and `l2_sec_group_tag_protection` come from a file, which has each whole list.
 - **One at a time:** `red` or `syn_cookies` against SYN floods, one action for a scan, and `ipv4` or `ipv6` in the white list. More than one is an error, and so is an action that `scm` does not know, unless the service has it in that entry. An `import` with `red` takes out `syn_cookies`, and the other way round, and the report says so.
+- **`list_type` in `non_ip_protocol` does not come back:** the service takes it and does not show it.
 - **`scm` does not notice any other misspelled field** in what comes from a file, such as `tcp_sin` in `flood`. At best the service finds it, so look at the result.
 
 ### Interfaces
@@ -295,7 +297,7 @@ scm firewalls network dhcp-interfaces create --name '$branch' --relay-server 192
 - **It is a server or a relay.** Only a file puts the one in the place of the other, and a message says what goes. A lease is `unlimited: {}` or a `timeout` in minutes.
 - **`--ip-pool` and `--relay-server` have the whole list.** Give the flag once for each. A message names what a change takes out, also if a file for `replace` leaves out the whole pool or all reserved addresses.
 - **Reserved addresses and the options of the server come from a file.** `scm` does not check what is in them, such as `user_defined`, which the SDK does not name.
-- **A relay needs at least one server.** The vendor's documents ask for `enabled` too, and `scm` does not.
+- **A relay needs at least one server.** The vendor's documents ask for `enabled` too, and `scm` does not. To turn a relay off, use `replace` with a file: a real tenant refused `update --relay-enabled false` with HTTP 400.
 
 ### Interface management profiles and DNS proxies
 
@@ -334,7 +336,7 @@ scm firewalls network ospf-auth-profiles import --file ospf.yaml
 
 ## Routing of firewalls
 
-These are only in `scm firewalls`. `scm sase network bgp-filtering-profiles` and the like are errors that name the right command. With a real tenant, only their lists were tried, and those of route access lists and route prefix lists only without `scm`. The [command reference](commands/firewalls.md) has every flag.
+These are only in `scm firewalls`. `scm sase network bgp-filtering-profiles` and the like are errors that name the right command. The [command reference](commands/firewalls.md) has every flag.
 
 | Resource | What it is | Commands |
 |---|---|---|
@@ -353,12 +355,13 @@ scm firewalls network route-access-lists create --file offices.yaml --folder Tex
 scm firewalls network logical-routers get default --folder Texas --output json
 ```
 
-The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a real tenant answered HTTP 500 when it was asked for a page. That answer does not say how many items there are, so **`scm` cannot notice if some are missing.** It was only seen empty.
+The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a real tenant answered HTTP 500 when it was asked for a page. That answer does not say how many items there are, so **`scm` cannot notice if some are missing.** That of `route-prefix-lists` was only seen empty.
 
 ### BGP profiles and access lists
 
 - **An address family profile comes from a file,** with its settings in `ipv4.unicast` and `ipv4.multicast`. Some are one of several objects, most of them empty, such as `next_hop: {self: {}}`. The new one takes the place of the old one, two at once are an error, and so is one that `scm` does not know, unless the profile has it already. These are `allowas_in`, `next_hop`, `remove_private_AS`, `send_community`, and `action` in `maximum_prefix`.
 - **The flags of a filtering profile are only for IPv4 unicast.** Its description, `distribute_list` and `conditional_advertisement`, and all of `ipv4.multicast` come from a file. Multicast has filters of its own or `inherit: true`, not both. An `import` with the one takes out the other, and a message says if filters are gone.
+- **An address family or a redistribution profile cannot get another name:** the service answered `update --name` with HTTP 404.
 - **A redistribution profile needs `ipv4`,** which comes from a file:
 
   ```yaml
@@ -382,12 +385,13 @@ The lists of `route-access-lists` and `route-prefix-lists` come in one answer: a
         - name: 10
           action: permit
           source_address:
-            address: 192.0.2.0
-            wildcard: 0.0.0.255
+            entry:
+              address: 192.0.2.0
+              wildcard: 0.0.0.255
   ```
 
-  This is the form that the SDK has. The vendor's documents do not say clearly where a `wildcard` goes, and `scm` sends what the file has.
-- **`scm` does not check whether the route maps and lists that a profile names are there.** It has no command that makes a route map or a prefix list yet.
+  This is the form that the service takes. It refuses `address` and `wildcard` side by side without `entry`. For every address, `source_address` is `address: any`.
+- **`scm` does not check whether the route maps and lists that a profile names are there.** The service refuses a filtering profile with one that is not. `scm` has no command that makes a route map or a prefix list yet.
 
 ### Only to look at and delete
 

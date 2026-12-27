@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, spell_all};
-use crate::shared::calls::{NOT_LIVE, only_listed, reading_calls, with_cause};
+use crate::shared::calls::{NOT_LIVE, reading_calls, tried, with_cause};
 use crate::tenant::Service;
 
 /// Decision C8 of the PRD: check L7 has to show first how the service takes a change.
@@ -12,7 +12,7 @@ const HELD_BACK: &str = concat!(
      or in its body, so `update`, `replace`, `export` and `import` are held back until somebody has seen what the \
      service takes: a change could fail or move the HIP object. `list --folder <folder> --all --output json` has the \
      data. ",
-    only_listed!()
+    tried!()
 );
 
 /// What the SDK insists on (scm-sdk-rs 0.13.0), and the vendor's specification does not.

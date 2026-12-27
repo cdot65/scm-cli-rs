@@ -256,7 +256,8 @@ pub(super) fn place(
 /// one where a real tenant had any.
 pub(crate) const NO_ID: &str = "one known cause is an item without an ID, such as one of the vendor's, which scm cannot read here yet";
 
-/// The text of [`ONLY_LISTED`], for a note that goes on after it with `concat!`.
+/// For the help of what cannot be created, so that only its list was read on 2026-12-26 (issue 270). An empty list proves
+/// only that the service takes the request. A macro, because `concat!` takes no constant.
 macro_rules! only_listed {
     () => {
         "With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else \
@@ -265,20 +266,28 @@ macro_rules! only_listed {
 }
 pub(crate) use only_listed;
 
-/// For the help of what was read on 2026-12-26 (issue 270). An empty list proves only that the service takes the
-/// request.
-pub(crate) const ONLY_LISTED: &str = only_listed!();
+/// The text of [`TRIED`], for a note that goes on after it with `concat!`.
+macro_rules! tried {
+    () => {
+        "On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag."
+    };
+}
+pub(crate) use tried;
+
+/// For the help of what was created, changed and deleted on 2026-12-26 (issue 308).
+pub(crate) const TRIED: &str = tried!();
 
 /// The text of [`RULES_TRIED`], for a note that goes on after it with `concat!`.
 macro_rules! rules_tried {
     () => {
-        "On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in \
-         one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried."
+        "On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for \
+         disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this \
+         kind was not tried."
     };
 }
 pub(crate) use rules_tried;
 
-/// For the help of the rules that were changed on 2026-12-26 (issue 270).
+/// For the help of the rules that were changed on 2026-12-26 (issue 308).
 pub(crate) const RULES_TRIED: &str = rules_tried!();
 
 /// What every change of shared configuration ends with. A description does not know which domain was typed.

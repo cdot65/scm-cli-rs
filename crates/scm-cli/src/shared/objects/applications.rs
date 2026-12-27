@@ -2,7 +2,7 @@ use scm_sdk::strata::objects::ApplicationClient;
 
 use super::agreed::{CONTAINERS, cannot_make_again, refuse_change, send_only};
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{changing_calls, reading_calls, with_cause};
+use crate::shared::calls::{changing_calls, reading_calls, tried, with_cause};
 use crate::tenant::Service;
 
 /// What the SDK and the vendor's specification both have under one name.
@@ -58,12 +58,13 @@ pub(super) fn applications() -> Resource<ApplicationClient> {
     ])
     .settle(|before, after, _| refuse_change(before, after, &AGREED))
     .prepare(|body, _| send_only(body, &AGREED))
-    .help_note(
-        "Nobody has tried changes with a real tenant yet. On one, a list had more than 5000 applications, nearly all \
+    .help_note(concat!(
+        tried!(),
+        " A list there had more than 5000 applications, nearly all \
          of the vendor. `list` shows the first 100, `--limit` sets another number, and `--all` reads every one, with a \
          request for each 200. `--name` asks for one application, and `--search` looks in what the table shows. \
-         `export` leaves out what the vendor made, so it shows only your own.",
-    )
+         `export` leaves out what the vendor made, so it shows only your own."
+    ))
     .create_note(concat!(
         held_back!(),
         " So a new application has no ports and no signature."

@@ -2,8 +2,8 @@
 //!
 //! Nothing takes a push back, and nobody can say beforehand what it will change. So everything that can be checked is
 //! checked first, the request is sent once, and what is known of the push is said at once: the ID of its job, or how
-//! to look for one if nobody knows whether anything was pushed. Pushes to one firewall have been delivered, but none
-//! to Prisma Access.
+//! to look for one if nobody knows whether anything was pushed. Pushes to one firewall and to Prisma
+//! Access have been delivered.
 
 use std::time::Duration;
 
@@ -48,11 +48,12 @@ the job as `jobs get` does. If the delivery fails, the changes are committed all
 command that shows why. The push goes on if the waiting ends or is stopped with Ctrl-C. After an error do not push \
 again before you have looked at `jobs list --all`: without `--all`, a new job may be missing. A \
 description of its own, such as the number of a ticket, may help to find the job there.\n\n\
-On one tenant, two pushes of a folder with one firewall were delivered on 2026-12-25. That of the folder \
-`Service Connections` was committed, but its delivery to Prisma Access failed, because the tenant has no service \
-connection. That of a new folder without a firewall below it was refused with HTTP 400, most likely because it is no \
-valid target. Nobody has tried a push to Prisma Access that is delivered, `--admin`, or several folders or firewalls \
-in one push.";
+On one tenant, pushes of a folder with one firewall were delivered in December 2026, and so were one of \
+`Mobile Users` to Prisma Access, one of both folders, and one with the client ID of the service account itself as \
+`--admin`. That of the folder `Service Connections` was committed, but its delivery failed, because the tenant had no \
+service connection. That of a new folder without a firewall below it was refused with HTTP 400, most likely because it \
+is no valid target. Not tried: the folder `Remote Networks`, `--admin all`, another administrator, and several \
+firewalls in one push.";
 
 pub(crate) fn command() -> Command {
     Command::new("commit")

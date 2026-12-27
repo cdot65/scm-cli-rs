@@ -81,7 +81,8 @@ pub(super) fn agent_profiles() -> Resource<Clients> {
          set, and so it does with `authentication_override`, `gateways`, `hip_collection` and \
          `save_user_credentials` if the file leaves them out. An `import` that changes a profile keeps these four. \
          It sends only the options of the file too, so every other one gets its default. Without `gp_app_config` in \
-         the file it sends all of them, and was refused like `update`.\n\n\
+         the file it sends all of them, and was refused like `update`. The service \
+         refused a profile with timeouts for the override in `agent_ui`.\n\n\
          It decides how the agent of its mobile users signs in and connects. Nobody knows whether the order of the \
          profiles counts, and no command can change it.",
     )

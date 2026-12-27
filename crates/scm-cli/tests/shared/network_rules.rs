@@ -1005,6 +1005,7 @@ fn help_says_what_a_rule_can_do_to_traffic_and_what_was_tried() {
     };
     for name in ["qos-rules", "nat-rules", "pbf-rules"] {
         assert!(help(name).contains("every command here worked with one real tenant"));
+        assert!(!help(name).contains("that a firewall uses were not tried"));
         let import = help(&format!("{name} import"));
         assert!(
             import.contains("neither `create` nor `import` moves one"),
@@ -1020,6 +1021,7 @@ fn help_says_what_a_rule_can_do_to_traffic_and_what_was_tried() {
         );
         assert!(help.contains("a zone that has a kind"), "{help}");
         assert!(help.contains("the push was delivered"), "{help}");
+        assert!(help.contains("Correcting that rule was enough"), "{help}");
     }
     for name in ["nat-rules", "pbf-rules"] {
         for verb in ["create", "update", "replace", "import", "delete"] {

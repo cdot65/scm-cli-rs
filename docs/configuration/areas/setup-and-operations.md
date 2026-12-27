@@ -463,7 +463,9 @@ Ask the maintainer before each, with the exact commands. Start with a tenant tha
 - **Saved configurations** (read 7, in part): each has `id`, `serial`, `local_version`, `xfmed_version` and `timestamp`.
 - **Questions** (9, in part): `interfaces`, `rules` and `logging-service-status` have their data in `details.result.result`: an object, but for `rules` a list with one object for each rule. On 2026-12-26 that list had enabled security rules after their push, in their order, and one no longer after it was disabled and pushed. It never had a NAT rule. Each object has the name of the rule as its only key, and no description in it. `route-table` had only `details.msg`.
 
-Read 2 is open, and the rest of 5, 7 and 9: a serial number that does not exist and a firewall that is not connected. Read 8 and the other questions were done on 2026-12-26 with a firewall that has advanced routing. The state of a failed device job is `fail`, not `failed` as in the vendor's specification. The XML of 11 KB had password hashes, and no private key and no encrypted secret.
+**On 2026-12-26** (#308), `devices get` worked, a push of `Mobile Users` was delivered to Prisma Access, one of two folders was delivered with a job for each, and the service took its own client ID as `--admin`.
+
+Read 2 is open but for `get`, and the rest of 5, 7 and 9: a serial number that does not exist and a firewall that is not connected. Read 8 and the other questions were done on 2026-12-26 with a firewall that has advanced routing. The state of a failed device job is `fail`, not `failed` as in the vendor's specification. The XML of 11 KB had password hashes, and no private key and no encrypted secret.
 
 **Only reading**
 

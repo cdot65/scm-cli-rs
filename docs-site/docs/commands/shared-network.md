@@ -34,7 +34,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same commands: `scm firewalls network ike-crypto-profiles`, `scm sase network ike-crypto-profiles`.
 The folder decides what it touches, not the domain.
@@ -62,7 +62,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same command: `scm firewalls network ike-crypto-profiles list`, `scm sase network ike-crypto-profiles list`.
 The folder decides what it touches, not the domain.
@@ -286,7 +286,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same commands: `scm firewalls network ike-gateways`, `scm sase network ike-gateways`.
 The folder decides what it touches, not the domain.
@@ -314,7 +314,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same command: `scm firewalls network ike-gateways list`, `scm sase network ike-gateways list`.
 The folder decides what it touches, not the domain.
@@ -560,7 +560,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same commands: `scm firewalls network ipsec-crypto-profiles`, `scm sase network ipsec-crypto-profiles`.
 The folder decides what it touches, not the domain.
@@ -588,7 +588,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same command: `scm firewalls network ipsec-crypto-profiles list`, `scm sase network ipsec-crypto-profiles list`.
 The folder decides what it touches, not the domain.
@@ -822,7 +822,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same commands: `scm firewalls network ipsec-tunnels`, `scm sase network ipsec-tunnels`.
 The folder decides what it touches, not the domain.
@@ -850,7 +850,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same command: `scm firewalls network ipsec-tunnels list`, `scm sase network ipsec-tunnels list`.
 The folder decides what it touches, not the domain.
@@ -1009,6 +1009,8 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
 
+The service refuses this for a few seconds after a remote network that used the tunnel is deleted.
+
 The same command: `scm firewalls network ipsec-tunnels delete`, `scm sase network ipsec-tunnels delete`.
 The folder decides what it touches, not the domain.
 ```
@@ -1091,7 +1093,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A real tenant listed these only for the folders `Remote Networks` and `Service Connections` and for a snippet. For another folder it answered HTTP 400. Nobody has tried a change with one yet.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. It listed these only for a snippet and for the folders `Remote Networks` and `Service Connections`. For another folder it answered HTTP 400.
 
 The same commands: `scm firewalls network qos-profiles`, `scm sase network qos-profiles`.
 The folder decides what it touches, not the domain.
@@ -1119,7 +1121,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-A real tenant listed these only for the folders `Remote Networks` and `Service Connections` and for a snippet. For another folder it answered HTTP 400. Nobody has tried a change with one yet.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. It listed these only for a snippet and for the folders `Remote Networks` and `Service Connections`. For another folder it answered HTTP 400.
 
 The same command: `scm firewalls network qos-profiles list`, `scm sase network qos-profiles list`.
 The folder decides what it touches, not the domain.
@@ -1332,7 +1334,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this kind was not tried.
 
 The same commands: `scm firewalls network qos-rules`, `scm sase network qos-rules`.
 The folder decides what it touches, not the domain.
@@ -1397,7 +1399,7 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. Rules that a firewall uses were not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this kind was not tried.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
@@ -1964,7 +1966,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only the list was read, and a zone with nothing but a name was made and deleted, in a snippet that no folder had and in a folder. Nobody has tried anything else yet.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same commands: `scm firewalls network zones`, `scm sase network zones`.
 The folder decides what it touches, not the domain.
@@ -1992,7 +1994,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only the list was read, and a zone with nothing but a name was made and deleted, in a snippet that no folder had and in a folder. Nobody has tried anything else yet.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 
 The same command: `scm firewalls network zones list`, `scm sase network zones list`.
 The folder decides what it touches, not the domain.

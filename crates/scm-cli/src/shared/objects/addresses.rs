@@ -29,6 +29,9 @@ pub(super) fn addresses() -> Resource<AddressClient> {
         kind("fqdn", "A domain name"),
         Field::text("description", "What it is for"),
         Field::texts("tag", "The name of a tag").without_commas(),
-    ]);
+    ])
+    .update_note(
+        "The service refuses an empty text for `--description`. To remove one, use `replace` with a file without it.",
+    );
     changing_calls!(reading_calls!(resource, ContainerKind::ALL))
 }

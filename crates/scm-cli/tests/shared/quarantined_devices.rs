@@ -190,7 +190,7 @@ fn there_is_no_other_command_and_no_folder() {
     let help = world.run(&format!("{DEVICES} --help"));
     assert!(
         help.stdout_text()
-            .contains("refused the list with HTTP 400")
+            .contains("refused `list` and `create` with HTTP 400")
     );
     world.done();
 }

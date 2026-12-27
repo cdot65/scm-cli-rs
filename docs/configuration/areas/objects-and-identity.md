@@ -149,7 +149,7 @@ What the descriptions do until a live check (L8) tells more about the other secr
 
 ### 5.1 All resources
 
-1. **Does `PUT` replace everything? UNKNOWN.** The specification has one schema for `POST` and `PUT` and only says "Update an existing ..." (`O:166`-`199`). The SDK sends the body without `id` to `PUT /{id}`. Use `.replace` in the descriptions: `scm` then sends the whole item, which is right in both cases, except that `scm replace` may fail to remove a field if the service merges. Check L4.
+1. **Does `PUT` replace everything? Yes,** for every kind that was looked at (2026-12-26). The specification has one schema for `POST` and `PUT` and only says "Update an existing ..." (`O:166`-`199`). The SDK sends the body without `id` to `PUT /{id}`. Use `.replace` in the descriptions: `scm` then sends the whole item.
 2. **No version, no ETag.** The last change wins. Say so in the help of the groups, where two people often change one list.
 3. **Inherited items are in the list.** The old CLI's help implies it (R:1509, `--exact-match`: "exclude inherited"), and so do the rules for containers. A real tenant showed it (2026-12-24, [foundation-changes](foundation-changes.md), section 10): each item says where it is from, and one that comes from a snippet also names the folder that the snippet is attached to. `scm` compares the `folder`, `snippet` or `device` of the item with the flag. The old `load` matched names against that whole list, so `--on-conflict update` could change an item of a parent folder, and it put the container of the command into the item (`old/strata/crud.rs:382`-`460`).
 4. **Items without a container.** The SDK allows an answer without any of the three, and without an ID for `applications`, `application-filters`, `auto-tag-actions`, `external-dynamic-lists`, `log-forwarding-profiles`, `regions`, `services` and `tags` (`m/application.rs:656`, `m/application_filters.rs:651`, `m/auto_tag_actions.rs:538`, `m/external_dynamic_lists.rs:933`, `m/log_forwarding_profile.rs:317`, `m/regions.rs:419`, `m/service.rs:484`, `m/tag.rs:448`). The predefined ones came without an ID and with the snippet `predefined-snippet` or `predefined`, and none came without a container. `scm` takes both for the service's own, and never exports or changes them. Section 8, decision 1.
@@ -159,8 +159,8 @@ What the descriptions do until a live check (L8) tells more about the other secr
 8. **`fetch` can return the wrong item.** If no item has the exact name, it returns the first one of the answer (`sdk/scm_config.rs:664`). The old CLI finds items with it (`old/strata/crud.rs:106`), so its `update` and `delete` by name could act on another item. `scm` never calls it.
 9. **The `name` filter wants the whole name in the same capitals,** and finds inherited items too. It answers with one object, or with HTTP 404 if nothing has the name (seen 2026-12-24). `scm` still compares the name itself.
 10. **The exclude options do nothing.** `exact_match`, `exclude_folders`, `exclude_snippets` and `exclude_devices` are in the SDK's `ListOptions` (`sdk/scm_config.rs:290`) but never sent (`:348`-`380`). So the old flags of these names never had an effect.
-11. **A name that is taken, and an item that is in use,** are answers with status 409 (`O:3619`-`3631`): "Name Not Unique" and "Reference Not Zero". `delete` of an address in a group should then fail at the service. That it always does is **UNKNOWN**.
-12. **What a changed name does to references is UNKNOWN.** Members, rules and profiles refer to objects by name. Check L5.
+11. **A name that is taken, and an item that is in use,** are answers with status 409 (`O:3619`-`3631`): "Name Not Unique" and "Reference Not Zero". An item in use cannot be deleted (2026-12-26).
+12. **References follow a changed name** (2026-12-26), although members, rules and profiles refer to objects by name.
 13. **Nothing takes effect until a commit.** The message after a change should say so, once for the whole domain; that belongs to the foundation.
 
 ### 5.2 One of several keys
@@ -375,6 +375,14 @@ On a test tenant, in a folder that is made for it and used by nothing. Nothing i
 - `quarantined-devices`: HTTP 400, "Could not initiate the job for device quarantine because of invalid response from server", for the request of the specification. With `limit` and `offset`, or with `folder`, HTTP 400 because they are not allowed. The form of the list is UNKNOWN.
 
 All sign-in profiles but the authentication profile were empty, so the lists did not show how secrets come back. For the bind password of an LDAP profile, a check on the same day did (section 4). For the others it is still open. The 5630 applications were read to the end.
+
+**Tried on 2026-12-26** (#308): every command of both areas, in a snippet, but for quarantined devices, whose `create` is HTTP 400 too. L4, L5 and L11 are answered:
+
+- A PUT forgets what is left out. An empty text for `description` of an address is HTTP 400.
+- A missing address, service, application, tag, log setting, group or URL category is refused with HTTP 400 when the item is saved, and the deletion of an item in use with HTTP 409. References follow a new name. The filter of a dynamic address group and `match` of a HIP profile were not checked.
+- A switch of an application filter goes off by leaving it out.
+- `tag_registration: true` of an HTTP profile is refused. An external dynamic list with a user name and a password needs `certificate_profile`. A SAML profile needs a certificate that is there.
+- The most that the service takes: a RADIUS or TACACS+ secret of 64 characters and an LDAP bind password of 121.
 
 **Read only**
 

@@ -897,7 +897,7 @@ fn help_says_what_was_tried_and_an_old_wording_names_the_new_form() {
         let help = help.stdout_text();
         let help = help.split_whitespace().collect::<Vec<_>>().join(" ");
         for text in [
-            "On a real tenant the list worked and was empty",
+            "changed and deleted with one real tenant",
             "`locations list`",
         ] {
             assert!(help.contains(text), "{text}: {help}");

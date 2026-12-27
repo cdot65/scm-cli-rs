@@ -1,6 +1,6 @@
 use scm_sdk::strata::security::UrlCategoriesClient;
 
-use super::ONLY_LISTED;
+use super::TRIED;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
 use crate::tenant::Service;
@@ -20,7 +20,7 @@ pub(super) fn url_categories() -> Resource<UrlCategoriesClient> {
         Field::choice(
             "type",
             &["URL List", "Category Match"],
-            "What the entries are: URLs, or the names of other categories",
+            "What the entries are: URLs, or the names of other categories; the service needs it for a new one",
         )
         .in_list(),
         Field::texts("entry", "A URL, or the name of a category")
@@ -29,6 +29,6 @@ pub(super) fn url_categories() -> Resource<UrlCategoriesClient> {
             .without_commas(),
         Field::text("description", "What it is for"),
     ])
-    .help_note(ONLY_LISTED);
+    .help_note(TRIED);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }

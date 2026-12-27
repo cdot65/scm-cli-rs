@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, TRIED, changing_calls, reading_calls};
 use crate::tenant::Service;
 
 const NOT_CHECKED: &str = "A tunnel names IKE gateways and an IPsec crypto profile, and its monitoring a proxy ID. scm \
@@ -79,10 +79,13 @@ pub(super) fn ipsec_tunnels() -> Resource<IpsecTunnelClient> {
     .prepare(refuse_no_destination)
     .create_note(NOT_CHECKED)
     .change_help(NOT_CHECKED)
+    .delete_help(
+        "The service refuses this for a few seconds after a remote network that used the tunnel is deleted.",
+    )
     .update_note(
         "The IKE gateways and the proxy IDs come from a file, which has each whole list: use `replace` or `import`.",
     )
-    .help_note(ONLY_LISTED);
+    .help_note(TRIED);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }
 

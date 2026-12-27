@@ -410,7 +410,9 @@ Each is about one pull request. 1 and 2 come first. The rest of an area can go i
 
 One development tenant. Ask before each step of the second and third part. Write down only what holds for every tenant: no names, addresses or IDs.
 
-**Read on 2026-12-26** (#270): every list of `deployment` and `mobile-agent` works. Locations had 114 items; remote networks and service connections were empty. Agent profiles, authentication settings and tunnel profiles have no `id`. `insights alerts list` answered in `americas`, without an alert. Every list of ZTNA was HTTP 424, most likely for want of a license. Nobody has read the singletons, or ADEM.
+**Read on 2026-12-26** (#270): every list of `deployment` and `mobile-agent` works. Locations had 114 items; remote networks and service connections were empty. Agent profiles, authentication settings and tunnel profiles have no `id`. `insights alerts list` answered in `americas`, without an alert. Every list of ZTNA was HTTP 424, most likely for want of a license. 
+
+**Tried on 2026-12-26** (#308): DNS servers, remote networks, service connections and most of `mobile-agent` were created, changed and deleted. DESIGN has what the service refused. `bgp-routing get` works, `mobile-agent locations` is HTTP 500. A remote network can name a termination node that is not there. With ECMP it is HTTP 400, so read 6 is open. The passcode and the uninstall password of an agent profile come back encrypted, and the service takes that text back. `insights query` works on `strata`. ADEM answers without data, but for `route-hops` (HTTP 400).
 
 **Read only**
 

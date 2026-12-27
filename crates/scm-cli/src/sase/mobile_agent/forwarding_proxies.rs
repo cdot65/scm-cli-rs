@@ -39,6 +39,10 @@ pub(super) fn forwarding_proxies() -> Resource<ForwardingProfileRegionalAndCusto
         ),
         Field::only_in_file("prisma-access-locations").heading("Prisma Access locations"),
     ])
+    .help_note(
+        "With one real tenant, only the type `ztna-agent` worked, and only without `--location-preference`: with it, the \
+         service answered HTTP 400, and for `gp-and-pac` HTTP 500.",
+    )
     .update_note(
         "The two proxies, the connectivity preference and the locations come from a file: use `replace` or `import`.",
     )

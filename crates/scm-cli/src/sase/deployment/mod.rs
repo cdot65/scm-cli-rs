@@ -16,7 +16,7 @@ use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{Area, Failure, More, Query};
-use crate::shared::calls::{self, ONLY_LISTED};
+use crate::shared::calls;
 
 /// What every change ends with. Only `sase` has this, so it does not name the other domain.
 const NOT_LIVE: &str = "a change is not live before it is pushed, with `scm sase commit`";
@@ -26,7 +26,11 @@ pub(crate) fn area() -> Area {
         "deployment",
         "Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing",
     )
-    .help_note(ONLY_LISTED)
+    .help_note(
+        "On 2026-12-26, internal DNS servers, remote networks and service connections were created, changed and deleted \
+         with one real tenant. Of locations and bandwidth allocations, only the lists were read. `bgp-routing reset` \
+         and changes of settings of the whole tenant were not tried.",
+    )
     .resource(bandwidth_allocations::bandwidth_allocations())
     .resource(bgp_routing::bgp_routing())
     .resource(internal_dns_servers::internal_dns_servers())

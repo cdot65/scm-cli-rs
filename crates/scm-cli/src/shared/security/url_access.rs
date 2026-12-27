@@ -1,7 +1,7 @@
 use scm_sdk::strata::security::UrlAccessProfileClient;
 use serde_json::Value;
 
-use super::ONLY_LISTED;
+use super::TRIED;
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
@@ -71,10 +71,10 @@ pub(super) fn url_access() -> Resource<UrlAccessProfileClient> {
         Field::only_in_file("credential-enforcement").only_if_there(),
     ])
     .settle(settle)
-    .help_note(ONLY_LISTED)
+    .help_note(TRIED)
     .update_note(
         "Each flag for categories gives the whole list of one action, and changes no other list: a category that \
-         gets another action also has to leave its old list. No flag empties a list. That, and \
+         gets another action also has to leave its old list, or the service refuses the change. No flag empties a list. That, and \
          `credential_enforcement`, needs a file: use `replace` or `import`.",
     );
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))

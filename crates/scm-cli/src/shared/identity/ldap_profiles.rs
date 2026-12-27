@@ -4,7 +4,7 @@ use serde_json::Value;
 use super::is_no_secret;
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
-use crate::shared::calls::{NO_ID, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, changing_calls, reading_calls, tried};
 use crate::shared::settle::{is_untold, refuse_untold, settle_choice};
 use crate::tenant::Service;
 
@@ -57,10 +57,10 @@ pub(super) fn ldap_profiles() -> Resource<LdapServerProfileClient> {
     ])
     .secret_unless("/**", WhenUnchanged::Refuse, is_no_secret)
     .settle(settle)
-    .help_note(
-        "On 2026-12-26, creating, changing and deleting a profile worked with one real tenant. The service gave the \
-         bind password back as another text, probably encrypted.",
-    )
+    .help_note(concat!(
+        tried!(),
+        " The service gave the bind password back as another text, probably encrypted."
+    ))
     .update_note(
         "The servers come from a file, which has the whole list: use `replace` or `import`. Each change needs the \
          bind password again. If there is none, use `import` with a file that has null for it.",

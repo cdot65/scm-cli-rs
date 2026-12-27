@@ -17,7 +17,7 @@ Commands:
   objects       Objects that rules and other configuration use [alias: obj]
   security      Security and other rules, security profiles and URL categories [alias: sec]
   setup         Folders, snippets, labels and variables
-  adem          Reports on the digital experience of users (ADEM). Nobody has tried them with a real tenant yet
+  adem          Reports on the digital experience of users (ADEM)
   deployment    Prisma Access itself: remote networks, service connections, locations, bandwidth, DNS and routing
   insights      Alerts and reports of Prisma Access
   mobile-agent  Mobile users: how they sign in and connect, and which traffic goes through the tunnel
@@ -62,7 +62,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only rules were changed so far, and a zone was made and deleted. Of the rest, only lists were read, and many of them were empty.
+The help of each resource says what was tried with a real tenant.
 
 Only `scm firewalls network` has `bgp-auth-profiles`, `nat-rules`, `ospf-auth-profiles`, `pbf-rules`, `ethernet-interfaces`, `aggregate-interfaces`, `dhcp-interfaces`, `interface-management-profiles`, `dns-proxies`, `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`, `bgp-address-family-profiles`, `bgp-filtering-profiles`, `bgp-redistribution-profiles`, `bgp-route-map-redistributions`, `bgp-route-maps`, `logical-routers`, `route-access-lists`, `route-prefix-lists`. The other commands are the same: `scm firewalls network`, `scm sase network`.
 The folder decides what it touches, not the domain.
@@ -105,7 +105,7 @@ What it touches does not depend on the domain.
 ## `scm sase adem`
 
 ```text
-Reports on the digital experience of users (ADEM). Nobody has tried them with a real tenant yet
+Reports on the digital experience of users (ADEM)
 
 Usage: scm sase adem [OPTIONS] <COMMAND>
 
@@ -173,13 +173,13 @@ Options:
       --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
   -h, --help                          Print help
 
-Nobody has tried this with a real tenant yet.
+With one real tenant, every report but `route-hops` gave an answer on 2026-12-26, without data. `route-hops` was always refused with HTTP 400.
 
 The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
 
 A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
 
-What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+What you type after `--filter` and the other flags is sent as it is. A text in a filter needs double quotes, or the service refuses it: `--filter 'Entity.user=="nobody"'`. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
 
 A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden. It has the name of the user, that of the computer, its public address and its place.
 ```
@@ -225,13 +225,13 @@ Options:
       --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
   -h, --help                          Print help
 
-Nobody has tried this with a real tenant yet.
+With one real tenant, every report but `route-hops` gave an answer on 2026-12-26, without data. `route-hops` was always refused with HTTP 400.
 
 The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
 
 A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
 
-What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+What you type after `--filter` and the other flags is sent as it is. A text in a filter needs double quotes, or the service refuses it: `--filter 'Entity.user=="nobody"'`. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
 
 A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
 ```
@@ -284,13 +284,13 @@ Options:
       --descending                    Sort from high to low
   -h, --help                          Print help
 
-Nobody has tried this with a real tenant yet.
+With one real tenant, every report but `route-hops` gave an answer on 2026-12-26, without data. `route-hops` was always refused with HTTP 400.
 
 The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
 
 A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
 
-What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+What you type after `--filter` and the other flags is sent as it is. A text in a filter needs double quotes, or the service refuses it: `--filter 'Entity.user=="nobody"'`. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
 
 A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
 ```
@@ -340,13 +340,13 @@ Options:
       --descending                    Sort from high to low
   -h, --help                          Print help
 
-Nobody has tried this with a real tenant yet.
+With one real tenant, every report but `route-hops` gave an answer on 2026-12-26, without data. `route-hops` was always refused with HTTP 400.
 
 The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
 
 A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
 
-What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+What you type after `--filter` and the other flags is sent as it is. A text in a filter needs double quotes, or the service refuses it: `--filter 'Entity.user=="nobody"'`. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
 
 A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
 ```
@@ -398,13 +398,13 @@ Options:
       --descending                    Sort from high to low
   -h, --help                          Print help
 
-Nobody has tried this with a real tenant yet.
+With one real tenant, every report but `route-hops` gave an answer on 2026-12-26, without data. `route-hops` was always refused with HTTP 400.
 
 The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
 
 A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
 
-What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+What you type after `--filter` and the other flags is sent as it is. A text in a filter needs double quotes, or the service refuses it: `--filter 'Entity.user=="nobody"'`. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
 
 A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
 ```
@@ -454,13 +454,13 @@ Options:
       --descending                    Sort from high to low
   -h, --help                          Print help
 
-Nobody has tried this with a real tenant yet.
+With one real tenant, every report but `route-hops` gave an answer on 2026-12-26, without data. `route-hops` was always refused with HTTP 400.
 
 The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
 
 A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
 
-What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+What you type after `--filter` and the other flags is sent as it is. A text in a filter needs double quotes, or the service refuses it: `--filter 'Entity.user=="nobody"'`. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
 
 A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
 ```
@@ -505,13 +505,13 @@ Options:
       --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
   -h, --help                          Print help
 
-Nobody has tried this with a real tenant yet.
+With one real tenant, every report but `route-hops` gave an answer on 2026-12-26, without data. `route-hops` was always refused with HTTP 400.
 
 The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
 
 A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
 
-What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+What you type after `--filter` and the other flags is sent as it is. A text in a filter needs double quotes, or the service refuses it: `--filter 'Entity.user=="nobody"'`. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
 
 A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
 ```
@@ -555,13 +555,13 @@ Options:
       --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
   -h, --help                          Print help
 
-Nobody has tried this with a real tenant yet.
+With one real tenant, every report but `route-hops` gave an answer on 2026-12-26, without data. `route-hops` was always refused with HTTP 400.
 
 The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
 
 A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
 
-What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+What you type after `--filter` and the other flags is sent as it is. A text in a filter needs double quotes, or the service refuses it: `--filter 'Entity.user=="nobody"'`. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
 
 A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden. It has the network addresses and the places of the hops.
 ```
@@ -612,13 +612,13 @@ Options:
       --descending                    Sort from high to low
   -h, --help                          Print help
 
-Nobody has tried this with a real tenant yet.
+With one real tenant, every report but `route-hops` gave an answer on 2026-12-26, without data. `route-hops` was always refused with HTTP 400.
 
 The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
 
 A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
 
-What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+What you type after `--filter` and the other flags is sent as it is. A text in a filter needs double quotes, or the service refuses it: `--filter 'Entity.user=="nobody"'`. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
 
 A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
 ```
@@ -671,13 +671,13 @@ Options:
       --descending                    Sort from high to low
   -h, --help                          Print help
 
-Nobody has tried this with a real tenant yet.
+With one real tenant, every report but `route-hops` gave an answer on 2026-12-26, without data. `route-hops` was always refused with HTTP 400.
 
 The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
 
 A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
 
-What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+What you type after `--filter` and the other flags is sent as it is. A text in a filter needs double quotes, or the service refuses it: `--filter 'Entity.user=="nobody"'`. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
 
 A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
 ```
@@ -720,13 +720,13 @@ Options:
       --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
   -h, --help                          Print help
 
-Nobody has tried this with a real tenant yet.
+With one real tenant, every report but `route-hops` gave an answer on 2026-12-26, without data. `route-hops` was always refused with HTTP 400.
 
 The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
 
 A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
 
-What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+What you type after `--filter` and the other flags is sent as it is. A text in a filter needs double quotes, or the service refuses it: `--filter 'Entity.user=="nobody"'`. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
 
 A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden. It has the names and email addresses of people, the addresses of their computers and the subjects of the meetings.
 ```
@@ -772,13 +772,13 @@ Options:
       --sub-tenant <TSG_ID>           Show the report of this tenant below the registered one
   -h, --help                          Print help
 
-Nobody has tried this with a real tenant yet.
+With one real tenant, every report but `route-hops` gave an answer on 2026-12-26, without data. `route-hops` was always refused with HTTP 400.
 
 The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
 
 A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
 
-What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+What you type after `--filter` and the other flags is sent as it is. A text in a filter needs double quotes, or the service refuses it: `--filter 'Entity.user=="nobody"'`. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
 
 A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
 ```
@@ -829,13 +829,13 @@ Options:
       --descending                    Sort from high to low
   -h, --help                          Print help
 
-Nobody has tried this with a real tenant yet.
+With one real tenant, every report but `route-hops` gave an answer on 2026-12-26, without data. `route-hops` was always refused with HTTP 400.
 
 The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
 
 A tenant below the registered one can be chosen with `--sub-tenant`, which takes its TSG ID. scm cannot see whether it is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a license for ADEM gets an error.
 
-What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
+What you type after `--filter` and the other flags is sent as it is. A text in a filter needs double quotes, or the service refuses it: `--filter 'Entity.user=="nobody"'`. `--output json` has the whole answer. The other formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave out something, such as the counts of a time series. Whether an answer says that there is more is not known: a message says so if some may be missing.
 
 A report can name people and their devices, so take care who gets the output. A text whose name looks like that of a secret is hidden.
 ```
@@ -863,7 +863,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, internal DNS servers, remote networks and service connections were created, changed and deleted with one real tenant. Of locations and bandwidth allocations, only the lists were read. `bgp-routing reset` and changes of settings of the whole tenant were not tried.
 ```
 
 ## `scm sase deployment bandwidth-allocations`
@@ -1489,7 +1489,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On a real tenant the list worked and was empty. Nobody has tried anything else yet, such as a change. The vendor documents only the folder `Remote Networks`. A remote network needs a license type, and with FWAAS-AGGREGATE also a termination node, from `bandwidth-allocations list`. It needs an IPsec tunnel, or with ECMP load balancing `ecmp_tunnels` in a file. scm does not check this. `--location-region` is the region of a location, as `locations list` shows it. scm does not check either whether the tunnels are there.
+On 2026-12-26, remote networks with static routes and with BGP were created, changed and deleted with one real tenant. It refused one with ECMP load balancing with HTTP 400. The vendor documents only the folder `Remote Networks`. A remote network needs a license type, and with FWAAS-AGGREGATE also a termination node, from `bandwidth-allocations list`. It needs an IPsec tunnel, or with ECMP load balancing `ecmp_tunnels` in a file. scm does not check this. `--location-region` is the region of a location, as `locations list` shows it. scm does not check either whether the tunnels are there.
 ```
 
 ## `scm sase deployment remote-networks list`
@@ -1512,7 +1512,7 @@ Options:
       --offset <N>       Skip this many items first
   -h, --help             Print help
 
-On a real tenant the list worked and was empty. Nobody has tried anything else yet, such as a change. The vendor documents only the folder `Remote Networks`. A remote network needs a license type, and with FWAAS-AGGREGATE also a termination node, from `bandwidth-allocations list`. It needs an IPsec tunnel, or with ECMP load balancing `ecmp_tunnels` in a file. scm does not check this. `--location-region` is the region of a location, as `locations list` shows it. scm does not check either whether the tunnels are there.
+On 2026-12-26, remote networks with static routes and with BGP were created, changed and deleted with one real tenant. It refused one with ECMP load balancing with HTTP 400. The vendor documents only the folder `Remote Networks`. A remote network needs a license type, and with FWAAS-AGGREGATE also a termination node, from `bandwidth-allocations list`. It needs an IPsec tunnel, or with ECMP load balancing `ecmp_tunnels` in a file. scm does not check this. `--location-region` is the region of a location, as `locations list` shows it. scm does not check either whether the tunnels are there.
 ```
 
 ## `scm sase deployment remote-networks get`
@@ -1718,7 +1718,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On a real tenant the list worked and was empty. Nobody has tried anything else yet, such as a change. All of them live in the folder `Service Connections`, so there is no `--folder`. `--location-region` is the region of a location, as `locations list` shows it. scm does not check whether the tunnels, the backup and the QoS profile are there.
+On 2026-12-26, service connections were created, changed and deleted with one real tenant. All of them live in the folder `Service Connections`, so there is no `--folder`. `--location-region` is the region of a location, as `locations list` shows it. scm does not check whether the tunnels, the backup and the QoS profile are there.
 ```
 
 ## `scm sase deployment service-connections list`
@@ -1740,7 +1740,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On a real tenant the list worked and was empty. Nobody has tried anything else yet, such as a change. All of them live in the folder `Service Connections`, so there is no `--folder`. `--location-region` is the region of a location, as `locations list` shows it. scm does not check whether the tunnels, the backup and the QoS profile are there.
+On 2026-12-26, service connections were created, changed and deleted with one real tenant. All of them live in the folder `Service Connections`, so there is no `--folder`. `--location-region` is the region of a location, as `locations list` shows it. scm does not check whether the tunnels, the backup and the QoS profile are there.
 ```
 
 ## `scm sase deployment service-connections get`
@@ -2093,7 +2093,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only `alerts list` was tried so far, and there were no alerts.
+On 2026-12-26, `alerts list`, `alerts show-stats`, `alerts trend` and `query` worked with one real tenant, which had no alerts. `alerts get` was not tried.
 
 It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
 
@@ -2131,7 +2131,7 @@ Options:
       --all                  Show every item, however many there are
   -h, --help                 Print help
 
-With a real tenant, only `alerts list` was tried so far, and there were no alerts.
+On 2026-12-26, `alerts list`, `alerts show-stats`, `alerts trend` and `query` worked with one real tenant, which had no alerts. `alerts get` was not tried.
 
 It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
 
@@ -2183,7 +2183,7 @@ Options:
 
 The window goes by the last change of an alert, not by when it was raised.
 
-With a real tenant, only `alerts list` was tried so far, and there were no alerts.
+On 2026-12-26, `alerts list`, `alerts show-stats`, `alerts trend` and `query` worked with one real tenant, which had no alerts. `alerts get` was not tried.
 
 It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
 ```
@@ -2209,7 +2209,7 @@ Options:
 
 Alerts in the state `Raised` are counted by when they were raised, and those in any other state, or in `all`, by their last change. The columns have the names that the service sends.
 
-With a real tenant, only `alerts list` was tried so far, and there were no alerts.
+On 2026-12-26, `alerts list`, `alerts show-stats`, `alerts trend` and `query` worked with one real tenant, which had no alerts. `alerts get` was not tried.
 
 It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
 ```
@@ -2237,7 +2237,7 @@ The file is JSON or YAML with any of `properties`, `filter`, `count` and `histog
 
 The vendor's documents of Prisma Access Insights 3.0 have the resources, and the filters that each needs. A query only reads. `--output json` also has the header of the answer. A text whose name looks like that of a secret is hidden, also inside a text that is whole JSON. The rows can name people.
 
-With a real tenant, only `alerts list` was tried so far, and there were no alerts.
+On 2026-12-26, `alerts list`, `alerts show-stats`, `alerts trend` and `query` worked with one real tenant, which had no alerts. `alerts get` was not tried.
 
 It asks in one region: that of the registered tenant, which `scm tenant update <name> --region <region>` sets, or the one of `--region`. Without either it stops. A wrong region can look like one without any data.
 ```
@@ -2271,7 +2271,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, destinations, source applications, user locations, proxies, forwarding, tunnel and agent profiles and authentication settings were created, changed and deleted with one real tenant. Not tried: turning on mobile users, and changes of the settings of the whole tenant.
 ```
 
 ## `scm sase mobile-agent agent-profiles`
@@ -2401,7 +2401,7 @@ Each change needs every secret again that the profile has in `agent_ui`, the pas
 
 An option in `gp_app_config` that a file leaves out is no difference, because the service adds many of its own: `import` can say `unchanged` although the profile has an option that somebody set and the file does not name.
 
-With one real tenant on 2026-12-26, a request with more than two options was refused with HTTP 400, although a profile there has 68 of them. So `update` was refused. `replace` with a file that has at most two options worked. It sets every other option to the default of the service, also one that somebody set, and so it does with `authentication_override`, `gateways`, `hip_collection` and `save_user_credentials` if the file leaves them out. An `import` that changes a profile keeps these four. It sends only the options of the file too, so every other one gets its default. Without `gp_app_config` in the file it sends all of them, and was refused like `update`.
+With one real tenant on 2026-12-26, a request with more than two options was refused with HTTP 400, although a profile there has 68 of them. So `update` was refused. `replace` with a file that has at most two options worked. It sets every other option to the default of the service, also one that somebody set, and so it does with `authentication_override`, `gateways`, `hip_collection` and `save_user_credentials` if the file leaves them out. An `import` that changes a profile keeps these four. It sends only the options of the file too, so every other one gets its default. Without `gp_app_config` in the file it sends all of them, and was refused like `update`. The service refused a profile with timeouts for the override in `agent_ui`.
 
 It decides how the agent of its mobile users signs in and connects. Nobody knows whether the order of the profiles counts, and no command can change it.
 ```
@@ -2429,7 +2429,7 @@ Each change needs every secret again that the profile has in `agent_ui`, the pas
 
 An option in `gp_app_config` that a file leaves out is no difference, because the service adds many of its own: `import` can say `unchanged` although the profile has an option that somebody set and the file does not name.
 
-With one real tenant on 2026-12-26, a request with more than two options was refused with HTTP 400, although a profile there has 68 of them. So `update` was refused. `replace` with a file that has at most two options worked. It sets every other option to the default of the service, also one that somebody set, and so it does with `authentication_override`, `gateways`, `hip_collection` and `save_user_credentials` if the file leaves them out. An `import` that changes a profile keeps these four. It sends only the options of the file too, so every other one gets its default. Without `gp_app_config` in the file it sends all of them, and was refused like `update`.
+With one real tenant on 2026-12-26, a request with more than two options was refused with HTTP 400, although a profile there has 68 of them. So `update` was refused. `replace` with a file that has at most two options worked. It sets every other option to the default of the service, also one that somebody set, and so it does with `authentication_override`, `gateways`, `hip_collection` and `save_user_credentials` if the file leaves them out. An `import` that changes a profile keeps these four. It sends only the options of the file too, so every other one gets its default. Without `gp_app_config` in the file it sends all of them, and was refused like `update`. The service refused a profile with timeouts for the override in `agent_ui`.
 
 It decides how the agent of its mobile users signs in and connects. Nobody knows whether the order of the profiles counts, and no command can change it.
 ```
@@ -2498,7 +2498,7 @@ Each change needs every secret again that the profile has in `agent_ui`, the pas
 
 An option in `gp_app_config` that a file leaves out is no difference, because the service adds many of its own: `import` can say `unchanged` although the profile has an option that somebody set and the file does not name.
 
-With one real tenant on 2026-12-26, a request with more than two options was refused with HTTP 400, although a profile there has 68 of them. So `update` was refused. `replace` with a file that has at most two options worked. It sets every other option to the default of the service, also one that somebody set, and so it does with `authentication_override`, `gateways`, `hip_collection` and `save_user_credentials` if the file leaves them out. An `import` that changes a profile keeps these four. It sends only the options of the file too, so every other one gets its default. Without `gp_app_config` in the file it sends all of them, and was refused like `update`.
+With one real tenant on 2026-12-26, a request with more than two options was refused with HTTP 400, although a profile there has 68 of them. So `update` was refused. `replace` with a file that has at most two options worked. It sets every other option to the default of the service, also one that somebody set, and so it does with `authentication_override`, `gateways`, `hip_collection` and `save_user_credentials` if the file leaves them out. An `import` that changes a profile keeps these four. It sends only the options of the file too, so every other one gets its default. Without `gp_app_config` in the file it sends all of them, and was refused like `update`. The service refused a profile with timeouts for the override in `agent_ui`.
 
 It decides how the agent of its mobile users signs in and connects. Nobody knows whether the order of the profiles counts, and no command can change it.
 ```
@@ -3072,6 +3072,8 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+
+With one real tenant, the kinds `pac_file` and `global_protect_proxy` worked. It refused `ztna_agent` with HTTP 400.
 ```
 
 ## `scm sase mobile-agent forwarding-profiles list`
@@ -3092,6 +3094,8 @@ Options:
       --offset <N>       Skip this many items first
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+
+With one real tenant, the kinds `pac_file` and `global_protect_proxy` worked. It refused `ztna_agent` with HTTP 400.
 ```
 
 ## `scm sase mobile-agent forwarding-profiles get`
@@ -3266,6 +3270,8 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+
+With one real tenant, only the type `ztna-agent` worked, and only without `--location-preference`: with it, the service answered HTTP 400, and for `gp-and-pac` HTTP 500.
 ```
 
 ## `scm sase mobile-agent forwarding-proxies list`
@@ -3286,6 +3292,8 @@ Options:
       --offset <N>       Skip this many items first
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+
+With one real tenant, only the type `ztna-agent` worked, and only without `--location-preference`: with it, the service answered HTTP 400, and for `gp-and-pac` HTTP 500.
 ```
 
 ## `scm sase mobile-agent forwarding-proxies get`
@@ -3963,7 +3971,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Nobody has tried this with a real tenant yet, neither to read nor to change something. The service shows a set only by its exact name, so there is no `list`, and no `export` or `import`. `get --output json` writes one that `create --file` and `replace --file` take.
+The one real tenant that was asked had no set, and nobody has tried to create or change one. The service shows a set only by its exact name, so there is no `list`, and no `export` or `import`. `get --output json` writes one that `create --file` and `replace --file` take.
 ```
 
 ## `scm sase mobile-agent infrastructure-settings get`
@@ -4094,6 +4102,8 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+
+The one real tenant that was asked for its locations answered HTTP 500.
 ```
 
 ## `scm sase mobile-agent locations get`
@@ -4109,6 +4119,8 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+
+The one real tenant that was asked for its locations answered HTTP 500.
 ```
 
 ## `scm sase mobile-agent locations replace`

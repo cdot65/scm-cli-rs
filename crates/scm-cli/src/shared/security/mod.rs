@@ -15,7 +15,7 @@ mod url_categories;
 mod vulnerability_protection;
 mod wildfire_antivirus;
 
-use super::calls::ONLY_LISTED;
+use super::calls::TRIED;
 use crate::resource::Area;
 
 pub(crate) fn area() -> Area {
@@ -24,10 +24,7 @@ pub(crate) fn area() -> Area {
         "Security and other rules, security profiles and URL categories",
     )
     .short("sec")
-    .help_note(
-        "With a real tenant, only the four kinds of rules were changed so far. Of the rest, only lists were read, and \
-         many of them were empty.",
-    )
+    .help_note("The help of each resource says what was tried with a real tenant.")
     .resource(anti_spyware::anti_spyware())
     .resource(decryption_profiles::decryption_profiles())
     .resource(app_override_rules::app_override_rules())

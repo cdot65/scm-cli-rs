@@ -7,9 +7,9 @@ description: How to look at the alerts of Prisma Access, count them, and send a 
 
 `scm sase insights` reads what Prisma Access Insights knows about a tenant, and [`scm sase adem`](#digital-experience) what Autonomous Digital Experience Management (ADEM) measured. They change nothing. They use the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. Every flag is in the [command reference](commands/sase.md#scm-sase-insights).
 
-:::warning[Hardly tried yet]
+:::note[Tried without data]
 
-With a real tenant, only `insights alerts list` was tried. It worked, and there were no alerts. All else was tested only against a made-up service.
+`insights query` and `insights alerts` with `list`, `show-stats` and `trend` worked with one real tenant, which had no alerts. `alerts get` was not tried. All reports of `adem` but `route-hops` gave an answer there, without data.
 
 :::
 
@@ -79,7 +79,7 @@ scm sase insights query --resource sites/site_count --file query.json --output j
 
 ## Digital experience
 
-`scm sase adem` has 13 reports of ADEM, each with `get`. It needs no region. Nobody has tried it with a real tenant yet.
+`scm sase adem` has 13 reports of ADEM, each with `get`. It needs no region. The one real tenant that was asked always refused `route-hops` with HTTP 400.
 
 ```sh
 scm sase adem agent-score get --endpoint-type muAgent --response-type summary          # the last day
@@ -103,7 +103,7 @@ scm sase adem route-hops get --endpoint-type rnAgent --start 2026-03-01T00:00:00
 - **The window** is the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, `--days` counts back from `--end`. Without `--end`, the window ends now. scm sends whole seconds.
 - **`--endpoint-type`** says what measured it: agents or probes, of mobile users (`muAgent`, `muProbe`) or of remote networks (`rnAgent`, `rnProbe`).
 - **`--response-type`** is the form of the report: `summary`, `timeseries` or `distribution`, or one of these after `grouped-` for groups. Not every report has all six. `--help` shows which it has.
-- **`--filter`, `--result-filter`, `--group-by` and `--include`** are sent as you type them. The [vendor's documents](https://pan.dev/access/api/adem/adem-data-api/) have examples. Put a filter in quotes if it has a space.
+- **`--filter`, `--result-filter`, `--group-by` and `--include`** are sent as you type them. The [vendor's documents](https://pan.dev/access/api/adem/adem-data-api/) have examples. A text in a filter needs double quotes, or the service answers HTTP 400: `--filter 'Entity.user=="nobody"'`.
 - **`--output json`** has the whole answer. The other formats have a row for each point in time, group or hop, and their columns have the names of the service. What `--include` adds to a time series has no row, and neither have counts for all groups together. A message says so if the answer has such counts.
 - **There may be more.** Seven reports have pages: `--page-limit` with `--page`, whose first page is 0. The vendor does not say how an answer tells that there is more. A message says so if you asked for a page, or if the numbers in the answer look like it. An empty page does not mean that the window has no data.
 - **People:** `agent-properties` has the name of the user, that of the computer, its public address and its place. `zoom-participant` has names, email addresses, network addresses and the subjects of meetings. Other reports can name people too, for example with `--group-by Entity.user`. Take care who gets the output. None of it is in an error or a debug trace.

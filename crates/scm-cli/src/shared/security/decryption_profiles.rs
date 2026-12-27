@@ -1,6 +1,6 @@
 use scm_sdk::strata::security::DecryptionProfileClient;
 
-use super::ONLY_LISTED;
+use super::TRIED;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
 use crate::shared::calls::{changing_calls, reading_calls, with_cause};
 use crate::tenant::Service;
@@ -48,7 +48,7 @@ pub(super) fn decryption_profiles() -> Resource<DecryptionProfileClient> {
         settings("ssl-inbound-proxy", "SSL inbound proxy"),
         settings("ssl-no-proxy", "SSL no proxy"),
     ])
-    .help_note(ONLY_LISTED)
+    .help_note(TRIED)
     .create_note(
         "The vendor's documents say what the service takes for a setting that is left out: versions from tls1-0 to \
          tls1-2, every algorithm, also old ones such as RC4 and MD5, and none of the checks that block something.",

@@ -803,7 +803,7 @@ fn the_help_says_what_nobody_knows() {
             .join(" ")
     };
     for verb in ["", "list"] {
-        assert!(help(verb).contains("changes of enabled rules that a firewall had were delivered"));
+        assert!(help(verb).contains("Rules of both rulebases reached a firewall"));
         assert!(help(verb).contains("a rule that matches traffic were not tried"));
         assert!(!help(verb).contains("only lists were read"));
     }

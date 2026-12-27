@@ -23,8 +23,7 @@ const ALL: [&str; 10] = [
     ZONES, PROTECTION, LAYER2, LAYER3, LOOPBACK, TUNNEL, VLAN, ETHERNET, AGGREGATE, DHCP,
 ];
 
-pub(crate) const ONLY_LISTED: &str = "With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else \
-     yet, such as a change.";
+pub(crate) const TRIED: &str = "On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.";
 const SECRET: &str = "invented-ddns-1";
 
 pub(crate) fn path(resource: &str) -> String {
@@ -959,7 +958,7 @@ fn a_deletion_says_that_traffic_can_be_cut_off() {
 }
 
 #[test]
-fn help_says_what_nobody_tried_what_needs_quotes_and_what_can_be_cut_off() {
+fn help_says_what_was_tried_what_needs_quotes_and_what_can_be_cut_off() {
     let world = done(World::new(0));
     let help = |words: &str| {
         let help = world.run(&format!("firewalls network {words} --help"));
@@ -968,11 +967,7 @@ fn help_says_what_nobody_tried_what_needs_quotes_and_what_can_be_cut_off() {
         words.split_whitespace().collect::<Vec<_>>().join(" ")
     };
     for resource in ALL {
-        let tried = match resource {
-            ZONES => "a zone with nothing but a name was made and deleted",
-            _ => ONLY_LISTED,
-        };
-        assert!(help(resource).contains(tried), "{resource}");
+        assert!(help(resource).contains(TRIED), "{resource}");
         for verb in ["update", "replace", "import"] {
             let help = help(&format!("{resource} {verb}"));
             assert_eq!(help.matches("can cut off").count(), 1, "{verb}: {help}");

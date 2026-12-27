@@ -46,7 +46,7 @@ Firewalls and Prisma Access share configuration, such as the objects that rules 
 | `commit` | Push the changes in folders to the firewalls and to Prisma Access | `commit` itself |
 | `jobs` | What the service does with the configuration in the background, such as a push | `list`, `get`, `wait` |
 
-The lists of all of these were read from a real tenant, but many were empty, which shows only that the service takes the request. The list of [quarantined devices](#quarantined-devices) failed there, and two in [`network`](network.md) are special. The jobs of a push were read too. `setup devices list` was tried with one firewall, and `get` was not. Of the changes, these worked with a real tenant: `create` and `delete` of labels, folders and snippets, `update --label` of a folder, and attaching a snippet and detaching it; in a snippet, `create` and `delete` of variables, tags and addresses, `replace`, `export` and `import` of addresses, changes of [rules](security-rules.md) of every kind and of an LDAP profile, and `create` and `delete` of a zone; in a folder, only `create` and `delete` of a tag, of a zone with only a name, of a [security rule](security-rules.md) and of a [NAT rule](security-rules.md#zones-of-a-nat-rule), and `update` and `move --before` of a security rule. Nothing else was tried, so look at the result. Pushes to one firewall were delivered, but [none to Prisma Access](#push-the-changes) yet.
+Nearly all of these commands worked with one real tenant in December 2026, though not with every flag, and most of them in a snippet. The [quarantined devices](#quarantined-devices) failed there, and two lists in [`network`](network.md) are special. Of what has only `list`, `get` and `delete` in `network`, only the lists were read. Pushes to [a firewall and to Prisma Access](#push-the-changes) were delivered.
 
 `scm sase` also has [Prisma Access](prisma-access.md), [mobile users](mobile-agent.md), [ZTNA Connector](ztna.md) and [alerts and reports](insights.md).
 
@@ -85,10 +85,11 @@ scm firewalls objects addresses delete www --folder Texas
 - **Folders below inherit an item,** so a change reaches them too. With a name, only an item that lives in the folder that you name is changed. With an ID alone, it is changed where it lives, and the message says where that is.
 - **An address has exactly one of** `--ip-netmask`, `--ip-range`, `--ip-wildcard` and `--fqdn`. If you give another one to `update`, it takes the place of the old one.
 - **`update` keeps the rest.** It reads the item and sends it back with your changes, also the fields that `scm` does not know. The last change wins: `scm` cannot notice that somebody else changed the item in the meantime.
-- **`replace` sends only what the file has.** For six kinds of [rules](security-rules.md), a real tenant then forgot a description that the file did not have. For the rest, nobody has looked yet.
+- **`replace` sends only what the file has.** The service then forgets the rest: it did so for every kind of item that was looked at. That is also how to clear a field: a real tenant refused an empty text, as in `addresses update --description ""`.
 - **`--tag` gives the whole list,** once for each tag. A comma in it is an error, and so is an empty name.
 - **`--color` takes the names that `--help` lists.** In a file you can write another one.
 - `--dry-run` shows what would change, and `delete` asks first unless you give `--force`.
+- **`scm` does not check what an item names, but the service does.** It refused an item that names an address, a service, an application, a tag, a log setting, a group or a URL category that is not there (HTTP 400), and the deletion of an item that another one uses (HTTP 409). If an item gets another name, those that use it followed where it was looked at. For interfaces, nobody has looked. For the filter of a dynamic address group and `--match` of a HIP profile, nobody has looked.
 
 **What `scm` does not change:** an item of a folder, snippet or device, such as an address or a tag, that comes without an ID or does not say where it lives. It is taken for one that the service made itself, such as those of the snippet `predefined-snippet`. `list` and `get` show it, and every change is refused with that reason. If you gave only an ID, name the folder too: in the folders `Remote Networks` and `Service Connections`, a real tenant said only in the list where a tunnel, an IKE gateway or a crypto profile lives, and `scm` looks there if you name the folder. [Quarantined devices](#quarantined-devices) never have an ID or a folder, so this is not about them.
 
@@ -111,9 +112,8 @@ scm firewalls objects dynamic-user-groups create --name risky --filter risky --f
 - **`--member` gives the whole list,** once for each member. To change a long list, use `--add-member` and `--remove-member` of `update`: the other members stay, in their order, and a new one goes to the end. Both can be repeated and used together, but not with `--member`, and not for an address group with a filter.
 - **A member that is there already, or one to remove that is not,** is no error. A message names it. If nothing else changes, nothing is sent.
 - **The last change wins.** The service takes only the whole list, so if somebody else changes the group at the same moment, one of the two changes is lost.
-- **`scm` does not check whether a member exists,** and nobody knows yet whether the service takes a group without members. Import addresses before the groups that have them, and a group before one that contains it.
+- **`scm` does not check whether a member exists,** but the [service does](#change-them). Nobody knows yet whether it takes a group without members. Import addresses before the groups that have them, and a group before one that contains it.
 - **If one group in a list has no ID,** `scm` cannot read it yet, and the whole list is an error. The error names this cause. The vendor's own items came without an ID for some other kinds of objects.
-- **Nobody has tried a change of a group with a real tenant yet,** only the lists. Look at the result.
 
 ## Services, schedules and regions
 
@@ -181,12 +181,6 @@ scm firewalls objects regions create --name dallas --address 192.0.2.0/24 --lati
 
 ## Applications and application filters
 
-:::caution[Only the lists were tried with a real tenant]
-
-Nobody has tried a change of an application or a filter with a real tenant yet. Look at the result.
-
-:::
-
 They live in a folder or a snippet, so everything about addresses and tags on this page holds for them too, also [files](#save-them-in-a-file) and `--retarget`. There is no `--device`, because the SDK does not take it here.
 
 ```sh
@@ -220,15 +214,9 @@ The SDK that `scm` uses and the vendor's documents name some fields in different
 - **Any other field in a file is an error that names it,** also one that is only misspelled. Nothing is sent for that item then.
 - **An item that has such a field already is not changed:** `update` and `replace` are refused, and so is `import` if something differs. `list`, `get` and `export` show the field with `--output json`, and an unchanged export is `unchanged` for `import`. `export` does not say that `import` refuses such an item in another folder.
 - **`delete` works,** but its question says which fields `scm` could not make again.
-- **A switch of a filter can only be true,** by the vendor's documents. `false` is an error, unless the service has it already. To turn a switch off, use `replace` with a file without it. Whether the service then forgets it is not known.
+- **A switch of a filter can only be true,** by the vendor's documents. `false` is an error, unless the service has it already. To turn a switch off, use `replace` with a file without it.
 
 ## Authentication and server profiles
-
-:::caution[Mostly, only the lists were tried with a real tenant]
-
-Of `identity`, only an LDAP profile was made, changed and deleted with a real tenant, on 2026-12-26. Of the rest, only the lists were read, and most were empty. Look at the result of a change.
-
-:::
 
 They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too, also [files](#save-them-in-a-file) and `--retarget`. Import the server profiles before the authentication profiles that name them, because `scm` does not check whether they are there. If one profile in a list has no ID, the whole list is an error, as for [groups](#groups).
 
@@ -338,6 +326,7 @@ type:
 - **A list has exactly one kind** in `type`: `predefined_ip`, `predefined_url`, `ip`, `domain`, `url`, `imsi` or `imei`. Any other kind is an error, unless the service has it there already. If a file for `import` has another one than the service, it takes the place of the old one. If the old one had `auth`, the new one needs `auth` with a password, or `auth: null`.
 - **All but the two predefined kinds need one interval** in `recurring`: `five_minute`, `hourly`, `daily`, `weekly` or `monthly`. Another one in a file takes the place of the old one too. The first two have nothing in them: `hourly: {}`.
 - If a list signs in and the service does not show that at all, `scm` cannot know it. A change can then lose the password, so put `auth` in the file.
+- **A list that signs in needs `certificate_profile` too,** beside `auth`, or the service refuses it (HTTP 400). Look at the name: the service took one of a profile that was not there.
 - **`auth: null` says that the list signs in no more.** Null for the password alone is refused, and so is an empty text.
 - **The password is always hidden.** Of the address in `url`, the user name, the password and the values after a `?` are. If its path has a part that looks like a key, all of it is hidden, which can also happen to a long name. If you repeat that part elsewhere, such as in `description`, it is shown there. Such an address goes back to the service as it is, and only a file can change it.
 - **The vendor's own lists** have no ID. `scm` only shows them: `export` leaves them out, and every change is refused.
@@ -351,7 +340,6 @@ scm firewalls objects http-profiles replace logs --file logs.yaml --folder Texas
 
 ```yaml
 name: logs
-tag_registration: true
 server:
   - name: collector
     address: logs.example.com
@@ -364,7 +352,8 @@ format:
         value: <key>
 ```
 
-- **Everything in `format` is hidden** but names and the value of the headers `Accept` and `Content-Type`: other headers, parameters, `payload` and `url_format`. Each can have the key of the service that takes the logs, and `scm` cannot tell. So all of them count as secrets, and a change of such a profile needs them again, with `replace` or `import`. `update logs --tag-registration true` works only for a profile without any.
+- **Everything in `format` is hidden** but names and the value of the headers `Accept` and `Content-Type`: other headers, parameters, `payload` and `url_format`. Each can have the key of the service that takes the logs, and `scm` cannot tell. So all of them count as secrets, and a change of such a profile needs them again, with `replace` or `import`. So `update` works only for a profile without any.
+- **`tag_registration: true` was refused** by a real tenant with HTTP 400, also with `create`. It took `false`.
 - **To remove one,** put null in its place, or in that of the whole `format`. A header or a parameter with null as its `value` goes out of the list, and one with an empty text stays without a value. Leaving out a header that has a value is refused.
 - **`username`, `password` and `description` have no flag,** because the vendor's documents do not have them. A file can have them, but nobody knows whether the service keeps them. If one server signs in, a change needs `password` for each server in the file, or null. An empty text is refused, also in a new profile. A server that you leave out goes with its password. An `address` with a key in its path is hidden like the `url` of a list.
 - If a server signs in and the service shows neither its user name nor its password, `scm` cannot know that. A change can then lose them, so put them in the file.
@@ -372,7 +361,7 @@ format:
 
 ## Syslog and log forwarding profiles
 
-They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too, also [files](#save-them-in-a-file) and `--retarget`. With a real tenant, only the lists were read so far. Nobody has tried a change yet.
+They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too, also [files](#save-them-in-a-file) and `--retarget`.
 
 ```sh
 scm firewalls objects syslog-profiles create --file collectors.yaml --folder Texas
@@ -412,12 +401,6 @@ match_list:
 ## HIP objects and HIP profiles
 
 A HIP object says what a device has to be like, from the host information that its GlobalProtect app reports. A HIP profile combines HIP objects, and a [security rule](security-rules.md) can name it. They live in a folder, snippet or device, so everything about addresses and tags on this page holds for them too. For HIP profiles, that includes [files](#save-them-in-a-file) and `--retarget`.
-
-:::caution[Only the lists were tried with a real tenant]
-
-Nobody has tried a change of these with a real tenant yet. Look at the result.
-
-:::
 
 ### HIP objects
 
@@ -478,7 +461,7 @@ scm firewalls objects quarantined-devices delete <host-id>
 - **Whether a change is live at once or needs a [push](#push-the-changes) is not known.** Each change says so.
 - **There is no `get`, `update`, `replace`, `export` or `import`:** the service only lists, adds and deletes entries, and they are a state and not a definition. `list --all --output json` has them all.
 - **The service does not say how many entries there are,** so `scm` cannot notice if some are missing in its answer.
-- **The list failed on the one real tenant that was asked,** with HTTP 400, although the request was the one that the vendor documents. `delete` needs the list too. If you get that error, most likely the service itself fails. Nobody has tried a change. Try it first with a made-up host ID, never with a real device.
+- **`list` and `create` failed on the one real tenant that was asked,** with HTTP 400, although the requests were those that the vendor documents. `delete` needs the list too. If you get that error, most likely the service itself fails. Try a change first with a made-up host ID, never with a real device.
 
 ## Save them in a file
 
@@ -491,7 +474,7 @@ scm firewalls objects addresses import --file addresses.yaml
 - **`export` writes only what lives in the folder,** snippet or device that you name. It leaves out what the folder inherits, also from a snippet, and the vendor's own items. A message says how many. So the file is not everything that applies in that folder. Another message says if `import` would refuse the file as it is, such as for a tag whose `comments` are not text, for a new variable whose `value` is empty, or for a new item without a field that it needs, and names the first such item. Correct it in the file, or `import` refuses the whole file, or that item if it is new.
 - **`import` puts each item where the file says.** `--folder`, `--snippet` or `--device` is for items that say nothing. If an item names another place than the command, nothing is imported, unless you add [`--retarget`](#import-into-another-folder). The same goes for an item that names a snippet and a folder, as `list` shows some: give `--snippet` if you mean the snippet, or remove one of the two. `create --file` does the same.
 - **It creates what is missing and updates what differs,** by name, and deletes nothing. An inherited item of the same name does not count, and is not changed. Whether the service then takes a second item of that name is not known.
-- Import tags before the addresses and services that use them. Whether the service refuses one with an unknown tag is not known.
+- Import tags before the addresses and services that use them. The service refuses one with an unknown tag.
 - Backup files of prisma-airs-cli do not work. Make a new export.
 
 ### Import into another folder
@@ -583,7 +566,7 @@ scm firewalls setup devices list --all --output json
 
 :::caution[Tried with one firewall only]
 
-`list` could read one real firewall. Nobody has tried `get`, or looked at which fields the service sends. The vendor's own documents name some fields in different ways. `scm` knows both spellings, such as `display_name` and `displayName`, and JSON has the one that came. If the list cannot be read, the error says so and names one possible cause.
+`list` and `get` could read one real firewall. Nobody has looked at which fields the service sends. The vendor's own documents name some fields in different ways. `scm` knows both spellings, such as `display_name` and `displayName`, and JSON has the one that came. If the list cannot be read, the error says so and names one possible cause.
 
 :::
 
@@ -595,7 +578,7 @@ scm firewalls setup devices list --all --output json
 
 :::danger[Nothing takes a push back]
 
-A push changes live firewalls and Prisma Access. On one tenant, two pushes of a folder with one firewall were delivered on 2026-12-25; the one that was timed took about 3 minutes. That of the folder `Service Connections` was committed, but [its delivery to Prisma Access failed](#when-the-delivery-fails). That of a new folder without a firewall below it was [refused with HTTP 400](#when-a-push-is-refused). **Nobody has tried** a push to Prisma Access that is delivered, `--admin`, or several folders or firewalls in one push. Try it first with a folder that has only a test firewall, and look at the result in Strata Cloud Manager.
+A push changes live firewalls and Prisma Access. On one tenant, pushes of a folder with one firewall were delivered in December 2026, in about 3 minutes, and one of `Mobile Users` to Prisma Access in about 70 seconds. Both folders in one push were delivered too, each with a job of its own below the push. That of `Service Connections` was committed, but [its delivery failed](#when-the-delivery-fails). That of a new folder without a firewall below it was [refused with HTTP 400](#when-a-push-is-refused). **Nobody has tried** the folder `Remote Networks`, `--admin all` or another administrator, or several firewalls in one push. Try it first with a folder that has only a test firewall, and look at the result in Strata Cloud Manager.
 
 :::
 
@@ -609,7 +592,7 @@ scm firewalls commit --folder Texas --description "ticket 4711" --no-wait
 - **`scm` cannot show the changes themselves.** Look at them in the web interface of Strata Cloud Manager first.
 - **The push may reach everything below the folder,** and for a folder of Prisma Access the users there. It cannot be for one item, one snippet or one firewall.
 - **`--folder` is the exact name of a folder in `setup folders list`.** Repeat it for each, but give none twice. `scm` looks before it sends anything, also with `--force`. `Shared` was not in the list of the one tenant that was looked at, so it cannot be pushed there.
-- **Only your own changes go,** those of the service account that `scm` signs in with. `--admin <who>` pushes those of somebody else instead; repeat it for each. `--admin all` pushes those of everybody, also what a colleague has not finished yet. The service took a service account here on the one tenant where it was tried.
+- **Only your own changes go,** those of the service account that `scm` signs in with. `--admin <who>` pushes those of somebody else instead; repeat it for each. `--admin all` pushes those of everybody, also what a colleague has not finished yet. The service took the client ID of a service account here on the one tenant where it was tried.
 - **A push of Prisma Access may need three folders and everybody's changes.** By the guide of prisma-airs-cli, which nobody has tried, the first push of Prisma Access, and each that brings in mobile users or remote networks, needs the folders `Mobile Users`, `Remote Networks` and `Service Connections` together and `--admin all`. Beware: `--admin all` also pushes what others have not finished yet, so ask them first.
 - **Without a terminal it stops,** unless you give `--force`, which leaves out the question.
 - **It waits until the push has ended,** and shows the job. The exit code is 0 only if the job and all below it ended with `OK`, as with [`jobs wait`](#follow-a-configuration-job). `--wait-timeout` sets the limit. `--no-wait` only starts the push and prints the ID of its job: that does not mean that it worked.

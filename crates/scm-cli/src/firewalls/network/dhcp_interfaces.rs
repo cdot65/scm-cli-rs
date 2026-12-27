@@ -94,7 +94,7 @@ pub(super) fn dhcp_interfaces() -> Resource<DhcpInterfaceClient> {
     .update_note(
         "A flag for a list has the whole list. Reserved addresses and the options of the server come from a file: use \
          `replace` or `import`. So does a relay in the place of a server, or the other way round: a flag for that is \
-         refused.",
+         refused. A real tenant refused `--relay-enabled false` with HTTP 400, and took it with `replace`.",
     )
     .change_help(
         "A change can cut off the devices on the interface, which then get no address, once it is pushed. Put a name \

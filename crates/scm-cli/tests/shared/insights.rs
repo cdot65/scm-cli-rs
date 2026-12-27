@@ -1,4 +1,4 @@
-//! `sase insights`, which `firewalls` does not have. No real tenant was ever asked by `scm`, so the answers here have the
+//! `sase insights`, which `firewalls` does not have. A real tenant had no alerts, so the answers here have the
 //! form that the SDK reads.
 
 use scm_cli_test_harness::{Expect, Reply};
@@ -622,7 +622,7 @@ fn a_query_that_failed_is_not_repeated_and_changed_nothing() {
 }
 
 #[test]
-fn help_says_what_nobody_has_tried_and_the_trace_has_no_filter() {
+fn help_says_what_was_tried_and_the_trace_has_no_filter() {
     let world = world(1);
     for words in ["alerts list", "alerts show-stats", "alerts trend", "query"] {
         let help = world.run(&format!("sase insights {words} --help"));
@@ -631,10 +631,7 @@ fn help_says_what_nobody_has_tried_and_the_trace_has_no_filter() {
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ");
-        assert!(
-            help.contains("only `alerts list` was tried so far"),
-            "{help}"
-        );
+        assert!(help.contains("`alerts get` was not tried"), "{help}");
         assert!(
             help.contains("A wrong region can look like one without"),
             "{help}"

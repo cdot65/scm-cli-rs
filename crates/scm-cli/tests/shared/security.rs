@@ -492,25 +492,22 @@ fn a_list_without_its_data_is_an_error() {
 #[test]
 fn help_says_what_was_tried() {
     let world = done(World::new(0));
-    let area = ["security", "sec"].map(|words| {
-        (
-            words.to_owned(),
-            "only the four kinds of rules were changed so far",
-        )
-    });
+    let area = ["security", "sec"]
+        .map(|words| (words.to_owned(), "says what was tried with a real tenant"));
     let resources = RESOURCES.map(|resource| {
         let says = match resource {
-            "anti-spyware" => {
-                "It took a change without the container, which is what scm sends now."
+            "anti-spyware" | "vulnerability-protection" => {
+                "a rule or a threat exception with the action `default`"
             }
-            "vulnerability-protection" => {
-                "only if the query of the request names the container, which is what scm sends now."
-            }
-            _ => "only lists were read so far",
+            _ => "though not with every flag",
         };
         (format!("security {resource}"), says)
     });
-    for (words, says) in area.into_iter().chain(resources) {
+    let all = RESOURCES.map(|resource| {
+        let says = "every command here worked with one real tenant";
+        (format!("security {resource}"), says)
+    });
+    for (words, says) in area.into_iter().chain(resources).chain(all) {
         let help = world.run(&format!("sase {words} --help"));
         let help = help.stdout_text().replace('\n', " ");
         assert!(help.contains(says), "{words}: {help}");

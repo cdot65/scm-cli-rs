@@ -4,9 +4,7 @@
 use scm_cli_test_harness::{Expect, Run};
 use serde_json::{Value, json};
 
-use crate::zones_and_interfaces::{
-    AGGREGATE, DHCP, ETHERNET, ONLY_LISTED, all, item, one, path, put,
-};
+use crate::zones_and_interfaces::{AGGREGATE, DHCP, ETHERNET, TRIED, all, item, one, path, put};
 use crate::{NOT_LIVE, World, data, done, failure, id, named, sent, texas};
 
 const MANAGEMENT: &str = "interface-management-profiles";
@@ -818,8 +816,9 @@ fn help_says_what_a_change_can_cut_off_and_what_comes_from_a_file() {
         update.contains("needs the PPPoE password again"),
         "{update}"
     );
-    for resource in [ETHERNET, AGGREGATE, DHCP, MANAGEMENT, DNS] {
-        assert!(help(resource, "").contains(ONLY_LISTED), "{resource}");
+    for resource in [ETHERNET, AGGREGATE, DHCP] {
+        assert!(help(resource, "").contains(TRIED), "{resource}");
     }
+    assert!(help(DHCP, "update").contains("`--relay-enabled false`"));
     world.done();
 }

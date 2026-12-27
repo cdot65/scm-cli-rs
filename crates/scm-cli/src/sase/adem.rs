@@ -1,7 +1,8 @@
 //! `scm sase adem <report> get`: what Autonomous Digital Experience Management (ADEM) measured.
 //!
 //! Each report is one answer, a singleton. One table has all 13, with what the vendor's document allows for each, and
-//! one function asks for any of them. `scm` has never asked a real tenant, so what nobody knows is said in the help.
+//! one function asks for any of them. The one real tenant that was asked had no
+//! data, so what nobody knows is said in the help.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -30,7 +31,8 @@ use crate::trace;
 const LATEST: i64 = 2_147_483_648;
 
 const NOTE: &str = "\
-Nobody has tried this with a real tenant yet.
+With one real tenant, every report but `route-hops` gave an answer on 2026-12-26, without data. `route-hops` was always \
+refused with HTTP 400.
 
 The report is about the last day, unless `--days`, or `--start` and `--end`, say something else. Without `--start`, \
 `--days` counts back from `--end`, and without `--end` the window ends now. Times are sent as whole seconds.
@@ -39,7 +41,8 @@ A tenant below the registered one can be chosen with `--sub-tenant`, which takes
 is below, or whether the service heeds it: `tenantServiceGroup` in the JSON says whose report it is. A tenant without a \
 license for ADEM gets an error.
 
-What you type after `--filter` and the other flags is sent as it is. `--output json` has the whole answer. The other \
+What you type after `--filter` and the other flags is sent as it is. A text in a filter needs double quotes, or the \
+service refuses it: `--filter 'Entity.user==\"nobody\"'`. `--output json` has the whole answer. The other \
 formats have a row for each point in time, group or hop, with the names of the service. A message says so if they leave \
 out something, such as the counts of a time series. Whether an answer says that \
 there is more is not known: a message says so if some may be missing.
@@ -273,14 +276,12 @@ const MORE: [(&str, &str, &str); 5] = [
 ];
 
 pub(super) fn area() -> Area {
-    Area::new(
-        "adem",
-        "Reports on the digital experience of users (ADEM). Nobody has tried them with a real tenant yet",
+    Area::new("adem", "Reports on the digital experience of users (ADEM)").areas(
+        REPORTS.iter().map(|report| {
+            let get = move |program, matches: &ArgMatches| get(report, program, matches);
+            Area::new(report.name, report.about).hand_written(command(report), get)
+        }),
     )
-    .areas(REPORTS.iter().map(|report| {
-        let get = move |program, matches: &ArgMatches| get(report, program, matches);
-        Area::new(report.name, report.about).hand_written(command(report), get)
-    }))
 }
 
 fn flag(name: &'static str, value: &'static str, help: &'static str) -> Arg {

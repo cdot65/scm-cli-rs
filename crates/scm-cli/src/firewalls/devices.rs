@@ -9,8 +9,7 @@ use crate::shared::calls::{PAGE, Shown, page, with_cause};
 use crate::tenant::Service;
 
 const NOTE: &str = "\
-`list` was tried with one real firewall, whose ID was its serial number. Nobody has tried `get` yet. Auth codes are \
-never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device \
+`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device \
 yet.";
 
 const CAUSE: &str = "this was tried with one real firewall only; one possible cause is a licence without `feature`, \

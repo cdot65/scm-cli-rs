@@ -4,7 +4,7 @@ use serde_json::Value;
 use super::{NEEDS_SECRETS, is_no_secret, refuse_new_without_secrets};
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource, WhenUnchanged};
-use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, TRIED, changing_calls, reading_calls};
 use crate::shared::settle::settle_choice;
 use crate::tenant::Service;
 
@@ -41,7 +41,7 @@ pub(super) fn tacacs_profiles() -> Resource<TacacsServerProfileClient> {
     .secret_at("/server/*/secret", WhenUnchanged::Refuse)
     .secret_unless("/**", WhenUnchanged::Refuse, is_no_secret)
     .settle(settle)
-    .help_note(ONLY_LISTED)
+    .help_note(TRIED)
     .update_note(NEEDS_SECRETS);
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }

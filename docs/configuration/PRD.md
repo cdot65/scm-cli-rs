@@ -2,7 +2,7 @@
 
 Release step 3 in [DESIGN section 9](../DESIGN.md). Written 2026-12-24. The maintainer decided C1 to C12 in section 7 on the same day. Everything else is a default that holds unless the maintainer objects. All milestones are built (2026-12-25); [what is open](#what-is-open) is in section 8.
 
-Read with [ARCHITECTURE.md](ARCHITECTURE.md) (what changes in the code) and [areas/](areas/) (the facts for each area, with their sources). The area files came from reading only. Since then, issue A6 has read lists and items of a real tenant: [foundation-changes](areas/foundation-changes.md), section 10. On 2026-12-26, 122 of 130 lists worked on that tenant, 65 of them with items (#270, #286). Most changes are still untried.
+Read with [ARCHITECTURE.md](ARCHITECTURE.md) (what changes in the code) and [areas/](areas/) (the facts for each area, with their sources). The area files came from reading only. Since then, issue A6 has read lists and items of a real tenant: [foundation-changes](areas/foundation-changes.md), section 10. On 2026-12-26, 122 of 130 lists worked on that tenant, 65 of them with items (#270, #286). On the same day nearly every command was tried ([what is open](#what-is-open)).
 
 ## 1. Problem
 
@@ -84,14 +84,14 @@ DESIGN sections 3, 6 and 7 apply to every command. On top of them:
 **All twelve are decided as recommended, on 2026-12-24.** Two answers add something:
 
 - **C8:** what the SDK and the specification disagree about is written down as issues in scm-sdk-rs, to be looked at again: #34 to #47, listed in section 9.
-- **C12:** the dev tenant has Prisma Access, and since 2026-12-25 one firewall. A push to it and some questions to it were tried on that day. Devices and the other questions ship as not tried until somebody has. Each check still needs the maintainer's yes to the exact commands.
+- **C12:** the dev tenant has Prisma Access, and since 2026-12-25 one firewall. A push to it and some questions to it were tried on that day. Devices and the other questions followed on 2026-12-26. Each check still needs the maintainer's yes to the exact commands.
 
 "Shared" means that a command is there under `scm firewalls` and under `scm sase`.
 
 | # | Question | Decision | Why |
 |---|---|---|---|
 | C1 | Do people who manage Prisma Access also get `zones`? DESIGN gives them only to `firewalls`, with the interfaces, routing and NAT rules. | Yes, share `zones`. Everything else stays as DESIGN has it, NAT rules too, and `scm sase network interfaces` and the like name the `firewalls` form. | Security rules name zones, and the old guide says that Prisma Access has the zones `trust` and `untrust`. The API itself treats all of this alike, so it is our choice. Sharing more later breaks nothing, and taking something away does. Who needs a NAT rule in a Prisma Access folder can already type `scm firewalls`. |
-| C2 | A push needs to say whose changes it takes along. What does `commit` send if nobody says it? | The service account that `scm` signs in with, so only its own changes. Everybody's changes only with `--admin all`, typed each time. | `all` also pushes what a colleague has not finished, and `scm` cannot show what that is. The old CLI sent the service account too. One case needs `all`: by the old guide, the first push of Prisma Access, and each that brings in mobile users or remote networks, wants the changes of everybody and three folders at once. Help says so. The service took the service account on the one tenant where it was tried (2026-12-25, #240). Nobody has tried `all`. |
+| C2 | A push needs to say whose changes it takes along. What does `commit` send if nobody says it? | The service account that `scm` signs in with, so only its own changes. Everybody's changes only with `--admin all`, typed each time. | `all` also pushes what a colleague has not finished, and `scm` cannot show what that is. The old CLI sent the service account too. One case needs `all`: by the old guide, the first push of Prisma Access, and each that brings in mobile users or remote networks, wants the changes of everybody and three folders at once. Help says so. The service took the service account on the one tenant where it was tried (2026-12-25, #240). It took the same client ID with `--admin` too. Nobody has tried `all`. |
 | C3 | Does `commit` ask before it pushes, and wait until the push has ended? The old one did neither, unless told to wait. | Both. `--force` leaves out the question, for scripts, and `--no-wait` the waiting. | It changes live firewalls, and nothing can take it back. The first answer only says that the push was accepted, so a script that does not wait takes a failed push for a good one. Old scripts stop until they get `--force`. |
 | C4 | `export` writes into each item the folder that it is from. How does somebody import that file into another folder? | With the flag `--retarget` beside `--folder`. Without it, naming another folder than the file is an error that explains the flag. | In the old CLI the folder of the command always won, so a wrong folder went through without a word. With no way at all, everybody would edit the files by hand. |
 | C5 | The order of rules decides what a firewall allows. Does `import` put rules in the order of the file? | Not in this release. It creates and changes rules, moves none, and says so in its report and its dry run. `move` changes the order. | Only snippets with one rule show where the service puts a new one, and none that a list has the real order, and NAT and PBF rules cannot be moved at all. A wrong promise is worse here than none. A flag for it can follow the live checks. |
@@ -118,7 +118,7 @@ A resource is one of the seven if the calls themselves are in dispute, or someth
 | Variables | The value can be an object, and the SDK reads only a text | With the rest. If one is an object, the list is an error that says so, until the SDK is changed |
 | Decryption rules for inbound inspection | A text or an object | With the other rules, read without the SDK's types ([security-and-rules](areas/security-and-rules.md), 5.3) |
 | NAT rules | The fallback address, and a translation that only the specification has | With the rest, translations only in a file (the same, 5.4) |
-| Remote networks with several tunnels | Where BGP is in `ecmp_tunnels` | That part only in a file, after read 6 of [sase](areas/sase.md), section 10. Without such a network at hand, the site says that it was not tried |
+| Remote networks with several tunnels | Where BGP is in `ecmp_tunnels` | That part only in a file, after read 6 of [sase](areas/sase.md), section 10. A real tenant refused one with HTTP 400, and the site says so |
 | ZTNA subnets and packet captures | The types of `ip_subnets`, `message` and `port` | After the SDK is changed, which milestone H starts with |
 
 Smaller differences are in section 5 of each area file. A field that `scm` does not know is kept and sent back, except for applications and application filters, as the table says.
@@ -169,17 +169,19 @@ Everything in the table is built, but for the held-back resources. A live check 
 
 | Open | Issue | What it holds up |
 |---|---|---|
-| Live checks of `setup` and `jobs` (B) | #220, scm-sdk-rs #40 | `get` and the fields of a real device, and so `update` of devices |
+| Live checks of `setup` and `jobs` (B) | #220, scm-sdk-rs #40 | The fields of a real device, and so `update` of devices |
 | Live checks of objects and identity (C) | #234, scm-sdk-rs #36 | The disputed fields of applications and their filters, and changes of HIP objects |
-| The rest of the shared configuration, Prisma Access and the reports (D to G, I) | #270 | Nothing in the code. The lists were read on 2026-12-26, but for ZTNA (HTTP 424, no license) and the reports of ADEM. Changes of all seven kinds of rules, of an LDAP profile and of a zone were tried on the same day. All others, and `get` of the rest, ship as not tried |
+| The rest of the shared configuration, Prisma Access and the reports (D to G, I) | #270 | Nothing in the code. Nearly every command was tried on 2026-12-26 (#308). Not tried: a rule that matches traffic, enabled rules of the kinds other than security and NAT, a move past the places of snippets, turning on mobile users, `bgp-routing reset` and changes of settings of the whole tenant |
 | ZTNA Connector (H) | #273, scm-sdk-rs #41 | The same, and `create` and `update` of its subnets |
-| Parts of a push and of the questions to firewalls that nobody has tried | #220 | Nothing in the code. A push to Prisma Access that is delivered: that of `Service Connections` was only committed on 2026-12-25, because the tenant has no service connection. `--admin` with any value, several folders or firewalls, and `workflows deploy` |
+| Parts of a push and of the questions to firewalls that nobody has tried | #220 | Nothing in the code. The folder `Remote Networks`, `--admin all` and other administrators, several firewalls, and `workflows deploy` |
 | Automatic tag actions | #235 | The whole resource. It waits for scm-sdk-rs #34 and check L9 |
 | The other resources of [C8](#what-c8-covers) | scm-sdk-rs #35 | `create`, `update`, `replace`, `export` and `import` of DNS proxies, interface management profiles, route prefix lists, BGP route maps, their redistributions and logical routers |
 
 What was tried on 2026-12-24, on one tenant that had no firewall then: labels, snippets, variables, tags, addresses, folders below `ngfw-shared`, `commit --dry-run` and `jobs list`. A folder directly below `All` was refused with HTTP 500, and `commit` with HTTP 400.
 
 On 2026-12-25, with one firewall: two pushes of its folder were delivered (#240), and `operations local-config list` and the questions `interfaces`, `rules` and `logging-service-status` worked. `route-table` came without data (#284).
+
+On 2026-12-26, nearly every other command (#308). DESIGN has what it showed.
 
 ### Milestone A
 

@@ -11,8 +11,7 @@ const TUNNELS: &str = "ipsec-tunnels";
 const QOS: &str = "qos-profiles";
 const ALL: [&str; 4] = [IKE, IPSEC, TUNNELS, QOS];
 
-const ONLY_LISTED: &str = "With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else \
-     yet, such as a change.";
+const TRIED: &str = "On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.";
 
 fn path(resource: &str) -> String {
     format!("/config/network/v1/{resource}")
@@ -511,7 +510,7 @@ fn an_item_without_an_id_makes_the_list_fail_with_the_cause() {
 }
 
 #[test]
-fn help_says_what_nobody_tried_and_what_scm_does_not_check() {
+fn help_says_what_was_tried_and_what_scm_does_not_check() {
     let world = done(World::new(0));
     let help = |words: &str| {
         let help = world.run(&format!("sase network {words} --help"));
@@ -521,11 +520,12 @@ fn help_says_what_nobody_tried_and_what_scm_does_not_check() {
             .collect::<Vec<_>>()
             .join(" ")
     };
-    assert!(help("").contains("only rules were changed so far, and a zone was made and deleted"));
-    // QoS profiles have a note of their own.
-    for resource in ALL.into_iter().filter(|resource| *resource != QOS) {
-        assert!(help(resource).contains(ONLY_LISTED), "{resource}");
+    assert!(help("").contains("says what was tried with a real tenant"));
+    for resource in ALL {
+        assert!(help(resource).contains(TRIED), "{resource}");
+        assert!(!help(resource).contains("only lists"), "{resource}");
     }
+    assert!(help(&format!("{TUNNELS} delete")).contains("a few seconds"));
     for verb in ["create", "update", "replace", "import"] {
         let help = help(&format!("{TUNNELS} {verb}"));
         let says = "scm does not check whether they are there";

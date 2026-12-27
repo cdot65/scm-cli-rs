@@ -39,6 +39,10 @@ pub(super) fn forwarding_profiles() -> Resource<ForwardingProfilesClient> {
             .at("/type/ztna_agent")
             .heading("ZTNA agent"),
     ])
+    .help_note(
+        "With one real tenant, the kinds `pac_file` and `global_protect_proxy` worked. It refused `ztna_agent` with \
+         HTTP 400.",
+    )
     .update_note(
         "The kind, with its rules, its block rule and `pac_upload`, comes from a file: use `replace` or `import`.",
     )

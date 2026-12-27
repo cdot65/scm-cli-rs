@@ -4,7 +4,7 @@ use serde_json::Value;
 use super::NOT_CHECKED;
 use crate::error::Error;
 use crate::resource::{ContainerKind, Field, IdForm, Identity, Names, Resource};
-use crate::shared::calls::{NO_ID, ONLY_LISTED, changing_calls, reading_calls};
+use crate::shared::calls::{NO_ID, changing_calls, reading_calls, tried};
 use crate::tenant::Service;
 
 pub(super) fn bgp_filtering_profiles() -> Resource<BgpFilteringProfileClient> {
@@ -83,7 +83,10 @@ pub(super) fn bgp_filtering_profiles() -> Resource<BgpFilteringProfileClient> {
     .update_note(
         "The flags are only for IPv4 unicast. All else comes from a file: use `replace` or `import`.",
     )
-    .help_note(ONLY_LISTED);
+    .help_note(concat!(
+        tried!(),
+        " The service refused a profile with a route map or an access list that was not there."
+    ));
     changing_calls!(reading_calls!(resource, ContainerKind::ALL, cause: NO_ID))
 }
 

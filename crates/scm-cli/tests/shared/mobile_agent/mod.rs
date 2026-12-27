@@ -64,7 +64,7 @@ fn only_sase_has_the_area_and_its_help_says_what_was_tried() {
     };
     let area = help("");
     for text in [
-        "only lists were read so far",
+        "Not tried: turning on mobile users",
         "agent-profiles",
         "agent-versions",
         "auth-settings",

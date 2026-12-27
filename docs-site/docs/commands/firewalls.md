@@ -81,7 +81,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only rules were changed so far, and a zone was made and deleted. Of the rest, only lists were read, and many of them were empty.
+The help of each resource says what was tried with a real tenant.
 
 Only `scm firewalls network` has `bgp-auth-profiles`, `nat-rules`, `ospf-auth-profiles`, `pbf-rules`, `ethernet-interfaces`, `aggregate-interfaces`, `dhcp-interfaces`, `interface-management-profiles`, `dns-proxies`, `layer2-subinterfaces`, `layer3-subinterfaces`, `loopback-interfaces`, `tunnel-interfaces`, `vlan-interfaces`, `zone-protection-profiles`, `bgp-address-family-profiles`, `bgp-filtering-profiles`, `bgp-redistribution-profiles`, `bgp-route-map-redistributions`, `bgp-route-maps`, `logical-routers`, `route-access-lists`, `route-prefix-lists`. The other commands are the same: `scm firewalls network`, `scm sase network`.
 The folder decides what it touches, not the domain.
@@ -111,7 +111,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 ```
 
 ## `scm firewalls network bgp-auth-profiles list`
@@ -136,7 +136,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 ```
 
 ## `scm firewalls network bgp-auth-profiles get`
@@ -328,9 +328,9 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. A change of a rule that a firewall has was not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and changes of rules that a firewall had were delivered. A rule that matches traffic was not tried.
 
-On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind: with two layer 3 zones, each with an interface, the push was delivered. That was one rule, for addresses without traffic.
+On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind: with two layer 3 zones, each with an interface, the push was delivered. Correcting that rule was enough for the next push. A disabled rule with such a zone does not stop one.
 ```
 
 ## `scm firewalls network nat-rules list`
@@ -392,9 +392,9 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in one rulebase of a snippet that no folder had. A change of a rule that a firewall has was not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and changes of rules that a firewall had were delivered. A rule that matches traffic was not tried.
 
-On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind: with two layer 3 zones, each with an interface, the push was delivered. That was one rule, for addresses without traffic.
+On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind: with two layer 3 zones, each with an interface, the push was delivered. Correcting that rule was enough for the next push. A disabled rule with such a zone does not stop one.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 
@@ -544,7 +544,7 @@ Options:
 
 The vendor's documents ask for `--from`, `--to`, `--source`, `--destination` and `--service`. The translations come only from a file, and a rule without one translates nothing. A new rule can cut off or misdirect traffic once it is pushed.
 
-On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind: with two layer 3 zones, each with an interface, the push was delivered. That was one rule, for addresses without traffic.
+On 2026-12-26, in a folder with a firewall, the service refused a rule with `any` in both `--from` and `--to` with HTTP 400, although the vendor's documents have that as an example. It took the rule with a zone in both, but the firewall refused the push, because that zone had no kind. So name a zone that has a kind: with two layer 3 zones, each with an interface, the push was delivered. Correcting that rule was enough for the next push. A disabled rule with such a zone does not stop one.
 
 In a snippet, `--rulebase` only decides where a new rule goes: the service gives the rules of both rulebases there in one list, and does not say which rule is in which. So `list` shows both, every other command finds a rule of either, and an export does not say the rulebase.
 
@@ -916,7 +916,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 ```
 
 ## `scm firewalls network ospf-auth-profiles list`
@@ -941,7 +941,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 ```
 
 ## `scm firewalls network ospf-auth-profiles get`
@@ -1133,7 +1133,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in a snippet that no folder had. Rules that a firewall uses were not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this kind was not tried.
 ```
 
 ## `scm firewalls network pbf-rules list`
@@ -1158,7 +1158,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-On 2026-12-26, every command here worked with one real tenant, though not with every flag, for disabled rules in a snippet that no folder had. Rules that a firewall uses were not tried.
+On 2026-12-26, every command here worked with one real tenant, though not with every flag, and only for disabled rules. Pushes of new, changed and deleted ones to a firewall were delivered. An enabled rule of this kind was not tried.
 
 A list can have entries that are no rules but probably the places of snippets in the order of the rules: they have no settings. `list` and `get` show them and say so. `export` leaves them out, and is an error for one alone. scm refuses every change of one, and a file for `import` that has one, because nobody knows what the service would do.
 ```
@@ -1394,7 +1394,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network ethernet-interfaces list`
@@ -1419,7 +1419,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network ethernet-interfaces get`
@@ -1639,7 +1639,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network aggregate-interfaces list`
@@ -1664,7 +1664,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network aggregate-interfaces get`
@@ -1870,7 +1870,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network dhcp-interfaces list`
@@ -1895,7 +1895,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network dhcp-interfaces get`
@@ -1974,7 +1974,7 @@ Options:
       --relay-enabled <BOOLEAN>  Whether the relay runs [possible values: true, false]
   -h, --help                     Print help
 
-A flag for a list has the whole list. Reserved addresses and the options of the server come from a file: use `replace` or `import`. So does a relay in the place of a server, or the other way round: a flag for that is refused.
+A flag for a list has the whole list. Reserved addresses and the options of the server come from a file: use `replace` or `import`. So does a relay in the place of a server, or the other way round: a flag for that is refused. A real tenant refused `--relay-enabled false` with HTTP 400, and took it with `replace`.
 
 A change can cut off the devices on the interface, which then get no address, once it is pushed. Put a name that begins with `$` in single quotes, as in `'$lan'`.
 ```
@@ -2287,7 +2287,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network layer2-subinterfaces list`
@@ -2312,7 +2312,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network layer2-subinterfaces get`
@@ -2512,7 +2512,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network layer3-subinterfaces list`
@@ -2537,7 +2537,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network layer3-subinterfaces get`
@@ -2743,7 +2743,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network loopback-interfaces list`
@@ -2768,7 +2768,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network loopback-interfaces get`
@@ -2974,7 +2974,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network tunnel-interfaces list`
@@ -2999,7 +2999,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network tunnel-interfaces get`
@@ -3203,7 +3203,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network vlan-interfaces list`
@@ -3228,7 +3228,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The name of an interface can begin with `$`, which a shell takes away: put it in single quotes, as in `get '$lan'`.
 ```
 
 ## `scm firewalls network vlan-interfaces get`
@@ -3434,7 +3434,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service takes `list_type` in `non_ip_protocol` and does not send it back.
 ```
 
 ## `scm firewalls network zone-protection-profiles list`
@@ -3459,7 +3459,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service takes `list_type` in `non_ip_protocol` and does not send it back.
 ```
 
 ## `scm firewalls network zone-protection-profiles get`
@@ -3784,7 +3784,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. Only `update --name` did not: the service answered HTTP 404.
 ```
 
 ## `scm firewalls network bgp-address-family-profiles list`
@@ -3809,7 +3809,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. Only `update --name` did not: the service answered HTTP 404.
 ```
 
 ## `scm firewalls network bgp-address-family-profiles get`
@@ -4003,7 +4003,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service refused a profile with a route map or an access list that was not there.
 ```
 
 ## `scm firewalls network bgp-filtering-profiles list`
@@ -4028,7 +4028,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. The service refused a profile with a route map or an access list that was not there.
 ```
 
 ## `scm firewalls network bgp-filtering-profiles get`
@@ -4236,7 +4236,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. Only `update --name` did not: the service answered HTTP 404.
 ```
 
 ## `scm firewalls network bgp-redistribution-profiles list`
@@ -4261,7 +4261,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-With a real tenant, only lists were read so far, and many of them were empty. Nobody has tried anything else yet, such as a change.
+On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag. Only `update --name` did not: the service answered HTTP 404.
 ```
 
 ## `scm firewalls network bgp-redistribution-profiles get`
@@ -4733,7 +4733,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only an empty list was seen. Nobody has tried anything else yet, such as a change.
+The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 ```
 
 ## `scm firewalls network route-access-lists list`
@@ -4758,7 +4758,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only an empty list was seen. Nobody has tried anything else yet, such as a change.
+The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. On 2026-12-26, every command here worked with one real tenant in a snippet, though not with every flag.
 ```
 
 ## `scm firewalls network route-access-lists get`
@@ -4803,7 +4803,7 @@ Options:
       --description <TEXT>  What it is for
   -h, --help                Print help
 
-The entries come only from a file. Without one, the list has none.
+The entries come only from a file. Without one, the list has none. In a file, `source_address` is `{"address": "any"}`, or for an address with its wildcard `{"entry": {"address": "192.0.2.0", "wildcard": "0.0.0.255"}}`. The service refuses the two side by side without `entry`.
 ```
 
 ## `scm firewalls network route-access-lists update`
@@ -4830,6 +4830,8 @@ Options:
   -h, --help                Print help
 
 The entries come from a file, which has the whole list: use `replace` or `import`.
+
+In a file, `source_address` is `{"address": "any"}`, or for an address with its wildcard `{"entry": {"address": "192.0.2.0", "wildcard": "0.0.0.255"}}`. The service refuses the two side by side without `entry`.
 ```
 
 ## `scm firewalls network route-access-lists replace`
@@ -4853,6 +4855,8 @@ Options:
       --dry-run            Show what would change without changing anything
       --tenant <NAME>      Use this registered tenant for this command
   -h, --help               Print help
+
+In a file, `source_address` is `{"address": "any"}`, or for an address with its wildcard `{"entry": {"address": "192.0.2.0", "wildcard": "0.0.0.255"}}`. The service refuses the two side by side without `entry`.
 ```
 
 ## `scm firewalls network route-access-lists delete`
@@ -4922,6 +4926,8 @@ Options:
       --tenant <NAME>      Use this registered tenant for this command
       --retarget           Put every item into the folder, snippet or device given, whatever the file says
   -h, --help               Print help
+
+In a file, `source_address` is `{"address": "any"}`, or for an address with its wildcard `{"entry": {"address": "192.0.2.0", "wildcard": "0.0.0.255"}}`. The service refuses the two side by side without `entry`.
 ```
 
 ## `scm firewalls network route-prefix-lists`
@@ -4943,7 +4949,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only an empty list was seen. Nobody has tried anything else yet, such as a change.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only an empty list was seen.
 ```
 
 ## `scm firewalls network route-prefix-lists list`
@@ -4968,7 +4974,7 @@ Options:
       --offset <N>         Skip this many items first
   -h, --help               Print help
 
-The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only an empty list was seen. Nobody has tried anything else yet, such as a change.
+The vendor's documents and the SDK describe it in different ways, so `create`, `update`, `replace`, `export` and `import` are held back until somebody has seen a real one: a change could write fields that the service does not know. `list --folder <folder> --all --output json` has the data, with secrets hidden. The service gives this list only as one answer, which does not say whether it is complete: scm cannot notice if an item is missing. With a real tenant, only an empty list was seen.
 ```
 
 ## `scm firewalls network route-prefix-lists get`
@@ -5070,7 +5076,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`list` was tried with one real firewall, whose ID was its serial number. Nobody has tried `get` yet. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device yet.
+`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device yet.
 ```
 
 ## `scm firewalls setup devices list`
@@ -5092,7 +5098,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`list` was tried with one real firewall, whose ID was its serial number. Nobody has tried `get` yet. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device yet.
+`list` and `get` were tried with one real firewall, whose ID was its serial number. Auth codes are never shown, and nor is a field that `scm` does not know: it has [redacted] in its place. No command changes a device yet.
 ```
 
 ## `scm firewalls setup devices get`
