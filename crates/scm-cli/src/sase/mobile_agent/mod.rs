@@ -15,12 +15,13 @@ mod infrastructure_settings;
 mod locations;
 mod tunnel_profiles;
 
-use scm_sdk::{Client, Error as SdkError, ErrorKind, RawRequest, Result as SdkResult};
+use scm_sdk::{Client, ErrorKind};
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::error::Error;
 use crate::resource::{Area, Failure, Field, Resource};
+use crate::sase::request;
 use crate::shared::calls::ONLY_LISTED;
 
 /// What every change ends with. The second half is that of `sase deployment`.
@@ -114,19 +115,6 @@ fn with_id<C: 'static>(resource: Resource<C>) -> Resource<C> {
                 item["id"].as_str().is_none_or(|id| id.trim().is_empty()) || is_from_elsewhere(item)
             },
         )
-}
-
-/// A request with `body`, for what the types of the SDK cannot say.
-fn request(
-    client: &Client,
-    method: &str,
-    path: &str,
-    body: &impl Serialize,
-) -> SdkResult<RawRequest> {
-    let body = serde_json::to_value(body).map_err(|_| SdkError::new(ErrorKind::Validation))?;
-    let method = method.parse();
-    let method = method.map_err(|_| SdkError::new(ErrorKind::Configuration))?;
-    RawRequest::new(method, path).json_value(&body, client.limits().max_request_bytes)
 }
 
 /// The folder as each request has it that needs one.

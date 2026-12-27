@@ -355,7 +355,7 @@ For `deployment`:
 - `--routing-preference` of `bgp-routing` is now [a field of a file](prisma-access.md#bgp-routing). `reset` shows with `--dry-run` what it would do.
 - `--region` of `remote-networks` and `service-connections` is now `--location-region`, and `--subnets a,b` is `--subnet a --subnet b`. `remote-networks` takes only `--folder`, and no `--snippet` or `--device`.
 - `--bgp` and `--bgp-peer` of `remote-networks` and `service-connections`, and `--ecmp-tunnel` of `remote-networks`, are now [fields of a file](prisma-access.md#bgp-and-its-secrets). `--bgp-secret`, `--bgp-peer-secret` and the two with `-prompt` are gone: `update` has `--bgp-secret-stdin`, `--bgp-secret-file`, `--bgp-peer-secret-stdin` and `--bgp-peer-secret-file`, and for `create` the secrets are in the file. The other flags keep their names, but `--add-…`, `--remove-…`, `--clear-…` and `--set` are gone, as the table above says.
-- `--connector-block` and `--application-block` of `shared-infrastructure-settings` keep their names, once for each block.
+- `--connector-block`, `--application-block` and `--egress-ip-notification-url` of `shared-infrastructure-settings` are gone, because nobody knows [in which form the service takes them](prisma-access.md#shared-infrastructure-settings). Use the web interface.
 - `--region`, `--aggregate-region` and `--continent` of `locations list` are now `--search <text>`, which looks at all columns. `get` takes the exact name or ID: capitals count.
 
 For `mobile-agent`, the longer names such as `forwarding-profile-destinations` are gone, as everywhere. These flags changed:

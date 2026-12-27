@@ -210,8 +210,6 @@ fn a_comma_in_a_repeated_flag_is_refused() {
         "internal-dns-servers update branch --domain-name a.example,b.example",
         "bandwidth-allocations update us-southwest --spn-name one,two",
         "bgp-routing update --outbound-route 192.0.2.0/24,198.51.100.0/24",
-        "shared-infrastructure-settings update --connector-block 192.0.2.0/24,198.51.100.0/24",
-        "shared-infrastructure-settings update --application-block 192.0.2.0/24,198.51.100.0/24",
     ] {
         let error = failure(&world.run(&format!("sase deployment {words}")), 2);
         assert!(error.contains("comma"), "{words}: {error}");

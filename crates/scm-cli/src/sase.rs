@@ -6,6 +6,8 @@ mod insights;
 mod mobile_agent;
 mod ztna;
 
+use scm_sdk::{Client, Error as SdkError, ErrorKind, RawRequest, Result as SdkResult};
+use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
@@ -39,6 +41,19 @@ pub(crate) fn area() -> Area {
         .hand_written(shared::commit_command(), |program, matches| {
             shared::commit(program, "sase", matches)
         })
+}
+
+/// A request with `body`, for what the types of the SDK cannot say.
+fn request(
+    client: &Client,
+    method: &str,
+    path: &str,
+    body: &impl Serialize,
+) -> SdkResult<RawRequest> {
+    let body = serde_json::to_value(body).map_err(|_| SdkError::new(ErrorKind::Validation))?;
+    let method = method.parse();
+    let method = method.map_err(|_| SdkError::new(ErrorKind::Configuration))?;
+    RawRequest::new(method, path).json_value(&body, client.limits().max_request_bytes)
 }
 
 /// The body of a change of an item that has only a name: the SDK's type needs it, and a body from `scm` does not have

@@ -71,6 +71,7 @@ deployment remote-networks | update | --bgp-peer-secret-prompt=--bgp-peer-secret
 deployment service-connections | create update | --bgp --bgp-peer --region=--location-region --subnets=--subnet
 deployment service-connections | create | --bgp-peer-secret --bgp-peer-secret-prompt --bgp-secret --bgp-secret-prompt
 deployment service-connections | update | --bgp-peer-secret-prompt=--bgp-peer-secret-stdin --bgp-peer-secret=--bgp-peer-secret-stdin --bgp-secret-prompt=--bgp-secret-stdin --bgp-secret=--bgp-secret-stdin
+deployment shared-infrastructure-settings | update | --application-block --connector-block --egress-ip-notification-url
 mobile-agent agent-profiles | create update | --agent-ui --authentication-override --custom-checks --gateways --gp-app-config --hip-collection --internal-host-detection --internal-host-detection-v6 --machine-account-exists-with-serialno --passcode-prompt=--passcode-stdin --passcode=--passcode-stdin --uninstall-password-prompt=--uninstall-password-stdin --uninstall-password=--uninstall-password-stdin
 mobile-agent forwarding-destinations | create update | --fqdn --ip-address
 mobile-agent forwarding-profiles | create update | --block-rule --forwarding-rule --pac-upload --type --type-config

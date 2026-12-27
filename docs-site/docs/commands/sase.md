@@ -1979,18 +1979,14 @@ Options:
           Write a redacted debug trace to a private file and print its path
       --infra-bgp-as <TEXT>
           The BGP AS number of Prisma Access
-      --egress-ip-notification-url <TEXT>
-          The address that is told when egress IP addresses change
       --tenant <NAME>
           Use this registered tenant for this command
-      --connector-block <TEXT>
-          An IPv4 block for traffic between connectors; can be repeated
-      --application-block <TEXT>
-          An IPv4 block for traffic from connectors to applications; can be repeated
   -h, --help
           Print help
 
 Prisma Access needs the infrastructure subnet for itself. Once it is in use, another one can need a request to Palo Alto Networks and a maintenance window.
+
+scm changes only the subnets and the BGP AS number. The service shows the address for egress IP notifications and the blocks of connectors in another form than the vendor documents for a change, and nobody knows which one it takes. So if there are any, scm changes nothing: use the web interface.
 ```
 
 ## `scm sase deployment shared-infrastructure-settings replace`
@@ -2010,6 +2006,8 @@ Options:
   -h, --help             Print help
 
 Prisma Access needs the infrastructure subnet for itself. Once it is in use, another one can need a request to Palo Alto Networks and a maintenance window.
+
+scm changes only the subnets and the BGP AS number. The service shows the address for egress IP notifications and the blocks of connectors in another form than the vendor documents for a change, and nobody knows which one it takes. So if there are any, scm changes nothing: use the web interface.
 ```
 
 ## `scm sase deployment shared-infrastructure-settings export`
@@ -2050,6 +2048,8 @@ Options:
   -h, --help             Print help
 
 Prisma Access needs the infrastructure subnet for itself. Once it is in use, another one can need a request to Palo Alto Networks and a maintenance window.
+
+scm changes only the subnets and the BGP AS number. The service shows the address for egress IP notifications and the blocks of connectors in another form than the vendor documents for a change, and nobody knows which one it takes. So if there are any, scm changes nothing: use the web interface.
 
 The API key is not in the file, because only the service sets it.
 ```

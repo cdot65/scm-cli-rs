@@ -45,7 +45,7 @@ How to read this file. The SDK is `scm-sdk` 0.12.0, read at `origin/main` of `sc
 | `bandwidth-allocations` | the same | none | name only, which cannot be changed | create 392, update 408, get 424, fetch 442, delete 454, list 476, list_all 494 | The name is a compute region. The PUT has no ID in its path. `delete` needs the termination nodes too (section 5) |
 | `internal-dns-servers` | the same | none | ID, name | create 633, get 649, update 665, delete 683, list 695, list_all 713, fetch 731 | |
 | `bgp-routing` | get update replace export import, and `reset` | none | singleton | get 549, create 556, update 565, delete 591 | SDK `create` is the same PUT as `update`. SDK `delete` is a PUT of defaults |
-| `shared-infrastructure-settings` | get update replace export import | none | singleton | get 838, update 852 | Six fields can be set. The answer has a secret |
+| `shared-infrastructure-settings` | get update replace export import | none | singleton | get 838, update 852 | Six fields can be set, of which `scm` sends three (section 5, 14). The answer has a secret |
 | `locations` | list get | none | `value` | list 775, fetch 785 | Read only, one answer without a page or a count. Name at `/display` |
 
 ### `scm sase mobile-agent …`
@@ -199,7 +199,7 @@ What the service sends back was never established for any configuration secret h
 11. **`spn_name_list` of an allocation** is made by the service, perhaps only after a commit (`guide:254-256`, `:506`). A PUT that leaves it out could remove nodes that remote networks use. Send what the item has.
 12. **BGP routing:** `routing_preference` is one of two objects, `{"default": {}}` or `{"hot_potato_routing": {}}` (`s-dep:1916-1928`). Never send both.
 13. **Defaults of `reset` are the SDK's,** not the service's. Whether they are what a new tenant has is UNKNOWN. Help says which values they are.
-14. **Shared infrastructure settings:** the answer has 12 fields and a PUT takes six (`s-dep:2265-2330`). `ipv6` can be read but not set. The two lists of blocks have hyphens in their names, unlike all others, and take at most 100 entries (`dep:62`).
+14. **Shared infrastructure settings:** the answer has 12 fields and a PUT takes six (`s-dep:2265-2330`). `ipv6` can be read but not set. The two lists of blocks have hyphens in their names, unlike all others, and take at most 100 entries (`dep:62`). **A real tenant answers in another form** (seen on 2026-12-26, issue 307, and scm-sdk-rs issue 54): four lists of blocks, with underscores and two of them for IPv6, and `egress_ip_notification_url` as an object with `msg`, `@status` and `result`, which has `total-count` and `url`. Which form a PUT takes is UNKNOWN, so `scm` sends only the three fields that both name in the same way.
 15. **A wrong infrastructure subnet is hard to undo:** a later change needs a request to the vendor and a maintenance window (`guide:62-65`, old CLI).
     **Asked for a name, `internal-dns-servers`, `remote-networks` and `service-connections` answer with the item alone,** without `data` and `total` (seen on 2026-12-26, issue 304). The SDK makes an empty page of that and keeps the fields beside it (scm-sdk-rs issue 51), so `page` in `sase/deployment/mod.rs` takes the item from there. Without a name, a list without a total stays an error.
 
@@ -277,7 +277,7 @@ All old commands start with `airs strata` or `scm strata`, new ones with `scm sa
 | `internal-dns-servers` with the seven verbs | The same. `--primary` and `--secondary` stay, `--domain-name` is repeated |
 | `locations list --continent --region --aggregate-region` | `locations list --search <TEXT>`. `--region` would mean another thing now. The three were applied by the CLI, not by the service |
 | `locations get <value>` | The same, and it finds an exact text. The old one ignored case |
-| `shared-infrastructure-settings get\|update\|backup\|load` | `get\|update\|export\|import`, and `replace`. `--infrastructure-subnet`, `--infrastructure-subnet-ipv6`, `--infra-bgp-as`, `--egress-ip-notification-url` stay. `--connector-block` and `--application-block` stay and are repeated |
+| `shared-infrastructure-settings get\|update\|backup\|load` | `get\|update\|export\|import`, and `replace`. `--infrastructure-subnet`, `--infrastructure-subnet-ipv6`, `--infra-bgp-as` stay. `--egress-ip-notification-url`, `--connector-block` and `--application-block` are gone (section 5, 14) |
 
 ### `mobile-agent`
 

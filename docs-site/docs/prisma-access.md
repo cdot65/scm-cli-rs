@@ -182,11 +182,11 @@ routing_preference:
 
 ```sh
 scm sase deployment shared-infrastructure-settings get
-scm sase deployment shared-infrastructure-settings update --connector-block 198.51.100.0/25 --dry-run
+scm sase deployment shared-infrastructure-settings update --infra-bgp-as 65001 --dry-run
 ```
 
 - **Be careful with the infrastructure subnet.** Once it is in use, another one can need a request to Palo Alto Networks and a maintenance window. A change of it comes with a message.
 - **Only the service sets** `ipv6`, `folder`, `api_key`, the loopback IPs and the two other IP addresses. A file can have them, and they are not sent.
 - **The API key is never shown,** and `export` leaves it out.
-- **`--egress-ip-notification-url` can have a secret in it.** `scm` hides a password, the values of the query, and the whole address if a part of its path looks like a key. A flag refuses such an address, so put it in a file. An export has the mark `[redacted]` in its place, which `import` refuses: put the address in again, or remove the line to keep the one that is there.
-- `--connector-block` and `--application-block` can be repeated, and are the whole list. Each list takes at most 100 blocks.
+- **`scm` changes only the subnets and the BGP number.** The service shows the address for egress IP notifications and the blocks of connectors in another form than the vendor documents for a change, and nobody knows which one it takes. If the settings have any of them, `scm` changes nothing at all, because they could be lost. Use the web interface.
+- **The address for egress IP notifications can have a secret in it.** It is `result.url` in `egress_ip_notification_url`. `scm` hides a password, the values of the query, and the whole address if a part of its path looks like a key. It also hides `msg` and any other text beside it but `@status`, unless that says only `success` or `ok`. If the service sends the address alone, without `result`, `scm` hides all of it as soon as it has a secret. An export has the mark `[redacted]` there, which `import` refuses: remove `egress_ip_notification_url` from the file.
