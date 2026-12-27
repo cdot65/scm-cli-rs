@@ -21,11 +21,16 @@ env:
 
 # Branch protection on `main` requires the jobs linux, musl, docs and macos by name, so rename one only together with the branch protection rule.
 jobs:
-  linux:
-    name: linux
-    runs-on: ubuntu-latest
-    # It takes about 30 minutes, and longer with each new area. This only stops one that hangs.
+  # The tests need the fast CPU of pve, which has room for one job. The older hosts pve2 and pve3 take the rest.
+  tests:
+    name: tests
+    runs-on: pve
+    # This only stops one that hangs.
     timeout-minutes: 60
+    env:
+      # The job may use 8 CPUs, but sees all 10 of the machine.
+      CARGO_BUILD_JOBS: "8"
+      RUST_TEST_THREADS: "8"
     steps:
       - name: Check out source
         uses: https://github.com/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -34,8 +39,7 @@ jobs:
       - name: Install system packages
         run: scripts/ci/install-packages.sh ca-certificates curl gcc git libc6-dev
       - name: Install Rust
-        run: scripts/ci/install-rust.sh "$RUST_VERSION" --component rustfmt,clippy
-      # Without the registry index: cargo deny reads there which versions were yanked.
+        run: scripts/ci/install-rust.sh "$RUST_VERSION"
       - name: Restore what was built for the dependencies
         id: cache
         uses: https://github.com/actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
@@ -43,28 +47,14 @@ jobs:
           path: |
             ${{ env.CARGO_HOME }}/registry/cache
             target
-          key: cargo-linux-${{ env.RUST_VERSION }}-${{ env.MSRV }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/*/Cargo.toml') }}
+          key: cargo-tests-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'crates/*/Cargo.toml') }}
           # `main` only looks whether there is one: a push to any branch could have written it.
           lookup-only: ${{ github.event_name == 'push' }}
-      - name: Check formatting
-        run: cargo fmt --all -- --check
-      - name: Run Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
       # scm-cli-sdk-tests is tested on its own, because Cargo would give its SDK features to the others.
-      - name: Check that scm is tested with the SDK features of a release
-        run: scripts/ci/check-test-features.sh
       - name: Test scm and the crates around it
         run: cargo test --workspace --exclude scm-cli-sdk-tests --locked
       - name: Test the SDK client through the harness
         run: cargo test --package scm-cli-sdk-tests --locked
-      - name: Check the minimum supported Rust version
-        run: |
-          rustup toolchain install "$MSRV" --profile minimal
-          cargo "+$MSRV" check --workspace --all-targets --locked
-      - name: Install cargo-deny
-        run: scripts/ci/install-cargo-deny.sh
-      - name: Check dependency licences, advisories, bans and sources
-        run: cargo deny --locked --all-features check
       # Nothing of this workspace is in it, so scm and its tests are always built.
       - name: Leave only what was built for the dependencies
         if: github.event_name == 'push' && steps.cache.outputs.cache-hit != 'true'
@@ -78,9 +68,80 @@ jobs:
             target
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
+  lint:
+    name: lint
+    runs-on: pve3
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: https://github.com/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Install system packages
+        run: scripts/ci/install-packages.sh ca-certificates curl gcc git libc6-dev
+      - name: Install Rust
+        run: scripts/ci/install-rust.sh "$RUST_VERSION" --component rustfmt,clippy
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Check that scm is tested with the SDK features of a release
+        run: scripts/ci/check-test-features.sh
+
+  msrv:
+    name: msrv
+    runs-on: pve3
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: https://github.com/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Install system packages
+        run: scripts/ci/install-packages.sh ca-certificates curl gcc git libc6-dev
+      - name: Install Rust
+        run: scripts/ci/install-rust.sh "$RUST_VERSION"
+      - name: Check the minimum supported Rust version
+        run: |
+          rustup toolchain install "$MSRV" --profile minimal
+          cargo "+$MSRV" check --workspace --all-targets --locked
+
+  deny:
+    name: deny
+    runs-on: pve2
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: https://github.com/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Install system packages
+        run: scripts/ci/install-packages.sh ca-certificates curl gcc git libc6-dev
+      - name: Install Rust
+        run: scripts/ci/install-rust.sh "$RUST_VERSION"
+      - name: Install cargo-deny
+        run: scripts/ci/install-cargo-deny.sh
+      - name: Check dependency licences, advisories, bans and sources
+        run: cargo deny --locked --all-features check
+
+  # Branch protection asks for this name. It fails if a part failed, was cancelled or was skipped.
+  linux:
+    name: linux
+    runs-on: pve2
+    needs: [tests, lint, msrv, deny]
+    if: ${{ always() }}
+    timeout-minutes: 5
+    steps:
+      - name: Check that every part passed
+        env:
+          RESULTS: tests=${{ needs.tests.result }} lint=${{ needs.lint.result }} msrv=${{ needs.msrv.result }} deny=${{ needs.deny.result }}
+        run: |
+          echo "$RESULTS"
+          [ "$RESULTS" = "tests=success lint=success msrv=success deny=success" ]
+
   musl:
     name: musl
-    runs-on: ubuntu-latest
+    runs-on: pve2
     timeout-minutes: 30
     env:
       TARGET: x86_64-unknown-linux-musl
@@ -137,7 +198,7 @@ jobs:
         run: scripts/ci/install-rust.sh "$RUST_VERSION" --component clippy
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      # In two parts for the same reason as in the linux job. Built first, so that a step that fails
+      # In two parts for the same reason as in the tests job. Built first, so that a step that fails
       # says whether the code or a test is at fault.
       - name: Build the tests of scm and the crates around it
         run: cargo test --workspace --exclude scm-cli-sdk-tests --locked --no-run
@@ -152,7 +213,7 @@ jobs:
 
   docs:
     name: docs
-    runs-on: ubuntu-latest
+    runs-on: pve2
     timeout-minutes: 15
     steps:
       - name: Check out source

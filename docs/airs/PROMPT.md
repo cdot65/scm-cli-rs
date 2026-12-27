@@ -48,7 +48,7 @@ Build only the <area> area of the `airs` domain in scm-cli-rs: read AGENTS.md, d
 ## What the last session learned
 
 - **Tools:** `tea` is signed in. `cargo` is in `~/.cargo/bin`. The maintainer's Linux machine has no musl compiler and no `cargo-deny`, so only CI checks those two. That is expected; install nothing for it without asking.
-- **Waiting for CI:** `tea api repos/cdot.io/scm-cli-rs/commits/<sha>/status` gives the combined state. Jobs start one after another, so wait until `linux`, `musl`, `docs` and `macos` have all reported. A run takes about 5 minutes. Forgejo serves no job logs through its API: reproduce a failure locally, or ask the maintainer to look.
+- **Waiting for CI:** `tea api repos/cdot.io/scm-cli-rs/commits/<sha>/status` gives the combined state. `linux` starts only after `tests`, `lint`, `msrv` and `deny`, so wait until `linux`, `musl`, `docs` and `macos` have all reported. A run takes about 5 minutes. Forgejo serves no job logs through its API: reproduce a failure locally, or ask the maintainer to look.
 - **Merging:** the branch must be up to date with `main`. This merges only the commit that was tested:
   `tea api -X POST repos/cdot.io/scm-cli-rs/pulls/<n>/merge -f Do=squash -f head_commit_id=<sha> -F delete_branch_after_merge=true`
 - **Several issues at once** clash in `cli.rs`, DESIGN, the generated reference and the skill. Merge one, update the others, and let CI run again.

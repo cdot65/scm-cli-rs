@@ -234,7 +234,7 @@ Today `strata objects addresses backup` names only the area, `strata network nat
 | The first real push breaks something, because no reading shows what it does. | Only on a folder with nothing in it or with a test firewall, while nobody else works on the tenant, and not with `--admin all` ([setup-and-operations](areas/setup-and-operations.md), section 10). |
 | A changed VPN or routing key only shows itself after a push, when the tunnel is down. | Requirement 8. The key is asked for again, which makes some small changes tedious. |
 | One item that the SDK cannot read makes the whole list fail. Decryption rules for inbound inspection will do that if the service follows its specification. | An error that says so, never a shorter list. Issues for the SDK, and reading without its types where a real item needs it. |
-| The program and the test suite grow with about 100 resources. | A2 and A5. Watch the time of the CI jobs: `linux` stops after 60 minutes, `macos` and `musl` after 30. |
+| The program and the test suite grow with about 100 resources. | A2 and A5. Watch the time of the CI jobs: `tests` stops after 60 minutes, `lint`, `msrv`, `macos` and `musl` after 30. |
 | Nobody has a tenant with ZTNA, ADEM or a certain interface. | Ship it as not tried, and say that on the site, as step 2 did. |
 | The shared implementation grows an option for each odd resource. | Two resources need it, or it stays in the domain's own code. |
 
