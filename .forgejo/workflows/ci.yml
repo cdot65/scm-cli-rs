@@ -21,16 +21,11 @@ env:
 
 # Branch protection on `main` requires the jobs linux, musl, docs and macos by name, so rename one only together with the branch protection rule.
 jobs:
-  # The tests need the fast CPU of pve, which has room for one job. The older hosts pve2 and pve3 take the rest.
   tests:
     name: tests
-    runs-on: pve
+    runs-on: scm-cli-rs
     # This only stops one that hangs.
     timeout-minutes: 60
-    env:
-      # The job may use 8 CPUs, but sees all 10 of the machine.
-      CARGO_BUILD_JOBS: "8"
-      RUST_TEST_THREADS: "8"
     steps:
       - name: Check out source
         uses: https://github.com/actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -70,7 +65,7 @@ jobs:
 
   lint:
     name: lint
-    runs-on: pve3
+    runs-on: scm-cli-rs
     timeout-minutes: 30
     steps:
       - name: Check out source
@@ -90,7 +85,7 @@ jobs:
 
   msrv:
     name: msrv
-    runs-on: pve3
+    runs-on: scm-cli-rs
     timeout-minutes: 30
     steps:
       - name: Check out source
@@ -108,7 +103,7 @@ jobs:
 
   deny:
     name: deny
-    runs-on: pve2
+    runs-on: scm-cli-rs
     timeout-minutes: 15
     steps:
       - name: Check out source
@@ -127,7 +122,7 @@ jobs:
   # Branch protection asks for this name. It fails if a part failed, was cancelled or was skipped.
   linux:
     name: linux
-    runs-on: pve2
+    runs-on: scm-cli-rs
     needs: [tests, lint, msrv, deny]
     if: ${{ always() }}
     timeout-minutes: 5
@@ -141,7 +136,7 @@ jobs:
 
   musl:
     name: musl
-    runs-on: pve2
+    runs-on: scm-cli-rs
     timeout-minutes: 30
     env:
       TARGET: x86_64-unknown-linux-musl
@@ -213,7 +208,7 @@ jobs:
 
   docs:
     name: docs
-    runs-on: pve2
+    runs-on: scm-cli-rs
     timeout-minutes: 15
     steps:
       - name: Check out source
