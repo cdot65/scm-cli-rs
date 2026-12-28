@@ -47,6 +47,8 @@ pub struct Identity {
     pub(super) slug: Option<&'static str>,
     /// What tells items with the same ID apart.
     pub(super) told_apart_by: &'static [&'static str],
+    /// Several items can have one ID, and nothing says what tells them apart.
+    pub(super) id_is_shared: bool,
     /// Only `create` sends the name.
     pub(super) has_fixed_name: bool,
     /// The ID is another one after each change.
@@ -65,6 +67,7 @@ impl Identity {
             name: None,
             slug: None,
             told_apart_by: &[],
+            id_is_shared: false,
             has_fixed_name: false,
             id_changes: false,
             id_is_given: false,
@@ -102,6 +105,16 @@ impl Identity {
         }
     }
 
+    /// Several items can have one ID, and nobody says what tells them apart. A list then shows each, also two that
+    /// are the same in every field. Only for a resource without `get`.
+    #[must_use]
+    pub const fn id_is_shared(self) -> Self {
+        Self {
+            id_is_shared: true,
+            ..self
+        }
+    }
+
     /// Items have a name, which the API's calls take, and no ID. Give the resource a `get` call only if the
     /// name is unique. Without one, a name that several items share is an error.
     #[must_use]
@@ -112,6 +125,7 @@ impl Identity {
             name: None,
             slug: None,
             told_apart_by: &[],
+            id_is_shared: false,
             has_fixed_name: false,
             id_changes: false,
             id_is_given: false,

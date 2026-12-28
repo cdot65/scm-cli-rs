@@ -1,6 +1,6 @@
 ---
 name: scm-cli
-description: Commands and safety rules of scm, the Strata Cloud Manager CLI. These work, scm tenant, for credentials, workflows to copy them from prisma-airs-cli, set up a workspace or AI provider and deploy files, scm doctor, scm iam, for roles, service accounts, policies, scopes, scm incidents, scm subscription, scm airs workspaces, gateway, for telemetry, keys, guardrails, providers, limits and inference, runtime, for security profiles, topics, API keys, apps, scans and sessions, redteam, for targets, channels, prompt sets and scans, supplychain, for models, skills, their scans and groups, scm firewalls and scm sase, for objects, identity, security, network, setup, jobs and commit, and in scm sase insights, adem, deployment, mobile-agent and ztna. Use when asked to install scm-cli, register, switch or check tenants, manage access, AIRS workspaces, runtime or model security, red teaming, or configuration of firewalls or Prisma Access, scan a prompt, response, model or skill, find a scan, or see what an app or session scanned.
+description: Commands and safety rules of scm, the Strata Cloud Manager CLI. These work, scm tenant, for credentials, workflows to copy them from prisma-airs-cli, set up a workspace or AI provider and deploy files, scm doctor, scm iam, for roles, service accounts, policies, scopes, scm incidents, scm subscription, scm airs workspaces, gateway, for telemetry, keys, guardrails, limits and inference, runtime, for security profiles, topics, apps and scans, redteam, supplychain, for models, skills, their scans and groups, scm firewalls and scm sase, for objects, identity, security, network, setup, jobs and commit, and in scm sase insights, adem, deployment, mobile-agent and ztna. Use when asked to install scm-cli, register, switch or check tenants, manage access, AIRS workspaces, runtime or model security, red teaming, or configuration of firewalls or Prisma Access, scan a prompt, response, model or skill, find a scan, or see what an app or session scanned.
 ---
 
 # scm-cli
@@ -26,7 +26,7 @@ scm tenant remove <name> --force        # only after the user agreed
 - Never open a tenant file. It holds the secrets as plain text. `get` shows the rest.
 - `scan`, `scan-batches`, `scan-results`, `scan-reports` and `topics eval` need `--scanner-api-key-file` or `--scanner-api-token-file` of `update` once. `airs gateway inference` needs `--inference-api-key-file` and `--inference-endpoint`. `update` drops comments in the file.
 - The first tenant is selected when it is added. After that, only `use` changes the selection.
-- `--tenant <name>` uses another tenant for one command: `iam`, `incidents`, `airs`, `firewalls`, `sase`, `doctor`, or `get` or `path` without a name.
+- `--tenant <name>` uses another tenant for one command: `iam`, `incidents`, `subscription`, `airs`, `firewalls`, `sase`, `doctor`, or `get` or `path` without a name.
 
 ### Copy them from prisma-airs-cli
 
@@ -84,7 +84,7 @@ scm airs runtime customer-apps update <app> --environment <text> --updated-by <e
 
 ## What to do
 
-- scm does not manage tenants (TSGs) in the cloud: no command lists, creates, changes or deletes one.
+- scm does not manage tenants (TSGs) in the cloud: no command lists, creates, changes or deletes one. `scm subscription licenses list` and `instances list` only read. Nothing says whether a list is whole. The JSON has names of accounts and people and serial numbers: do not pass it on unasked. No command makes an instance or gives a license to a tenant.
 - For any other task, tell the user that scm-cli cannot do it yet. Do not make up a command, or present a planned one as working.
 - Check which program `scm` is before running it: prisma-airs-cli and the Python `pan-scm-cli` also install a command with that name. `command -v scm` shows where it is, and `scm --version` of this CLI prints a bare version number that starts with `0.`.
 - Do not use `airs` to reach this CLI: an `airs` on the machine is most likely prisma-airs-cli. There are no packages of this one. In a checkout of the repository, with Rust 1.89 or newer, run `cargo build --release`, then `target/release/scm --version`.

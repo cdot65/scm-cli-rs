@@ -42,7 +42,7 @@ pub fn without_spellings() -> Command {
             group("browser", [resource("users", &[])]).visible_alias("seb"),
             group("dlp", [resource("patterns", &[])]),
             group("iam", [resource("roles", &[]), resource("scopes", &[])]),
-            group("subscription", [placeholder("instances")]),
+            group("subscription", [resource("licenses", &[])]),
             resource("incidents", &[]),
             tenant(),
             leaf("doctor"),

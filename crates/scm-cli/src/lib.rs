@@ -33,6 +33,7 @@ pub mod secret;
 mod shared;
 mod shell;
 mod shortcut;
+mod subscription;
 pub mod tenant;
 pub mod terminal;
 mod trace;

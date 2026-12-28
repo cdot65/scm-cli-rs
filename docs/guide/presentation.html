@@ -4,7 +4,7 @@ How to use and maintain scm: a presentation for new teammates. Open this file in
 It is made of the pages in this folder. The controls and the look come from the presentations of dc-monitor and Files.
 
 To change it, edit this file, and the page that has the fact. Every slide is a <section class="slide …">: "works" is blue, "does" is gold,
-"fails" is red. data-on, data-down and data-asleep say which names are lit in the line at the bottom: tenant, doctor, workflows, iam, incidents, airs,
+"fails" is red. data-on, data-down and data-asleep say which names are lit in the line at the bottom: tenant, doctor, workflows, iam, incidents, subscription, airs,
 firewalls, sase, shared (firewalls and sase), commands (all that work), planned, scm-cli, harness, probe, reference, sdk-tests, crates (all of
 these), sdk. The fonts are at the very end.
 
@@ -501,15 +501,15 @@ Status: ok</i></pre></div></li>
         <div><dt>supplychain</dt><dd>scans of AI models and AI skills</dd></div>
       </dl></div>
       <div><h3>The others</h3><dl>
-        <div><dt>iam</dt><dd>who may do what in a tenant</dd></div>
+        <div><dt>iam, subscription</dt><dd>access, and licenses</dd></div>
         <div><dt>incidents</dt><dd>what is wrong, in any product</dd></div>
         <div><dt>tenant, doctor</dt><dd>scm on this machine</dd></div>
         <div><dt>workflows</dt><dd>tasks of several steps</dd></div>
       </dl></div>
     </div>
     <p class="lead"><strong>firewalls and sase share 378 commands</strong>: objects, security, identity, jobs, commit, and parts of setup and network. The folder decides what they touch, not the domain. <code>scm sase commit --folder Texas</code> also pushes to the firewalls below Texas.</p>
-    <p><code>dlp</code>, <code>browser</code> and <code>subscription</code> are not available yet. Every command there stops with exit code 2.</p>
-    <p class="more"><a href="#commands">All that works</a>: 1171 different commands. Why it is cut like this: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/02-how-it-works.md#the-command-tree">page 2, The command tree</a></p>
+    <p><code>dlp</code> and <code>browser</code> are not available yet. Every command there stops with exit code 2.</p>
+    <p class="more"><a href="#commands">All that works</a>: 1173 different commands. Why it is cut like this: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/02-how-it-works.md#the-command-tree">page 2, The command tree</a></p>
   </div>
 </section>
 
@@ -769,7 +769,7 @@ scm firewalls objects addresses create --help</pre></div></li>
       <ul class="list">
         <li><code>install</code> fails if the folder is not there. Then run <code>mkdir -p ~/.local/bin</code> first.</li>
         <li>There is no shell completion and no <code>help</code> command. Use <code>--help</code>.</li>
-        <li><code>dlp</code>, <code>browser</code> and <code>subscription</code> do not work yet. They stop with exit code 2.</li>
+        <li><code>dlp</code> and <code>browser</code> do not work yet. They stop with exit code 2.</li>
         <li>You want to change the program too? Then follow <a href="#setup">Set up a computer</a>.</li>
       </ul>
     </div>
@@ -1237,9 +1237,9 @@ fi</pre></div>
         <tr><th>Only sase</th><td><a href="#c-deployment">deployment</a>, <a href="#c-mobile">mobile-agent</a>, <a href="#c-ztna">ztna</a>, <a href="#c-reports">insights, adem</a></td><td>214</td></tr>
         <tr><th>airs</th><td><a href="#c-runtime">runtime</a>, <a href="#c-gateway">gateway</a>, <a href="#c-redteam">redteam</a>, <a href="#c-supply">supplychain</a> with <a href="#c-models">models</a>, <a href="#c-workspaces">workspaces</a></td><td>358</td></tr>
         <tr><th>iam</th><td><a href="#commands-own">roles, users, service accounts, access policies, scopes</a></td><td>40</td></tr>
-        <tr><th>incidents</th><td><a href="#commands-own">incidents of all products, to look at</a></td><td>2</td></tr>
+        <tr><th>incidents, subscription</th><td><a href="#commands-own">what is wrong in any product; licenses and instances</a></td><td>4</td></tr>
         <tr><th>tenant, doctor, workflows</th><td><a href="#commands-own">scm on this machine, and tasks of several steps</a></td><td>12</td></tr>
-        <tr><th>Not available yet</th><td><code>dlp</code>, <code>browser</code>, <code>subscription</code></td><td>0</td></tr>
+        <tr><th>Not available yet</th><td><code>dlp</code>, <code>browser</code></td><td>0</td></tr>
       </tbody>
     </table></div>
     <p>Most resources that firewalls and sase share have the same eight verbs. Others, above all in airs, have fewer or other ones. The eight are <code>list</code>, <code>get</code>, <code>create</code>, <code>update</code>, <code>replace</code>, <code>delete</code>, <code>export</code> and <code>import</code>. For the flags, add <code>--help</code> to any command.</p>
@@ -1465,8 +1465,8 @@ fi</pre></div>
 </section>
 
 
-<section class="slide works" id="commands-own" data-part="Command reference" data-on="iam incidents tenant doctor workflows">
-  <header><h2>iam, incidents, and scm on this machine</h2></header>
+<section class="slide works" id="commands-own" data-part="Command reference" data-on="iam incidents subscription tenant doctor workflows">
+  <header><h2>Access, incidents and this machine</h2></header>
   <div class="body cols">
     <div data-lists="scm iam">
       <h3>iam: who may do what</h3>
@@ -1476,11 +1476,11 @@ fi</pre></div>
         <div><dt>Who gets what, and where</dt><dd><code data-c>access-policies</code>, <code data-c>scopes</code></dd></div>
         <div><dt>Yourself</dt><dd><code data-c>user-info</code></dd></div>
       </dl>
-      <div class="cmd"><pre>scm iam roles list</pre></div>
       <div data-lists="scm">
-        <h3><code data-c>incidents</code>: what is wrong</h3>
+        <h3>What is wrong, and what is licensed</h3>
         <dl class="notes">
-          <div><dt><code>list</code>, <code>get</code></dt><dd>In all products, in one <a href="#m-key">region</a>. Not tried with a real tenant yet</dd></div>
+          <div><dt><code data-c>incidents</code></dt><dd><code>list</code> and <code>get</code>, for all products in one <a href="#m-key">region</a></dd></div>
+          <div><dt><code>subscription</code></dt><dd><code data-c>subscription licenses</code>, <code data-c>subscription instances</code></dd></div>
         </dl>
       </div>
     </div>
@@ -2408,7 +2408,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
     </dl>
     <dl class="notes wide">
       <div><dt>Keep most secrets during a change</dt><dd>You have to give the secret again, even for a new description. <a href="#open">Issue 309</a></dd></div>
-      <div><dt>Do DLP, browser, subscription</dt><dd>These three are placeholders. They exit with 2.</dd></div>
+      <div><dt>Do DLP and browser</dt><dd>These two are placeholders. They exit with 2.</dd></div>
       <div><dt>Manage tenants in the cloud</dt><dd><code>scm tenant</code> is only about this machine.</dd></div>
       <div><dt>Change everything that it can list</dt><dd>DNS proxies, for example, have only <code>list</code>, <code>get</code> and <code>delete</code>.</dd></div>
       <div><dt>Come as a package</dt><dd>There is no release yet. <a href="#install">Build it</a>. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-scm-cannot-do">Page 9: all limits</a></dd></div>
@@ -2427,15 +2427,14 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
         <tr><th>Everyday changes there</th><td>Nearly all, most of them in a snippet</td><td>Not with every flag</td></tr>
         <tr><th>commit</th><td>A folder with one firewall, <code>Mobile Users</code>, both together</td><td>Several firewalls, <code>Remote Networks</code>, <code>--admin all</code></td></tr>
         <tr><th>Rules on a firewall</th><td>Security and NAT rules, enabled</td><td><strong>A rule that matches traffic</strong></td></tr>
-        <tr><th>sase ztna</th><td><strong>Nothing</strong></td><td>All 9 lists gave HTTP 424</td></tr>
-        <tr><th>sase adem</th><td>12 of 13 reports answered, without data</td><td><code>route-hops</code>: HTTP 400</td></tr>
-        <tr><th>incidents</th><td>The list, its filters, and one incident</td><td>More than one page</td></tr>
+        <tr><th>sase ztna, adem</th><td>12 of 13 reports of <code>adem</code>, without data</td><td><strong>All of <code>ztna</code>:</strong> HTTP 424</td></tr>
+        <tr><th>incidents, subscription</th><td>All commands</td><td>No real license seen</td></tr>
         <tr><th>airs runtime</th><td>Scans, scan batches, topics, API keys</td><td>Many single points</td></tr>
         <tr><th>airs supplychain</th><td>All for models. A skill, groups, overrides</td><td>AgentGuard: HTTP 403</td></tr>
         <tr><th>airs gateway, redteam</th><td>Reading, and some changes of the gateway</td><td>Requests to a model, any red team scan</td></tr>
       </tbody>
     </table></div>
-    <p class="more">The tests use a made-up server, so a green test does not mean that the service agrees. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant">Page 9: the whole table</a></p>
+    <p class="more">A green test does not mean that the service agrees. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant">Page 9: the whole table</a></p>
   </div>
 </section>
 
@@ -2633,7 +2632,7 @@ fi</pre></div>
           <tr><th>Sun&nbsp;27</th><td>Faster tests, and CI moves to the workstation</td></tr>
         </tbody>
       </table>
-      <p>AI agents wrote most of the code, and the owner decided. Not begun: <code>dlp</code>, <code>browser</code>, <code>subscription</code>, and a first release.</p>
+      <p>AI agents wrote most of the code, and the owner decided. Not begun: <code>dlp</code>, <code>browser</code>, and a first release.</p>
     </div>
     <div>
       <h3>The ten pages behind these slides</h3>
@@ -2730,8 +2729,8 @@ scm firewalls objects tags list \
   <div class="roster" aria-hidden="true">
     <div data-way="commands"><span>scm</span>
       <ul><li data-is="tenant commands">tenant</li><li data-is="doctor commands">doctor</li><li data-is="workflows commands">workflows</li></ul>
-      <ul><li data-is="iam commands works-today">iam</li><li data-is="incidents commands">incidents</li><li data-is="airs commands">airs</li><li data-is="firewalls shared commands">firewalls</li><li data-is="sase shared commands">sase</li></ul>
-      <ul><li data-is="planned">dlp</li><li data-is="planned">browser</li><li data-is="planned">subscription</li></ul></div>
+      <ul><li data-is="iam commands works-today">iam</li><li data-is="incidents commands">incidents</li><li data-is="subscription commands">subscription</li><li data-is="airs commands">airs</li><li data-is="firewalls shared commands">firewalls</li><li data-is="sase shared commands">sase</li></ul>
+      <ul><li data-is="planned">dlp</li><li data-is="planned">browser</li></ul></div>
     <div data-way="code"><span>Code</span>
       <ul><li data-is="scm-cli crates">scm-cli</li><li data-is="harness crates">test-harness</li><li data-is="probe crates">probe</li><li data-is="reference crates">reference</li><li data-is="sdk-tests crates">sdk-tests</li></ul>
       <ul><li data-is="sdk">scm-sdk</li></ul></div>

@@ -12,6 +12,7 @@ These pages show the text that `--help` prints for each command. A command that 
 |---|---|
 | [`scm iam`](iam.md) | Available |
 | [`scm incidents`](incidents.md) | Available |
+| [`scm subscription`](subscription.md) | Available |
 | [`scm tenant`](tenant.md) | Available |
 | [`scm doctor`](doctor.md) | Available |
 | [`scm workflows`](workflows.md) | Available |
@@ -20,7 +21,6 @@ These pages show the text that `--help` prints for each command. A command that 
 | [`scm firewalls`](firewalls.md) | Available |
 | `scm browser` | Not available yet |
 | `scm dlp` | Not available yet |
-| `scm subscription` | Not available yet |
 
 ## `scm`
 
@@ -32,6 +32,7 @@ Usage: scm [OPTIONS] <COMMAND>
 Commands:
   iam           Identity and access management
   incidents     Incidents
+  subscription  Licenses, and the instances that use them
   tenant        Registered tenants on this machine
   doctor        Check that this machine can use the selected tenant
   workflows     Tasks of several steps
@@ -40,7 +41,6 @@ Commands:
   firewalls     Firewalls [alias: ngfw]
   browser       Prisma Access Browser (not available yet) [alias: seb]
   dlp           Enterprise DLP (not available yet)
-  subscription  Subscriptions (not available yet)
 
 Options:
   -V, --version          Print the version; takes no other arguments

@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm tenant`, `scm doctor`, `scm iam`, [`scm incidents`](incidents.md), all [workflows](commands/workflows.md) and every area of `scm airs`, `scm firewalls` and `scm sase` work, but for [a few commands](#what-scm-leaves-out). [What was tried with a real tenant](index.md#status) is on the first page. `scm dlp`, `scm browser` and `scm subscription` are planned.
+`scm tenant`, `scm doctor`, `scm iam`, [`scm incidents`](incidents.md), [`scm subscription`](subscription.md), all [workflows](commands/workflows.md) and every area of `scm airs`, `scm firewalls` and `scm sase` work, but for [a few commands](#what-scm-leaves-out). [What was tried with a real tenant](index.md#status) is on the first page. `scm dlp` and `scm browser` are planned.
 
 :::
 
@@ -112,7 +112,10 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …`, with [other flags](#scopes-and-access-policies) |
 | `airs scopes access-policies …` | `scm iam access-policies …`, with [other flags](#scopes-and-access-policies) |
 | `scm airs iam …`, `scm airs workflows …`, `scm airs tenant …` | The same without `airs`. Started as `airs`, the program still has all three |
-| `airs browser …`, `airs subscription …` | `scm browser …`, `scm subscription …` |
+| `airs browser …` | `scm browser …` |
+| `airs subscription instances list`, `licenses list` | [`scm subscription`](subscription.md) `instances list`, `licenses list`, with the same flags |
+| `airs subscription instances create-free`, `onboard` | None: `scm` does not manage tenants in the cloud, and nothing can undo these requests |
+| `subscriptions`, `instance` and `license`, the short names of these groups | Their whole name |
 | `airs workspaces list`, `get`, `create`, `update` | The same, with [other flags](#workspaces) |
 | `airs workspaces archive`, and its alias `delete` | None: the service cannot delete a workspace |
 | `airs gateway egress-allowlist list`, `get`, `create`, `update`, `delete` | The same, with [other flags](#egress-allowlist-of-the-ai-gateway) |

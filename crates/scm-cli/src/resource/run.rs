@@ -39,6 +39,8 @@ use crate::terminal;
 /// gives.
 pub(super) fn key_of(identity: Identity) -> Key {
     match identity.form {
+        // Such an ID says no more than a name.
+        Some(_) if identity.id_is_shared => Key::Name(identity.key),
         Some(_) => Key::Id(identity.key, identity.told_apart_by),
         None => Key::Name(identity.key),
     }

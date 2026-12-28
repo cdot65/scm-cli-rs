@@ -324,10 +324,11 @@ A command is `scm <domain> <area> <resource> <verb>`, such as `scm firewalls obj
 | `iam` | Who may do what in a tenant | Works |
 | `incidents` | What is wrong, in any product | Works, only to look at |
 | `tenant`, `doctor`, `workflows` | `scm` itself and tasks of several steps | Work |
-| `browser`, `dlp`, `subscription` | | Placeholders. Every command stops with exit 2 |
+| `subscription` | Licenses, and the instances that use them | Works, only to look at |
+| `browser`, `dlp` | | Placeholders. Every command stops with exit 2 |
 
-There are 1549 commands to type that work, counted by walking through `--help` on 2026-12-27: 592 under `sase`, 545
-under `firewalls`, 358 under `airs`, 40 under `iam`, 2 under `incidents` and 12 others. `sase` and `firewalls` have 378 of them in common, so
+There are 1551 commands to type that work, counted by walking through `--help` on 2026-12-27: 592 under `sase`, 545
+under `firewalls`, 358 under `airs`, 40 under `iam`, 2 each under `incidents` and `subscription`, and 12 others. `sase` and `firewalls` have 378 of them in common, so
 1171 are different ones.
 
 **Why these domains.** A product domain is something that a customer can buy by itself. People who work only with

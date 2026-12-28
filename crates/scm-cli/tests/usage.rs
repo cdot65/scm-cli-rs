@@ -26,12 +26,13 @@ fn scm(args: &[impl AsRef<OsStr>]) -> Result<Run, HarnessError> {
 }
 
 /// The domains that do something.
-const AVAILABLE: [&str; 8] = [
+const AVAILABLE: [&str; 9] = [
     "airs",
     "sase",
     "firewalls",
     "iam",
     "incidents",
+    "subscription",
     "tenant",
     "doctor",
     "workflows",
@@ -1347,6 +1348,14 @@ fn an_old_wording_names_its_new_form() {
         ),
         (&["airs", "browser", "users"], &["`scm browser`"]),
         (&["airs", "subscription"], &["`scm subscription`"]),
+        (
+            &["airs", "subscriptions", "instance", "ls"],
+            &["`scm subscription instances list`"],
+        ),
+        (
+            &["airs", "subscription", "licenses", "list"],
+            &["`scm subscription licenses list`"],
+        ),
         (&["tenant", "create", "x"], &["`scm tenant add`"]),
         (&["tenant", "delete", "x"], &["`scm tenant remove`"]),
         (&["tenant", "read"], &["`scm tenant get`"]),

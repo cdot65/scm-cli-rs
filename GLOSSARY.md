@@ -110,6 +110,10 @@ _Avoid_: MCP integration, which belongs to the whole tenant
 The name of a secret in a vault, with what the AI Gateway takes to sign in there. An integration can use it in the place of a key.
 _Avoid_: Secret, vault
 
+**Instance**:
+In `scm subscription`, an application of the vendor that was set up for a tenant and uses a license, such as Prisma Access. In `scm airs redteam`, an instance of AI Red Teaming.
+_Avoid_: Tenant, deployment, subscription
+
 **Deployment**:
 A gateway that the customer runs, and that belongs to the AI Gateway of the whole tenant. It has credentials of its own. Not a deployment profile, which is a license of runtime security.
 _Avoid_: Instance, data plane

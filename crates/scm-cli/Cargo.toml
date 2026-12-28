@@ -24,7 +24,7 @@ reqwest.workspace = true
 rustix.workspace = true
 # A domain adds the feature of each SDK client it calls. `reqwest-transport` is HTTPS with rustls and
 # the certificates of the system.
-scm-sdk = { workspace = true, features = ["agentguard", "gateway", "iam", "management", "model-security", "prisma-access-adem", "prisma-access-deployment", "prisma-access-insights", "prisma-access-mobile-agent", "prisma-access-ztna", "red-team", "reqwest-transport", "scan", "strata-identity", "strata-incidents", "strata-network", "strata-objects", "strata-operations", "strata-security", "strata-setup", "tenancy"] }
+scm-sdk = { workspace = true, features = ["agentguard", "gateway", "iam", "management", "model-security", "prisma-access-adem", "prisma-access-deployment", "prisma-access-insights", "prisma-access-mobile-agent", "prisma-access-ztna", "red-team", "reqwest-transport", "scan", "strata-identity", "strata-incidents", "strata-network", "strata-objects", "strata-operations", "strata-security", "strata-setup", "subscription", "tenancy"] }
 serde.workspace = true
 serde_json.workspace = true
 serde-saphyr.workspace = true

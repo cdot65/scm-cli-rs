@@ -12,6 +12,7 @@ Early development. These commands work today:
 | `scm workflows gateway-provider-onboard` | Let workspaces use models of an AI provider through the AI Gateway |
 | `scm workflows deploy` | Import a folder of configuration files in the right order, and push the changes if asked |
 | `scm iam` | Roles, service accounts, access policies and scopes |
+| `scm subscription` | Licenses, and the instances that use them, only to look at |
 | `scm airs workspaces` | The workspaces of Prisma AIRS |
 | `scm airs gateway` | The AI Gateway: how it reaches models and MCP servers, what it checks, who may use it, what it counted, and a request to a model through it |
 | `scm airs runtime` | Runtime security: profiles, topics, API keys, customer apps, and scans of prompts and responses |
@@ -33,7 +34,7 @@ Early development. These commands work today:
 | `scm incidents` | Incidents of all products, only to look at |
 | `scm firewalls jobs`, `scm sase jobs` | Configuration jobs: look at them, and wait until one has ended |
 
-In `firewalls` and `sase`, [a few commands](docs/DESIGN.md#what-10-leaves-out) are held back, because the vendor's documents and the SDK disagree. The domains `dlp`, `browser` and `subscription` are planned: they stop with exit code 2 and say "not available yet".
+In `firewalls` and `sase`, [a few commands](docs/DESIGN.md#what-10-leaves-out) are held back, because the vendor's documents and the SDK disagree. The domains `dlp` and `browser` are planned: they stop with exit code 2 and say "not available yet".
 
 **Nearly every command of `firewalls` and `sase` was tried with one real tenant in December 2026,** though not with every flag, and most of them in a snippet. Pushes of every kind of rule to a firewall were delivered, but only security and NAT rules while they were enabled, and so was one of `Mobile Users` to Prisma Access. The service refused a new folder directly below `All` with HTTP 500, and a push of a folder without a firewall with HTTP 400. Not tried: a rule that matches traffic, ZTNA Connector, turning on mobile users, and changes of the settings of the whole tenant. That firewall answered [questions](docs-site/docs/firewall-operations.md). [Shared configuration](docs-site/docs/shared-configuration.md) says more. Much of `airs` was not tried.
 

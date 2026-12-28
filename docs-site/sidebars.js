@@ -9,6 +9,7 @@ export default {
     'tenants',
     'doctor',
     'iam',
+    'subscription',
     'workspaces',
     'gateway',
     'gateway-telemetry',

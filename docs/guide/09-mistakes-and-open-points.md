@@ -80,7 +80,7 @@ the name of the test and what it said, because it may be the same fault. [Page 7
 
 | What | Why | What to do instead |
 |---|---|---|
-| `dlp`, `browser`, `subscription` | Placeholders. They exit with 2 and "is not available yet" | The web interface, or prisma-airs-cli for `dlp` |
+| `dlp`, `browser` | Placeholders. They exit with 2 and "is not available yet" | The web interface, or prisma-airs-cli for `dlp` |
 | Install as a package | There is no release, no package and no tag yet | Build it: `cargo build --release` |
 | Undo a push | The service has no way for it | Look first: `commit --dry-run` |
 | Show what exactly a push will change | `scm` cannot get that | The web interface. The dry run shows the folders, whose changes, and the running jobs |
@@ -130,6 +130,7 @@ error: a command is required
 | `incidents` | `list` with each filter and `get`, with 59 incidents (2026-12-27) | A list of more than one page |
 | `firewalls operations` | `interfaces`, `rules`, `dns-proxy`, `logging-service-status`, and `local-config` | The questions about routing gave no data, because the firewall has advanced routing. Several firewalls at once |
 | `doctor`, `iam`, the migration of tenants | `doctor`, `iam roles list` and the migration | [PROMPT.md](../airs/PROMPT.md) names no other command of `iam` |
+| `subscription` | `instances list`, with 17 instances (2026-12-27) | `licenses list` was empty, so a real license |
 | `airs runtime` | `scan`, `scan-batches start`, topics, API keys | Many single points, on [its page](../../docs-site/docs/runtime.md) |
 | `airs gateway` | Reading, telemetry, and some changes of integrations, providers, guardrails, API keys and configs | **Requests to a model (`inference`, #271).** Limits, sign-in settings, plugins, and changes of MCP servers and deployments |
 | `airs redteam` | Some lists, and reading prompt sets | **Any scan (#271),** and everything that changes something |
@@ -167,7 +168,7 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 | #235 | Automatic tag actions | Waits for the SDK |
 | None known | Why tests failed on `pve`. #317 only moved CI away from it | Watch for it on the workstation |
 
-Of release step 4, `incidents` is built, but not `browser`, `dlp` and `subscription`. The first preview release is not begun.
+Of release step 4, `incidents` and `subscription` are built, but not `browser` and `dlp`. The first preview release is not begun.
 [Page 8](08-sdk-and-releases.md) says what a release needs.
 
 ### Encrypted secrets (#309)

@@ -93,6 +93,10 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
          ID alone"
             .into(),
     );
+    check(
+        !spec.identity.is_some_and(|id| id.id_is_shared) || !offers.get,
+        "an ID that several items share finds none of them, so there can be no `get` call".into(),
+    );
     let parent = spec.parent.as_deref();
     let parent_flag = parent.map(|parent| parent.flag);
     if let Some(flag) = parent_flag {
@@ -1471,6 +1475,10 @@ mod tests {
         assert!(mistakes(resource(), &["name"]).contains("needs JSON Pointers"));
         let with_get = resource().get(async |_, _| Ok(Value::Null));
         assert!(mistakes(with_get, &["/name"]).contains("no `get` call"));
+
+        let mut shared = resource().get(async |_, _| Ok(Value::Null));
+        shared.spec.identity = Some(Identity::id(IdForm::Any, "/id").id_is_shared());
+        assert!(found(&shared).contains("there can be no `get` call"));
     }
 
     #[test]

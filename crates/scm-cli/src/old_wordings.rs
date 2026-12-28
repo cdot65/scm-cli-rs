@@ -1298,6 +1298,14 @@ const MOVED: &[Moved] = &[
         new: &["subscription"],
     },
     Moved {
+        old: &["airs", "subscription", "instances", "list"],
+        new: &["subscription instances list"],
+    },
+    Moved {
+        old: &["airs", "subscription", "licenses", "list"],
+        new: &["subscription licenses list"],
+    },
+    Moved {
         old: &["airs", "iam"],
         new: &["iam"],
     },
@@ -1379,6 +1387,11 @@ const SHORT_GROUPS: &[(&[&str], &[&str])] = &[
     // `supplychain rules` has those of AI model security.
     (&["agentguard", "rules"], &["agentguard", "rules"]),
     (&["agentguard"], &["supplychain"]),
+    (&["subscription", "instance"], INSTANCES),
+    (&["subscriptions", "instance"], INSTANCES),
+    (&["subscription", "license"], LICENSES),
+    (&["subscriptions", "license"], LICENSES),
+    (&["subscriptions"], &["subscription"]),
 ];
 
 /// Old commands whose words are now the name of a resource, so they are old only without a verb.
@@ -2528,6 +2541,8 @@ const GROUP_RULES_UPDATE: &[&str] = &["supplychain", "groups", "rule-instances",
 const SCOPES: &[&str] = &["scopes"];
 const GATEWAY_SCOPES: &[&str] = &["gateway", "scopes"];
 const POLICIES: &[&str] = &["scopes", "access-policies"];
+const INSTANCES: &[&str] = &["subscription", "instances"];
+const LICENSES: &[&str] = &["subscription", "licenses"];
 const POLICIES_LIST: &[&str] = &["scopes", "access-policies", "list"];
 const POLICIES_CREATE: &[&str] = &["scopes", "access-policies", "create"];
 const SCAN_LOGS: &[&str] = &["runtime", "scan-logs"];
@@ -2833,6 +2848,9 @@ struct Dropped {
 const TENANTS: &str = "scm does not manage tenants in the cloud, only registered tenants on this \
                        machine";
 
+const NOT_UNDONE: &str =
+    "scm does not manage tenants in the cloud, and nothing can undo this request";
+
 const MCP_SERVICE: &str = "scm does not include the commands of the MCP service, and prisma-airs-cli \
                            remains its client";
 
@@ -2962,6 +2980,16 @@ const DROPPED: &[Dropped] = &[
         old: &["tsgs"],
         reason: TENANTS,
         instead: &["tenant"],
+    },
+    Dropped {
+        old: &["subscription", "instances", "create-free"],
+        reason: NOT_UNDONE,
+        instead: &["subscription instances list"],
+    },
+    Dropped {
+        old: &["subscription", "instances", "onboard"],
+        reason: NOT_UNDONE,
+        instead: &["subscription instances list"],
     },
 ];
 

@@ -52,11 +52,11 @@ scm-sdk = { version = "=0.13.1", default-features = false }
 | `scm airs` | `agentguard`, `gateway`, `management`, `model-security`, `red-team`, `scan` |
 | `scm iam`, and `scm doctor` | `iam`, `tenancy` |
 | `scm incidents` | `strata-incidents` |
+| `scm subscription` | `subscription` |
 | `scm firewalls` and `scm sase` | `strata-identity`, `strata-network`, `strata-objects`, `strata-operations`, `strata-security`, `strata-setup` |
 | `scm sase` only | `prisma-access-adem`, `prisma-access-deployment`, `prisma-access-insights`, `prisma-access-mobile-agent`, `prisma-access-ztna` |
 
-The SDK has more, such as `prisma-browser` and `subscription`. They are off, because `scm browser` and
-`scm subscription` are placeholders. So is `scm dlp`. The feature `management` brings `dlp` with it,
+The SDK has more, such as `prisma-browser`. That is off, because `scm browser` is a placeholder. So is `scm dlp`. The feature `management` brings `dlp` with it,
 which does not mean that `scm dlp` works.
 
 Cargo merges the features of all crates that it builds together. So no other crate may turn one on, except
@@ -139,7 +139,7 @@ What [DESIGN, sections 8 and 9](../DESIGN.md#8-names-and-packages) **plans**:
 | What | Plan |
 |---|---|
 | Order | Previews with 0.x numbers add one domain at a time: first the foundation, then `airs`, then shared configuration with `firewalls` and `sase`, then `browser`, `dlp`, `subscription` and `incidents` |
-| Where that stands | The code of the first three steps is built. The fourth has not begun |
+| Where that stands | The code of the first three steps is built. Of the fourth, `incidents` and `subscription` are built |
 | 1.0 | When `scm` does everything that prisma-airs-cli 9.x does, but for a list of exceptions |
 | Packages | npm `@cdot65/scm-cli`, a Homebrew tap `cdot65/scm-cli`, and a mirror on GitHub with the docs site |
 | The command `airs` | Comes with `scm` only after prisma-airs-cli is retired. Until then a package installs `scm` alone |

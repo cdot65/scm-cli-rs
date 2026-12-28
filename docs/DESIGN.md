@@ -345,6 +345,7 @@ An old wording works as it did, or stops with exit 2 and an error that names its
 | `scope`, `workspace`, `workflow`, `scopes policies`, `gateway workspace` and `model-security scsg`, the short names of groups | Their whole name |
 | `scm airs iam …`, `scm airs workflows …`, `scm airs tenant …` (without `scm` all three still work) | The same without `airs` |
 | `airs browser …`, `airs subscription …` | `scm browser …`, `scm subscription …` |
+| `airs subscription instances create-free` / `onboard` | None: nothing can undo them ([what 1.0 leaves out](#what-10-leaves-out)) |
 | `airs workspaces list --exact-name` / `--status` / `--plane` | `scm airs workspaces list --name` / `scm airs gateway workspaces list --status` / the same without `--plane` |
 | `airs workspaces create --existing-scope` | None: the scope always has to exist |
 | `airs workspaces create` / `update`, with `--icon`, `--users`, `--defaults`, `--metadata`, `--usage-limits` or `--rate-limits` | None: the gateway refuses to change them |
@@ -392,6 +393,7 @@ prisma-airs-cli 9.x has these, and `scm` 1.0 will not:
 - **Named scanners:** `--scanner` and the `[scanners]` tables. A registered tenant has one scanner.
 - **Windows in hours** of the dashboard, session and scan log commands. The shortest is one day.
 - **Tenants in the cloud:** `scm` never creates, updates or deletes one, and has no command to look at them. Early builds of `scm` had `scm tenancy`, with the short names `tsg` and `tsgs`. It stops with the same error as the old wording.
+- **New instances of applications:** `create-free` and `onboard` of `airs subscription instances`. The first makes a free instance, and the second uses up licenses, also for a tenant below. That is part of managing tenants in the cloud, and nothing can undo either.
 - **The default folder** of a tenant, `strataDefaultFolder`: a folder is never assumed.
 - **Files that prisma-airs-cli wrote** for shared configuration: the backups of `airs strata`, and the folders for `airs workflows strata-deploy`. A new export with `scm` takes their place.
 - **Flags that add or remove a part of an item** of `airs strata`, such as `--add-tag` or `--add-static-route`, except those for the members of address, application and service groups, which `update` has ([shared configuration](#shared-configuration)). For the snippets of a folder, `setup snippets associate` and `disassociate` take their place.
@@ -586,6 +588,18 @@ The region comes from `strataRegion`, and there is none if that is not set, alth
 - **Service accounts:** the API does not say whether a change keeps a field that is left out. So `update` always sends both that can change, the contact address and the description, unless one is empty. If the account has a contact address that the SDK does not send, such as one that ends with a space, the update fails, also as a dry run, until it gets a new one.
 - **Users** can only be created and verified, because IAM lists none. `verify` fails if the answer does not say whether the account exists. The SDK's notes (`docs/IAM.md`) say that the service answered 404 on both hosts when asked about an unknown address, so these two commands may not work. The site says so.
 - Help, errors and documents name no role.
+
+### Subscriptions
+
+`scm subscription` calls `/subscription/v1` on the `sase` endpoint. It has `licenses list` and `instances list`, and changes nothing. With a real tenant (2026-12-27), `instances list` showed 17 instances, with every auth code hidden. `licenses list` was empty, so nobody has seen a real license. `--with-children` showed the same there; nobody has tried it with a tenant that has others below it.
+
+- **An instance** is an application, such as Prisma Access, that was set up for a tenant and uses a license. Instances can share a name or lack an ID, so `list` shows each one that the service sends, and there is no `get`. `--with-children` also asks for those of the tenants below. Without it `scm` sends no parameter, because by the vendor's document the value `false` would ask for them too.
+- **Licenses** can share an ID: the vendor's own example has one ID for two applications. `list` shows each, also two that are the same in every field, and there is no `get`. The service applies `--license-id`, and an empty value is a usage error.
+- **Both lists come in one answer** without pages and without a total. So `scm` cannot notice if some items are missing, and the help says so. `--limit` ends the list as everywhere, with a message. An answer that is no list is an error.
+- **An item may differ from the SDK's types.** An unknown field, a missing one or one with another kind of value is shown in JSON as it came. The SDK writes two things in one form: `license_expiry` becomes `license_expiration`, and a size that came as text becomes a number.
+- **Secrets are hidden:** `auth_code`, `extra.wildfire_api_key`, and every text whose name looks like that of a secret, also inside `extra`, `developer_defined_fields` and `runtime_attributes`. In `url`, what can be a secret in an address is hidden.
+- **The three fields with room for anything** should be objects, so a text in the place of one is hidden. Inside them, at any depth, a text is hidden as a whole if it can have more than one value in it, that is, if it has a `{`, `[`, `"` or `=`, as JSON does. So is an address with a login, a query or a fragment, and each text beside a `name` or `key` that is the name of a secret, as in `{"name": "api_key", "value": "…"}`. `message` and `provisioning_message` are hidden if they have such an address. **The limit:** any other text is shown, so a secret under a name that says nothing, or in a sentence, is not noticed.
+- **Names, serial numbers and IDs** of accounts are private data and no secrets ([private data](#private-data)).
 
 ### AIRS workspaces
 
@@ -1893,6 +1907,7 @@ What people wrote and who they are is not a secret, so `scm` cannot hide it ever
 - `sase ztna packet-captures download` and `tech-support-files download` write the traffic of users and the state of a connector only to the file of `--to-file`.
 - `incidents` shows the sites, addresses and people that an incident names, because that is what was asked for. The help says so.
 - `sase adem` shows the users, computers, addresses and meetings of a report, because that is what was asked for. The help says so.
+- `scm subscription` shows the names and IDs of support accounts, serial numbers, TSG IDs, and who made an instance or claimed a license, because its lists are about them. `pretty` and `table` leave out the names of accounts and people and the serial numbers. The help says so.
 - It is never in an error, a status message or a debug trace.
 - A file for it is new and has mode `0600`. It has the texts as they are, with everything in them that a terminal must not get, and also a secret that `scm` would hide in output.
 

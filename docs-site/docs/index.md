@@ -18,6 +18,7 @@ These commands work:
 | [`scm tenant`](tenants.md), [`scm doctor`](doctor.md) | The credentials of your tenants on this machine, and whether they work |
 | [`scm workflows migrate-to-scm-cli`](migration.md#registered-tenants) | Copy them from prisma-airs-cli |
 | [`scm iam`](iam.md) | Identity and access |
+| [`scm subscription`](subscription.md) | Licenses, and the instances that use them, only to look at |
 | [`scm airs workspaces`](workspaces.md) | The workspaces of Prisma AIRS |
 | [`scm workflows workspace-bootstrap`](workspaces.md#set-one-up-in-one-go) | Set up a workspace with its scope and roles |
 | [`scm workflows gateway-provider-onboard`](gateway.md#onboard-an-ai-provider-in-one-go) | Let workspaces use models of an AI provider |
