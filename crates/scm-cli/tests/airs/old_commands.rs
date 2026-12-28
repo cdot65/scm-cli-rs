@@ -12,6 +12,7 @@ use super::{SCM, done};
 
 /// Each area, the number of rows in its table, and the table. The number makes sure that no row gets lost.
 const TABLES: &[(&str, usize, &str)] = &[
+    ("browser", 163, include_str!("old_commands/browser.txt")),
     ("gateway", 335, include_str!("old_commands/gateway.txt")),
     ("mcp", 7, include_str!("old_commands/mcp.txt")),
     (
@@ -102,7 +103,15 @@ impl<'a> Table<'a> {
 
     /// The program takes the command, and then misses a tenant or something in a file.
     fn does_not_work(&self, words: &str) -> Vec<String> {
-        let runs = [false, true].map(|is_airs| typed(self.area, words, is_airs));
+        // `airs` does not reach the browser.
+        let names: &[bool] = match words.starts_with("scm browser ") {
+            true => &[false],
+            false => &[false, true],
+        };
+        let runs = names
+            .iter()
+            .map(|is_airs| typed(self.area, words, *is_airs));
+        let runs: Vec<Run> = runs.collect();
         let wrong = runs.iter().filter(|run| run.code() != Some(1));
         wrong
             .map(|run| format!("{words}: {}", run.stderr_text()))
@@ -137,7 +146,11 @@ impl<'a> Table<'a> {
             let runs = [false, true].map(|is_airs| (is_airs, typed(self.area, words, is_airs)));
             let wrong = runs.iter().filter(|(is_airs, run)| {
                 let error = run.stderr_text();
-                let other = if *is_airs { "`scm " } else { "`airs " };
+                let other = match *is_airs {
+                    true if self.area == "browser" => "`airs ",
+                    true => "`scm ",
+                    false => "`airs ",
+                };
                 run.code() != Some(2)
                     || !run.stdout().is_empty()
                     || !says.iter().all(|text| error.contains(text))
@@ -235,6 +248,7 @@ macro_rules! areas {
 }
 
 areas! {
+    browser: "browser",
     gateway: "gateway",
     mcp: "mcp",
     model_security: "model-security",
@@ -293,7 +307,7 @@ fn no_old_command_and_no_old_flag_is_missing() {
         names.insert(command.to_owned(), all);
     }
     // One for each command of prisma-airs-cli 9.10.0.
-    assert_eq!(names.len(), 401);
+    assert_eq!(names.len(), 524);
     let flags = read("docs/airs/old-flags.txt");
     for line in flags.lines().filter(|line| !line.starts_with('#')) {
         let (command, flags) = line.split_once(": ").unwrap_or((line, ""));

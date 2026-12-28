@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm tenant`, `scm doctor`, `scm iam`, [`scm incidents`](incidents.md), [`scm subscription`](subscription.md), two resources of [`scm dlp`](dlp.md), all [workflows](commands/workflows.md) and every area of `scm airs`, `scm firewalls` and `scm sase` work, but for [a few commands](#what-scm-leaves-out). [What was tried with a real tenant](index.md#status) is on the first page. The rest of `scm dlp`, and `scm browser`, are planned.
+`scm tenant`, `scm doctor`, `scm iam`, [`scm incidents`](incidents.md), [`scm subscription`](subscription.md), [`scm dlp`](dlp.md), all [workflows](commands/workflows.md) and every area of `scm airs`, `scm firewalls` and `scm sase` work, but for [a few commands](#what-scm-leaves-out). [What was tried with a real tenant](index.md#status) is on the first page. Of [`scm browser`](browser.md), only `list` and `get` work so far.
 
 :::
 
@@ -140,7 +140,72 @@ The table shows the new forms as `scm` commands. Started under the name `airs`, 
 | `airs scopes …`, `airs gateway scopes …` | `scm iam scopes …`, with [other flags](#scopes-and-access-policies) |
 | `airs scopes access-policies …` | `scm iam access-policies …`, with [other flags](#scopes-and-access-policies) |
 | `scm airs iam …`, `scm airs workflows …`, `scm airs tenant …` | The same without `airs`. Started as `airs`, the program still has all three |
-| `airs browser …` | `scm browser …` |
+| `airs browser users list`, `get`, `suspend`, `resume`, `force-reauth` | `scm browser users` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser user-groups list`, `get`, `create`, `update`, `delete` | `scm browser user-groups` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser user-groups members` | `scm browser user-groups get`, with [other flags](#prisma-access-browser) |
+| `airs browser devices list`, `get`, `suspend`, `resume`, `force-reauth`, `archive`, `delete` | `scm browser devices` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser devices restore` | `scm browser devices unarchive`, with [other flags](#prisma-access-browser) |
+| `airs browser device-groups list`, `get`, `create`, `delete` | `scm browser device-groups` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser device-groups update` | `scm browser device-groups replace`, with [other flags](#prisma-access-browser) |
+| `airs browser device-groups patch` | `scm browser device-groups update`, with [other flags](#prisma-access-browser) |
+| `airs browser applications list`, `get`, `create`, `delete` | `scm browser applications` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser applications patch` | `scm browser applications update`, with [other flags](#prisma-access-browser) |
+| `airs browser applications bulk-create` | `scm browser applications import --file`, with [other flags](#prisma-access-browser) |
+| `airs browser applications bulk-delete` | `scm browser applications delete`, one at a time, with [other flags](#prisma-access-browser) |
+| `airs browser applications categories` | `scm browser application-categories list` |
+| `airs browser applications plugins list`, `get`, `create`, `delete` | `scm browser application-plugins` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser applications plugins update` | `scm browser application-plugins replace`, with [other flags](#prisma-access-browser) |
+| `airs browser application-groups list`, `get`, `create`, `delete` | `scm browser application-groups` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser application-groups patch` | `scm browser application-groups update`, with [other flags](#prisma-access-browser) |
+| `airs browser application-tags list`, `get`, `create`, `update`, `delete` | `scm browser application-tags` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser application-tags bulk-update` | `scm browser applications update`, one at a time, with [other flags](#prisma-access-browser) |
+| `airs browser assets upload-background-image` | `scm browser assets create --kind background-image`, with [other flags](#prisma-access-browser) |
+| `airs browser assets upload-browser-icon` | `scm browser assets create --kind browser-icon`, with [other flags](#prisma-access-browser) |
+| `airs browser assets upload-company-logo` | `scm browser assets create --kind company-logo`, with [other flags](#prisma-access-browser) |
+| `airs browser assets upload-eula` | `scm browser assets create --kind eula`, with [other flags](#prisma-access-browser) |
+| `airs browser assets upload-pac-file` | `scm browser assets create --kind pac-file`, with [other flags](#prisma-access-browser) |
+| `airs browser assets upload-web-app-icon` | `scm browser assets create --kind web-app-icon`, with [other flags](#prisma-access-browser) |
+| `airs browser user-requests list`, `get`, `revoke` | `scm browser user-requests` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser user-requests action` | `scm browser user-requests approve` or `scm browser user-requests decline`, with [other flags](#prisma-access-browser) |
+| `airs browser evidences recordings list` | `scm browser recordings list`, with [other flags](#prisma-access-browser) |
+| `airs browser evidences recordings download` | None yet, because nobody has seen how the service hands out the file; `scm browser recordings list` says what there is |
+| `airs browser evidences screenshots list` | `scm browser screenshots list`, with [other flags](#prisma-access-browser) |
+| `airs browser evidences screenshots download` | None yet, because nobody has seen how the service hands out the file; `scm browser screenshots list` says what there is |
+| `airs browser integrations cloud-storage list`, `get`, `create`, `update`, `delete` | `scm browser cloud-storage` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser integrations idp-application-sync list`, `get` | `scm browser idp-application-sync` with the same verb |
+| `airs browser config pending-changes` | `scm browser pending-changes list`, with [other flags](#prisma-access-browser) |
+| `airs browser config publish`, `airs browser config partial-publish` | `scm browser publish`, and `scm browser publish --change` for a part, with [other flags](#prisma-access-browser) |
+| `airs browser config discard` | `scm browser discard` |
+| `airs browser config export-terraform` | `scm browser export-terraform`, with [other flags](#prisma-access-browser) |
+| `airs browser policy access-and-data overview` | `scm browser policy access-and-data-rules list` and `scm browser policy access-and-data-sections list`, with [other flags](#prisma-access-browser) |
+| `airs browser policy access-and-data positions patch` | `scm browser policy access-and-data-rules move` or `scm browser policy access-and-data-sections move`, with [other flags](#prisma-access-browser) |
+| `airs browser policy access-and-data positions replace` | Dropped: a rule or a section moves one at a time, with `scm browser policy access-and-data-rules move` or `scm browser policy access-and-data-sections move` |
+| `airs browser policy access-and-data rules create`, `get`, `delete` | `scm browser policy access-and-data-rules` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser policy access-and-data rules patch` | `scm browser policy access-and-data-rules update`, with [other flags](#prisma-access-browser) |
+| `airs browser policy access-and-data sections create`, `get`, `update`, `delete` | `scm browser policy access-and-data-sections` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser policy access-and-data sections patch` | `scm browser policy access-and-data-sections update` for the name, `scm browser policy access-and-data-sections move` for the place, with [other flags](#prisma-access-browser) |
+| `airs browser policy customization overview` | `scm browser policy customization-rules list` and `scm browser policy customization-sections list`, with [other flags](#prisma-access-browser) |
+| `airs browser policy customization positions patch` | `scm browser policy customization-rules move` or `scm browser policy customization-sections move`, with [other flags](#prisma-access-browser) |
+| `airs browser policy customization positions replace` | Dropped: a rule or a section moves one at a time, with `scm browser policy customization-rules move` or `scm browser policy customization-sections move` |
+| `airs browser policy customization rules create`, `get`, `delete` | `scm browser policy customization-rules` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser policy customization rules patch` | `scm browser policy customization-rules update`, with [other flags](#prisma-access-browser) |
+| `airs browser policy customization sections create`, `get`, `update`, `delete` | `scm browser policy customization-sections` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser policy customization sections patch` | `scm browser policy customization-sections update` for the name, `scm browser policy customization-sections move` for the place, with [other flags](#prisma-access-browser) |
+| `airs browser policy security overview` | `scm browser policy security-rules list` and `scm browser policy security-sections list`, with [other flags](#prisma-access-browser) |
+| `airs browser policy security positions patch` | `scm browser policy security-rules move` or `scm browser policy security-sections move`, with [other flags](#prisma-access-browser) |
+| `airs browser policy security positions replace` | Dropped: a rule or a section moves one at a time, with `scm browser policy security-rules move` or `scm browser policy security-sections move` |
+| `airs browser policy security rules create`, `get`, `delete` | `scm browser policy security-rules` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser policy security rules patch` | `scm browser policy security-rules update`, with [other flags](#prisma-access-browser) |
+| `airs browser policy security sections create`, `get`, `update`, `delete` | `scm browser policy security-sections` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser policy security sections patch` | `scm browser policy security-sections update` for the name, `scm browser policy security-sections move` for the place, with [other flags](#prisma-access-browser) |
+| `airs browser policy sign-in overview` | `scm browser policy sign-in-rules list` and `scm browser policy sign-in-sections list`, with [other flags](#prisma-access-browser) |
+| `airs browser policy sign-in positions patch` | `scm browser policy sign-in-rules move` or `scm browser policy sign-in-sections move`, with [other flags](#prisma-access-browser) |
+| `airs browser policy sign-in positions replace` | Dropped: a rule or a section moves one at a time, with `scm browser policy sign-in-rules move` or `scm browser policy sign-in-sections move` |
+| `airs browser policy sign-in rules create`, `get`, `delete` | `scm browser policy sign-in-rules` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser policy sign-in rules patch` | `scm browser policy sign-in-rules update`, with [other flags](#prisma-access-browser) |
+| `airs browser policy sign-in sections create`, `get`, `update`, `delete` | `scm browser policy sign-in-sections` with the same verb, with [other flags](#prisma-access-browser) |
+| `airs browser policy sign-in sections patch` | `scm browser policy sign-in-sections update` for the name, `scm browser policy sign-in-sections move` for the place, with [other flags](#prisma-access-browser) |
+| `airs browser …`, also `prisma-browser` and `seb` | `scm browser …`, also `scm seb …` |
 | `airs subscription instances list`, `licenses list` | [`scm subscription`](subscription.md) `instances list`, `licenses list`, with the same flags |
 | `airs subscription instances create-free`, `onboard` | None: `scm` does not manage tenants in the cloud, and nothing can undo these requests |
 | `subscriptions`, `instance` and `license`, the short names of these groups | Their whole name |
@@ -800,6 +865,44 @@ These are the flags of `airs runtime dlp`.
 | `peripherals list --peripheral-type <types>` | `--type <type>`, once for each |
 | `ocr` with `--target-service <name>` | The name of the service as the item, as in `ocr get ngfw` |
 | `ocr update` with `--body`, `--body-file` or `--config` | `--enablement <value>` |
+
+### Prisma Access Browser
+
+These are the flags of `airs browser`. [So far](browser.md), only `list` and `get` work, and an error says "still to come" for the others.
+
+| prisma-airs-cli | [scm](browser.md) |
+|---|---|
+| `users list --email` | `--name`, which wants the whole address, because the address is the name of a user |
+| `users list --name` | `--search`, which also finds other texts of a user |
+| `users list` with `--include-deleted` or `--group-id` | `--with-deleted`, `--user-group-id` |
+| `devices list --hostname` | `--name` |
+| `--name` of any other list, which found a part of a name | `--name` wants the whole name, and `--search` finds a part |
+| `--limit` and `--cursor` of a list, which gave one page and nothing about the next | The same. A message now says which `--cursor` goes on, and `--all` reads everything |
+| `applications list --by-type` | `--type` |
+| `applications list` with `--tag-id`, `--tag-name` or `--include-catalog-attributes` | None: a list in JSON has the tags of each application |
+| `applications get`, `patch` and `delete` with `--type` | None: the ID is enough |
+| `applications bulk-create --type` | The field `type` of each item in the file |
+| `user-requests list --request-type` | `--type` |
+| `user-requests action --action` | `approve` and `decline` are commands |
+| `user-requests action --bypass-timeframe` | `--duration` |
+| `user-requests action` with `--reason` or `--bypass-app-scope` | None |
+| `user-requests revoke --file` | `--comment` |
+| `evidences recordings list` and `evidences screenshots list` with `--user-id`, `--start-time`, `--end-time` | `--user`, which takes the email address or the ID of `users list`, `--start`, `--end` |
+| `config pending-changes` with `--entity-type` or `--last-updated-by` | `--type`, `--changed-by` |
+| `config partial-publish --entity-id` | `--change` |
+| `config export-terraform --output-file` | `--to-file` |
+| `config export-terraform --include-baseline-rules false` | `--without-baseline-rules` |
+| `policy … overview --id` | The rule after `get` |
+| `policy … overview` with `--control`, `--user`, `--user-group`, `--device-group`, `--application` or `--application-group` | None: `scm browser policy security-rules get --output json` has all that a rule says |
+| `policy … sections delete --delete-rules` | None: the rules stay |
+| `--id` of `suspend`, `resume`, `force-reauth`, `archive`, `restore`, `delete` and `bulk-delete` | The item after the command, one at a time |
+| `user-groups create --user-id` | `--user` |
+| `--file` of a command that changes something | `--file` of `replace` or `import`, where the resource has them |
+| `--description` of `device-groups`, `application-tags` and `sections` | None: the service has none there |
+| `--set`, `--set-string` and `--clear` | The flag of the field, or a file |
+| `assets … --content-type` | None |
+| `--config-version` | None: `scm` reads the draft |
+| `--sort`, `--order`, `--include-total-count` and `--param` | None |
 
 ### AI Red Teaming
 

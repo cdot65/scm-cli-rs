@@ -331,7 +331,12 @@ fn supported(root: &Command) -> String {
         }
     }
     let different = total - twice;
-    let missing = missing.join(", ");
+    let missing = match missing.join(", ") {
+        none if none.is_empty() => String::new(),
+        missing => format!(
+            "**Not available yet:** {missing}. Every command there stops with exit code 2.\n\n"
+        ),
+    };
     format!(
         "<!-- Written by `cargo run --package scm-cli-reference`. Do not edit. -->\n\n\
          # 10. Supported commands\n\n\
@@ -341,8 +346,7 @@ fn supported(root: &Command) -> String {
          | Domain | What it is for | Commands |\n|---|---|---|\n{domains}\n\
          These are {total} commands. {twice} of them are the same in `scm firewalls` and `scm sase`, so {different} \
          are different\nones.\n\n\
-         **Not available yet:** {missing}. Every command there stops with exit code 2.\n\n\
-         \"Supported\" means that the command works against a server in the tests. \
+         {missing}\"Supported\" means that the command works against a server in the tests. \
          [Page 9](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant)\nsays what was tried with a real \
          tenant.\n\n\
          ## In both `scm firewalls` and `scm sase`\n\n\
@@ -460,14 +464,18 @@ mod tests {
 
     use super::*;
 
+    /// A command that is still to come, which `scm` itself has none of now.
+    fn placeholder() -> Command {
+        let command = Command::new("planned").about("Planned (not available yet)");
+        let command = command.allow_external_subcommands(true);
+        assert!(!scm_cli::is_available(&command));
+        command
+    }
+
     /// `scm` as it is, plus a domain with one command that works, one that does not and one that
     /// is hidden.
     fn with_a_domain() -> Command {
-        // The real tree marks its placeholders, so borrow one instead of imitating it.
-        let placeholder = scm_cli::command()
-            .find_subcommand("browser")
-            .unwrap()
-            .clone();
+        let placeholder = placeholder();
         let list = Command::new("list")
             .about("List <things> in {braces}")
             .arg(Arg::new("limit").long("limit").value_name("N"));
@@ -515,7 +523,6 @@ mod tests {
             page.contains("| `scm example things` |  | `list` |\n"),
             "{page}"
         );
-        assert!(page.contains("`scm browser`"));
         assert!(!page.contains("later") && !page.contains("concealed"));
         assert!(page.contains("| `scm doctor` |"));
         // Shared configuration is there once, and what only one product has is with that product.
@@ -593,10 +600,10 @@ mod tests {
 
     #[test]
     fn a_placeholder_is_listed_as_not_available_and_has_no_page() {
-        let pages = pages(&with_a_domain()).unwrap();
+        let pages = pages(&with_a_domain().subcommand(placeholder())).unwrap();
 
-        assert!(pages["index.md"].contains("| `scm browser` | Not available yet |\n"));
-        assert!(!pages.contains_key("browser.md"));
+        assert!(pages["index.md"].contains("| `scm planned` | Not available yet |\n"));
+        assert!(!pages.contains_key("planned.md"));
     }
 
     #[test]
@@ -739,12 +746,8 @@ mod tests {
 
     #[test]
     fn a_domain_with_only_placeholders_is_not_called_available() {
-        let placeholder = scm_cli::command()
-            .find_subcommand("browser")
-            .unwrap()
-            .clone();
         let root = scm_cli::command()
-            .subcommand(Command::new("example").subcommand(placeholder.name("later")));
+            .subcommand(Command::new("example").subcommand(placeholder().name("later")));
 
         let pages = pages(&root).unwrap();
 

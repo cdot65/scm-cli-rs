@@ -5,6 +5,116 @@
 # `mcp`, and `history`, `jobs`, `receipts`, `schedules` and `sync` of `runtime`, are left out too, because their
 # answer does not depend on the flags. No command
 # had a short flag of its own.
+browser application-groups create: --clear --description --file --name --set --set-string
+browser application-groups delete: --force
+browser application-groups get: --config-version
+browser application-groups list: --config-version --cursor --include-total-count --limit --name --order --param --sort
+browser application-groups patch: --clear --description --file --name --set --set-string
+browser application-tags bulk-update: --clear --file --set --set-string
+browser application-tags create: --clear --description --file --name --set --set-string
+browser application-tags delete: --force
+browser application-tags get: --config-version
+browser application-tags list: --config-version --cursor --include-total-count --limit --name --order --param --sort
+browser application-tags update: --clear --description --file --name --set --set-string
+browser applications bulk-create: --file --type
+browser applications bulk-delete: --force --id
+browser applications create: --clear --description --file --name --set --set-string --type
+browser applications delete: --force --type
+browser applications get: --config-version --type
+browser applications list: --by-type --config-version --cursor --include-catalog-attributes --include-total-count --limit --name --order --param --sort --tag-id --tag-name --type --url
+browser applications patch: --clear --description --file --name --set --set-string --type
+browser applications plugins create: --clear --file --set --set-string
+browser applications plugins delete: --force
+browser applications plugins update: --clear --file --set --set-string
+browser assets upload-background-image: --content-type --file
+browser assets upload-browser-icon: --content-type --file
+browser assets upload-company-logo: --content-type --file
+browser assets upload-eula: --content-type --file
+browser assets upload-pac-file: --content-type --file
+browser assets upload-web-app-icon: --content-type --file
+browser config discard: --force
+browser config export-terraform: --include-baseline-rules --output-file --resource-type
+browser config partial-publish: --description --entity-id --force
+browser config pending-changes: --config-version --cursor --entity-type --include-total-count --last-updated-by --limit --order --param --sort
+browser config publish: --description --draft-update-time --force
+browser device-groups create: --clear --description --file --name --set --set-string
+browser device-groups delete: --force
+browser device-groups get: --config-version
+browser device-groups list: --config-version --cursor --include-total-count --limit --name --order --param --platform --sort
+browser device-groups patch: --clear --description --file --name --set --set-string
+browser device-groups update: --clear --description --file --name --set --set-string
+browser devices archive: --force --id
+browser devices delete: --force --id
+browser devices force-reauth: --id
+browser devices list: --config-version --cursor --hostname --include-total-count --limit --order --os-type --param --sort --user-name
+browser devices restore: --id
+browser devices resume: --id
+browser devices suspend: --id
+browser evidences recordings list: --cursor --end-time --limit --start-time --user-id
+browser evidences screenshots list: --cursor --end-time --limit --start-time --user-id
+browser integrations cloud-storage create: --clear --client-secret-stdin --file --service-account-key-file --set --set-string
+browser integrations cloud-storage delete: --force
+browser integrations cloud-storage update: --clear --client-secret-stdin --file --service-account-key-file --set --set-string
+browser policy access-and-data overview: --application --application-group --config-version --control --cursor --device-group --id --include-total-count --limit --mode --name --order --param --sort --user --user-group
+browser policy access-and-data positions patch: --clear --file --set --set-string
+browser policy access-and-data positions replace: --clear --file --set --set-string
+browser policy access-and-data rules create: --clear --description --file --name --set --set-string
+browser policy access-and-data rules delete: --force
+browser policy access-and-data rules get: --config-version
+browser policy access-and-data rules patch: --clear --description --file --name --set --set-string
+browser policy access-and-data sections create: --clear --description --file --name --set --set-string
+browser policy access-and-data sections delete: --delete-rules --force
+browser policy access-and-data sections get: --config-version
+browser policy access-and-data sections patch: --clear --description --file --name --set --set-string
+browser policy access-and-data sections update: --clear --description --file --name --set --set-string
+browser policy customization overview: --application --application-group --config-version --control --cursor --device-group --id --include-total-count --limit --mode --name --order --param --sort --user --user-group
+browser policy customization positions patch: --clear --file --set --set-string
+browser policy customization positions replace: --clear --file --set --set-string
+browser policy customization rules create: --clear --description --file --name --set --set-string
+browser policy customization rules delete: --force
+browser policy customization rules get: --config-version
+browser policy customization rules patch: --clear --description --file --name --set --set-string
+browser policy customization sections create: --clear --description --file --name --set --set-string
+browser policy customization sections delete: --delete-rules --force
+browser policy customization sections get: --config-version
+browser policy customization sections patch: --clear --description --file --name --set --set-string
+browser policy customization sections update: --clear --description --file --name --set --set-string
+browser policy security overview: --application --application-group --config-version --control --cursor --device-group --id --include-total-count --limit --mode --name --order --param --sort --user --user-group
+browser policy security positions patch: --clear --file --set --set-string
+browser policy security positions replace: --clear --file --set --set-string
+browser policy security rules create: --clear --description --file --name --set --set-string
+browser policy security rules delete: --force
+browser policy security rules get: --config-version
+browser policy security rules patch: --clear --description --file --name --set --set-string
+browser policy security sections create: --clear --description --file --name --set --set-string
+browser policy security sections delete: --delete-rules --force
+browser policy security sections get: --config-version
+browser policy security sections patch: --clear --description --file --name --set --set-string
+browser policy security sections update: --clear --description --file --name --set --set-string
+browser policy sign-in overview: --application --application-group --config-version --control --cursor --device-group --id --include-total-count --limit --mode --name --order --param --sort --user --user-group
+browser policy sign-in positions patch: --clear --file --set --set-string
+browser policy sign-in positions replace: --clear --file --set --set-string
+browser policy sign-in rules create: --clear --description --file --name --set --set-string
+browser policy sign-in rules delete: --force
+browser policy sign-in rules get: --config-version
+browser policy sign-in rules patch: --clear --description --file --name --set --set-string
+browser policy sign-in sections create: --clear --description --file --name --set --set-string
+browser policy sign-in sections delete: --delete-rules --force
+browser policy sign-in sections get: --config-version
+browser policy sign-in sections patch: --clear --description --file --name --set --set-string
+browser policy sign-in sections update: --clear --description --file --name --set --set-string
+browser user-groups create: --clear --file --name --set --set-string --user-id
+browser user-groups delete: --force
+browser user-groups list: --config-version --cursor --include-total-count --limit --order --param --sort
+browser user-groups members: --config-version --cursor --include-total-count --limit --order --param --sort
+browser user-groups update: --add-user --clear --file --name --remove-user --set --set-string
+browser user-requests action: --action --bypass-app-scope --bypass-timeframe --comment --reason
+browser user-requests list: --config-version --cursor --include-total-count --limit --order --param --request-type --sort --status --user-id
+browser user-requests revoke: --clear --comment --file --set --set-string
+browser users force-reauth: --id
+browser users list: --config-version --cursor --email --group-id --include-deleted --include-total-count --limit --name --order --param --sort --status
+browser users resume: --id
+browser users suspend: --id
 gateway admin-guardrails create: --actions --checks --file --name --organisation --set --set-string --target --workspace
 gateway admin-guardrails delete: --force
 gateway admin-guardrails list: --current-page --page-size --workspace

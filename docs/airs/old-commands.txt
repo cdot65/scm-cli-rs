@@ -408,3 +408,127 @@ scopes list — List every IAM scope in the tenant (unbound scopes have no resou
 workflows workspace-bootstrap — Bootstrap a workspace end-to-end: IAM scope → workspace → bind → assign principals
 workflows strata-deploy — Declarative Strata deploy: validate/load YAML/JSON resources in dependency order → optional commit & wait
 workflows gateway-provider-onboard — Onboard an AI Gateway provider integration: egress allowlist → integration → models → workspace binding → verify [aliases: gateway-model-onboard]
+## browser
+browser application-groups create — 
+browser application-groups delete — [aliases: rm]
+browser application-groups get — 
+browser application-groups list — [aliases: ls]
+browser application-groups patch — 
+browser application-tags bulk-update — 
+browser application-tags create — 
+browser application-tags delete — [aliases: rm]
+browser application-tags get — 
+browser application-tags list — [aliases: ls]
+browser application-tags update — 
+browser applications bulk-create — 
+browser applications bulk-delete — 
+browser applications categories — 
+browser applications create — 
+browser applications delete — [aliases: rm]
+browser applications get — 
+browser applications list — [aliases: ls]
+browser applications patch — 
+browser applications plugins create — 
+browser applications plugins delete — [aliases: rm]
+browser applications plugins get — 
+browser applications plugins list — [aliases: ls]
+browser applications plugins update — 
+browser assets upload-background-image — 
+browser assets upload-browser-icon — 
+browser assets upload-company-logo — 
+browser assets upload-eula — 
+browser assets upload-pac-file — 
+browser assets upload-web-app-icon — 
+browser config discard — 
+browser config export-terraform — 
+browser config partial-publish — 
+browser config pending-changes — 
+browser config publish — 
+browser device-groups create — 
+browser device-groups delete — [aliases: rm]
+browser device-groups get — 
+browser device-groups list — [aliases: ls]
+browser device-groups patch — 
+browser device-groups update — 
+browser devices archive — 
+browser devices delete — [aliases: rm]
+browser devices force-reauth — 
+browser devices get — 
+browser devices list — [aliases: ls]
+browser devices restore — 
+browser devices resume — 
+browser devices suspend — 
+browser evidences recordings download — 
+browser evidences recordings list — [aliases: ls]
+browser evidences screenshots download — 
+browser evidences screenshots list — [aliases: ls]
+browser integrations cloud-storage create — 
+browser integrations cloud-storage delete — [aliases: rm]
+browser integrations cloud-storage get — 
+browser integrations cloud-storage list — [aliases: ls]
+browser integrations cloud-storage update — 
+browser integrations idp-application-sync get — 
+browser integrations idp-application-sync list — [aliases: ls]
+browser policy access-and-data overview — 
+browser policy access-and-data positions patch — 
+browser policy access-and-data positions replace — 
+browser policy access-and-data rules create — 
+browser policy access-and-data rules delete — [aliases: rm]
+browser policy access-and-data rules get — 
+browser policy access-and-data rules patch — 
+browser policy access-and-data sections create — 
+browser policy access-and-data sections delete — [aliases: rm]
+browser policy access-and-data sections get — 
+browser policy access-and-data sections patch — 
+browser policy access-and-data sections update — 
+browser policy customization overview — 
+browser policy customization positions patch — 
+browser policy customization positions replace — 
+browser policy customization rules create — 
+browser policy customization rules delete — [aliases: rm]
+browser policy customization rules get — 
+browser policy customization rules patch — 
+browser policy customization sections create — 
+browser policy customization sections delete — [aliases: rm]
+browser policy customization sections get — 
+browser policy customization sections patch — 
+browser policy customization sections update — 
+browser policy security overview — 
+browser policy security positions patch — 
+browser policy security positions replace — 
+browser policy security rules create — 
+browser policy security rules delete — [aliases: rm]
+browser policy security rules get — 
+browser policy security rules patch — 
+browser policy security sections create — 
+browser policy security sections delete — [aliases: rm]
+browser policy security sections get — 
+browser policy security sections patch — 
+browser policy security sections update — 
+browser policy sign-in overview — 
+browser policy sign-in positions patch — 
+browser policy sign-in positions replace — 
+browser policy sign-in rules create — 
+browser policy sign-in rules delete — [aliases: rm]
+browser policy sign-in rules get — 
+browser policy sign-in rules patch — 
+browser policy sign-in sections create — 
+browser policy sign-in sections delete — [aliases: rm]
+browser policy sign-in sections get — 
+browser policy sign-in sections patch — 
+browser policy sign-in sections update — 
+browser user-groups create — 
+browser user-groups delete — [aliases: rm]
+browser user-groups get — 
+browser user-groups list — [aliases: ls]
+browser user-groups members — 
+browser user-groups update — 
+browser user-requests action — 
+browser user-requests get — 
+browser user-requests list — [aliases: ls]
+browser user-requests revoke — 
+browser users force-reauth — 
+browser users get — 
+browser users list — [aliases: ls]
+browser users resume — 
+browser users suspend — 

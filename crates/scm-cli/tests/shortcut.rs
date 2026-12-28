@@ -353,8 +353,8 @@ fn only_the_exact_base_name_airs_is_the_shortcut() {
         let output = Runner::new(&sandbox, link).args(["browser"]).run().unwrap();
         assert_eq!(output.code(), Some(2));
         match &*output.stderr_text() {
-            "error: `scm browser` is not available yet\n" => false,
             "error: `browser` is not part of `airs`; use `scm browser`\n" => true,
+            other if other.contains("Usage: scm browser") => false,
             other => panic!("{other}"),
         }
     };

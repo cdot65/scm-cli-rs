@@ -25,20 +25,6 @@ fn scm(args: &[impl AsRef<OsStr>]) -> Result<Run, HarnessError> {
     Runner::new(&Sandbox::new()?, SCM).args(args).run()
 }
 
-/// The domains that do something.
-const AVAILABLE: [&str; 10] = [
-    "airs",
-    "sase",
-    "firewalls",
-    "dlp",
-    "iam",
-    "incidents",
-    "subscription",
-    "tenant",
-    "doctor",
-    "workflows",
-];
-
 /// Runs `scm`, checks that it failed as a usage error with nothing on standard output, and returns
 /// standard error.
 fn usage_error(args: &[&str]) -> String {
@@ -69,7 +55,6 @@ fn help_goes_to_standard_output_and_lists_every_domain() {
 
 #[test]
 fn a_domain_has_its_own_help() {
-    // One that works, and one that is still to come.
     for domain in ["sase", "browser"] {
         let output = scm(&[domain, "--help"]).unwrap();
 
@@ -77,28 +62,6 @@ fn a_domain_has_its_own_help() {
         assert_eq!(output.stderr(), b"");
         let usage = format!("Usage: scm {domain}");
         assert!(output.stdout_text().contains(&usage), "{domain}");
-    }
-}
-
-#[test]
-fn a_domain_that_has_not_landed_says_so() {
-    for domain in DOMAINS {
-        if AVAILABLE.contains(&domain) {
-            continue;
-        }
-        for args in [
-            vec![domain],
-            vec!["--output", "json", domain],
-            vec![domain, "--quiet", "--output", "json"],
-            vec![domain, "area", "resource", "list", "--limit", "5"],
-        ] {
-            let stderr = usage_error(&args);
-            assert_eq!(
-                stderr,
-                format!("error: `scm {domain}` is not available yet\n"),
-                "{args:?}"
-            );
-        }
     }
 }
 
@@ -136,7 +99,7 @@ fn a_command_that_does_nothing_writes_no_debug_trace() {
 #[test]
 fn short_names_reach_their_domain() {
     assert!(usage_error(&["ngfw"]).contains("Usage: scm firewalls"));
-    assert!(usage_error(&["seb"]).contains("`scm browser` is not available yet"));
+    assert!(usage_error(&["seb"]).contains("Usage: scm browser"));
 }
 
 #[test]
@@ -170,8 +133,8 @@ fn the_word_help_points_to_the_help_flag() {
 
 #[test]
 fn the_version_flag_cannot_be_combined_with_a_command() {
-    assert!(usage_error(&["--version", "browser"]).contains("--version"));
-    usage_error(&["browser", "--version"]);
+    assert!(usage_error(&["--version", "doctor"]).contains("--version"));
+    usage_error(&["doctor", "--version"]);
     usage_error(&["--quiet", "--version"]);
 }
 
@@ -1348,6 +1311,18 @@ fn an_old_wording_names_its_new_form() {
             &["`scm airs runtime profiles revisions`"],
         ),
         (&["airs", "browser", "users"], &["`scm browser`"]),
+        (&["airs", "seb"], &["`scm browser`"]),
+        (&["prisma-browser", "users"], &["`scm browser`"]),
+        (
+            &["prisma-browser", "device", "ls"],
+            &["`scm browser devices list`"],
+        ),
+        // Also typed without `airs`, where the new command is another one or lacks the flag.
+        (&["browser", "user", "list"], &["`scm browser users list`"]),
+        (
+            &["browser", "users", "list", "--email=x"],
+            &["`--email` is now `--name`"],
+        ),
         (&["airs", "subscription"], &["`scm subscription`"]),
         (
             &["airs", "subscriptions", "instance", "ls"],
@@ -1772,10 +1747,7 @@ const NO_ARCHIVE: &str = "Strata Cloud Manager manages the workspaces, and nothi
 #[test]
 fn a_flag_value_is_not_mistaken_for_an_old_wording() {
     let stderr = usage_error(&["--tenant", "strata", "browser"]);
-    assert!(
-        stderr.contains("`scm browser` is not available yet"),
-        "{stderr}"
-    );
+    assert!(stderr.contains("Usage: scm browser"), "{stderr}");
     let listed = scm(&["--tenant", "strata", "tenant", "list"]).unwrap();
     assert_eq!(listed.code(), Some(0), "{}", listed.stderr_text());
 }

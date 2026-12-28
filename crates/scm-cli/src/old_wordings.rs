@@ -10,6 +10,7 @@ use crate::cli::is_available;
 use crate::error::Error;
 use crate::shortcut::Program;
 
+mod browser;
 mod strata;
 
 /// The migration guide in the repository, until the docs site is published (DESIGN section 8).
@@ -1725,9 +1726,17 @@ const MOVED: &[Moved] = &[
         old: GATEWAY_SCOPES,
         new: &["iam scopes"],
     },
-    // These three are still right without `airs`.
+    // These are still right without `airs`, but for `prisma-browser`.
     Moved {
         old: &["airs", "browser"],
+        new: &["browser"],
+    },
+    Moved {
+        old: &["airs", "seb"],
+        new: &["browser"],
+    },
+    Moved {
+        old: &["prisma-browser"],
         new: &["browser"],
     },
     Moved {
@@ -3492,12 +3501,30 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         [] => String::new(),
         instead => format!("; see {}", spell(instead)),
     };
-    if let ["strata", rest @ ..] = inside_airs(&words) {
-        let all = args;
+    let flags = || {
         // What comes after `--` is no flag.
         let args = args.iter().take_while(|arg| *arg != "--");
         let flags = args.filter_map(|arg| arg.to_str()?.split('=').next());
-        let flags: Vec<&str> = flags.filter(|arg| arg.starts_with("--")).collect();
+        flags
+            .filter(|arg| arg.starts_with("--"))
+            .collect::<Vec<_>>()
+    };
+    if let Some((rest, may_be_new)) = after_browser(&words)
+        && let Some(error) = browser::find(
+            program,
+            root,
+            rest,
+            &flags(),
+            may_be_new && program == Program::Scm,
+        )
+    {
+        return Some(Error::Usage(format!(
+            "{error}\nMigration guide: {MIGRATION_GUIDE}"
+        )));
+    }
+    if let ["strata", rest @ ..] = inside_airs(&words) {
+        let all = args;
+        let flags = flags();
         let mut error = strata::find(program, root, rest, &flags);
         if rest.first() == Some(&"ztna") {
             let args = strata::without_region(all);
@@ -3674,6 +3701,22 @@ pub(crate) fn find(program: Program, root: &Command, args: &[OsString]) -> Optio
         )));
     }
     None
+}
+
+/// Whether `words`, which were typed after `airs`, name a command that prisma-airs-cli had for the browser. `airs` does
+/// not reach that domain, but can say more about such a command than that.
+pub(crate) fn is_of_browser(words: &[&str]) -> bool {
+    after_browser(words).is_some_and(|(rest, _)| browser::is_old(rest))
+}
+
+/// The words after the name of the browser, and whether `scm` has this name for it too.
+fn after_browser<'a, 'b>(words: &'a [&'b str]) -> Option<(&'a [&'b str], bool)> {
+    match words {
+        ["browser" | "seb", rest @ ..] => Some((rest, true)),
+        ["prisma-browser", rest @ ..]
+        | ["airs", "browser" | "seb" | "prisma-browser", rest @ ..] => Some((rest, false)),
+        _ => None,
+    }
 }
 
 /// `words` with the whole name of a group in the place of its short one.

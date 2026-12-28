@@ -89,7 +89,9 @@ pub(crate) fn find_other_domain(scm: &Command, args: &[OsString]) -> Option<Erro
             "`airs` is already inside the airs domain; leave out the second `airs`".into(),
         ));
     }
-    (!FORWARDED.contains(&domain)).then(|| {
+    // An old command has an error of its own, which names the new form.
+    let is_known = FORWARDED.contains(&domain) || old_wordings::is_of_browser(&words);
+    (!is_known).then(|| {
         Error::Usage(format!(
             "`{domain}` is not part of `airs`; use `scm {domain}`"
         ))
