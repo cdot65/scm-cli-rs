@@ -15,11 +15,11 @@ description: How to look at the users, devices, applications, policies and pendi
 
 It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. Every flag is in the [command reference](commands/browser.md).
 
-:::note[Only reading, and not yet tried]
+:::note[Only reading]
 
 So far there are only `list` and `get`. Nothing here can change, publish or discard anything yet.
 
-`scm browser` itself was not yet tried with a real tenant. The answers of one tenant were looked at before it was built. It had no user request, no screenshot, no recording and no section of a policy, so what `scm` says about those comes from the documents of the vendor.
+Every command and every filter was tried with a real tenant on 2026-12-28. It had users, applications, application groups and rules, and none of the rest. So what `scm` says about devices, groups of users and devices, tags, user requests, screenshots, recordings, cloud storage, IdP application sync, sections and pending changes comes from the documents of the vendor.
 
 :::
 

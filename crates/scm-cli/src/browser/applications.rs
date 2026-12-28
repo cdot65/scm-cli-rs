@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 
 use super::raw::{self, MOST, Place};
 use super::written::{NAMES, only_ids, rename};
-use super::{choice, choices, filter, note, typed};
+use super::{choice, choices, filter, typed};
 use crate::resource::{CursorPage, Failure, Field, IdForm, Identity, More, Names, Query, Resource};
 use crate::tenant::Service;
 
@@ -54,12 +54,10 @@ pub(super) fn applications() -> Resource<PrismaBrowserClient> {
         shown("catalog-attributes").at("/catalog_attributes").only_in_json(),
         shown("metadata").only_in_json(),
     ])
-    .help_note(note!(
-        "The list also has the catalog of Palo Alto Networks, which can be tens of thousands of applications. `--type \
+    .help_note("The list also has the catalog of Palo Alto Networks, which can be tens of thousands of applications. `--type \
          custom`, `private`, `non-web` or `localdesktopcustom` shows the own ones of that type, and `--name` finds one \
          without reading the whole list, which `--search` does. A name has to have the same capital letters.\n\n\
-         `tagIDs` has the IDs of the tags, and `names` their names."
-    ))
+         `tagIDs` has the IDs of the tags, and `names` their names.")
     .filters([
         choice("type", TYPES, "Show only applications of this type"),
         choices(
@@ -113,9 +111,7 @@ pub(super) fn categories() -> Resource<PrismaBrowserClient> {
         Service::Sase,
         PrismaBrowserClient::new,
     )
-    .help_note(note!(
-        "These are the categories that an application can have. A category is only a name."
-    ))
+    .help_note("These are the categories that an application can have. A category is only a name.")
     .without_get()
     .list_with_total_checked(async |browser, _| {
         let names = raw::whole_list(&browser, CATEGORIES, "data").await?;

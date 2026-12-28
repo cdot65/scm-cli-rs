@@ -11,11 +11,13 @@ fn request() -> Value {
 #[test]
 fn a_list_passes_its_filters_on() {
     let world = World::new(1);
-    let user = id("US", 1);
+    let user = id("UR", 1);
     let query = page("/user-requests")
         .query("request.type", "WebAccess")
         .query("request.status", "Pending")
-        .query("request.user_id", &user);
+        .query("request.user_id", "external-1");
+    let found = json!({"id": user, "externalId": "external-1"});
+    world.expect(one(&format!("/users/{user}")), 200, found);
     let mut answer = listed(&[request()]);
     // The service sends no total here.
     answer["pageInfo"] = json!({"hasNextPage": false, "cursor": ""});

@@ -21,17 +21,6 @@ use clap::{Arg, ArgAction};
 
 use crate::resource::{Area, Query};
 
-/// Adds to the help of a resource what holds for all of them.
-macro_rules! note {
-    ($text:literal) => {
-        concat!(
-            $text,
-            "\n\n`scm` was not yet tried with a real tenant for this."
-        )
-    };
-}
-use note;
-
 pub(crate) fn area() -> Area {
     Area::new("browser", "Prisma Access Browser")
         .short("seb")

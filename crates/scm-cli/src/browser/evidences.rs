@@ -7,9 +7,8 @@ use scm_sdk::Client;
 use scm_sdk::prisma_browser::PrismaBrowserClient;
 use serde_json::Value;
 
-use super::note;
-use super::raw::{self, MOST, Place, own};
-use super::users::{USERS, users};
+use super::raw::{self, MOST, Place};
+use super::users::{external_id, users};
 use crate::resource::{CursorPage, Failure, Field, IdForm, Identity, Names, Query, Resource};
 use crate::tenant::Service;
 
@@ -29,10 +28,8 @@ pub(super) fn screenshots() -> Resource<Evidences> {
         one: "screenshot",
         about: "Screenshots that the browser took of what a user did",
     };
-    evidences(names, SCREENSHOTS).help_note(note!(
-        "The list says when and on which device the screenshots were taken, and shows no picture: `scm` cannot download one. \
-         With `--cursor`, give the same user and times again. No real screenshot was seen yet."
-    ))
+    evidences(names, SCREENSHOTS).help_note("The list says when and on which device the screenshots were taken, and shows no picture: `scm` cannot download one. \
+         With `--cursor`, give the same user and times again. No real screenshot was seen yet.")
 }
 
 pub(super) fn recordings() -> Resource<Evidences> {
@@ -42,11 +39,9 @@ pub(super) fn recordings() -> Resource<Evidences> {
         about: "Recordings that the browser made of what a user did",
     };
     evidences(names, RECORDINGS)
-        .help_note(note!(
-            "The list says when, on which device and how long something was recorded, and `scm` cannot download it. A \
+        .help_note("The list says when, on which device and how long something was recorded, and `scm` cannot download it. A \
              recording can be missing for up to an hour after its start, so let `--end` be at least an hour ago for all of \
-             them. With `--cursor`, give the same user and times again. No real recording was seen yet."
-        ))
+             them. With `--cursor`, give the same user and times again. No real recording was seen yet.")
         .empty_note("a recording can be missing for up to an hour after its start")
 }
 
@@ -82,23 +77,12 @@ fn evidences(names: Names, place: Place) -> Resource<Evidences> {
         let user = match external.get() {
             Some(known) => known,
             None => {
-                let found = external_id(&evidences).await?;
+                let found = external_id(&evidences.browser, &evidences.user).await?;
                 external.get_or_init(|| found)
             }
         };
         list(place, &evidences.browser, user, query, cursor).await
     })
-}
-
-async fn external_id(evidences: &Evidences) -> Result<String, Failure> {
-    let user = raw::get(&evidences.browser, USERS, &evidences.user).await?;
-    let external = user["externalId"].as_str().filter(|id| !id.is_empty());
-    let Some(external) = external else {
-        return Err(own(
-            "the service has no external ID for this user, and lists nothing without one",
-        ));
-    };
-    Ok(external.to_owned())
 }
 
 async fn list(

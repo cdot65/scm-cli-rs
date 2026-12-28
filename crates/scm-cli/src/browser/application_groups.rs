@@ -3,7 +3,6 @@
 use scm_sdk::prisma_browser::PrismaBrowserClient;
 use serde_json::Value;
 
-use super::note;
 use super::raw::{self, MOST, Place};
 use super::written::{NAMES, only_ids};
 use crate::resource::{Failure, Field, IdForm, Identity, Names, Resource};
@@ -29,9 +28,9 @@ pub(super) fn application_groups() -> Resource<PrismaBrowserClient> {
         shown(NAMES),
         shown("metadata").only_in_json(),
     ])
-    .help_note(note!(
-        "`applications` has the IDs of the applications in the group, and `names` their names."
-    ))
+    .help_note(
+        "`applications` has the IDs of the applications in the group, and `names` their names.",
+    )
     .unknown_id_is_bad_request()
     .id_needs_no_list()
     .list_by_cursor_checked(MOST, async |browser, query, cursor| {

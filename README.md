@@ -33,7 +33,7 @@ Early development. These commands work today:
 | `scm sase adem` | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings |
 | `scm incidents` | Incidents of all products, only to look at |
 | `scm dlp` | Enterprise DLP: data patterns, dictionaries, data profiles, document types, EDM datasets, filtering profiles, endpoint policies, peripherals, OCR, incidents and reports |
-| `scm browser` | Prisma Access Browser: users, devices, applications, policies, requests and pending changes, so far only to look at, and not yet tried with a real tenant |
+| `scm browser` | Prisma Access Browser: users, devices, applications, policies, requests and pending changes, so far only to look at |
 | `scm firewalls jobs`, `scm sase jobs` | Configuration jobs: look at them, and wait until one has ended |
 
 In `firewalls` and `sase`, [a few commands](docs/DESIGN.md#what-10-leaves-out) are held back, because the vendor's documents and the SDK disagree. `browser` has only `list` and `get` so far.

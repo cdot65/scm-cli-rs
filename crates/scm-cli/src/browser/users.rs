@@ -3,9 +3,9 @@
 use clap::{Arg, ArgAction};
 use scm_sdk::prisma_browser::PrismaBrowserClient;
 
-use super::raw::{self, MOST, Place};
-use super::{choice, filter, note, typed};
-use crate::resource::{Field, IdForm, Identity, Names, Resource};
+use super::raw::{self, MOST, Place, own};
+use super::{choice, filter, typed};
+use crate::resource::{Failure, Field, IdForm, Identity, Names, Resource};
 use crate::tenant::Service;
 
 pub(super) const USERS: Place = Place::new("/seb-api/v1/users");
@@ -36,10 +36,8 @@ pub(super) fn users() -> Resource<PrismaBrowserClient> {
         shown("deleted-time").at("/deletedTime").only_in_json(),
     ])
     .address_at("/profilePictureURL")
-    .help_note(note!(
-        "The name of a user is the email address, for `get` and for `--name`; `--search` also looks at the name of the \
-         person. This is personal data, so take care who gets the output."
-    ))
+    .help_note("The name of a user is the email address, for `get` and for `--name`; `--search` also looks at the name of the \
+         person. This is personal data, so take care who gets the output.")
     .name_is_private()
     .finds_only("users that are not deleted")
     .filters([
@@ -69,4 +67,19 @@ pub(super) fn users() -> Resource<PrismaBrowserClient> {
         raw::list(&browser, USERS, &query, cursor, filters).await
     })
     .get_checked(async |browser, id: String| raw::get(&browser, USERS, &id).await)
+}
+
+/// Requests and evidence want the external ID of a user, which only `users` has.
+pub(super) async fn external_id(
+    browser: &PrismaBrowserClient,
+    user: &str,
+) -> Result<String, Failure> {
+    let user = raw::get(browser, USERS, user).await?;
+    let external = user["externalId"].as_str().filter(|id| !id.is_empty());
+    let Some(external) = external else {
+        return Err(own(
+            "the service has no external ID for this user, and lists nothing without one",
+        ));
+    };
+    Ok(external.to_owned())
 }

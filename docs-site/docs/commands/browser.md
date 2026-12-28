@@ -57,8 +57,6 @@ Options:
   -h, --help             Print help
 
 The name of a user is the email address, for `get` and for `--name`; `--search` also looks at the name of the person. This is personal data, so take care who gets the output.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser users list`
@@ -86,8 +84,6 @@ Options:
 With `--cursor`, give the filters of that list again.
 
 The name of a user is the email address, for `get` and for `--name`; `--search` also looks at the name of the person. This is personal data, so take care who gets the output.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser users get`
@@ -128,9 +124,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`get` also shows the members: `userIds` has their IDs, and `names` the email address of each. The provider `sso` means that the group and its members come from the directory.
-
-`scm` was not yet tried with a real tenant for this.
+`get` also shows the members: `userIds` has their IDs, and `names` the email address of each. The provider `sso` means that the group and its members come from the directory. No real user group was seen yet.
 ```
 
 ## `scm browser user-groups list`
@@ -152,9 +146,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`get` also shows the members: `userIds` has their IDs, and `names` the email address of each. The provider `sso` means that the group and its members come from the directory.
-
-`scm` was not yet tried with a real tenant for this.
+`get` also shows the members: `userIds` has their IDs, and `names` the email address of each. The provider `sso` means that the group and its members come from the directory. No real user group was seen yet.
 ```
 
 ## `scm browser user-groups get`
@@ -193,9 +185,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The name of a device is its hostname. This is data about a person, so take care who gets the output. Only JSON has the serial number, the MAC addresses and the IP address.
-
-`scm` was not yet tried with a real tenant for this.
+The name of a device is its hostname. This is data about a person, so take care who gets the output. Only JSON has the serial number, the MAC addresses and the IP address. No real device was seen yet.
 ```
 
 ## `scm browser devices list`
@@ -221,9 +211,7 @@ Options:
 
 With `--cursor`, give the filters of that list again.
 
-The name of a device is its hostname. This is data about a person, so take care who gets the output. Only JSON has the serial number, the MAC addresses and the IP address.
-
-`scm` was not yet tried with a real tenant for this.
+The name of a device is its hostname. This is data about a person, so take care who gets the output. Only JSON has the serial number, the MAC addresses and the IP address. No real device was seen yet.
 ```
 
 ## `scm browser devices get`
@@ -262,9 +250,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A device group has what a device must be like, in `attributes`, which only JSON shows. That can be serial numbers.
-
-`scm` was not yet tried with a real tenant for this.
+A device group has what a device must be like, in `attributes`, which only JSON shows. That can be serial numbers. No real device group was seen yet.
 ```
 
 ## `scm browser device-groups list`
@@ -289,9 +275,7 @@ Options:
 
 With `--cursor`, give the filters of that list again.
 
-A device group has what a device must be like, in `attributes`, which only JSON shows. That can be serial numbers.
-
-`scm` was not yet tried with a real tenant for this.
+A device group has what a device must be like, in `attributes`, which only JSON shows. That can be serial numbers. No real device group was seen yet.
 ```
 
 ## `scm browser device-groups get`
@@ -333,8 +317,6 @@ Options:
 The list also has the catalog of Palo Alto Networks, which can be tens of thousands of applications. `--type custom`, `private`, `non-web` or `localdesktopcustom` shows the own ones of that type, and `--name` finds one without reading the whole list, which `--search` does. A name has to have the same capital letters.
 
 `tagIDs` has the IDs of the tags, and `names` their names.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser applications list`
@@ -364,8 +346,6 @@ With `--cursor`, give the filters of that list again.
 The list also has the catalog of Palo Alto Networks, which can be tens of thousands of applications. `--type custom`, `private`, `non-web` or `localdesktopcustom` shows the own ones of that type, and `--name` finds one without reading the whole list, which `--search` does. A name has to have the same capital letters.
 
 `tagIDs` has the IDs of the tags, and `names` their names.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser applications get`
@@ -404,8 +384,6 @@ Options:
   -h, --help             Print help
 
 These are the categories that an application can have. A category is only a name.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser application-categories list`
@@ -427,8 +405,6 @@ Options:
   -h, --help             Print help
 
 These are the categories that an application can have. A category is only a name.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser application-groups`
@@ -450,8 +426,6 @@ Options:
   -h, --help             Print help
 
 `applications` has the IDs of the applications in the group, and `names` their names.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser application-groups list`
@@ -474,8 +448,6 @@ Options:
   -h, --help             Print help
 
 `applications` has the IDs of the applications in the group, and `names` their names.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser application-groups get`
@@ -514,9 +486,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A tag is only a name. The vendor calls this part of its service a preview.
-
-`scm` was not yet tried with a real tenant for this.
+A tag is only a name. The vendor calls this part of its service a preview. No real tag was seen yet.
 ```
 
 ## `scm browser application-tags list`
@@ -538,9 +508,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A tag is only a name. The vendor calls this part of its service a preview.
-
-`scm` was not yet tried with a real tenant for this.
+A tag is only a name. The vendor calls this part of its service a preview. No real tag was seen yet.
 ```
 
 ## `scm browser application-tags get`
@@ -605,8 +573,6 @@ Options:
   -h, --help             Print help
 
 The list has the rules in their order, without what each says. `get --output json` has all of a rule: users, groups and applications are there by their IDs, and `names` says what each ID stands for. The value of a custom HTTP header can be a secret, so it is hidden.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy access-and-data-rules list`
@@ -632,8 +598,6 @@ Options:
 With `--cursor`, give the filters of that list again.
 
 The list has the rules in their order, without what each says. `get --output json` has all of a rule: users, groups and applications are there by their IDs, and `names` says what each ID stands for. The value of a custom HTTP header can be a secret, so it is hidden.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy access-and-data-rules get`
@@ -673,8 +637,6 @@ Options:
   -h, --help             Print help
 
 A section groups rules that follow each other. No real section was seen yet.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy access-and-data-sections list`
@@ -697,8 +659,6 @@ Options:
   -h, --help             Print help
 
 A section groups rules that follow each other. No real section was seen yet.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy access-and-data-sections get`
@@ -738,8 +698,6 @@ Options:
   -h, --help             Print help
 
 The list has the rules in their order, without what each says. `get --output json` has all of a rule: users, groups and applications are there by their IDs, and `names` says what each ID stands for. The value of a custom HTTP header can be a secret, so it is hidden.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy customization-rules list`
@@ -765,8 +723,6 @@ Options:
 With `--cursor`, give the filters of that list again.
 
 The list has the rules in their order, without what each says. `get --output json` has all of a rule: users, groups and applications are there by their IDs, and `names` says what each ID stands for. The value of a custom HTTP header can be a secret, so it is hidden.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy customization-rules get`
@@ -806,8 +762,6 @@ Options:
   -h, --help             Print help
 
 A section groups rules that follow each other. No real section was seen yet.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy customization-sections list`
@@ -830,8 +784,6 @@ Options:
   -h, --help             Print help
 
 A section groups rules that follow each other. No real section was seen yet.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy customization-sections get`
@@ -871,8 +823,6 @@ Options:
   -h, --help             Print help
 
 The list has the rules in their order, without what each says. `get --output json` has all of a rule: users, groups and applications are there by their IDs, and `names` says what each ID stands for. The value of a custom HTTP header can be a secret, so it is hidden.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy security-rules list`
@@ -898,8 +848,6 @@ Options:
 With `--cursor`, give the filters of that list again.
 
 The list has the rules in their order, without what each says. `get --output json` has all of a rule: users, groups and applications are there by their IDs, and `names` says what each ID stands for. The value of a custom HTTP header can be a secret, so it is hidden.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy security-rules get`
@@ -939,8 +887,6 @@ Options:
   -h, --help             Print help
 
 A section groups rules that follow each other. No real section was seen yet.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy security-sections list`
@@ -963,8 +909,6 @@ Options:
   -h, --help             Print help
 
 A section groups rules that follow each other. No real section was seen yet.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy security-sections get`
@@ -1004,8 +948,6 @@ Options:
   -h, --help             Print help
 
 The list has the rules in their order, without what each says. `get --output json` has all of a rule: users, groups and applications are there by their IDs, and `names` says what each ID stands for. The value of a custom HTTP header can be a secret, so it is hidden.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy sign-in-rules list`
@@ -1032,8 +974,6 @@ Options:
 With `--cursor`, give the filters of that list again.
 
 The list has the rules in their order, without what each says. `get --output json` has all of a rule: users, groups and applications are there by their IDs, and `names` says what each ID stands for. The value of a custom HTTP header can be a secret, so it is hidden.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy sign-in-rules get`
@@ -1073,8 +1013,6 @@ Options:
   -h, --help             Print help
 
 A section groups rules that follow each other. No real section was seen yet.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy sign-in-sections list`
@@ -1097,8 +1035,6 @@ Options:
   -h, --help             Print help
 
 A section groups rules that follow each other. No real section was seen yet.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser policy sign-in-sections get`
@@ -1138,8 +1074,6 @@ Options:
   -h, --help             Print help
 
 A request says which page or application somebody wanted to open, and why. This is personal data, so take care who gets the output. No real request was seen yet.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser user-requests list`
@@ -1154,7 +1088,7 @@ Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --status <VALUE>   Show only requests with this status [possible values: Pending, Approved, Declined, Revoked]
       --quiet            Print only data and errors, not status messages
-      --user-id <ID>     Show only requests of the user with this ID
+      --user-id <ID>     Show only requests of the user with this ID, as `users list` shows it
       --debug            Write a redacted debug trace to a private file and print its path
       --search <TEXT>    Show only items that partly match this text
       --limit <N>        Show at most this many items in total [default: 100]
@@ -1166,8 +1100,6 @@ Options:
 With `--cursor`, give the filters of that list again.
 
 A request says which page or application somebody wanted to open, and why. This is personal data, so take care who gets the output. No real request was seen yet.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser user-requests get`
@@ -1206,8 +1138,6 @@ Options:
   -h, --help             Print help
 
 The list says when and on which device the screenshots were taken, and shows no picture: `scm` cannot download one. With `--cursor`, give the same user and times again. No real screenshot was seen yet.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser screenshots list`
@@ -1232,8 +1162,6 @@ Options:
   -h, --help               Print help
 
 The list says when and on which device the screenshots were taken, and shows no picture: `scm` cannot download one. With `--cursor`, give the same user and times again. No real screenshot was seen yet.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser recordings`
@@ -1254,8 +1182,6 @@ Options:
   -h, --help             Print help
 
 The list says when, on which device and how long something was recorded, and `scm` cannot download it. A recording can be missing for up to an hour after its start, so let `--end` be at least an hour ago for all of them. With `--cursor`, give the same user and times again. No real recording was seen yet.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser recordings list`
@@ -1280,8 +1206,6 @@ Options:
   -h, --help               Print help
 
 The list says when, on which device and how long something was recorded, and `scm` cannot download it. A recording can be missing for up to an hour after its start, so let `--end` be at least an hour ago for all of them. With `--cursor`, give the same user and times again. No real recording was seen yet.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser cloud-storage`
@@ -1302,9 +1226,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The service tries each connection for these commands, so they can take a while. It never shows the credentials.
-
-`scm` was not yet tried with a real tenant for this.
+The service tries each connection for these commands, so they can take a while. It never shows the credentials. No real one was seen yet.
 ```
 
 ## `scm browser cloud-storage list`
@@ -1325,9 +1247,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The service tries each connection for these commands, so they can take a while. It never shows the credentials.
-
-`scm` was not yet tried with a real tenant for this.
+The service tries each connection for these commands, so they can take a while. It never shows the credentials. No real one was seen yet.
 ```
 
 ## `scm browser cloud-storage get`
@@ -1366,9 +1286,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The service tries each connection for these commands, so they can take a while. It has no call that changes one.
-
-`scm` was not yet tried with a real tenant for this.
+The service tries each connection for these commands, so they can take a while. It has no call that changes one. No real one was seen yet.
 ```
 
 ## `scm browser idp-application-sync list`
@@ -1389,9 +1307,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The service tries each connection for these commands, so they can take a while. It has no call that changes one.
-
-`scm` was not yet tried with a real tenant for this.
+The service tries each connection for these commands, so they can take a while. It has no call that changes one. No real one was seen yet.
 ```
 
 ## `scm browser idp-application-sync get`
@@ -1430,8 +1346,6 @@ Options:
   -h, --help             Print help
 
 These are the changes of everybody in the tenant. Each has the ID and the name of what was changed.
-
-`scm` was not yet tried with a real tenant for this.
 ```
 
 ## `scm browser pending-changes list`
@@ -1458,6 +1372,4 @@ Options:
 With `--cursor`, give the filters of that list again.
 
 These are the changes of everybody in the tenant. Each has the ID and the name of what was changed.
-
-`scm` was not yet tried with a real tenant for this.
 ```

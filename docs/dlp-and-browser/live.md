@@ -27,6 +27,10 @@ These facts win over the documents. No values of the tenant are here on purpose.
 
 The SDK's types read and wrote all these answers without a loss.
 
+- **`scm browser`, everything that reads** (2026-12-28): every `list`, `get` and filter worked. An ID is `0`, two letters for the kind (`UR` user, `AP` application, `AG` application group, `RL` rule) and 26 more. What has not this form is HTTP 400 `VALIDATION_ERROR`; an unknown one is `NOT_FOUND`.
+- `user-requests?request.user_id=` wants the external ID of the user (a UUID). The ID of `users` is HTTP 400.
+- A filter with `cursor` works, and the next page has other items. The tenant has 59 categories. Types that have applications: `catalog` and `localdesktopcatalog`.
+
 ## DLP: changes (2026-12-28, with test items of its own)
 
 - **PATCH of a data pattern** answers with success, but changes only the name and the description. `matching_rules` and `detection_config` stay as they were, without a word. The PUT changes all of it and counts `version` up.

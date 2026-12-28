@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use super::raw::{self, MOST, Place, own};
 use super::written::{NAMES, id_beside, only_ids};
-use super::{choice, note, typed};
+use super::{choice, typed};
 use crate::resource::{
     Area, CursorPage, Failure, Field, IdForm, Identity, Names, Query, Resource, WhenUnchanged,
 };
@@ -130,11 +130,9 @@ fn rules(
             "/controls/customHttpHeader/customHeaderValue",
             WhenUnchanged::SendBack,
         )
-        .help_note(note!(
-            "The list has the rules in their order, without what each says. `get --output json` has all of a rule: users, \
+        .help_note("The list has the rules in their order, without what each says. `get --output json` has all of a rule: users, \
              groups and applications are there by their IDs, and `names` says what each ID stands for. The value of a \
-             custom HTTP header can be a secret, so it is hidden."
-        ))
+             custom HTTP header can be a secret, so it is hidden.")
         .filters([mode].into_iter().chain(action))
         .cursor_needs_filters()
         .list_by_cursor_checked(MOST, async move |browser, query, cursor| {
@@ -152,9 +150,7 @@ fn rules(
 fn sections(names: Names, both: Place, one: Place) -> Resource<PrismaBrowserClient> {
     resource(names)
         .fields([Field::read_only("position").or_at("/priority").in_list()])
-        .help_note(note!(
-            "A section groups rules that follow each other. No real section was seen yet."
-        ))
+        .help_note("A section groups rules that follow each other. No real section was seen yet.")
         .list_by_cursor_checked(MOST, async move |browser, query, cursor| {
             list(&browser, both, "section", query, cursor, Vec::new()).await
         })

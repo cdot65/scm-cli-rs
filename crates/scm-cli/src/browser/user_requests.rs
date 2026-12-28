@@ -3,7 +3,8 @@
 use scm_sdk::prisma_browser::PrismaBrowserClient;
 
 use super::raw::{self, Place};
-use super::{choice, filter, note, typed};
+use super::users::external_id;
+use super::{choice, filter, typed};
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
 use crate::tenant::Service;
 
@@ -42,10 +43,8 @@ pub(super) fn user_requests() -> Resource<PrismaBrowserClient> {
         shown("revoker-comment").at("/revokerComment").only_if_there(),
     ])
     .address_at("/url")
-    .help_note(note!(
-        "A request says which page or application somebody wanted to open, and why. This is personal data, so take care \
-         who gets the output. No real request was seen yet."
-    ))
+    .help_note("A request says which page or application somebody wanted to open, and why. This is personal data, so take care \
+         who gets the output. No real request was seen yet.")
     .filters([
         choice(
             "type",
@@ -57,7 +56,7 @@ pub(super) fn user_requests() -> Resource<PrismaBrowserClient> {
             &["Pending", "Approved", "Declined", "Revoked"],
             "Show only requests with this status",
         ),
-        filter("user-id", "ID", "Show only requests of the user with this ID"),
+        filter("user-id", "ID", "Show only requests of the user with this ID, as `users list` shows it"),
     ])
     .unknown_id_is_bad_request()
     .cursor_needs_filters()
@@ -67,7 +66,12 @@ pub(super) fn user_requests() -> Resource<PrismaBrowserClient> {
             ("status", "request.status"),
             ("user-id", "request.user_id"),
         ];
-        let filters = typed(&query, &filters);
+        let mut filters = typed(&query, &filters);
+        for (name, value) in &mut filters {
+            if name == "request.user_id" && IdForm::Pulid.fits(value) {
+                *value = external_id(&browser, value).await?;
+            }
+        }
         raw::list(&browser, REQUESTS, &query, cursor, filters).await
     })
     .get_checked(async |browser, id: String| raw::get(&browser, REQUESTS, &id).await)

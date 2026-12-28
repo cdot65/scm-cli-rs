@@ -18,7 +18,7 @@ names in them, such as `lab` and `Texas`, are made up too. What was tried with a
 | The client ID and client secret of a service account | A *service account* is a login for programs. `scm` signs in with it |
 | A scanner API key or token | Only for runtime scans of Prisma AIRS. The scanner does not take the service account |
 
-`scm browser` can only read so far, and was not yet tried with a real tenant.
+`scm browser` can only read so far.
 
 ## Build it
 

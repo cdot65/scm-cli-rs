@@ -3,7 +3,6 @@
 use scm_sdk::prisma_browser::PrismaBrowserClient;
 use serde_json::Value;
 
-use super::note;
 use super::raw::{self, MOST, Place, own};
 use super::written::{NAMES, only_ids};
 use crate::resource::{Failure, Field, IdForm, Identity, Names, Resource};
@@ -32,10 +31,8 @@ pub(super) fn user_groups() -> Resource<PrismaBrowserClient> {
         shown("created").at("/createdAt"),
         shown("updated").at("/lastUpdated"),
     ])
-    .help_note(note!(
-        "`get` also shows the members: `userIds` has their IDs, and `names` the email address of each. The provider `sso` \
-         means that the group and its members come from the directory."
-    ))
+    .help_note("`get` also shows the members: `userIds` has their IDs, and `names` the email address of each. The provider `sso` \
+         means that the group and its members come from the directory. No real user group was seen yet.")
     .unknown_id_is_bad_request()
     .id_needs_no_list()
     .list_by_cursor_checked(MOST, async |browser, query, cursor| {

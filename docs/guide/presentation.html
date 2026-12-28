@@ -508,7 +508,7 @@ Status: ok</i></pre></div></li>
       </dl></div>
     </div>
     <p class="lead"><strong>firewalls and sase share 378 commands</strong>: objects, security, identity, jobs, commit, and parts of setup and network. The folder decides what they touch, not the domain. <code>scm sase commit --folder Texas</code> also pushes to the firewalls below Texas.</p>
-    <p><code>browser</code> can only read so far, and was not yet tried with a real tenant.</p>
+    <p><code>browser</code> can only read so far.</p>
     <p class="more"><a href="#commands">All that works</a>: 1270 different commands. Why it is cut like this: <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/02-how-it-works.md#the-command-tree">page 2, The command tree</a></p>
   </div>
 </section>
@@ -2475,7 +2475,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
 <section class="slide works" id="not-tried" data-part="Be careful" data-on="commands" data-down="">
   <header><h2>One real tenant, and not every command</h2></header>
   <div class="body">
-<p class="lead">All live results come from one development tenant in December 2026, with one firewall. Yours can behave differently. Nothing of <code>browser</code> was tried.</p>
+<p class="lead">All live results come from one development tenant in December 2026, with one firewall. Yours can behave differently.</p>
     <div class="scroll"><table class="tight">
       <thead><tr><th>Part</th><th>Worked</th><th>Not tried, or refused</th></tr></thead>
       <tbody>

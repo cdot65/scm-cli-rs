@@ -31,7 +31,7 @@ pub(super) async fn list(
     let total = [&answer["totalElements"], &answer["total_elements"]];
     let total = total.into_iter().find_map(Value::as_u64);
     // Without its items, a page is no empty one.
-    let Value::Array(items) = answer["content"].take() else {
+    let Value::Array(items) = answer.get_mut("content").map_or(Value::Null, Value::take) else {
         return Err(scm_sdk::Error::new(ErrorKind::Decode).into());
     };
     let total = total.ok_or_else(|| {

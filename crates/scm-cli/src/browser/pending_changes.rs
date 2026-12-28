@@ -3,7 +3,7 @@
 use scm_sdk::prisma_browser::PrismaBrowserClient;
 
 use super::raw::{self, MOST, Place, own};
-use super::{choices, filter, note, typed};
+use super::{choices, filter, typed};
 use crate::resource::{Failure, Field, IdForm, Identity, Names, Resource};
 use crate::tenant::Service;
 
@@ -51,9 +51,7 @@ pub(super) fn pending_changes() -> Resource<PrismaBrowserClient> {
         shown("operation").in_list(),
         shown("changed-by").at("/lastUpdatedBy").in_list(),
     ])
-    .help_note(note!(
-        "These are the changes of everybody in the tenant. Each has the ID and the name of what was changed."
-    ))
+    .help_note("These are the changes of everybody in the tenant. Each has the ID and the name of what was changed.")
     .without_get()
     .filters([
         choices(

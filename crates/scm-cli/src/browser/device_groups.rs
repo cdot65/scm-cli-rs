@@ -3,7 +3,7 @@
 use scm_sdk::prisma_browser::PrismaBrowserClient;
 
 use super::raw::{self, MOST, Place};
-use super::{choice, note, typed};
+use super::{choice, typed};
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
 use crate::tenant::Service;
 
@@ -37,9 +37,7 @@ pub(super) fn device_groups() -> Resource<PrismaBrowserClient> {
         shown("created-by").at("/createdBy"),
         shown("attributes").only_in_json(),
     ])
-    .help_note(note!(
-        "A device group has what a device must be like, in `attributes`, which only JSON shows. That can be serial numbers."
-    ))
+    .help_note("A device group has what a device must be like, in `attributes`, which only JSON shows. That can be serial numbers. No real device group was seen yet.")
     .filters([choice(
         "platform",
         PLATFORMS,

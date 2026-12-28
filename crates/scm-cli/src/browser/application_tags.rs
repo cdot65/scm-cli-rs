@@ -2,7 +2,6 @@
 
 use scm_sdk::prisma_browser::PrismaBrowserClient;
 
-use super::note;
 use super::raw::{self, MOST, Place};
 use crate::resource::{IdForm, Identity, Names, Resource};
 use crate::tenant::Service;
@@ -20,9 +19,7 @@ pub(super) fn application_tags() -> Resource<PrismaBrowserClient> {
         Service::Sase,
         PrismaBrowserClient::new,
     )
-    .help_note(note!(
-        "A tag is only a name. The vendor calls this part of its service a preview."
-    ))
+    .help_note("A tag is only a name. The vendor calls this part of its service a preview. No real tag was seen yet.")
     .unknown_id_is_bad_request()
     .id_needs_no_list()
     .list_by_cursor_checked(MOST, async |browser, query, cursor| {

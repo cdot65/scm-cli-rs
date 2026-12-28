@@ -3,7 +3,7 @@
 use scm_sdk::prisma_browser::PrismaBrowserClient;
 
 use super::raw::{self, MOST, Place};
-use super::{filter, note, typed};
+use super::{filter, typed};
 use crate::resource::{Field, IdForm, Identity, Names, Resource};
 use crate::tenant::Service;
 
@@ -37,10 +37,8 @@ pub(super) fn devices() -> Resource<PrismaBrowserClient> {
         shown("disk-encryption").at("/diskEncryptionStatus"),
         shown("firewall").at("/firewallStatus"),
     ])
-    .help_note(note!(
-        "The name of a device is its hostname. This is data about a person, so take care who gets the output. Only JSON \
-         has the serial number, the MAC addresses and the IP address."
-    ))
+    .help_note("The name of a device is its hostname. This is data about a person, so take care who gets the output. Only JSON \
+         has the serial number, the MAC addresses and the IP address. No real device was seen yet.")
     .filters([
         filter(
             "os-type",

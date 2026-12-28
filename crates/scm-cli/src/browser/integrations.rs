@@ -2,7 +2,6 @@
 
 use scm_sdk::prisma_browser::PrismaBrowserClient;
 
-use super::note;
 use super::raw::{self, Place};
 use crate::resource::{Failure, Field, IdForm, Identity, More, Names, Resource, WhenUnchanged};
 use crate::tenant::Service;
@@ -31,9 +30,7 @@ pub(super) fn cloud_storage() -> Resource<PrismaBrowserClient> {
         ])
         .secret_at("/microsoft/clientSecret", WhenUnchanged::Refuse)
         .secret_at("/google/serviceAccountKey", WhenUnchanged::Refuse)
-        .help_note(note!(
-            "The service tries each connection for these commands, so they can take a while. It never shows the credentials."
-        ))
+        .help_note("The service tries each connection for these commands, so they can take a while. It never shows the credentials. No real one was seen yet.")
 }
 
 pub(super) fn idp_application_sync() -> Resource<PrismaBrowserClient> {
@@ -50,9 +47,7 @@ pub(super) fn idp_application_sync() -> Resource<PrismaBrowserClient> {
             shown("entra-tenant-id").at("/entraId/tenantId").only_if_there(),
             shown("entra-client-id").at("/entraId/clientId").only_if_there(),
         ])
-        .help_note(note!(
-            "The service tries each connection for these commands, so they can take a while. It has no call that changes one."
-        ))
+        .help_note("The service tries each connection for these commands, so they can take a while. It has no call that changes one. No real one was seen yet.")
 }
 
 /// Both lists are short and come in one answer. The vendor gives the form of an ID for only one of them.
