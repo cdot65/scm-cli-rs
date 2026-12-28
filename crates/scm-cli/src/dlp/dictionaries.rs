@@ -10,8 +10,8 @@ use scm_sdk::dlp::{DictionariesClient, DictionaryListParams, DictionaryUpload, D
 use serde_json::{Map, Value};
 
 use super::{
-    LARGEST_ANSWER, NOT_TRIED, ONE_OF_OTHERS, OWN_FIRST, SEVERAL_OF_OTHERS, complete, is_of_others,
-    page, read_lines, without_nulls,
+    LARGEST_ANSWER, ONE_OF_OTHERS, OWN_FIRST, SEVERAL_OF_OTHERS, complete, is_of_others, page,
+    read_lines, without_nulls,
 };
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
@@ -101,8 +101,8 @@ pub(super) fn dictionaries() -> Resource<DictionariesClient> {
     .help_note(OWN_FIRST)
     .get_help("Only `--output json` has the keywords. The other formats have their number.")
     .get_note(|item| Some(format!("{}, so this is not the whole list", missing(item)?)))
-    .create_note(NOT_TRIED)
-    .change_help(NOT_TRIED)
+    .create_note("The service takes a second dictionary with the same name. Then only an ID tells the two apart.")
+    .change_help("The service keeps the name of a dictionary, so `scm` refuses another one.")
     .own_filter(
         "type",
         Arg::new("type")
@@ -171,8 +171,7 @@ pub(super) fn dictionaries() -> Resource<DictionariesClient> {
     })
     .delete(async |dictionaries, found| dictionaries.delete(&found.id, None).await)
     .delete_help(
-        "`scm` cannot tell whether something still uses the dictionary, so check that first. With a real tenant, this \
-         was not tried.",
+        "`scm` cannot tell whether something still uses the dictionary, so check that first.",
     )
     .delete_warning(async |_, _| {
         Ok(Some(
@@ -200,6 +199,10 @@ fn read_keywords(path: &Path) -> Result<Value, Error> {
 /// The same keywords in another order are no change, but only if all that there are were read. Otherwise the item
 /// after the change gets their new number, for what a dry run says.
 fn settle(before: &mut Value, after: &mut Value, given: &Value) -> Result<(), Error> {
+    // The service takes this for a dictionary that does not say it, also in place of true.
+    if !before.is_null() && after["is_case_sensitive"].is_null() {
+        after["is_case_sensitive"] = false.into();
+    }
     let Some(new) = given["keywords"].as_array().filter(|_| !before.is_null()) else {
         return Ok(());
     };
@@ -244,6 +247,13 @@ fn sorted(keywords: &Value) -> Option<Vec<String>> {
 /// name of a file, which the PATCH needs, is an upload of everything.
 fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
     if let Some(current) = current {
+        let name = body.get("name").filter(|name| !name.is_null());
+        if name.is_some_and(|name| *name != current["name"]) {
+            return Err(Error::Operational(
+                "nothing changed: the service does not take another name for a dictionary; `create` makes a new one"
+                    .into(),
+            ));
+        }
         let file_name = current.pointer(FILE_NAME).and_then(Value::as_str);
         let file_name = file_name.filter(|name| !name.trim().is_empty());
         if let (None, Some(file_name)) = (body.get("keywords"), file_name) {

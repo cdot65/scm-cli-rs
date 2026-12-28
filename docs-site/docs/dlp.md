@@ -12,9 +12,9 @@ description: How to list, create, change, copy and delete the data patterns and 
 
 It uses the [registered tenant](tenants.md) that is selected, or the one that `--tenant` names. Every flag is in the [command reference](commands/dlp.md). Data profiles, incidents and the other parts of Enterprise DLP are still to come.
 
-:::caution[No change was tried with a real tenant]
+:::note[Tried with one real tenant]
 
-On 2026-12-28 a real tenant answered the requests for the lists and for single items, but not to `scm` itself. No change was tried: not `create`, `update`, `replace`, `delete` or `import`. Try them with `--dry-run` first, and with an item that nobody needs.
+Every command below was tried there on 2026-12-28, with test items of its own.
 
 :::
 
@@ -40,7 +40,7 @@ scm dlp data-patterns create --name "badge number" --regexes-file regexes.txt \
 ```
 
 - The type is `custom` and the technique `regex` unless you say something else.
-- The service may add confidence levels to the ones of `--confidence-level`. If a change leaves one out and the service keeps it, `scm` ends with exit code 1.
+- The service always has the confidence levels `high` and `low`, whatever `--confidence-level` says.
 - Other weights, `tags` and `metadata_criteria` need a definition in `--file`. `get --output json` shows the form.
 
 ## Make a dictionary
@@ -52,6 +52,7 @@ scm dlp dictionaries create --name projects --category Confidential \
 
 - `--keywords-file` is a text file with one keyword in each line. A CSV file is refused, because the service would take its first line for a heading and lose that keyword.
 - One dictionary can have up to 399,000 keywords and an upload of 8 MiB. `scm` refuses more before it sends anything.
+- The service takes a second dictionary with the same name. Then only an ID tells the two apart.
 - `--region-name` is the name that the web interface shows. `us` and `GLOBAL` failed.
 - In a definition for `--file`, `keywords` is a list of texts.
 
@@ -63,6 +64,7 @@ scm dlp dictionaries update projects --keywords-file keywords.txt
 ```
 
 - `update` changes only what you name. `--keywords-file` replaces all keywords. To take a field away, use `replace --file` with a definition that lacks it.
+- A dictionary keeps its name: the service ignores another one, so `scm` refuses it. Make a new dictionary instead.
 - After each change `scm` reads the item again. If something was lost or is not what you asked for, the exit code is 1, although the change was made.
 - A dictionary can have a file name that the service does not show. Then `update` has to send all keywords back, and stops if it could not read all of them.
 - If the service sends fewer keywords than it counts, `get` says so, and `export` stops. Do not use such an answer as a definition for `replace`: that would delete the rest. `scm` says how many keywords there are before and after a change, also with `--dry-run`.
@@ -71,7 +73,7 @@ scm dlp dictionaries update projects --keywords-file keywords.txt
 
 `delete` asks first. `scm` cannot tell whether a data profile or something else still uses the item, so check that before.
 
-The service archives a data pattern: `get` with its ID still shows it, with the status `deleted`. A new pattern can have the same name. An archived one cannot be changed or deleted again.
+The service archives a data pattern: `get` with its ID still shows it, with the status `deleted`. A new pattern can have the same name. It gets another name, with `_archived_` and the time in it, and stays in `list --type custom`. An archived one cannot be changed or deleted again.
 
 ## Copy them to another tenant
 

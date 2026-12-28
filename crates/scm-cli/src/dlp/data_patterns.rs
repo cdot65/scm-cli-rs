@@ -3,14 +3,13 @@
 use std::path::Path;
 
 use clap::Arg;
-use scm_sdk::ErrorKind;
-use scm_sdk::dlp::models::{DataPatternPatchRequest, DataPatternRequest};
+use scm_sdk::dlp::models::DataPatternRequest;
 use scm_sdk::dlp::{DataPatternListParams, DataPatternsClient, DlpClient};
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
 use super::{
-    LARGEST_ANSWER, NOT_TRIED, ONE_OF_OTHERS, OWN_FIRST, SEVERAL_OF_OTHERS, complete, is_of_others,
-    page, read_lines, without_nulls,
+    LARGEST_ANSWER, ONE_OF_OTHERS, OWN_FIRST, SEVERAL_OF_OTHERS, is_of_others, page, read_lines,
+    without_nulls,
 };
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
@@ -67,7 +66,7 @@ pub(super) fn data_patterns() -> Resource<DataPatternsClient> {
         Field::read_only("version").in_list(),
         Field::texts(
             "confidence-level",
-            "A level at which the pattern can match: `low`, `medium` or `high`; the service may add more",
+            "A level at which the pattern can match: `low`, `medium` or `high`; the service adds `high` and `low` itself",
         )
         .at(LEVELS)
         .heading("Confidence levels"),
@@ -102,8 +101,6 @@ pub(super) fn data_patterns() -> Resource<DataPatternsClient> {
         Field::read_only("audit-metadata").only_in_json(),
     ])
     .help_note(OWN_FIRST)
-    .create_note(NOT_TRIED)
-    .change_help(NOT_TRIED)
     .own_filter(
         "type",
         Arg::new("type")
@@ -138,20 +135,14 @@ pub(super) fn data_patterns() -> Resource<DataPatternsClient> {
     .create(async |patterns, body: DataPatternRequest| {
         patterns.create(&body, Some(&without_response_defaults()?)).await
     })
-    // Not the SDK's type, which needs fields that do not change: `prepare` puts them in.
-    .update(async |patterns, found, body: Map<String, Value>| {
-        let body: DataPatternPatchRequest = serde_json::from_value(body.into())
-            .map_err(|_| scm_sdk::Error::new(ErrorKind::Validation))?;
-        patterns.patch(&found.id, &body, Some(&without_response_defaults()?)).await
-    })
+    // Also for `update`: the PATCH answers with success, but only changes the name and the description.
     .replace(async |patterns, found, body: DataPatternRequest| {
         patterns.replace(&found.id, &body, Some(&without_response_defaults()?)).await
     })
     .delete(async |patterns, found| patterns.delete(&found.id, None).await)
     .deleted_when("/status", "deleted")
     .delete_help(
-        "`scm` cannot tell whether a data profile still uses the pattern, so check that first. With a real tenant, \
-         this was not tried.",
+        "`scm` cannot tell whether a data profile still uses the pattern, so check that first.",
     )
     .delete_warning(async |_, _| {
         Ok(Some(
@@ -174,11 +165,8 @@ fn read_regexes(path: &Path) -> Result<Value, Error> {
     Ok(regexes.into())
 }
 
-/// A new pattern is an ordinary one unless something else is said.
-fn settle(before: &mut Value, after: &mut Value, _: &Value) -> Result<(), Error> {
-    if !before.is_null() {
-        return Ok(());
-    }
+/// A pattern is an ordinary one unless something else is said.
+fn settle(_: &mut Value, after: &mut Value, _: &Value) -> Result<(), Error> {
     if after["type"].is_null() {
         after["type"] = "custom".into();
     }
@@ -192,31 +180,36 @@ fn settle(before: &mut Value, after: &mut Value, _: &Value) -> Result<(), Error>
     Ok(())
 }
 
-/// The service adds confidence levels by itself, which takes nothing away. If the user named some, one that was there
-/// before and was not named should have gone.
-fn settle_after(before: &mut Value, wanted: &mut Value, now: &mut Value) {
+/// The service always has the levels `high` and `low`, so more than the user named are no failure. It also has a value
+/// of its own for two fields that a definition leaves out.
+fn settle_after(_: &mut Value, wanted: &mut Value, now: &mut Value) {
+    let own = [
+        ("/matching_rules/proximity_distance", json!(200)),
+        ("/tags", json!({"classification": ["pab", "endpoint"]})),
+    ];
+    for (field, own) in own {
+        let is_left_out = wanted.pointer(field).is_none_or(Value::is_null);
+        if let Some(has) = now.pointer_mut(field)
+            && is_left_out
+            && *has == own
+        {
+            *has = Value::Null;
+        }
+    }
+    let asked = wanted.pointer(LEVELS).and_then(Value::as_array).cloned();
     let Some(has) = now.pointer_mut(LEVELS) else {
         return;
     };
-    let list = |item: &Value| item.pointer(LEVELS).and_then(Value::as_array).cloned();
-    let had = list(before).unwrap_or_default();
-    let asked = list(wanted);
-    let is_right = match (&asked, has.as_array()) {
-        (None, _) => true,
-        (Some(asked), Some(all)) => {
-            asked.iter().all(|level| all.contains(level))
-                && !all
-                    .iter()
-                    .any(|level| had.contains(level) && !asked.contains(level))
-        }
-        (Some(_), None) => false,
+    let has_all = |asked: &Vec<Value>| {
+        let all = has.as_array();
+        all.is_some_and(|all| asked.iter().all(|level| all.contains(level)))
     };
-    if is_right {
+    if asked.as_ref().is_none_or(has_all) {
         *has = asked.into();
     }
 }
 
-fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
+fn prepare(body: &mut Value, _: Option<&Value>) -> Result<(), Error> {
     let distance = body.pointer("/matching_rules/proximity_distance");
     if let Some(distance) = distance.filter(|distance| !distance.is_null())
         && !distance
@@ -233,17 +226,6 @@ fn prepare(body: &mut Value, current: Option<&Value>) -> Result<(), Error> {
             "`name` must have 1 to 64 characters".into(),
         ));
     }
-    let schema = match current {
-        // There, null takes a field away.
-        Some(current) => {
-            complete(body, current, &["name", "type", "detection_config"]);
-            without_nulls(&mut body["detection_config"]);
-            DataPatternPatchRequest::SCHEMA
-        }
-        None => {
-            without_nulls(body);
-            DataPatternRequest::SCHEMA
-        }
-    };
-    refuse_wrong(schema, ONE, body)
+    without_nulls(body);
+    refuse_wrong(DataPatternRequest::SCHEMA, ONE, body)
 }

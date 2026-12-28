@@ -303,8 +303,8 @@ Then writes, only what can be undone: one pattern, one dictionary and one periph
 | 5 | How to give the regexes of a simple pattern without a definition file? | `--regexes-file`, one per line, weight 1; other weights in `--file` | no |
 | 6 | Ask before a change of an endpoint policy, a filtering profile and OCR? | Yes; it is live for many people | no |
 | 7 | Map pattern IDs so that profiles can move to another tenant? | No; say it in the help | no |
-| 8 | May a live test create a data profile that nobody can delete? | No, unless the owner agrees to one with a clear test name. Until then the help says that creating one was not tried with `scm` | yes |
-| 9 | May a live test change one custom filtering profile? | Yes, one that the owner names, only its description, and put back afterwards. Without it, `filtering-profiles` can only list and get | yes |
+| 8 | May a live test create a data profile that nobody can delete? | Yes, decided by the owner on 2026-12-28 | no |
+| 9 | May a live test change one custom filtering profile? | Yes, one that the owner names, only its description, and put back afterwards. Decided by the owner on 2026-12-28: yes | no |
 | 10 | Leave out the change of document types? | Yes, until a custom one shows its file name | no |
 
 ## 17. What is missing here

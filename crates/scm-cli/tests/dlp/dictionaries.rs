@@ -505,3 +505,35 @@ fn a_refused_change_of_the_description_does_not_name_the_region() {
     assert!(!error.contains("region"), "{error}");
     world.done();
 }
+
+/// The service keeps the old name and still answers with success.
+#[test]
+fn another_name_is_refused_before_anything_is_sent() {
+    for more in ["", " --dry-run"] {
+        let world = World::new(1);
+        world.expect(get(7), 200, whole(7));
+        let words = format!("dictionaries update --name other{more}");
+        let error = failure(&world.run(&words, &[&id(7)]), 1);
+        assert!(error.contains("does not take another name"), "{error}");
+        world.done();
+    }
+}
+
+/// Without a word on it, the service puts false in the place of true.
+#[test]
+fn a_replacement_that_does_not_say_whether_capital_letters_matter_says_no() {
+    let world = World::new(1);
+    let mut before = whole(7);
+    before["is_case_sensitive"] = true.into();
+    let mut after = whole(7);
+    after["is_case_sensitive"] = false.into();
+    let mut definition = whole(7);
+    definition["is_case_sensitive"] = Value::Null;
+    let file = world.file("dictionary.json", &definition.to_string());
+    world.expect(get(7), 200, before);
+    world.expect(Expect::put(path(7)).any_body(), 200, after.clone());
+    world.expect(get(7), 200, after);
+    let run = world.run("dictionaries replace --file", &[&file, &id(7)]);
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    world.done();
+}

@@ -26,12 +26,6 @@ fn predefined(number: usize) -> Value {
     item
 }
 
-fn merge_patch(number: usize, body: Value) -> Expect {
-    Expect::patch(path(number))
-        .header("content-type", "application/merge-patch+json")
-        .json(body)
-}
-
 #[test]
 fn an_id_is_one_request_and_no_list() {
     let world = World::new(1);
@@ -95,16 +89,18 @@ fn a_level_that_the_service_drops_is_a_failure() {
     world.done();
 }
 
-/// The service adds levels by itself, so nobody has to name them.
+/// The service adds levels by itself, and `scm` the technique, so nobody has to name them.
 #[test]
-fn a_replacement_without_levels_takes_those_of_the_service() {
+fn a_replacement_needs_neither_levels_nor_a_technique() {
     let world = World::new(1);
     let mut definition = pattern(7);
-    definition["detection_config"] = json!({"technique": "regex"});
+    definition["detection_config"] = Value::Null;
     definition["matching_rules"] = json!({"regexes": [{"regex": "C-[0-9]{6}", "weight": 1}]});
     let file = world.file("pattern.json", &definition.to_string());
     let mut after = pattern(7);
     after["matching_rules"] = definition["matching_rules"].clone();
+    after["matching_rules"]["proximity_distance"] = 200.into();
+    after["tags"] = json!({"classification": ["pab", "endpoint"]});
     world.expect(Expect::get(path(7)), 200, pattern(7));
     world.expect(Expect::put(path(7)).any_body(), 200, after.clone());
     world.expect(Expect::get(path(7)), 200, after);
@@ -113,34 +109,38 @@ fn a_replacement_without_levels_takes_those_of_the_service() {
     world.done();
 }
 
-/// It was there before, so the service did not add it.
+/// The service always has both levels.
 #[test]
-fn a_level_that_should_have_gone_and_stays_is_a_failure() {
+fn a_level_that_the_service_keeps_is_no_failure() {
     let world = World::new(1);
     world.expect(Expect::get(path(7)).times(2), 200, pattern(7));
-    world.expect(Expect::patch(path(7)).any_body(), 200, pattern(7));
+    world.expect(Expect::put(path(7)).any_body(), 200, pattern(7));
     let words = "data-patterns update --confidence-level high";
-    let error = failure(&world.run(words, &[&id(7)]), 1);
-    assert!(error.contains("`detection_config`"), "{error}");
+    let run = world.run(words, &[&id(7)]);
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
     world.done();
 }
 
-/// The service needs three fields that do not change.
+/// The PATCH of the service ignores a change of the rules and still answers with success.
 #[test]
-fn an_update_sends_the_change_and_what_the_service_insists_on() {
+fn an_update_sends_the_whole_pattern() {
     let world = World::new(1);
     let mut after = pattern(7);
-    after["description"] = "All badges".into();
+    after["matching_rules"]["proximity_distance"] = 50.into();
     world.expect(Expect::get(path(7)), 200, pattern(7));
     let body = json!({
-        "description": "All badges", "name": "badge number", "type": "custom",
+        "description": "Badges", "name": "badge number", "type": "custom",
         "detection_config": {"technique": "regex", "supported_confidence_levels": ["high", "low"]},
+        "matching_rules": {
+            "regexes": [{"regex": "B-[0-9]{6}", "weight": 1}], "proximity_distance": 50,
+            "proximity_keywords": ["badge"],
+        },
     });
-    world.expect(merge_patch(7, body), 200, after.clone());
+    world.expect(Expect::put(path(7)).json(body), 200, after.clone());
     world.expect(Expect::get(path(7)), 200, after);
-    let words = "data-patterns update --output json --description";
-    let run = world.run(words, &["All badges", &id(7)]);
-    assert_eq!(data(&run)["description"], "All badges");
+    let words = "data-patterns update --output json --proximity-distance";
+    let run = world.run(words, &["50", &id(7)]);
+    assert_eq!(data(&run)["matching_rules"]["proximity_distance"], 50);
     world.done();
 }
 
@@ -151,7 +151,7 @@ fn a_field_that_a_change_loses_is_a_failure() {
     after["description"] = "All badges".into();
     after["matching_rules"]["proximity_keywords"] = Value::Null;
     world.expect(Expect::get(path(7)), 200, pattern(7));
-    world.expect(Expect::patch(path(7)).any_body(), 200, after.clone());
+    world.expect(Expect::put(path(7)).any_body(), 200, after.clone());
     world.expect(Expect::get(path(7)), 200, after);
     let words = "data-patterns update --description";
     let error = failure(&world.run(words, &["All badges", &id(7)]), 1);

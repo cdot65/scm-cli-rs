@@ -108,14 +108,12 @@ Options:
       --tenant <NAME>             Use this registered tenant for this command
       --type <VALUE>              The kind of the pattern; `create` takes `custom` if this is left out [possible values: custom, file_property]
       --technique <VALUE>         How the pattern finds data; `create` takes `regex` if this is left out [possible values: regex, weighted_regex, file_property, edm, document_fingerprint, document_classifier, trainable_classifier, ml_document, ml, titus_tag, wildfire, dictionary, pab]
-      --confidence-level <TEXT>   A level at which the pattern can match: `low`, `medium` or `high`; the service may add more; can be repeated
+      --confidence-level <TEXT>   A level at which the pattern can match: `low`, `medium` or `high`; the service adds `high` and `low` itself; can be repeated
       --regexes-file <PATH>       Read the regular expressions, one in each line and with the weight 1, from this file
       --proximity-keyword <TEXT>  A word that makes a match more certain if it is near; can be repeated
       --proximity-distance <N>    How near a proximity keyword has to be, from 2 to 1000
       --delimiter <TEXT>          The delimiter of the pattern; the vendor does not say what it separates
   -h, --help                      Print help
-
-No change was tried with a real tenant.
 ```
 
 ## `scm dlp data-patterns update`
@@ -138,14 +136,12 @@ Options:
       --type <VALUE>              The kind of the pattern; `create` takes `custom` if this is left out [possible values: custom, file_property]
       --technique <VALUE>         How the pattern finds data; `create` takes `regex` if this is left out [possible values: regex, weighted_regex, file_property, edm, document_fingerprint, document_classifier, trainable_classifier, ml_document, ml, titus_tag, wildfire, dictionary, pab]
       --tenant <NAME>             Use this registered tenant for this command
-      --confidence-level <TEXT>   A level at which the pattern can match: `low`, `medium` or `high`; the service may add more; can be repeated
+      --confidence-level <TEXT>   A level at which the pattern can match: `low`, `medium` or `high`; the service adds `high` and `low` itself; can be repeated
       --regexes-file <PATH>       Read the regular expressions, one in each line and with the weight 1, from this file
       --proximity-keyword <TEXT>  A word that makes a match more certain if it is near; can be repeated
       --proximity-distance <N>    How near a proximity keyword has to be, from 2 to 1000
       --delimiter <TEXT>          The delimiter of the pattern; the vendor does not say what it separates
   -h, --help                      Print help
-
-No change was tried with a real tenant.
 ```
 
 ## `scm dlp data-patterns replace`
@@ -166,8 +162,6 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
-
-No change was tried with a real tenant.
 ```
 
 ## `scm dlp data-patterns delete`
@@ -189,7 +183,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`scm` cannot tell whether a data profile still uses the pattern, so check that first. With a real tenant, this was not tried.
+`scm` cannot tell whether a data profile still uses the pattern, so check that first.
 
 The service archives the data pattern. `get` with its ID still shows it.
 ```
@@ -233,8 +227,6 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
-
-No change was tried with a real tenant.
 
 A pattern that finds data with a data set, a fingerprint or a classifier of one tenant is of no use in another one.
 ```
@@ -330,7 +322,7 @@ Options:
       --case-sensitive <BOOLEAN>  Whether capital letters matter [possible values: true, false]
   -h, --help                      Print help
 
-No change was tried with a real tenant.
+The service takes a second dictionary with the same name. Then only an ID tells the two apart.
 ```
 
 ## `scm dlp dictionaries update`
@@ -357,7 +349,7 @@ Options:
       --case-sensitive <BOOLEAN>  Whether capital letters matter [possible values: true, false]
   -h, --help                      Print help
 
-No change was tried with a real tenant.
+The service keeps the name of a dictionary, so `scm` refuses another one.
 ```
 
 ## `scm dlp dictionaries replace`
@@ -379,7 +371,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-No change was tried with a real tenant.
+The service keeps the name of a dictionary, so `scm` refuses another one.
 ```
 
 ## `scm dlp dictionaries delete`
@@ -401,7 +393,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`scm` cannot tell whether something still uses the dictionary, so check that first. With a real tenant, this was not tried.
+`scm` cannot tell whether something still uses the dictionary, so check that first.
 ```
 
 ## `scm dlp dictionaries export`
@@ -444,7 +436,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-No change was tried with a real tenant.
+The service keeps the name of a dictionary, so `scm` refuses another one.
 
 The file has the keywords of the dictionaries, so take care who gets it.
 ```

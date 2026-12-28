@@ -23,8 +23,6 @@ const LARGEST_ANSWER: usize = 32 << 20;
 const OWN_FIRST: &str =
     "`list --type custom` leaves out those of Palo Alto Networks, which can be most of the list.";
 
-const NOT_TRIED: &str = "No change was tried with a real tenant.";
-
 pub(crate) fn area() -> Area {
     Area::new("dlp", "Enterprise DLP")
         .resource(data_patterns::data_patterns())

@@ -26,3 +26,13 @@ These facts win over the documents. No values of the tenant are here on purpose.
 - A user has `email`, `name`, `externalId`, `profilePictureURL`, `firstSeen`, `lastSeen`, `deletedTime`, `status`, `provider`.
 
 The SDK's types read and wrote all these answers without a loss.
+
+## DLP: changes (2026-12-28, with test items of its own)
+
+- **PATCH of a data pattern** answers with success, but changes only the name and the description. `matching_rules` and `detection_config` stay as they were, without a word. The PUT changes all of it and counts `version` up.
+- A pattern always has the levels `high` and `low`. Without them the service sets `proximity_distance` 200 and `tags` `{"classification": ["pab", "endpoint"]}`.
+- A second pattern with the same name: HTTP 409. DELETE archives it: `status: deleted`, the name gets `_archived_` and the time, and it stays in the list. A new pattern can have the old name.
+- **The name of a dictionary cannot be changed:** PATCH and PUT answer with success and keep the old one. A second dictionary with the same name is taken.
+- PATCH of a dictionary changes description, category, region and `is_case_sensitive`. A PUT without `is_case_sensitive` makes it false. `tags` stay after a PUT.
+- `region_name: us` is HTTP 400. `Germany` was taken. All keywords come back with `keywords=true`, in order, and the count is right.
+- DELETE of a dictionary is final: it is no longer in the list.

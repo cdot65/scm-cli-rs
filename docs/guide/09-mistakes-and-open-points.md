@@ -129,7 +129,7 @@ error: a command is required
 | `sase adem` | 12 of 13 reports answered, without data | `route-hops` was always HTTP 400 |
 | `sase insights` | `query`, and `alerts` but `get`. The tenant had no alerts | `alerts get` |
 | `incidents` | `list` with each filter and `get`, with 59 incidents (2026-12-27) | A list of more than one page |
-| `dlp` | The service answered lists of patterns and dictionaries, and `get` of each (2026-12-28), but not to `scm` | **Every change:** create, update, replace, delete and import. A dictionary of a customer with its keywords |
+| `dlp` | Every command of data patterns and dictionaries, with test items (2026-12-28) | A dictionary with thousands of keywords |
 | `firewalls operations` | `interfaces`, `rules`, `dns-proxy`, `logging-service-status`, and `local-config` | The questions about routing gave no data, because the firewall has advanced routing. Several firewalls at once |
 | `doctor`, `iam`, the migration of tenants | `doctor`, `iam roles list` and the migration | [PROMPT.md](../airs/PROMPT.md) names no other command of `iam` |
 | `subscription` | `instances list`, with 17 instances (2026-12-27) | `licenses list` was empty, so a real license |
