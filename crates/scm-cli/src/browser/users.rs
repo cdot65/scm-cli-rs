@@ -1,0 +1,70 @@
+//! `scm browser users`.
+
+use clap::{Arg, ArgAction};
+use scm_sdk::prisma_browser::PrismaBrowserClient;
+
+use super::raw::{self, MOST, Place};
+use super::{choice, filter, note, typed};
+use crate::resource::{Field, IdForm, Identity, Names, Resource};
+use crate::tenant::Service;
+
+pub(super) const USERS: Place = Place::new("/seb-api/v1/users");
+
+pub(super) fn users() -> Resource<PrismaBrowserClient> {
+    let shown = Field::read_only;
+    Resource::new(
+        Names {
+            name: "users",
+            one: "user",
+            about: "Users",
+        },
+        // People type the address, and two of them can have the same name.
+        Identity::id(IdForm::Pulid, "/id").named("/email"),
+        Service::Sase,
+        PrismaBrowserClient::new,
+    )
+    .fields([
+        shown("person").at("/name").in_list(),
+        shown("status").in_list(),
+        shown("provider").in_list(),
+        shown("last-seen").at("/lastSeen").in_list(),
+        shown("first-seen").at("/firstSeen"),
+        shown("external-id").at("/externalId").heading("External ID"),
+        shown("user-groups").at("/userGroups").only_in_json(),
+        shown("device-ids").at("/deviceIds").only_in_json(),
+        // An account that is not deleted has a time there too: the first day of the year 1.
+        shown("deleted-time").at("/deletedTime").only_in_json(),
+    ])
+    .address_at("/profilePictureURL")
+    .help_note(note!(
+        "The name of a user is the email address, for `get` and for `--name`; `--search` also looks at the name of the \
+         person. This is personal data, so take care who gets the output."
+    ))
+    .finds_only("users that are not deleted")
+    .filters([
+        choice(
+            "status",
+            &["active", "suspended"],
+            "Show only users with this status",
+        ),
+        filter(
+            "user-group-id",
+            "ID",
+            "Show only the members of the user group with this ID, as it is published",
+        ),
+        Arg::new("with-deleted")
+            .long("with-deleted")
+            .action(ArgAction::SetTrue)
+            .help("Show deleted users too"),
+    ])
+    .unknown_id_is_bad_request()
+    .id_needs_no_list()
+    .list_by_cursor_checked(MOST, async |browser, query, cursor| {
+        let mut filters = typed(&query, &[("status", "user.status"), ("user-group-id", "groupId")]);
+        if query.filter("with-deleted") == Some(true) {
+            filters.push(("includeDeleted".into(), "true".into()));
+        }
+        raw::list(&browser, USERS, &query, cursor, filters).await
+    })
+    .get_checked(async |browser, id: String| raw::get(&browser, USERS, &id).await)
+}

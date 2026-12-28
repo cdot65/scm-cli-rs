@@ -7,63 +7,46 @@ use crate::flags::{self, DEBUG, OUTPUT, QUIET, TENANT};
 use crate::output::Format;
 use crate::shortcut::Program;
 use crate::{
-    airs, dlp, doctor, firewalls, iam, incidents, sase, shared, subscription, tenant, workflows,
+    airs, browser, dlp, doctor, firewalls, iam, incidents, sase, shared, subscription, tenant,
+    workflows,
 };
 
 pub(crate) const VERSION: &str = "version";
 
-struct Domain {
-    name: &'static str,
-    short: Option<&'static str>,
-    about: &'static str,
-}
-
-/// The domains in DESIGN section 2 that have not landed. A domain that lands leaves this list and
-/// adds its own [`Command`] in [`command`] and its own arm in [`dispatch`]. It then has only
-/// the areas with a command that works.
-const NOT_AVAILABLE_YET: &[Domain] = &[Domain {
-    name: "browser",
-    short: Some("seb"),
-    about: "Prisma Access Browser",
-}];
-
 /// The whole `scm` command tree.
 #[must_use]
 pub fn command() -> Command {
-    let root =
-        Command::new("scm")
-            // Usage says `scm` whatever the file is called; only `airs` has a root of its own (ADR 0001).
-            .bin_name("scm")
-            .about("One command line for everything managed through Strata Cloud Manager")
-            .disable_help_subcommand(true)
-            .subcommand_required(true)
-            .arg(
-                Arg::new(VERSION)
-                    .long("version")
-                    .short('V')
-                    .action(ArgAction::SetTrue)
-                    .help("Print the version; takes no other arguments"),
-            )
-            .args(flags::global())
-            .subcommands([
-                iam::area().command(),
-                incidents::resource().command(),
-                subscription::area().command(),
-                tenant::command(),
-                doctor::command(),
-                workflows::command(),
-                airs::area().command(),
-                sase::area().command(),
-                firewalls::area().command(),
-                dlp::area().command(),
-            ])
-            .subcommands(NOT_AVAILABLE_YET.iter().map(|domain| {
-                placeholder(domain.name, domain.about).visible_aliases(domain.short)
-            }));
+    let root = Command::new("scm")
+        // Usage says `scm` whatever the file is called; only `airs` has a root of its own (ADR 0001).
+        .bin_name("scm")
+        .about("One command line for everything managed through Strata Cloud Manager")
+        .disable_help_subcommand(true)
+        .subcommand_required(true)
+        .arg(
+            Arg::new(VERSION)
+                .long("version")
+                .short('V')
+                .action(ArgAction::SetTrue)
+                .help("Print the version; takes no other arguments"),
+        )
+        .args(flags::global())
+        .subcommands([
+            iam::area().command(),
+            incidents::resource().command(),
+            subscription::area().command(),
+            tenant::command(),
+            doctor::command(),
+            workflows::command(),
+            airs::area().command(),
+            sase::area().command(),
+            firewalls::area().command(),
+            dlp::area().command(),
+            browser::area().command(),
+        ]);
     shared::name_both_spellings(root)
 }
 
-/// A domain, or a command in one, that is still to come. It accepts any words after the name, so that
+/// A command that is still to come. It accepts any words after the name, so that
 /// they get the same answer.
 pub(crate) fn placeholder(name: &'static str, about: &str) -> Command {
     Command::new(name)
@@ -96,6 +79,7 @@ pub(crate) fn dispatch(program: Program, matches: &ArgMatches) -> Result<(), Err
         Some(("sase", matches)) => sase::area().run(program, matches),
         Some(("firewalls", matches)) => firewalls::area().run(program, matches),
         Some(("dlp", matches)) => dlp::area().run(program, matches),
+        Some(("browser", matches)) => browser::area().run(program, matches),
         Some(("tenant", matches)) => tenant::run(program, matches),
         Some(("doctor", matches)) => doctor::run(program, matches),
         Some(("workflows", matches)) => workflows::run(program, matches),
@@ -193,14 +177,12 @@ mod tests {
     }
 
     #[test]
-    fn only_domains_without_a_command_that_works_are_unavailable() {
+    fn every_domain_has_a_command_that_works() {
         for domain in command().get_subcommands() {
-            let planned = NOT_AVAILABLE_YET
-                .iter()
-                .any(|planned| planned.name == domain.get_name());
-            assert_eq!(is_available(domain), !planned, "{}", domain.get_name());
+            assert!(is_available(domain), "{}", domain.get_name());
         }
         assert!(is_available(&Command::new("landed")));
+        assert!(!is_available(&placeholder("later", "Later")));
     }
 
     #[test]

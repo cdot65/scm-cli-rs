@@ -12,6 +12,7 @@
 #![deny(clippy::print_stdout, clippy::print_stderr)]
 
 mod airs;
+mod browser;
 mod child;
 mod cli;
 pub mod connection;
