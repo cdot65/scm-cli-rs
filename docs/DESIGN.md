@@ -1,6 +1,6 @@
 # scm CLI design
 
-Status: accepted (2026-12-21). Steps 1 and 2 of the release plan are finished. Step 3 is built, and [the PRD](configuration/PRD.md#what-is-open) says what is open. Words are defined in [GLOSSARY.md](../GLOSSARY.md); the decisions that are hard to reverse are recorded in [docs/adr](adr/).
+Status: accepted (2026-12-21). All four steps of the [release plan](#9-release-plan) are built. [The PRD](configuration/PRD.md#what-is-open) says what is open in shared configuration. Words are defined in [GLOSSARY.md](../GLOSSARY.md); the decisions that are hard to reverse are recorded in [docs/adr](adr/).
 
 ## 1. What it is
 
@@ -2036,21 +2036,39 @@ What people wrote and who they are is not a secret, so `scm` cannot hide it ever
 
 | What | Name |
 |---|---|
-| Repository | `cdot.io/scm-cli-rs`, private until the first 0.x preview, then mirrored to `cdot65/scm-cli-rs` with its docs site |
+| Repository | `cdot.io/scm-cli-rs`, private. With the first public release it is mirrored to `cdot65/scm-cli-rs` with its docs site |
+| Tag of a release | `v<version>`, such as `v0.1.0` |
+| Archives of a release | `scm-cli-<version>-<target>.tar.gz`, and `SHA256SUMS` beside them |
 | Crates | `scm-cli`; any published library crates are named `scm-cli-*` |
-| npm | `@cdot65/scm-cli` |
-| Homebrew | tap `cdot65/scm-cli`, formula `scm-cli` |
+| npm | `@cdot65/scm-cli`, with the first public release |
+| Homebrew | tap `cdot65/scm-cli`, formula `scm-cli`, with the first public release |
 | Agent skill | `scm-cli` |
 | Installed commands | `scm` only, until prisma-airs-cli is retired; then `airs` as well |
 | SDK | `scm-sdk`, pinned to an exact version |
 
-prisma-airs-cli also installs a `scm` command. A 9.x release warns that it is going away, and prisma-airs-cli 10.0 removes it so both packages can be installed side by side. Until then, only one of the two can be installed at a time.
+prisma-airs-cli also installs a `scm` command. A later 9.x release is to warn that it is going away, and prisma-airs-cli 10.0 is to remove it so both packages can be installed side by side. The Python `pan-scm-cli` installs a `scm` command as well. Until these are gone, the first one in `PATH` runs. So a user keeps only one, or puts this one in a folder of its own, and the README says so at its top.
+
+### The archives
+
+| Target | For |
+|---|---|
+| `x86_64-unknown-linux-musl` | Linux on x86-64, static |
+| `aarch64-unknown-linux-musl` | Linux on ARM, static |
+| `aarch64-apple-darwin` | macOS on Apple Silicon, signed and notarised. If that cannot be done, the release has none: an unsigned program for macOS is never published |
+
+Each archive has one folder, `scm-cli-<version>-<target>/`, with `scm`, `README.md`, `LICENSE`, `NOTICE` and `THIRD-PARTY-LICENSES.txt`. `SHA256SUMS` has a line for each archive. [CHANGELOG.md](../CHANGELOG.md) has a section for each version, which is the text of its release. [RELEASING.md](RELEASING.md) is for the maintainer.
+
+### The program
 
 A release is built for size and has no symbols, because `scm` waits for the network most of the time. A panic still names its file and line (section 7), but the names of functions in a debugger or a profiler need a build with `CARGO_PROFILE_RELEASE_STRIP=none`. CI prints the size of the binaries for Linux and macOS and sets no limit.
 
 ## 9. Release plan
 
-0.x previews add domains one at a time:
+**The first preview is 0.1.0, and it is private:** archives on a release in Forgejo, for a few people with an account there. It has every domain, also the commands that nobody has tried with a real tenant. The README and the changelog list those.
+
+**The first public release** comes later, and brings the mirror on GitHub with the docs site, npm and Homebrew. Whether the history of git is published with it is not decided.
+
+The domains were built in this order:
 
 1. The foundation: `tenant`, `doctor`, output and errors, the grammar test and `iam`.
 2. `airs`.

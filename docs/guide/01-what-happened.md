@@ -117,22 +117,22 @@ newer: they count `incidents`, `subscription`, `dlp` and `browser` too, which ca
 | What | Number | How it was counted |
 |---|---|---|
 | Commits | 181 | `git log --oneline`. 129 are `feat`, 21 `fix`, 15 `docs`, 7 `test`, 5 `ci`, 2 `chore`, 1 `perf` and 1 `build` |
-| Crates (Rust packages) in the workspace | 5 | `crates/` |
+| Crates (Rust packages) in the workspace | 6 | `crates/` |
 | Rust files and lines | 560 and 205,225 | All `.rs` files in git, with tests, comments and empty lines |
 | Tests declared | 3,494 | Lines with `#[test]`. Not a count of tests that ran |
 | Commands that work | 1,730 | Leaves of the tree by `--help`, without short names and placeholders |
 | Different commands | 1,352 | The same, with the 378 shared ones counted once |
 | Placeholders | 0 | Every domain has commands |
 | Old commands that get an answer | 1,239 | [524 of AIRS and the browser](../airs/old-commands.txt) and [716 of `strata`](../configuration/old-commands.txt). Both lists have `workflows strata-deploy` |
-| Pages of the docs site | 49 | 19 of them are the command reference, which a program writes |
+| Pages of the docs site | 50 | 19 of them are the command reference, which a program writes |
 | Size of a release build | 69.9 MB | Linux with glibc on x86-64, built with `opt-level = "s"` and without symbols |
-| Version | 0.1.0 | `scm --version`. No tag, no release, no package |
+| Version | 0.1.0 | `scm --version`. It is also that of [the first preview](08-sdk-and-releases.md#releases) |
 
 "Works" means that the command is in the program and has tests against a server on the same machine. Whether it was
 tried with a real tenant is another question. [Page 9](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant)
 answers it.
 
-### The five crates
+### The six crates
 
 | Crate | Lines | Tests declared | What it is |
 |---|---|---|---|
@@ -140,6 +140,7 @@ answers it.
 | [`scm-cli-probe`](../../crates/scm-cli-probe) | 12,640 | 359 | A program only for tests, for behaviour that no command of `scm` has yet |
 | [`scm-cli-test-harness`](../../crates/scm-cli-test-harness) | 4,111 | 76 | Starts `scm` in a test and answers it from `127.0.0.1` |
 | [`scm-cli-reference`](../../crates/scm-cli-reference) | 469 | 11 | Writes the command reference of the docs site |
+| [`scm-cli-licences`](../../crates/scm-cli-licences) | 594 | 9 | Writes the licence texts of what a release has in it |
 | [`scm-cli-sdk-tests`](../../crates/scm-cli-sdk-tests) | 310 | 10 | Tests the SDK client apart from `scm` |
 
 [Page 5](05-the-code.md) shows what is where.

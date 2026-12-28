@@ -10,7 +10,7 @@ weight is and will change.
 
 ## The crates
 
-A crate is a Rust package. The [workspace](../../Cargo.toml) has five, and only the first one is the product.
+A crate is a Rust package. The [workspace](../../Cargo.toml) has six, and only the first one is the product.
 
 | Crate | What it is | Lines in `src` | Lines in `tests` |
 |---|---|---|---|
@@ -18,6 +18,7 @@ A crate is a Rust package. The [workspace](../../Cargo.toml) has five, and only 
 | [`scm-cli-probe`](../../crates/scm-cli-probe) | Programs for tests of behaviour that no shipped command has yet, such as made-up resources | 1,988 | 10,652 |
 | [`scm-cli-test-harness`](../../crates/scm-cli-test-harness) | Starts `scm` in a test, plays the service, and stops the test if the program tries to leave this machine | 2,926 | 1,185 |
 | [`scm-cli-reference`](../../crates/scm-cli-reference) | Writes the command reference of the docs site from the command tree | 469 | In `src` |
+| [`scm-cli-licences`](../../crates/scm-cli-licences) | Writes `THIRD-PARTY-LICENSES.txt`, the licence texts of what a release has in it. It uses no other crate here | 594 | In `src` |
 | [`scm-cli-sdk-tests`](../../crates/scm-cli-sdk-tests) | Tests the real SDK client. It is apart so that its SDK features do not get into `scm` | 50 | 260 |
 
 ```
@@ -188,12 +189,13 @@ at those twice.
 
 | Rule | What enforces it |
 |---|---|
-| No `unsafe` code | `unsafe_code = "forbid"` in [`Cargo.toml`](../../Cargo.toml), for all five crates |
+| No `unsafe` code | `unsafe_code = "forbid"` in [`Cargo.toml`](../../Cargo.toml), for all six crates |
 | No `unwrap()` or `expect()` outside tests | `unwrap_used` and `expect_used` are errors of Clippy. [`clippy.toml`](../../clippy.toml) allows them in tests |
 | Nothing prints past `output.rs` | `clippy::print_stdout` and `print_stderr` are errors in `lib.rs` |
 | A `Secret` cannot get into a message by accident | It has no `Display`, and its `Debug` prints `[redacted]` |
 | A description fits the SDK | The calls use the types of the SDK, so a changed SDK breaks the build |
 | Only allowed licences, no known vulnerability | [`deny.toml`](../../deny.toml), with `cargo deny` in CI |
+| A release has the licence text of all that is linked into it | `scm-cli-licences` with `--check` in CI |
 
 ### Checked by a test
 

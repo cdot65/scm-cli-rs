@@ -1,0 +1,55 @@
+# Changelog
+
+What is new in each version of `scm`, for the people who use it. The text of a section is also the text of its release.
+
+<!-- The date: when the release is cut, the maintainer adds it to the heading, as in "## 0.1.0 (2027-01-31)", in the commit that gets the tag. docs/RELEASING.md has the other steps. The links are whole addresses, because the text also stands on the release page. -->
+
+## 0.1.0
+
+The first preview of `scm`, one command line for everything managed through Strata Cloud Manager. It is for a few people with an account on this server. It is no product of Palo Alto Networks.
+
+**Begin with a test tenant, and run each change with `--dry-run` first. Nothing can undo a push or `scm browser publish`.**
+
+[How to install, check, upgrade and remove it](https://git.cdot.io/cdot.io/scm-cli-rs#install)
+
+### What it can do
+
+- **`tenant`, `doctor`:** save the credentials of your tenants on this machine, and check that they work.
+- **`firewalls`, `sase`:** objects, identity, security, network and setup, with export and import of files, and `commit` to push the changes. For firewalls also saved configurations and questions to live ones. For Prisma Access also remote networks, service connections, mobile users, ZTNA Connector, alerts and reports.
+- **`airs`:** workspaces, the AI Gateway, runtime security, AI Red Teaming, and the security of models and skills.
+- **`dlp`:** data patterns, dictionaries, data profiles, document types, EDM datasets, filtering profiles, endpoint policies, peripherals, OCR, incidents and reports.
+- **`browser`:** users, devices, applications, policies, requests and files of Prisma Access Browser, and the draft with `publish` and `discard`.
+- **`iam`, `subscription`, `incidents`:** roles, service accounts, access policies and scopes. Licenses and incidents are only to look at.
+- **`workflows`:** copy the tenants of prisma-airs-cli, set up a workspace or an AI provider, and import a folder of files in the right order.
+
+Type an old command of prisma-airs-cli, and `scm` names the new one, or says why there is none.
+
+### Supported systems
+
+- Linux on x86-64 and on ARM (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`), without other libraries.
+- macOS on Apple Silicon (`aarch64-apple-darwin`), signed and notarised. If this release has no such archive, it has no program for macOS.
+- Not Macs with Intel, and not Windows.
+
+### Another program is called scm
+
+prisma-airs-cli (up to 9.x) and the Python `pan-scm-cli` install a command `scm` too. `command -v scm` and `scm --version` show which one runs: this one answers `0.1.0`. Keep only one, or put this one in a folder of its own.
+
+### Never tried with a real tenant
+
+One tenant was used for all tries. Never tried there:
+
+- **`firewalls`, `sase`** ([#270](https://git.cdot.io/cdot.io/scm-cli-rs/issues/270)): a rule that matches traffic, enabled rules of other kinds than security and NAT, a push of `Remote Networks`, with `--admin all` or to several firewalls, turning on mobile users, settings of the whole tenant, and `sase deployment bgp-routing reset`.
+- **`sase ztna`** ([#273](https://git.cdot.io/cdot.io/scm-cli-rs/issues/273)): everything.
+- **`airs`** ([#271](https://git.cdot.io/cdot.io/scm-cli-rs/issues/271)): requests to a model, red team scans and AgentGuard.
+- **`dlp`** ([#338](https://git.cdot.io/cdot.io/scm-cli-rs/issues/338)): a real incident, a report, and one EDM dataset.
+- **`browser`** ([#341](https://git.cdot.io/cdot.io/scm-cli-rs/issues/341)): a real device, a user request, cloud storage that works, and an IdP application sync.
+
+The [README](https://git.cdot.io/cdot.io/scm-cli-rs#never-tried-with-a-real-tenant) has a longer list, and [the guide](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant) the whole table.
+
+### Known problems
+
+- `scm` cannot show what exactly a push will change. Look in the web interface first.
+- [A few commands](https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/DESIGN.md#what-10-leaves-out) of `firewalls` and `sase` are held back, because the vendor's documents and the SDK disagree. DNS proxies and logical routers, for example, can only be listed, shown and deleted.
+- The service refused `quarantined-devices` with HTTP 400, `sase adem route-hops` with HTTP 400, and `sase mobile-agent locations` with HTTP 500.
+- Most items with a secret need it again for each change, also if you change only the description ([#309](https://git.cdot.io/cdot.io/scm-cli-rs/issues/309)).
+- There is no shell completion. Use `--help` at every level.

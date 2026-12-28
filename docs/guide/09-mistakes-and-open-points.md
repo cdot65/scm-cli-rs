@@ -3,8 +3,8 @@
 Most of `scm` is tested well, against a server that the tests start themselves. Only a part was tried with a real
 tenant, and there was only one. This page says which part, what went wrong on the way, and what is open. It was written
 on 2026-12-27 from the history in git and the documents. Two things are not in them: that tests failed on the old CI
-machine, and the issues #271 and #309. Nobody compared the state of the issues with Forgejo for this page. Days and times of commits are those of the owner
-(UTC-6), as on [page 1](01-what-happened.md#the-timeline).
+machine, and the issues #271, #309, #338 and #341. Nobody compared the state of all issues with Forgejo for this page.
+Days and times of commits are those of the owner (UTC-6), as on [page 1](01-what-happened.md#the-timeline).
 
 ## What to remember
 
@@ -80,7 +80,7 @@ the name of the test and what it said, because it may be the same fault. [Page 7
 
 | What | Why | What to do instead |
 |---|---|---|
-| Install as a package | There is no release, no package and no tag yet | Build it: `cargo build --release` |
+| Install with npm or Homebrew | Both come with the first public release | [Take an archive](03-using-scm.md#install-it), or build it |
 | Undo a push | The service has no way for it | Look first: `commit --dry-run` |
 | Show what exactly a push will change | `scm` cannot get that | The web interface. The dry run shows the folders, whose changes, and the running jobs |
 | Push one item, one snippet or one firewall | A push takes whole folders | A test folder with one firewall |
@@ -163,14 +163,17 @@ The first rule is D5 and C12 in the two PRDs. The others are how the live checks
 | #271 | Requests to models, red team scans and AgentGuard were never run on a real tenant. Red team scans use quota | Needs the owner, and for AgentGuard a role that nobody knows |
 | #309 | May `scm` send an encrypted secret back? See below | Needs a decision |
 | #273 | ZTNA Connector: no tenant to try it on | Needs a tenant with the license |
+| #338 | `dlp`: a real incident, a report and an EDM dataset | Needs traffic or a scan that breaks a DLP rule |
+| #341 | `browser`: a real device, a user request, cloud storage and an IdP application sync | Needs somebody who signs in with Prisma Browser |
 | #270 | The rest of the live checks of shared configuration and Prisma Access: traffic, mobile users, settings of the whole tenant | Needs a tenant where that harms nobody |
 | #220 | Live checks of `setup`, `jobs` and `commit`: the fields of a real device, `Remote Networks`, `--admin all`, several firewalls | The fields of a device only need a read |
 | #234 | Fields of applications and their filters, changes of HIP objects | A test snippet is enough |
 | #235 | Automatic tag actions | Waits for the SDK |
 | None known | Why tests failed on `pve`. #317 only moved CI away from it | Watch for it on the workstation |
 
-Release step 4 is built. The first preview release is not begun.
-[Page 8](08-sdk-and-releases.md) says what a release needs.
+All steps of the release plan are built. The first preview, 0.1.0, is [private](08-sdk-and-releases.md#releases), and it has the
+commands that nobody has tried too. The [README](../../README.md#never-tried-with-a-real-tenant) and the
+[changelog](../../CHANGELOG.md) list them for the users in short. If one of them is tried, correct both.
 
 ### Encrypted secrets (#309)
 

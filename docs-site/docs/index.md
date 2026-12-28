@@ -5,11 +5,13 @@ description: What the scm command line is for, and how much of it works today.
 
 # What scm is
 
-`scm` is one command line for everything managed through Strata Cloud Manager: Prisma AIRS, Prisma Access, firewalls, Prisma Access Browser, Enterprise DLP and the platform services they share. It is written in Rust on top of `scm-sdk`.
+`scm` is one command line for everything managed through Strata Cloud Manager: Prisma AIRS, Prisma Access, firewalls, Prisma Access Browser, Enterprise DLP and the platform services they share. It is written in Rust on top of `scm-sdk`. It is no product of Palo Alto Networks.
 
 ## Status
 
-:::warning[Under construction]
+:::warning[Early preview]
+
+The first preview is version 0.1.0, for a few people with an account on the maintainer's server. [Install scm](install.md) says where the archives are, and what to do if [another program called `scm`](install.md#another-scm) is there already. Begin with a test tenant and `--dry-run`: nothing can undo a push or `scm browser publish`.
 
 These commands work:
 
@@ -37,7 +39,7 @@ These commands work:
 | [`scm sase mobile-agent`](mobile-agent.md) | Mobile users: how they sign in and connect, what goes through the tunnel, their locations and settings |
 | [`scm sase ztna`](ztna.md) | ZTNA Connector: connectors and their groups, with upgrades, the applications, subnets and wildcards that they lead to, packet captures and tech support files of a connector, the license and the onboarding |
 | [`scm firewalls operations`](firewall-operations.md) | Saved configurations of firewalls, and questions to live ones |
-| [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes. Pushes to one firewall were delivered, and one of `Mobile Users` to Prisma Access |
+| [`scm firewalls commit`, `scm sase commit`](shared-configuration.md#push-the-changes) | Push their changes to firewalls and Prisma Access |
 | [`scm firewalls jobs`, `scm sase jobs`](shared-configuration.md#follow-a-configuration-job) | Configuration jobs: look at them, and wait until one has ended |
 | [`scm sase insights`](insights.md) | Alerts of Prisma Access, and queries of your own |
 | [`scm sase adem`](insights.md#digital-experience) | Reports on the digital experience of users (ADEM): scores and measurements of agents, applications, the network and Zoom meetings |
@@ -45,9 +47,9 @@ These commands work:
 | [`scm dlp`](dlp.md) | Enterprise DLP: data patterns, dictionaries, data profiles, document types, EDM datasets, filtering profiles, endpoint policies, peripherals, OCR, incidents and reports |
 | [`scm browser`](browser.md) | Prisma Access Browser: users, devices, applications, policies, requests, files, and the draft with `publish` and `discard` |
 
-No packages are available yet.
+There is no package for npm or Homebrew yet.
 
-**Nearly every command of `scm firewalls` and `scm sase` was tried with one real tenant in December 2026,** though not with every flag, and most of them in a snippet. Pushes of every kind of rule to a firewall were delivered, but only security and NAT rules while they were enabled, and so was one of `Mobile Users` to Prisma Access. The service refused a new folder directly below `All` with HTTP 500, and a push of a folder without a firewall with HTTP 400. Not tried: a rule that matches traffic, ZTNA Connector, turning on mobile users, and changes of the settings of the whole tenant. That firewall answered [questions](firewall-operations.md). [Shared configuration](shared-configuration.md) says more. Much of `scm airs` was not tried either, and its pages say so.
+**Nearly every command of `scm firewalls` and `scm sase` was tried with one real tenant in December 2026,** though not with every flag, and most of them in a snippet. Pushes of every kind of rule to a firewall were delivered, but only security and NAT rules while they were enabled, and so was one of `Mobile Users` to Prisma Access. The service refused a new folder directly below `All` with HTTP 500, and a push of a folder without a firewall with HTTP 400. Not tried: a rule that matches traffic, ZTNA Connector, turning on mobile users, and changes of the settings of the whole tenant. That firewall answered [questions](firewall-operations.md). [Shared configuration](shared-configuration.md) says more. Much of `scm airs` was not tried either, and its pages say so. The README has [one list of what was never tried](https://git.cdot.io/cdot.io/scm-cli-rs#never-tried-with-a-real-tenant).
 
 If you type an old wording, `scm` names the new form, or says why there is none.
 
@@ -55,7 +57,7 @@ If you type an old wording, `scm` names the new form, or says why there is none.
 
 Each page of this site says what works, what is held back, and what nobody has tried.
 
-Domains arrive one group at a time, in 0.x previews:
+The domains were built in this order, and the first preview has all of them:
 
 1. The foundation: registered tenants, `doctor`, output and errors, and `iam`.
 2. `airs`.
@@ -66,7 +68,7 @@ Version 1.0 ships when scm-cli does everything prisma-airs-cli 9.x does, except 
 
 ## Try the build
 
-With Rust 1.89 or newer and a C compiler, in a checkout of the [repository](https://git.cdot.io/cdot.io/scm-cli-rs):
+To use `scm`, [install an archive](install.md). To build it yourself, with Rust 1.89 or newer and a C compiler, in a checkout of the [repository](https://git.cdot.io/cdot.io/scm-cli-rs):
 
 ```sh
 cargo build --release
@@ -75,6 +77,7 @@ target/release/scm --version
 
 ## Next
 
+- [Install scm](install.md): how to download, check, upgrade and remove it.
 - [Concepts](concepts.md): the words this site uses.
 - [Command grammar](command-grammar.md): how commands are put together.
 - [Registered tenants](tenants.md): how to save the credentials of a tenant.

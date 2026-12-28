@@ -36,8 +36,8 @@ target/debug/scm --version
 ```
 
 `rustup override` makes 1.99.0 the version for this folder and all below it. The repository has no file that does so.
-The last command prints `0.1.0`. That number has not changed since the start, because
-[there is no release yet](08-sdk-and-releases.md#there-is-no-release).
+The last command prints `0.1.0`. That number has not changed since the start. It is that of
+[the first preview](08-sdk-and-releases.md#releases).
 
 It helps to have [scm-sdk-rs](https://git.cdot.io/cdot.io/scm-sdk-rs) checked out next to it, to read. The SDK is the
 Rust library that sends every request.
@@ -99,6 +99,7 @@ tea pulls create --repo cdot.io/scm-cli-rs --base main --title "feat: ..." --des
 | What a command does | [docs/DESIGN.md](../DESIGN.md), and the page about it in [docs-site/docs](../../docs-site/docs) |
 | A command, a flag or a help text | Run `cargo run --package scm-cli-reference`. It writes `docs-site/docs/commands/` and [page 10](10-supported-commands.md). Never edit those by hand. A new resource also needs its name in the command reference of [the slides](presentation.html) |
 | Which commands exist | The [README](../../README.md), the [agent skill](../../skills/scm-cli/SKILL.md), and `docs-site/docs/migration.md` if prisma-airs-cli had the command |
+| A dependency, or its version | Run `cargo run --package scm-cli-licences`. It writes [THIRD-PARTY-LICENSES.txt](../../THIRD-PARTY-LICENSES.txt), and says if [NOTICE](../../NOTICE) lacks something |
 | A word of the project | [GLOSSARY.md](../../GLOSSARY.md) |
 | A decision that is hard to reverse | A new record in [docs/adr](../adr) |
 | An option of `Resource` or `Field` | The section "Describing a resource" in [AGENTS.md](../../AGENTS.md) |

@@ -35,7 +35,7 @@ Forgejo and need a sign-in there.
 
 ## Your first task
 
-[Build `scm`](03-using-scm.md#build-it), [register a tenant](03-using-scm.md#register-a-tenant), run `scm doctor`, and
+[Install `scm`](03-using-scm.md#install-it), [register a tenant](03-using-scm.md#register-a-tenant), run `scm doctor`, and
 [find out where an address is defined](03-using-scm.md#1-find-out-where-an-address-is-defined). None of this changes
 anything in the cloud. To change `scm` itself, begin with
 [setting up a computer](06-making-a-change.md#set-up-a-computer).
@@ -46,12 +46,12 @@ anything in the cloud. To change `scm` itself, begin with
 |---|---|---|
 | [1. What happened](01-what-happened.md) | The request, the decisions with their reasons, a timeline, the numbers of today | how it came to this |
 | [2. How it works](02-how-it-works.md) | The way of one command, credentials and hosts, secrets, traces, the draft and the push | what happens when you press Enter |
-| [3. Using scm](03-using-scm.md) | Building it, tenants, the grammar, files, rules, pushes, ten everyday tasks | how to do your work with it |
+| [3. Using scm](03-using-scm.md) | Installing it, tenants, the grammar, files, rules, pushes, ten everyday tasks | how to do your work with it |
 | [4. When something fails](04-when-something-fails.md) | Exit codes, messages, what `doctor` says, pushes that fail, lost answers, traces | what to do after `error:` |
-| [5. The code](05-the-code.md) | The five crates, the main files, where to look for a change, the rules and what enforces them | where to change what |
+| [5. The code](05-the-code.md) | The six crates, the main files, where to look for a change, the rules and what enforces them | where to change what |
 | [6. Making a change](06-making-a-change.md) | Setting up a computer, the way to a pull request, three worked examples, common traps | how to get your first change in |
 | [7. Testing and CI](07-testing-and-ci.md) | The harness, the network guard, how to write a test, every required check, where CI runs | whether your change is good |
-| [8. The SDK, releases, and what is not in git](08-sdk-and-releases.md) | The exact version of `scm-sdk`, what to do when it lacks something, why there is no release yet | how the two repositories fit together |
+| [8. The SDK, releases, and what is not in git](08-sdk-and-releases.md) | The exact version of `scm-sdk`, what to do when it lacks something, how a release is made and what comes later | how the two repositories fit together |
 | [9. Mistakes and open points](09-mistakes-and-open-points.md) | What went wrong, what `scm` cannot do, what nobody has tried, what is open | what to be careful with |
 | [10. Supported commands](10-supported-commands.md) | Every command by domain and area, with its verbs, and what is not available yet | what `scm` can do today |
 
@@ -64,7 +64,8 @@ grammar for all products.
 several of them. Most commands come from short descriptions, so they behave alike. The library `scm-sdk` sends every
 request. The tests start the real program against a made-up server.
 
-**State on 2026-12-28:** version 0.1.0. There is no release and no package, so everybody builds it. [What is open](09-mistakes-and-open-points.md#what-is-open) needs a
+**State on 2026-12-28:** version 0.1.0. The first preview is [private](08-sdk-and-releases.md#releases), as archives for a
+few people. Nothing is on npm or Homebrew. [What is open](09-mistakes-and-open-points.md#what-is-open) needs a
 decision or a tenant that nobody has.
 
 ## Words

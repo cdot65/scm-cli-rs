@@ -1,9 +1,9 @@
 # 8. The SDK, releases, and what is not in git
 
-This page is for whoever changes how `scm` uses its SDK, asks when there will be a release, or looks for something that
+This page is for whoever changes how `scm` uses its SDK, asks how a release comes about, or looks for something that
 the repository does not hold.
 
-State: 2026-12-27.
+State: 2026-12-28.
 
 ## Two repositories
 
@@ -16,7 +16,7 @@ Manager in Rust. `scm` is built on it.
 | Signs in, sends requests, repeats reads that failed | Yes | No, it calls the SDK |
 | Knows the form of each request and answer | Yes, as types | It describes which fields have a flag |
 | Commands, questions, output, files, exit codes, messages | No | Yes |
-| Where to get it | `scm-sdk` on crates.io | [Only from the source](#there-is-no-release) |
+| Where to get it | `scm-sdk` on crates.io | [Archives on a release](#releases), or from the source |
 
 ```
  you ─► scm ─► description of the resource ─► SDK client ─► guarded transport ─► service
@@ -111,7 +111,8 @@ of the service.
 2. Change the number in the root `Cargo.toml`, for example to `=0.14.0`. That number is made up.
 3. Run `cargo check --workspace --all-targets`, **without** `--locked`. This changes `Cargo.lock` too. Commit both.
 4. Look at the difference in `Cargo.lock`. New crates need a licence that [deny.toml](../../deny.toml) allows. The
-   oldest Rust version of the SDK must not be above ours, 1.89.
+   oldest Rust version of the SDK must not be above ours, 1.89. Then run `cargo run --package scm-cli-licences`, and
+   commit the licence texts that it writes.
 5. Run the two test commands from [page 7](07-testing-and-ci.md#every-required-check). A debug build compares each
    description with the new types, so a field with a new name is found at the start.
 6. Look for workarounds that are no longer needed: `git grep -n 'scm-sdk'` and `git grep -n untyped crates/scm-cli/src`.
@@ -125,30 +126,35 @@ old `Cargo.lock` from git, together. This changes only the code, and no tenant.
 
 So far, a new version came in the same change as the behaviour that needed it. That keeps the reason in one place.
 
-## There is no release
+## Releases
 
-Nobody can install `scm` with a package manager today. There is no package, no tag and no published program. The version
-is `0.1.0` in all crates, with `publish = false`. The repository is private. To use `scm`, build it:
+**The first preview is version 0.1.0, with the tag `v0.1.0`. It is private:** archives on the
+[releases page](https://git.cdot.io/cdot.io/scm-cli-rs/releases) in Forgejo, for a few people with an account. Look there
+whether it is out: this page does not say. [Install scm](../../docs-site/docs/install.md) is for those who use it.
 
-```sh
-cargo build --release --package scm-cli
-target/release/scm --version
-```
+| What | How it is |
+|---|---|
+| Archives | `scm-cli-<version>-<target>.tar.gz`, and `SHA256SUMS` beside them |
+| Targets | `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, and `aarch64-apple-darwin`, signed and notarised. If signing cannot be done, Linux alone. **Never an unsigned program for macOS** |
+| In each | One folder with `scm`, `README.md`, `LICENSE`, `NOTICE` and `THIRD-PARTY-LICENSES.txt` |
+| The text of a release | Its section in [CHANGELOG.md](../../CHANGELOG.md). A change that a user notices belongs there |
+| How it is made | With `scripts/release.sh`. [RELEASING.md](../RELEASING.md) has the steps for the maintainer |
 
-What [DESIGN, sections 8 and 9](../DESIGN.md#8-names-and-packages) **plans**:
+What comes later, by [DESIGN, sections 8 and 9](../DESIGN.md#8-names-and-packages):
 
 | What | Plan |
 |---|---|
-| Order | Previews with 0.x numbers add one domain at a time: first the foundation, then `airs`, then shared configuration with `firewalls` and `sase`, then `browser`, `dlp`, `subscription` and `incidents` |
-| Where that stands | The code of all four steps is built. No preview is released |
+| The first public release | A mirror on GitHub with the docs site, npm `@cdot65/scm-cli`, and a Homebrew tap `cdot65/scm-cli` |
+| The history of git | Not decided: whether the mirror gets it, or one new commit for each release. It names machines and how CI is set up. It stays open until something becomes public |
 | 1.0 | When `scm` does everything that prisma-airs-cli 9.x does, but for a list of exceptions |
-| Packages | npm `@cdot65/scm-cli`, a Homebrew tap `cdot65/scm-cli`, and a mirror on GitHub with the docs site |
-| The command `airs` | Comes with `scm` only after prisma-airs-cli is retired. Until then a package installs `scm` alone |
-| Conflict | prisma-airs-cli has a command `scm` too. Until its version 10.0 removes it, only one of the two can be installed |
+| The command `airs` | Comes with `scm` only after prisma-airs-cli is retired. Until then `scm` is installed alone |
+| Conflict | prisma-airs-cli and the Python `pan-scm-cli` have a command `scm` too. [What a user does then](../../docs-site/docs/install.md#another-scm) |
 
-There is no workflow for a release, and nothing signs or publishes. CI builds a release program for Linux and one for
-macOS on every run, checks them, prints their size and throws them away. Publishing a package, cutting a release and
-making the repository public are for the maintainer. Do not do them on the side.
+All crates have the same version, with `publish = false`. There is no workflow for a release, and CI has no key to sign
+with. It builds a release program for Linux and one for macOS on every run, checks them, prints their size and throws them
+away. The maintainer makes a release with [`scripts/release.sh`](../../scripts/release.sh), as
+[RELEASING.md](../RELEASING.md) says. Cutting a release, publishing a package and making the repository public are for the
+maintainer. Do not do them on the side.
 
 The release build has its own profile in `Cargo.toml`: `opt-level = "s"` and no symbols, because `scm` waits for the
 network most of the time. A build with glibc on Linux has about 70 MB (69,882,384 bytes on 2026-12-27).

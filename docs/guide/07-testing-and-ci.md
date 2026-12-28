@@ -25,6 +25,7 @@ it.
 | The harness itself | [crates/scm-cli-test-harness](../../crates/scm-cli-test-harness) | The fake server and the network guard | 76 |
 | The SDK client | [crates/scm-cli-sdk-tests](../../crates/scm-cli-sdk-tests) | The real SDK through the harness, and what a debug build finds wrong in a description | 10 |
 | The command reference | [crates/scm-cli-reference](../../crates/scm-cli-reference) | The committed pages are what the tool would write | 11 |
+| The licence texts | [crates/scm-cli-licences](../../crates/scm-cli-licences) | Equal texts are there once, and a missing one is an error | 9, written later |
 
 These are the lines with `#[test]` at commit `bafe7260`, counted on 2026-12-27. One function often runs many cases, so the
 numbers count functions and not cases.
@@ -195,10 +196,12 @@ CI runs all of these on each pull request and on each push to `main`.
 | Layout of the code | `cargo fmt --all -- --check` | `lint` |
 | Clippy, the linter of Rust. Any warning fails | `cargo clippy --workspace --all-targets --locked -- -D warnings` | `lint`, `macos` |
 | Tests use the SDK features of a release | `scripts/ci/check-test-features.sh` | `lint` |
+| The release script refuses what it has to, with fake tools | `scripts/ci/release.test.sh` | `lint` |
 | Tests of `scm` and the crates around it | `cargo test --workspace --exclude scm-cli-sdk-tests --locked` | `tests`, `macos` |
 | Tests of the SDK client | `cargo test --package scm-cli-sdk-tests --locked` | `tests`, `macos` |
 | It compiles with the oldest supported Rust | `cargo +1.89.0 check --workspace --all-targets --locked` | `msrv` |
 | Licences, known vulnerabilities, sources | `cargo deny --locked --all-features check` | `deny` |
+| The licence texts of a release are complete and up to date | `cargo run --locked --package scm-cli-licences -- --check` | `deny` |
 | Static Linux program | `cargo build --release --locked --package scm-cli --target x86_64-unknown-linux-musl` | `musl` |
 | It is static and says its version | `scripts/ci/check-static-binary.sh target/x86_64-unknown-linux-musl/release/scm` | `musl` |
 | macOS program | `cargo build --release --locked --package scm-cli` | `macos` |
@@ -296,6 +299,7 @@ tea api repos/cdot.io/scm-cli-rs/commits/<sha>/status
 | `cannot update the lock file … because --locked was passed` | `Cargo.toml` changed and `Cargo.lock` did not | Run `cargo check` without `--locked`, and commit `Cargo.lock` |
 | Only `macos` fails | The systems differ, for example in what the sandbox allows | A test that cannot work there gets `#[cfg(...)]` and a comment that says why |
 | Only `msrv` fails | The code uses something newer than Rust 1.89 | `cargo +1.89.0 check --workspace --all-targets --locked` |
+| `THIRD-PARTY-LICENSES.txt is out of date` in `deny` | A linked crate is new, gone or has another version | `cargo run --package scm-cli-licences`, and commit the file |
 | `deny` fails and you changed no dependency | A new vulnerability was published | Update that crate. An exception in [deny.toml](../../deny.toml) needs a reason in the pull request |
 
 If one test fails, run just that one with its full name. If it passes alone and fails with the others, look for

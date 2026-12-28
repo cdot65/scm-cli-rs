@@ -6,7 +6,7 @@ export default {
   title: 'scm CLI',
   tagline: 'One command line for everything managed through Strata Cloud Manager',
 
-  // Where docs/DESIGN.md section 8 places the site once the repository is public. Nothing is
+  // Where docs/DESIGN.md section 8 places the site with the first public release. Nothing is
   // published there yet, and no workflow deploys it.
   url: 'https://cdot65.github.io',
   baseUrl: '/scm-cli-rs/',
@@ -40,8 +40,9 @@ export default {
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
       announcementBar: {
-        id: 'under-construction',
-        content: 'scm is under construction, and there is no release yet. All domains work.',
+        id: 'early-preview',
+        content:
+          'scm is an early preview, and no product of Palo Alto Networks. Begin with a test tenant.',
         isCloseable: false,
       },
       navbar: {

@@ -1067,7 +1067,9 @@ If there is a problem with any tenant that would be copied or replaced, nothing 
 
 ### Both CLIs on one machine
 
-prisma-airs-cli also installs a command named `scm`. Until its version 10.0 removes that command, only one of the two packages can be installed at a time.
+prisma-airs-cli also installs a command named `scm`. Until its version 10.0 removes that command, the first one in your `PATH` runs. Keep only one of them, or put this one in a folder of its own: [Is there another scm already?](install.md#another-scm)
+
+The Python `pan-scm-cli` installs a command `scm` too, and the same holds for it.
 
 ### How long prisma-airs-cli stays
 

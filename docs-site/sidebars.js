@@ -4,6 +4,7 @@
 export default {
   docs: [
     'index',
+    'install',
     'concepts',
     'command-grammar',
     'tenants',

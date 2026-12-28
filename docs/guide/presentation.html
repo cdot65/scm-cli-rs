@@ -434,12 +434,12 @@ code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
 <section class="slide does" id="access" data-part="Start here" data-on="tenant doctor">
   <header><h2>What you need before you start</h2></header>
   <div class="body">
-    <p class="lead">There is no release and no package yet, so you build scm yourself. A service account is a login for programs. scm signs in with it. Ask who manages your tenant for its two halves, for a role and for the TSG ID.</p>
+    <p class="lead">scm comes as an archive, or you build it. A service account is a login for programs. scm signs in with it. Ask who manages your tenant for its two halves, for a role and for the TSG ID.</p>
     <div class="scroll"><table>
       <thead><tr><th>What</th><th>What for</th><th>Try it</th></tr></thead>
       <tbody>
         <tr><th>The repository <a href="https://git.cdot.io/cdot.io/scm-cli-rs">scm-cli-rs</a></th><td>The sources and all documents</td><td><a href="#setup"><code>git clone</code></a></td></tr>
-        <tr><th>Rust 1.89 or newer, and a C compiler</th><td>Build scm</td><td><code>cargo build --release</code></td></tr>
+        <tr><th>An archive from the <a href="https://git.cdot.io/cdot.io/scm-cli-rs/releases">releases page</a></th><td>The program. None there? Then <a href="#build">build it</a></td><td><a href="#install"><code>scm --version</code></a></td></tr>
         <tr><th>The TSG ID of a tenant</th><td>Says which tenant. One tenant is one tenant service group (TSG)</td><td>Needed for <code>tenant add</code></td></tr>
         <tr><th>A client ID and a client secret</th><td>The two halves of the service account. It can do nothing before an access policy gives it a role</td><td><code>scm doctor</code></td></tr>
         <tr><th>The web interface of the tenant</th><td>Look at the changes before a push. scm cannot show them</td><td>You see the folders</td></tr>
@@ -454,9 +454,9 @@ code[data-c] { white-space: nowrap !important; } /* a name stays in one piece */
   <header><h2>Five commands to your first list</h2></header>
   <div class="body cols wide-left" style="--left:1.75fr">
     <ol class="steps">
-      <li><p><strong>Build it</strong> in the folder of the repository, and copy it into your <code>PATH</code>.</p>
-        <div class="cmd"><pre>cargo build --release
-install -m 755 target/release/scm ~/.local/bin/scm</pre></div></li>
+      <li><p><strong>Install it.</strong> <a href="#install">Download, check and unpack the archive</a> first. Then, in its folder:</p>
+        <div class="cmd"><pre>install -m 755 scm ~/.local/bin/scm
+scm --version</pre></div></li>
       <li><p><strong>Register your tenant.</strong> scm asks for the client secret and does not show it.</p>
         <div class="cmd"><pre>scm tenant add <b>lab</b> --tsg-id <b>1234567890</b> --client-id <b>CLIENT_ID</b>
 <i>added and selected the tenant lab</i></pre></div></li>
@@ -741,7 +741,37 @@ Client secret: [redacted]
 
 <!-- ============================================================ Use it -->
 <section class="slide does" id="install" data-part="Use it" data-on="commands">
-  <header><h2>Build scm: there is no release yet</h2></header>
+  <header><h2>Install scm from an archive</h2></header>
+  <div class="body cols wide-left">
+    <ol class="steps">
+      <li><p><strong>Download two files</strong> from the <a href="https://git.cdot.io/cdot.io/scm-cli-rs/releases">releases page</a>: the archive for your computer and <code>SHA256SUMS</code>. Then name the archive.</p>
+        <div class="cmd"><pre>name=scm-cli-<b>0.1.0</b>-<b>x86_64-unknown-linux-musl</b></pre></div></li>
+      <li><p><strong>Check it.</strong> The answer has to be <code>OK</code>. On a Mac, use <code>shasum -a 256 -c</code>.</p>
+        <div class="cmd"><pre>grep "$name.tar.gz" SHA256SUMS | sha256sum -c</pre></div></li>
+      <li><p><strong>Unpack it,</strong> and copy the program into a folder of your <code>PATH</code>.</p>
+        <div class="cmd"><pre>tar -xzf "$name.tar.gz"
+install -m 755 "$name/scm" ~/.local/bin/scm</pre></div></li>
+      <li><p><strong>Does the shell find this one?</strong></p>
+        <div class="cmd"><pre>command -v scm
+scm --version
+<i>0.1.0</i></pre></div></li>
+    </ol>
+    <div>
+      <h3>Another scm?</h3>
+      <p>prisma-airs-cli and the Python <code>pan-scm-cli</code> install a command <code>scm</code> too. The first one in <code>PATH</code> runs. Keep only one, or put this one in a folder of its own.</p>
+      <h3>Good to know</h3>
+      <ul class="list">
+        <li>Macs with Apple Silicon: <code>aarch64-apple-darwin</code>. Linux on ARM: <code>aarch64-unknown-linux-musl</code>.</li>
+        <li>No folder <code>~/.local/bin</code>? Run <code>mkdir -p ~/.local/bin</code> first.</li>
+        <li>There is no shell completion and no <code>help</code> command. Use <code>--help</code>.</li>
+      </ul>
+      <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs-site/docs/install.md">The whole page</a>, also to upgrade and remove it</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide does" id="build" data-part="Use it" data-on="commands">
+  <header><h2>Or build scm yourself</h2></header>
   <div class="body cols wide-left">
     <ol class="steps">
       <li><p><strong>Get the code.</strong></p>
@@ -1914,7 +1944,7 @@ env -i PATH=/usr/bin HOME="$H" target/debug/scm --help</pre></div></li>
 </section>
 
 <section class="slide works" id="crates" data-part="Change it" data-on="crates sdk">
-  <header><h2>Five crates, and scm-cli is the product</h2></header>
+  <header><h2>Six crates, and scm-cli is the product</h2></header>
   <div class="body">
     <div class="scroll"><svg class="map" viewBox="0 0 1440 436" role="img" aria-label="reference, probe and sdk-tests use scm-cli. scm-cli uses the library scm-sdk, which talks to the services. The tests of scm-cli, probe and sdk-tests start programs through test-harness.">
       <path d="M382 45H538" marker-end="url(#tip)"/>
@@ -1935,7 +1965,7 @@ env -i PATH=/usr/bin HOME="$H" target/debug/scm --help</pre></div></li>
     <div class="cols" style="--n:3">
       <div><h3>What each may use</h3><p>A crate is a Rust package. No shipped one needs a test crate: <code>scm-cli</code> uses the harness only in tests.</p></div>
       <div><h3>SDK features</h3><p>For the product, only <code>scm-cli</code> turns them on. <code>sdk-tests</code> has its own and is tested alone.</p></div>
-      <div><h3>The other four are small</h3><p><code>probe</code> has 12,640 lines, the harness 4,111, <code>reference</code> 469 and <code>sdk-tests</code> 310. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/05-the-code.md#the-crates">Page 5</a></p></div>
+      <div><h3>The other five are small</h3><p><code>probe</code> has 12,640 lines, all others together 5,484. <code>licences</code> writes the licence texts of a release. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/05-the-code.md#the-crates">Page 5</a></p></div>
     </div>
   </div>
 </section>
@@ -2274,6 +2304,7 @@ cargo test --workspace --exclude scm-cli-sdk-tests --locked
 cargo test --package scm-cli-sdk-tests --locked</pre></div>
     <div class="cmd"><pre><i># If you changed a dependency, or use something new of Rust</i>
 cargo deny --locked --all-features check
+cargo run --package scm-cli-licences
 cargo +1.89.0 check --workspace --all-targets --locked</pre></div>
     <p><strong>Never run plain <code>cargo test --workspace</code>.</strong> It merges the SDK features of all crates. So a test could pass that would fail in a release.</p>
     <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/07-testing-and-ci.md#every-required-check">Page 7: every required check</a>, also the static build and the docs site. You may leave the slow ones to CI.</p>
@@ -2465,7 +2496,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
       <div><dt>Keep most secrets during a change</dt><dd>You have to give the secret again, even for a new description. <a href="#open">Issue 309</a></dd></div>
       <div><dt>Manage tenants in the cloud</dt><dd><code>scm tenant</code> is only about this machine.</dd></div>
       <div><dt>Change everything that it can list</dt><dd>DNS proxies, for example, have only <code>list</code>, <code>get</code> and <code>delete</code>.</dd></div>
-      <div><dt>Come as a package</dt><dd>There is no release yet. <a href="#install">Build it</a>. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-scm-cannot-do">Page 9: all limits</a></dd></div>
+      <div><dt>Come from npm or Homebrew</dt><dd>Only as <a href="#install">an archive</a>, until the first public release. <a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/09-mistakes-and-open-points.md#what-scm-cannot-do">Page 9: all limits</a></dd></div>
     </dl>
   </div>
 </section>
@@ -2647,7 +2678,7 @@ fi</pre></div>
         <tr><th>Real answers of a tenant</th><td>Nowhere</td><td>DESIGN says in words what they showed</td></tr>
       </tbody>
     </table></div>
-    <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/08-sdk-and-releases.md#what-is-not-in-this-repository">Page 8: the whole list</a>. There is also no release and no package yet: <a href="#install">build it</a>.</p>
+    <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/08-sdk-and-releases.md#what-is-not-in-this-repository">Page 8: the whole list</a>. The <a href="https://git.cdot.io/cdot.io/scm-cli-rs/releases">archives of a release</a> are only in Forgejo too: <a href="#install">install one</a>.</p>
   </div>
 </section>
 
@@ -2686,7 +2717,7 @@ fi</pre></div>
           <tr><th>Sun&nbsp;27</th><td>Faster tests, and CI moves to the workstation</td></tr>
         </tbody>
       </table>
-      <p>AI agents wrote most of the code, and the owner decided. Not begun: a first release.</p>
+      <p>AI agents wrote most of the code, and the owner decided. The first preview is private, for a few people.</p>
     </div>
     <div>
       <h3>The ten pages behind these slides</h3>

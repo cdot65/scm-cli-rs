@@ -364,7 +364,7 @@ already inside the domain `airs` ([ADR 0001](../adr/0001-airs-enters-the-airs-do
 
 [`shortcut.rs`](../../crates/scm-cli/src/shortcut.rs) turns what was typed into the `scm` command before anything runs,
 so the two can never behave differently. The plan is that packages install only `scm` until prisma-airs-cli is retired,
-because that also installs a program `airs`. There is no package yet. To try the shortcut, make a link to `scm` with the
+because that also installs a program `airs`. An [archive](08-sdk-and-releases.md#releases) has only `scm`. To try the shortcut, make a link to `scm` with the
 name `airs`.
 
 ## What one description makes
