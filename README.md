@@ -35,7 +35,7 @@ Early development. These commands work today:
 | `scm dlp` | Enterprise DLP: data patterns, and dictionaries with their keywords. The rest is still to come |
 | `scm firewalls jobs`, `scm sase jobs` | Configuration jobs: look at them, and wait until one has ended |
 
-In `firewalls` and `sase`, [a few commands](docs/DESIGN.md#what-10-leaves-out) are held back, because the vendor's documents and the SDK disagree. The domain `browser` is planned: it stops with exit code 2 and says "not available yet". So is the rest of `dlp`.
+In `firewalls` and `sase`, [a few commands](docs/DESIGN.md#what-10-leaves-out) are held back, because the vendor's documents and the SDK disagree. The domain `browser` is planned: it stops with exit code 2 and says "not available yet". The rest of `dlp` is planned too, and `scm` does not know its commands yet.
 
 **Nearly every command of `firewalls` and `sase` was tried with one real tenant in December 2026,** though not with every flag, and most of them in a snippet. Pushes of every kind of rule to a firewall were delivered, but only security and NAT rules while they were enabled, and so was one of `Mobile Users` to Prisma Access. The service refused a new folder directly below `All` with HTTP 500, and a push of a folder without a firewall with HTTP 400. Not tried: a rule that matches traffic, ZTNA Connector, turning on mobile users, and changes of the settings of the whole tenant. That firewall answered [questions](docs-site/docs/firewall-operations.md). [Shared configuration](docs-site/docs/shared-configuration.md) says more. Much of `airs` was not tried.
 

@@ -1,6 +1,6 @@
 # Enterprise DLP (`scm dlp`)
 
-How to read this file. It is a plan; nothing here was built. One real tenant was read on 2026-12-28: `live.md` next to this file has what it answered, and that wins over the documents ("live" below). No write was tried. Short forms:
+How to read this file. Part 1 of it, `data-patterns` and `dictionaries` (#327), is built, and [DESIGN](../DESIGN.md#enterprise-dlp) describes what it does. The rest is a plan. One real tenant was read on 2026-12-28: `live.md` next to this file has what it answered, and that wins over the documents ("live" below). No write was tried. Short forms:
 
 - `sdk-md` and `old-md` = working notes about the SDK (0.13.1) and the old CLI, which are not kept here.
 - `sdk:` = `scm-sdk-0.13.1/src/dlp/`, `res:` = `crates/scm-cli/src/resource/`, `DESIGN` = `docs/DESIGN.md`.
@@ -64,7 +64,7 @@ There is no `--set`, `--clear` or `--body` in scm: fields have flags, the rest c
 Rules behind the table:
 
 - **A simple pattern needs no file:** `--regexes-file` is a `Field::from_file` at `/matching_rules/regexes`, a text file with one regex per line, each sent with weight 1. Live, all 86 regexes of the 57 custom patterns had weight 1. A repeated `--regex` does not fit: a `Field::texts` holds texts, and the service has objects there, so the comparison after the change would fail. `Field::from_file` can make a list of objects (`res:describe.rs:467-478`).
-- **Confidence levels.** The service adds levels after a create (`old-md` section 3), and live all 57 custom patterns had both `high` and `low`. The comparison wants lists of the same length (`res:receipt.rs`, `compare`), so `create --confidence-level high` would be reported as a failure although it worked. `.settle_after` lets the service add levels, never lose one.
+- **Confidence levels.** The service adds levels after a create (`old-md` section 3), and live all 57 custom patterns had both `high` and `low`. The comparison wants lists of the same length (`res:receipt.rs`, `compare`), so `create --confidence-level high` would be reported as a failure although it worked. `.settle_after` lets the service add levels, never lose one or keep one that a change left out.
 - **A profile and an endpoint policy are created from a file only.** Their main parts are trees that no flag can say. A required `Field::only_in_file` does that by itself.
 - **What the SDK does not check** is checked in `.prepare`, so that a dry run finds it: an empty `detection_rules`; `scope: {}` or `response: {}` of a new policy; names over the length of the SDK's schema; a proximity distance outside 2 to 1000. The 32 characters for a profile name are second-hand knowledge: leave that to the service.
 - **Unknown body fields go through the SDK** without a word. The shared check of a file against the SDK's types covers only what a debug build tests. In `create`, a typing mistake at the top of a file is therefore sent. Compare the answer with what was sent (`.answers_with_receipt` for all of them): a field that did not arrive is then an error.
@@ -78,7 +78,7 @@ Rules behind the table:
 
 ### Dictionaries
 
-- `get` always asks for the keywords. Otherwise `export` would lose them, and a PUT would need them typed again. The list does not have them, so `.list_leaves_out_fields()`.
+- `get` always asks for the keywords. Otherwise `export` would lose them, and a PUT would need them typed again. The list does not have them, and a change needs them, so `.list_is_not_enough_to_change()`.
 - `keywords` is a list of texts in the item, checked in `.prepare`, because a `Field::from_file` has no type check of its own (`res:describe.rs:708`). `--keywords-file` is a `Field::from_file` at `/keywords`: a text file with one keyword per line, empty lines left out. It refuses a `.csv`, because the service takes the first row of a CSV as a header and loses that keyword.
 - The call makes the upload: a `.txt` with one keyword per line, whatever the first upload was. The name is that of the existing file with the end `.txt`, or `keywords.txt` for a new one. A keyword with a line break is refused.
 - **Two ways to change.** Without new keywords, `update` sends the PATCH, which cannot touch the keywords and which the old CLI ran live; it completes `name`, `category` and `original_file_name` (from `/dictionary_metadata/original_file_name`). `update --keywords-file`, `replace` and an `import` that changes keywords send the PUT with the upload. If the file name is empty, which was seen live, `update` takes the PUT too. Before a PUT that sends back keywords which the user did not give, compare the number of keywords read with `/dictionary_metadata/number_of_keywords` and stop if there are fewer: sending them back would delete the rest. Live, one predefined dictionary had 200 of 200.
