@@ -212,7 +212,9 @@ async fn or_with_nulls<T: Serialize + DeserializeOwned>(
 ) -> SdkResult<Value> {
     let options = without_response_defaults()?;
     let again = client.send_json::<Value>(request, Some(&options));
-    super::or_with_nulls(answer, again).await
+    let check =
+        |answer| serde_json::from_value(answer).map_err(|_| scm_sdk::Error::new(ErrorKind::Decode));
+    super::or_with_nulls(answer, again, check).await
 }
 
 /// The answer to a request that changes something, unless it says that it failed.

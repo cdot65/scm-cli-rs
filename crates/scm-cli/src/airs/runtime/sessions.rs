@@ -8,11 +8,14 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
-use scm_sdk::airs::management::models::DashboardSessionOverviewItem;
+use scm_sdk::airs::management::models::{
+    DashboardSessionOverviewItem, DashboardSessionTransaction,
+};
 use scm_sdk::airs::management::{
     DashboardClient, DashboardScanContentQuery, DashboardSessionQuery,
     DashboardSessionTransactionQuery, DashboardSessionsOverviewQuery, DashboardTimeRangeQuery,
 };
+use scm_sdk::validation::Mode;
 use scm_sdk::{Error as SdkError, ErrorKind, Result as SdkResult};
 use serde_json::{Map, Value, json};
 
@@ -439,7 +442,10 @@ fn transaction(program: Program, matches: &ArgMatches) -> Result<(), Error> {
         let answer = client.session_transaction(&query, None).await;
         // A real tenant had null for the latency of a scan with a finding.
         let again = client.session_transaction_raw(&query, None);
-        let answer = or_with_nulls(answer, again).await?;
+        let answer = or_with_nulls(answer, again, |answer| {
+            DashboardSessionTransaction::parse(answer, Mode::Response)
+        })
+        .await?;
         refuse_another(&answer, "scan", &asked)?;
         Ok(answer)
     })?;

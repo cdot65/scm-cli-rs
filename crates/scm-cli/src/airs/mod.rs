@@ -11,7 +11,6 @@ use scm_sdk::data::{FiniteNumber, Patch};
 use scm_sdk::validation::{self, Mode};
 use scm_sdk::{Error as SdkError, ErrorKind, RemoteOutcome, Result as SdkResult};
 use serde::Serialize;
-use serde::de::DeserializeOwned;
 use serde_json::Value;
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
@@ -96,11 +95,11 @@ pub(crate) fn is_refused(error: &SdkError) -> bool {
 }
 
 /// The answer to a read, for which `again` asks once more if the SDK could not read it. The SDK takes some fields only
-/// as missing, and services send null for them. The nulls stay in the answer, and anything else that is wrong is still
-/// an error.
-async fn or_with_nulls<T: Serialize + DeserializeOwned>(
+/// as missing, and services send null for them. The nulls stay in the answer. Without them, it has to pass `check`.
+async fn or_with_nulls<T: Serialize>(
     answer: SdkResult<T>,
     again: impl Future<Output = SdkResult<impl Serialize>>,
+    check: impl FnOnce(Value) -> SdkResult<T>,
 ) -> SdkResult<Value> {
     let unreadable = |_| SdkError::new(ErrorKind::Decode);
     let error = match answer {
@@ -109,7 +108,7 @@ async fn or_with_nulls<T: Serialize + DeserializeOwned>(
         Ok(answer) => return serde_json::to_value(answer).map_err(unreadable),
     };
     let answer = serde_json::to_value(again.await?).map_err(unreadable)?;
-    match serde_json::from_value::<T>(without_nulls(answer.clone())) {
+    match check(without_nulls(answer.clone())) {
         Ok(_) => Ok(answer),
         Err(_) => Err(error),
     }

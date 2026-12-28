@@ -539,6 +539,22 @@ fn a_null_in_a_transaction_is_no_failure() {
     world.done();
 }
 
+#[test]
+fn a_number_that_cannot_be_is_an_error_with_a_null_and_without() {
+    for latency in [json!(12.5), Value::Null] {
+        let world = world(1);
+        known(&world, 1, &[row("voyage-9", "p-1", "ferry")]);
+        let mut answer = transaction("scan-7", 0);
+        answer["ai_traffic_latency_ms"] = latency;
+        answer["tokens"] = json!(-5);
+        let request = transaction_of(&world, "scan-7", "0", "60");
+        world.expect(request.times(2), 200, answer);
+        let error = failure(&run(&world, &format!("transaction voyage-9 {ONE_SCAN}")), 1);
+        assert!(error.contains("does not understand"), "{error}");
+        world.done();
+    }
+}
+
 /// Without them, it would look as if nothing was found.
 #[test]
 fn a_transaction_without_its_findings_is_an_error() {
