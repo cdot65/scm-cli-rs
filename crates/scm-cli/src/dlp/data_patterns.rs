@@ -10,12 +10,12 @@ use serde_json::{Map, Value, json};
 
 use super::{
     LARGEST_ANSWER, NOT_TRIED, ONE_OF_OTHERS, OWN_FIRST, SEVERAL_OF_OTHERS, complete, is_of_others,
-    page, without_nulls,
+    page, read_lines, without_nulls,
 };
 use crate::airs::refuse_wrong;
 use crate::connection::without_response_defaults;
 use crate::error::Error;
-use crate::resource::{Failure, Field, FirstPage, IdForm, Identity, Names, Resource, read_input};
+use crate::resource::{Failure, Field, FirstPage, IdForm, Identity, Names, Resource};
 use crate::tenant::Service;
 
 const ONE: &str = "data pattern";
@@ -161,9 +161,9 @@ pub(super) fn data_patterns() -> Resource<DataPatternsClient> {
 }
 
 fn read_regexes(path: &Path) -> Result<Value, Error> {
-    let text = read_input(path)?;
-    let lines = text.lines().filter(|line| !line.trim().is_empty());
+    let lines = read_lines(path)?;
     let regexes: Vec<Value> = lines
+        .iter()
         .map(|line| json!({"regex": line, "weight": 1}))
         .collect();
     if regexes.is_empty() {
@@ -192,15 +192,27 @@ fn settle(before: &mut Value, after: &mut Value, _: &Value) -> Result<(), Error>
     Ok(())
 }
 
-/// The service adds confidence levels by itself, which takes nothing away.
-fn settle_after(_: &mut Value, wanted: &mut Value, now: &mut Value) {
-    let (Some(asked), Some(has)) = (wanted.pointer(LEVELS), now.pointer_mut(LEVELS)) else {
+/// The service adds confidence levels by itself, which takes nothing away. If the user named some, one that was there
+/// before and was not named should have gone.
+fn settle_after(before: &mut Value, wanted: &mut Value, now: &mut Value) {
+    let Some(has) = now.pointer_mut(LEVELS) else {
         return;
     };
-    if let (Some(levels), Some(all)) = (asked.as_array(), has.as_array())
-        && levels.iter().all(|level| all.contains(level))
-    {
-        *has = asked.clone();
+    let list = |item: &Value| item.pointer(LEVELS).and_then(Value::as_array).cloned();
+    let had = list(before).unwrap_or_default();
+    let asked = list(wanted);
+    let is_right = match (&asked, has.as_array()) {
+        (None, _) => true,
+        (Some(asked), Some(all)) => {
+            asked.iter().all(|level| all.contains(level))
+                && !all
+                    .iter()
+                    .any(|level| had.contains(level) && !asked.contains(level))
+        }
+        (Some(_), None) => false,
+    };
+    if is_right {
+        *has = asked.into();
     }
 }
 

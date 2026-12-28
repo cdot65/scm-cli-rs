@@ -40,7 +40,7 @@ scm dlp data-patterns create --name "badge number" --regexes-file regexes.txt \
 ```
 
 - The type is `custom` and the technique `regex` unless you say something else.
-- The service may add confidence levels to the ones of `--confidence-level`.
+- The service may add confidence levels to the ones of `--confidence-level`. If a change leaves one out and the service keeps it, `scm` ends with exit code 1.
 - Other weights, `tags` and `metadata_criteria` need a definition in `--file`. `get --output json` shows the form.
 
 ## Make a dictionary

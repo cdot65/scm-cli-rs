@@ -57,7 +57,7 @@ fn a_list_can_leave_out_the_ones_of_the_vendor() {
 #[test]
 fn a_new_pattern_needs_no_definition_file() {
     let world = World::new(1);
-    let regexes = world.file("regexes.txt", "B-[0-9]{6}\n\nC, [a-z]+\n");
+    let regexes = world.file("regexes.txt", "\u{feff}B-[0-9]{6}\n\nC, [a-z]+\n");
     let body = json!({
         "name": "badge number", "type": "custom",
         "detection_config": {"technique": "regex", "supported_confidence_levels": ["high"]},
@@ -91,6 +91,36 @@ fn a_level_that_the_service_drops_is_a_failure() {
     world.expect(Expect::get(path(7)), 200, made);
     let words = "data-patterns create --confidence-level high --name";
     let error = failure(&world.run(words, &["badge number"]), 1);
+    assert!(error.contains("`detection_config`"), "{error}");
+    world.done();
+}
+
+/// The service adds levels by itself, so nobody has to name them.
+#[test]
+fn a_replacement_without_levels_takes_those_of_the_service() {
+    let world = World::new(1);
+    let mut definition = pattern(7);
+    definition["detection_config"] = json!({"technique": "regex"});
+    definition["matching_rules"] = json!({"regexes": [{"regex": "C-[0-9]{6}", "weight": 1}]});
+    let file = world.file("pattern.json", &definition.to_string());
+    let mut after = pattern(7);
+    after["matching_rules"] = definition["matching_rules"].clone();
+    world.expect(Expect::get(path(7)), 200, pattern(7));
+    world.expect(Expect::put(path(7)).any_body(), 200, after.clone());
+    world.expect(Expect::get(path(7)), 200, after);
+    let run = world.run("data-patterns replace --file", &[&file, &id(7)]);
+    assert_eq!(run.code(), Some(0), "{}", run.stderr_text());
+    world.done();
+}
+
+/// It was there before, so the service did not add it.
+#[test]
+fn a_level_that_should_have_gone_and_stays_is_a_failure() {
+    let world = World::new(1);
+    world.expect(Expect::get(path(7)).times(2), 200, pattern(7));
+    world.expect(Expect::patch(path(7)).any_body(), 200, pattern(7));
+    let words = "data-patterns update --confidence-level high";
+    let error = failure(&world.run(words, &[&id(7)]), 1);
     assert!(error.contains("`detection_config`"), "{error}");
     world.done();
 }

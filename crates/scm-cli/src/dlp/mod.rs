@@ -5,9 +5,12 @@ mod data_patterns;
 mod dictionaries;
 mod page;
 
+use std::path::Path;
+
 use serde_json::Value;
 
-use crate::resource::Area;
+use crate::error::Error;
+use crate::resource::{Area, read_input};
 
 /// What a user cannot change, in one text for both reasons.
 const ONE_OF_OTHERS: &str = "one of Palo Alto Networks or of a parent tenant";
@@ -26,6 +29,15 @@ pub(crate) fn area() -> Area {
     Area::new("dlp", "Enterprise DLP")
         .resource(data_patterns::data_patterns())
         .resource(dictionaries::dictionaries())
+}
+
+/// The lines of a text file that have something in them.
+fn read_lines(path: &Path) -> Result<Vec<String>, Error> {
+    let text = read_input(path)?;
+    // A byte order mark is no part of the text.
+    let lines = text.strip_prefix('\u{feff}').unwrap_or(&text).lines();
+    let lines = lines.filter(|line| !line.trim().is_empty());
+    Ok(lines.map(str::to_owned).collect())
 }
 
 /// Whether `item` belongs to somebody else. A type that is missing or not one of `own` counts as that.
