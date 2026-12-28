@@ -1,6 +1,8 @@
 //! `scm browser screenshots` and `recordings`: when and on which device the browser recorded what somebody did. The
 //! pictures themselves are not here.
 
+use std::cell::OnceCell;
+
 use scm_sdk::Client;
 use scm_sdk::prisma_browser::PrismaBrowserClient;
 use serde_json::Value;
@@ -50,6 +52,8 @@ pub(super) fn recordings() -> Resource<Evidences> {
 
 fn evidences(names: Names, place: Place) -> Resource<Evidences> {
     let shown = Field::read_only;
+    // The external ID of the user. The pages of a list are all about one, so one request is enough.
+    let external = OnceCell::new();
     Resource::new(
         names,
         Identity::id(IdForm::Any, "/evidenceId"),
@@ -75,16 +79,18 @@ fn evidences(names: Names, place: Place) -> Resource<Evidences> {
     })
     .needs_start_and_end()
     .list_by_cursor_checked(MOST, async move |evidences, query, cursor| {
-        list(place, evidences, query, cursor).await
+        let user = match external.get() {
+            Some(known) => known,
+            None => {
+                let found = external_id(&evidences).await?;
+                external.get_or_init(|| found)
+            }
+        };
+        list(place, &evidences.browser, user, query, cursor).await
     })
 }
 
-async fn list(
-    place: Place,
-    evidences: Evidences,
-    query: Query,
-    cursor: Option<String>,
-) -> Result<CursorPage<Value>, Failure> {
+async fn external_id(evidences: &Evidences) -> Result<String, Failure> {
     let user = raw::get(&evidences.browser, USERS, &evidences.user).await?;
     let external = user["externalId"].as_str().filter(|id| !id.is_empty());
     let Some(external) = external else {
@@ -92,9 +98,19 @@ async fn list(
             "the service has no external ID for this user, and lists nothing without one",
         ));
     };
-    let mut filters = vec![("userId".to_owned(), external.to_owned())];
+    Ok(external.to_owned())
+}
+
+async fn list(
+    place: Place,
+    browser: &PrismaBrowserClient,
+    user: &str,
+    query: Query,
+    cursor: Option<String>,
+) -> Result<CursorPage<Value>, Failure> {
+    let mut filters = vec![("userId".to_owned(), user.to_owned())];
     let times = ["startTime", "endTime"].into_iter();
     let times = times.zip(query.start_and_end());
     filters.extend(times.filter_map(|(name, time)| Some((name.to_owned(), time?))));
-    raw::list(&evidences.browser, place, &query, cursor, filters).await
+    raw::list(browser, place, &query, cursor, filters).await
 }

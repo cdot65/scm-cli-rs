@@ -136,12 +136,13 @@ fn rules(
              custom HTTP header can be a secret, so it is hidden."
         ))
         .filters([mode].into_iter().chain(action))
+        .cursor_needs_filters()
         .list_by_cursor_checked(MOST, async move |browser, query, cursor| {
             let mut filters = typed(&query, &[("mode", "mode")]);
             if has_action {
                 filters.extend(typed(&query, &[("action", "action")]));
             }
-            list(&browser, both, "rule", &query, cursor, filters).await
+            list(&browser, both, "rule", query, cursor, filters).await
         })
         .get_checked(async move |browser, id: String| {
             Ok::<_, Failure>(written(raw::get(&browser, one, &id).await?))
@@ -150,12 +151,12 @@ fn rules(
 
 fn sections(names: Names, both: Place, one: Place) -> Resource<PrismaBrowserClient> {
     resource(names)
-        .fields([Field::read_only("position").in_list()])
+        .fields([Field::read_only("position").or_at("/priority").in_list()])
         .help_note(note!(
             "A section groups rules that follow each other. No real section was seen yet."
         ))
         .list_by_cursor_checked(MOST, async move |browser, query, cursor| {
-            list(&browser, both, "section", &query, cursor, Vec::new()).await
+            list(&browser, both, "section", query, cursor, Vec::new()).await
         })
         .get_checked(async move |browser, id: String| raw::get(&browser, one, &id).await)
 }
@@ -177,11 +178,13 @@ async fn list(
     browser: &PrismaBrowserClient,
     both: Place,
     wanted: &str,
-    query: &Query,
+    mut query: Query,
     cursor: Option<String>,
     filters: Vec<(String, String)>,
 ) -> Result<CursorPage<Value>, Failure> {
-    let (items, next, total) = raw::list(browser, both, query, cursor, filters).await?;
+    // The size that was asked for counts entries of one kind, and many of the other can come before them.
+    query.size = MOST;
+    let (items, next, total) = raw::list(browser, both, &query, cursor, filters).await?;
     let mut found = Vec::new();
     for item in items {
         let kind = item["type"].as_str().unwrap_or_default();
@@ -216,7 +219,8 @@ fn written(mut rule: Value) -> Value {
     );
     id_beside(&mut rule, "/dlp", "profile", "profileId");
     // What stands for everybody can have no list beside it, not even an empty one.
-    let parts = rule["scope"].as_object_mut().into_iter().flatten();
+    let scope = rule.get_mut("scope").and_then(Value::as_object_mut);
+    let parts = scope.into_iter().flatten();
     for (_, part) in parts.filter(|(_, part)| part["isAny"] == true) {
         if let Some(fields) = part.as_object_mut() {
             fields.retain(|_, value| value.as_array().is_none_or(|list| !list.is_empty()));

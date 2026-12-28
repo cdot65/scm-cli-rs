@@ -60,6 +60,7 @@ pub(super) fn user_requests() -> Resource<PrismaBrowserClient> {
         filter("user-id", "ID", "Show only requests of the user with this ID"),
     ])
     .unknown_id_is_bad_request()
+    .cursor_needs_filters()
     .list_by_cursor_checked(MOST, async |browser, query, cursor| {
         let filters = [
             ("type", "request.type"),

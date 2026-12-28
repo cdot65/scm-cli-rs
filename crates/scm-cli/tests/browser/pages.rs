@@ -59,6 +59,8 @@ fn a_list_goes_on_from_a_cursor() {
 #[test]
 fn a_page_that_is_not_whole_is_no_end_of_a_list() {
     for (answer, why) in [
+        (json!([]), "without its items"),
+        (json!("x"), "without its items"),
         (
             json!({"pageInfo": {"hasNextPage": false}}),
             "without its items",
@@ -121,5 +123,53 @@ fn a_list_that_is_refused_is_an_error() {
     world.expect(page("/applications/tags"), 400, json!({}));
     let error = failure(&world.run("application-tags list", &[]), 1);
     assert!(error.contains("HTTP 400"), "{error}");
+    world.done();
+}
+
+#[test]
+fn an_answer_that_is_no_item_is_an_error() {
+    let world = World::new(3);
+    let (rule, group) = (id("RL", 1), id("UG", 1));
+    world.expect(one("/applications/categories"), 200, json!([]));
+    world.expect(
+        one(&format!("/policy/security/rules/{rule}")),
+        200,
+        json!([]),
+    );
+    world.expect(one(&format!("/user-groups/{group}")), 200, json!("x"));
+    let categories = failure(&world.run("application-categories list", &[]), 1);
+    assert!(categories.contains("without its items"), "{categories}");
+    for (words, id) in [
+        ("policy security-rules get", &rule),
+        ("user-groups get", &group),
+    ] {
+        let error = failure(&world.run(words, &[id]), 1);
+        assert!(error.contains("something else than an item"), "{error}");
+    }
+    world.done();
+}
+
+/// Nobody knows whether a cursor carries the filters of its list.
+#[test]
+fn a_cursor_goes_with_the_filters() {
+    let world = World::new(2);
+    let first = one("/applications")
+        .query("limit", "1")
+        .query("type", "custom");
+    let item = json!({"id": id("AP", 1), "name": "manifest", "type": "custom"});
+    let info = json!({"hasNextPage": true, "cursor": "c1"});
+    world.expect(first, 200, json!({"data": [item], "pageInfo": info}));
+    let run = world.run("applications list --type custom --limit 1", &[]);
+    let status = run.stderr_text();
+    assert!(
+        status.contains("`--cursor c1` with the same filters"),
+        "{status}"
+    );
+    let next = page("/applications")
+        .query("type", "custom")
+        .query("cursor", "c1");
+    world.expect(next, 200, listed(&[]));
+    let words = "applications list --type custom --cursor c1 --output json";
+    assert_eq!(data(&world.run(words, &[])), json!([]));
     world.done();
 }

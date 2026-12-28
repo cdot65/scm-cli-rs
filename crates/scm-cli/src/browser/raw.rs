@@ -112,7 +112,11 @@ pub(super) async fn get(
     place: Place,
     id: &str,
 ) -> Result<Value, Failure> {
-    send(browser, place.read()?.segment(id)?).await
+    let item = send(browser, place.read()?.segment(id)?).await?;
+    if !item.is_object() {
+        return Err(own("the service sent something else than an item"));
+    }
+    Ok(item)
 }
 
 async fn send(browser: &PrismaBrowserClient, request: RawRequest) -> Result<Value, Failure> {
@@ -121,8 +125,8 @@ async fn send(browser: &PrismaBrowserClient, request: RawRequest) -> Result<Valu
 
 /// The items of an answer. Without them it is no empty list.
 fn items(answer: &mut Value, key: &str) -> Result<Vec<Value>, Failure> {
-    match answer[key].take() {
-        Value::Array(items) => Ok(items),
+    match answer.get_mut(key).map(Value::take) {
+        Some(Value::Array(items)) => Ok(items),
         _ => Err(own(
             "the service sent a list without its items, so nobody knows whether there are any",
         )),

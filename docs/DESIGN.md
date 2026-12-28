@@ -1784,17 +1784,18 @@ If the waiting ends early and a job below is known to have failed, the error nam
 
 - **Every answer is read without the types of the SDK.** They take a list without its items for an empty one, and one field of another type would spoil a whole page. A list without `data`, and a page that does not say whether there are more, are errors.
 - **Only `hasNextPage` says that there is another page.** The real tenant sent a cursor with the last page too. If there is another page and no cursor, that is an error, because the list would not be whole. The total of the service is not used.
+- **`--cursor` goes with the filters,** unlike elsewhere. The vendor only says that a cursor is where the list starts, so every request has the filters that were typed. Help and the message that names the next cursor say to give them again.
 - **An ID** has 29 characters: `0`, two capital letters and 26 capital letters and digits. With one, `scm` reads only that item and no list. The service answers with HTTP 400 for an unknown one, which `scm` takes for "there is no such item". Any other HTTP 400 is an error. `cloud-storage` and `idp-application-sync` have short lists and IDs whose form the vendor does not give for both, so any ID is looked up there.
 - **The name of a user** is the email address and that of a device the hostname. A deleted user is only found by ID. If several users have one address, the error names their IDs and not the address.
 - **`scm` shows the draft,** because the service does so if nobody says something else. There is no flag for what is published.
 - **Applications** come with the catalog of the vendor, more than 70,000. So `scm` sends the name with `get` and `--name`, and compares the whole name itself, with the same capital letters. `--search` reads the whole list.
 - **IDs in the place of names.** The service shows `{id, name}` for the tags of an application, the applications of a group, and the users, groups and applications of a rule, and takes only IDs in a change. `scm` shows the IDs, under the names that a change has (`tagIDs`, `userIds`, `dlp.profileId`), so that a file can have what `get` printed. `names` maps each ID to its name, or to the email address of a person. An entry in another form stays as it is.
 - **`user-groups get`** makes a second request for the members and reads all their pages. If that fails, the group is not shown.
-- **Rules and sections** come in one list with the type of each. The document of the vendor writes `Rule` and the real tenant sent `rule`, so `scm` takes both. An entry of a third type is an error. An empty list beside `isAny: true` in the scope of a rule is left out, because the service refuses it in a change.
+- **Rules and sections** come in one list with the type of each. The document of the vendor writes `Rule` and the real tenant sent `rule`, so `scm` takes both. An entry of a third type is an error. `scm` always asks for 1000 entries, whatever `--limit` is, because many rules can come before the first section. An empty list beside `isAny: true` in the scope of a rule is left out, because the service refuses it in a change.
 - **The value of a custom HTTP header** in a rule can be a token, so it is hidden like a secret.
-- **`screenshots` and `recordings`** need `--user`, `--start` and `--end`. The service wants the external ID of the user, so `scm` reads the user first. Each page needs all of it again, so they are also needed with `--cursor`. There is no download.
+- **`screenshots` and `recordings`** need `--user`, `--start` and `--end`. The service wants the external ID of the user, so `scm` reads the user first, once for the whole list. Each page needs all of it again, so they are also needed with `--cursor`. There is no download.
 - **`pending-changes`** answers with HTTP 501 for a tenant without a draft, and the error says so.
-- **A page** has up to 1000 items, and 100 for `user-requests`, where the vendor names no greatest size.
+- **A page** has up to 1000 items, and 100 for `user-requests`, where the vendor names no greatest size. An answer with device groups can have 32 MiB and not only 8, because each group has the IDs of all its devices.
 - **HTTP headers for previews** go with `application-tags`, `screenshots`, `recordings` and the members of a user group, because the vendor asks for them.
 
 ### Prisma Access

@@ -71,6 +71,7 @@ pub(super) fn applications() -> Resource<PrismaBrowserClient> {
     ])
     .unknown_id_is_bad_request()
     .id_needs_no_list()
+    .cursor_needs_filters()
     .list_by_cursor_checked(MOST, list)
     .get_checked(async |browser, id: String| {
         Ok::<_, Failure>(written(raw::get(&browser, APPLICATIONS, &id).await?))

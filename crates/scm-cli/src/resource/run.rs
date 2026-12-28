@@ -5,6 +5,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use clap::parser::ValueSource;
 use clap::{Arg, ArgMatches};
 use scm_sdk::ErrorKind;
 use serde_json::{Map, Number, Value};
@@ -653,6 +654,11 @@ impl<'a> Call<'a> {
             if let Some(cursor) = listed.cursor {
                 let flag = shell::flag("--cursor", &cursor);
                 message.push_str(&format!("; the next ones start at `{flag}`"));
+                let mut filters = self.spec.filters.iter().map(|flag| flag.get_id().as_str());
+                let is_typed = |id| self.matches.value_source(id) == Some(ValueSource::CommandLine);
+                if self.spec.cursor_needs_filters && filters.any(is_typed) {
+                    message.push_str(" with the same filters");
+                }
             }
             self.output.status(&message);
         }

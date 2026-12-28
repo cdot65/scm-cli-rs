@@ -8,6 +8,8 @@ use crate::resource::{Field, IdForm, Identity, Names, Resource};
 use crate::tenant::Service;
 
 const GROUPS: Place = Place::new("/seb-api/v1/device-groups");
+/// The most bytes in one answer: each group has the IDs of its devices, and the vendor names no greatest number.
+const LARGEST_ANSWER: usize = 32 << 20;
 const PLATFORMS: &[&str] = &[
     "Desktop Browser",
     "Mobile Browser",
@@ -43,8 +45,10 @@ pub(super) fn device_groups() -> Resource<PrismaBrowserClient> {
         PLATFORMS,
         "Show only groups for this platform",
     )])
+    .answers_up_to(LARGEST_ANSWER)
     .unknown_id_is_bad_request()
     .id_needs_no_list()
+    .cursor_needs_filters()
     .list_by_cursor_checked(MOST, async |browser, query, cursor| {
         let filters = typed(&query, &[("platform", "deviceGroup.platform")]);
         raw::list(&browser, GROUPS, &query, cursor, filters).await

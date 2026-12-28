@@ -388,6 +388,9 @@ fn pages(spec: &Spec, command: Command, paging: Paging) -> Command {
     let command = command.args([flags::limit(), flags::all().conflicts_with("limit")]);
     match paging {
         Paging::Offset { .. } => command.arg(flags::offset()),
+        Paging::Cursor { .. } if spec.cursor_needs_filters => command
+            .arg(flags::cursor())
+            .after_help("With `--cursor`, give the filters of that list again."),
         Paging::Cursor { .. } => {
             // They would change nothing: the cursor belongs to the list that it came from.
             let own = |flag: &&Arg| {

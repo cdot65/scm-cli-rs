@@ -67,6 +67,7 @@ pub(super) fn pending_changes() -> Resource<PrismaBrowserClient> {
             "Show only changes by this email address or service account, or by `me`",
         ),
     ])
+    .cursor_needs_filters()
     .list_by_cursor_checked(MOST, async |browser, query, cursor| {
         let filters = typed(&query, &[("type", "entityTypes"), ("changed-by", "lastUpdatedBy")]);
         let page = raw::list(&browser, CHANGES, &query, cursor, filters).await;

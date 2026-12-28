@@ -23,6 +23,14 @@ So far there are only `list` and `get`. Nothing here can change, publish or disc
 
 :::
 
+## Long lists
+
+`list` shows 100 items, and `--all` shows every one. If `--limit` ends a list, a message can name the `--cursor` that goes on with it. **Give the same filters again with it:** nobody knows whether the service remembers them.
+
+```sh
+scm browser applications list --type custom --cursor <cursor>
+```
+
 ## The draft
 
 Every change of the configuration first goes to a draft, which the whole tenant shares, and people get it when somebody publishes the draft. `scm` shows the draft. So a rule in `list` can be one that nobody has yet.

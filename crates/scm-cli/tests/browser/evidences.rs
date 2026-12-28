@@ -95,3 +95,35 @@ fn both_times_and_the_user_are_required() {
     }
     world.done();
 }
+
+#[test]
+fn the_user_is_read_once_for_all_pages() {
+    let world = World::new(1);
+    // Once to find the user, and once for the external ID.
+    let user_request = one(&format!("/users/{}", id("US", 1))).times(2);
+    world.expect(user_request, 200, user("ext-1".into()));
+    let whole = || {
+        one("/evidences/screenshots")
+            .query("userId", "ext-1")
+            .query("startTime", "2026-02-01T00:00:00Z")
+            .query("endTime", "2026-02-02T00:00:00Z")
+            .query("limit", "1000")
+    };
+    let item = |name: &str| json!({"evidenceId": name});
+    let info = json!({"hasNextPage": true, "cursor": "c1"});
+    world.expect(
+        whole(),
+        200,
+        json!({"data": [item("ev-1")], "pageInfo": info}),
+    );
+    world.expect(whole().query("cursor", "c1"), 200, listed(&[item("ev-2")]));
+    let words = format!(
+        "screenshots list --all --output json --user {}",
+        id("US", 1)
+    );
+    assert_eq!(
+        data(&world.run(&words, &TIMES)).as_array().map(Vec::len),
+        Some(2)
+    );
+    world.done();
+}

@@ -24,7 +24,7 @@ fn rules_and_sections_of_each_policy_come_from_one_list() {
         let world = World::new(2);
         // A real tenant wrote these words in small letters, the document of the vendor has capitals.
         let both = listed(&[listed_rule("rule"), listed_section("Section")]);
-        world.expect(page(&format!("/policy/{plane}")).times(2), 200, both);
+        world.expect(whole_page(&format!("/policy/{plane}")).times(2), 200, both);
         for (kind, name) in [("rules", "night watch"), ("sections", "watches")] {
             let run = world.run(&format!("policy {plane}-{kind} list --output json"), &[]);
             let shown = data(&run);
@@ -35,13 +35,28 @@ fn rules_and_sections_of_each_policy_come_from_one_list() {
     }
 }
 
+/// The limit counts sections only, and each page of rules has none.
+#[test]
+fn a_small_limit_finds_a_section_behind_many_rules() {
+    let world = World::new(1);
+    let mut entries = vec![listed_rule("rule"); 150];
+    for (number, rule) in entries.iter_mut().enumerate() {
+        rule["id"] = id("RL", number).into();
+    }
+    entries.push(listed_section("section"));
+    world.expect(whole_page("/policy/security"), 200, listed(&entries));
+    let run = world.run("policy security-sections list --limit 1 --output json", &[]);
+    assert_eq!(data(&run)[0]["name"], "watches");
+    world.done();
+}
+
 #[test]
 fn an_entry_that_is_neither_is_an_error() {
     for kind in [json!("Divider"), Value::Null] {
         let world = World::new(1);
         let mut entry = listed_rule("Rule");
         entry["type"] = kind;
-        world.expect(page("/policy/security"), 200, listed(&[entry]));
+        world.expect(whole_page("/policy/security"), 200, listed(&[entry]));
         let error = failure(&world.run("policy security-rules list", &[]), 1);
         assert!(error.contains("neither a rule nor a section"), "{error}");
         world.done();
@@ -51,7 +66,7 @@ fn an_entry_that_is_neither_is_an_error() {
 #[test]
 fn each_policy_passes_its_filters_on() {
     let world = World::new(2);
-    let request = page("/policy/access-and-data").query("mode", "monitor");
+    let request = whole_page("/policy/access-and-data").query("mode", "monitor");
     world.expect(request, 200, listed(&[listed_rule("Rule")]));
     let run = world.run(
         "policy access-and-data-rules list --mode monitor --output table",
@@ -62,7 +77,7 @@ fn each_policy_passes_its_filters_on() {
         table.contains("night watch") && table.contains("watches"),
         "{table}"
     );
-    let request = page("/policy/sign-in")
+    let request = whole_page("/policy/sign-in")
         .query("mode", "active")
         .query("action", "block");
     world.expect(request, 200, listed(&[]));
@@ -95,12 +110,12 @@ fn each_policy_reads_a_rule_and_a_section_from_its_own_place() {
         );
         assert!(run.stdout_text().contains('4'), "{}", run.stdout_text());
         let path = format!("/policy/{plane}/sections/{}", id("SC", 1));
-        world.expect(one(&path), 200, named("SC", 1, "watches"));
-        let run = world.run(
-            &format!("policy {plane}-sections get --output json"),
-            &[&id("SC", 1)],
-        );
-        assert_eq!(data(&run)["name"], "watches");
+        let mut section = named("SC", 1, "watches");
+        section["priority"] = 7.into();
+        world.expect(one(&path), 200, section);
+        let run = world.run(&format!("policy {plane}-sections get"), &[&id("SC", 1)]);
+        let shown = run.stdout_text();
+        assert!(shown.contains("watches") && shown.contains('7'), "{shown}");
         world.done();
     }
 }
@@ -209,6 +224,7 @@ fn a_setting_named_after_a_password_is_no_secret() {
         rule.clone(),
     );
     let run = world.run("policy security-rules get --output json", &[&id("RL", 1)]);
-    assert_eq!(data(&run)["controls"], rule["controls"]);
+    // Nothing is added either, such as a scope that the service did not send.
+    assert_eq!(data(&run), rule);
     world.done();
 }

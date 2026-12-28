@@ -83,6 +83,8 @@ Options:
       --cursor <CURSOR>     Continue a list from this cursor
   -h, --help                Print help
 
+With `--cursor`, give the filters of that list again.
+
 The name of a user is the email address, for `get` and for `--name`; `--search` also looks at the name of the person. This is personal data, so take care who gets the output.
 
 `scm` was not yet tried with a real tenant for this.
@@ -217,6 +219,8 @@ Options:
       --cursor <CURSOR>   Continue a list from this cursor
   -h, --help              Print help
 
+With `--cursor`, give the filters of that list again.
+
 The name of a device is its hostname. This is data about a person, so take care who gets the output. Only JSON has the serial number, the MAC addresses and the IP address.
 
 `scm` was not yet tried with a real tenant for this.
@@ -282,6 +286,8 @@ Options:
       --tenant <NAME>     Use this registered tenant for this command
       --cursor <CURSOR>   Continue a list from this cursor
   -h, --help              Print help
+
+With `--cursor`, give the filters of that list again.
 
 A device group has what a device must be like, in `attributes`, which only JSON shows. That can be serial numbers.
 
@@ -352,6 +358,8 @@ Options:
       --all                     Show every item, however many there are
       --cursor <CURSOR>         Continue a list from this cursor
   -h, --help                    Print help
+
+With `--cursor`, give the filters of that list again.
 
 The list also has the catalog of Palo Alto Networks, which can be tens of thousands of applications. `--type custom`, `private`, `non-web` or `localdesktopcustom` shows the own ones of that type, and `--name` finds one without reading the whole list, which `--search` does. A name has to have the same capital letters.
 
@@ -621,6 +629,8 @@ Options:
       --cursor <CURSOR>  Continue a list from this cursor
   -h, --help             Print help
 
+With `--cursor`, give the filters of that list again.
+
 The list has the rules in their order, without what each says. `get --output json` has all of a rule: users, groups and applications are there by their IDs, and `names` says what each ID stands for. The value of a custom HTTP header can be a secret, so it is hidden.
 
 `scm` was not yet tried with a real tenant for this.
@@ -752,6 +762,8 @@ Options:
       --cursor <CURSOR>  Continue a list from this cursor
   -h, --help             Print help
 
+With `--cursor`, give the filters of that list again.
+
 The list has the rules in their order, without what each says. `get --output json` has all of a rule: users, groups and applications are there by their IDs, and `names` says what each ID stands for. The value of a custom HTTP header can be a secret, so it is hidden.
 
 `scm` was not yet tried with a real tenant for this.
@@ -882,6 +894,8 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
       --cursor <CURSOR>  Continue a list from this cursor
   -h, --help             Print help
+
+With `--cursor`, give the filters of that list again.
 
 The list has the rules in their order, without what each says. `get --output json` has all of a rule: users, groups and applications are there by their IDs, and `names` says what each ID stands for. The value of a custom HTTP header can be a secret, so it is hidden.
 
@@ -1015,6 +1029,8 @@ Options:
       --cursor <CURSOR>  Continue a list from this cursor
   -h, --help             Print help
 
+With `--cursor`, give the filters of that list again.
+
 The list has the rules in their order, without what each says. `get --output json` has all of a rule: users, groups and applications are there by their IDs, and `names` says what each ID stands for. The value of a custom HTTP header can be a secret, so it is hidden.
 
 `scm` was not yet tried with a real tenant for this.
@@ -1146,6 +1162,8 @@ Options:
       --all              Show every item, however many there are
       --cursor <CURSOR>  Continue a list from this cursor
   -h, --help             Print help
+
+With `--cursor`, give the filters of that list again.
 
 A request says which page or application somebody wanted to open, and why. This is personal data, so take care who gets the output. No real request was seen yet.
 
@@ -1436,6 +1454,8 @@ Options:
       --all               Show every item, however many there are
       --cursor <CURSOR>   Continue a list from this cursor
   -h, --help              Print help
+
+With `--cursor`, give the filters of that list again.
 
 These are the changes of everybody in the tenant. Each has the ID and the name of what was changed.
 

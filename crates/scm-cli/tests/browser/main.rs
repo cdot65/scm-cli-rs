@@ -120,6 +120,11 @@ fn page(path: &str) -> Expect {
     Expect::get(format!("/seb-api/v1{path}")).query("limit", "100")
 }
 
+/// The same for a list that `scm` always asks for whole pages of.
+fn whole_page(path: &str) -> Expect {
+    one(path).query("limit", "1000")
+}
+
 fn one(path: &str) -> Expect {
     Expect::get(format!("/seb-api/v1{path}"))
 }

@@ -209,6 +209,8 @@ struct Spec {
     filters: Vec<Arg>,
     /// The flag of a filter that `scm` applies itself, and where an item has its value.
     own_filters: Vec<(&'static str, &'static str)>,
+    /// See [`Resource::cursor_needs_filters`].
+    cursor_needs_filters: bool,
     /// The flag `--days` of `list`.
     days: Option<Arg>,
     /// `list` has `--start` and `--end`.
@@ -673,7 +675,8 @@ impl<C: 'static> Resource<C> {
 
     /// Each page says how to get the next one, if there is one. This also gives `list` the flag
     /// `--cursor`. A cursor belongs to the list that it came from, so the flags of [`filters`](Self::filters),
-    /// [`days`](Self::days) and [`start_and_end`](Self::start_and_end) cannot be typed with it.
+    /// [`days`](Self::days) and [`start_and_end`](Self::start_and_end) cannot be typed with it, but see
+    /// [`cursor_needs_filters`](Self::cursor_needs_filters).
     #[must_use]
     pub fn list_by_cursor<T: Serialize + DeserializeOwned>(
         self,
@@ -707,6 +710,14 @@ impl<C: 'static> Resource<C> {
     #[must_use]
     pub fn filters(mut self, flags: impl IntoIterator<Item = Arg>) -> Self {
         self.spec.filters.extend(flags);
+        self
+    }
+
+    /// A cursor says only where to start, or nobody knows whether it says more. Every filter can then be typed again
+    /// with `--cursor`, and help and the message that names the next cursor say to do so.
+    #[must_use]
+    pub fn cursor_needs_filters(mut self) -> Self {
+        self.spec.cursor_needs_filters = true;
         self
     }
 
@@ -1321,6 +1332,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 skips_in_item_lists: false,
                 filters: Vec::new(),
                 own_filters: Vec::new(),
+                cursor_needs_filters: false,
                 days: None,
                 has_start_and_end: false,
                 needs_start_and_end: false,

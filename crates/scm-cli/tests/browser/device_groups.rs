@@ -36,3 +36,16 @@ fn a_group_is_found_by_name_and_has_its_attributes_in_json() {
     );
     world.done();
 }
+
+/// The vendor names no greatest number of devices, and the SDK reads 8 MiB by itself.
+#[test]
+fn a_group_can_have_very_many_devices() {
+    let world = World::new(1);
+    let mut group = group();
+    group["devices"] = (0..280_000).map(|number| id("DV", number)).collect();
+    assert!(group.to_string().len() > 8 << 20);
+    world.expect(page("/device-groups"), 200, listed(&[group]));
+    let run = world.run("device-groups list --output table", &[]);
+    assert!(run.stdout_text().contains("wharf"), "{}", run.stderr_text());
+    world.done();
+}

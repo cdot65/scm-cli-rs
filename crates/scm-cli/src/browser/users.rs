@@ -60,6 +60,7 @@ pub(super) fn users() -> Resource<PrismaBrowserClient> {
     ])
     .unknown_id_is_bad_request()
     .id_needs_no_list()
+    .cursor_needs_filters()
     .list_by_cursor_checked(MOST, async |browser, query, cursor| {
         let mut filters = typed(&query, &[("status", "user.status"), ("user-group-id", "groupId")]);
         if query.filter("with-deleted") == Some(true) {

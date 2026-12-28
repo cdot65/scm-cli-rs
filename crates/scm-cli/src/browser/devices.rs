@@ -55,6 +55,7 @@ pub(super) fn devices() -> Resource<PrismaBrowserClient> {
     ])
     .unknown_id_is_bad_request()
     .id_needs_no_list()
+    .cursor_needs_filters()
     .list_by_cursor_checked(MOST, async |browser, query, cursor| {
         let filters = typed(&query, &[("os-type", "device.os_type"), ("user-name", "user.name")]);
         raw::list(&browser, DEVICES, &query, cursor, filters).await
