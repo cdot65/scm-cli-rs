@@ -226,7 +226,6 @@ An old wording works as it did, or stops with exit 2 and an error that names its
 - `airs runtime topics delete --force`\* also took the topic out of the profiles, and now only leaves out the question. The old command needed `--updated-by` with it, which is an error.
 - `airs runtime topics create --name`\* also changed a topic that was there. It now always asks for a new one, and `import --file` changes one that is there.
 - `airs runtime profiles delete --force`\* also took the profile out of the policies that used it, and now only leaves out the question. The old command needed `--updated-by` with it, which is an error.
-- `airs model-security rules list` also shows the rules for skills.
 - `airs supplychain rules list` showed the rules of AgentGuard. It shows those of AI model security now, and `agentguard-rules` has the others. An error about `--max` or `--offset` says so.
 - `airs supplychain skills list` and `get` showed scans of skills. They show the skills now, and `skill-scans` has the scans. An error about `--status` or `--parent-uuid` says so.
 
@@ -278,7 +277,7 @@ An old wording works as it did, or stops with exit 2 and an error that names its
 | `airs redteam … --workspace` | None: nobody knows yet how the service names a workspace, and without the flag it uses the default one |
 | `airs model-security groups` / `rule-instances` / `scans` | `scm airs supplychain model-groups` / `model-rule-instances`, with `--model-group` for the group / `model-scans` |
 | `airs model-security scans evaluations` / `violations` / `files` | `scm airs supplychain model-scan-evaluations` / `model-scan-violations` / `model-scan-files`, with `list --model-scan-id <id>` |
-| `airs model-security rules` / `models` / `pypi-auth` / `install` | `scm airs supplychain` with the same names |
+| `airs model-security rules` / `models` / `pypi-auth` / `install` | `scm airs supplychain` with the same names. `rules list` also shows the rules for skills |
 | `scm airs model-security …`, an earlier area of `scm` | `scm airs supplychain …`, with `model-` before `groups`, `rule-instances`, `scans` and what starts with `scan-`. `--group`, `--group-id` and `--scan-id` are now `--model-group`, `--model-group-id` and `--model-scan-id` |
 | `airs model-security artifacts` / `artifact-scans` / `artifact-overrides` / `supply-chain-groups` | `scm airs supplychain skills` / `skill-scans` / `overrides` / `groups` |
 | `airs model-security artifact-scans evaluations <id>` / `violations <id>`, and the same of `airs supplychain skills` | `scm airs supplychain skill-scan-evaluations list --skill-scan-id <id>` / `skill-scan-violations list --skill-scan-id <id>` |

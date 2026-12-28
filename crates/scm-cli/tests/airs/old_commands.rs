@@ -352,6 +352,40 @@ fn the_old_flag_for_a_workspace_of_redteam_says_why_there_is_none() {
     });
 }
 
+/// DESIGN and the migration page list what no error can tell. A command that always stops with its new form is not
+/// that. On the page, those of `strata` are there too, because their new forms do something else.
+#[test]
+fn a_command_that_always_stops_is_not_listed_as_one_that_no_error_can_tell() {
+    let design = read("docs/DESIGN.md");
+    let page = read("docs-site/docs/migration.md");
+    let lists = [
+        (design.as_str(), "**Where no error can tell.**", "\n| "),
+        (page.as_str(), "\n### Same flag, other meaning", "\n### "),
+    ];
+    for (text, start, end) in lists {
+        let list = text.split(start).nth(1);
+        let list = list.and_then(|list| list.split(end).next());
+        let list = list.unwrap_or_else(|| panic!("no list {start}"));
+        let entries = list.lines().filter_map(|line| {
+            let entry = line
+                .strip_prefix("- ")
+                .or_else(|| line.strip_prefix("| "))?;
+            let command = entry.starts_with("`airs ").then(|| commands(entry))?;
+            command.into_iter().next()
+        });
+        let entries: Vec<String> = entries
+            .filter(|command| !command.starts_with("airs strata "))
+            .collect();
+        assert!(entries.len() > 5, "{start} {entries:?}");
+        nothing_wrong(&entries, |command| {
+            let run = typed("", &format!("scm {command}"), true);
+            let error = run.stderr_text();
+            let is_moved = error.contains("from prisma-airs-cli is now");
+            is_moved.then(|| error.into_owned()).into_iter().collect()
+        });
+    }
+}
+
 /// Runs `check` on each item and fails with all that it found. There are hundreds, and each starts the program.
 #[track_caller]
 fn nothing_wrong<T: Sync>(items: &[T], check: impl Fn(&T) -> Vec<String> + Sync) {

@@ -188,7 +188,6 @@ Look for these in your scripts. They are not always an error:
 | `airs runtime topics delete --force`, which also took the topic out of the profiles | Only leaves out the question |
 | `airs runtime topics create --name <name>`, which also changed a topic that was there | [Always asks for a new topic](#runtime-security) |
 | `airs runtime profiles delete --force`, which also took the profile out of the policies that used it | Only leaves out the question |
-| `airs model-security rules list`, only the rules for models | Also those for skills |
 | `airs supplychain rules list`, the rules of AgentGuard | The rules of AI model security. `agentguard-rules` has the others |
 | `airs supplychain skills list` and `get`, which were about scans of skills | About the skills themselves. `skill-scans` has the scans |
 
