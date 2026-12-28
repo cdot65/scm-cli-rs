@@ -223,11 +223,11 @@ Both workflows are built. Only dry runs were tried with a real tenant. [gateway-
 2. **Named scanners (D3):** left out for good.
 3. **Live checks (D5):** the first changes on a real tenant were made on 2026-12-23: integrations, configs, guardrails, API keys and topics. Most worked. **#187** has the faults. With the fixes of #187 and #189, integrations, their workspaces, providers, guardrails and API keys were created, changed and deleted there on 2026-12-24 without an error. On the same day, `runtime scan`, `scan-batches start` and `supplychain scan` were tried there and did what DESIGN says, and an API key was created together with its customer app and deleted with it (#197). Requests to models and AgentGuard are tried by the maintainer.
 4. **#188: the scanning of AI skills is in `airs supplychain`.** Done, with `scan`, which uploads an archive and waits for the outcome, and `--workspace`. The issues #89, #90 and #91 above have the names from before.
-5. **#322: what was `airs model-security` is in `airs supplychain` too.** Done. Issues 1 to 10 above have the names from before.
 5. **#189: integrations without global access.** Done, with scm-sdk 0.12.0.
 6. **#191: the commands of AgentGuard say so in their names.** Done. The issues above have the names from before.
 7. **prisma-airs-cli 9.10.0:** compared, and nothing was missing. Its one new flag, `redteam registry-credentials --secret-output`, was in `scm` already. `scm` stops at the first Ctrl-C while it waits for piped input, which 9.10.0 fixes there.
 8. **#197: scm-sdk 0.13.0,** with which a `responses` answer goes on at an event that nobody knows, and what the live scans showed. Done.
+9. **#322: what was `airs model-security` is in `airs supplychain` too.** Done. The issues #84 to #93 above have the names from before.
 
 ## 9. Risks
 
