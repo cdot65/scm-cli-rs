@@ -4173,7 +4173,7 @@ impl<'a> Call<'a> {
 
     fn label_in(&self, item: &Value, rulebase: Option<&str>) -> String {
         let mut label = format!("the {}", self.spec.names.one);
-        if let Some(name) = self.name_of(item) {
+        if let Some(name) = self.name_of(item).filter(|_| !self.spec.name_is_private) {
             label.push_str(&format!(" {name}"));
         }
         if let Some(identity) = self.spec.identity

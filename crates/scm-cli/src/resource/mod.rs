@@ -217,6 +217,8 @@ struct Spec {
     needs_start_and_end: bool,
     /// The service answers with HTTP 400 for an ID that no item has.
     bad_request_is_missing: bool,
+    /// The name says who somebody is, so no message has it.
+    name_is_private: bool,
     /// `list` returns less of each item than `get`.
     short_list: bool,
     /// Only the whole item tells whether a change is right, and not what `list` returns.
@@ -1323,6 +1325,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 has_start_and_end: false,
                 needs_start_and_end: false,
                 bad_request_is_missing: false,
+                name_is_private: false,
                 short_list: false,
                 change_needs_whole: false,
                 no_get: false,
@@ -1617,6 +1620,13 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn id_needs_no_list(mut self) -> Self {
         self.spec.id_is_enough = true;
+        self
+    }
+
+    /// The name of an item is private, such as the email address of a person. Errors and messages then have only the ID.
+    #[must_use]
+    pub fn name_is_private(mut self) -> Self {
+        self.spec.name_is_private = true;
         self
     }
 

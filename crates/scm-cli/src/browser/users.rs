@@ -40,6 +40,7 @@ pub(super) fn users() -> Resource<PrismaBrowserClient> {
         "The name of a user is the email address, for `get` and for `--name`; `--search` also looks at the name of the \
          person. This is personal data, so take care who gets the output."
     ))
+    .name_is_private()
     .finds_only("users that are not deleted")
     .filters([
         choice(
