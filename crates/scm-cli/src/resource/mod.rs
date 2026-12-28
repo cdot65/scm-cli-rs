@@ -166,6 +166,7 @@ struct Spec {
     update_from_file: bool,
     /// What the help of `delete` says at its end.
     delete_help: Option<&'static str>,
+    get_help: Option<&'static str>,
     /// What the user should know before a change.
     change_note: Option<&'static str>,
     /// See [`Resource::change_help`].
@@ -225,8 +226,12 @@ struct Spec {
     updated_by: Vec<(&'static str, Option<&'static str>)>,
     /// The call of `delete` takes the name.
     deleted_by_name: bool,
-    /// Where an item says that it is deleted, if `delete` only asks for that.
+    /// Where an item says that it is deleted, if `get` still shows it then.
     deleted_mark: Option<&'static str>,
+    /// What it has there if it was archived. Without this, it has `true` and `delete` only asks for the deletion.
+    deleted_text: Option<&'static str>,
+    /// How many bytes an answer may have, if that is more than usual.
+    largest_answer: Option<usize>,
     /// How to see whether an item is gone, if `delete` only asks for that and the item has no mark.
     deletion_requested: Option<&'static str>,
     /// What to know of an item before its parts are listed.
@@ -1006,7 +1011,19 @@ impl<C: 'static> Resource<C> {
         self
     }
 
-    /// The same for a service that only takes the request, and whose items have no mark. `how_to_tell` ends the message,
+    /// The call of `delete` archives the item: it is out of use at once, `get` with its ID still shows it with `text`
+    /// at `mark`, such as `deleted` at `/status`, and a new one can have its name.
+    ///
+    /// `delete` says that the item was archived, and `get` points out one that is. A name means one that is not, if
+    /// there is any. One that is archived is neither changed nor deleted again, and no `export` has it.
+    #[must_use]
+    pub fn deleted_when(mut self, mark: &'static str, text: &'static str) -> Self {
+        self.spec.deleted_mark = Some(mark);
+        self.spec.deleted_text = Some(text);
+        self
+    }
+
+    /// The same as [`deleted_softly`](Self::deleted_softly) for a service that only takes the request, and whose items have no mark. `how_to_tell` ends the message,
     /// as in "`lockers list` shows whether it is still there".
     #[must_use]
     pub fn deletion_only_requested(mut self, how_to_tell: &'static str) -> Self {
@@ -1226,6 +1243,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 create_needs_file: false,
                 update_from_file: false,
                 delete_help: None,
+                get_help: None,
                 change_note: None,
                 change_help: None,
                 done_note: None,
@@ -1260,6 +1278,8 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 updated_by: Vec::new(),
                 deleted_by_name: false,
                 deleted_mark: None,
+                deleted_text: None,
+                largest_answer: None,
                 deletion_requested: None,
                 parent_note: None,
                 settle: None,
@@ -1547,6 +1567,13 @@ impl<C: 'static, K: Key> Resource<C, K> {
         self
     }
 
+    /// An answer can have up to `bytes`, which is more than the 8 MiB of the SDK.
+    #[must_use]
+    pub fn answers_up_to(mut self, bytes: usize) -> Self {
+        self.spec.largest_answer = Some(bytes);
+        self
+    }
+
     /// A text that is no secret although its name looks like one, so it is shown. The pointer may have
     /// `*` in it. If there is an object or a list instead, what looks like a secret in it is hidden.
     #[must_use]
@@ -1801,6 +1828,13 @@ impl<C: 'static, K: Key> Resource<C, K> {
     #[must_use]
     pub fn update_from_file(mut self) -> Self {
         self.spec.update_from_file = true;
+        self
+    }
+
+    /// What `get` shows in a way that the user would not expect, such as only in JSON. It is a sentence in its help.
+    #[must_use]
+    pub fn get_help(mut self, note: &'static str) -> Self {
+        self.spec.get_help = Some(note);
         self
     }
 

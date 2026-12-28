@@ -70,6 +70,7 @@ fn domains() -> [Area; 5] {
             .resource(tours())
             .resource(lockers())
             .resource(safes())
+            .resource(charts())
             .hand_written(echo("scan"), say)
             .areas([Area::new("runtime", "Runtime")
                 .placeholder("sessions", "Sessions")
@@ -1265,6 +1266,44 @@ fn lockers() -> Resource<Client> {
         let request = with_body(Method::PUT, "/lockers", &body)?.segment(&found.id)?;
         client.send_json::<JsonValue>(request, None).await
     })
+}
+
+/// Are archived when they are deleted, have IDs of 24 hex digits, and can be large.
+fn charts() -> Resource<Client> {
+    Resource::new(
+        Names {
+            name: "charts",
+            one: "chart",
+            about: "Charts",
+        },
+        Identity::id(IdForm::Hex24, "/id").named("/name"),
+        Service::Apps,
+        Ok::<Client, _>,
+    )
+    .fields([Field::read_only("state"), Field::read_only("note")])
+    .id_needs_no_list()
+    .answers_up_to(16 << 20)
+    .list_with_total(async |client, _| {
+        let page: Listed = client.send_json(RawRequest::read("/charts"), None).await?;
+        Ok((page.data, page.total))
+    })
+    .get(async |client, id| {
+        let request = RawRequest::read("/charts").segment(&id)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+    .create(async |client, body: Value| {
+        let request = with_body(Method::POST, "/charts", &body)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+    .update(async |client, found, body: Value| {
+        let request = with_body(Method::PATCH, "/charts", &body)?.segment(&found.id)?;
+        client.send_json::<JsonValue>(request, None).await
+    })
+    .delete(async |client, found| {
+        let request = RawRequest::new(Method::DELETE, "/charts").segment(&found.id)?;
+        client.send_empty(request, None).await
+    })
+    .deleted_when("/state", "deleted")
 }
 
 /// Has a secret in its receipt that is shown only once, and a workspace in the body.

@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use super::api::{Api, Offers, Probe, Shape};
 use super::describe::{Field, Kind};
 use super::parent::{Parent, takes_only_an_id};
-use super::{Spec, command, guess, item};
+use super::{Spec, WorkspaceForm, command, guess, item};
 
 #[cfg(test)]
 thread_local! {
@@ -468,7 +468,12 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
     );
     check(
         spec.deleted_mark.is_none() || (offers.delete && offers.get),
-        "an item that is `deleted_softly` needs a `delete` call, and a `get` call that shows its mark".into(),
+        "an item that is `deleted_softly` or `deleted_when` needs a `delete` call, and a `get` call that shows its mark".into(),
+    );
+    check(
+        spec.largest_answer.is_none() || spec.workspace != Some(WorkspaceForm::ScopeName),
+        "a resource whose requests name the scope of a workspace cannot have larger answers yet"
+            .into(),
     );
     check(
         spec.deletion_requested.is_none() || (offers.delete && spec.deleted_mark.is_none()),
@@ -967,7 +972,7 @@ mod tests {
 
     use super::*;
     use crate::resource::{
-        Area, Entries, IdForm, Identity, Names, Need, Resource, Shows, WhenUnchanged, WorkspaceForm,
+        Area, Entries, IdForm, Identity, Names, Need, Resource, Shows, WhenUnchanged,
     };
     use crate::tenant::Service;
 

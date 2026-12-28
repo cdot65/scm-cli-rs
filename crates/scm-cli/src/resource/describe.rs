@@ -177,6 +177,8 @@ impl Identity {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum IdForm {
     Uuid,
+    /// 24 hexadecimal digits, as MongoDB makes them.
+    Hex24,
     /// Nothing tells an ID from a name.
     Any,
 }
@@ -191,13 +193,14 @@ impl IdForm {
                         _ => byte.is_ascii_hexdigit(),
                     })
             }
+            Self::Hex24 => text.len() == 24 && text.bytes().all(|byte| byte.is_ascii_hexdigit()),
             Self::Any => true,
         }
     }
 
     pub(crate) fn is_same(self, one: &str, other: &str) -> bool {
         match self {
-            Self::Uuid => one.eq_ignore_ascii_case(other),
+            Self::Uuid | Self::Hex24 => one.eq_ignore_ascii_case(other),
             Self::Any => one == other,
         }
     }
@@ -818,6 +821,16 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn an_id_of_24_hex_digits_is_told_from_a_name() {
+        let id = "0123456789abcdefABCDEF01";
+        assert!(IdForm::Hex24.fits(id));
+        assert!(IdForm::Hex24.is_same(id, &id.to_ascii_lowercase()));
+        for name in ["", "0123456789abcdef0123456", "0123456789abcdef0123456g"] {
+            assert!(!IdForm::Hex24.fits(name), "{name}");
+        }
+    }
 
     #[test]
     fn a_decimal_number_is_sent_as_it_was_typed() {

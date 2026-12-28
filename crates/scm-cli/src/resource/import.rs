@@ -288,6 +288,10 @@ pub(super) async fn look(call: &Call<'_>, link: &Link, file: &File) -> Result<Lo
             let container = place.key().as_ref();
             let mut listed = call.read(link, Want::all(container.cloned())).await?.items;
             listed.retain(|item| call.lives_in(item, container));
+            if call.spec.deleted_text.is_some() {
+                // A new one can have its name.
+                listed.retain(|item| !call.is_deleted(item));
+            }
             place.insert(listed);
         }
     }

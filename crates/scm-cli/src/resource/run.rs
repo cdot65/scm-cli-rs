@@ -1237,13 +1237,14 @@ impl<'a> Call<'a> {
         let warned = warned + &in_name_of(&who);
         found.updated_by = who.unwrap_or_default();
         let requested = self.spec.deletion_requested;
-        let requested = requested.or(self
-            .spec
-            .deleted_mark
-            .map(|_| "the service may still show it by its ID"));
+        let archives = self.spec.deleted_text.is_some();
+        let marks = self.spec.deleted_mark.is_some() && !archives;
+        let requested = requested.or(marks.then_some("the service may still show it by its ID"));
         if self.dry_run() {
             let delete = if requested.is_some() {
                 "request the deletion of"
+            } else if archives {
+                "archive"
             } else {
                 "delete"
             };
@@ -1261,6 +1262,9 @@ impl<'a> Call<'a> {
             self.has_changed.set(true);
             self.output.status(&match requested {
                 Some(how_to_tell) => format!("requested the deletion of {label}; {how_to_tell}"),
+                None if archives => {
+                    format!("archived {label}; the service still shows it by its ID")
+                }
                 None => format!("deleted {label}"),
             });
             match self.api.delete_note(link, &found).await {
@@ -1471,15 +1475,26 @@ impl<'a> Call<'a> {
         }
         let to = self.matches.get_one::<PathBuf>("to-file");
         let target = file::Target::new(to.map(PathBuf::as_path), self.matches.get_flag("force"))?;
+        let mut deleted = 0;
         let (items, others, of_service, only_shown) = self.online(async |link| {
             if one {
                 let found = self.find(link).await?;
                 let found = self.whole(link, found).await?;
                 self.refuse_made_by_service(&found.item)?;
+                if self.spec.deleted_text.is_some()
+                    && let Some(why) = self.deleted(&found.item)
+                {
+                    return Err(Error::Operational(format!("nothing was exported: {why}")));
+                }
                 return Ok((vec![found.item], 0, 0, 0));
             }
             let container = self.container();
             let mut own = self.read(link, Want::all(container.clone())).await?.items;
+            if self.spec.deleted_text.is_some() {
+                let count = own.len();
+                own.retain(|item| !self.is_deleted(item));
+                deleted = count - own.len();
+            }
             let count = own.len();
             own.retain(|item| self.only_shown(item).is_none());
             let only_shown = count - own.len();
@@ -1564,6 +1579,13 @@ impl<'a> Call<'a> {
                 self.count(others)
             ));
         }
+        if deleted > 0 {
+            let are = if deleted == 1 { "is" } else { "are" };
+            self.output.status(&format!(
+                "left out {} that {are} marked as deleted",
+                self.count(deleted)
+            ));
+        }
         if of_service > 0 {
             self.output.status(&format!(
                 "left out {} that {}, so scm takes {}",
@@ -1627,11 +1649,18 @@ impl<'a> Call<'a> {
         }
     }
 
+    pub(super) fn is_deleted(&self, item: &Value) -> bool {
+        let mark = self.spec.deleted_mark.and_then(|at| item.pointer(at));
+        mark.is_some_and(|mark| match self.spec.deleted_text {
+            Some(text) => mark == text,
+            None => *mark == Value::Bool(true),
+        })
+    }
+
     /// Says that the service has marked `item` as deleted, if it has.
     pub(super) fn deleted(&self, item: &Value) -> Option<String> {
-        let mark = item.pointer(self.spec.deleted_mark?);
-        let is_deleted = mark == Some(&Value::Bool(true));
-        is_deleted.then(|| format!("{} is marked as deleted", self.label(item)))
+        self.is_deleted(item)
+            .then(|| format!("{} is marked as deleted", self.label(item)))
     }
 
     /// Nobody says what the service does with a change to such an item.
@@ -2158,10 +2187,12 @@ impl<'a> Call<'a> {
         let is_told = self.spec.workspace == Some(WorkspaceForm::ScopeName);
         let scope = self.workspace.get().filter(|_| is_told);
         let scope = scope.map_or("", |scope| scope.value.as_str());
-        Ok(Link {
-            client: connection.client_in_workspace(self.spec.service, scope)?,
-            scopes,
-        })
+        let service = self.spec.service;
+        let client = match self.spec.largest_answer {
+            Some(bytes) => connection.client_for_answers_of(service, bytes)?,
+            None => connection.client_in_workspace(service, scope)?,
+        };
+        Ok(Link { client, scopes })
     }
 
     /// The same as [`read`](Self::read), from `all` if that has the list already.
@@ -2475,6 +2506,14 @@ impl<'a> Call<'a> {
                     }
                 }
             }
+        }
+        // The name of an archived item can belong to a new one. An ID still means the archived one.
+        let is_meant = |item: &Value| {
+            !self.is_deleted(item)
+                || item::text(item, identity.key).is_some_and(|id| form.is_same(&id, typed))
+        };
+        if self.spec.deleted_text.is_some() && items.iter().any(is_meant) {
+            items.retain(is_meant);
         }
         match items.len() {
             0 => {
