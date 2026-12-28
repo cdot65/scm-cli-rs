@@ -16,8 +16,7 @@ Early development. These commands work today:
 | `scm airs gateway` | The AI Gateway: how it reaches models and MCP servers, what it checks, who may use it, what it counted, and a request to a model through it |
 | `scm airs runtime` | Runtime security: profiles, topics, API keys, customer apps, and scans of prompts and responses |
 | `scm airs redteam` | AI Red Teaming: targets, prompt sets, scans and their reports |
-| `scm airs model-security` | AI model security: groups with their rules, and scans of models |
-| `scm airs supplychain` | Security of AI skills: scans, groups with the rules, and what may pass |
+| `scm airs supplychain` | Security of AI models and skills: scans, groups with the rules, and what may pass |
 | `scm firewalls objects`, `scm sase objects` | Addresses, services, applications and filters for them, schedules, regions, external dynamic lists, HIP objects and profiles, HTTP, syslog and log forwarding profiles, quarantined devices, tags and groups of firewalls and Prisma Access |
 | `scm firewalls identity`, `scm sase identity` | How users sign in: authentication profiles, and server profiles for Kerberos, LDAP, RADIUS, SAML and TACACS+ |
 | `scm firewalls security`, `scm sase security` | Security, decryption, application override and authentication rules and their order, URL categories, and profiles for URL access, file blocking, DNS security, spyware, vulnerabilities, WildFire and decryption |

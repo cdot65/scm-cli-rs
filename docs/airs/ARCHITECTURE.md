@@ -12,7 +12,6 @@ scm (cli.rs)
     ├── workspaces           src/airs/workspaces.rs
     ├── runtime              src/airs/runtime/
     ├── redteam              src/airs/redteam/
-    ├── model-security       src/airs/model_security/
     ├── supplychain          src/airs/supplychain/
     └── gateway              src/airs/gateway/
 ```
@@ -28,7 +27,7 @@ An everyday command is a `Resource`. Anything else is an action of a resource, o
 | Runtime management | `apps` | `/aisec` | OAuth |
 | Gateway | `apps` | `/ai_gw/v2`, `/ai_gw/admin/v2` | OAuth |
 | Red team | `apps` | `/ai-red-teaming/data-plane`, `/mgmt-plane`, `/data-plane/network-broker` | OAuth |
-| Model security, also for skills in `supplychain` | `apps` | `/aims/data`, `/aims/mgmt` | OAuth |
+| AI Model Security, in `supplychain` | `apps` | `/aims/data`, `/aims/mgmt` | OAuth |
 | AgentGuard, in `supplychain` | `apps` | `/aiag/data`, `/aiag/mgmt` | OAuth |
 | Workspace Service | `sase` | `/airs/workspace/v1` | OAuth |
 | Scanner | **new** `scanner` | none | AIRS API key, token, or both |
@@ -116,12 +115,12 @@ The full table is in [foundation-changes](areas/foundation-changes.md), section 
 
 The grammar test registers an action name once for the whole tree, so a name means the same everywhere: its item is required, optional or not allowed (`Item` in `registry.rs`). No area or resource can have the name of an action. Search all area files for a name before registering it.
 
-Every area of `airs` has landed, so `tests/usage.rs` has no list of planned ones any more. `airs` itself is available since `workspaces` (#38), `gateway` since `gateway workspaces` (#39), `runtime` since #49, `redteam` since #82, all of it since #116, `model-security` since #84, and `supplychain` since #94.
+Every area of `airs` has landed, so `tests/usage.rs` has no list of planned ones any more. `airs` itself is available since `workspaces` (#38), `gateway` since `gateway workspaces` (#39), `runtime` since #49, `redteam` since #82, all of it since #116, and `supplychain` since #94. `model-security`, since #84, is a part of `supplychain` since #322.
 
 ## 6. Testing
 
 - Every test talks to a `Fixture` on `127.0.0.1` through the harness.
-- The tests of an area are a module of `crates/scm-cli/tests/airs`, as `workspaces.rs` is. Those of `runtime`, `redteam`, `model-security` and `supplychain` have a folder there, with a file for each resource.
+- The tests of an area are a module of `crates/scm-cli/tests/airs`, as `workspaces.rs` is. Those of `runtime`, `redteam` and `supplychain` have a folder there, with a file for each resource.
 - For each resource: one `list`, one change, each secret, each version, each filter. The shared implementation has its own tests.
 - For each new credential: a test that no other host receives it.
 - For scans and inference: a lost answer, an interruption, and an unclear verdict.

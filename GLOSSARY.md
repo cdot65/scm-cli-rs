@@ -244,8 +244,8 @@ A check of AI Model Security for models or for skills. The vendor makes it, and 
 _Avoid_: Policy, check, security rule (which is one of a firewall or of Prisma Access)
 
 **Security group**:
-The settings of the model security rules for models from one source, such as a storage service.
-_Avoid_: Model group, rule set
+The settings of the model security rules for models from one source, such as a storage service. The command is `airs supplychain model-groups`.
+_Avoid_: Model group (only the command is called so), rule set
 
 **Rule instance**:
 What one security group, or one member of a supply chain group, has for one model security rule or custom rule: whether the rule is switched on, whether it blocks, and its values. The service makes it with the group or the member. That of a member is called a supply chain rule instance.

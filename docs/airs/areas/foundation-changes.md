@@ -1,6 +1,6 @@
 # Cross-cutting work for the `airs` domain
 
-Reference for the PRD. This is the shared work that the `airs` areas (runtime, gateway, redteam, model-security, supplychain, workspaces) depend on.
+Reference for the PRD. This is the shared work that the `airs` areas (runtime, gateway, redteam, supplychain, workspaces) depend on.
 
 Read at: scm-cli-rs `f2ef278`, scm-sdk-rs `c51390b` (0.10.0), prisma-airs-cli `c426e5e`. This is a reading of code and docs. Nothing was built, run or tried against a live service.
 

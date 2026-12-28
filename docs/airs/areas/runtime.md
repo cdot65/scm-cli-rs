@@ -102,7 +102,7 @@ Whether a PUT clears fields that are left out is UNKNOWN. Follow AGENTS.md: use 
 
 ## 3. Actions and hand-written commands
 
-`get` always takes the item as its first argument, also when hand-written. Looking up several scans or reports is not a `get`: use the action `lookup`. It is registered once for the whole tree as `Item::No`; model-security uses it in the same way.
+`get` always takes the item as its first argument, also when hand-written. Looking up several scans or reports is not a `get`: use the action `lookup`. It is registered once for the whole tree as `Item::No`; `supplychain` uses it in the same way.
 
 | Command | Flags | Why it is not an everyday command |
 |---|---|---|

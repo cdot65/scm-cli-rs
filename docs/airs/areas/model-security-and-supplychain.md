@@ -1,4 +1,4 @@
-# Model Security and Supply Chain (`scm airs model-security`, `scm airs supplychain`)
+# Model Security and Supply Chain (`scm airs supplychain`)
 
 How to read this file. SDK facts are cited as `path:line` under `scm-sdk-rs/crates/scm-sdk/src/` (0.10.0), with these short forms:
 
@@ -12,6 +12,8 @@ How to read this file. SDK facts are cited as `path:line` under `scm-sdk-rs/crat
 "Old CLI" marks a fact learned from prisma-airs-cli's docs or source. UNKNOWN means it could not be established from these sources. Nothing here was tried against a tenant for this document.
 
 **Since #188, everything about skills is in `scm airs supplychain`,** and this file has the names from after it. The issues before it, #89, #90 and #91, have the old ones. DESIGN section 6 has what holds now.
+
+**Since #322, what was `scm airs model-security` is in `scm airs supplychain` too,** with `model-` before `groups`, `rule-instances`, `scans` and what started with `scan-`. The tables in sections 2, 3 and 6 have the new names. The rest of the text has those from before.
 
 ## 1. Summary
 
@@ -34,19 +36,19 @@ How to read this file. SDK facts are cited as `path:line` under `scm-sdk-rs/crat
 
 Unless noted: items are identified by a UUID at `/uuid`, and lists page by `skip`/`limit` with `pagination.total_items`, which can be null or missing. Send at most 100 per page. `limit=0` is refused.
 
-### `scm airs model-security …`
+### `scm airs supplychain …`, of Model Security, for models
 
 | Resource | Verbs | SDK client and calls | Name field | Parent | Change call | Notes |
 |---|---|---|---|---|---|---|
-| `groups` | list get create update delete | `security_groups()`: `ms/groups.rs:21,37,97,113,132` | `/name` | none | **PUT**; body has only `name` and `description`, both nullable (`gen:4660`). Whether an omitted one is kept is UNKNOWN | No `replace`: the body has only the two texts. `source_type` and `rule_configurations` can be set only on create (`gen:4194`). Soft delete |
-| `rule-instances` | list get update | `security_groups()`: `ms/groups.rs:143,162,182` | none | group, every call | **PUT**; `state`, `field_values`; body must repeat `security_group_uuid` (`gen:5174`). Omitted fields UNKNOWN | Made by the service with the group. Page maximum not stated |
+| `model-groups` | list get create update delete | `security_groups()`: `ms/groups.rs:21,37,97,113,132` | `/name` | none | **PUT**; body has only `name` and `description`, both nullable (`gen:4660`). Whether an omitted one is kept is UNKNOWN | No `replace`: the body has only the two texts. `source_type` and `rule_configurations` can be set only on create (`gen:4194`). Soft delete |
+| `model-rule-instances` | list get update | `security_groups()`: `ms/groups.rs:143,162,182` | none | group, every call | **PUT**; `state`, `field_values`; body must repeat `security_group_uuid` (`gen:5174`). Omitted fields UNKNOWN | Made by the service with the group. Page maximum not stated |
 | `rules` | list get | `security_rules()`: `ms/inventory.rs:263,323` | `/name` | none | none | Vendor catalog. Page maximum not stated |
-| `scans` | list get create | `scans()`: `ms/scans.rs:107,123,194` | none | none | none, and no delete exists | Create is billed (old CLI) and asynchronous |
-| `scan-evaluations` | list get | `ms/scans.rs:210` (list), `:362` (get) | none | scan, list only | none | |
-| `scan-violations` | list get | `ms/scans.rs:310` (list), `:378` (get) | none | scan, list only | none | |
-| `scan-files` | list | `ms/scans.rs:229` | path | scan | none | Tree: only the direct children of `query_path` unless `recursive`. Page maximum 1000 (`spec`) |
-| `scan-label-keys` | list | `ms/scans.rs:329` | the key | none | none | Items are plain texts |
-| `scan-label-values` | list | `ms/scans.rs:344` | the value | label key | none | Items are plain texts |
+| `model-scans` | list get create | `scans()`: `ms/scans.rs:107,123,194` | none | none | none, and no delete exists | Create is billed (old CLI) and asynchronous |
+| `model-scan-evaluations` | list get | `ms/scans.rs:210` (list), `:362` (get) | none | scan, list only | none | |
+| `model-scan-violations` | list get | `ms/scans.rs:310` (list), `:378` (get) | none | scan, list only | none | |
+| `model-scan-files` | list | `ms/scans.rs:229` | path | scan | none | Tree: only the direct children of `query_path` unless `recursive`. Page maximum 1000 (`spec`) |
+| `model-scan-label-keys` | list | `ms/scans.rs:329` | the key | none | none | Items are plain texts |
+| `model-scan-label-values` | list | `ms/scans.rs:344` | the value | label key | none | Items are plain texts |
 | `models` | list get | `models()`: `ms/inventory.rs:22,82` | `/name` | none | none | Appear through scans |
 | `model-versions` | list get | `ms/inventory.rs:94` (list), `:165` (get) | none | model, list only | none | |
 | `model-version-files` | list | `ms/inventory.rs:181` | path | model version | none | |
@@ -56,21 +58,21 @@ Useful filters (one value each, optional). SDK option types are in `ms/query.rs`
 
 | Resource | Filters |
 |---|---|
-| `scans` | `--outcome`*, `--source-type`*, `--group-id`, `--supply-chain-group-id`, `--model-id`, `--model-version-id`, `--start`, `--end`, `--labels-query` |
-| `scan-evaluations`, `supplychain skill-scan-evaluations` | `--result`, `--rule-instance-id` |
-| `scan-files` | `--path`, `--recursive`, `--type`. Not `--result`: only the SDK has it, `spec` does not |
+| `model-scans` | `--outcome`*, `--source-type`*, `--model-group-id`, `--supply-chain-group-id`, `--model-id`, `--model-version-id`, `--start`, `--end`, `--labels-query` |
+| `model-scan-evaluations`, `supplychain skill-scan-evaluations` | `--result`, `--rule-instance-id` |
+| `model-scan-files` | `--path`, `--recursive`, `--type`. Not `--result`: only the SDK has it, `spec` does not |
 | `models` | `--outcome`*, `--format`*, `--source-type`*, `--scanned-before`, `--start`, `--end` |
-| `groups` | `--source-type`*, `--enabled-rule`* |
-| `rule-instances`, `supplychain rule-instances` | `--rule-id`, `--state`, `--custom`; the second also `--artifact-type` |
+| `model-groups` | `--source-type`*, `--enabled-rule`* |
+| `model-rule-instances`, `supplychain rule-instances` | `--rule-id`, `--state`, `--custom`; the second also `--artifact-type` |
 | `rules` | `--source-type`, `--artifact-type` |
 | `supplychain groups` | `--source-type`* |
 | `supplychain skills` | `--fingerprint`, `--outcome`*, `--source-type`*, `--channel`*, `--start`, `--end` |
 | `supplychain skill-scans` | `--parent-id`, `--status`*, `--fingerprint`, `--start`, `--end` |
 | `supplychain overrides` | `--fingerprint`, `--trusted-by`, `--artifact-name` |
 
-\* The API takes several values (gap 3). `--group` and `--model` take a name or an ID where they name the parent. A filter cannot look a name up, so those of `scans` (#86) take only an ID, and end in `-id`. Common `--search` stays client-side, as everywhere in scm. The server's own search is not exposed; for groups, rules and overrides it also refuses fewer than 3 characters (`spec`).
+\* The API takes several values (gap 3). `--model-group` and `--model` take a name or an ID where they name the parent. A filter cannot look a name up, so those of `model-scans` (#86) take only an ID, and end in `-id`. Common `--search` stays client-side, as everywhere in scm. The server's own search is not exposed; for groups, rules and overrides it also refuses fewer than 3 characters (`spec`).
 
-### `scm airs supplychain …`, of Model Security
+### `scm airs supplychain …`, of Model Security, for skills
 
 | Resource | Verbs | SDK client and calls | Name field | Parent | Change call | Notes |
 |---|---|---|---|---|---|---|
@@ -98,9 +100,9 @@ The operation `UPDATE` on a member group exists, but the spec forbids a payload 
 
 | Command | Flags | Why it is not an everyday command |
 |---|---|---|
-| `scans label <scan>` | `--label key=value` (repeat), `--dry-run` | Merges by key and overwrites the value of a key that exists (`ms/scans.rs:248`; `spec`). Labels are not an item of their own |
-| `scans replace-labels <scan>` | `--label` (repeat), `--force`, `--dry-run` | PUT: drops every label not given (`ms/scans.rs:268`; `spec`) |
-| `scans unlabel <scan>` | `--key` (repeat), `--force`, `--dry-run` | Deletes by key (`ms/scans.rs:288`). A key that is absent succeeds silently (old CLI), so compare with the scan first and say what was not there |
+| `model-scans label <scan>` | `--label key=value` (repeat), `--dry-run` | Merges by key and overwrites the value of a key that exists (`ms/scans.rs:248`; `spec`). Labels are not an item of their own |
+| `model-scans replace-labels <scan>` | `--label` (repeat), `--force`, `--dry-run` | PUT: drops every label not given (`ms/scans.rs:268`; `spec`) |
+| `model-scans unlabel <scan>` | `--key` (repeat), `--force`, `--dry-run` | Deletes by key (`ms/scans.rs:288`). A key that is absent succeeds silently (old CLI), so compare with the scan first and say what was not there |
 | `supplychain skill-scans upload-url` | `--secret-output <file>` | No item. Returns a signed URL and headers (`ms/artifact_scans.rs:207`). A zip of up to 100 MB (`spec`; `scm` takes 100 MiB, the limit in the signed headers according to DESIGN section 6), valid 15 minutes, starts no scan (`spec`) |
 | `supplychain skill-scans lookup` | `--fingerprint`, `--group-id`, `--channel`, `--dry-run` | Looks like a read but **creates a scan** each time it finds one (`ms/artifact_scans.rs:186`; `spec`). Uses no quota. 404 means "upload it instead" |
 | `supplychain scan <zip>` | `--group`, `--scan-name`, `--no-wait`, `--wait-timeout`, `--fail-on-block`, `--dry-run` | Task of several steps: upload URL, PUT, create, wait. The SDK has no upload call. Not `--name`, which outside `create` and `update` is the list filter. **Done in #188** |
@@ -115,8 +117,8 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 - Done in #91: `upload-url`, and the meaning of `lookup`.
 - Done in #87: `label`, `replace-labels` and `unlabel`.
 - Register new actions: `archive`, `unarchive`. A name has one meaning for the item in the whole tree: runtime uses `lookup` and red team `archive` and `unarchive` in the same way. `bind` and `unbind` exist already.
-- Done in #92: the task `airs model-security pypi-auth`.
-- Done in #93: the task `airs model-security install`.
+- Done in #92: the task `airs supplychain pypi-auth`.
+- Done in #93: the task `airs supplychain install`.
 - Done in #94: the singleton `airs supplychain agentguard-stats`.
 
 ## 4. Secrets
@@ -163,28 +165,28 @@ Grammar work in `crates/scm-cli/tests/grammar/registry.rs`, in the same pull req
 
 ## 6. Old to new commands
 
-All 56 old commands: 51 in `model-security`, 5 in `supplychain`. New paths leave out `scm airs`. `ms` = `model-security`.
+All 56 old commands: 51 in `model-security`, 5 in `supplychain`. New paths leave out `scm airs`.
 
 | Old (`airs …`) | New |
 |---|---|
-| `model-security groups list / get / create / update / delete` (5) | `ms groups …`, same verbs |
-| `model-security rule-instances list / get / update` (3) | `ms rule-instances …`; the group moves from an argument to `--group` |
-| `model-security rules list / get` (2) | `ms rules …` |
-| `model-security scans list / get / create` (3) | `ms scans …` |
-| `model-security scans evaluations` (1) | `ms scan-evaluations list --scan-id` |
-| `model-security scans evaluation` (1) | `ms scan-evaluations get` |
-| `model-security scans violations` (1) | `ms scan-violations list --scan-id` |
-| `model-security scans violation` (1) | `ms scan-violations get` |
-| `model-security scans files` (1) | `ms scan-files list --scan-id` |
-| `model-security labels add` (1) | `ms scans label` |
-| `model-security labels set` (1) | `ms scans replace-labels` |
-| `model-security labels delete` (1) | `ms scans unlabel` |
-| `model-security labels keys` (1) | `ms scan-label-keys list` |
-| `model-security labels values` (1) | `ms scan-label-values list --label-key` |
-| `model-security models list / get` (2) | `ms models …` |
-| `model-security models versions` (1) | `ms model-versions list --model` |
-| `model-security models version` (1) | `ms model-versions get` |
-| `model-security models files` (1) | `ms model-version-files list --model-version-id` |
+| `model-security groups list / get / create / update / delete` (5) | `supplychain model-groups …`, same verbs |
+| `model-security rule-instances list / get / update` (3) | `supplychain model-rule-instances …`; the group moves from an argument to `--model-group` |
+| `model-security rules list / get` (2) | `supplychain rules …` |
+| `model-security scans list / get / create` (3) | `supplychain model-scans …` |
+| `model-security scans evaluations` (1) | `supplychain model-scan-evaluations list --model-scan-id` |
+| `model-security scans evaluation` (1) | `supplychain model-scan-evaluations get` |
+| `model-security scans violations` (1) | `supplychain model-scan-violations list --model-scan-id` |
+| `model-security scans violation` (1) | `supplychain model-scan-violations get` |
+| `model-security scans files` (1) | `supplychain model-scan-files list --model-scan-id` |
+| `model-security labels add` (1) | `supplychain model-scans label` |
+| `model-security labels set` (1) | `supplychain model-scans replace-labels` |
+| `model-security labels delete` (1) | `supplychain model-scans unlabel` |
+| `model-security labels keys` (1) | `supplychain model-scan-label-keys list` |
+| `model-security labels values` (1) | `supplychain model-scan-label-values list --label-key` |
+| `model-security models list / get` (2) | `supplychain models …` |
+| `model-security models versions` (1) | `supplychain model-versions list --model` |
+| `model-security models version` (1) | `supplychain model-versions get` |
+| `model-security models files` (1) | `supplychain model-version-files list --model-version-id` |
 | `model-security supply-chain-groups list / get / create / update / delete` (5) | `supplychain groups …`; member changes from the old update file move to `supplychain group-members create / delete` |
 | `model-security supply-chain-groups rule-instances list / get / update` (3) | `supplychain rule-instances …`; update takes one instance, not a file of many |
 | `model-security artifacts list / get` (2) | `supplychain skills …` |
@@ -194,15 +196,15 @@ All 56 old commands: 51 in `model-security`, 5 in `supplychain`. New paths leave
 | `model-security artifact-scans lookup` (1) | `supplychain skill-scans lookup` |
 | `model-security artifact-scans upload-url` (1) | `supplychain skill-scans upload-url --secret-output` |
 | `model-security artifact-overrides list / get / create / delete` (4) | `supplychain overrides …` |
-| `model-security pypi-auth` (1) | `ms pypi-auth --secret-output` (was `--url-file`) |
-| `model-security install` (1) | `ms install`, without `--fetch-uv` (decision 3) |
+| `model-security pypi-auth` (1) | `supplychain pypi-auth --secret-output` (was `--url-file`) |
+| `model-security install` (1) | `supplychain install`, without `--fetch-uv` (decision 3) |
 | `supplychain scans list` (1) | `supplychain agentguard-scans list` |
 | `supplychain scans vulnerabilities` (1) | `supplychain agentguard-vulnerabilities list --scan-id` |
 | `supplychain rules list` (1) | `supplychain agentguard-rules list` |
 | `supplychain stats` (1) | `supplychain agentguard-stats get` |
 | `supplychain report` (1) | **Dropped** (D4 in the PRD): it is a presentation of data that the other commands return as JSON |
 
-None moves to another domain, but what is about skills moves from `model-security` to `supplychain`. Each issue adds its rows to `crates/scm-cli/src/old_wordings.rs`. The old short name `scsg` is not registered (decision 8).
+None moves to another domain, but everything of `model-security` moves to `supplychain`. Each issue adds its rows to `crates/scm-cli/src/old_wordings.rs`. The old short name `scsg` is not registered (decision 8).
 
 ## 7. What the shared resource implementation cannot express today
 
