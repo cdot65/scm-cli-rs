@@ -232,7 +232,9 @@ An old wording works as it did, or stops with exit 2 and an error that names its
 | prisma-airs-cli | scm |
 |---|---|
 | `airs strata …`, also typed as `scm strata …` | `scm firewalls …` or `scm sase …`, by the rules under this table |
-| `airs runtime dlp …` | `scm dlp …`, which is not available yet |
+| `airs runtime dlp patterns`, `dictionaries` | `scm dlp data-patterns`, `dictionaries`, with `update` for `patch` |
+| `airs runtime dlp backup`, `restore` | `export` and `import` of each resource. No `import` reads an old backup |
+| The other groups of `airs runtime dlp` | The error names the planned resource, such as `scm dlp data-profiles`, and says that it is still to come |
 | `airs runtime dashboard …`, `sessions …` and `scan-logs query`, with `--interval` and `--unit` | The new form with `--days`. Windows in hours are gone |
 | `airs runtime … --workspace` before the command | `--workspace` after the whole command, for those of `api-keys`, `customer-apps` (without `consumption`), `exception-patterns`, `profiles` and `topics`. The others have no such flag |
 | `airs runtime profiles create` / `update`, with flags for the policy | `scm airs runtime profiles create --file` / `import --file` |
@@ -1726,6 +1728,23 @@ If the waiting ends early and a job below is known to have failed, the error nam
 - **The code** is `code` in a list and `incident_code` in the answer to `get`. `pretty` and `table` show either as the code, and JSON has it where the service sent it.
 - **An incident that differs from the SDK's type** does not break the list. If the SDK cannot read an answer, `scm` asks once more without its types, and shows what came.
 
+### Enterprise DLP
+
+`scm dlp` has `data-patterns` and `dictionaries`, each with `list`, `get`, `create`, `update`, `replace`, `delete`, `export` and `import`. It calls `/v2/api` on the `dlp` endpoint. [The plan](dlp-and-browser/dlp.md) has the other resources, and [live.md](dlp-and-browser/live.md) what a real tenant answered. **Only reads were tried there** (2026-12-28), and those not with `scm` itself. The help of every change says that none was tried.
+
+- **A list is read in pages of 50,** the most that the service sends, each sorted by the name and then by the ID. Without a sort, the pages of the real tenant overlapped, and more than a third of the patterns were missing. A list without a total is an error. The vendor documents the total as `totalElements`, and the tenant sent `total_elements`: `scm` takes both.
+- **What belongs to somebody else** is shown and never changed: what a parent tenant manages, and each item whose type is not `custom`, or `file_property` for a pattern. A type that is missing or unknown counts as that. `export` leaves these out and says so. `list --type custom` does too, and the help of `list` says it first, because most of a list can be predefined.
+- **An ID** has 24 hexadecimal digits. With one, `scm` reads only that item and no list.
+- **`update` of a pattern** is a PATCH, which needs the name, the type and the `detection_config` besides the change, so `scm` adds them as they are. **`replace`** is a PUT. The service writes null for what is not set and refuses it there, so `scm` takes it out.
+- **After each change `scm` reads the item again,** because nobody promises what the answer has, and an upload can be answered with nothing. A field that was lost is an error. The service adds confidence levels by itself: that is none.
+- **`delete` of a pattern archives it.** `get` with its ID then shows the status `deleted`, and a new pattern can have its name. A name means the one that is not archived. An archived one is not changed or deleted again.
+- **`--regexes-file`** has one regular expression in each line, with the weight 1. Other weights need `--file`.
+- **The keywords of a dictionary** come only with `get`, and `scm` always asks for them. The service takes them only as an upload of the whole list. So `create`, `replace`, and an `update` or `import` that changes keywords, upload a text file with one keyword in each line. Any other change is a PATCH, which cannot touch the keywords. It needs the name of the file that was uploaded first. If the service has none, `scm` uploads what it read. It then stops if it read fewer keywords than the service counts, because the rest would be deleted. `export` stops for the same reason.
+- **`--keywords-file` takes no CSV file:** the service would take the first line for a heading and lose that keyword. A keyword with a line break is refused, because it would become two.
+- **An answer** can have up to 32 MiB, because of the keywords. An upload can have up to 8 MiB, the limit of the SDK.
+- **The region of a dictionary** is a name such as `United States`. `us` and `GLOBAL` failed for prisma-airs-cli. If the service refuses a dictionary with HTTP 400 or 415, the error says so.
+- **HTTP 403** can mean that Enterprise DLP is not licensed. The error says so, and names no role.
+
 ### Prisma Access
 
 `scm sase deployment` has `locations`, `bandwidth-allocations`, `internal-dns-servers`, `remote-networks`, `service-connections`, `bgp-routing` and `shared-infrastructure-settings`, and calls `/config/deployment/v1/…` on the `strata` endpoint, but for remote networks: they are at `/sse/config/v1/remote-networks` on the `sase` endpoint. `scm firewalls` does not have them. All but remote networks belongs to the tenant, so only those take a `--folder`. With a real tenant, internal DNS servers, remote networks and service connections were created, changed and deleted (2026-12-26). **Of locations and bandwidth allocations, only the lists were read,** and `bgp-routing reset` and changes of settings of the whole tenant were not tried. The help of the area says so.
@@ -1905,6 +1924,7 @@ What people wrote and who they are is not a secret, so `scm` cannot hide it ever
 - `airs gateway audit-logs list` shows who made a change and from which network address, without a flag, because audit logs are for that. The help says so.
 - `firewalls operations local-config download` writes the configuration of a firewall, which can have password hashes and keys in it, only to the file of `--to-file`.
 - `sase ztna packet-captures download` and `tech-support-files download` write the traffic of users and the state of a connector only to the file of `--to-file`.
+- `dlp dictionaries` has the keywords of a dictionary only in JSON and in an export. `pretty` and `table` have their number, and no message names one. The help says so.
 - `incidents` shows the sites, addresses and people that an incident names, because that is what was asked for. The help says so.
 - `sase adem` shows the users, computers, addresses and meetings of a report, because that is what was asked for. The help says so.
 - `scm subscription` shows the names and IDs of support accounts, serial numbers, TSG IDs, and who made an instance or claimed a license, because its lists are about them. `pretty` and `table` leave out the names of accounts and people and the serial numbers. The help says so.

@@ -287,7 +287,7 @@ Then writes, only what can be undone: one pattern, one dictionary and one periph
 
 ## 15. Issues
 
-1. **`dlp data-patterns` and `dlp dictionaries`.** The SDK feature, the domain in `cli.rs`, `dlp/page.rs`, `.deleted_when`, `IdForm::Hex24`, the answer limit; their old wordings. Depends on nothing.
+1. **`dlp data-patterns` and `dlp dictionaries`.** Done with #327. The SDK feature, the domain in `cli.rs`, `dlp/page.rs`, `.deleted_when`, `IdForm::Hex24`, the answer limit; their old wordings. Depends on nothing.
 2. **`dlp data-profiles`, `document-types` and `edm-datasets`**, and the wordings of `backup` and `restore`. Depends on 1.
 3. **`dlp filtering-profiles`, `endpoint-policies`, `peripherals` and `ocr`**, with the question before a change of an item. The change of a filtering profile comes only after its test with a tenant. Depends on 1.
 4. **`dlp incidents` and `reports`**, with `.list_by_cursor_checked`, the times, `content`, and the wordings of the legacy incidents. Depends on 1.

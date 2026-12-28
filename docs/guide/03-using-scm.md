@@ -18,8 +18,8 @@ names in them, such as `lab` and `Texas`, are made up too. What was tried with a
 | The client ID and client secret of a service account | A *service account* is a login for programs. `scm` signs in with it |
 | A scanner API key or token | Only for runtime scans of Prisma AIRS. The scanner does not take the service account |
 
-These parts do not work yet: `scm dlp` and `scm browser`. They stop with exit code
-2 and, for example, ``error: `scm dlp` is not available yet``.
+`scm browser` does not work yet. It stops with exit code
+2 and ``error: `scm browser` is not available yet``. Of `scm dlp`, only data patterns and dictionaries work.
 
 ## Build it
 

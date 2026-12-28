@@ -60,12 +60,12 @@ anything in the cloud. To change `scm` itself, begin with
 **Asked for:** one command line for everything managed through Strata Cloud Manager, in place of prisma-airs-cli, with one
 grammar for all products.
 
-**Built:** the domains `iam`, `incidents`, `subscription`, `airs`, `firewalls` and `sase`, with 1,173 different commands, and the workflows that join
+**Built:** the domains `iam`, `incidents`, `subscription`, `airs`, `firewalls` and `sase`, and the first two resources of `dlp`, with 1,189 different commands, and the workflows that join
 several of them. Most commands come from short descriptions, so they behave alike. The library `scm-sdk` sends every
 request. The tests start the real program against a made-up server.
 
-**State on 2026-12-27:** version 0.1.0. There is no release and no package, so everybody builds it. `dlp` and
-`browser` are only names yet. [What is open](09-mistakes-and-open-points.md#what-is-open) needs a
+**State on 2026-12-28:** version 0.1.0. There is no release and no package, so everybody builds it. The rest of `dlp`
+is still to come, and `browser` is only a name yet. [What is open](09-mistakes-and-open-points.md#what-is-open) needs a
 decision or a tenant that nobody has.
 
 ## Words

@@ -81,7 +81,7 @@ GET  /config/objects/v1/addresses?folder=Texas&limit=100&offset=0          beare
 |---|---|---|---|
 | `scm firewalls objects adresses list` | ``error: unknown command`` and ``did you mean `address-groups` or `addresses`?`` | 2 | None |
 | `scm firewalls objects addresses list` | ``error: `<--folder <FOLDER>\|--snippet <SNIPPET>\|--device <DEVICE>>` is required`` | 2 | None |
-| `scm dlp list` | ``error: `scm dlp` is not available yet`` | 2 | None |
+| `scm browser list` | ``error: `scm browser` is not available yet`` | 2 | None |
 | `scm strata objects addresses list` | The new spelling of the old command | 2 | None |
 | The example, with no tenant registered | `error: no tenant is registered; add one with`, and then two commands | 1 | None |
 | The example, and the service answers HTTP 403 | `error: the service accepted the credentials, but they are not allowed to do this (HTTP 403)` | 1 | Four |
@@ -152,7 +152,7 @@ Nobody ever typed that token or saw it. The guarded transport had learned it whe
 |---|---|---|
 | 0 | It worked | |
 | 1 | The command was understood and could not be carried out | HTTP 403, no tenant, no confirmation |
-| 2 | The command was typed wrongly, or is not available yet | An unknown flag, `scm dlp` |
+| 2 | The command was typed wrongly, or is not available yet | An unknown flag, `scm browser` |
 | 129, 130, 131, 143 | A signal ended it: SIGHUP, SIGINT (Ctrl-C), SIGQUIT, SIGTERM | 128 plus the number of the signal |
 
 Errors are always text on standard error, also with `--output json`. Standard output is then empty, but for a few
@@ -171,7 +171,7 @@ credentials and endpoints. No environment variable is read for them. An **endpoi
 | `apps` | `https://api.apps.paloaltonetworks.com` | Access token | `airs`, but for scans, inference and `workspaces` |
 | `sase` | `https://api.sase.paloaltonetworks.com` | Access token | `iam`, `doctor`, `airs workspaces`, and `sase adem`, `ztna` and a part of `mobile-agent` and `deployment` |
 | `strata` | `https://api.strata.paloaltonetworks.com` | Access token | `firewalls`, `incidents`, the shared configuration under `sase`, `sase insights` and the rest of `sase` |
-| `dlp` | `https://api.dlp.paloaltonetworks.com` | Access token | No command yet. The domain `dlp` is a placeholder |
+| `dlp` | `https://api.dlp.paloaltonetworks.com` | Access token | `dlp` |
 | `scanner` | `https://service.api.aisecurity.paloaltonetworks.com`, the host in the US | Scanner API key, token or both | `airs runtime` `scan`, `scan-batches`, `scan-results`, `scan-reports`, `topics eval` |
 | `inference` | None. Each customer has a gateway of its own | Inference API key | `airs gateway inference` |
 
@@ -325,11 +325,12 @@ A command is `scm <domain> <area> <resource> <verb>`, such as `scm firewalls obj
 | `incidents` | What is wrong, in any product | Works, only to look at |
 | `tenant`, `doctor`, `workflows` | `scm` itself and tasks of several steps | Work |
 | `subscription` | Licenses, and the instances that use them | Works, only to look at |
-| `browser`, `dlp` | | Placeholders. Every command stops with exit 2 |
+| `dlp` | Enterprise DLP | Data patterns and dictionaries work. The rest is still to come |
+| `browser` | Prisma Access Browser | A placeholder. Every command stops with exit 2 |
 
-There are 1551 commands to type that work, counted by walking through `--help` on 2026-12-27: 592 under `sase`, 545
-under `firewalls`, 358 under `airs`, 40 under `iam`, 2 each under `incidents` and `subscription`, and 12 others. `sase` and `firewalls` have 378 of them in common, so
-1173 are different ones.
+There are 1567 commands to type that work, counted by walking through `--help` on 2026-12-28: 592 under `sase`, 545
+under `firewalls`, 358 under `airs`, 40 under `iam`, 16 under `dlp`, 2 each under `incidents` and `subscription`, and 12 others. `sase` and `firewalls` have 378 of them in common, so
+1189 are different ones.
 
 **Why these domains.** A product domain is something that a customer can buy by itself. People who work only with
 firewalls should find everything in `firewalls`. But firewalls and Prisma Access share much of their configuration:

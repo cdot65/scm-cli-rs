@@ -451,3 +451,13 @@ _Avoid_: Backup, load, restore, bulk-create
 **Commit**:
 Push changes in the candidate configuration of the folders that were named to the firewalls and to Prisma Access. Unless somebody else is named, they are only those of the service account that `scm` signs in with. The web interface calls it a push, and so may a text about what it does.
 _Avoid_: Push (as the name of the command), deploy (which is a workflow), publish, apply
+
+### Enterprise DLP
+
+**Data pattern**:
+What a kind of sensitive data looks like, such as a regular expression for a badge number. `scm dlp data-patterns` shows and changes them.
+_Avoid_: Pattern alone where an exception pattern of AIRS could be meant
+
+**Dictionary**:
+A list of keywords that Enterprise DLP looks for. `scm dlp dictionaries` shows and changes them.
+_Avoid_: Word list, keyword list
