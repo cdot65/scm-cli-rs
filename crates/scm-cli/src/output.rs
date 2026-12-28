@@ -72,14 +72,22 @@ impl Column {
         at(&self.pointer).or_else(|| at(self.or?))
     }
 
+    /// What is shown for a time. Services send 0 for one that never was.
+    pub(crate) fn time(&self, item: &Value) -> Option<String> {
+        let value = self.value(item).filter(|_| self.is_time)?;
+        if value.as_i64() == Some(0) {
+            return Some("-".into());
+        }
+        time(value)
+    }
+
     /// The field as one line of text that is safe on a terminal, without the end of a very long text.
     /// Known secrets are hidden first, because cutting and escaping change how they look.
     fn text(&self, item: &Value) -> String {
-        let value = self.value(item);
-        if let Some(time) = value.filter(|_| self.is_time).and_then(time) {
+        if let Some(time) = self.time(item) {
             return time;
         }
-        match value {
+        match self.value(item) {
             None => "-".into(),
             Some(value) => match cut(redact::value(value)) {
                 Value::String(text) => terminal::escape(&text),

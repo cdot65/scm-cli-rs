@@ -370,8 +370,14 @@ fn what_looks_like_a_secret_is_hidden_also_inside_a_text_of_json() {
         json!(json!({"site": "Harbour", "password": "gull-key-2"}).to_string());
     one["alerts"] =
         json!([{"alert_id": "a", "resource_keys": json!({"token": "gull-key-3"}).to_string()}]);
+    one["credentials"] = json!(json!({"user": "mate", "pin": "gull-key-4"}).to_string());
+    let once = json!({"password": "gull-key-5"}).to_string();
+    one["detail"] = json!(json!(once).to_string());
     let mut hidden = one.clone();
     hidden["api_key"] = json!("[redacted]");
+    hidden["credentials"] = json!("[redacted]");
+    let once = json!({"password": "[redacted]"}).to_string();
+    hidden["detail"] = json!(json!(once).to_string());
     hidden["resource_context"] = json!({"site": "Harbour", "password": "[redacted]"});
     hidden["alerts"][0]["resource_keys"] = json!(json!({"token": "[redacted]"}).to_string());
     for format in ["json", "pretty"] {
@@ -446,6 +452,48 @@ fn help_says_how_far_back_the_service_looks_and_the_trace_has_no_filter() {
     for trace in std::fs::read_dir(traces).unwrap() {
         let trace = std::fs::read_to_string(trace.unwrap().path()).unwrap();
         assert!(!trace.contains("gull-street"), "{trace}");
+    }
+    world.done();
+}
+
+/// `--search` looks at what the table shows, and that is not the milliseconds.
+#[test]
+fn times_are_found_as_they_are_shown() {
+    let world = world(5);
+    for (text, count) in [("2025-12-11t16", 1), ("1765468859", 0)] {
+        world.expect(search(&world, "americas", page(1000, 1)), answer(1..=1, 1));
+        let list = world.run(&format!("incidents list --search {text} --output json"));
+        assert_eq!(numbers(&data(&list)), count, "{text}: {list:?}");
+    }
+    // No time, one that is too large, and one that is a text.
+    for (time, shown) in [
+        (json!(0), "-"),
+        (json!(u64::MAX), "18446744073709551615"),
+        (json!("soon"), "soon"),
+    ] {
+        let mut one = incident(1);
+        one["updated_time"] = time;
+        let details = Expect::get("/incidents/v1/details/incident-1");
+        world.expect(from(&world, "americas", details), found(&one));
+        let get = world.run("incidents get incident-1");
+        let text = get.stdout_text().into_owned();
+        let line = text.lines().find(|line| line.starts_with("Updated time:"));
+        assert!(
+            line.is_some_and(|line| line.trim_end().ends_with(&format!(" {shown}"))),
+            "{shown}: {text}"
+        );
+    }
+    world.done();
+}
+
+#[test]
+fn an_answer_with_more_than_one_incident_or_none_at_all_is_an_error() {
+    let world = world(2);
+    for data in [json!([incident(1), incident(2)]), Value::Null] {
+        let details = Expect::get("/incidents/v1/details/incident-1");
+        let answer = json!({"header": {}, "data": data});
+        world.expect(from(&world, "americas", details), answer);
+        failure(&world.run("incidents get incident-1"), 1);
     }
     world.done();
 }

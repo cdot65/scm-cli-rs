@@ -169,6 +169,17 @@ fn a_secret_that_no_field_names_is_hidden_in_the_open_fields() {
         let expected = json!([pair("api_key", "[redacted]"), pair("berth", "north")]);
         assert_eq!(shown[0][field], expected);
     }
+    for (name, value) in [
+        ("Key", "Value"),
+        ("attributeName", "value"),
+        ("KEY", "text"),
+    ] {
+        let item = json!({"extra": {"pairs": [{name: "api_key", value: "lantern"}]}});
+        let words = "instances list --output json";
+        let shown = data(&run(words, Expect::get(INSTANCES), 200, json!([item])));
+        let expected = json!({"pairs": [{name: "api_key", value: "[redacted]"}]});
+        assert_eq!(shown[0]["extra"], expected);
+    }
     // A word beside it that only looks like such a name hides nothing.
     let item =
         json!({"extra": {"attributes": [{"unit_of_measure": "billion_tokens", "quantity": "10"}]}});

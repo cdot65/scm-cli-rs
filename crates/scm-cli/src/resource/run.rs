@@ -541,9 +541,11 @@ impl<'a> Call<'a> {
     fn shows_text(&self, found: &Value, columns: &[Column], text: &str) -> bool {
         self.learn(found);
         let shown = output::hidden(&self.hide(found));
-        columns.iter().any(|column| {
-            let value = column.value(&shown);
-            value.is_some_and(|value| has_text(value, text))
+        columns.iter().any(|column| match column.time(&shown) {
+            Some(time) => time.to_lowercase().contains(text),
+            None => column
+                .value(&shown)
+                .is_some_and(|value| has_text(value, text)),
         })
     }
 

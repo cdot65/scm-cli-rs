@@ -120,8 +120,8 @@ newer: they count `incidents` and `subscription` too, which came after it.
 | Crates (Rust packages) in the workspace | 5 | `crates/` |
 | Rust files and lines | 560 and 205,225 | All `.rs` files in git, with tests, comments and empty lines |
 | Tests declared | 3,494 | Lines with `#[test]`. Not a count of tests that ran |
-| Commands that work | 1,549 | Leaves of the tree by `--help`, without short names and placeholders |
-| Different commands | 1,171 | The same, with the 378 shared ones counted once |
+| Commands that work | 1,551 | Leaves of the tree by `--help`, without short names and placeholders |
+| Different commands | 1,173 | The same, with the 378 shared ones counted once |
 | Placeholders | 2 | `browser`, `dlp` |
 | Old commands that get an answer | 1,116 | [401 of AIRS](../airs/old-commands.txt) and [716 of `strata`](../configuration/old-commands.txt). Both lists have `workflows strata-deploy` |
 | Pages of the docs site | 43 | 16 of them are the command reference, which a program writes |
@@ -154,6 +154,7 @@ answers it.
 | `iam` | 40 | |
 | `tenant` | 7 | |
 | `workflows` | 4 | |
+| `incidents` | 2 | |
 | `subscription` | 2 | |
 | `doctor` | 1 | |
 

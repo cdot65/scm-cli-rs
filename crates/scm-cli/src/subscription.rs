@@ -100,9 +100,16 @@ fn is_public(holder: &Value, name: &str) -> bool {
     let Some(text) = value.and_then(Value::as_str) else {
         return true;
     };
-    // As in `{"name": "api_key", "value": "..."}`.
-    let mut names = ["name", "key"].into_iter().filter(|other| *other != name);
-    let is_named_beside = names.any(|other| holder[other].as_str().is_some_and(is_name_of_secret));
+    // As in `{"name": "api_key", "value": "..."}`. Beside a `value`, the name can be in any field.
+    let is_one_of =
+        |names: &[&str], name: &str| names.iter().any(|one| one.eq_ignore_ascii_case(name));
+    let is_value = is_one_of(&["value", "values", "val", "data", "content"], name);
+    let is_named_beside = holder.as_object().is_some_and(|fields| {
+        let mut others = fields.iter().filter(|(other, _)| {
+            *other != name && (is_value || is_one_of(&["name", "key"], other))
+        });
+        others.any(|(_, other)| other.as_str().is_some_and(is_name_of_secret))
+    });
     !OPEN.contains(&name)
         && !text.contains(['{', '[', '"', '='])
         && !has_more_in_address(text)

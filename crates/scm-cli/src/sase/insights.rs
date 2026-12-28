@@ -318,11 +318,13 @@ pub(crate) fn hide_in_texts(value: &mut Value) {
         Value::Array(list) => list.iter_mut().for_each(hide_in_texts),
         Value::Object(fields) => fields.values_mut().for_each(hide_in_texts),
         Value::String(text) => {
-            if let Ok(inner @ (Value::Array(_) | Value::Object(_))) = serde_json::from_str(text) {
-                let hidden = hide(&inner);
-                if hidden != inner {
-                    *text = hidden.to_string();
-                }
+            let Ok(inner) = serde_json::from_str::<Value>(text) else {
+                return;
+            };
+            // A text in a text can be JSON that was written twice.
+            let hidden = hide(&inner);
+            if hidden != inner {
+                *text = hidden.to_string();
             }
         }
         _ => {}

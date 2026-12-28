@@ -9,6 +9,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::error::Error;
+use crate::resource::guess::is_suspect;
 use crate::resource::{Failure, Field, FirstPage, IdForm, Identity, More, Names, Query, Resource};
 use crate::sase::{hide_in_texts, request};
 use crate::tenant::Service;
@@ -237,11 +238,11 @@ async fn get(incidents: Incidents, id: String) -> Result<Value, Failure> {
 
 /// Puts JSON in the place of the fields that are a text of it, and hides what looks like a secret in deeper ones.
 fn read(incident: &mut Value) {
-    for field in incident
-        .as_object_mut()
-        .into_iter()
-        .flat_map(|fields| fields.values_mut())
-    {
+    for (name, field) in incident.as_object_mut().into_iter().flatten() {
+        // As a text it is hidden as a whole. Names inside it may say nothing.
+        if is_suspect(&format!("/{name}")) {
+            continue;
+        }
         let inner = field
             .as_str()
             .and_then(|text| serde_json::from_str(text).ok());
