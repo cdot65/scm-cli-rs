@@ -9110,7 +9110,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-Such a group is for models from several sources and for skills. A group for models from one source is a security group, in `model-groups`.
+Such a group is for models from several sources and for skills. A group for models from one source is a security group, in `model-groups`, which also shows the members for models of every supply chain group. `delete` deletes them too.
 ```
 
 ## `scm airs supplychain groups list`
@@ -9134,7 +9134,7 @@ Options:
       --offset <N>             Skip this many items first
   -h, --help                   Print help
 
-Such a group is for models from several sources and for skills. A group for models from one source is a security group, in `model-groups`.
+Such a group is for models from several sources and for skills. A group for models from one source is a security group, in `model-groups`, which also shows the members for models of every supply chain group. `delete` deletes them too.
 
 Without `--workspace`, this acts in the default workspace.
 ```
@@ -10063,6 +10063,8 @@ Options:
   -h, --help             Print help
 
 A security group is for models from one source. A group for models from several sources and for skills is a supply chain group, in `groups`.
+
+Each security group is a member of a supply chain group. The service makes a new one, with the same name and with rules for skills, for a security group that you create here, and does not delete it with the security group. `groups delete` deletes both.
 ```
 
 ## `scm airs supplychain model-groups list`
@@ -10087,6 +10089,8 @@ Options:
   -h, --help                    Print help
 
 A security group is for models from one source. A group for models from several sources and for skills is a supply chain group, in `groups`.
+
+Each security group is a member of a supply chain group. The service makes a new one, with the same name and with rules for skills, for a security group that you create here, and does not delete it with the security group. `groups delete` deletes both.
 ```
 
 ## `scm airs supplychain model-groups get`

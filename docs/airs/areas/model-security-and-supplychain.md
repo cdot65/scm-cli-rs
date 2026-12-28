@@ -24,7 +24,7 @@ How to read this file. SDK facts are cited as `path:line` under `scm-sdk-rs/crat
 | Host | `apps` | `apps` |
 | Paths | `/aims/data`, `/aims/mgmt` (`constants.rs:630-631`) | `/aiag/data`, `/aiag/mgmt` (`constants.rs:144-145`) |
 | Authentication | OAuth; the SDK turns the `x-tsg-id` header **off** (`ms/mod.rs:84-87`) | OAuth; the SDK turns `x-tsg-id` **on** (`airs/agentguard/client.rs:30-32`) |
-| Maturity | Published API. The SDK's document says that the supply chain groups, skills, skill scans and overrides were never exercised live (`docs/MODEL_SECURITY.md:77`). Since then, their lists and `supplychain scan` have worked with one tenant (2026-12-24). Changes to groups, members, rule instances and overrides were not tried | Experimental, read-only, derived from browser traffic, no published contract (`docs/AGENTGUARD.md:24`) |
+| Maturity | Published API. The SDK's document says that the supply chain groups, skills, skill scans and overrides were never exercised live (`docs/MODEL_SECURITY.md:77`). Since then, their lists and `supplychain scan` have worked with one tenant (2026-12-24). Changes to groups, members, rule instances and overrides worked on 2026-12-27 | Experimental, read-only, derived from browser traffic, no published contract (`docs/AGENTGUARD.md:24`) |
 
 - Each SDK client sets the tenant header itself, so scm must not add its own.
 - Turn on each feature only in the change that first calls it. scm-cli-rs pins the SDK with default features off.
@@ -257,7 +257,7 @@ Each includes its registry entries, `old_wordings` rows, docs page, skill text a
 14. **`custom-rules`** (optional, new). Needs 3.
 15. **Done in #188: all of skills in `supplychain`,** with `scan` and `--workspace`.
 
-Before a release, check against a real tenant, with the user's agreement: what PUT does with omitted fields (groups, rule instances), how long a deleted group stays readable, and the supply-chain calls that were not tried yet. Scan creation costs money.
+Before a release, check against a real tenant, with the user's agreement: what PUT does with omitted fields (groups, rule instances), and how long a deleted group stays readable. Scan creation costs money. On 2026-12-27, all commands for models, and the changes of supply chain groups, members, rule instances and overrides, worked with one tenant. A second member for the same source, and a second override for the same fingerprint, are HTTP 409.
 
 ### UNKNOWN
 

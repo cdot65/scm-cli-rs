@@ -22,7 +22,7 @@ The rules for skills that a group uses are in [`scm airs supplychain rules list 
 
 :::note[Only a part was tried with a real tenant]
 
-There, `scan` uploaded a small skill and showed its outcome, and reading works, also with `--workspace`. Nobody has scanned a skill in another workspace than the default one, or changed a group or an override with `scm`, on a real tenant yet.
+There, `scan` uploaded a small skill and showed its outcome, and reading works, also with `--workspace`. Groups, their members, the state of a rule and overrides were created, changed and deleted there on 2026-12-27. Nobody has scanned a skill in another workspace than the default one yet, or seen AgentGuard answer.
 
 :::
 

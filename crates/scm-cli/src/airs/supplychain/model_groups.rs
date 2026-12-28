@@ -54,7 +54,9 @@ pub(super) fn model_groups() -> Resource<ModelSecurityGroupsClient> {
     ])
     .help_note(
         "A security group is for models from one source. A group for models from several sources and for skills is \
-         a supply chain group, in `groups`.",
+         a supply chain group, in `groups`.\n\nEach security group is a member of a supply chain group. The service \
+         makes a new one, with the same name and with rules for skills, for a security group that you create here, \
+         and does not delete it with the security group. `groups delete` deletes both.",
     )
     .create_note(
         "A file can also have the settings of its rules, as `rule_configurations`: the ID of each rule with its \

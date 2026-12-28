@@ -70,7 +70,8 @@ pub(super) fn groups() -> Resource<ModelSecuritySupplyChainGroupsClient> {
     ])
     .help_note(
         "Such a group is for models from several sources and for skills. A group for models from one source is a \
-         security group, in `model-groups`.",
+         security group, in `model-groups`, which also shows the members for models of every supply chain group. \
+         `delete` deletes them too.",
     )
     .create_needs_file()
     .create_note(

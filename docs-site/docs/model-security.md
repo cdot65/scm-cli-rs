@@ -9,9 +9,9 @@ Prisma AIRS checks AI models before you use them. The commands for that are in `
 
 There is a new form for every command that prisma-airs-cli has for this. The [migration page](migration.md#ai-model-security) lists what differs.
 
-:::note[Only lists were tried with a real tenant]
+:::note[Tried with one real tenant]
 
-These commands use the `apps` endpoint of the tenant, although the published API names another host. On 2026-12-22, the lists that `scm` had then worked there with one tenant. Commands that change or start something have not been tried yet.
+On 2026-12-27, every command on this page worked with one tenant: a scan of a small public model from Hugging Face with its results and labels, a security group and its rules, and `install`. Files with more settings, models from other sources and scans that find malware were not tried. The commands use the `apps` endpoint of the tenant, although the published API names another host.
 
 :::
 
@@ -55,6 +55,14 @@ scm airs supplychain model-groups delete lighthouse
 - `--source-type` and `--enabled-rule` can be repeated. The second takes the ID of a rule, which `rules list` shows.
 - `update` changes the name and the description. It sends both each time, so if two people change a group at the same time, the last change wins.
 - If two groups have the same name, use the ID.
+
+:::warning[A security group is a part of a supply chain group]
+
+If you create a security group here, the service also makes a [supply chain group](supplychain.md#supply-chain-groups) with the same name, which has rules for skills. `model-groups delete` does not delete that one. To delete both, use `scm airs supplychain groups delete <name>`.
+
+The list here also has the members for models of every supply chain group.
+
+:::
 
 ### Set the rules of a group
 

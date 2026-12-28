@@ -1430,7 +1430,7 @@ fi</pre></div>
         <div class="cmd"><pre>scm airs redteam targets list</pre></div>
         <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-redteam">Page 10: every verb</a></p>
       </section>
-      <section class="entry" id="c-models" data-short="models" data-lists="scm airs supplychain"><h3>scm airs supplychain: models</h3>
+      <section class="entry" id="c-models" data-short="supplychain: models" data-lists="scm airs supplychain"><h3>scm airs supplychain: models</h3>
         <p>Scans of AI models. The part for skills is the next entry.</p>
         <dl class="notes">
           <div><dt>Scans</dt><dd><code data-c>model-scans</code>, <code data-c>model-scan-evaluations</code>, <code data-c>model-scan-violations</code>, <code data-c>model-scan-files</code>, <code data-c>model-scan-label-keys</code>, <code data-c>model-scan-label-values</code></dd></div>
@@ -1440,7 +1440,7 @@ fi</pre></div>
         <div class="cmd"><pre>scm airs supplychain model-scans list</pre></div>
         <p class="more"><a href="https://git.cdot.io/cdot.io/scm-cli-rs/src/branch/main/docs/guide/10-supported-commands.md#scm-airs-supplychain">Page 10: every verb</a></p>
       </section>
-      <section class="entry" id="c-supply" data-short="supplychain" data-lists="scm airs supplychain"><h3>scm airs supplychain: skills</h3>
+      <section class="entry" id="c-supply" data-short="supplychain: skills" data-lists="scm airs supplychain"><h3>scm airs supplychain: skills</h3>
         <p>Scans of AI skills.</p>
         <dl class="notes">
           <div><dt>Skills</dt><dd><code data-c>skills</code>, <code data-c>skill-scans</code>, <code data-c>skill-scan-evaluations</code>, <code data-c>skill-scan-violations</code>. And <code data-c>scan</code>, which starts one</dd></div>
@@ -2422,6 +2422,7 @@ git grep -n untyped crates/scm-cli/src</pre></div></li>
         <tr><th>sase ztna</th><td><strong>Nothing</strong></td><td>All 9 lists gave HTTP 424</td></tr>
         <tr><th>sase adem</th><td>12 of 13 reports answered, without data</td><td><code>route-hops</code>: HTTP 400</td></tr>
         <tr><th>airs runtime</th><td>Scans, scan batches, topics, API keys</td><td>Many single points</td></tr>
+        <tr><th>airs supplychain</th><td>All for models. A skill, groups, overrides</td><td>AgentGuard: HTTP 403</td></tr>
         <tr><th>airs gateway, redteam</th><td>Reading, and some changes of the gateway</td><td>Requests to a model, any red team scan</td></tr>
       </tbody>
     </table></div>
