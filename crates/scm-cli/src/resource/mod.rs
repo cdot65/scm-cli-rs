@@ -199,6 +199,8 @@ struct Spec {
     sends_item: Vec<&'static str>,
     /// See [`Resource::says_where`] and [`Resource::names_another`].
     places: Vec<PlaceFlag>,
+    /// See [`Resource::checks_another`].
+    other_checks: Vec<(&'static str, CheckItem)>,
     /// What to say after an action, from its answer.
     action_notes: Vec<(&'static str, Note)>,
     /// The actions that list what belongs to one item.
@@ -1324,6 +1326,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
                 only_requested: Vec::new(),
                 sends_item: Vec::new(),
                 places: Vec::new(),
+                other_checks: Vec::new(),
                 has_rulebase: false,
                 order_note: None,
                 no_new_in_post: None,
@@ -1552,6 +1555,7 @@ impl<C: 'static, K: Key> Resource<C, K> {
             takes: Vec::new(),
             is_id_enough: false,
             is_list: false,
+            looks_up_each: false,
             all: OnceCell::new(),
         });
         self
@@ -1567,6 +1571,20 @@ impl<C: 'static, K: Key> Resource<C, K> {
             reference.is_list = true;
         }
         resource
+    }
+
+    /// For a field that [`refers_to_several`](Self::refers_to_several) items of a list which is too long to read, such as
+    /// a catalog of the vendor: `scm` then asks for each by its ID or its name, which the list call of the other resource
+    /// has to pass on.
+    #[must_use]
+    pub fn looks_up_each(mut self, at: &'static str) -> Self {
+        let mut references = self.spec.references.iter_mut();
+        let reference = references.find(|reference| reference.at == at && reference.is_list);
+        debug_assert!(reference.is_some(), "`{at}` refers to no several items");
+        if let Some(reference) = reference {
+            reference.looks_up_each = true;
+        }
+        self
     }
 
     /// If what was typed for `at`, or is there in a file, can be an ID, [`refers_to`](Self::refers_to) sends it as it
@@ -2238,6 +2256,18 @@ impl<C: 'static, K: Key> Resource<C, K> {
         words: &'static str,
     ) -> Self {
         self.place_flag(action, flag, words, true)
+    }
+
+    /// Refuses the other item of [`names_another`](Self::names_another) before anything is sent, also for a dry run,
+    /// because of what it is.
+    #[must_use]
+    pub fn checks_another(
+        mut self,
+        action: &'static str,
+        check: fn(&Value) -> Result<(), Error>,
+    ) -> Self {
+        self.spec.other_checks.push((action, check));
+        self
     }
 
     fn place_flag(

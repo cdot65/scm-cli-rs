@@ -1094,6 +1094,7 @@ impl<'a> Call<'a> {
                 check(&found.item, &given)?;
             }
             self.settle_lists(link, &found.item, &mut given).await?;
+            let singles = self.find_singles(link, &found.item, &singles).await?;
             let notes = self.settle_singles(&singles, &found.item, &mut given)?;
             let change = self.change(&found.item, &given)?;
             for note in notes {
@@ -1390,6 +1391,10 @@ impl<'a> Call<'a> {
                 to = place.words.to_owned();
                 if place.names_another {
                     let other = self.find_another(link, place.flag, &found).await?;
+                    let mut checks = self.spec.other_checks.iter();
+                    if let Some((_, check)) = checks.find(|(name, _)| *name == action) {
+                        check(&other.item)?;
+                    }
                     if self.has_both_rulebases.get() {
                         self.output.status(
                             "scm cannot see whether both rules are in one rulebase, and nobody knows what the \

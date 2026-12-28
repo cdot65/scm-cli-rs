@@ -1,16 +1,25 @@
 //! `scm browser` against the fixture: what is particular to it. What the shared resource commands do is tested in
 //! `crates/scm-cli-probe/tests/resource`.
 
+mod application_changes;
 mod application_groups;
+mod application_plugins;
 mod application_tags;
 mod applications;
+mod assets;
+mod cloud_storage;
 mod device_groups;
 mod devices;
 mod evidences;
+mod export_terraform;
 mod integrations;
 mod pages;
 mod pending_changes;
+mod people_actions;
 mod policy;
+mod policy_changes;
+mod policy_order;
+mod publish;
 mod user_groups;
 mod user_requests;
 mod users;

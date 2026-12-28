@@ -108,6 +108,9 @@ pub const REGISTERED: Registry = Registry {
     actions: &[
         ("scan", Item::No),
         ("commit", Item::No),
+        // Of the draft of the browser, which the whole tenant shares: makes it live, and throws it away.
+        ("publish", Item::No),
+        ("discard", Item::No),
         // Waits for one job.
         ("wait", Item::Required),
         ("use", Item::Required),
@@ -260,6 +263,16 @@ pub const REGISTERED: Registry = Registry {
         ("schedule-upgrade", Item::Required),
         ("show-upgrade", Item::Required),
         ("cancel-upgrade", Item::Required),
+        // Of users and devices of Prisma Access Browser: takes the browser away until `resume`, and makes the person sign
+        // in again.
+        ("suspend", Item::Required),
+        ("force-reauth", Item::Required),
+        // Of what a user of the browser asked for: lets the user through for a time, refuses, and ends an approval.
+        ("approve", Item::Required),
+        ("decline", Item::Required),
+        ("revoke", Item::Required),
+        // Of the configuration of the browser: writes import blocks for Terraform, which no `import` of scm takes.
+        ("export-terraform", Item::No),
     ],
     tasks: &[
         "doctor",

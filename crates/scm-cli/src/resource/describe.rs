@@ -559,7 +559,8 @@ impl Field {
     }
 
     /// A file can have any text for this [`choice`](Self::choice), because the service may know more than the
-    /// vendor's list.
+    /// vendor's list. For [`texts`](Self::texts) it can have entries that are no text: check them in
+    /// [`prepare`](super::Resource::prepare).
     #[must_use]
     pub fn file_takes_any(mut self) -> Self {
         self.file_takes_any = true;
@@ -722,6 +723,7 @@ impl Field {
         let (fits, needs) = match self.kind {
             Kind::ReadOnly | Kind::InFile | Kind::FromFile(_) => (true, ""),
             Kind::Text | Kind::Secret(_) => (value.is_string(), "text"),
+            Kind::Texts if self.file_takes_any => (value.is_array(), "a list"),
             Kind::Texts => (
                 value
                     .as_array()

@@ -17,9 +17,9 @@ fails if it is out of date. For the flags of a command, add `--help` to it, or o
 | `scm sase` | Prisma Access | 592 |
 | `scm firewalls` | Firewalls. Short: `ngfw` | 545 |
 | `scm dlp` | Enterprise DLP | 57 |
-| `scm browser` | Prisma Access Browser. Short: `seb` | 40 |
+| `scm browser` | Prisma Access Browser. Short: `seb` | 122 |
 
-These are 1648 commands. 378 of them are the same in `scm firewalls` and `scm sase`, so 1270 are different
+These are 1730 commands. 378 of them are the same in `scm firewalls` and `scm sase`, so 1352 are different
 ones.
 
 "Supported" means that the command works against a server in the tests. [Page 9](09-mistakes-and-open-points.md#what-was-tried-with-a-real-tenant)
@@ -468,11 +468,17 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 
 ## All of `scm browser`
 
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser` | Prisma Access Browser. Short: `seb` | `publish`, `discard`, `export-terraform` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
 ### `scm browser users`
 
 | Command | What it is | Verbs |
 |---|---|---|
-| `scm browser users` | Users | `list`, `get` |
+| `scm browser users` | Users | `list`, `get`, `suspend`, `resume`, `force-reauth` |
 
 [All flags](../../docs-site/docs/commands/browser.md)
 
@@ -480,7 +486,7 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 
 | Command | What it is | Verbs |
 |---|---|---|
-| `scm browser user-groups` | User groups | `list`, `get` |
+| `scm browser user-groups` | User groups | `list`, `get`, `create`, `update`, `delete`, `export`, `import` |
 
 [All flags](../../docs-site/docs/commands/browser.md)
 
@@ -488,7 +494,7 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 
 | Command | What it is | Verbs |
 |---|---|---|
-| `scm browser devices` | Devices | `list`, `get` |
+| `scm browser devices` | Devices | `list`, `get`, `delete`, `suspend`, `resume`, `force-reauth`, `archive`, `unarchive` |
 
 [All flags](../../docs-site/docs/commands/browser.md)
 
@@ -496,7 +502,7 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 
 | Command | What it is | Verbs |
 |---|---|---|
-| `scm browser device-groups` | Device groups | `list`, `get` |
+| `scm browser device-groups` | Device groups | `list`, `get`, `create`, `update`, `replace`, `delete`, `export`, `import` |
 
 [All flags](../../docs-site/docs/commands/browser.md)
 
@@ -504,7 +510,7 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 
 | Command | What it is | Verbs |
 |---|---|---|
-| `scm browser applications` | Applications | `list`, `get` |
+| `scm browser applications` | Applications | `list`, `get`, `create`, `update`, `delete`, `export`, `import` |
 
 [All flags](../../docs-site/docs/commands/browser.md)
 
@@ -520,7 +526,7 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 
 | Command | What it is | Verbs |
 |---|---|---|
-| `scm browser application-groups` | Application groups | `list`, `get` |
+| `scm browser application-groups` | Application groups | `list`, `get`, `create`, `update`, `delete`, `export`, `import` |
 
 [All flags](../../docs-site/docs/commands/browser.md)
 
@@ -528,7 +534,7 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 
 | Command | What it is | Verbs |
 |---|---|---|
-| `scm browser application-tags` | Tags of applications | `list`, `get` |
+| `scm browser application-tags` | Tags of applications | `list`, `get`, `create`, `update`, `delete`, `export`, `import` |
 
 [All flags](../../docs-site/docs/commands/browser.md)
 
@@ -536,14 +542,30 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 
 | Command | What it is | Verbs |
 |---|---|---|
-| `scm browser policy access-and-data-rules` | Rules of the policy for access to applications and their data | `list`, `get` |
-| `scm browser policy access-and-data-sections` | Sections of the policy for access to applications and their data | `list`, `get` |
-| `scm browser policy customization-rules` | Rules of the policy for how the browser looks and behaves | `list`, `get` |
-| `scm browser policy customization-sections` | Sections of the policy for how the browser looks and behaves | `list`, `get` |
-| `scm browser policy security-rules` | Rules of the policy for the security of the browser itself | `list`, `get` |
-| `scm browser policy security-sections` | Sections of the policy for the security of the browser itself | `list`, `get` |
-| `scm browser policy sign-in-rules` | Rules of the policy for who may sign in to the browser | `list`, `get` |
-| `scm browser policy sign-in-sections` | Sections of the policy for who may sign in to the browser | `list`, `get` |
+| `scm browser policy access-and-data-rules` | Rules of the policy for access to applications and their data | `list`, `get`, `create`, `update`, `delete`, `move` |
+| `scm browser policy access-and-data-sections` | Sections of the policy for access to applications and their data | `list`, `get`, `create`, `update`, `delete`, `move` |
+| `scm browser policy customization-rules` | Rules of the policy for how the browser looks and behaves | `list`, `get`, `create`, `update`, `delete`, `move` |
+| `scm browser policy customization-sections` | Sections of the policy for how the browser looks and behaves | `list`, `get`, `create`, `update`, `delete`, `move` |
+| `scm browser policy security-rules` | Rules of the policy for the security of the browser itself | `list`, `get`, `create`, `update`, `delete`, `move` |
+| `scm browser policy security-sections` | Sections of the policy for the security of the browser itself | `list`, `get`, `create`, `update`, `delete`, `move` |
+| `scm browser policy sign-in-rules` | Rules of the policy for who may sign in to the browser | `list`, `get`, `create`, `update`, `delete`, `move` |
+| `scm browser policy sign-in-sections` | Sections of the policy for who may sign in to the browser | `list`, `get`, `create`, `update`, `delete`, `move` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser assets`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser assets` | Files for the rules on how the browser looks and behaves | `create` |
+
+[All flags](../../docs-site/docs/commands/browser.md)
+
+### `scm browser application-plugins`
+
+| Command | What it is | Verbs |
+|---|---|---|
+| `scm browser application-plugins` | Plugins with which the browser recognizes sign-ins to an application | `list`, `get`, `create`, `replace`, `delete` |
 
 [All flags](../../docs-site/docs/commands/browser.md)
 
@@ -551,7 +573,7 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 
 | Command | What it is | Verbs |
 |---|---|---|
-| `scm browser user-requests` | Requests of users for access | `list`, `get` |
+| `scm browser user-requests` | Requests of users for access | `list`, `get`, `approve`, `decline`, `revoke` |
 
 [All flags](../../docs-site/docs/commands/browser.md)
 
@@ -575,7 +597,7 @@ Type `sase` in place of `firewalls` if you like: it is the same command. The fol
 
 | Command | What it is | Verbs |
 |---|---|---|
-| `scm browser cloud-storage` | Cloud storage where the browser can save files | `list`, `get` |
+| `scm browser cloud-storage` | Cloud storage where the browser can save files | `list`, `get`, `create`, `update`, `delete` |
 
 [All flags](../../docs-site/docs/commands/browser.md)
 

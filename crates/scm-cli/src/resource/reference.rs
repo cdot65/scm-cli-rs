@@ -22,6 +22,8 @@ pub(super) struct Reference {
     pub(super) is_id_enough: bool,
     /// The field is a list of IDs, and a change can set it too.
     pub(super) is_list: bool,
+    /// Each entry of the list is asked for by itself, and the whole other list is never read.
+    pub(super) looks_up_each: bool,
     /// All items of the other resource, which are read once for all entries of the lists.
     pub(super) all: OnceCell<Vec<Value>>,
 }
@@ -106,22 +108,44 @@ impl Reference {
         before: &Value,
         given: &mut Value,
     ) -> Result<(), Error> {
-        let entries = |item: &Value| item.pointer(self.at).map(item::texts);
-        let Some(typed) = entries(given) else {
+        let Some(typed) = given.pointer(self.at).map(item::texts) else {
             return Ok(());
         };
-        let kept = entries(before).unwrap_or_default();
+        let source = self.source(call);
+        let ids = self.ids_of(call, link, before, &typed, &source).await?;
+        if !ids.is_empty() {
+            item::set(given, self.at, ids.into());
+        }
+        Ok(())
+    }
+
+    /// The ID of each item that `typed` has, once. `source` says where the user gave them.
+    pub(super) async fn ids_of(
+        &self,
+        call: &Call<'_>,
+        link: &Link,
+        before: &Value,
+        typed: &[String],
+        source: &str,
+    ) -> Result<Vec<String>, Error> {
+        let kept = before.pointer(self.at).map(item::texts).unwrap_or_default();
         let mut others = call.of(&self.spec, &*self.api);
-        others.all = Some(&self.all);
+        others.all = (!self.looks_up_each).then_some(&self.all);
         let mut ids: Vec<String> = Vec::new();
-        for typed in typed {
-            let id = if kept.contains(&typed) {
-                typed
+        for (index, typed) in typed.iter().enumerate() {
+            let id = if kept.contains(typed) {
+                typed.clone()
             } else {
-                let found = others.find_item(&self.link(link), &typed).await;
+                let found = others.find_item(&self.link(link), typed).await;
                 let found = found.map_err(|error| match error {
                     Error::Operational(why) => {
-                        Error::Operational(format!("`{}`: `{typed}`: {why}", self.source(call)))
+                        // It can be the email address of a person.
+                        let which = if self.spec.name_is_private {
+                            format!("number {}", index + 1)
+                        } else {
+                            format!("`{typed}`")
+                        };
+                        Error::Operational(format!("`{source}`: {which}: {why}"))
                     }
                     other => other,
                 })?;
@@ -131,10 +155,7 @@ impl Reference {
                 ids.push(id);
             }
         }
-        if !ids.is_empty() {
-            item::set(given, self.at, ids.into());
-        }
-        Ok(())
+        Ok(ids)
     }
 
     /// The other items are in the same region.

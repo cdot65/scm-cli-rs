@@ -7,7 +7,7 @@ description: What will change for users of prisma-airs-cli and pan-scm-cli.
 
 :::note[What works today]
 
-`scm tenant`, `scm doctor`, `scm iam`, [`scm incidents`](incidents.md), [`scm subscription`](subscription.md), [`scm dlp`](dlp.md), all [workflows](commands/workflows.md) and every area of `scm airs`, `scm firewalls` and `scm sase` work, but for [a few commands](#what-scm-leaves-out). [What was tried with a real tenant](index.md#status) is on the first page. Of [`scm browser`](browser.md), only `list` and `get` work so far.
+`scm tenant`, `scm doctor`, `scm iam`, [`scm incidents`](incidents.md), [`scm subscription`](subscription.md), [`scm dlp`](dlp.md), [`scm browser`](browser.md), all [workflows](commands/workflows.md) and every area of `scm airs`, `scm firewalls` and `scm sase` work, but for [a few commands](#what-scm-leaves-out). [What was tried with a real tenant](index.md#status) is on the first page.
 
 :::
 
@@ -868,7 +868,7 @@ These are the flags of `airs runtime dlp`.
 
 ### Prisma Access Browser
 
-These are the flags of `airs browser`. [So far](browser.md), only `list` and `get` work, and an error says "still to come" for the others.
+These are the flags of `airs browser`, which is now [`scm browser`](browser.md).
 
 | prisma-airs-cli | [scm](browser.md) |
 |---|---|
@@ -884,9 +884,12 @@ These are the flags of `airs browser`. [So far](browser.md), only `list` and `ge
 | `applications bulk-create --type` | The field `type` of each item in the file |
 | `user-requests list --request-type` | `--type` |
 | `user-requests action --action` | `approve` and `decline` are commands |
-| `user-requests action --bypass-timeframe` | `--duration` |
+| `user-requests action --bypass-timeframe` | `--duration` of `approve` |
 | `user-requests action` with `--reason` or `--bypass-app-scope` | None |
 | `user-requests revoke --file` | `--comment` |
+| `applications plugins create <id> --file` | `application-plugins create --file`, with `applicationId` in the file |
+| `integrations cloud-storage update --file` | The flags of the fields. The client secret or the key is needed every time |
+| `suspend`, `force-reauth`, `user-requests action --action decline` and `revoke`, which did not ask | They ask first; `--force` does not |
 | `evidences recordings list` and `evidences screenshots list` with `--user-id`, `--start-time`, `--end-time` | `--user`, which takes the email address or the ID of `users list`, `--start`, `--end` |
 | `config pending-changes` with `--entity-type` or `--last-updated-by` | `--type`, `--changed-by` |
 | `config partial-publish --entity-id` | `--change` |

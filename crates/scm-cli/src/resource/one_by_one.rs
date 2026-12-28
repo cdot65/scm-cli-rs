@@ -4,6 +4,7 @@
 use clap::{Arg, ArgAction};
 use serde_json::Value;
 
+use super::api::Link;
 use super::describe::{Field, spell};
 use super::item;
 use super::run::Call;
@@ -16,6 +17,17 @@ impl Field {
 
     fn remove_flag(&self) -> String {
         format!("remove-{}", self.flag)
+    }
+
+    fn refuse_both(&self, add: &[String], remove: &[String]) -> Result<(), Error> {
+        if !add.iter().any(|text| remove.contains(text)) {
+            return Ok(());
+        }
+        Err(Error::Usage(format!(
+            "`--{}` and `--{}` have the same name",
+            self.add_flag(),
+            self.remove_flag()
+        )))
     }
 
     /// The IDs of the flags for single texts, if it has them.
@@ -70,16 +82,37 @@ impl<'a> Call<'a> {
                 Ok::<_, Error>(texts)
             };
             let (add, remove) = (typed(field.add_flag())?, typed(field.remove_flag())?);
-            if add.iter().any(|text| remove.contains(text)) {
-                return Err(Error::Usage(format!(
-                    "`--{}` and `--{}` have the same name",
-                    field.add_flag(),
-                    field.remove_flag()
-                )));
-            }
+            field.refuse_both(&add, &remove)?;
             if !(add.is_empty() && remove.is_empty()) {
                 found.push(Singles { field, add, remove });
             }
+        }
+        Ok(found)
+    }
+
+    /// The same `singles` with the ID in the place of each name, if the list has the IDs of items of another resource.
+    pub(super) async fn find_singles(
+        &self,
+        link: &Link,
+        current: &Value,
+        singles: &[Singles<'a>],
+    ) -> Result<Vec<Singles<'a>>, Error> {
+        let mut found = Vec::new();
+        for Singles { field, add, remove } in singles {
+            let mut references = self.spec.references.iter();
+            let reference = references.find(|one| one.is_list && one.at == field.pointer);
+            let ids = async |typed: &[String], flag: String| match reference {
+                Some(reference) => {
+                    let source = format!("--{flag}");
+                    reference.ids_of(self, link, current, typed, &source).await
+                }
+                None => Ok(typed.to_vec()),
+            };
+            let add = ids(add, field.add_flag()).await?;
+            let remove = ids(remove, field.remove_flag()).await?;
+            // An ID and a name can mean the same item.
+            field.refuse_both(&add, &remove)?;
+            found.push(Singles { field, add, remove });
         }
         Ok(found)
     }

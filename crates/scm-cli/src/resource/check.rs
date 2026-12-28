@@ -518,7 +518,7 @@ pub(super) fn problems(spec: &Spec, api: &dyn Api) -> Vec<String> {
         !spec.identity.is_some_and(|identity| identity.id_is_given)
             || (offers.create
                 && spec.takes_a_file_to_create()
-                && !command::can_import(spec, offers)),
+                && (spec.no_export || !command::can_import(spec, offers))),
         "an ID that the user gives needs a `create` that takes only a file, and no `import`".into(),
     );
     check(
@@ -1135,6 +1135,8 @@ mod tests {
         assert_eq!(given(new().create_needs_file()), "");
         let with_import = new().create_needs_file();
         let with_import = with_import.replace(async |_, _, body: Value| Ok(body));
+        let without = || new().replace(async |_, _, body: Value| Ok(body));
+        assert_eq!(given(without().create_needs_file().without_export()), "");
         for wrong in [resource(), new(), with_import] {
             assert!(given(wrong).contains("an ID that the user gives"));
         }

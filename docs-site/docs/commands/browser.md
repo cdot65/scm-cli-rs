@@ -21,12 +21,17 @@ Commands:
   application-groups      Application groups
   application-tags        Tags of applications
   policy                  Policies of the browser
+  assets                  Files for the rules on how the browser looks and behaves
+  application-plugins     Plugins with which the browser recognizes sign-ins to an application
   user-requests           Requests of users for access
   screenshots             Screenshots that the browser took of what a user did
   recordings              Recordings that the browser made of what a user did
   cloud-storage           Cloud storage where the browser can save files
   idp-application-sync    Identity providers from which the browser takes applications
   pending-changes         Changes in the draft that are not published
+  publish                 Make the draft of the browser configuration live for all users
+  discard                 Throw away every change in the draft of the browser configuration
+  export-terraform        Write the configuration as import blocks for Terraform
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -35,7 +40,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-So far, `scm browser` only reads. It shows the configuration as it is in the draft of the tenant, which can be more than what is published to the users.
+`scm browser` shows and changes the configuration as it is in the draft of the tenant, which can be more than what is published to the users. The whole tenant shares one draft, and `publish` makes it live. Actions on users, devices and requests are no part of it: they happen at once.
 ```
 
 ## `scm browser users`
@@ -46,8 +51,11 @@ Users
 Usage: scm browser users [OPTIONS] <COMMAND>
 
 Commands:
-  list  List users [alias: ls]
-  get   Show one user
+  list          List users [alias: ls]
+  get           Show one user
+  suspend       Take the browser away from one user, on every device
+  resume        Let one suspended user use the browser again
+  force-reauth  Make one user sign in to the browser again, on every device
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -57,6 +65,8 @@ Options:
   -h, --help             Print help
 
 The name of a user is the email address, for `get` and for `--name`; `--search` also looks at the name of the person. This is personal data, so take care who gets the output.
+
+`suspend`, `resume` and `force-reauth` act at once and not in the draft.
 ```
 
 ## `scm browser users list`
@@ -84,6 +94,8 @@ Options:
 With `--cursor`, give the filters of that list again.
 
 The name of a user is the email address, for `get` and for `--name`; `--search` also looks at the name of the person. This is personal data, so take care who gets the output.
+
+`suspend`, `resume` and `force-reauth` act at once and not in the draft.
 ```
 
 ## `scm browser users get`
@@ -106,6 +118,75 @@ Options:
 Note that a name finds only users that are not deleted.
 ```
 
+## `scm browser users suspend`
+
+```text
+Take the browser away from one user, on every device
+
+Usage: scm browser users suspend [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This acts at once and not in the draft. The user can still use the browser extension and mobile devices. `resume` undoes it.
+
+Note that a name finds only users that are not deleted.
+```
+
+## `scm browser users resume`
+
+```text
+Let one suspended user use the browser again
+
+Usage: scm browser users resume [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+Note that a name finds only users that are not deleted.
+```
+
+## `scm browser users force-reauth`
+
+```text
+Make one user sign in to the browser again, on every device
+
+Usage: scm browser users force-reauth [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This acts at once and not in the draft.
+
+Note that a name finds only users that are not deleted.
+```
+
 ## `scm browser user-groups`
 
 ```text
@@ -114,8 +195,13 @@ User groups
 Usage: scm browser user-groups [OPTIONS] <COMMAND>
 
 Commands:
-  list  List user groups [alias: ls]
-  get   Show one user group
+  list    List user groups [alias: ls]
+  get     Show one user group
+  create  Create one user group
+  update  Change the given fields of one user group
+  delete  Delete one user group [alias: rm]
+  export  Write user groups to a file; all of them unless one is named
+  import  Create and update user groups from a file
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -124,7 +210,9 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`get` also shows the members: `userIds` has their IDs, and `names` the email address of each. The provider `sso` means that the group and its members come from the directory. No real user group was seen yet.
+`get` also shows the members: `userIds` has their IDs, and `names` the email address of each. The provider `sso` means that the group and its members come from the directory, and `scm` changes none of these.
+
+A change goes into the draft of the browser configuration, which the whole tenant shares, and people get it with `scm browser publish`.
 ```
 
 ## `scm browser user-groups list`
@@ -146,7 +234,9 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`get` also shows the members: `userIds` has their IDs, and `names` the email address of each. The provider `sso` means that the group and its members come from the directory. No real user group was seen yet.
+`get` also shows the members: `userIds` has their IDs, and `names` the email address of each. The provider `sso` means that the group and its members come from the directory, and `scm` changes none of these.
+
+A change goes into the draft of the browser configuration, which the whole tenant shares, and people get it with `scm browser publish`.
 ```
 
 ## `scm browser user-groups get`
@@ -167,6 +257,113 @@ Options:
   -h, --help             Print help
 ```
 
+## `scm browser user-groups create`
+
+```text
+Create one user group
+
+Usage: scm browser user-groups create [OPTIONS]
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>      Give the item this name
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --user <TEXT>      A member, by the email address or the ID; can be repeated
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser user-groups update`
+
+```text
+Change the given fields of one user group
+
+Usage: scm browser user-groups update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet               Print only data and errors, not status messages
+      --user <TEXT>         A member, by the email address or the ID; can be repeated
+      --add-user <TEXT>     Add this to the list of `--user` and keep the others; can be repeated
+      --debug               Write a redacted debug trace to a private file and print its path
+      --remove-user <TEXT>  Remove this from the list of `--user` and keep the others; can be repeated
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+```
+
+## `scm browser user-groups delete`
+
+```text
+Delete one user group
+
+Usage: scm browser user-groups delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`scm` does not know whether a rule still uses the group, so check that first.
+```
+
+## `scm browser user-groups export`
+
+```text
+Write user groups to a file; all of them unless one is named
+
+Usage: scm browser user-groups export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The export has the members by their IDs, and their email addresses in `names`. For another tenant, put the email addresses into `userIds`.
+```
+
+## `scm browser user-groups import`
+
+```text
+Create and update user groups from a file
+
+Usage: scm browser user-groups import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The export has the members by their IDs, and their email addresses in `names`. For another tenant, put the email addresses into `userIds`.
+```
+
 ## `scm browser devices`
 
 ```text
@@ -175,8 +372,14 @@ Devices
 Usage: scm browser devices [OPTIONS] <COMMAND>
 
 Commands:
-  list  List devices [alias: ls]
-  get   Show one device
+  list          List devices [alias: ls]
+  get           Show one device
+  delete        Delete one device [alias: rm]
+  suspend       Take the browser away from one device
+  resume        Let one suspended device use the browser again
+  force-reauth  Make the user of one device sign in to the browser again
+  archive       Give one device the status `archived`
+  unarchive     Make one archived device active again
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -186,6 +389,8 @@ Options:
   -h, --help             Print help
 
 The name of a device is its hostname. This is data about a person, so take care who gets the output. Only JSON has the serial number, the MAC addresses and the IP address. No real device was seen yet.
+
+Every command that changes a device acts at once and not in the draft. None of them was tried with a real device yet.
 ```
 
 ## `scm browser devices list`
@@ -212,6 +417,8 @@ Options:
 With `--cursor`, give the filters of that list again.
 
 The name of a device is its hostname. This is data about a person, so take care who gets the output. Only JSON has the serial number, the MAC addresses and the IP address. No real device was seen yet.
+
+Every command that changes a device acts at once and not in the draft. None of them was tried with a real device yet.
 ```
 
 ## `scm browser devices get`
@@ -232,6 +439,130 @@ Options:
   -h, --help             Print help
 ```
 
+## `scm browser devices delete`
+
+```text
+Delete one device
+
+Usage: scm browser devices delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The device is gone at once and for good. One that is suspended is refused, also with `--force`.
+```
+
+## `scm browser devices suspend`
+
+```text
+Take the browser away from one device
+
+Usage: scm browser devices suspend [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`resume` undoes it.
+```
+
+## `scm browser devices resume`
+
+```text
+Let one suspended device use the browser again
+
+Usage: scm browser devices resume [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser devices force-reauth`
+
+```text
+Make the user of one device sign in to the browser again
+
+Usage: scm browser devices force-reauth [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser devices archive`
+
+```text
+Give one device the status `archived`
+
+Usage: scm browser devices archive [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`unarchive` undoes it.
+```
+
+## `scm browser devices unarchive`
+
+```text
+Make one archived device active again
+
+Usage: scm browser devices unarchive [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
 ## `scm browser device-groups`
 
 ```text
@@ -240,8 +571,14 @@ Device groups
 Usage: scm browser device-groups [OPTIONS] <COMMAND>
 
 Commands:
-  list  List device groups [alias: ls]
-  get   Show one device group
+  list     List device groups [alias: ls]
+  get      Show one device group
+  create   Create one device group
+  update   Change the given fields of one device group
+  replace  Replace one device group with a whole new definition
+  delete   Delete one device group [alias: rm]
+  export   Write device groups to a file; all of them unless one is named
+  import   Create and update device groups from a file
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -250,7 +587,9 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A device group has what a device must be like, in `attributes`, which only JSON shows. That can be serial numbers. No real device group was seen yet.
+A device group has what a device must be like, in `attributes`, which only JSON shows. That can be serial numbers.
+
+A change goes into the draft of the browser configuration, which the whole tenant shares, and people get it with `scm browser publish`.
 ```
 
 ## `scm browser device-groups list`
@@ -275,7 +614,9 @@ Options:
 
 With `--cursor`, give the filters of that list again.
 
-A device group has what a device must be like, in `attributes`, which only JSON shows. That can be serial numbers. No real device group was seen yet.
+A device group has what a device must be like, in `attributes`, which only JSON shows. That can be serial numbers.
+
+A change goes into the draft of the browser configuration, which the whole tenant shares, and people get it with `scm browser publish`.
 ```
 
 ## `scm browser device-groups get`
@@ -296,6 +637,132 @@ Options:
   -h, --help             Print help
 ```
 
+## `scm browser device-groups create`
+
+```text
+Create one device group
+
+Usage: scm browser device-groups create [OPTIONS]
+
+Options:
+      --file <PATH>       Read the input from this file, or from standard input with `-`
+      --dry-run           Show what would change without changing anything
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>       Give the item this name
+      --quiet             Print only data and errors, not status messages
+      --debug             Write a redacted debug trace to a private file and print its path
+      --platform <VALUE>  The kind of browser that the group is for [possible values: "Desktop Browser", "Mobile Browser", "Browser Extension", Chromebook]
+      --tenant <NAME>     Use this registered tenant for this command
+  -h, --help              Print help
+```
+
+## `scm browser device-groups update`
+
+```text
+Change the given fields of one device group
+
+Usage: scm browser device-groups update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --name <NAME>      Give the item this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`replace` turns off every attribute that its file leaves out. `import` leaves those of a group that is there as they are.
+```
+
+## `scm browser device-groups replace`
+
+```text
+Replace one device group with a whole new definition
+
+Usage: scm browser device-groups replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`replace` turns off every attribute that its file leaves out. `import` leaves those of a group that is there as they are.
+```
+
+## `scm browser device-groups delete`
+
+```text
+Delete one device group
+
+Usage: scm browser device-groups delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`scm` does not know whether a rule still uses the group, so check that first.
+```
+
+## `scm browser device-groups export`
+
+```text
+Write device groups to a file; all of them unless one is named
+
+Usage: scm browser device-groups export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm browser device-groups import`
+
+```text
+Create and update device groups from a file
+
+Usage: scm browser device-groups import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`replace` turns off every attribute that its file leaves out. `import` leaves those of a group that is there as they are.
+```
+
 ## `scm browser applications`
 
 ```text
@@ -304,8 +771,13 @@ Applications
 Usage: scm browser applications [OPTIONS] <COMMAND>
 
 Commands:
-  list  List applications [alias: ls]
-  get   Show one application
+  list    List applications [alias: ls]
+  get     Show one application
+  create  Create one application
+  update  Change the given fields of one application
+  delete  Delete one application [alias: rm]
+  export  Write applications to a file; all of them unless one is named
+  import  Create and update applications from a file
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -317,6 +789,10 @@ Options:
 The list also has the catalog of Palo Alto Networks, which can be tens of thousands of applications. `--type custom`, `private`, `non-web` or `localdesktopcustom` shows the own ones of that type, and `--name` finds one without reading the whole list, which `--search` does. A name has to have the same capital letters.
 
 `tagIDs` has the IDs of the tags, and `names` their names.
+
+Of an application of the catalog, only the classification and the tags can be changed. The service brings a URL into a form of its own: `cargo.example` of a custom application becomes `*://cargo.example/*`. `--remove-url` takes it as `get` shows it.
+
+A change goes into the draft of the browser configuration, which the whole tenant shares, and people get it with `scm browser publish`.
 ```
 
 ## `scm browser applications list`
@@ -346,6 +822,10 @@ With `--cursor`, give the filters of that list again.
 The list also has the catalog of Palo Alto Networks, which can be tens of thousands of applications. `--type custom`, `private`, `non-web` or `localdesktopcustom` shows the own ones of that type, and `--name` finds one without reading the whole list, which `--search` does. A name has to have the same capital letters.
 
 `tagIDs` has the IDs of the tags, and `names` their names.
+
+Of an application of the catalog, only the classification and the tags can be changed. The service brings a URL into a form of its own: `cargo.example` of a custom application becomes `*://cargo.example/*`. `--remove-url` takes it as `get` shows it.
+
+A change goes into the draft of the browser configuration, which the whole tenant shares, and people get it with `scm browser publish`.
 ```
 
 ## `scm browser applications get`
@@ -364,6 +844,146 @@ Options:
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
+```
+
+## `scm browser applications create`
+
+```text
+Create one application
+
+Usage: scm browser applications create [OPTIONS]
+
+Options:
+      --file <PATH>                Read the input from this file, or from standard input with `-`
+      --dry-run                    Show what would change without changing anything
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>                Give the item this name
+      --quiet                      Print only data and errors, not status messages
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --type <VALUE>               What kind of application it is [possible values: custom, private, non-web, localdesktopcustom]
+      --category <TEXT>            The category, as `application-categories list` shows it
+      --tenant <NAME>              Use this registered tenant for this command
+      --classification <VALUE>     How far it is trusted [possible values: Sanctioned, Tolerated, Unsanctioned, Unclassified]
+      --description <TEXT>         What the application is for
+      --url <TEXT>                 A URL pattern of a custom or private application; can be repeated
+      --primary-url <TEXT>         The URL that opens a private application
+      --domain-suffix <TEXT>       What a private application adds to a host name without a domain
+      --cidr <TEXT>                An IPv4 range of a private application; can be repeated
+      --address <TEXT>             The host of a non-web application
+      --protocol <TEXT>            The protocol of a non-web application, such as `ssh` or `rdp`
+      --port <TEXT>                The port of a non-web application
+      --route-to-prisma <BOOLEAN>  Whether a private or non-web application is reached through Prisma Access [possible values: true, false]
+      --tag <TEXT>                 A tag, by its name or ID; can be repeated
+  -h, --help                       Print help
+
+A `custom` application needs `--url`. A `private` one needs `--url`, `--primary-url` and `--route-to-prisma`, and a `non-web` one `--address`, `--protocol` and `--port`. A `localdesktopcustom` one needs `executables`, which only a file can have, as `{"data": [{"originalFileName": "cargo.exe"}]}`. In a file, a URL can also be `{"url": "...", "strict_mode": true}`, and the service then refuses it if it would have to change it.
+```
+
+## `scm browser applications update`
+
+```text
+Change the given fields of one application
+
+Usage: scm browser applications update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                    Show what would change without changing anything
+      --name <NAME>                Give the item this name
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --category <TEXT>            The category, as `application-categories list` shows it
+      --quiet                      Print only data and errors, not status messages
+      --classification <VALUE>     How far it is trusted [possible values: Sanctioned, Tolerated, Unsanctioned, Unclassified]
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --description <TEXT>         What the application is for
+      --tenant <NAME>              Use this registered tenant for this command
+      --url <TEXT>                 A URL pattern of a custom or private application; can be repeated
+      --primary-url <TEXT>         The URL that opens a private application
+      --domain-suffix <TEXT>       What a private application adds to a host name without a domain
+      --cidr <TEXT>                An IPv4 range of a private application; can be repeated
+      --address <TEXT>             The host of a non-web application
+      --protocol <TEXT>            The protocol of a non-web application, such as `ssh` or `rdp`
+      --port <TEXT>                The port of a non-web application
+      --route-to-prisma <BOOLEAN>  Whether a private or non-web application is reached through Prisma Access [possible values: true, false]
+      --tag <TEXT>                 A tag, by its name or ID; can be repeated
+      --add-url <TEXT>             Add this to the list of `--url` and keep the others; can be repeated
+      --remove-url <TEXT>          Remove this from the list of `--url` and keep the others; can be repeated
+      --add-cidr <TEXT>            Add this to the list of `--cidr` and keep the others; can be repeated
+      --remove-cidr <TEXT>         Remove this from the list of `--cidr` and keep the others; can be repeated
+      --add-tag <TEXT>             Add this to the list of `--tag` and keep the others; can be repeated
+      --remove-tag <TEXT>          Remove this from the list of `--tag` and keep the others; can be repeated
+  -h, --help                       Print help
+
+`import` takes only applications of your own. For one of the catalog use `update`.
+```
+
+## `scm browser applications delete`
+
+```text
+Delete one application
+
+Usage: scm browser applications delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+An application of the catalog cannot be deleted. `scm` does not know whether a rule or a group still uses the application, so check that first.
+```
+
+## `scm browser applications export`
+
+```text
+Write applications to a file; all of them unless one is named
+
+Usage: scm browser applications export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The export has only your own applications and not the catalog. It does not say which URLs were given with `strict_mode`, because the service does not show that.
+```
+
+## `scm browser applications import`
+
+```text
+Create and update applications from a file
+
+Usage: scm browser applications import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`import` takes only applications of your own. For one of the catalog use `update`.
+
+The export has only your own applications and not the catalog. It does not say which URLs were given with `strict_mode`, because the service does not show that.
 ```
 
 ## `scm browser application-categories`
@@ -415,8 +1035,13 @@ Application groups
 Usage: scm browser application-groups [OPTIONS] <COMMAND>
 
 Commands:
-  list  List application groups [alias: ls]
-  get   Show one application group
+  list    List application groups [alias: ls]
+  get     Show one application group
+  create  Create one application group
+  update  Change the given fields of one application group
+  delete  Delete one application group [alias: rm]
+  export  Write application groups to a file; all of them unless one is named
+  import  Create and update application groups from a file
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -425,7 +1050,9 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`applications` has the IDs of the applications in the group, and `names` their names.
+`applications` has the IDs of the applications in the group, and `names` their names. A flag and a file can name one by either. A name has to have the same capital letters.
+
+A change goes into the draft of the browser configuration, which the whole tenant shares, and people get it with `scm browser publish`.
 ```
 
 ## `scm browser application-groups list`
@@ -447,7 +1074,9 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-`applications` has the IDs of the applications in the group, and `names` their names.
+`applications` has the IDs of the applications in the group, and `names` their names. A flag and a file can name one by either. A name has to have the same capital letters.
+
+A change goes into the draft of the browser configuration, which the whole tenant shares, and people get it with `scm browser publish`.
 ```
 
 ## `scm browser application-groups get`
@@ -468,6 +1097,115 @@ Options:
   -h, --help             Print help
 ```
 
+## `scm browser application-groups create`
+
+```text
+Create one application group
+
+Usage: scm browser application-groups create [OPTIONS]
+
+Options:
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>         Give the item this name
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --description <TEXT>  What the group is for
+      --application <TEXT>  An application in the group, by its name or ID; can be repeated
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+```
+
+## `scm browser application-groups update`
+
+```text
+Change the given fields of one application group
+
+Usage: scm browser application-groups update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run                    Show what would change without changing anything
+      --name <NAME>                Give the item this name
+      --output <FORMAT>            How to print data [default: pretty] [possible values: pretty, table, json]
+      --description <TEXT>         What the group is for
+      --quiet                      Print only data and errors, not status messages
+      --application <TEXT>         An application in the group, by its name or ID; can be repeated
+      --debug                      Write a redacted debug trace to a private file and print its path
+      --add-application <TEXT>     Add this to the list of `--application` and keep the others; can be repeated
+      --tenant <NAME>              Use this registered tenant for this command
+      --remove-application <TEXT>  Remove this from the list of `--application` and keep the others; can be repeated
+  -h, --help                       Print help
+```
+
+## `scm browser application-groups delete`
+
+```text
+Delete one application group
+
+Usage: scm browser application-groups delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+`scm` does not know whether a rule still uses the group, so check that first.
+```
+
+## `scm browser application-groups export`
+
+```text
+Write application groups to a file; all of them unless one is named
+
+Usage: scm browser application-groups export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+
+The export names the applications by their IDs. Another tenant has other IDs for its own applications.
+```
+
+## `scm browser application-groups import`
+
+```text
+Create and update application groups from a file
+
+Usage: scm browser application-groups import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The export names the applications by their IDs. Another tenant has other IDs for its own applications.
+```
+
 ## `scm browser application-tags`
 
 ```text
@@ -476,8 +1214,13 @@ Tags of applications
 Usage: scm browser application-tags [OPTIONS] <COMMAND>
 
 Commands:
-  list  List tags of applications [alias: ls]
-  get   Show one application tag
+  list    List tags of applications [alias: ls]
+  get     Show one application tag
+  create  Create one application tag
+  update  Change the given fields of one application tag
+  delete  Delete one application tag [alias: rm]
+  export  Write tags of applications to a file; all of them unless one is named
+  import  Create and update tags of applications from a file
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -486,7 +1229,9 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A tag is only a name. The vendor calls this part of its service a preview. No real tag was seen yet.
+A tag is only a name. The vendor calls this part of its service a preview.
+
+A change goes into the draft of the browser configuration, which the whole tenant shares, and people get it with `scm browser publish`.
 ```
 
 ## `scm browser application-tags list`
@@ -508,7 +1253,9 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A tag is only a name. The vendor calls this part of its service a preview. No real tag was seen yet.
+A tag is only a name. The vendor calls this part of its service a preview.
+
+A change goes into the draft of the browser configuration, which the whole tenant shares, and people get it with `scm browser publish`.
 ```
 
 ## `scm browser application-tags get`
@@ -522,6 +1269,105 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser application-tags create`
+
+```text
+Create one application tag
+
+Usage: scm browser application-tags create [OPTIONS]
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>      Give the item this name
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser application-tags update`
+
+```text
+Change the given fields of one application tag
+
+Usage: scm browser application-tags update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --name <NAME>      Give the item this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser application-tags delete`
+
+```text
+Delete one application tag
+
+Usage: scm browser application-tags delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The service refuses to delete a tag that an application still has.
+```
+
+## `scm browser application-tags export`
+
+```text
+Write tags of applications to a file; all of them unless one is named
+
+Usage: scm browser application-tags export [OPTIONS] [NAME_OR_ID]
+
+Arguments:
+  [NAME_OR_ID]  Name or ID of the item
+
+Options:
+      --to-file <PATH>   Write to this file, which only you can read, instead of standard output
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file is YAML, or JSON with `--output json`. Secrets are written as `[redacted]`.
+```
+
+## `scm browser application-tags import`
+
+```text
+Create and update tags of applications from a file
+
+Usage: scm browser application-tags import [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
@@ -562,8 +1408,12 @@ Rules of the policy for access to applications and their data
 Usage: scm browser policy access-and-data-rules [OPTIONS] <COMMAND>
 
 Commands:
-  list  List rules of the policy for access to applications and their data [alias: ls]
-  get   Show one access and data rule
+  list    List rules of the policy for access to applications and their data [alias: ls]
+  get     Show one access and data rule
+  create  Create one access and data rule
+  update  Change the given fields of one access and data rule
+  delete  Delete one access and data rule [alias: rm]
+  move    Move one rule to another place in its policy
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -618,6 +1468,98 @@ Options:
   -h, --help             Print help
 ```
 
+## `scm browser policy access-and-data-rules create`
+
+```text
+Create one access and data rule
+
+Usage: scm browser policy access-and-data-rules create [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A new rule goes to the top, so it comes before every other one: create it with the mode `disabled`, and put it in its place with `move` first. The file can be what `get --output json` printed of another rule, but for the value of a custom HTTP header, which is hidden there.
+```
+
+## `scm browser policy access-and-data-rules update`
+
+```text
+Change the given fields of one access and data rule
+
+Usage: scm browser policy access-and-data-rules update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --mode <VALUE>        Whether the rule is in use [possible values: active, monitor, disabled]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --description <TEXT>  What the rule is for
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+In a file, a list takes the place of the whole list, null takes a control away, and what the file does not name stays. If another mode or action does not go with a setting that the rule has, set that to null too. With another `dlp.profileId`, the service sets `dlp.detectionConfidence` anew unless the file has it. If `get --output json` shows a `controlSet`, scm does not change the controls, because other rules can share them. The default rule keeps its name, description, mode and scope.
+```
+
+## `scm browser policy access-and-data-rules delete`
+
+```text
+Delete one access and data rule
+
+Usage: scm browser policy access-and-data-rules delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The default rule cannot be deleted.
+```
+
+## `scm browser policy access-and-data-rules move`
+
+```text
+Move one rule to another place in its policy
+
+Usage: scm browser policy access-and-data-rules move [OPTIONS] <--top|--bottom|--before <RULE>|--after <RULE>> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --top              Make it the first one outside of all sections, or in that of `--section-id`
+      --bottom           Make it the last one outside of all sections, or in that of `--section-id`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --before <RULE>    Put it before this rule, given by its name or ID, and in the same section
+      --quiet            Print only data and errors, not status messages
+      --after <RULE>     Put it after this rule, given by its name or ID, and in the same section
+      --debug            Write a redacted debug trace to a private file and print its path
+      --dry-run          Show what would change without changing anything
+      --tenant <NAME>    Use this registered tenant for this command
+      --section-id <ID>  The section that it goes into, by the ID that the list of the sections shows
+  -h, --help             Print help
+
+What a policy does depends on the order of its rules, so look first with `--dry-run`. With `--top` or `--bottom` and without `--section-id`, a rule leaves its section. The default rule stays the last one: it cannot be moved, and `--bottom` puts a rule before it. This asks no question, because another `move` can undo it. scm reads the policy again afterwards, and fails if the rule is not at its new place.
+```
+
 ## `scm browser policy access-and-data-sections`
 
 ```text
@@ -626,8 +1568,12 @@ Sections of the policy for access to applications and their data
 Usage: scm browser policy access-and-data-sections [OPTIONS] <COMMAND>
 
 Commands:
-  list  List sections of the policy for access to applications and their data [alias: ls]
-  get   Show one access and data section
+  list    List sections of the policy for access to applications and their data [alias: ls]
+  get     Show one access and data section
+  create  Create one access and data section
+  update  Change the given fields of one access and data section
+  delete  Delete one access and data section [alias: rm]
+  move    Move one section with its rules to another place in its policy
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -636,7 +1582,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A section groups rules that follow each other. No real section was seen yet.
+A section groups rules that follow each other.
 ```
 
 ## `scm browser policy access-and-data-sections list`
@@ -658,7 +1604,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A section groups rules that follow each other. No real section was seen yet.
+A section groups rules that follow each other.
 ```
 
 ## `scm browser policy access-and-data-sections get`
@@ -679,6 +1625,93 @@ Options:
   -h, --help             Print help
 ```
 
+## `scm browser policy access-and-data-sections create`
+
+```text
+Create one access and data section
+
+Usage: scm browser policy access-and-data-sections create [OPTIONS]
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>      Give the item this name
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A new section goes to the top of the policy and is empty. `move --section-id` of the rules puts a rule into it.
+```
+
+## `scm browser policy access-and-data-sections update`
+
+```text
+Change the given fields of one access and data section
+
+Usage: scm browser policy access-and-data-sections update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --name <NAME>      Give the item this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser policy access-and-data-sections delete`
+
+```text
+Delete one access and data section
+
+Usage: scm browser policy access-and-data-sections delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The rules in it stay, and are then in no section.
+```
+
+## `scm browser policy access-and-data-sections move`
+
+```text
+Move one section with its rules to another place in its policy
+
+Usage: scm browser policy access-and-data-sections move [OPTIONS] <--top|--bottom|--before <SECTION>|--after <SECTION>> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --top               Make it the first one in the policy
+      --bottom            Make it the last one in the policy
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --before <SECTION>  Put it before this section, given by its name or ID
+      --quiet             Print only data and errors, not status messages
+      --after <SECTION>   Put it after this section, given by its name or ID
+      --debug             Write a redacted debug trace to a private file and print its path
+      --dry-run           Show what would change without changing anything
+      --tenant <NAME>     Use this registered tenant for this command
+  -h, --help              Print help
+
+The rules of the section go with it, and what a policy does depends on the order of its rules, so look first with `--dry-run`. `--top` and `--bottom` put it before or after the rules without a section too, but the default rule stays the last one. This asks no question, because another `move` can undo it. scm reads the policy again afterwards, and fails if the section is not at its new place.
+```
+
 ## `scm browser policy customization-rules`
 
 ```text
@@ -687,8 +1720,12 @@ Rules of the policy for how the browser looks and behaves
 Usage: scm browser policy customization-rules [OPTIONS] <COMMAND>
 
 Commands:
-  list  List rules of the policy for how the browser looks and behaves [alias: ls]
-  get   Show one customization rule
+  list    List rules of the policy for how the browser looks and behaves [alias: ls]
+  get     Show one customization rule
+  create  Create one customization rule
+  update  Change the given fields of one customization rule
+  delete  Delete one customization rule [alias: rm]
+  move    Move one rule to another place in its policy
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -743,6 +1780,98 @@ Options:
   -h, --help             Print help
 ```
 
+## `scm browser policy customization-rules create`
+
+```text
+Create one customization rule
+
+Usage: scm browser policy customization-rules create [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A new rule goes to the top, so it comes before every other one: create it with the mode `disabled`, and put it in its place with `move` first. The file can be what `get --output json` printed of another rule, but for the value of a custom HTTP header, which is hidden there.
+```
+
+## `scm browser policy customization-rules update`
+
+```text
+Change the given fields of one customization rule
+
+Usage: scm browser policy customization-rules update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --mode <VALUE>        Whether the rule is in use [possible values: active, disabled]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --description <TEXT>  What the rule is for
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+In a file, a list takes the place of the whole list, null takes a control away, and what the file does not name stays. If another mode or action does not go with a setting that the rule has, set that to null too. With another `dlp.profileId`, the service sets `dlp.detectionConfidence` anew unless the file has it. If `get --output json` shows a `controlSet`, scm does not change the controls, because other rules can share them. The default rule keeps its name, description, mode and scope.
+```
+
+## `scm browser policy customization-rules delete`
+
+```text
+Delete one customization rule
+
+Usage: scm browser policy customization-rules delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The default rule cannot be deleted.
+```
+
+## `scm browser policy customization-rules move`
+
+```text
+Move one rule to another place in its policy
+
+Usage: scm browser policy customization-rules move [OPTIONS] <--top|--bottom|--before <RULE>|--after <RULE>> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --top              Make it the first one outside of all sections, or in that of `--section-id`
+      --bottom           Make it the last one outside of all sections, or in that of `--section-id`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --before <RULE>    Put it before this rule, given by its name or ID, and in the same section
+      --quiet            Print only data and errors, not status messages
+      --after <RULE>     Put it after this rule, given by its name or ID, and in the same section
+      --debug            Write a redacted debug trace to a private file and print its path
+      --dry-run          Show what would change without changing anything
+      --tenant <NAME>    Use this registered tenant for this command
+      --section-id <ID>  The section that it goes into, by the ID that the list of the sections shows
+  -h, --help             Print help
+
+What a policy does depends on the order of its rules, so look first with `--dry-run`. With `--top` or `--bottom` and without `--section-id`, a rule leaves its section. The default rule stays the last one: it cannot be moved, and `--bottom` puts a rule before it. This asks no question, because another `move` can undo it. scm reads the policy again afterwards, and fails if the rule is not at its new place.
+```
+
 ## `scm browser policy customization-sections`
 
 ```text
@@ -751,8 +1880,12 @@ Sections of the policy for how the browser looks and behaves
 Usage: scm browser policy customization-sections [OPTIONS] <COMMAND>
 
 Commands:
-  list  List sections of the policy for how the browser looks and behaves [alias: ls]
-  get   Show one customization section
+  list    List sections of the policy for how the browser looks and behaves [alias: ls]
+  get     Show one customization section
+  create  Create one customization section
+  update  Change the given fields of one customization section
+  delete  Delete one customization section [alias: rm]
+  move    Move one section with its rules to another place in its policy
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -761,7 +1894,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A section groups rules that follow each other. No real section was seen yet.
+A section groups rules that follow each other.
 ```
 
 ## `scm browser policy customization-sections list`
@@ -783,7 +1916,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A section groups rules that follow each other. No real section was seen yet.
+A section groups rules that follow each other.
 ```
 
 ## `scm browser policy customization-sections get`
@@ -804,6 +1937,93 @@ Options:
   -h, --help             Print help
 ```
 
+## `scm browser policy customization-sections create`
+
+```text
+Create one customization section
+
+Usage: scm browser policy customization-sections create [OPTIONS]
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>      Give the item this name
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A new section goes to the top of the policy and is empty. `move --section-id` of the rules puts a rule into it.
+```
+
+## `scm browser policy customization-sections update`
+
+```text
+Change the given fields of one customization section
+
+Usage: scm browser policy customization-sections update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --name <NAME>      Give the item this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser policy customization-sections delete`
+
+```text
+Delete one customization section
+
+Usage: scm browser policy customization-sections delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The rules in it stay, and are then in no section.
+```
+
+## `scm browser policy customization-sections move`
+
+```text
+Move one section with its rules to another place in its policy
+
+Usage: scm browser policy customization-sections move [OPTIONS] <--top|--bottom|--before <SECTION>|--after <SECTION>> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --top               Make it the first one in the policy
+      --bottom            Make it the last one in the policy
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --before <SECTION>  Put it before this section, given by its name or ID
+      --quiet             Print only data and errors, not status messages
+      --after <SECTION>   Put it after this section, given by its name or ID
+      --debug             Write a redacted debug trace to a private file and print its path
+      --dry-run           Show what would change without changing anything
+      --tenant <NAME>     Use this registered tenant for this command
+  -h, --help              Print help
+
+The rules of the section go with it, and what a policy does depends on the order of its rules, so look first with `--dry-run`. `--top` and `--bottom` put it before or after the rules without a section too, but the default rule stays the last one. This asks no question, because another `move` can undo it. scm reads the policy again afterwards, and fails if the section is not at its new place.
+```
+
 ## `scm browser policy security-rules`
 
 ```text
@@ -812,8 +2032,12 @@ Rules of the policy for the security of the browser itself
 Usage: scm browser policy security-rules [OPTIONS] <COMMAND>
 
 Commands:
-  list  List rules of the policy for the security of the browser itself [alias: ls]
-  get   Show one security rule
+  list    List rules of the policy for the security of the browser itself [alias: ls]
+  get     Show one security rule
+  create  Create one security rule
+  update  Change the given fields of one security rule
+  delete  Delete one security rule [alias: rm]
+  move    Move one rule to another place in its policy
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -868,6 +2092,98 @@ Options:
   -h, --help             Print help
 ```
 
+## `scm browser policy security-rules create`
+
+```text
+Create one security rule
+
+Usage: scm browser policy security-rules create [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A new rule goes to the top, so it comes before every other one: create it with the mode `disabled`, and put it in its place with `move` first. The file can be what `get --output json` printed of another rule, but for the value of a custom HTTP header, which is hidden there.
+```
+
+## `scm browser policy security-rules update`
+
+```text
+Change the given fields of one security rule
+
+Usage: scm browser policy security-rules update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --mode <VALUE>        Whether the rule is in use [possible values: active, disabled]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --description <TEXT>  What the rule is for
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --tenant <NAME>       Use this registered tenant for this command
+  -h, --help                Print help
+
+In a file, a list takes the place of the whole list, null takes a control away, and what the file does not name stays. If another mode or action does not go with a setting that the rule has, set that to null too. With another `dlp.profileId`, the service sets `dlp.detectionConfidence` anew unless the file has it. If `get --output json` shows a `controlSet`, scm does not change the controls, because other rules can share them. The default rule keeps its name, description, mode and scope.
+```
+
+## `scm browser policy security-rules delete`
+
+```text
+Delete one security rule
+
+Usage: scm browser policy security-rules delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The default rule cannot be deleted.
+```
+
+## `scm browser policy security-rules move`
+
+```text
+Move one rule to another place in its policy
+
+Usage: scm browser policy security-rules move [OPTIONS] <--top|--bottom|--before <RULE>|--after <RULE>> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --top              Make it the first one outside of all sections, or in that of `--section-id`
+      --bottom           Make it the last one outside of all sections, or in that of `--section-id`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --before <RULE>    Put it before this rule, given by its name or ID, and in the same section
+      --quiet            Print only data and errors, not status messages
+      --after <RULE>     Put it after this rule, given by its name or ID, and in the same section
+      --debug            Write a redacted debug trace to a private file and print its path
+      --dry-run          Show what would change without changing anything
+      --tenant <NAME>    Use this registered tenant for this command
+      --section-id <ID>  The section that it goes into, by the ID that the list of the sections shows
+  -h, --help             Print help
+
+What a policy does depends on the order of its rules, so look first with `--dry-run`. With `--top` or `--bottom` and without `--section-id`, a rule leaves its section. The default rule stays the last one: it cannot be moved, and `--bottom` puts a rule before it. This asks no question, because another `move` can undo it. scm reads the policy again afterwards, and fails if the rule is not at its new place.
+```
+
 ## `scm browser policy security-sections`
 
 ```text
@@ -876,8 +2192,12 @@ Sections of the policy for the security of the browser itself
 Usage: scm browser policy security-sections [OPTIONS] <COMMAND>
 
 Commands:
-  list  List sections of the policy for the security of the browser itself [alias: ls]
-  get   Show one security section
+  list    List sections of the policy for the security of the browser itself [alias: ls]
+  get     Show one security section
+  create  Create one security section
+  update  Change the given fields of one security section
+  delete  Delete one security section [alias: rm]
+  move    Move one section with its rules to another place in its policy
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -886,7 +2206,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A section groups rules that follow each other. No real section was seen yet.
+A section groups rules that follow each other.
 ```
 
 ## `scm browser policy security-sections list`
@@ -908,7 +2228,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A section groups rules that follow each other. No real section was seen yet.
+A section groups rules that follow each other.
 ```
 
 ## `scm browser policy security-sections get`
@@ -929,6 +2249,93 @@ Options:
   -h, --help             Print help
 ```
 
+## `scm browser policy security-sections create`
+
+```text
+Create one security section
+
+Usage: scm browser policy security-sections create [OPTIONS]
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>      Give the item this name
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A new section goes to the top of the policy and is empty. `move --section-id` of the rules puts a rule into it.
+```
+
+## `scm browser policy security-sections update`
+
+```text
+Change the given fields of one security section
+
+Usage: scm browser policy security-sections update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --name <NAME>      Give the item this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser policy security-sections delete`
+
+```text
+Delete one security section
+
+Usage: scm browser policy security-sections delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The rules in it stay, and are then in no section.
+```
+
+## `scm browser policy security-sections move`
+
+```text
+Move one section with its rules to another place in its policy
+
+Usage: scm browser policy security-sections move [OPTIONS] <--top|--bottom|--before <SECTION>|--after <SECTION>> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --top               Make it the first one in the policy
+      --bottom            Make it the last one in the policy
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --before <SECTION>  Put it before this section, given by its name or ID
+      --quiet             Print only data and errors, not status messages
+      --after <SECTION>   Put it after this section, given by its name or ID
+      --debug             Write a redacted debug trace to a private file and print its path
+      --dry-run           Show what would change without changing anything
+      --tenant <NAME>     Use this registered tenant for this command
+  -h, --help              Print help
+
+The rules of the section go with it, and what a policy does depends on the order of its rules, so look first with `--dry-run`. `--top` and `--bottom` put it before or after the rules without a section too, but the default rule stays the last one. This asks no question, because another `move` can undo it. scm reads the policy again afterwards, and fails if the section is not at its new place.
+```
+
 ## `scm browser policy sign-in-rules`
 
 ```text
@@ -937,8 +2344,12 @@ Rules of the policy for who may sign in to the browser
 Usage: scm browser policy sign-in-rules [OPTIONS] <COMMAND>
 
 Commands:
-  list  List rules of the policy for who may sign in to the browser [alias: ls]
-  get   Show one sign-in rule
+  list    List rules of the policy for who may sign in to the browser [alias: ls]
+  get     Show one sign-in rule
+  create  Create one sign-in rule
+  update  Change the given fields of one sign-in rule
+  delete  Delete one sign-in rule [alias: rm]
+  move    Move one rule to another place in its policy
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -994,6 +2405,103 @@ Options:
   -h, --help             Print help
 ```
 
+## `scm browser policy sign-in-rules create`
+
+```text
+Create one sign-in rule
+
+Usage: scm browser policy sign-in-rules create [OPTIONS]
+
+Options:
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+      --dry-run             Show what would change without changing anything
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>         Give the item this name
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --mode <VALUE>        Whether the rule is in use [possible values: active, disabled]
+      --description <TEXT>  What the rule is for
+      --tenant <NAME>       Use this registered tenant for this command
+      --action <VALUE>      What happens when somebody signs in [possible values: allow, block, prompt]
+  -h, --help                Print help
+
+A new rule goes to the top, so it comes before every other one: create it with the mode `disabled`, and put it in its place with `move` first. The file can be what `get --output json` printed of another rule, but for the value of a custom HTTP header, which is hidden there.
+```
+
+## `scm browser policy sign-in-rules update`
+
+```text
+Change the given fields of one sign-in rule
+
+Usage: scm browser policy sign-in-rules update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run             Show what would change without changing anything
+      --name <NAME>         Give the item this name
+      --output <FORMAT>     How to print data [default: pretty] [possible values: pretty, table, json]
+      --mode <VALUE>        Whether the rule is in use [possible values: active, disabled]
+      --quiet               Print only data and errors, not status messages
+      --debug               Write a redacted debug trace to a private file and print its path
+      --description <TEXT>  What the rule is for
+      --action <VALUE>      What happens when somebody signs in [possible values: allow, block, prompt]
+      --tenant <NAME>       Use this registered tenant for this command
+      --file <PATH>         Read the input from this file, or from standard input with `-`
+  -h, --help                Print help
+
+In a file, a list takes the place of the whole list, null takes a control away, and what the file does not name stays. If another mode or action does not go with a setting that the rule has, set that to null too. With another `dlp.profileId`, the service sets `dlp.detectionConfidence` anew unless the file has it. If `get --output json` shows a `controlSet`, scm does not change the controls, because other rules can share them. The default rule keeps its name, description, mode and scope.
+```
+
+## `scm browser policy sign-in-rules delete`
+
+```text
+Delete one sign-in rule
+
+Usage: scm browser policy sign-in-rules delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The default rule cannot be deleted.
+```
+
+## `scm browser policy sign-in-rules move`
+
+```text
+Move one rule to another place in its policy
+
+Usage: scm browser policy sign-in-rules move [OPTIONS] <--top|--bottom|--before <RULE>|--after <RULE>> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --top              Make it the first one outside of all sections, or in that of `--section-id`
+      --bottom           Make it the last one outside of all sections, or in that of `--section-id`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --before <RULE>    Put it before this rule, given by its name or ID, and in the same section
+      --quiet            Print only data and errors, not status messages
+      --after <RULE>     Put it after this rule, given by its name or ID, and in the same section
+      --debug            Write a redacted debug trace to a private file and print its path
+      --dry-run          Show what would change without changing anything
+      --tenant <NAME>    Use this registered tenant for this command
+      --section-id <ID>  The section that it goes into, by the ID that the list of the sections shows
+  -h, --help             Print help
+
+What a policy does depends on the order of its rules, so look first with `--dry-run`. With `--top` or `--bottom` and without `--section-id`, a rule leaves its section. The default rule stays the last one: it cannot be moved, and `--bottom` puts a rule before it. This asks no question, because another `move` can undo it. scm reads the policy again afterwards, and fails if the rule is not at its new place.
+```
+
 ## `scm browser policy sign-in-sections`
 
 ```text
@@ -1002,8 +2510,12 @@ Sections of the policy for who may sign in to the browser
 Usage: scm browser policy sign-in-sections [OPTIONS] <COMMAND>
 
 Commands:
-  list  List sections of the policy for who may sign in to the browser [alias: ls]
-  get   Show one sign-in section
+  list    List sections of the policy for who may sign in to the browser [alias: ls]
+  get     Show one sign-in section
+  create  Create one sign-in section
+  update  Change the given fields of one sign-in section
+  delete  Delete one sign-in section [alias: rm]
+  move    Move one section with its rules to another place in its policy
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1012,7 +2524,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A section groups rules that follow each other. No real section was seen yet.
+A section groups rules that follow each other.
 ```
 
 ## `scm browser policy sign-in-sections list`
@@ -1034,7 +2546,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-A section groups rules that follow each other. No real section was seen yet.
+A section groups rules that follow each other.
 ```
 
 ## `scm browser policy sign-in-sections get`
@@ -1055,6 +2567,263 @@ Options:
   -h, --help             Print help
 ```
 
+## `scm browser policy sign-in-sections create`
+
+```text
+Create one sign-in section
+
+Usage: scm browser policy sign-in-sections create [OPTIONS]
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>      Give the item this name
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+A new section goes to the top of the policy and is empty. `move --section-id` of the rules puts a rule into it.
+```
+
+## `scm browser policy sign-in-sections update`
+
+```text
+Change the given fields of one sign-in section
+
+Usage: scm browser policy sign-in-sections update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --name <NAME>      Give the item this name
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser policy sign-in-sections delete`
+
+```text
+Delete one sign-in section
+
+Usage: scm browser policy sign-in-sections delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The rules in it stay, and are then in no section.
+```
+
+## `scm browser policy sign-in-sections move`
+
+```text
+Move one section with its rules to another place in its policy
+
+Usage: scm browser policy sign-in-sections move [OPTIONS] <--top|--bottom|--before <SECTION>|--after <SECTION>> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --top               Make it the first one in the policy
+      --bottom            Make it the last one in the policy
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --before <SECTION>  Put it before this section, given by its name or ID
+      --quiet             Print only data and errors, not status messages
+      --after <SECTION>   Put it after this section, given by its name or ID
+      --debug             Write a redacted debug trace to a private file and print its path
+      --dry-run           Show what would change without changing anything
+      --tenant <NAME>     Use this registered tenant for this command
+  -h, --help              Print help
+
+The rules of the section go with it, and what a policy does depends on the order of its rules, so look first with `--dry-run`. `--top` and `--bottom` put it before or after the rules without a section too, but the default rule stays the last one. This asks no question, because another `move` can undo it. scm reads the policy again afterwards, and fails if the section is not at its new place.
+```
+
+## `scm browser assets`
+
+```text
+Files for the rules on how the browser looks and behaves
+
+Usage: scm browser assets [OPTIONS] <COMMAND>
+
+Commands:
+  create  Send one file to the service
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser assets create`
+
+```text
+Send one file to the service
+
+Usage: scm browser assets create [OPTIONS] --kind <KIND> --file <PATH>
+
+Options:
+      --kind <KIND>      What the file is for [possible values: background-image, browser-icon, company-logo, eula, pac-file, web-app-icon]
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The answer has only an ID. Put it into `controls` of a rule of `policy customization-rules`:
+
+  background-image  backgroundImage.backgroundImageId                  png, svg, jpg, jpeg; 3 MiB
+  browser-icon      browserIcon.browserIconId                          png; 3 MiB
+  company-logo      companyLogo.companyLogoId                          png; 1 MiB
+  eula              eula.contentId                                     html, htm; 2 MiB
+  pac-file          proxyAutoConfigurationPacFile.pacFileId            pac, dat, js or no ending; 2 MiB
+  web-app-icon      webAppForceList.webApps[].webAppIcon.webAppIconId  png, jpg, jpeg, gif; 200 KiB
+
+Keep the ID: the service has no call that shows, lists or deletes a file. It judges the file by its name, so that is sent too, and standard input has none. The file is there at once and not only in the draft, but nobody sees it before a rule with its ID is published.
+```
+
+## `scm browser application-plugins`
+
+```text
+Plugins with which the browser recognizes sign-ins to an application
+
+Usage: scm browser application-plugins [OPTIONS] <COMMAND>
+
+Commands:
+  list     List plugins with which the browser recognizes sign-ins to an application [alias: ls]
+  get      Show one application plugin
+  create   Create one application plugin
+  replace  Replace one application plugin with a whole new definition
+  delete   Delete one application plugin [alias: rm]
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+An application has at most one plugin, and the ID of the application is the ID here. What a plugin does is only in JSON. The service takes a plugin only for an application that is published.
+```
+
+## `scm browser application-plugins list`
+
+```text
+List plugins with which the browser recognizes sign-ins to an application
+
+Usage: scm browser application-plugins list [OPTIONS]
+
+Options:
+      --search <TEXT>    Show only items that partly match this text
+      --limit <N>        Show at most this many items in total [default: 100]
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --all              Show every item, however many there are
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+An application has at most one plugin, and the ID of the application is the ID here. What a plugin does is only in JSON. The service takes a plugin only for an application that is published.
+```
+
+## `scm browser application-plugins get`
+
+```text
+Show one application plugin
+
+Usage: scm browser application-plugins get [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser application-plugins create`
+
+```text
+Create one application plugin
+
+Usage: scm browser application-plugins create [OPTIONS] --file <PATH>
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file needs `applicationId`, which `applications get` shows, and `plugin`, an object with one or more of the lists `events`, `links` and `elements`.
+```
+
+## `scm browser application-plugins replace`
+
+```text
+Replace one application plugin with a whole new definition
+
+Usage: scm browser application-plugins replace [OPTIONS] --file <PATH> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --file <PATH>      Read the input from this file, or from standard input with `-`
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+The file has the whole `plugin`, and what it leaves out is gone. `get` hides the values of headers, so put them in again.
+```
+
+## `scm browser application-plugins delete`
+
+```text
+Delete one application plugin
+
+Usage: scm browser application-plugins delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
 ## `scm browser user-requests`
 
 ```text
@@ -1063,8 +2832,11 @@ Requests of users for access
 Usage: scm browser user-requests [OPTIONS] <COMMAND>
 
 Commands:
-  list  List requests of users for access [alias: ls]
-  get   Show one user request
+  list     List requests of users for access [alias: ls]
+  get      Show one user request
+  approve  Let one user through for a time
+  decline  Refuse what one user asked for
+  revoke   End an approval, so that the user is stopped again
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1074,6 +2846,8 @@ Options:
   -h, --help             Print help
 
 A request says which page or application somebody wanted to open, and why. This is personal data, so take care who gets the output. No real request was seen yet.
+
+`approve`, `decline` and `revoke` act at once and not in the draft. None of them was tried with a real request yet.
 ```
 
 ## `scm browser user-requests list`
@@ -1100,6 +2874,8 @@ Options:
 With `--cursor`, give the filters of that list again.
 
 A request says which page or application somebody wanted to open, and why. This is personal data, so take care who gets the output. No real request was seen yet.
+
+`approve`, `decline` and `revoke` act at once and not in the draft. None of them was tried with a real request yet.
 ```
 
 ## `scm browser user-requests get`
@@ -1114,6 +2890,71 @@ Arguments:
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser user-requests approve`
+
+```text
+Let one user through for a time
+
+Usage: scm browser user-requests approve [OPTIONS] --duration <VALUE> <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --duration <VALUE>  How long the approval holds [possible values: Once, 10m, 1h, 4h, 9h, 12h, 24h, 3d, 7d, 14d, 30d, 60d, 90d]
+      --comment <TEXT>    Say why; the request then has it
+      --output <FORMAT>   How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run           Show what would change without changing anything
+      --quiet             Print only data and errors, not status messages
+      --debug             Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>     Use this registered tenant for this command
+  -h, --help              Print help
+
+The approval holds for all applications of the rule that stopped the user. `revoke` ends it early.
+```
+
+## `scm browser user-requests decline`
+
+```text
+Refuse what one user asked for
+
+Usage: scm browser user-requests decline [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --comment <TEXT>   Say why; the request then has it
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser user-requests revoke`
+
+```text
+End an approval, so that the user is stopped again
+
+Usage: scm browser user-requests revoke [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --comment <TEXT>   Say why; the request then has it
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --dry-run          Show what would change without changing anything
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
       --tenant <NAME>    Use this registered tenant for this command
@@ -1216,8 +3057,11 @@ Cloud storage where the browser can save files
 Usage: scm browser cloud-storage [OPTIONS] <COMMAND>
 
 Commands:
-  list  List cloud storage where the browser can save files [alias: ls]
-  get   Show one cloud storage
+  list    List cloud storage where the browser can save files [alias: ls]
+  get     Show one cloud storage
+  create  Create one cloud storage
+  update  Change the given fields of one cloud storage
+  delete  Delete one cloud storage [alias: rm]
 
 Options:
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
@@ -1226,7 +3070,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The service tries each connection for these commands, so they can take a while. It never shows the credentials. No real one was seen yet.
+The service tries each connection for these commands, so they can take a while. It never shows the credentials. No real one was seen yet: a real tenant only refused credentials that were wrong.
 ```
 
 ## `scm browser cloud-storage list`
@@ -1247,7 +3091,7 @@ Options:
       --tenant <NAME>    Use this registered tenant for this command
   -h, --help             Print help
 
-The service tries each connection for these commands, so they can take a while. It never shows the credentials. No real one was seen yet.
+The service tries each connection for these commands, so they can take a while. It never shows the credentials. No real one was seen yet: a real tenant only refused credentials that were wrong.
 ```
 
 ## `scm browser cloud-storage get`
@@ -1261,6 +3105,111 @@ Arguments:
   <NAME_OR_ID>  Name or ID of the item
 
 Options:
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+```
+
+## `scm browser cloud-storage create`
+
+```text
+Create one cloud storage
+
+Usage: scm browser cloud-storage create [OPTIONS]
+
+Options:
+      --file <PATH>
+          Read the input from this file, or from standard input with `-`
+      --dry-run
+          Show what would change without changing anything
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --name <NAME>
+          Give the item this name
+      --quiet
+          Print only data and errors, not status messages
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --type <VALUE>
+          Whose storage it is: OneDrive or Google Drive [possible values: microsoft, google]
+      --microsoft-tenant-id <TEXT>
+          ID of the tenant in Microsoft Entra ID
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --microsoft-client-id <TEXT>
+          ID of the application in Microsoft Entra ID
+      --client-secret-stdin
+          Read the client secret of the application from standard input
+      --client-secret-file <PATH>
+          Read the client secret of the application from this file
+      --google-email <TEXT>
+          Email address of an administrator of Google Workspace
+      --service-account-key-stdin
+          Read the JSON key of the service account at Google from standard input
+      --service-account-key-file <PATH>
+          Read the JSON key of the service account at Google from this file
+  -h, --help
+          Print help
+
+`microsoft` needs `--microsoft-tenant-id`, `--microsoft-client-id` and the client secret, and `google` needs `--google-email` and the key, as Google gave it or as base64. The service tries them before it saves anything.
+```
+
+## `scm browser cloud-storage update`
+
+```text
+Change the given fields of one cloud storage
+
+Usage: scm browser cloud-storage update [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --dry-run
+          Show what would change without changing anything
+      --microsoft-tenant-id <TEXT>
+          ID of the tenant in Microsoft Entra ID
+      --output <FORMAT>
+          How to print data [default: pretty] [possible values: pretty, table, json]
+      --microsoft-client-id <TEXT>
+          ID of the application in Microsoft Entra ID
+      --quiet
+          Print only data and errors, not status messages
+      --client-secret-stdin
+          Read the client secret of the application from standard input
+      --debug
+          Write a redacted debug trace to a private file and print its path
+      --client-secret-file <PATH>
+          Read the client secret of the application from this file
+      --tenant <NAME>
+          Use this registered tenant for this command
+      --google-email <TEXT>
+          Email address of an administrator of Google Workspace
+      --service-account-key-stdin
+          Read the JSON key of the service account at Google from standard input
+      --service-account-key-file <PATH>
+          Read the JSON key of the service account at Google from this file
+  -h, --help
+          Print help
+
+Only the credentials can change, and the client secret or the key is needed with every change. The old ones are gone then.
+```
+
+## `scm browser cloud-storage delete`
+
+```text
+Delete one cloud storage
+
+Usage: scm browser cloud-storage delete [OPTIONS] <NAME_OR_ID>
+
+Arguments:
+  <NAME_OR_ID>  Name or ID of the item
+
+Options:
+      --force            Do not ask for confirmation
+      --dry-run          Show what would change without changing anything
       --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
       --quiet            Print only data and errors, not status messages
       --debug            Write a redacted debug trace to a private file and print its path
@@ -1372,4 +3321,78 @@ Options:
 With `--cursor`, give the filters of that list again.
 
 These are the changes of everybody in the tenant. Each has the ID and the name of what was changed.
+```
+
+## `scm browser publish`
+
+```text
+Make the draft of the browser configuration live for all users
+
+Usage: scm browser publish [OPTIONS]
+
+Options:
+      --change <ID>               Publish only the change of the item with this ID; can be repeated, once for each
+      --description <TEXT>        What is published, in at most 255 characters
+      --output <FORMAT>           How to print data [default: pretty] [possible values: pretty, table, json]
+      --draft-update-time <TIME>  Publish only if the draft last changed at this time, as a dry run shows it
+      --quiet                     Print only data and errors, not status messages
+      --debug                     Write a redacted debug trace to a private file and print its path
+      --dry-run                   Show what would change without changing anything
+      --force                     Do not ask for confirmation
+      --tenant <NAME>             Use this registered tenant for this command
+  -h, --help                      Print help
+
+This publishes the whole draft of the tenant, also what others changed and may not have finished. All users of the browser get it, and nothing can take it back. The command shows the changes and asks. `--dry-run` shows the same and publishes nothing.
+
+The service publishes nothing if the draft was changed after `scm` read it. It counts in whole seconds. To look first and publish later, give `--draft-update-time` the time that the dry run shows.
+
+With `--change`, only that change is published and the others stay in the draft. `pending-changes list --output json` has the IDs as `entityId`. The service has no such guard for a part, so `scm` reads the changes once more after the question and stops if they are others. A change in the moment after that is published too, if it is of the same item. The vendor calls this a preview.
+```
+
+## `scm browser discard`
+
+```text
+Throw away every change in the draft of the browser configuration
+
+Usage: scm browser discard [OPTIONS]
+
+Options:
+      --dry-run          Show what would change without changing anything
+      --force            Do not ask for confirmation
+      --output <FORMAT>  How to print data [default: pretty] [possible values: pretty, table, json]
+      --quiet            Print only data and errors, not status messages
+      --debug            Write a redacted debug trace to a private file and print its path
+      --tenant <NAME>    Use this registered tenant for this command
+  -h, --help             Print help
+
+This throws away every change in the draft of the tenant, also what others changed. Nothing can bring them back. What is published stays as it is. Changes of external dynamic lists stay in the draft too. The command shows the changes and asks. `--dry-run` shows the same and discards nothing. To undo only your own changes, change or delete the items instead.
+
+The service has no guard against a change by somebody else in the meantime. So `scm` reads the changes once more after the question, and stops if they are others. A change in the moment after that is lost.
+
+The service lets only an administrator of the whole tenant do this. The vendor calls it a preview.
+```
+
+## `scm browser export-terraform`
+
+```text
+Write the configuration as import blocks for Terraform
+
+Usage: scm browser export-terraform [OPTIONS]
+
+Options:
+      --resource-type <VALUE>   Write only the blocks of this type; every type unless given [possible values: pb_access_and_data_rule, pb_access_and_data_section, pb_customization_rule, pb_customization_section, pb_security_rule, pb_security_section, pb_sign_in_rule, pb_sign_in_section, pb_policy_positions, pb_user_group, pb_device_group, pb_custom_application]
+      --output <FORMAT>         How to print data [default: pretty] [possible values: pretty, table, json]
+      --without-baseline-rules  Leave out the default rule of each policy
+      --quiet                   Print only data and errors, not status messages
+      --to-file <PATH>          Write to this file, which only you can read, instead of standard output
+      --debug                   Write a redacted debug trace to a private file and print its path
+      --force                   Do not ask for confirmation
+      --tenant <NAME>           Use this registered tenant for this command
+  -h, --help                    Print help
+
+The text has one `import` block for each item, with its ID and nothing of what is in the item. So it is no backup. Save it as `import.tf`, and `terraform plan -generate-config-out=generated.tf` then asks the service for the rest.
+
+It is about the draft, so it can have what nobody has published yet.
+
+With `--output json`, the text is in the field `terraform`.
 ```

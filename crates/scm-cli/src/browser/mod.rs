@@ -1,16 +1,26 @@
 //! `scm browser`: Prisma Access Browser. The plan is `docs/dlp-and-browser/browser.md`, and `live.md` next to it has
-//! what a real tenant answered. So far there is only what reads.
+//! what a real tenant answered.
 
+mod application_changes;
 mod application_groups;
+mod application_plugins;
 mod application_tags;
+mod application_urls;
 mod applications;
+mod assets;
+mod change;
+mod cloud_storage;
 mod device_groups;
 mod devices;
 mod evidences;
 mod integrations;
 mod pending_changes;
 mod policy;
+mod policy_order;
+mod policy_rules;
+mod publish;
 mod raw;
+mod terraform;
 mod user_groups;
 mod user_requests;
 mod users;
@@ -21,12 +31,17 @@ use clap::{Arg, ArgAction};
 
 use crate::resource::{Area, Query};
 
+/// What each change of the draft ends with.
+const DRAFT: &str = "this is in the draft of the browser configuration; users get it with `scm browser publish`, which \
+                     publishes the whole draft";
+
 pub(crate) fn area() -> Area {
     Area::new("browser", "Prisma Access Browser")
         .short("seb")
         .help_note(
-            "So far, `scm browser` only reads. It shows the configuration as it is in the draft of the tenant, which can \
-             be more than what is published to the users.",
+            "`scm browser` shows and changes the configuration as it is in the draft of the tenant, which can be more than \
+             what is published to the users. The whole tenant shares one draft, and `publish` makes it live. Actions on \
+             users, devices and requests are no part of it: they happen at once.",
         )
         .resource(users::users())
         .resource(user_groups::user_groups())
@@ -36,13 +51,17 @@ pub(crate) fn area() -> Area {
         .resource(applications::categories())
         .resource(application_groups::application_groups())
         .resource(application_tags::application_tags())
-        .areas([policy::area()])
+        .areas([policy::area(), assets::area()])
+        .resource(application_plugins::application_plugins())
         .resource(user_requests::user_requests())
         .resource(evidences::screenshots())
         .resource(evidences::recordings())
-        .resource(integrations::cloud_storage())
+        .resource(cloud_storage::cloud_storage())
         .resource(integrations::idp_application_sync())
         .resource(pending_changes::pending_changes())
+        .hand_written(publish::publish_command(), publish::publish)
+        .hand_written(publish::discard_command(), publish::discard)
+        .hand_written(terraform::command(), terraform::run)
 }
 
 /// A filter of `list` that takes one text.

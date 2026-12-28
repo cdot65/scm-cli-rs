@@ -7,7 +7,8 @@ use super::{choices, filter, typed};
 use crate::resource::{Failure, Field, IdForm, Identity, Names, Resource};
 use crate::tenant::Service;
 
-const CHANGES: Place = Place::new("/seb-api/v1/configuration-management/draft/pending-changes");
+pub(super) const CHANGES: Place =
+    Place::new("/seb-api/v1/configuration-management/draft/pending-changes");
 
 const KINDS: &[&str] = &[
     "accessAndDataRule",
@@ -69,11 +70,16 @@ pub(super) fn pending_changes() -> Resource<PrismaBrowserClient> {
     .list_by_cursor_checked(MOST, async |browser, query, cursor| {
         let filters = typed(&query, &[("type", "entityTypes"), ("changed-by", "lastUpdatedBy")]);
         let page = raw::list(&browser, CHANGES, &query, cursor, filters).await;
-        page.map_err(|failure| match failure {
-            Failure::Sdk(error) if error.status() == Some(501) => own(
-                "this tenant has no draft (HTTP 501), so the service cannot say what is not published",
-            ),
-            other => other,
-        })
+        page.map_err(without_draft)
     })
+}
+
+/// What a failure to read the list means.
+pub(super) fn without_draft(failure: Failure) -> Failure {
+    match failure {
+        Failure::Sdk(error) if error.status() == Some(501) => own(
+            "this tenant has no draft (HTTP 501), so the service cannot say what is not published",
+        ),
+        other => other,
+    }
 }

@@ -124,9 +124,13 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         }
         commands.push(secret_output(spec, create));
     }
-    // A singleton whose fields all come from a file has nothing that a flag could change.
+    // An item whose fields all come from a file has nothing that a flag could change.
     let has_flags = spec.fields.iter().any(|field| !field.flag_ids().is_empty());
-    if (offers.update || offers.replace) && (!is_singleton || has_flags || spec.update_from_file) {
+    let has_new_name = spec
+        .identity
+        .is_some_and(|identity| identity.name.is_some() && !identity.has_fixed_name);
+    let can_say = has_flags || has_new_name || spec.update_from_file;
+    if (offers.update || offers.replace) && can_say {
         let about = format!("Change the given fields of {the} {one}");
         let mut update = on_item("update", about).arg(flags::dry_run());
         if spec.asks.is_some() {
@@ -135,10 +139,7 @@ pub(super) fn build(spec: &Spec, offers: Offers) -> Command {
         if let Some(note) = spec.update_note {
             update = update.after_help(note);
         }
-        if spec
-            .identity
-            .is_some_and(|identity| identity.name.is_some() && !identity.has_fixed_name)
-        {
+        if has_new_name {
             update = update.arg(flags::new_name());
         }
         let changing = spec.fields.iter().filter(|field| !field.only_on_create);
